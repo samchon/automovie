@@ -6,6 +6,7 @@ import type {
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
+import { boundTrial } from "../job/boundTrial";
 import type { IFrame } from "./IFrame";
 import type { IRequest } from "./IRequest";
 import type { IWorkspaceContext } from "./IWorkspaceContext";
@@ -176,7 +177,7 @@ export function createContext(
       },
       work() {
         check();
-        return store.activeTrial;
+        return boundTrial(store.activeTrial, "a provider calculation");
       },
     }),
     digest(value: unknown): string {

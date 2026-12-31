@@ -65,10 +65,11 @@ export function keepValue(
     const trial = store.activeTrial;
     const drop = trial?.hold(bytes.buffer);
     const small = bytes.length < AutoMovieGeometryPlainContentOperations.PLAIN_LARGE;
-    trial?.debit("operations", bytes.length);
-    trial?.debit("traversed", bytes.length);
-    const release = small ? trial?.reserve(bytes.length) : undefined;
+    let release: (() => void) | undefined;
     try {
+      trial?.debit("operations", bytes.length);
+      trial?.debit("traversed", bytes.length);
+      release = small ? trial?.reserve(bytes.length) : undefined;
       kept.prepared = small
         ? { digest: null, bytes: bytes.slice(), named: parts }
         : { digest: AutoMovieGeometryPicture.digestAutoMovieBytes(bytes), bytes: undefined, named: [] };

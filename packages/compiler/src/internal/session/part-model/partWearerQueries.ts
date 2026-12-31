@@ -76,16 +76,20 @@ export function partWearerQueries(
     name: "partModel.wearerContact",
     execute: (context, { input: { mesh, deviation } }) => {
       const shared = AutoMovieGeometryGarment.garmentWearerRows(mesh);
-      const work = shared && context.work?.();
+      const work = context.work?.();
       const bytes = mesh.indices!.length * Uint32Array.BYTES_PER_ELEMENT;
+      const reduced = 8 * (Math.ceil(mesh.positions.length / 3) + mesh.indices!.length);
       work?.debit("operations", mesh.indices!.length);
       work?.debit("traversed", bytes);
-      const release = work?.reserve(bytes);
+      const copy = shared ? work?.reserve(bytes) : undefined;
+      let release: (() => void) | undefined;
       try {
         const indices = shared ? Uint32Array.from(mesh.indices!, (i) => shared[i]!) : mesh.indices!;
+        release = work?.reserve(reduced);
         return { success: true, value: AutoMovieGeometryMeshReduction.reduce(mesh.positions, indices, deviation) };
       } finally {
         release?.();
+        copy?.();
       }
     },
   }));

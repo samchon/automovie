@@ -12,6 +12,7 @@ export function measureEdit(trial: IAutoMovieCompilerJobRequest.ITrial): {
     copy(size) {
       trial.debit("operations", size);
       trial.debit("traversed", size);
+      trial.checkpoint?.("measuring an edit", size);
       copies.push(trial.reserve(size));
     },
     release() {

@@ -45,6 +45,7 @@ export function lendAnswer(
         const bytes = bufferByteLength(buffer, "ordinary") ?? 0;
         trial.debit("operations", bytes);
         trial.debit("traversed", bytes);
+        trial.checkpoint?.("copying an answer", bytes);
         releases.push(trial.reserve(bytes));
       }
       copy = AutoMovieGeometryPlainContentOperations.copyPlainContent(item);

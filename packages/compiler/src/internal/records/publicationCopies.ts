@@ -19,7 +19,9 @@ export function publicationCopies(trial: IAutoMovieCompilerJobRequest.ITrial) {
       });
       trial.debit("operations", before.payload);
       trial.debit("traversed", before.payload);
-      const release = trial.reserve(8 * before.slots + before.payload);
+      const size = 8 * before.slots + before.payload;
+      trial.checkpoint?.("copying a finding", size);
+      const release = trial.reserve(size);
       let result: T;
       try {
         result = structuredClone(value);
@@ -33,7 +35,9 @@ export function publicationCopies(trial: IAutoMovieCompilerJobRequest.ITrial) {
         const payload = Math.max(0, after.payload - before.payload);
         trial.debit("operations", payload);
         trial.debit("traversed", payload);
-        releases.push(trial.reserve(8 * Math.max(0, after.slots - before.slots) + payload));
+        const added = 8 * Math.max(0, after.slots - before.slots) + payload;
+        trial.checkpoint?.("copying a finding", added);
+        releases.push(trial.reserve(added));
       }
       return result;
     },

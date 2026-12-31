@@ -10,6 +10,7 @@ import type {
 import type { AutoMovieKinematicsStepPlaying } from "@automovie/kinematics";
 
 import type { IAutoMovieCompilerJobRequest } from "../../session";
+import { boundTrial } from "../job/boundTrial";
 import type { IWorkspaceContext } from "../records/IWorkspaceContext";
 import { WORKSPACE } from "../records/WORKSPACE";
 import type { IDeclarationKey } from "../rig-reading/IDeclarationKey";
@@ -70,9 +71,10 @@ export function registerFitting(
     const track = context[WORKSPACE];
     const draw: typeof read = !trial && !track ? read : (posed) => {
       const bytes = coordinates * Float32Array.BYTES_PER_ELEMENT;
-      trial?.debit("operations", coordinates);
-      trial?.debit("traversed", bytes);
-      const release = trial?.reserve(bytes);
+      const work = boundTrial(trial, "fitting a layer");
+      work?.debit("operations", coordinates);
+      work?.debit("traversed", bytes);
+      const release = work?.reserve(bytes);
       try {
         return read(posed, trial);
       } finally {

@@ -351,13 +351,14 @@ export function createJobQueue(
     function compact(bytes: Uint8Array): Uint8Array {
       if (!trial) return new Uint8Array(bytes);
       const drop = trial.hold(bytes.buffer);
-      trial.debit("traversed", bytes.length);
-      const release = trial.reserve(bytes.length);
+      let release: (() => void) | undefined;
       try {
-        trial.checkpoint?.("compacting a job payload");
+        trial.debit("traversed", bytes.length);
+        trial.checkpoint?.("compacting a job payload", bytes.length);
+        release = trial.reserve(bytes.length);
         return new Uint8Array(bytes);
       } finally {
-        release();
+        release?.();
         drop();
       }
     }

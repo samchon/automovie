@@ -132,11 +132,15 @@ export function createJobTrial(
   function hold(buffer: ArrayBufferLike): () => void {
     // Even if the last view is detached before release, return exactly
     // the bytes charged when the first view arrived.
-    const owner = owners.get(buffer) ?? {
-      references: 0,
-      release: claim(bufferByteLength(buffer) ?? NaN, false),
-    };
-    if (++owner.references === 1) owners.set(buffer, owner);
+    let found = owners.get(buffer);
+    if (!found) {
+      const bytes = bufferByteLength(buffer) ?? NaN;
+      if (mode === "bounded") checkpoint("holding bytes", bytes);
+      found = { references: 0, release: claim(bytes, false) };
+      owners.set(buffer, found);
+    }
+    const owner = found;
+    ++owner.references;
     let released: boolean = false;
     return () => {
       if (released) return;
@@ -198,8 +202,11 @@ export function createJobTrial(
     ...(mode === "bounded" && { checkpoint }),
     debit, dispatch, renew, hold,
     reserve(bytes, kind = "allocation") {
-      if (kind === "allocation" && Number.isSafeInteger(bytes) && bytes >= 0)
-        allocated = Math.min(Number.MAX_SAFE_INTEGER, allocated + bytes);
+      if (kind === "allocation") {
+        if (mode === "bounded") checkpoint("reserving bytes", bytes);
+        if (Number.isSafeInteger(bytes) && bytes >= 0)
+          allocated = Math.min(Number.MAX_SAFE_INTEGER, allocated + bytes);
+      }
       return claim(bytes, kind === "admission");
     },
     working(owner, bytes) {
