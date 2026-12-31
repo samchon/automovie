@@ -780,7 +780,8 @@ export function environmentLayout(
     const reader = active;
     let found: Frame | undefined;
     try {
-      return found = seek(path);
+      found = seek(path);
+      return found;
     } finally {
       if (reader && path) {
         const [id] = path;
@@ -1019,7 +1020,8 @@ export function environmentLayout(
     id: string, entry: IAutoMovieEnvironmentEntry, finish: ReturnType<typeof readEnvironmentFinish>,
   ): string {
     if (!occurrences) {
-      const table = occurrences = new Map<string, unknown[]>();
+      const table = new Map<string, unknown[]>();
+      occurrences = table;
       const base: string = qualify([""]);
       const file = (name: string, row: unknown): void => {
         if (!name.startsWith(base)) return;

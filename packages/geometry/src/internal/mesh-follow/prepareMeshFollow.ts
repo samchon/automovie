@@ -131,7 +131,10 @@ export function prepareMeshFollow(
       const home: Vector = placeOf(own);
       let search: ReturnType<typeof prepareMeshReach> | undefined;
       let around: readonly number[] | undefined;
-      const reach = () => search ??= prepareMeshReach(sheet, positions, own.face, home);
+      const reach = (): ReturnType<typeof prepareMeshReach> => {
+        search ??= prepareMeshReach(sheet, positions, own.face, home);
+        return search;
+      };
       const joined = (place: IMeshPlace): boolean => {
         if (own.face === place.face) return true;
         const [x, y, z] = placeOf(place);

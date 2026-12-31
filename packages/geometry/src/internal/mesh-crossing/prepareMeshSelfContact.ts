@@ -302,7 +302,8 @@ export function prepareMeshSelfContact(
       // separating-plane filter for every pair. Both are global inputs.
       if (previous && previous.rounding === rounding && previous.rescaled === rescaled &&
         moved && count < moved.length) {
-        changed = changedFaces ??= new Uint8Array(triCount);
+        changedFaces ??= new Uint8Array(triCount);
+        changed = changedFaces;
         changedNodes ??= new Uint8Array(tree.leftChild.length);
         for (let t = 0; t < triCount; ++t) {
           const i = 3 * t;

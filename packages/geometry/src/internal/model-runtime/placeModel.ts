@@ -687,13 +687,13 @@ export function placeModel(
       if (link) issues.tell("model.assembly", "unsupported", path(link),
         `Wrapped part ${name} already determines its placement`, name);
       const own: Path = ["parts", index, "shape"];
-      const tell: TellWrap = (kind, field, reason, value = null, ordinal) =>
+      const tell: TellWrap = (kind, field, reason, value, ordinal) =>
         issues.tell(
           "model.assembly",
           kind,
           ordinal === undefined ? [...own, field] : [...own, field, "anchors", ordinal],
           reason,
-          value,
+          value ?? null,
         );
       let forms: readonly IModelForm[];
       if (shape.type === "drape")

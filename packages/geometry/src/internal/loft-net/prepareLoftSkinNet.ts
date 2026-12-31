@@ -107,7 +107,11 @@ export function prepareLoftSkinNet(
   function reachOf(one: number, other: number): number {
     const first: number = Math.min(one, other);
     const last: number = Math.max(one, other);
-    const row: Map<number, number> = (reaches[first] ??= new Map<number, number>());
+    let row: Map<number, number> | undefined = reaches[first];
+    if (row === undefined) {
+      row = new Map<number, number>();
+      reaches[first] = row;
+    }
     const saved: number | undefined = row.get(last);
     if (saved !== undefined) return saved;
     const reach: number = loftNeighbourReach(

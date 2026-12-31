@@ -27,7 +27,8 @@ export function prepareLatticeCrossing(
   stop?: (distance: number) => boolean,
 ) => readonly number[] {
   let known: IGroundBox | null = null;
-  return (from, along, minimum = -Infinity, stop) => {
+  return (from, along, start, stop) => {
+    const minimum: number = start === undefined ? -Infinity : start;
     if (known === null) known = readBox();
     const { x, y, z, reach }: IGroundBox = known;
     const [begin, end]: Range = clip([
