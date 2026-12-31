@@ -153,27 +153,27 @@ export function declareStageCarriagePart(
 
   const frame = AutoMovieArchetypePart.frame({
     base: { frame: IDENTITY, accepts: "both" },
-    chassisMount: { frame: chassisPlacement, accepts: "base" },
-    legMount: { frame: legPlacement, accepts: "base" },
-    leftArmMount: { frame: leftArmPlacement, accepts: "base" },
-    rightArmMount: { frame: rightArmPlacement, accepts: "base" },
-    "joint:leftSpin": { frame: leftAxlePlacement, accepts: "base" },
-    "joint:rightSpin": { frame: rightAxlePlacement, accepts: "base" },
-    "joint:elevation": { frame: elevationPlacement, accepts: "base" },
-    displayTrimMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, top, AutoMovieArchetypeMeasure.product([0.5, chassisLength])], []), accepts: "base" },
+    chassisMount: { frame: chassisPlacement, accepts: "support" },
+    legMount: { frame: legPlacement, accepts: "support" },
+    leftArmMount: { frame: leftArmPlacement, accepts: "support" },
+    rightArmMount: { frame: rightArmPlacement, accepts: "support" },
+    "joint:leftSpin": { frame: leftAxlePlacement, accepts: "support" },
+    "joint:rightSpin": { frame: rightAxlePlacement, accepts: "support" },
+    "joint:elevation": { frame: elevationPlacement, accepts: "support" },
+    displayTrimMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, top, AutoMovieArchetypeMeasure.product([0.5, chassisLength])], []), accepts: "support" },
   }, { trailGrip });
 
   const leftSpin = AutoMovieArchetypePart.frame({
     base: { frame: leftAxlePlacement, accepts: "both" },
-    wheelMount: { frame: leftAxlePlacement, accepts: "base" },
+    wheelMount: { frame: leftAxlePlacement, accepts: "support" },
   });
   const rightSpin = AutoMovieArchetypePart.frame({
     base: { frame: rightAxlePlacement, accepts: "both" },
-    wheelMount: { frame: rightAxlePlacement, accepts: "base" },
+    wheelMount: { frame: rightAxlePlacement, accepts: "support" },
   });
   const elevation = AutoMovieArchetypePart.frame({
     base: { frame: elevationPlacement, accepts: "both" },
-    cradleMount: { frame: cradleMountPlacement, accepts: "base" },
+    cradleMount: { frame: cradleMountPlacement, accepts: "support" },
     propMount: { frame: propMountPlacement, accepts: "support" },
   }, { elevatingGrip });
 

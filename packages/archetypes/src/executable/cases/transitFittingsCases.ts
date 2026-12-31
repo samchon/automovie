@@ -122,12 +122,12 @@ export const transitFittingsCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-fittings": {
     create: () => bus(6),
     promises: [
-      ...hanging("deck", 6, TRANSIT_BUS.overhead.height, "stopHousing"),
+      ...hanging("body-deck", 6, TRANSIT_BUS.overhead.height, "body-stopHousing"),
       {
         name: "the fare reader's top is within a standing hand's reach",
         read: {
           type: "distance",
-          from: { parts: ["deck"], align: { y: "max" } },
+          from: { parts: ["body-deck"], align: { y: "max" } },
           to: { site: "fareReader" },
           along: "y",
         },
@@ -138,7 +138,7 @@ export const transitFittingsCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-fittings-moved": {
     create: () => bus(6),
     state: travelEndState({ strapPendulum1: "travel", stopButton: "travel" }),
-    promises: moved(6, "travel", "stopHousing", ["stay[stay0]", "stay[stay1]"], "roof"),
+    promises: moved(6, "travel", "body-stopHousing", ["stay[stay0]", "stay[stay1]"], "body-roof"),
   },
   "rail-carriage-fittings": {
     create: () => carriage(8),
@@ -147,7 +147,7 @@ export const transitFittingsCases: Readonly<Record<string, IArchetypeCase>> = {
   "rail-carriage-fittings-moved": {
     create: () => carriage(8),
     state: travelEndState({ strapPendulum1: "reverse", stopButton: "travel" }),
-    promises: moved(8, "reverse", "body-stopHousing", ["body-stay0", "body-stay1"], "body-roof"),
+    promises: moved(8, "reverse", "body-stopHousing", ["stay0", "stay1"], "body-roof"),
   },
   "transit-strap-past-its-swing": {
     create: () => bus(6),

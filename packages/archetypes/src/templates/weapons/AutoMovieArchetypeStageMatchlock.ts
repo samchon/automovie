@@ -1,4 +1,4 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelLine, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareMatchlockPart } from "../../internal/templates/weapons/declareMatchlockPart";
 
@@ -18,8 +18,30 @@ export namespace AutoMovieArchetypeStageMatchlock {
     stock: "#6b4a2f", steel: "#55595f", lock: "#55595f", cord: "#3b2a1e",
   };
   export type ISizes = Readonly<Record<"overall" | "barrel" | "depth" | "width" | "mass", number>>;
-  export type IBuild = Readonly<Record<string, unknown>>;
-  export type ILock = Readonly<Record<string, unknown>>;
+  export interface IBuild {
+    readonly radius?: PartMeasure;
+    readonly bore?: PartMeasure;
+    readonly comb?: PartMeasure;
+    readonly butt?: PartMeasure;
+    readonly triggerTravel?: PartMeasure;
+    readonly trigger?: { readonly width?: PartMeasure; readonly height?: PartMeasure; readonly depth?: PartMeasure };
+    readonly [key: string]: unknown;
+  }
+  export interface ILock {
+    readonly pan?: { readonly width?: PartMeasure; readonly height?: PartMeasure; readonly depth?: PartMeasure };
+    readonly panSide?: PartMeasure;
+    readonly panAhead?: PartMeasure;
+    readonly panRise?: PartMeasure;
+    readonly side?: PartMeasure;
+    readonly behind?: PartMeasure;
+    readonly serpentine?: PartMeasure;
+    readonly cord?: PartMeasure;
+    readonly tail?: PartMeasure;
+    readonly sag?: PartMeasure;
+    readonly cock?: PartMeasure;
+    readonly matter?: IAutoMovieModelLine.IMatter;
+    readonly [key: string]: unknown;
+  }
   export const SIZES: Readonly<ISizes> = { overall: 1.14, barrel: 0.811, depth: 0.142, width: 0.071, mass: 4.5 };
   export const BUILD: Readonly<IBuild> = { radius: 0.013, bore: 0.016, triggerTravel: 0.006 };
   export const LOCK: Readonly<ILock> = { pan: { width: 0.02, height: 0.008, depth: 0.03 } };

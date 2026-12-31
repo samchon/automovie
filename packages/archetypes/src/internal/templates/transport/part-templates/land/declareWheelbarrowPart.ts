@@ -142,7 +142,7 @@ function buildBarrow(
 
   addBody("tray", { type: "box", width: trayFloorWidth, height: sheet, depth: S.trayFloorLength }, trayMatter, [0, sum(trayHeight, half(sheet)), half(sum(floorBack, floorFront))]);
   addBody("trayWalls", { type: "loft", closed: true, outer: walls(0), inner: walls(sheet) }, trayMatter);
-  addBody("axle", { type: "tube", stations: [{ y: 0, outer: tube, inner: 0 }, { y: prod(2, beside), outer: tube, inner: 0 }] }, steel, [neg(beside), wheel, axle], AutoMovieArchetypeLocalFrame.facing([neg(beside), wheel, axle], [1, 0, 0]));
+  addBody("axle", { type: "tube", stations: [{ y: 0, outer: tube, inner: 0 }, { y: prod(2, beside), outer: tube, inner: 0 }] }, steel, [neg(beside), wheel, axle], AutoMovieArchetypeLocalFrame.facing([neg(beside), wheel, axle], [1, 0, 0], [0, 0, 1]));
 
   for (const [name, sign] of [["Left", 1], ["Right", -1]] as const) {
     const knee: Pt = [prod(sign, spread), deck, bend];

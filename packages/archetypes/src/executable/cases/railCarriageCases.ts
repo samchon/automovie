@@ -324,7 +324,7 @@ export const railCarriageCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "strip and deck are 4 m deep",
         read: {
           type: "extent",
-          parts: ["strip", "deck"],
+          parts: ["platform-edge-strip", "platform-deck"],
           along: "x",
         },
         equals: 4,

@@ -329,12 +329,40 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     });
     pubSites.overheadRail = AutoMovieArchetypePart.ref("body", "overheadRail");
 
-    const step = (railEnd - railStart) / standingFittings.straps;
-    for (let si = 0; si <= standingFittings.straps; si++) {
-      addLeaf("body", `stay${si}`, { type: "tube", stations: [{ y: 0, outer: railR, inner: railR - TUBE }, { y: ceiling - railY, outer: railR, inner: railR - TUBE }] }, railM, idFrame([railX, railY, railStart + si * step]));
-    }
-
+    const step: E = AutoMovieArchetypeMeasure.ratio(railEnd - railStart, standingFittings.straps);
     const count = { name: "straps", value: standingFittings.straps, least: 1, reason: "Passengers hold on to a strap." };
+    groups.push({
+      index: "stay",
+      count,
+      extra: 1,
+      each: {
+        uses: {
+          "stay{stay}": AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.leaf({
+              element: {
+                ...steelM(fitColors.rail),
+                shape: { type: "tube", stations: [{ y: 0, outer: railR, inner: railR - TUBE }, { y: ceiling - railY, outer: railR, inner: railR - TUBE }] },
+              },
+              ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
+            }),
+          ),
+        },
+        joins: {
+          "stay{stay}": AutoMovieArchetypePart.fixed(
+            AutoMovieArchetypePart.ref("body", "solid-stay-{stay}"),
+            AutoMovieArchetypePart.ref("stay{stay}", "origin"),
+          ),
+        },
+        childPorts: {
+          body: {
+            "solid-stay-{stay}": AutoMovieArchetypeLocalFrame.port(
+              idFrame([railX, railY, AutoMovieArchetypeMeasure.sum([railStart, AutoMovieArchetypeMeasure.product([{ dimension: "{stay}" }, step])])]),
+              "support",
+            ),
+          },
+        },
+      },
+    });
     const outer = railR + strap.collar.fit + strap.collar.wall;
     const graspY = railY - strap.drop;
     const zExpr: E = AutoMovieArchetypeMeasure.sum([railStart, AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.sum([{ dimension: "{strap}" }, 0.5]), step])]);
@@ -423,13 +451,13 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
       const bezelM: AutoMovieArchetypeMatter.Matter = { ...AutoMovieArchetypeMatter.shared("abs"), color: fitColors.bezel, weight: { type: "allocated" } };
       const capM: AutoMovieArchetypeMatter.Matter = { ...AutoMovieArchetypeMatter.shared("abs"), color: fitColors.button, weight: { type: "allocated" } };
       box("body", "stopHousing", depth, button.housing.height, button.housing.width, [awayX(0.5 * depth), btnY, poleZ], housingM);
-      addLeaf("body", "stopBezel", { type: "tube", stations: [{ y: 0, outer: button.bezel.outer, inner: button.bezel.inner }, { y: button.bezel.height, outer: button.bezel.outer, inner: button.bezel.inner }] }, bezelM, AutoMovieArchetypeLocalFrame.facing([awayX(depth), btnY, poleZ], [-1, 0, 0]));
-      const btnFrame = AutoMovieArchetypeLocalFrame.facing([awayX(depth + button.cap.face), btnY, poleZ], [1, 0, 0]);
+      addLeaf("body", "stopBezel", { type: "tube", stations: [{ y: 0, outer: button.bezel.outer, inner: button.bezel.inner }, { y: button.bezel.height, outer: button.bezel.outer, inner: button.bezel.inner }] }, bezelM, AutoMovieArchetypeLocalFrame.facing([awayX(depth), btnY, poleZ], [-1, 0, 0], [0, 1, 0]));
+      const btnFrame = AutoMovieArchetypeLocalFrame.facing([awayX(depth + button.cap.face), btnY, poleZ], [1, 0, 0], [0, 1, 0]);
       frames.body!.stopButtonPivot = AutoMovieArchetypeLocalFrame.port(btnFrame, "support");
       frames.stopButton = { root: AutoMovieArchetypeLocalFrame.port(btnFrame, "base") };
-      addLeaf("stopButton", "cap", { type: "tube", stations: [{ y: 0, outer: button.cap.radius, inner: 0 }, { y: button.cap.face - button.cap.back, outer: button.cap.radius, inner: 0 }] }, capM, AutoMovieArchetypeLocalFrame.facing([awayX(depth + button.cap.back), btnY, poleZ], [-1, 0, 0]));
+      addLeaf("stopButton", "cap", { type: "tube", stations: [{ y: 0, outer: button.cap.radius, inner: 0 }, { y: button.cap.face - button.cap.back, outer: button.cap.radius, inner: 0 }] }, capM, AutoMovieArchetypeLocalFrame.facing([awayX(depth + button.cap.back), btnY, poleZ], [-1, 0, 0], [0, 1, 0]));
       frameSites.stopButton = {
-        stopButtonFace: AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing([awayX(depth + button.cap.face), btnY, poleZ], [-1, 0, 0]), radius: button.cap.radius }),
+        stopButtonFace: AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing([awayX(depth + button.cap.face), btnY, poleZ], [-1, 0, 0], [0, 1, 0]), radius: button.cap.radius }),
       };
       joins.stopButton = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("body", "stopButtonPivot"), AutoMovieArchetypePart.ref("stopButton", "root"), [0, button.press]);
       controls.stopButton = { joint: "stopButton" };
@@ -492,16 +520,6 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     ],
     ...(isSpecimen ? {} : { unseeded: "midpoint" }),
   });
-  const standingPorts: Record<string, IAutoMoviePartAssembly.IRef> = {};
-  const standingSites: Record<string, IAutoMoviePartAssembly.IRef> = {};
-  const standingControls: Record<string, IAutoMoviePartAssembly.Control> = {};
-  if (standingFittings !== undefined) {
-    for (let si = 1; si <= standingFittings.straps; si++) {
-      standingPorts[`strapGrip${si}`] = AutoMovieArchetypePart.ref("drawn", `strapGrip${si}`);
-      standingSites[`strapGrip${si}`] = AutoMovieArchetypePart.ref("drawn", `strapGrip${si}`);
-      standingControls[`strapPendulum${si}`] = AutoMovieArchetypePart.ref("drawn", `strapPendulum${si}`);
-    }
-  }
   return AutoMovieArchetypePart.assemble({
     base: "drawn",
     uses: {
@@ -511,17 +529,9 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
       }),
     },
     joins: {},
-    ports: {
-      ...Object.fromEntries(Object.keys(pubPorts).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
-      ...standingPorts,
-    },
-    sites: {
-      ...Object.fromEntries(Object.keys(pubSites).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
-      ...standingSites,
-    },
-    controls: {
-      ...Object.fromEntries(Object.keys(controls).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
-      ...standingControls,
-    },
+    ...(inner.groups === undefined ? {} : { forwardGroups: ["drawn"] }),
+    ports: Object.fromEntries(Object.keys(pubPorts).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+    sites: Object.fromEntries(Object.keys(pubSites).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+    controls: Object.fromEntries(Object.keys(controls).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
   });
 }

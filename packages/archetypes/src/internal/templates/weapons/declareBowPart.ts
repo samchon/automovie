@@ -402,7 +402,7 @@ export function declareBowPart(input: {
       part,
       bend: {
         id: `${part}Bend`,
-        held: part === "upperLimb" ? "first" : "last",
+        held: part === "upperLimb" ? "last" : "first",
         about: { x: -1, y: 0, z: 0 },
         turn: limbFlex,
         by: { coordinate: { of: "string" }, full: drawTravel },

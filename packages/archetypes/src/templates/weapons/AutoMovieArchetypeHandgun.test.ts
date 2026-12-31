@@ -2,7 +2,9 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
+import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
+import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeHandgun } from "./AutoMovieArchetypeHandgun";
 
 const compiler = new AutoMovieCompiler();
@@ -44,4 +46,68 @@ test("Handgun emits loaded rounds and separates revolver chambers on the cylinde
   });
   const ball = flintlock.uses.ball?.part;
   assert.ok(ball !== undefined && ball.type === "leaf" && ball.element.color === "#55585c");
+});
+
+test("Handgun gives each frame its legacy sites, controls and masses", () => {
+  const pistolSites = ["chamber", "ejection", "frontSight", "grip", "magazine", "magazineDrop", "mouth", "sight", "slide", "trigger", "triggerFace"];
+  const cases = [
+    ["fullSize", pistolSites, ["magazineDrop", "magazineRelease", "slide", "slideStop", "trigger"], 0.708],
+    ["compact", pistolSites, ["magazineDrop", "magazineRelease", "slide", "slideStop", "trigger"], 0.67],
+    ["revolver", ["chamber1", "chamber2", "chamber3", "chamber4", "chamber5", "chamber6", "cylinder", "frontSight", "gate", "grip", "hammer", "mouth", "sight", "trigger", "triggerFace"], ["cylinder", "gate", "hammer", "trigger"], 1.15666],
+    ["flintlock", ["cock", "frizzen", "frontSight", "grip", "mouth", "pan", "sight", "spur", "trigger", "triggerFace"], ["cock", "frizzen", "trigger"], 1.17945],
+  ] as const;
+  for (const [frame, sites, controls, mass] of cases) {
+    const product = readPartProducts(compiler, AutoMovieArchetypeHandgun.part({ frame, ...(frame === "flintlock" ? { loaded: true } : {}) }));
+    assert.deepEqual(product.errors, [], frame);
+    assert.deepEqual([...(product.sites ?? []).map(({ id }) => id)].sort(), [...sites].sort(), `${frame} sites`);
+    assert.deepEqual(Object.keys(product.controls ?? {}).sort(), [...controls].sort(), `${frame} controls`);
+    assert.ok(Math.abs(product.weight!.mass - mass) <= 1e-6, `${frame} mass`);
+  }
+  const loaded = readPartProducts(compiler, AutoMovieArchetypeHandgun.part({ loaded: true }));
+  assert.ok(Math.abs(loaded.weight!.mass - 0.945) <= 1e-6, "loaded g17 mass");
+  const stated = readPartProducts(compiler, AutoMovieArchetypeHandgun.part({ width: 0.03, kg: 0.8, loaded: true, load: 0.1 }));
+  assert.ok(Math.abs(stated.weight!.mass - 0.9) <= 1e-9, "stated kg plus load");
+});
+
+test("Handgun slide moves back along -Z with sights and ejection while the muzzle stays fixed", () => {
+  readObjects({ g17: AutoMovieArchetypeHandgun.part(), bored: AutoMovieArchetypeHandgun.part({ build: { bore: 0.018, slide: { rack: 0.05 } } }) }, ({ site }) => {
+    assertTriple(site("g17", "sight").at, [0, 0.139, -0.01], "rear sight", 1e-9);
+    assertTriple(site("g17", "frontSight").at, [0, 0.139, 0.155], "front sight", 1e-9);
+    assertTriple(site("g17", "frontSight", { slide: 0.04 }).at, [0, 0.139, 0.115], "racked front sight", 1e-9);
+    assertTriple(site("g17", "sight", { slide: 0.04 }).at, [0, 0.139, -0.05], "racked rear sight", 1e-9);
+    assertTriple(site("g17", "ejection", { slide: 0.04 }).at, [0.009, 0.139, 0.061], "racked ejection", 1e-9);
+    assertTriple(site("g17", "mouth", { slide: 0.04 }).at, [0, 0.124, 0.182], "fixed muzzle", 1e-9);
+    assertTriple(site("g17", "trigger").at, [0, 0.091, 0.07], "trigger rest", 1e-9);
+    assertTriple(site("g17", "trigger", { trigger: 0.0125 }).at, [0, 0.091, 0.0575], "trigger pulled", 1e-9);
+    assertTriple(site("g17", "magazineDrop", { magazineDrop: 0.111 }).at, [0, -0.111, 0.026], "dropped magazine", 1e-9);
+    assertTriple(site("g17", "magazine", { magazineDrop: 0.111 }).at, [0, 0, 0.026], "fixed well", 1e-9);
+    assertTriple(site("bored", "mouth").at, [0, 0.121, 0.182], "bore moves mouth line", 1e-9);
+    assertTriple(site("bored", "frontSight", { slide: 0.05 }).at, [0, 0.139, 0.105], "authored rack travel", 1e-9);
+  });
+});
+
+test("Handgun revolver advances its cylinder with the hammer and swings its gate", () => {
+  const full = ((1.75 * 0.0254) / 0.045) * (180 / Math.PI);
+  readObjects({ gun: AutoMovieArchetypeHandgun.part({ frame: "revolver" }) }, ({ site }) => {
+    const places = [1, 2, 3, 4, 5, 6].map((k) => site("gun", `chamber${k}`).at);
+    assertTriple([places[0]![0], places[0]![1]], [0, 5.5 * 0.0254 - 0.015], "first chamber", 1e-9);
+    assert.ok(places[1]![0] < 0, "second chamber to shooter's right");
+    const cocked = site("gun", "chamber1", { hammer: full }).at;
+    const taken = places.findIndex((place) =>
+      place.every((value, axis) => Math.abs(value - cocked[axis]!) <= 1e-9));
+    assert.ok(taken === 1 || taken === 5, `chamber ${taken + 1}`);
+    assert.ok(site("gun", "hammer", { hammer: full }).at[2] < site("gun", "hammer").at[2], "hammer falls back");
+    assert.ok(site("gun", "gate", { gate: 90 }).at[0] < site("gun", "gate").at[0], "gate swings out");
+  });
+});
+
+test("Handgun flintlock holds its pan while cock and frizzen move", () => {
+  readObjects({ gun: AutoMovieArchetypeHandgun.part({ frame: "flintlock" }) }, ({ site }) => {
+    const pan = [-0.03, 0.14, 0.1834] as const;
+    assertTriple(site("gun", "pan").at, pan, "pan rest", 1e-9);
+    assertTriple(site("gun", "pan", { cock: 50, frizzen: 60 }).at, pan, "pan cocked", 1e-9);
+    assertTriple(site("gun", "pan").out, [0, 1, 0], "pan faces up", 1e-9);
+    assert.ok(site("gun", "spur", { cock: 50 }).at[2] < site("gun", "spur").at[2], "spur back");
+    assert.ok(site("gun", "frizzen", { frizzen: 60 }).at[2] > site("gun", "frizzen").at[2], "frizzen forward");
+  });
 });

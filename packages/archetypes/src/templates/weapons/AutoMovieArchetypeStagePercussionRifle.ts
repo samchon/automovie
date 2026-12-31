@@ -18,8 +18,22 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
     stock: "#6b4a2f", steel: "#55595f", lock: "#55595f", cap: "#b87333",
   };
   export type ISizes = Readonly<Record<"overall" | "barrel" | "depth" | "width" | "mass", number>>;
-  export type IBuild = Readonly<Record<string, unknown>>;
-  export type ILock = Readonly<Record<string, unknown>>;
+  export interface IBuild {
+    readonly radius?: PartMeasure;
+    readonly bore?: PartMeasure;
+    readonly comb?: PartMeasure;
+    readonly butt?: PartMeasure;
+    readonly triggerTravel?: PartMeasure;
+    readonly trigger?: { readonly width?: PartMeasure; readonly height?: PartMeasure; readonly depth?: PartMeasure };
+    readonly [key: string]: unknown;
+  }
+  export interface ILock {
+    readonly nipple?: PartMeasure;
+    readonly cap?: PartMeasure;
+    readonly rod?: PartMeasure;
+    readonly cock?: PartMeasure;
+    readonly [key: string]: unknown;
+  }
   export const SIZES: Readonly<ISizes> = { overall: 1.102, barrel: 0.702, depth: 0.12, width: 0.045, mass: 3.6571 };
   export const BUILD: Readonly<IBuild> = { radius: 0.0137, bore: 0.0114, triggerTravel: 0.006 };
   export const LOCK: Readonly<ILock> = { nipple: 0.003, cap: 0.001, rod: 0.004 };

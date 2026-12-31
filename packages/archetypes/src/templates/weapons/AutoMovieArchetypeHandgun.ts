@@ -10,12 +10,19 @@ export namespace AutoMovieArchetypeHandgun {
     fullSize: "full-size handgun", compact: "compact handgun", revolver: "revolver", flintlock: "flintlock pistol",
   };
   export const AMMUNITION: Readonly<Record<Frame, number>> = {
-    fullSize: 0.237, compact: 0.237, revolver: 0, flintlock: 0,
+    fullSize: 0.237, compact: 0.185, revolver: 0.1479845107125, flintlock: 0.01945,
   };
   export const LOAD_MASSES = {
-    fullSize: { fullSize: 0.237, compact: 0.237, revolver: 0, flintlock: 0 },
+    fullSize: { fullSize: 0.237, compact: 0.185, revolver: 0.1479845107125, flintlock: 0.01945 },
   } as const;
-  export const BUILD = { triggerTravel: 0.012, magazineDrop: 0.111 } as const;
+  export const BUILD = {
+    triggerTravel: 0.0125,
+    magazineDrop: 0.111,
+    slide: { rack: 0.04, behind: 0.02 },
+    bore: 0.015,
+    calibre: 0.009,
+    barrel: 0.0075,
+  } as const;
   export type Affordance =
     | "chamber" | "chamber1" | "chamber2" | "chamber3" | "chamber4" | "chamber5" | "chamber6"
     | "cock" | "cylinder" | "ejection" | "frizzen" | "frontSight" | "gate" | "grip" | "hammer"
@@ -56,7 +63,14 @@ export namespace AutoMovieArchetypeHandgun {
     readonly triggerTravel?: PartMeasure;
     readonly kg?: PartMeasure;
     readonly load?: PartMeasure;
-    readonly build?: Readonly<Record<string, unknown>>;
+    readonly build?: Readonly<{
+      readonly bore?: number;
+      readonly calibre?: number;
+      readonly barrel?: number;
+      readonly slide?: { readonly rack?: number; readonly behind?: number };
+      readonly trigger?: { readonly travel?: number };
+      readonly hammerTravel?: { readonly full?: number };
+    }>;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly [key: string]: unknown;
   }
