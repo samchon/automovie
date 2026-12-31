@@ -260,9 +260,9 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
     controls,
   );
 
+  const leftRetW: M = diff(mul([0.5, diff(width, door)]), aside);
   if (includeCall) {
   // Landing call station & button
-  const leftRetW: M = diff(mul([0.5, diff(width, door)]), aside);
   const callX: M = sum([sum([halfDoor, aside]), mul([0.5, sum([leftRetW, wall])])]);
   const holeSize: M = sum([callButton, mul([2, buttonGap])]);
   framePorts["call-station"] = { frame: place([callX, callHeight, sum([landingFrontZ, mul([0.5, stationDepth])])]), accepts: "support" };

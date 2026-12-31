@@ -247,7 +247,10 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
   "elevator-landing-doors-in-their-frame": {
     create: () => {
       const model = AutoMovieArchetypeElevator.lift({ ...HOME, frame: 0.07 }).entrances.front.doors.model;
-      if ("part" in model && "type" in model.part && model.part.type !== "reference") return model.part;
+      if ("part" in model) {
+        const part = model.part;
+        if ("type" in part && (part.type === "assembly" || part.type === "leaf" || part.type === "frame" || part.type === "import")) return part;
+      }
       if ("type" in model && model.type === "model") return model;
       throw new Error("Expected inline landing doors declaration.");
     },
