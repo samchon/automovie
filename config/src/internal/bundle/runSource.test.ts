@@ -110,8 +110,7 @@ function program(tool: string): string {
 async function runMain(
   app: string,
 ): Promise<{ said: string[]; left: string[] }> {
-  const waiting: Set<ReturnType<typeof process.listeners>[number]> =
-    new Set(process.listeners("exit"));
+  const waiting = new Set(process.listeners("exit"));
   const hooks: MockInstance<typeof nodeModule.registerHooks> = vi.spyOn(
     nodeModule,
     "registerHooks",
