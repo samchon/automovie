@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { IProvenPair } from "../clearance-measuring/IProvenPair";
 import { provePlaced } from "../clearance-measuring/provePlaced";
@@ -14,6 +14,7 @@ import { listedGap } from "./listedGap";
  *
  * @param near Whether pairs are told that only came near.
  * @param time Seconds within which the begin and the end of what is told are found.
+ * @param work Charged before each placement of the units.
  */
 export function readPairs(
   placed: IPlacedUnits,
@@ -22,6 +23,7 @@ export function readPairs(
   near: boolean,
   time: number,
   findings?: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): readonly IReadPair[] {
   const { missing: lacks } = placed;
   const untested = (
@@ -55,6 +57,7 @@ export function readPairs(
     interval,
     time,
     findings,
+    work,
   );
   const listedOf: ReadonlyMap<IAskedPair, IProvenPair> = new Map(
     wider.map((pair, index) => [pair, proven[known.length + index]!]),

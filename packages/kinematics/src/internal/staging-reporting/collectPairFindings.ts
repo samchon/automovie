@@ -559,22 +559,14 @@ export function collectPairFindings(
       }
     }
     const placed = placeUnits(motion, askedUnits, interval, shapes);
-    // A proof asks for one placement of all units at each of its seconds.
     const read = readPairs(
-      work
-        ? {
-            ...placed,
-            place: (at, side, out) => {
-              work.debit("operations", askedUnits.length);
-              placed.place(at, side, out);
-            },
-          }
-        : placed,
+      placed,
       remappedAsked,
       interval,
       near,
       staging.staging.tolerance.time,
       clearanceFindings,
+      work,
     );
     for (let i: number = 0; i < read.length; ++i) {
       const { pair, ...found } = read[i]!;

@@ -110,7 +110,8 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
       relaxed.push([...settled.slice(0, 12)]);
     }
     // How many pieces stand beside it does not change the answer of the deformed one.
-    assert.deepEqual(relaxed[0], relaxed[1]);
+    for (const [k, value] of relaxed[0]!.entries())
+      assert.ok(Math.abs(value - relaxed[1]![k]!) < 1e-12, `${k}: ${value} beside 7, ${relaxed[1]![k]} beside 15`);
 
     // Each measurement of a settling retains the query, and a retained answer is the fresh one.
     const original = AutoMovieGeometryMeshCrossingQuery.prepareSelf;

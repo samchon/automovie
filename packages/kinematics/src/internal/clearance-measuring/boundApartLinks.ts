@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagedBound,
   IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { ISolidSize } from "../staged-motion/ISolidSize";
@@ -25,6 +26,9 @@ import { createTerrainLookup } from "../staged-motion/createTerrainLookup";
  * rigid travel, cancels the shared rigid root transform in a lazy root-local bound and
  * returns the tighter valid lower bound `max(worldGap, localGap)` (skipping any link
  * detached via `parted`).
+ *
+ * @param work Charged the links of the asked bodies before their ways are bounded, and those of one body again
+ *   before its root-local bound is made.
  */
 export function boundApartLinks(
   motion: IAutoMovieStagedMotion,
@@ -40,6 +44,7 @@ export function boundApartLinks(
       }
     >
   >,
+  work?: IAutoMovieWorkObserver,
 ): (a: number, linkA: number, b: number, linkB: number) => number {
   const isMap: boolean = !Array.isArray(bodies);
   const askedMap: ReadonlyMap<number, ReadonlySet<number>> | undefined = isMap
@@ -48,6 +53,7 @@ export function boundApartLinks(
   const bodyIds: Int32Array = isMap
     ? Int32Array.from(askedMap!.keys())
     : Int32Array.from(bodies as readonly number[]);
+  work?.debit("operations", bodyIds.reduce((sum, body) => sum + (motion.bodies[body]?.rig.links.length ?? 0), 0));
   const bounds = boundMotion(
     {
       motion,
@@ -103,6 +109,7 @@ export function boundApartLinks(
       localCache.set(body, null);
       return null;
     }
+    work?.debit("operations", staged.rig.links.length);
     const queryLinks: ReadonlySet<number> | undefined = askedMap?.get(body);
     const t0: number = Math.min(interval.start, motion.interval.start);
     const t1: number = Math.max(interval.end, motion.interval.end, t0 + 1);

@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigSolidGround,
   IAutoMovieStagingResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
@@ -34,14 +35,18 @@ import { samePairSearch } from "./samePairSearch";
  *
  * Box bounds are independent. The remaining pairs share placement cuts and a pose budget.
  * Replay their observations in order only for that entire search.
+ *
+ * @param work Charged the bodies and pairs before they are looked up, and the links before each bound and placement.
  */
 export function measureClearances(
   props: AutoMovieKinematicsClearanceMeasuring.IProps,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<
   AutoMovieKinematicsClearanceMeasuring.IMeasurements,
   AutoMovieKinematicsClearanceMeasuring.IMeasurements
 > {
   const { ground, later, moving, pieces, prepared, schedule, staging } = props;
+  work?.debit("dependencies", staging.bodies.length + pieces.length + moving.length + later.length);
   const context: IMeasureContext = ground?.open(pieces) ??
     openContext({ staging, schedule, pieces });
   const { motion } = context;
@@ -122,6 +127,7 @@ export function measureClearances(
     if (own.size === 0) continue;
     const open: ReadonlySet<number> = waitingAt(interval);
     const { lawOf, units, candidates }: IPairTable.IDuring = during(interval);
+    work?.debit("dependencies", units.length);
     const others: ((unit: number) => readonly number[]) | undefined = candidates?.();
     const asked: IPair[] = [];
     // Units that wait for their movement are asked by nobody here, and two of others by nobody at all.
@@ -142,11 +148,9 @@ export function measureClearances(
       const aOwn: boolean = own.has(a.body);
       if (aOwn) ++nextOwn;
       const row: readonly number[] = others?.(i) ?? (aOwn ? seen : ownSeen);
-      for (
-        let k: number = others !== undefined ? 0 : aOwn ? nextSeen : nextOwn;
-        k < row.length;
-        ++k
-      ) {
+      const first: number = others !== undefined ? 0 : aOwn ? nextSeen : nextOwn;
+      work?.debit("dependencies", row.length - first);
+      for (let k: number = first; k < row.length; ++k) {
         const j: number = row[k]!;
         if (j <= i) continue;
         const b: ISolidUnit = units[j]!;
@@ -253,7 +257,7 @@ export function measureClearances(
     }
     if (recall(remaining, 1, searchForRemaining)) return;
     const distance: ReturnType<typeof boundApartLinks> | null = apartLinks.size > 0
-      ? boundApartLinks(motion, apartLinks, time, solidCache)
+      ? boundApartLinks(motion, apartLinks, time, solidCache, work)
       : null;
     const asked: IPair[] = [];
     for (const pair of remaining) {
@@ -282,6 +286,7 @@ export function measureClearances(
     const numbers: ReadonlyMap<ISolidUnit, number> = new Map(
       near.map((unit, number) => [unit, number]),
     );
+    work?.debit("operations", near.length);
     const placed: IPlacedUnits = placeUnits(motion, near, time, shapes);
     const known: IPair[] = [];
     const whole: IAskedPair[] = [];
@@ -308,7 +313,7 @@ export function measureClearances(
     }
     for (
       const [index, proven] of
-      provePlaced(placed, whole, time, staging.staging.tolerance.time, findings).entries()
+      provePlaced(placed, whole, time, staging.staging.tolerance.time, findings, work).entries()
     ) {
       const pair: IPair = known[index]!;
       if (proven.breaches.length === 0 && proven.open.length === 0)
@@ -332,6 +337,7 @@ export function measureClearances(
         if (!source.last.measured.searches?.size) continue;
         const read = source.reader();
         const rows: (readonly IKnownPair[])[] = [];
+        work?.debit("dependencies", pairs.length);
         let previous: AutoMovieKinematicsClearanceMeasuring.IPairSearch | undefined;
         for (const [index, { a, b, law }] of pairs.entries()) {
           const candidate = read(a, b, law, time);

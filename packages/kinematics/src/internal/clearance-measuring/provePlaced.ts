@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import type { IAutoMovieMotionInterval, IAutoMovieWorkObserver } from "@automovie/interface";
 import {
   AutoMoviePhysicsClearance,
   type AutoMoviePhysicsClearanceProof,
@@ -6,6 +6,7 @@ import {
 
 import { distinctFindings } from "../finding-placing/distinctFindings";
 import { findingsOf } from "../finding-placing/findingsOf";
+import { withPoseScratch } from "../pose-solve/withPoseScratch";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IAskedPair } from "../staging-reporting/IAskedPair";
 import type { IPlacedUnits } from "../staging-reporting/IPlacedUnits";
@@ -21,14 +22,34 @@ import type { IProvenPair } from "./IProvenPair";
  * @param pairs Pairs whose units all have a known way.
  * @param time Seconds within which the begin and the end of a breach are told.
  * @param findings Optional collector receiving all typed proof and knot-read findings in caller pair indices.
+ * @param work Charged the links before each placement of them. The places read at the knots are reserved while in use.
  * @returns One entry for each pair in their order.
  */
 export function provePlaced(
+  placed: IPlacedUnits,
+  pairs: readonly IAskedPair[],
+  interval: IAutoMovieMotionInterval,
+  time: number,
+  findings?: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
+): readonly IProvenPair[] {
+  const place: IPlacedUnits["place"] = work
+    ? (second, side, out) => {
+        work.debit("operations", placed.bodies.links.length);
+        placed.place(second, side, out);
+      }
+    : placed.place;
+  return withPoseScratch(work, (allocate) =>
+    proveOver({ ...placed, place }, pairs, interval, time, findings, allocate));
+}
+
+function proveOver(
   { bodies, breaks, bend, knots, place, prove, shapes, slots, vary }: IPlacedUnits,
   pairs: readonly IAskedPair[],
   { start, end }: IAutoMovieMotionInterval,
   time: number,
-  findings?: StagedFinding[],
+  findings: StagedFinding[] | undefined,
+  allocate: (size: number) => Float64Array,
 ): readonly IProvenPair[] {
   const borders: readonly number[] = [
     start,
@@ -194,7 +215,7 @@ export function provePlaced(
   }
   // All pairs and slack groups at one knot share a single placement.
   if (pending.size > 0) {
-    const places = new Float64Array(7 * bodies.links.length);
+    const places = allocate(7 * bodies.links.length);
     // Each proof pair keeps its identity across intervals. Gather the
     // geometry just once, then request only the slots needed at each knot.
     const numbers = new Map<AutoMoviePhysicsClearanceProof.IPair, number>();

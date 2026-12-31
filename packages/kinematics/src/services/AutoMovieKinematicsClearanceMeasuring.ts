@@ -9,6 +9,7 @@ import type {
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 import type {
   AutoMoviePhysicsClearancePreparing,
@@ -343,11 +344,15 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
    * falls below. One that does not has an entry for each time in which it is too near, whose
    * begin and end are known within the time of the staging's tolerance. A time that no proof
    * covers is `untested` and says why.
+   *
+   * @param work Optional observer of this measuring alone, charged before each lookup, bound and placement. It
+   *   is not kept and changes no answer. One that throws leaves no answer.
    */
   export function measure(
     props: IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieStagingResult<IMeasurements, IMeasurements> {
-    return measureClearances(props);
+    return measureClearances(props, work);
   }
 
   /**

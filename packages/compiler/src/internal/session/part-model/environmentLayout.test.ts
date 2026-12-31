@@ -646,3 +646,35 @@ test("checks each part fill against the tighter opening and slot limit before a 
   }
   assert.deepEqual(compiler.environment.compile(input(1, 1)), valid);
 });
+
+test.each([8, 16])("assembles and draws a space of %i weighted models without weighing any of them", (count) => {
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute") runs.push(name);
+    },
+  });
+  const ids = Array.from({ length: count }, (_, i) => "block-" + i);
+  const hall: IAutoMovieEnvironmentDeclaration = {
+    type: "environment", id: "hall", entries: [], space: {
+      type: "space", id: "hall",
+      places: ids.map((id, i) => ({
+        name: id, frame: { xyz: [2 * i, 0, 0], xyzw: [0, 0, 0, 1] },
+        use: { part: { type: "reference", target: "part-model", id } },
+      })),
+    },
+  };
+  assert.ok(compiler.replace([...ids.map((id) => cubeModel(id, 1)), hall]).success);
+  const result = compiler.environment.compile("hall");
+  assert.ok(result.success, JSON.stringify(result.success || result.errors));
+  assert.equal(result.value.placements.length, count);
+  const display = compiler.environment.display(result.value);
+  assert.ok(display.success);
+  assert.equal(display.value.length, count);
+  const weighed = () => runs.filter((name) =>
+    ["partModel.bodyMass", "partModel.finishMass", "partModel.mass"].includes(name));
+  assert.deepEqual(weighed(), []);
+  // The same observer sees the weighing that a mass request asks for.
+  assert.ok(compiler.model.product({ target: "part-model", id: ids[0]! }, { type: "properties" }).success);
+  assert.ok(weighed().includes("partModel.mass"));
+});
