@@ -1039,14 +1039,18 @@ test("a request trial samples retained bytes with pinned roots and keeps peaks m
     const memory = db.memory();
     const expected = memory.inputs + memory.pinned + memory.retained;
     assert.ok(memory.pinned > 0);
-    assert.ok(trial.usage().peak.retained >= expected, `${trial.usage().peak.retained} < ${expected}`);
+    assert.equal(trial.usage().peak.retained, expected);
     assert.equal(trial.usage().live, 0);
-    assert.ok(samples.some(({ kind }) => kind === "retained"));
+    const ownerSamples = samples.filter(({ kind, bytes }) => kind === "retained" && bytes === expected);
+    assert.ok(ownerSamples.length > 0);
     const before = trial.usage().peak.retained;
     pin.release();
     read(db, (context) => extent(context, ""));
-    assert.ok(trial.usage().peak.retained >= before);
+    assert.equal(trial.usage().peak.retained, before);
     assert.equal(db.memory().pinned, 0);
+    const afterMemory = db.memory();
+    const afterExpected = afterMemory.inputs + afterMemory.pinned + afterMemory.retained;
+    assert.ok(samples.some(({ kind, bytes }) => kind === "retained" && bytes === afterExpected));
     assert.equal(trial.usage().live, 0);
   } finally {
     db.close();

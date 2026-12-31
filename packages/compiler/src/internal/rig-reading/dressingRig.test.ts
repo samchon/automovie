@@ -452,6 +452,74 @@ describe("The rig of a dressing", (): void => {
     release();
   });
 
+  test("a bounded fitting observer refuses inner pose work on cold and warm reads", () => {
+    const post = postScene();
+    const mesh = layer.surface.mesh;
+    const positions = Float64Array.from(mesh.positions);
+    const count = positions.length / 3;
+    const scene: IAutoMovieModel = {
+      ...post,
+      parts: [...post.parts, {
+        ...post.parts[0]!, id: `layer.${layer.id}`,
+        geometry: {
+          type: "mesh",
+          mesh: {
+            ...mesh,
+            skin: { influences: 1, joints: ["root"], boneIndices: Array(count).fill(0), weights: Array(count).fill(1) },
+          },
+        },
+      }],
+    };
+    const pose = AutoMovieGeometrySkinKeys.prepareModel(scene).poser!.rest;
+    const coordinates = positions.length;
+    for (const warm of [false, true]) {
+      let selected: ReturnType<typeof AutoMovieCompiler.createJobTrial> | undefined;
+      const trial = AutoMovieCompiler.createJobTrial({ operations: coordinates }, "bounded");
+      const db = createDatabase({ trial: () => selected });
+      try {
+        const bind = registerPasses(AutoMovieCompilerRecording.create({ registry: db }), () => selected);
+        const run = db.bind("", []);
+        const fit: IAutoMovieGarmentStretchFit = {
+          wearer: { skin: "body", obstacles: [] },
+          layers: [{
+            name: layer.id, positions, indices: Array.from(mesh.indices!),
+            color: { r: 1, g: 1, b: 1, a: 1, hex: null },
+          }],
+          update: () => ({ success: true, regions: [] }),
+        };
+        run.setOwner({
+          model: { product: () => ({ success: true, value: { layers: [layer], scene, fit } }) },
+        } as unknown as IAutoMovieCompilerRequest);
+        const draw = (): Float32Array => {
+          const answer = run({}, (context) => {
+            const result = bind(context).fitLayer!({ type: "reference", target: "dressing", id: "stand" }, layer.id);
+            assert.ok(result.success);
+            const posed = result.value.read(pose);
+            assert.ok(posed.success);
+            return { success: true as const, value: posed.value };
+          });
+          assert.ok(answer.success);
+          return answer.value;
+        };
+        const plain = Float32Array.from(positions);
+        if (warm) {
+          selected = AutoMovieCompiler.createJobTrial();
+          assert.deepEqual(draw(), plain);
+        }
+        selected = trial;
+        assert.throws(draw, (error: unknown) =>
+          error instanceof Error && error.name === "TrialExhausted" &&
+          error.message === "The compiler trial stopped at operations. Unresolved work includes fitting a layer.");
+        assert.equal(trial.usage().exceeded, "operations");
+        assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+        selected = undefined;
+        assert.deepEqual(draw(), plain);
+      } finally {
+        db.close();
+      }
+    }
+  });
+
   test("a fit-only edit moves one sewn sheet through closure, release and undo", () => {
     const scene = postScene();
     const flat = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }];

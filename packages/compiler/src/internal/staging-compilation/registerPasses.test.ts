@@ -308,8 +308,15 @@ describe("The recorded passes of a compilation", (): void => {
       assert.ok(actual.success);
       assert.deepEqual(actual, AutoMoviePhysicsLooseSimulation.simulate(input));
       const usage = trial.usage();
+      // Flight reserves 13 doubles per step. Root scratch, one sample write per
+      // sample, fitting scratch and coefficients are held together by the
+      // loose workspace: 37 + 21 + 28 doubles plus 14 per s + 1 samples.
+      const peak = (37 + 21 + 28 + 14 * (steps + 1)) * Float64Array.BYTES_PER_ELEMENT;
+      const fittingOperations = (steps + 1) + 1 + (steps - 1) + 2;
+      assert.equal(usage.allocated - peak, steps * bytes);
+      assert.equal(usage.spent.operations - fittingOperations, steps);
       assert.deepEqual([usage.spent.operations, usage.allocated, usage.peak.live, usage.live, usage.exceeded],
-        [steps, steps * bytes, bytes, 0, "live"]);
+        [fittingOperations + steps, peak + steps * bytes, peak, 0, "live"]);
       assert.deepEqual(run(), actual);
       assert.deepEqual(trial.usage(), usage);
       assert.deepEqual([session.count("execute", "loose"), session.count("reuse", "loose")], [1, 1]);
@@ -2065,17 +2072,67 @@ describe("The recorded passes of a compilation", (): void => {
       const reference = open();
       const trial = createJobTrial({ dependencies: 0 }, "bounded");
       const session = open(undefined, trial);
+      const observed = createJobTrial({ dependencies: 0 });
+      const observeSession = open(undefined, observed);
       try {
         const { staging } = openStaging(reference, 30);
         const prepared = reference.ask((passes) => passes.prepareClearance("arm", { rigs: [staging.bodies[0]!.rig] })).value;
-        stopped(() => session.ask((passes) => {
+        const question = (passes: ReturnType<typeof registerPasses>) => {
           const { value: schedule } = passes.cutPhases({ staging, seconds: Float64Array.of(0, 2, 0, 2), missed: [] });
           return passes.measureClearances("arm", { staging, prepared, pieces: [], schedule, moving: [], later: [], last: null });
-        }), "dependencies", "an engine calculation");
+        };
+        const expected = reference.ask(question);
+        stopped(() => session.ask(question), "dependencies", "an engine calculation");
         assert.equal(trial.usage().exceeded, "dependencies");
         assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+        assert.deepEqual(observeSession.ask(question), expected);
+        assert.equal(observed.usage().exceeded, "dependencies");
+        assert.deepEqual([observed.usage().live, observed.usage().reserved], [0, 0]);
       } finally {
         session.close();
+        observeSession.close();
+        reference.close();
+      }
+    }
+    {
+      const reference = open();
+      const trial = createJobTrial({ occurrences: 0 }, "bounded");
+      const session = open(undefined, trial);
+      const observed = createJobTrial({ occurrences: 0 });
+      const observeSession = open(undefined, observed);
+      try {
+        const expected = openStaging(reference, 30);
+        stopped(() => openStaging(session, 30), "occurrences", "a staging reading");
+        assert.equal(trial.usage().exceeded, "occurrences");
+        assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+        assert.deepEqual(openStaging(observeSession, 30).staging, expected.staging);
+        assert.equal(observed.usage().exceeded, "occurrences");
+      } finally {
+        session.close();
+        observeSession.close();
+        reference.close();
+      }
+    }
+    {
+      const reference = open();
+      const trial = createJobTrial({ operations: 0 }, "bounded");
+      const session = open(undefined, trial);
+      const observed = createJobTrial({ operations: 0 });
+      const observeSession = open(undefined, observed);
+      try {
+        const { staging } = openStaging(reference, 30);
+        const input = poseInput(staging, Float64Array.of(0));
+        input.part.statements[0] = input.staging.statements.findIndex(({ statement }) => statement.type === "goal");
+        const expected = AutoMovieKinematicsPoseSolve.solve(structuredClone(input));
+        stopped(() => session.ask((passes) => passes.solvePose("hinge", structuredClone(input))),
+          "operations", "an engine calculation");
+        assert.equal(trial.usage().exceeded, "operations");
+        assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+        assert.deepEqual(observeSession.ask((passes) => passes.solvePose("hinge", structuredClone(input))), expected);
+        assert.equal(observed.usage().exceeded, "operations");
+      } finally {
+        session.close();
+        observeSession.close();
         reference.close();
       }
     }

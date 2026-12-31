@@ -60,10 +60,16 @@ test("interleaved joined and independent jobs keep queue operations and live res
   using first = new AutoMovieCompiler({ trial: () => trial, jobs: { concurrency: 4, maximumBytes: 8 } });
   using second = new AutoMovieCompiler({ trial: () => trial, jobs: { concurrency: 4, maximumBytes: 8 } });
   const storage = createStorage();
-  const pin = first.pin();
   assert.ok(first.add(box()).success);
+  const pin = first.pin();
+  const pinned = pin.model.product("box", { type: "restExtent" });
+  assert.ok(pinned.success);
+  assert.ok(first.update(box(2)).success);
+  assert.deepEqual(pin.model.product("box", { type: "restExtent" }), pinned);
   const entered = createBarrier();
   const release = createBarrier();
+  const independentEntered = createBarrier();
+  const independentRelease = createBarrier();
   const abort = new AbortController();
   const verifyShared = async (): Promise<null> => {
     entered.release();
@@ -79,6 +85,16 @@ test("interleaved joined and independent jobs keep queue operations and live res
   const firstCaller = first.runJob(shared(abort.signal));
   const secondCaller = first.runJob(shared());
   await entered.wait;
+  const independent = first.runJob({
+    name: "independent", identity: "other", sdkIdentity: "sdk", maximumBytes: 1, storage, trial,
+    run: async () => {
+      independentEntered.release();
+      await independentRelease.wait;
+      return { identity: "other", bytes: Uint8Array.of(3) };
+    },
+    verify: () => null,
+  });
+  await independentEntered.wait;
   const replacement = await second.runJob({
     name: "shared", identity: "same", sdkIdentity: "sdk", maximumBytes: 1, storage, trial, replace: true,
     run: async () => ({ identity: "same", bytes: Uint8Array.of(2) }),
@@ -86,19 +102,15 @@ test("interleaved joined and independent jobs keep queue operations and live res
   });
   assert.ok(replacement.success);
   const during = trial.usage();
-  assert.ok(during.live >= 2);
-  assert.ok(during.reserved >= 1);
+  assert.equal(during.live, 2);
+  assert.equal(during.reserved, 2);
   abort.abort();
   release.release();
-  const [cancelled, stale] = await Promise.all([firstCaller, secondCaller]);
+  independentRelease.release();
+  const [cancelled, stale, independentAnswer] = await Promise.all([firstCaller, secondCaller, independent]);
   assert.ok(!cancelled.success && cancelled.errors[0]?.kind === "stale");
   assert.ok(!stale.success && stale.errors[0]?.kind === "stale");
-  const independent = await first.runJob({
-    name: "independent", identity: "other", sdkIdentity: "sdk", maximumBytes: 1, storage, trial,
-    run: async () => ({ identity: "other", bytes: Uint8Array.of(3) }),
-    verify: () => null,
-  });
-  assert.ok(independent.success);
+  assert.ok(independentAnswer.success);
   const failed = await first.runJob({
     name: "failed", identity: "failed", sdkIdentity: "sdk", maximumBytes: 1, storage, trial,
     run: async () => ({ identity: "failed", bytes: Uint8Array.of(4) }),

@@ -156,6 +156,7 @@ test("bounded trials with distinct checkpoints serialize same-address jobs witho
   const ask = (trial: IAutoMovieCompilerJobRequest.ITrial, id: string, hold: boolean) =>
     compiler.runJob(job(trial, storage, {
       identity: "same",
+      replace: true,
       run: async () => {
         started.push(id);
         if (hold) {
@@ -185,6 +186,33 @@ test("bounded trials with distinct checkpoints serialize same-address jobs witho
   assert.deepEqual([firstTrial.usage().spent.joins, secondTrial.usage().spent.joins], [0, 0]);
   assert.deepEqual([firstTrial.usage().live, firstTrial.usage().reserved], [0, 0]);
   assert.deepEqual([secondTrial.usage().live, secondTrial.usage().reserved], [0, 0]);
+
+  using joined = new AutoMovieCompiler();
+  const sharedStorage = createStorage();
+  const sharedTrial = AutoMovieCompiler.createJobTrial({}, "bounded");
+  const sharedEntered = createBarrier();
+  const sharedRelease = createBarrier();
+  const sharedJob = (hold: boolean) => job(sharedTrial, sharedStorage, {
+    identity: "same",
+    replace: true,
+    run: async () => {
+      if (hold) {
+        sharedEntered.release();
+        await sharedRelease.wait;
+      }
+      return { identity: "same", bytes: Uint8Array.of(5) };
+    },
+  });
+  const joinedFirst = joined.runJob(sharedJob(true));
+  await sharedEntered.wait;
+  const joinedSecond = joined.runJob(sharedJob(false));
+  sharedRelease.release();
+  const [joinedA, joinedB] = await Promise.all([joinedFirst, joinedSecond]);
+  assert.ok(joinedA.success && joinedB.success);
+  assert.equal(sharedTrial.usage().spent.joins, 1);
+  assert.equal(sharedTrial.usage().spent.builds, 1);
+  assert.equal(sharedTrial.usage().spent.handouts, 2);
+  assert.deepEqual([sharedTrial.usage().live, sharedTrial.usage().reserved], [0, 0]);
 });
 
 test("bounded failed writers keep reservations until settlement and preserve outcomes", async () => {
@@ -293,6 +321,23 @@ test("synchronous compact and handout reservations are visible while they are he
   assert.ok(snapshots.some((one) => one.bytes === 1 && one.live === 2 && one.handouts === 1));
   assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
   assert.deepEqual([...storage.objects.values()].map(({ bytes }) => [...bytes]), [[7]]);
+});
+
+test("a compact refusal releases the held backing before any publication", async () => {
+  using compiler = new AutoMovieCompiler();
+  const storage = createStorage();
+  const trial = AutoMovieCompiler.createJobTrial({ live: 3 }, "bounded");
+  const backing = Uint8Array.of(9, 7, 9);
+  const result = await compiler.runJob(job(trial, storage, {
+    maximumBytes: 1,
+    run: async () => ({ identity: "input", bytes: backing.subarray(1, 2) }),
+  }));
+  assert.ok(!result.success && result.value === null);
+  assert.equal(result.errors[0]?.kind, "result");
+  assert.match(result.errors[0]!.reason, /Unresolved work includes compacting a job payload\./u);
+  assert.equal(storage.calls.includes("store"), false);
+  assert.equal(trial.usage().exceeded, "live");
+  assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
 });
 
 test("a bounded trial holds a surviving verifier reservation until settlement after caller abort", async () => {
