@@ -191,5 +191,10 @@ test("keeps a water and the adjoining parcels with their own landmarks", () => {
   assert.deepEqual(ground.map(({ frame }) => frame.position.x), [0, 12]);
   const draw = compiler.environment.display(result.value);
   assert.ok(draw.success);
-  assert.ok(draw.value.some(({ placement }) => placement.includes("ground")));
+  const groundIds = ground.map(({ id }) => id).sort();
+  assert.ok(groundIds.length >= 2);
+  assert.deepEqual(
+    draw.value.map(({ placement }) => placement).filter((id) => groundIds.includes(id)).sort(),
+    groundIds,
+  );
 });

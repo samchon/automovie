@@ -116,7 +116,16 @@ test("Gate.compose reports an unsupported threshold course and preserves its sib
   const result = compiler.environment.compile({ type: "environment", id: "hall", entries: [], space: gate });
   assert.ok(!result.success && result.errors.some(({ segments }) => segments.includes("course")),
     JSON.stringify(!result.success && result.errors));
-  assert.ok(result.value?.placements.some(({ path }) => path[0] === "side"));
+  const sideOnly = compiler.environment.compile({
+    type: "environment", id: "hall", entries: [],
+    space: AutoMovieEnvironmentGate.compose({
+      id: "doors", maxActive: 1, thresholds: [threshold("side", 5), threshold("other", 7)],
+    }),
+  });
+  assert.ok(sideOnly.success, JSON.stringify(!sideOnly.success && sideOnly.errors));
+  const side = result.value?.placements.find(({ path }) => path[0] === "side");
+  assert.ok(side);
+  assert.deepEqual(side, sideOnly.value.placements.find(({ path }) => path[0] === "side"));
 });
 
 test("binds the active copies of a gate threshold", () => {
