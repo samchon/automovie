@@ -8,23 +8,13 @@ import { test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
 
-const core = {
-  archetypes: [
-    "AutoMovieArchetypePart", "AutoMovieArchetypeSketch", "AutoMovieArchetypeDetail",
-    "AutoMovieArchetypeBand", "AutoMovieArchetypeUnits", "AutoMovieArchetypePaint",
-    "AutoMovieArchetypeDensity", "AutoMovieArchetypeFriction", "AutoMovieArchetypeMaterial",
-    "AutoMovieArchetypeSoundAbsorption",
-  ],
-  environments: [],
-};
-
 const layers = {
-  primitives: ["internal/primitives", "primitives", "interface", "core"],
-  templates: ["internal/templates", "primitives", "templates", "interface", "core"],
+  primitives: ["internal/primitives", "primitives", "interface"],
+  templates: ["internal/templates", "primitives", "templates", "interface"],
 };
 
 /** Bind the same source folders in the checkout and in isolated fault cases. */
-function inspect(member: keyof typeof core, files?: Record<string, string>): string[] {
+function inspect(member: "archetypes" | "environments", files?: Record<string, string>): string[] {
   const root = path.join(findWorkspaceRoot(process.cwd()), "packages", member).replaceAll("\\", "/");
   const config = root + "/tsconfig.json";
   const settings = JSON.stringify({
@@ -46,7 +36,7 @@ function inspect(member: keyof typeof core, files?: Record<string, string>): str
       assert.ok(project);
       const src = root + "/src";
       const folders = files ? Object.keys(files).map((file) => file.split("/")[0]!) : readdirSync(src);
-      return violations(project, src, core[member], new Set(folders.filter((name) => Object.hasOwn(layers, name))));
+      return violations(project, src, new Set(folders.filter((name) => Object.hasOwn(layers, name))));
     } finally {
       snapshot.dispose();
     }
@@ -56,7 +46,7 @@ function inspect(member: keyof typeof core, files?: Record<string, string>): str
 }
 
 /** Follow the binding selected from each barrel, including a value named by a type query. */
-function violations(project: Project, src: string, operations: readonly string[], unchecked: Set<string>): string[] {
+function violations(project: Project, src: string, unchecked: Set<string>): string[] {
   const checker = project.checker;
   const errors: string[] = [];
   const visited = new Set<number>();
@@ -128,8 +118,6 @@ function violations(project: Project, src: string, operations: readonly string[]
         !ts.isModuleDeclaration(node) && !ts.isClassDeclaration(node) && !ts.isMethodDeclaration(node)) continue;
       const file = relative(node.getSourceFile().fileName);
       if (allowed?.includes("interface") && file.startsWith("../../interface/")) continue;
-      if (allowed?.includes("core") && operations.some((name) => file === "models/core/" + name + ".ts" &&
-        (target.name === name || target.getParent()?.name === name))) continue;
       const folder = /^(?:internal\/)?(?:primitives|templates)(?=\/)/u.exec(file)?.[0];
       const layer = folder === "primitives" || folder === "templates" ? folder : undefined;
       const start = active.get(target.id);
@@ -181,8 +169,8 @@ function violations(project: Project, src: string, operations: readonly string[]
 
 const runner = {
   "templates/Runner.ts": 'import { build } from "../internal/templates/build"; export namespace Runner { export function make(x: number) { return build(x); } }',
-  "internal/part-templates/cart.ts": "export function declareCartPart(x: number) { return x; }",
-  "models/Cart.ts": "export namespace AutoMovieArchetypeCart { export function part(x: number) { return x; } }",
+  "internal/primitives/cart.ts": "export function declareCartPart(x: number) { return x; }",
+  "other/Cart.ts": "export namespace AutoMovieArchetypeCart { export function part(x: number) { return x; } }",
 };
 const route = "templates/Runner.ts#make -> internal/templates/build.ts#build";
 
@@ -191,8 +179,8 @@ function build(source: string, other: Record<string, string> = {}): string[] {
 }
 
 test("refuses a template that reaches a private builder", () => {
-  const direct = 'import { declareCartPart } from "../part-templates/cart"; export function build(x: number) { return declareCartPart(x); }';
-  assert.deepEqual(build(direct), ["Forbidden dependency: " + route + " -> internal/part-templates/cart.ts#declareCartPart"]);
+  const direct = 'import { declareCartPart } from "../primitives/cart"; export function build(x: number) { return declareCartPart(x); }';
+  assert.deepEqual(build(direct), ["Forbidden dependency: " + route + " -> internal/primitives/cart.ts#declareCartPart"]);
 });
 
 test("refuses a place template that reaches a private builder through a helper", () => {
@@ -209,28 +197,28 @@ test("refuses a place template that reaches a private builder through a helper",
 
 test("reports every helper between a template and a private builder", () => {
   assert.deepEqual(build('import { helper } from "./helper"; export function build(x: number) { return helper(x); }', {
-    "internal/templates/helper.ts": 'import { declareCartPart } from "../part-templates/cart"; export function helper(x: number) { return declareCartPart(x); }',
-  }), ["Forbidden dependency: " + route + " -> internal/templates/helper.ts#helper -> internal/part-templates/cart.ts#declareCartPart"]);
+    "internal/templates/helper.ts": 'import { declareCartPart } from "../primitives/cart"; export function helper(x: number) { return declareCartPart(x); }',
+  }), ["Forbidden dependency: " + route + " -> internal/templates/helper.ts#helper -> internal/primitives/cart.ts#declareCartPart"]);
 });
 
 test("follows a renamed builder through a namespace and a barrel", () => {
   assert.deepEqual(build('import * as kit from "../../barrel"; export function build(x: number) { return kit.other(x); }', {
-    "barrel.ts": 'export { declareCartPart as other } from "./internal/part-templates/cart";',
-  }), ["Forbidden dependency: " + route + " -> internal/part-templates/cart.ts#declareCartPart"]);
+    "barrel.ts": 'export { declareCartPart as other } from "./internal/primitives/cart";',
+  }), ["Forbidden dependency: " + route + " -> internal/primitives/cart.ts#declareCartPart"]);
 });
 
-test("refuses a helper that uses the public subject", () => {
+test("refuses a helper that reaches an unrelated subject folder", () => {
   const errors = build('import { helper } from "./helper"; export function build(x: number) { return helper(x); }', {
-    "internal/templates/helper.ts": 'import { AutoMovieArchetypeCart } from "../../models/Cart"; export function helper(x: number) { return AutoMovieArchetypeCart.part(x); }',
+    "internal/templates/helper.ts": 'import { AutoMovieArchetypeCart } from "../../other/Cart"; export function helper(x: number) { return AutoMovieArchetypeCart.part(x); }',
   });
-  assert.deepEqual(errors, ["Forbidden dependency: " + route + " -> internal/templates/helper.ts#helper -> models/Cart.ts#part"]);
+  assert.deepEqual(errors, ["Forbidden dependency: " + route + " -> internal/templates/helper.ts#helper -> other/Cart.ts#part"]);
 });
 
-test("a value in a type query cannot make a new subject a core operation", () => {
-  const errors = build('import type { Fake } from "../../models/core/Fake"; export function build(x: typeof Fake) { return x; }', {
-    "models/core/Fake.ts": "export const Fake = 1;",
+test("a value in a type query cannot hide a private primitive", () => {
+  const errors = build('import type { Fake } from "../../internal/primitives/Fake"; export function build(x: typeof Fake) { return x; }', {
+    "internal/primitives/Fake.ts": "export const Fake = 1;",
   });
-  assert.deepEqual(errors, ["Forbidden dependency: " + route + " -> models/core/Fake.ts#Fake"]);
+  assert.deepEqual(errors, ["Forbidden dependency: " + route + " -> internal/primitives/Fake.ts#Fake"]);
 });
 
 test("reports a primitive reaching a template and a template cycle separately", () => {
@@ -245,10 +233,11 @@ test("reports a primitive reaching a template and a template cycle separately", 
   assert.ok(errors.some((error) => error.startsWith("Template cycle: ") && error.includes(route)));
 });
 
-test("accepts selected core, primitive and template exports of a mixed barrel", () => {
+test("accepts selected primitive and template exports of a mixed barrel", () => {
   assert.deepEqual(build('import * as kit from "../../barrel"; export function build(x: number) { return kit.Part.leaf(kit.other(kit.grip(x))); }', {
-    "barrel.ts": 'export * from "./models/Cart"; export { AutoMovieArchetypePart as Part } from "./models/core/AutoMovieArchetypePart"; export * from "./primitives/Grip"; export * from "./templates/Other";',
-    "models/core/AutoMovieArchetypePart.ts": 'import { declareCartPart } from "../../internal/part-templates/cart"; export namespace AutoMovieArchetypePart { export function leaf(x: number) { return declareCartPart(x); } }',
+    "barrel.ts": 'export * from "./primitives/Part"; export * from "./primitives/Grip"; export * from "./templates/Other";',
+    "primitives/Part.ts": 'import { leafImpl } from "../internal/primitives/part"; export namespace Part { export function leaf(x: number) { return leafImpl(x); } }',
+    "internal/primitives/part.ts": "export function leafImpl(x: number) { return x; }",
     "templates/Other.ts": 'import { next } from "../internal/templates/next"; export function other(x: number) { return next(x); }',
     "internal/templates/next.ts": "export function next(x: number) { return x; }",
     "primitives/Grip.ts": 'import { hold } from "../internal/primitives/hold"; export function grip(x: number) { return hold(x); }',
@@ -279,9 +268,9 @@ test("refuses an environment helper that hides a private builder in a shorthand 
 test("refuses a value hidden in the signature of a public delegate", () => {
   const errors = build("export function build(x: number) { return x; }", {
     "templates/Runner.ts": 'import { build } from "../internal/templates/build"; import type { Input } from "./Input"; export function make(x: Input) { return build(x); }',
-    "templates/Input.ts": 'import { declareCartPart } from "../internal/part-templates/cart"; export type Input = ReturnType<typeof declareCartPart>;',
+    "templates/Input.ts": 'import { declareCartPart } from "../internal/primitives/cart"; export type Input = ReturnType<typeof declareCartPart>;',
   });
-  assert.deepEqual(errors, ["Forbidden dependency: templates/Runner.ts#make -> templates/Input.ts#Input -> internal/part-templates/cart.ts#declareCartPart"]);
+  assert.deepEqual(errors, ["Forbidden dependency: templates/Runner.ts#make -> templates/Input.ts#Input -> internal/primitives/cart.ts#declareCartPart"]);
 });
 
 test("refuses public logic and delegation outside the matching body folder", () => {
@@ -297,22 +286,30 @@ test("refuses public logic and delegation outside the matching body folder", () 
 
 test("a layer barrel does not make an unrelated subject a root", () => {
   assert.deepEqual(build("export function build(x: number) { return x; }", {
-    "templates/index.ts": 'export * from "./Runner"; export * from "../models/Cart";',
-    "models/Cart.ts": 'import { declareCartPart } from "../internal/part-templates/cart"; export function cart(x: number) { return declareCartPart(x); }',
+    "templates/index.ts": 'export * from "./Runner"; export * from "../other/Cart";',
+    "other/Cart.ts": 'import { declareCartPart } from "../internal/primitives/cart"; export function cart(x: number) { return declareCartPart(x); }',
   }), []);
 });
 
-test("does not let a public template delegate straight to a core operation", () => {
+test("does not let a public template reach a private builder directly", () => {
   assert.deepEqual(inspect("archetypes", {
-    "templates/Runner.ts": 'import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart"; export function make() { return AutoMovieArchetypePart.leaf(); }',
-    "models/core/AutoMovieArchetypePart.ts": "export namespace AutoMovieArchetypePart { export function leaf() { return 1; } }",
-  }), ["Forbidden dependency: templates/Runner.ts#make -> models/core/AutoMovieArchetypePart.ts#leaf"]);
+    "templates/Runner.ts": 'import { declareCartPart } from "../internal/primitives/cart"; export function make(x: number) { return declareCartPart(x); }',
+    "internal/primitives/cart.ts": "export function declareCartPart(x: number) { return x; }",
+  }), ["Forbidden dependency: templates/Runner.ts#make -> internal/primitives/cart.ts#declareCartPart"]);
+});
+
+test("checks own-slug and cross-slug internal template helpers", () => {
+  assert.deepEqual(build('import { other } from "../../templates/Other"; export function build(x: number) { return other(x); }', {
+    "templates/Other.ts": 'import { own } from "../internal/templates/other/own"; export function other(x: number) { return own(x); }',
+    "internal/templates/other/own.ts": 'import { cross } from "../cart/cross"; export function own(x: number) { return cross(x); }',
+    "internal/templates/cart/cross.ts": 'import { declareCartPart } from "../../primitives/cart"; export function cross(x: number) { return declareCartPart(x); }',
+  }), ["Forbidden dependency: templates/Other.ts#other -> internal/templates/other/own.ts#own -> internal/templates/cart/cross.ts#cross -> internal/primitives/cart.ts#declareCartPart"]);
 });
 
 test("rejects a declaration hidden by destructuring a barrel", () => {
   assert.deepEqual(build('import * as kit from "../../barrel"; export function build(x: number) { const { make } = kit; return make(x); }', {
-    "barrel.ts": 'export { declareCartPart as make } from "./internal/part-templates/cart";',
-  }), ["Forbidden dependency: " + route + " -> internal/part-templates/cart.ts#declareCartPart"]);
+    "barrel.ts": 'export { declareCartPart as make } from "./internal/primitives/cart";',
+  }), ["Forbidden dependency: " + route + " -> internal/primitives/cart.ts#declareCartPart"]);
 });
 
 test("finds a template cycle that returns to a shared body", () => {

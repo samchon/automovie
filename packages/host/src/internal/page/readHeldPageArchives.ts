@@ -1,8 +1,8 @@
 import { open, readdir, rm, stat } from "node:fs/promises";
 import * as path from "node:path";
 
+import { absent } from "../file/absent";
 import { isProcessAlive } from "../file/isProcessAlive";
-import { readErrorCode } from "../file/readErrorCode";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { PAGE_ARCHIVE_HOLDS } from "./PAGE_ARCHIVE_HOLDS";
 
@@ -61,14 +61,6 @@ export async function readHeldPageArchives(
     else if (known.paths.has(candidate)) held.add(candidate);
   }
   return held;
-}
-
-/** Answer a missing file with a value, and throw every other error. */
-function absent<T>(value: T): (error: unknown) => T {
-  return (error: unknown): T => {
-    if (readErrorCode(error) !== "ENOENT") throw error;
-    return value;
-  };
 }
 
 /** A live server appends to one uniquely named record until release. */

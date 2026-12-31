@@ -4,7 +4,7 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieHumanInput,
-  IAutoMovieModelDeclaration,
+  IAutoMoviePartModel,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 import {
@@ -30,30 +30,32 @@ export function ropeTraverse(compiler: AutoMovieCompiler): IMotionStage {
   if (!measured.success) throw new Error(JSON.stringify(measured.errors));
   const { shoulderHeight, upperArm, footLength } = measured.value;
   const line = { x: 0, y: shoulderHeight + upperArm, z: footLength };
-  const rope: IAutoMovieModelDeclaration = {
-    type: "model",
+  const rope: IAutoMoviePartModel = {
+    type: "part-model",
     id: "rope",
-    name: "Level rope",
-    draw: { family: "rope", units: {} },
-    parts: [
-      {
-        id: "span",
-        shape: {
-          type: "strut",
-          radius: RADIUS,
-          from: { part: null, offset: { x: -1.9 } },
-          to: { part: null, offset: { x: 1.9 } },
+    root: {
+      part: {
+        type: "leaf",
+        element: {
+          shape: {
+            type: "strut",
+            radius: RADIUS,
+            from: { part: null, offset: { x: -1.9 } },
+            to: { part: null, offset: { x: 1.9 } },
+          },
+          color: "#8a6a3a",
+          roughness: 0.8,
+          weight: { type: "density", kgPerM3: 1000 },
+        },
+        ports: {},
+        sites: {
+          line: {
+            frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+            surface: { type: "span", length: 3.8, radius: RADIUS },
+          },
         },
       },
-    ],
-    sites: [
-      {
-        id: "line",
-        at: { part: "span", axes: "model" },
-        length: 3.8,
-      },
-    ],
-    physics: null,
+    },
   };
 
   const sole = (side: AutoMovieBodySide): IContact =>

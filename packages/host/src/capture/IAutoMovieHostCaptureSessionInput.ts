@@ -10,4 +10,7 @@ export interface IAutoMovieHostCaptureSessionInput {
 
   /** Receive requests and acknowledged completions for host-visible operations. */
   observe?: (activity: IAutoMovieRenderDrawActivity) => void;
+
+  /** Monotonic millisecond clock used for progress timing; defaults to `performance.now`. */
+  now?: () => number;
 }

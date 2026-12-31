@@ -29,11 +29,12 @@ export async function openCaptureSession(
   );
   const observe: IAutoMovieHostCaptureSessionInput["observe"] =
     props.observe ?? host.observe;
+  const now: () => number = props.now ?? performance.now;
 
   // The page's latest report, so that a failure tells how far the page came.
   let reported: { text: string; at: number } = {
     text: "nothing",
-    at: performance.now(),
+    at: now(),
   };
   // Every report of the page starts the budget of the pending call again.
   const listeners: Set<() => void> = new Set();
@@ -42,7 +43,7 @@ export async function openCaptureSession(
   };
   const report = (text: string): void => {
     hear();
-    reported = { text: `"${text}"`, at: performance.now() };
+    reported = { text: `"${text}"`, at: now() };
     console.error(text);
   };
 
@@ -66,7 +67,7 @@ export async function openCaptureSession(
       stages = new Set();
       subjects.set(event.subject, stages);
     }
-    const at: number = performance.now();
+    const at: number = now();
     if (
       stages.has(event.stage) &&
       (event.count === undefined || event.count.done < event.count.total) &&
@@ -150,7 +151,7 @@ export async function openCaptureSession(
     ]);
   } catch (error) {
     console.error(
-      `The draw page at ${host.page.url} last reported ${reported.text}, ${((performance.now() - reported.at) / 1000).toFixed(1)} s before it failed. It may be silent for ${host.timeout / 1000} s; --timeout-ms sets another budget.`,
+      `The draw page at ${host.page.url} last reported ${reported.text}, ${((now() - reported.at) / 1000).toFixed(1)} s before it failed. It may be silent for ${host.timeout / 1000} s; --timeout-ms sets another budget.`,
     );
     return closeAfterCaptureFailure(error, page);
   }

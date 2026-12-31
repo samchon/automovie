@@ -20,6 +20,10 @@ Write stills, sheets and record in the capture or round folder. List files befor
 
 Record revision, request, budget, layout, times and event windows. Record each cell's outcome in `success` and every failure's cause. For each drawn cell, record path, hash, backend, camera, topmost matches and counts per pattern, any requested build-up stage and hits under each requested pick. Check the contents and faults before accepting a successful cell. Leave missing, stale or substituted pictures unverified.
 
+When a subject or film states `costLimits`, measure each picture on the renderer across all passes. Record every exceeded limit with the largest contributing objects. Identify unmeasurable costs. Block delivery on an exceeded limit only with `blocks: true`. On a custom page, use `AutoMovieRenderBudgetPreflight.measurePicture` and `recordAllocations` for the same measurements.
+
+Decode camera text from a drawn cell with `AutoMovieRenderInspectionCamera.decodeRecorded`. Read `value` on success and `errors` on failure. Identify the invalid field and repair in each error. Never infer projection identity from successful decoding of descriptive settings.
+
 ## Drawing faults
 
 Enforce the applicable [age and coverage safeguards](../../../../../.agents/skills/visual-debugging/capture.md#human-subjects) before drawing a view or fallback. Omit a view when its safeguards cannot be established.

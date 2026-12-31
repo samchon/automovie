@@ -652,6 +652,7 @@ export function createPageArchivePlugin(
           return send(res, result.value.bytes);
         },
         trial,
+        replace ? randomUUID() : undefined,
       );
     }
     const identity: unknown = record.identity;

@@ -9,7 +9,6 @@ import type {
   IAutoMovieProductionSoundEvent,
   IAutoMovieProductionSoundPlan,
   IAutoMovieSoundRoom,
-  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
 import type { IFacePlane } from "../early-reflections/IFacePlane";
@@ -21,6 +20,7 @@ import { meanFreeSeconds } from "../interior-acoustics/meanFreeSeconds";
 import { prepareLateTail } from "../interior-acoustics/prepareLateTail";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import type { ISoundRooms } from "./ISoundRooms";
+import { boundsOfFaces } from "./boundsOfFaces";
 import { roomOfEvent } from "./roomOfEvent";
 import { roomSendGain } from "./roomSendGain";
 import { soundRoomFindings } from "./soundRoomFindings";
@@ -173,7 +173,7 @@ export function prepareSoundRooms(
         spaceId: id,
         path: [id],
         inside: null,
-        bounds: boundsOfSoundFaces(geoFaces),
+        bounds: boundsOfFaces(geoFaces),
         faces: geoFaces,
       });
     }
@@ -347,30 +347,4 @@ interface IBus {
   readonly sends: ((bus: Float32Array<ArrayBufferLike>) => void)[];
 }
 
-function boundsOfSoundFaces(
-  faces: readonly IAutoMovieEnvironmentRoomFace[],
-): IAutoMovieWorldBounds {
-  let minX: number = Infinity;
-  let minY: number = Infinity;
-  let minZ: number = Infinity;
-  let maxX: number = -Infinity;
-  let maxY: number = -Infinity;
-  let maxZ: number = -Infinity;
-  for (const face of faces) {
-    for (const p of face.outline) {
-      if (p.x < minX) minX = p.x;
-      if (p.y < minY) minY = p.y;
-      if (p.z < minZ) minZ = p.z;
-      if (p.x > maxX) maxX = p.x;
-      if (p.y > maxY) maxY = p.y;
-      if (p.z > maxZ) maxZ = p.z;
-    }
-  }
-  if (minX === Infinity) {
-    return { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };
-  }
-  return {
-    min: { x: minX, y: minY, z: minZ },
-    max: { x: maxX, y: maxY, z: maxZ },
-  };
-}
+

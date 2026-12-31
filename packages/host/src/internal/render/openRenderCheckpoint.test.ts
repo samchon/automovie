@@ -9,11 +9,11 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fsPromises, * as fs from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
-import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test, vi } from "vitest";
 
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
+import { withTempRoot } from "../test/withTempRoot";
 import { createRenderIdentityReader } from "./createRenderIdentityReader";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
 
@@ -121,6 +121,7 @@ describe("openRenderCheckpoint", () => {
         await original.session.close();
         const kept = await fs.readFile(path.join(directory, "frame-0.bin"));
         const manifest = await fs.readFile(path.join(directory, "manifest.bin"));
+        const recovery = await fs.readFile(path.join(directory, "manifest.recovery"));
         let entered!: () => void;
         let release!: () => void;
         const started = new Promise<void>((resolve) => { entered = resolve; });
@@ -161,8 +162,10 @@ describe("openRenderCheckpoint", () => {
         await assert.rejects(closing, failure === "dispose" ? /Failed disposal/u :
           failure === "edition" ? /inputs changed/u : /no longer mounted/u);
         assert.equal(record.closed, 2);
-        assert.deepEqual((await fs.readdir(directory)).sort(), ["frame-0.bin", "manifest.bin"]);
+        assert.deepEqual((await fs.readdir(directory)).sort(),
+          ["frame-0.bin", "manifest.bin", "manifest.recovery"]);
         assert.deepEqual(await fs.readFile(path.join(directory, "manifest.bin")), manifest);
+        assert.deepEqual(await fs.readFile(path.join(directory, "manifest.recovery")), recovery);
         assert.deepEqual(await fs.readFile(path.join(directory, "frame-0.bin")), kept);
         active = current = true;
         const restored = await openRenderCheckpoint(props, checkpoint, profile, record.open, inputs);
@@ -294,7 +297,7 @@ describe("openRenderCheckpoint", () => {
               },
             };
           },
-          { ...snapshot, environment: "private-buffers" },
+          { ...snapshot, environment: "private-buffers", projectedAssets: new Set(assets) },
         );
         try {
           const pictures = await Promise.all([0, 0.25].map((second) =>
@@ -386,7 +389,8 @@ describe("openRenderCheckpoint", () => {
             environment: digest(JSON.stringify([...snapshot.files].filter(
               ([name]) => !["shot.ts", "shared.png", "notes"].includes(name),
             ))),
-            files: new Assets(snapshot.files),
+            files: new Assets([...snapshot.files].filter(([name]) => name !== "notes")),
+            projectedAssets: new Set(["shot.ts", "shared.png"]),
           },
         );
         try {
@@ -477,7 +481,8 @@ describe("openRenderCheckpoint", () => {
       const write = fsPromises.writeFile;
       let borrowed = 0;
       const spy = vi.spyOn(fsPromises, "writeFile").mockImplementation(async (name, data, options) => {
-        if (path.basename(String(name)) !== "frame-0.bin") return write(name, data, options);
+        if (!/^\d+-frame-0\.bin$/u.test(path.basename(String(name))))
+          return write(name, data, options);
         assert.ok(Array.isArray(data));
         const slices: Uint8Array[] = data;
         for (const [i, slice] of slices.slice(1).entries()) {
@@ -721,6 +726,94 @@ describe("openRenderCheckpoint", () => {
     });
   });
 
+  test("keeps non-forward or wrong-raster flows outside the retained cache and reports alternating endpoints", async () => {
+    await withRoot(async (root) => {
+      const first = drawSession();
+      const opened = await open(root, "1", first.open);
+      const call: IAutoMovieDrawFlowCall = { seconds: 0.25, next: 0.5, width: 2, height: 2 };
+      const outside: readonly IAutoMovieDrawFlowCall[] = [
+        { ...call, next: 0 },
+        { ...call, next: 0.25 },
+        { ...call, next: 0.3 },
+        { ...call, width: 1 },
+      ];
+      for (const request of outside) {
+        const flow = await opened.session.flow(request, "flow");
+        assert.deepEqual([...flow], new Array(flow.length).fill(Math.fround(request.next)));
+      }
+      await assert.rejects(
+        opened.session.flow({ ...call, seconds: 0.3 }, "flow"),
+        /outside the native clock/u,
+      );
+      assert.deepEqual(first.flows, outside.map(({ seconds }) => seconds));
+      const flowFiles = async (): Promise<string[]> =>
+        (await fs.readdir(path.join(root, "retained")))
+          .filter((name) => name.startsWith("flow-"));
+      assert.deepEqual(await flowFiles(), []);
+      const measured = await opened.session.flow(call, "flow");
+      assert.deepEqual([...measured], new Array(8).fill(0.5));
+      assert.deepEqual(await opened.session.flow(call, "flow"), measured);
+      assert.deepEqual(first.flows, [...outside.map(({ seconds }) => seconds), 0.25]);
+      await opened.session.close();
+      assert.deepEqual(await flowFiles(), ["flow-1.bin"]);
+
+      const second = drawSession();
+      const reopened = await open(root, "1", second.open);
+      const other = await reopened.session.flow({ ...call, next: 0.75 }, "flow");
+      assert.deepEqual([...other], new Array(8).fill(0.75));
+      assert.deepEqual(second.flows, [0.25]);
+      assert.deepEqual(reopened.receipt.redrawn.map(({ file }) => path.basename(file)),
+        ["flow-1.damaged"]);
+      assert.match(reopened.receipt.redrawn[0]!.reason, /flow identity mismatch/u);
+      const back = await reopened.session.flow(call, "flow");
+      assert.deepEqual([...back], new Array(8).fill(0.5));
+      assert.deepEqual(second.flows, [0.25, 0.25]);
+      assert.deepEqual(reopened.receipt.redrawn.map(({ file }) => path.basename(file)),
+        ["flow-1.damaged", "flow-1.damaged.1"]);
+      await reopened.session.close();
+    });
+  });
+
+  test("draws concurrent flows for one start index without sharing or displacing the retained result", async () => {
+    await withRoot(async (root) => {
+      const base = drawSession();
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      let first = true;
+      const opened = await open(root, "1", async () => {
+        const session = await base.open();
+        return {
+          ...session,
+          flow: async (call: IAutoMovieDrawFlowCall): Promise<Float32Array> => {
+            base.flows.push(call.seconds);
+            if (first) {
+              first = false;
+              await gate;
+            }
+            return new Float32Array(call.width * call.height * 2).fill(call.next);
+          },
+        };
+      });
+      const kept: IAutoMovieDrawFlowCall = { seconds: 0.25, next: 0.5, width: 2, height: 2 };
+      const waiting = opened.session.flow(kept, "flow");
+      await Promise.resolve();
+      const concurrent = await opened.session.flow({ ...kept, next: 0.75 }, "flow");
+      assert.deepEqual([...concurrent], new Array(8).fill(0.75));
+      release();
+      assert.deepEqual([...(await waiting)], new Array(8).fill(0.5));
+      assert.deepEqual(base.flows, [0.25, 0.25]);
+      assert.deepEqual(opened.receipt.redrawn, []);
+      await opened.session.close();
+      const keptBytes: Buffer = await fs.readFile(path.join(root, "retained", "flow-1.bin"));
+      const reopenedBase = drawSession();
+      const reopened = await open(root, "1", reopenedBase.open);
+      assert.deepEqual(await reopened.session.flow(kept, "flow"), new Float32Array(8).fill(0.5));
+      assert.deepEqual(reopenedBase.flows, []);
+      assert.deepEqual(await fs.readFile(path.join(root, "retained", "flow-1.bin")), keptBytes);
+      await reopened.session.close();
+    });
+  });
+
   test("lends a kept flow from its file on a float boundary, and still reads a file written without one", async (): Promise<void> => {
     await withRoot(async (root: string): Promise<void> => {
       const call: IAutoMovieDrawFlowCall = { seconds: 0.25, next: 0.5, width: 2, height: 2 };
@@ -795,7 +888,7 @@ describe("openRenderCheckpoint", () => {
         opened.session.frame(seconds, ["beauty"], undefined, undefined, undefined);
       const opened = await open(root, "1", drawSession().open);
       const drawn: IAutoMovieDrawnPass[] = await draw(opened, 0);
-      await draw(opened, 0.25);
+      const secondDrawn: IAutoMovieDrawnPass[] = await draw(opened, 0.25);
       await opened.session.close();
 
       await fs.appendFile(path.join(folder, "frame-0.bin"), "corruption");
@@ -811,14 +904,174 @@ describe("openRenderCheckpoint", () => {
       assert.match(damaged.receipt.redrawn[0]!.reason, /digest mismatch/u);
       assert.match(await fs.readFile(path.join(folder, "frame-0.damaged"), "latin1"), /corruption$/u);
 
-      // A damaged manifest is written again, and the frames of its inputs hold.
+      // A damaged manifest is recovered from its committed generation record,
+      // written again, and every intact frame of its inputs is reused.
+      const manifest: Buffer = await fs.readFile(path.join(folder, "manifest.bin"));
       await fs.appendFile(path.join(folder, "manifest.bin"), "corruption");
       const third = drawSession();
       const restored = await open(root, "1", third.open);
       assert.deepEqual(await draw(restored, 0), drawn);
+      assert.deepEqual(await draw(restored, 0.25), secondDrawn);
       await restored.session.close();
       assert.deepEqual([third.opens, third.draws], [1, []]);
+      assert.deepEqual(restored.receipt.reusedFrames, [0, 1]);
+      assert.deepEqual(restored.receipt.retainedFrames, [0, 1]);
       assert.deepEqual(restored.receipt.redrawn.map(({ file }) => file), [path.join(folder, "manifest.damaged")]);
+      assert.deepEqual(await fs.readFile(path.join(folder, "manifest.bin")), manifest);
+      assert.deepEqual((await fs.readdir(folder)).sort(), [
+        "frame-0.bin", "frame-0.damaged", "frame-1.bin",
+        "manifest.bin", "manifest.damaged", "manifest.recovery",
+      ]);
+    });
+  });
+
+  test("keeps legacy checkpoints without recovery and redraws orphaned frames when a damaged manifest has no evidence", async () => {
+    await withRoot(async (root) => {
+      const folder: string = path.join(root, "retained");
+      const recovery: string = path.join(folder, "manifest.recovery");
+      const opened = await open(root, "1", drawSession().open);
+      const first: IAutoMovieDrawnPass[] = await opened.session.frame(0, ["beauty"]);
+      await opened.session.frame(0.25, ["beauty"]);
+      await opened.session.close();
+      // A legacy checkpoint without recovery evidence still replays intact frames.
+      await fs.unlink(recovery);
+      const legacy = drawSession();
+      const replayed = await open(root, "1", legacy.open);
+      assert.deepEqual(await replayed.session.frame(0, ["beauty"]), first);
+      await replayed.session.close();
+      assert.deepEqual([legacy.opens, legacy.draws], [0, []]);
+      // Without recovery evidence, a damaged manifest cannot commit an old
+      // generation: existing frames are orphaned and drawn again.
+      await fs.unlink(recovery);
+      await fs.appendFile(path.join(folder, "manifest.bin"), "corruption");
+      const fresh = drawSession();
+      const redrawn = await open(root, "1", fresh.open);
+      await redrawn.session.frame(0, ["beauty"]);
+      await redrawn.session.frame(0.25, ["beauty"]);
+      await redrawn.session.close();
+      assert.deepEqual(fresh.draws, [0, 0.25]);
+      assert.deepEqual(redrawn.receipt.reusedFrames, []);
+      assert.deepEqual(redrawn.receipt.redrawn.map(({ file }) => path.basename(file)).sort(),
+        ["frame-0.damaged", "frame-1.damaged", "manifest.damaged"]);
+    });
+  });
+
+  test("rejects recovery evidence for an interrupted publication, another input or an inconsistent generation", async () => {
+    await withRoot(async (root) => {
+      const folder: string = path.join(root, "retained");
+      const opened = await open(root, "1", drawSession().open);
+      await opened.session.frame(0, ["beauty"]);
+      await opened.session.close();
+      await fs.unlink(path.join(folder, "manifest.bin"));
+      const next = drawSession();
+      const reopened = await open(root, "1", next.open);
+      await reopened.session.frame(0, ["beauty"]);
+      await reopened.session.close();
+      assert.deepEqual(next.draws, [0]);
+      assert.deepEqual(reopened.receipt.reusedFrames, []);
+      assert.ok(reopened.receipt.redrawn.some(({ file }) => path.basename(file) === "frame-0.damaged"));
+      assert.ok((await fs.lstat(path.join(folder, "manifest.bin"))).isFile());
+    });
+    await withRoot(async (root) => {
+      const folder: string = path.join(root, "retained");
+      const opened = await open(root, "1", drawSession().open);
+      await opened.session.frame(0, ["beauty"]);
+      await opened.session.close();
+      await fs.appendFile(path.join(folder, "manifest.bin"), "corruption");
+      const other = drawSession();
+      const reopened = await open(root, "2", other.open);
+      await reopened.session.frame(0, ["beauty"]);
+      await reopened.session.close();
+      assert.deepEqual(other.draws, [0]);
+      assert.ok(reopened.receipt.redrawn.some(({ file }) => path.basename(file) === "manifest.damaged"));
+      assert.ok(reopened.receipt.redrawn.some(({ file }) => path.basename(file) === "frame-0.damaged"));
+    });
+    await withRoot(async (root) => {
+      const folder: string = path.join(root, "retained");
+      const opened = await open(root, "1", drawSession().open);
+      await opened.session.frame(0, ["beauty"]);
+      await opened.session.close();
+      const manifestBytes: Buffer = await fs.readFile(path.join(folder, "manifest.bin"));
+      const { generation, signature } = AutoMovieCompiler.decode(
+        manifestBytes.subarray(68, 68 + manifestBytes.readUInt32BE(64)),
+      ) as { generation: string; signature: string };
+      await fs.writeFile(path.join(folder, "manifest.recovery"), packMetadata({
+        version: 1,
+        generation,
+        signature,
+        manifestDigest: "0".repeat(64),
+      }));
+      await fs.appendFile(path.join(folder, "manifest.bin"), "corruption");
+      const next = drawSession();
+      const reopened = await open(root, "1", next.open);
+      await reopened.session.frame(0, ["beauty"]);
+      await reopened.session.close();
+      assert.deepEqual(next.draws, [0]);
+      assert.ok(reopened.receipt.redrawn.some(({ file }) => path.basename(file) === "manifest.damaged"));
+      assert.ok(reopened.receipt.redrawn.some(({ file }) => path.basename(file) === "frame-0.damaged"));
+    });
+  });
+
+  test("publishes a new manifest before its recovery record and removes old evidence first", async () => {
+    await withRoot(async (root) => {
+      const events: string[] = [];
+      const rename = fsPromises.rename;
+      const unlink = fsPromises.unlink;
+      const renameSpy = vi.spyOn(fsPromises, "rename").mockImplementation(async (from, to) => {
+        const base = path.basename(String(to));
+        if (base === "manifest.bin" || base === "manifest.recovery")
+          events.push("rename " + base);
+        await rename(from, to);
+      });
+      const unlinkSpy = vi.spyOn(fsPromises, "unlink").mockImplementation(async (target) => {
+        if (path.basename(String(target)) === "manifest.recovery")
+          events.push("unlink manifest.recovery");
+        await unlink(target);
+      });
+      syncBuiltinESMExports();
+      try {
+        const opened = await open(root, "1", drawSession().open);
+        await opened.session.frame(0, ["beauty"]);
+        await opened.session.close();
+        assert.deepEqual(events,
+          ["unlink manifest.recovery", "rename manifest.bin", "rename manifest.recovery"]);
+      } finally {
+        renameSpy.mockRestore();
+        unlinkSpy.mockRestore();
+        syncBuiltinESMExports();
+      }
+    });
+  });
+
+  test("commits deferred checkpoint frames, manifest and recovery in publication order", async () => {
+    await withRoot(async (root) => {
+      const identity = "4".repeat(64);
+      const directory = path.join(root, "retained");
+      const checkpoint = { directory, identity, rendererIdentity: "fixture" };
+      const props = { root, subject: null, props: null };
+      const inputs = {
+        identity, files: new Map<string, string>(), environment: "controlled",
+        current: async () => true,
+      };
+      const session = drawSession();
+      const opened = await openRenderCheckpoint(props, checkpoint, profile, session.open, inputs);
+      await opened.session.frame(0, ["beauty"]);
+      const events: string[] = [];
+      const rename = fsPromises.rename;
+      const renameSpy = vi.spyOn(fsPromises, "rename").mockImplementation(async (from, to) => {
+        const base = path.basename(String(to));
+        if (["frame-0.bin", "manifest.bin", "manifest.recovery"].includes(base))
+          events.push(base);
+        await rename(from, to);
+      });
+      syncBuiltinESMExports();
+      try {
+        await opened.session.close();
+      } finally {
+        renameSpy.mockRestore();
+        syncBuiltinESMExports();
+      }
+      assert.deepEqual(events, ["frame-0.bin", "manifest.bin", "manifest.recovery"]);
     });
   });
 
@@ -1061,13 +1314,15 @@ function drawSession(): {
   return record;
 }
 
+function packMetadata(metadata: object): Buffer {
+  const encoded: Uint8Array = AutoMovieCompiler.encode(metadata);
+  const head: Buffer = Buffer.alloc(68 + encoded.length);
+  head.writeUInt32BE(encoded.length, 64);
+  head.set(encoded, 68);
+  head.write(createHash("sha256").update(head.subarray(64)).digest("hex"), 0, 64, "ascii");
+  return head;
+}
+
 async function withRoot(run: (root: string) => Promise<void>): Promise<void> {
-  const root: string = await fs.mkdtemp(
-    path.join(os.tmpdir(), "automovie-checkpoint-"),
-  );
-  try {
-    await run(root);
-  } finally {
-    await fs.rm(root, { recursive: true });
-  }
+  await withTempRoot("automovie-checkpoint-", run);
 }

@@ -7,6 +7,7 @@ import type { IInspectorIncidentGroup } from "../../inspection/IInspectorInciden
 import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
 import { describeFindingSubjects } from "../../inspection/describeFindingSubjects";
 import { describeInspectorTime } from "../../inspection/describeInspectorTime";
+import { findingKey } from "../../inspection/findingKey";
 import { prepareInspectorSecond } from "../../inspection/prepareInspectorSecond";
 import { showInspectorFinding } from "../../inspection/showInspectorFinding";
 import { InspectorRows } from "../InspectorRows";
@@ -71,7 +72,7 @@ export function InspectorDiagnosticsPanel(
       const first: IAutoMovieInspectionDiagnostics.IObservation =
         incident.kind === "first" ? incident.observation : incident.episode.first;
       const { finding } = first;
-      const id: string = incidentFindingKey(finding);
+      const id: string = findingKey(finding);
       let entry: IAccumulatedIncidentGroup | undefined = state.groups.get(id);
       if (entry === undefined) {
         entry = { id, finding, visits: [], opened: new Map() };
@@ -244,16 +245,3 @@ interface IIncrementalIncidents {
   readonly groups: Map<string, IAccumulatedIncidentGroup>;
 }
 
-/** Deterministic collision-free key for a finding without JSON serialization. */
-function incidentFindingKey(
-  finding: IAutoMovieInspectionDiagnostics.IFinding,
-): string {
-  let key: string = `${finding.check.length}:${finding.check}|${finding.key.length}:${finding.key}|`;
-  key += finding.code === undefined ? "-" : `${finding.code.length}:${finding.code}`;
-  key += `|${finding.paths.length}`;
-  for (let i: number = 0; i < finding.paths.length; ++i) {
-    const path: string = finding.paths[i]!;
-    key += `|${path.length}:${path}`;
-  }
-  return key;
-}

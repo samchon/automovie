@@ -48,7 +48,6 @@ const STAMPS: Readonly<Record<string, (
   box: ({ archetypes, compiler: source, render }: ISource, observe): Stamp => {
     const model = withCompiler(source, (compiler: Compiler.AutoMovieCompiler) => compiler.model.product(
       declareArchetype(archetypes, "Box", "carton", {
-        create: { id: "carton", width: 0.4, height: 0.3, depth: 0.3, mass: 0.6 },
         seed: 1,
         part: { width: 0.4, height: 0.3, depth: 0.3, kg: 0.6 },
       }),

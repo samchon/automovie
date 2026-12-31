@@ -307,6 +307,7 @@ test("collects placed collision parts and observes them in place and in motion",
           continuous: true,
           place: (): void => {},
           layers: (localSeconds: number) => [{ ...layer, localSeconds }],
+          straying: () => 0,
           geometry,
           limits: { ...limits, placements: 1, depth: 0, parts: 800 },
           spent: motionSpent,
@@ -325,7 +326,7 @@ test("collects placed collision parts and observes them in place and in motion",
               }
             : { success: true, basis: "swept" }),
         },
-      ]);
+      ], label);
       assert.deepEqual(motionSpent.parts,
         800,
       );

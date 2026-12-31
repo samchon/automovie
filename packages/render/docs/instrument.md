@@ -4,12 +4,6 @@ Use Render's [capture request format](capture-requests.md) in both the viewer in
 
 ## Drawing
 
-### One request, one picture
-
-To repeat a drawn view, copy the serialized request from the inspector URL, CLI or component props. Keep the subject and inputs fixed. On a single-picture page, show the first view and pass and report the remaining count. Check the capture record for every planned combination.
-
-Set the same explicit [`collisions` mode](capture-requests.md#drawn-content) when comparing the inspector and capture. Report unequal coverage separately.
-
 ### Selection by identity
 
 Use scene paths joined with `/` to [select](../../../.agents/skills/visual-debugging/capture.md#subject), hide, label, color or frame objects and marks. Refuse empty matches.
@@ -57,25 +51,9 @@ Read stills in [time order](../../../.agents/skills/visual-debugging/capture.md#
 
 ## Capture output
 
-### Plan
-
-Before drawing, assign stable names to cells in stage, selection, time, view and pass order. Merge [event and cut windows](capture-requests.md#times-and-views) with the sampled frames. Check planned indices against the [review cadence](../../../.agents/skills/visual-debugging/capture.md#times).
-
-Report the cause of every refusal in the plan. Check for unavailable views, passes or mark kinds, invalid pass settings, unmatched sweeps, out-of-range times, ambiguous cues and duplicate cell names.
-
 ### Reader budget
 
 Follow the [reader budget](../../../.agents/skills/visual-debugging/capture.md#stills-and-sheets) and [sheet limits](capture-requests.md#still-sheets-and-comparison). Count captions outside cells toward sheet size. Downsize sheets over either limit. Use area averaging or select the nearest pixel for exact values. Keep stills at or below source size.
-
-### Record
-
-Write stills, sheets and record in the capture or round folder. List files before writing and mark complete after the last write. Refuse folders with unlisted files. Choose a distinct round unless authorized to replace an interrupted capture. In a production git checkout, use `--resume` to reuse stills verified for the same plan and source.
-
-Record revision, request, budget, layout, times and event windows. Record each cell's outcome in `success` and every failure's cause. For each drawn cell, record path, hash, backend, camera, topmost matches and counts per pattern, any requested build-up stage and hits under each requested pick. Check the contents and faults before accepting a successful cell. Leave missing, stale or substituted pictures unverified.
-
-When a subject or film states `costLimits`, measure each picture on the renderer across all passes. Record every exceeded limit with the largest contributing objects. Identify unmeasurable costs. Block delivery on an exceeded limit only with `blocks: true`. On a custom page, use `AutoMovieRenderBudgetPreflight.measurePicture` and `recordAllocations` for the same measurements.
-
-Decode camera text from a drawn cell with `AutoMovieRenderInspectionCamera.decodeRecorded`. Read `value` on success and `errors` on failure. Identify the invalid field and repair in each error. Never infer projection identity from successful decoding of descriptive settings.
 
 ### Comparison
 
@@ -99,7 +77,7 @@ Sample the video itself. Detect cuts at the `threshold` key's FFmpeg score. Extr
 
 Mount the viewer inspector with `AutoMovieViewerInspector.mountPage` over the same subject module as capture.
 
-Keep one request across all panels. Encode it in the address and show the corresponding capture command. Match [collision coverage](#one-request-one-picture) before comparing findings. For an invalid address, open an empty request and show the refusal.
+Keep one request across all panels. Encode it in the address and show the corresponding capture command. Match [collision coverage](capture-requests.md#drawn-content) before comparing findings. For an invalid address, open an empty request and show the refusal.
 
 For modules without their own page, use the CLI's inspect mode. Serve the inspector from the production or package Vite dev server. Print its address and serve until Ctrl+C.
 

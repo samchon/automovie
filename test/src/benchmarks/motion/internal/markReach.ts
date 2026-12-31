@@ -30,7 +30,7 @@ export function markReach() {
         "Unexpected reach site in " + file);
     if (file === root + "span-correcting/solveSpan.ts") {
       const landing = landingSolve(code);
-      assert.equal(code.find("solveSecond(").length, landing ? 3 : 2, "Unexpected correction sites");
+      assert.equal(code.find("solveSecond(").length, landing ? 4 : 3, "Unexpected correction sites");
       if (landing) before(landing, 'kind: "rated", second, target: targetAt.has(second)');
       const [rated, knot] = ["rated", "knot"].map((kind) =>
         before("const " + kind + ": IAutoMovieStagingResult<ISolvedKnot> = solveSecond(",

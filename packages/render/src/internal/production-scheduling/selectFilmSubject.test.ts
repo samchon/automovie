@@ -10,8 +10,8 @@ import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieFilmView,
   IAutoMovieModel,
-  IAutoMovieModelDeclaration,
   IAutoMovieModelPublication,
+  IAutoMoviePartUse,
   IAutoMovieProductionReader,
   IAutoMovieSequence,
   IAutoMovieShot,
@@ -1342,19 +1342,46 @@ describe("selectFilmSubject", (): void => {
         let depthPanelTris: number = 0;
         let sawStatueOriginal: boolean = false;
         let sawStatueProxy: boolean = false;
-        const makePassRenderer = (onRender: (s: THREE.Scene) => void) =>
+        const makePassRenderer = (width: number, height: number, onRender: (s: THREE.Scene) => void) =>
           ({
             shadowMap: { enabled: false, type: THREE.PCFShadowMap, needsUpdate: false },
             outputColorSpace: THREE.SRGBColorSpace,
             toneMapping: THREE.NoToneMapping,
             toneMappingExposure: 1,
             getCurrentViewport(target: THREE.Vector4): THREE.Vector4 {
-              return target.set(0, 0, 1280, 720);
+              return target.set(0, 0, width, height);
             },
             render(renderedScene: THREE.Scene): void {
               onRender(renderedScene);
             },
           }) as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+
+        // At 1280x720 the 64x64 automatic atlas cannot resolve the statue: verify
+        // the refusal reason and exact original geometry before admission at 512x288.
+        mounted.scene.updateMatrixWorld(true);
+        viewCam.updateMatrixWorld(true);
+        const refusal = attachedProxy.evaluateForView(viewCam, "beauty", {
+          viewport: { width: 1280, height: 720 },
+        });
+        assert.deepEqual([refusal.useProxy, refusal.reason], [false, "atlas-resolution-exceeded"]);
+        let refusalOriginal: boolean = false;
+        let refusalProxy: boolean = false;
+        AutoMovieRenderScenePass.render(
+          makePassRenderer(1280, 720, (s) => {
+            s.traverseVisible((obj: THREE.Object3D): void => {
+              if (obj === attachedProxy!.original) refusalOriginal = true;
+              if (obj === attachedProxy!.proxyMesh) refusalProxy = true;
+            });
+          }),
+          mounted.scene,
+          viewCam,
+          null,
+          "beauty",
+        );
+        assert.equal(refusalOriginal, true);
+        assert.equal(refusalProxy, false);
+        assert.equal(attachedProxy.bakeCount, 0);
+        assert.equal(attachedProxy.retainedBytes, 0);
 
         const measurePass = (s: THREE.Scene): number => {
           sawStatueOriginal = false;
@@ -1372,7 +1399,7 @@ describe("selectFilmSubject", (): void => {
         };
 
         AutoMovieRenderScenePass.render(
-          makePassRenderer((s) => {
+          makePassRenderer(512, 288, (s) => {
             beautyPanelTris = measurePass(s);
           }),
           mounted.scene,
@@ -1407,7 +1434,7 @@ describe("selectFilmSubject", (): void => {
 
         // Second beauty draw reuses bake (bakeCount stays 1).
         AutoMovieRenderScenePass.render(
-          makePassRenderer((s) => void measurePass(s)),
+          makePassRenderer(512, 288, (s) => void measurePass(s)),
           mounted.scene,
           viewCam,
           null,
@@ -1418,7 +1445,7 @@ describe("selectFilmSubject", (): void => {
 
         // Depth pass draws exact full triangles on panels AND exact original statue!
         AutoMovieRenderScenePass.render(
-          makePassRenderer((s) => {
+          makePassRenderer(512, 288, (s) => {
             depthPanelTris = measurePass(s);
           }),
           mounted.scene,
@@ -1444,7 +1471,7 @@ describe("selectFilmSubject", (): void => {
           getRenderTarget: () => null,
           setRenderTarget: () => {},
           getCurrentViewport(target: THREE.Vector4): THREE.Vector4 {
-            return target.set(0, 0, 1280, 720);
+            return target.set(0, 0, 512, 288);
           },
           render(renderedScene: THREE.Scene): void {
             shadowBeautyPanelTris = measurePass(renderedScene);
@@ -1482,7 +1509,7 @@ describe("selectFilmSubject", (): void => {
         assert.equal(attachedProxy.valid, false);
         assert.equal(attachedProxy.retainedBytes, 0);
         AutoMovieRenderScenePass.render(
-          makePassRenderer((s) => void measurePass(s)),
+          makePassRenderer(512, 288, (s) => void measurePass(s)),
           mounted.scene,
           viewCam,
           null,
@@ -1861,20 +1888,54 @@ describe("selectFilmSubject", (): void => {
   });
 
   test("draws and picks ten declared plants by their addresses", async (): Promise<void> => {
-    const oakModel: IAutoMovieModelDeclaration = {
-      type: "model",
-      id: "oak",
-      name: "Oak",
-      draw: { family: "oak", units: {} },
-      physics: { material: "wood" },
-      parts: [
-        { id: "trunk", mass: 40, shape: { type: "box", width: 0.6, height: 2.0, depth: 0.6 } },
-        { id: "crown", mass: 20, shape: { type: "box", width: 1.6, height: 1.4, depth: 1.6 } },
-      ],
-      connections: [
-        { parent: { part: null, offset: { y: 1.0 } }, child: { part: "trunk" } },
-        { parent: { part: "trunk", offset: { y: 1.7 } }, child: { part: "crown" } },
-      ],
+    const oakModel: IAutoMoviePartUse = {
+      part: {
+        type: "assembly",
+        base: "root",
+        uses: {
+          root: {
+            part: {
+              type: "frame",
+              ports: {
+                base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+              },
+            },
+          },
+          trunk: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "box", width: 0.6, height: 2.0, depth: 0.6 },
+                weight: { type: "measured", kg: 40 },
+                color: "#778899",
+                roughness: 0.5,
+              },
+              ports: {
+                base: { frame: { xyz: [0, -1.0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                top: { frame: { xyz: [0, 1.0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+              },
+            },
+          },
+          crown: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "box", width: 1.6, height: 1.4, depth: 1.6 },
+                weight: { type: "measured", kg: 20 },
+                color: "#778899",
+                roughness: 0.5,
+              },
+              ports: {
+                base: { frame: { xyz: [0, -0.7, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+              },
+            },
+          },
+        },
+        joins: {
+          trunk: { type: "fixed", from: { use: "root", name: "base" }, to: { use: "trunk", name: "base" } },
+          crown: { type: "fixed", from: { use: "trunk", name: "top" }, to: { use: "crown", name: "base" } },
+        },
+      },
     };
 
     const makeStaging = (id: string): IAutoMovieStaging => ({

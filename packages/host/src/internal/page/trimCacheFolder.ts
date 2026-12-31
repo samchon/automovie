@@ -1,7 +1,7 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import * as path from "node:path";
 
-import { readErrorCode } from "../file/readErrorCode";
+import { absent } from "../file/absent";
 import { trimCacheFiles } from "./trimCacheFiles";
 
 /**
@@ -23,12 +23,4 @@ export async function trimCacheFolder(
       files.push({ file, size: found.size, at: found.mtimeMs });
   }
   return trimCacheFiles(files, limit, (file) => rm(file));
-}
-
-/** Answer a missing file with a value, and throw every other error. */
-function absent<T>(value: T): (error: unknown) => T {
-  return (error: unknown): T => {
-    if (readErrorCode(error) !== "ENOENT") throw error;
-    return value;
-  };
 }

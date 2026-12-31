@@ -5,7 +5,7 @@ import type { markSites } from "./markSites.ts";
 /** The outgoing rate at a completed step is solved before the ordinary target lookup. */
 export function landingSolve(code: ReturnType<typeof markSites>): string | undefined {
   const branch = code.find("if (landing && second === cut) {");
-  const site = 'const rated = solveSecond(timed, { unit, second, pieces, plan, near: entry.value, rated: "right",';
+  const site = 'const rated = solveSecond(timed, { unit, second, pieces, plan, ...reading, near: entry.value, rated: "right",';
   const calls = code.find(site);
   if (!branch.length && !calls.length) return undefined;
   assert.equal(branch.length, 1, "Missing or repeated landing branch");

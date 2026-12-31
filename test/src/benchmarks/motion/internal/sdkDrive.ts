@@ -1,6 +1,5 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieModelDeclaration,
   IAutoMoviePartModel,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
@@ -20,22 +19,12 @@ import { sdkFrames } from "./sdkFrames";
  */
 export function sdkDrive(
   compiler: AutoMovieCompiler,
-  model: IAutoMovieModelDeclaration | IAutoMoviePartModel,
+  model: IAutoMoviePartModel,
   body: string,
 ): sdkDrive.IDrive {
-  let wheels: sdkDrive.IWheel[];
-  if (model.type === "part-model") {
-    const bands = compiler.model.product(model, { type: "rollingBands" });
-    if (!bands.success) throw new Error(JSON.stringify(bands.errors));
-    wheels = Object.values(bands.value).map(({ joint, radius }) => ({ spin: joint, radius }));
-  } else {
-    const joints = compiler.model.product(model, { type: "affordances" });
-    if (!joints.success) throw new Error(JSON.stringify(joints.errors));
-    wheels = joints.value.flatMap(
-      ({ id, rollingRadius: radius }) =>
-        radius === undefined ? [] : [{ spin: id, radius }],
-    );
-  }
+  const bands = compiler.model.product(model, { type: "rollingBands" });
+  if (!bands.success) throw new Error(JSON.stringify(bands.errors));
+  const wheels: sdkDrive.IWheel[] = Object.values(bands.value).map(({ joint, radius }) => ({ spin: joint, radius }));
   if (wheels.length === 0) throw new Error(`${model.id} has no wheels.`);
   return {
     wheels,

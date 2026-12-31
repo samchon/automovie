@@ -1,12 +1,10 @@
+import { subscribeListener } from "../subscription/subscribeListener";
 import type { IViewerTransportState } from "./IViewerTransportState";
 
-/** Register a listener until the returned release is called. */
+/** Subscribe to transport state changes and return the unsubscribe callback. */
 export function subscribeViewerTransport(
   state: IViewerTransportState,
   listener: () => void,
 ): () => void {
-  state.listeners.add(listener);
-  return (): void => {
-    state.listeners.delete(listener);
-  };
+  return subscribeListener(state, listener);
 }

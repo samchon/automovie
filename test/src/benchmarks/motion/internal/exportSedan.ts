@@ -1,10 +1,10 @@
 import * as archetypes from "@automovie/archetypes";
+import type { IAutoMoviePartModel } from "@automovie/interface";
 
-import type { IDeclaredArchetype } from "./IDeclaredArchetype.ts";
 import { declareArchetype } from "./declareArchetype.ts";
 
 /** A sedan of chosen sizes, metres, kilograms and degrees. */
-export function exportSedan(): IDeclaredArchetype {
+export function exportSedan(): IAutoMoviePartModel {
   const params = {
     kind: "sedan",
     model: "corolla",
@@ -31,7 +31,6 @@ export function exportSedan(): IDeclaredArchetype {
     },
   } as const;
   return declareArchetype(archetypes, "Car", "car", {
-    create: params,
     part: params,
     seed: 42,
   });

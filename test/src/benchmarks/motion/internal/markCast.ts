@@ -18,7 +18,9 @@ export function markCast() {
     assert(!files.has(file), "Duplicate cast source " + file);
     const calls = (callee: string, name: string): string => {
       const code = markSites(source);
-      const expected = callee === "checkMovement" ? 1 : landingSolve(code) ? 3 : 2;
+      const expected = callee === "checkMovement"
+        ? code.has("const full = checkMovement(") ? 2 : 1
+        : landingSolve(code) ? 4 : 3;
       assert(!code.has(name), "Already marked " + file);
       code.replace("= " + callee + "(", "= " + name + "(" + callee + ")(",
         "Unexpected " + callee + " sites in " + file, expected);
@@ -37,7 +39,7 @@ export function markCast() {
         const increments = code.find("++rounds;");
         assert.equal(increments.length, 1, "Unexpected repair counter in " + file);
         assert(!code.has("castRenewal"), "Already marked " + file);
-        const debit = 'if (best.isRenewed === true) { props.debit?.("renewals"); ++renewals; } else ++rounds;';
+        const debit = 'if (best.isRenewed === true) { props.debit?.("renewals", 1, unresolved); ++renewals; } else ++rounds;';
         renewals = code.has(renew) || code.has(debit);
         if (!renewals) {
           // The old unconditional increment must start a statement.

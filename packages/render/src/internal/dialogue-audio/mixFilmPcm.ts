@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmPcm } from "../../audio/IAutoMovieRenderFilmPcm";
-import { filmSoundFinding } from "./filmSoundFinding";
 
 /**
  * Read the recordings of a film's sound list through the host and have the film
@@ -92,7 +91,7 @@ export async function mixFilmPcm(
       success: false,
       value: null,
       errors: [
-        filmSoundFinding(
+        AutoMovieFilmSound.filmSoundFinding(
           fieldPath,
           error,
           "The audio asset referenced by the authored sound list.",
@@ -187,7 +186,7 @@ export async function mixFilmPcm(
         success: false,
         value: null,
         errors: [
-          filmSoundFinding(
+          AutoMovieFilmSound.filmSoundFinding(
             path,
             audio.cause,
             "A receipt and PCM recording matching the dialogue line.",
@@ -215,7 +214,7 @@ export async function mixFilmPcm(
       [["receipt", admitted.findings], ["pcm", admitted.audio.findings]] as const
     ).flatMap(([field, findings]): IAutoMovieVideoEncodingError[] =>
       (findings ?? []).map((finding): IAutoMovieVideoEncodingError =>
-        filmSoundFinding(
+        AutoMovieFilmSound.filmSoundFinding(
           `${path}.${field}`,
           finding.path,
           "A receipt and a recording that agree with the dialogue line.",
@@ -258,7 +257,7 @@ export async function mixFilmPcm(
         success: false,
         value: { digest: audio.rawDigest ?? "", samples: null },
         errors: [
-          filmSoundFinding(
+          AutoMovieFilmSound.filmSoundFinding(
             path,
             audio.cause,
             "A supported PCM or WAVE asset.",
@@ -279,7 +278,7 @@ export async function mixFilmPcm(
       audio.prepared.audio.findings ?? []
     ).map(
       (finding): IAutoMovieVideoEncodingError =>
-        filmSoundFinding(
+        AutoMovieFilmSound.filmSoundFinding(
           path,
           finding.path,
           "A sound file that agrees with itself.",

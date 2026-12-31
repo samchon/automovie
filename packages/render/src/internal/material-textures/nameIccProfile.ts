@@ -1,3 +1,5 @@
+import { hasAscii } from "./hasAscii";
+
 /**
  * Name the colours that an embedded ICC profile states when they are not those of sRGB,
  * or null.
@@ -101,9 +103,4 @@ function readU32(bytes: Uint8Array, offset: number): number {
   );
 }
 
-function hasAscii(bytes: Uint8Array, offset: number, text: string): boolean {
-  if (offset + text.length > bytes.length) return false;
-  for (let i: number = 0; i < text.length; ++i)
-    if (bytes[offset + i] !== text.charCodeAt(i)) return false;
-  return true;
-}
+

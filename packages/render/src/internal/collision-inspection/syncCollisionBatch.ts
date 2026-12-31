@@ -108,7 +108,7 @@ export function syncCollisionBatch(
       known = false;
   }
   if (capsules !== undefined)
-    readCollisionCapsules(mesh, batch.path, capsules, UNBOUNDED_COLLISION_BUDGET, add);
+    readCollisionCapsules(mesh, batch.path, capsules, UNBOUNDED_COLLISION_BUDGET, add, readings);
   else
     readCollisionInstances(
       instanced!, batch.path, UNBOUNDED_COLLISION_BUDGET, add, readings,

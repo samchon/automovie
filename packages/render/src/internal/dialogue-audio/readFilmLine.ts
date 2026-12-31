@@ -1,12 +1,11 @@
 import { AutoMovieIngestAudio } from "@automovie/exchange";
-import type { AutoMovieFilmSound } from "@automovie/film";
+import { AutoMovieFilmSound } from "@automovie/film";
 import type {
   IAutoMovieMixFilmSound,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
-import { filmSoundFinding } from "./filmSoundFinding";
 import { readFilmSoundAsset } from "./readFilmSoundAsset";
 
 /**
@@ -48,7 +47,7 @@ export async function readFilmLine(
       success: false,
       value: null,
       errors: [
-        filmSoundFinding(
+        AutoMovieFilmSound.filmSoundFinding(
           path,
           cause,
           "A receipt and PCM recording matching the dialogue line.",
@@ -68,7 +67,7 @@ export async function readFilmLine(
     [["receipt", admitted.findings], ["pcm", admitted.audio.findings]] as const
   ).flatMap(([field, findings]): IAutoMovieVideoEncodingError[] =>
     (findings ?? []).map((finding): IAutoMovieVideoEncodingError =>
-      filmSoundFinding(
+      AutoMovieFilmSound.filmSoundFinding(
         `${path}.${field}`,
         finding.path,
         "A receipt and a recording that agree with the dialogue line.",

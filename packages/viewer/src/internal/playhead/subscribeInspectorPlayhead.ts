@@ -1,12 +1,10 @@
+import { subscribeListener } from "../subscription/subscribeListener";
 import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 
-/** Register a listener until the returned release is called. */
+/** Subscribe to inspector playhead changes and return the unsubscribe callback. */
 export function subscribeInspectorPlayhead(
   state: IInspectorPlayheadState,
   listener: () => void,
-): (() => void) {
-  state.listeners.add(listener);
-  return (): void => {
-    state.listeners.delete(listener);
-  };
+): () => void {
+  return subscribeListener(state, listener);
 }

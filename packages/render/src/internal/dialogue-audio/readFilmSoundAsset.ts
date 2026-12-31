@@ -1,10 +1,9 @@
+import { AutoMovieFilmSound } from "@automovie/film";
 import type {
   IAutoMovieMixFilmSound,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
-
-import { filmSoundFinding } from "./filmSoundFinding";
 
 /** Read one asset while keeping the host cause and the authored reference. */
 export async function readFilmSoundAsset(
@@ -22,7 +21,7 @@ export async function readFilmSoundAsset(
       success: false,
       value: null,
       errors: [
-        filmSoundFinding(
+        AutoMovieFilmSound.filmSoundFinding(
           path,
           error,
           "The audio asset referenced by the authored sound list.",

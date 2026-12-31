@@ -57,6 +57,7 @@ export async function openRenderCheckpoint(
   if (folder.trim() === "")
     throw new Error("Render checkpoint directory is blank");
   const directory: string = path.resolve(props.root, folder);
+  const recoveryFile: string = path.join(directory, RECOVERY_FILE);
   async function fresh(refusal: string): Promise<IOpenRenderCheckpointResult> {
     signal?.throwIfAborted();
     return {
@@ -98,15 +99,41 @@ export async function openRenderCheckpoint(
   // Keep output from mutable inputs private until their last read. A crashed
   // or superseded attempt cannot publish its writes into a later retry.
   const pending = new Map<string, string>();
+  const deferred: boolean = Boolean(inputs?.current || mounted);
   let serial = 0;
   let admitted = false;
-  async function retain(target: string, parts: readonly Uint8Array[]): Promise<void> {
+  let stagedRecovery: string | undefined;
+  async function stageFile(target: string, parts: readonly Uint8Array[]): Promise<string> {
     const file = path.join(staging, `${++serial}-${path.basename(target)}`);
     await fs.writeFile(file, parts, { signal, flag: "wx" });
     signal?.throwIfAborted();
     checkMount();
-    if (inputs?.current || mounted) pending.set(target, file);
+    return file;
+  }
+  async function retain(target: string, parts: readonly Uint8Array[]): Promise<void> {
+    const file = await stageFile(target, parts);
+    if (deferred) pending.set(target, file);
     else await fs.rename(file, target);
+  }
+  async function removeRecovery(): Promise<void> {
+    await fs.unlink(recoveryFile).catch((error: unknown): void => {
+      if (readErrorCode(error) !== "ENOENT") throw error;
+    });
+  }
+  async function readRecovery(): Promise<IRecovery | null> {
+    try {
+      if (!(await fs.lstat(recoveryFile)).isFile()) return null;
+      const bytes: Buffer = await fs.readFile(recoveryFile, { signal });
+      signal?.throwIfAborted();
+      const { metadata, pixels }: IUnpackResult<unknown> = unpack<unknown>(bytes, recoveryFile);
+      if (pixels.length || !validRecovery(metadata) || metadata.signature !== signature)
+        return null;
+      return metadata;
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (readErrorCode(error) === "ENOENT") return null;
+      return null;
+    }
   }
   // The draw session's open, once begun.
   let opening: Promise<AutoMovieHostRender.IRenderVideoSession> | undefined;
@@ -135,8 +162,14 @@ export async function openRenderCheckpoint(
         // A new generation is discoverable only after its frames are in place.
         // Cancellation can prevent installation, but cannot interrupt it
         // between a frame and the manifest that names its generation.
+        const recovery = stagedRecovery;
+        if (recovery !== undefined) await removeRecovery();
         for (const [target, file] of [...pending].reverse())
           await fs.rename(file, target);
+        if (recovery !== undefined) {
+          await fs.rename(recovery, recoveryFile);
+          stagedRecovery = undefined;
+        }
       }
     });
     const sibling = previous;
@@ -203,6 +236,7 @@ export async function openRenderCheckpoint(
   try {
     ticket = await reserveRenderOutput(staging, lock, directory);
     const manifestFile: string = path.join(directory, "manifest.bin");
+    const redrawnBefore: number = receipt.redrawn.length;
     const stored: IManifest | null = await readKept(
       manifestFile,
       (bytes: Buffer): IManifest => {
@@ -215,25 +249,35 @@ export async function openRenderCheckpoint(
         return metadata;
       },
     );
+    const manifestDamaged: boolean = receipt.redrawn.length > redrawnBefore;
     if (stored !== null && stored.signature !== signature)
       throw new Error(`Render checkpoint identity changed in ${directory}`);
     let manifest: IManifest;
     if (stored === null) {
+      const recovery: IRecovery | null = manifestDamaged ? await readRecovery() : null;
       opening = open();
       const session: AutoMovieHostRender.IRenderVideoSession = await opening;
       const snapshot = structuredClone(session.subject);
       const keys = inputs !== undefined
         ? await renderSpanKeys(props.root, inputs, request, session.backend, snapshot)
         : undefined;
-      manifest = {
+      const candidate = (generation: string): IManifest => ({
         version: 4,
-        generation: ticket,
+        generation,
         signature,
         backend: session.backend,
         subject: snapshot,
         depth: session.depth !== undefined,
         ...(keys === undefined ? {} : { keys }),
-      };
+      });
+      manifest = candidate(ticket);
+      if (recovery !== null && recovery.signature === signature) {
+        const recovered: IManifest = candidate(recovery.generation);
+        if (validManifest(recovered) &&
+            (props.subject === null || recovered.subject.name === props.subject) &&
+            hashBytes(AutoMovieCompiler.encode(recovered)) === recovery.manifestDigest)
+          manifest = recovered;
+      }
       if (!validManifest(manifest) ||
           (props.subject !== null && manifest.subject.name !== props.subject))
         throw new Error("Invalid render checkpoint subject");
@@ -263,8 +307,19 @@ export async function openRenderCheckpoint(
     const clock = AutoMovieCompiler.statelessFilm().clock;
     const rate = subject.schedule?.rate ?? clock.rate(subject.fps).value;
     if (!rate) throw new Error("Invalid checkpoint frame rate");
-    if (stored === null) await retain(manifestFile, pack(manifest));
-    else await touchFile(manifestFile);
+    if (stored === null) {
+      // A new generation replaces older recovery evidence before its manifest
+      // is published, then publishes its own record after it.
+      const file: string = await stageFile(recoveryFile, pack(recoveryOf(manifest)));
+      if (deferred) stagedRecovery = file;
+      else await removeRecovery();
+      await retain(manifestFile, pack(manifest));
+      if (!deferred) await fs.rename(file, recoveryFile);
+    } else {
+      await touchFile(manifestFile);
+      const file: string = await stageFile(recoveryFile, pack(recoveryOf(manifest)));
+      await fs.rename(file, recoveryFile);
+    }
     const frameIdentity: string = hashBytes(AutoMovieCompiler.encode(manifest));
     // The frames earlier attempts retained, listed once: a frame the
     // checkpoint lacks then reaches the draw session with no disk probe ahead
@@ -496,7 +551,12 @@ export async function openRenderCheckpoint(
             let inherited: Float32Array | undefined;
             let drawing: Promise<Float32Array> | undefined;
             try {
-              if (index === null || following === null || following !== index + 1 ||
+              if (index === null)
+                throw new Error(`Render checkpoint time ${seconds} is outside the native clock`);
+              // Files are keyed by start index alone. Only a native forward
+              // interval with this raster may consult or retain one; decodeFlow
+              // validates the exact endpoint, identity, raster and padding.
+              if (following === null || following <= index ||
                   width !== subject.width || height !== subject.height) {
                 return (await turn.session()).flow({ seconds, next, width, height }, what);
               }
@@ -567,6 +627,35 @@ export async function openRenderCheckpoint(
 
 /** The name of a retained frame or flow, with its frame index. */
 const KEPT_FILE: RegExp = /^(frame|flow)-(0|[1-9]\d*)\.bin$/u;
+
+/** Evidence of the last committed manifest generation, tied to its digest and inputs. */
+const RECOVERY_FILE: string = "manifest.recovery";
+
+interface IRecovery {
+  version: 1;
+  generation: string;
+  signature: string;
+  manifestDigest: string;
+}
+
+function recoveryOf(manifest: IManifest): IRecovery {
+  return {
+    version: 1,
+    generation: manifest.generation,
+    signature: manifest.signature,
+    manifestDigest: hashBytes(AutoMovieCompiler.encode(manifest)),
+  };
+}
+
+function validRecovery(recovery: unknown): recovery is IRecovery {
+  if (recovery === null || typeof recovery !== "object") return false;
+  const { version, generation, signature, manifestDigest } = recovery as Partial<IRecovery>;
+  return version === 1 &&
+    typeof generation === "string" &&
+    /^owner-\d+-\.render-[a-z0-9]+$/iu.test(generation) &&
+    typeof signature === "string" && /^[a-f0-9]{64}$/u.test(signature) &&
+    typeof manifestDigest === "string" && /^[a-f0-9]{64}$/u.test(manifestDigest);
+}
 
 interface IRenderTurn {
   session(): Promise<AutoMovieHostRender.IRenderVideoSession>;

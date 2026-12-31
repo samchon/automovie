@@ -989,7 +989,7 @@ test("session accounting marks custom, recorded and locally answered poses separ
       file: "packages/compiler/src/internal/staging-compilation/registerPasses.ts",
       sites: [
         "const { boundReach, ...input } = props;",
-        'return context.service("stagingCompilation.pose", AutoMovieKinematicsPoseSolve.solve, staged(context, props));',
+        'return context.service("stagingCompilation.pose", solveOnce, staged(context, props));',
         "return solvePose(context, { unit, props: input });",
       ],
       events: ["pose-supplied", "pose-custom", "pose-returned", "pose-returned"],
@@ -1052,8 +1052,10 @@ test("session accounting charges endpoint reads, rejected axes and narrow distan
     ["proveOverTime", [
       "const { props, links, pairs, closed, open: gape, findings, work } = walk;",
       "++placed;",
+      "++placed;",
+      "++placed;",
       "const reading: IClearanceEnd = readClearanceEnd(pair, pose, enough, short, work);",
-    ], ["overTime", "poses", "endpoints"]],
+    ], ["overTime", "poses", "poses", "poses", "endpoints"]],
     ["readSolidDistance", ["const { trial, found } = work;"], ["solidDistance"]],
     ["readLinkDistance", ["const { trial, held, best } = work;"], ["linkDistance"]],
     ["sweptApart", [
@@ -1184,10 +1186,15 @@ test("session accounting edits only the four departure clearances on the publish
     }, "dog", 1);
     assert.deepEqual(declarations.map(one => one.id), ["dog"]);
     const dog = staging.bodies.find(body => body.id === "dog-0");
-    assert.deepEqual(dog?.rig, { type: "reference", target: "model", id: "dog" });
+    assert.deepEqual(dog?.rig, { type: "reference", target: "part-model", id: "dog" });
     assert.equal(dog?.start?.velocity?.linear?.z, 2.69);
-    const entity = session.model.product("dog", { type: "entity" });
-    assert.ok(entity.success && entity.value);
+    const source = declarations[0]!.type === "part-model"
+      ? { target: "part-model" as const, id: "dog" }
+      : "dog";
+    const entity = session.model.product(source, { type: "entity" });
+    assert.ok(entity.success);
+    if (declarations[0]!.type === "part-model") assert.equal(entity.value, null);
+    else assert.ok(entity.value);
     const change = editSession(staging, "dog", 0.05, sdkTrot);
     const contacts = (input: IAutoMovieStaging) => {
       const trot = input.statements.find(one => one.id === "dog-0Trots");

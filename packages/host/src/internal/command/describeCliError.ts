@@ -1,3 +1,4 @@
+// Kept identical to packages/cli/src/internal/command/describeCliError.ts: the host command layer has no CLI launcher dependency.
 /**
  * Report the error and each distinct cause on separate lines.
  *

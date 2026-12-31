@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
-import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
 import { createRenderReport } from "../test/render/createRenderReport";
+import { withTempRoot } from "../test/withTempRoot";
 import { readCandidateFile } from "./readCandidateFile";
 
 describe("readCandidateFile", () => {
@@ -13,16 +13,11 @@ describe("readCandidateFile", () => {
     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 
   async function withRoot(run: (root: string) => Promise<void>): Promise<void> {
-    const root: string = await fs.mkdtemp(
-      path.join(os.tmpdir(), "automovie-candidate-file-"),
-    );
-    try {
+    await withTempRoot("automovie-candidate-file-", async (root) => {
       await fs.mkdir(path.join(root, "media"));
       await fs.writeFile(path.join(root, "media", "film.mp4"), "abc");
       await run(root);
-    } finally {
-      await fs.rm(root, { recursive: true });
-    }
+    });
   }
 
   async function report(

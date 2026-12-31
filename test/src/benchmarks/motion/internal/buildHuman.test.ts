@@ -66,14 +66,26 @@ test("construction consumes every component only after materialization and compi
 });
 
 test("construction counts the assembly only in the diagnostic bundle", () => {
-  const file = "packages/geometry/src/internal/loft-solid/composeLoftNodes.ts";
-  const source = readFileSync(resolve(__dirname, "../../../../..", file), "utf8");
-  assert.equal(constructionSources(false)(file, source), source);
-  const marked = constructionSources(true)(file, source);
-  assert.match(marked, /\+\+counts\[type\]/u);
-  assert.match(marked, /counts\.placements \+= stands\.length/u);
-  assert.match(marked, /built: solids\.size/u);
-  assert.throws(() => constructionSources(true)(file, source + source), /ambiguous/u);
+  const root = "packages/geometry/src/internal/loft-solid/";
+  const arrange = root + "arrangeLoftNodes.ts";
+  const create = root + "createLoftSolids.ts";
+  const compose = root + "composeLoftNodes.ts";
+  const read = (file: string): string =>
+    readFileSync(resolve(__dirname, "../../../../..", file), "utf8");
+  const arrangeSource = read(arrange);
+  const createSource = read(create);
+  const composeSource = read(compose);
+  for (const [file, source] of [[arrange, arrangeSource], [create, createSource], [compose, composeSource]] as const)
+    assert.equal(constructionSources(false)(file, source), source);
+  const markedArrange = constructionSources(true)(arrange, arrangeSource);
+  assert.match(markedArrange, /assertLoftBlendDetail\(detail\);\s*loftProbe\.publish\(type\);/u);
+  assert.match(markedArrange, /loftProbe\.publish\(stands\.length\);\s*return stands\.map\(/u);
+  assert.match(markedArrange, /import \* as loftChannel from "node:diagnostics_channel";/u);
+  const markedCreate = constructionSources(true)(create, createSource);
+  assert.match(markedCreate, /solids\.set\(sketch, solid\);\s*loftProbe\.publish\("built"\);/u);
+  assert.match(markedCreate, /import \* as loftChannel from "node:diagnostics_channel";/u);
+  assert.equal(constructionSources(true)(compose, composeSource), composeSource);
+  assert.throws(() => constructionSources(true)(arrange, arrangeSource + arrangeSource), /ambiguous/u);
 });
 
 test("seek attribution preserves all forward, shuffled and repeated reverse reads", () => {

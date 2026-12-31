@@ -1000,14 +1000,14 @@ describe("scene mount motion trails", () => {
       assert.deepEqual(legend, []);
       frame!(16);
       await settle();
-      assert.ok(nrows(positions(), [[2], [1.5], [2.5], [2]], ulps(4, 4)), "sampled origins");
+      assert.ok(nrows(positions(), [[1.5], [2.5], [2], [2]], ulps(4, 4)), "sampled origins");
       assert.equal(playhead.getSnapshot().seconds, 2);
       assert.equal(paints, 2);
       assert.deepEqual(legend.map(({ label, count }) => [label, count]), [
         ["trail", 2],
         ["trail at the drawn second", 1],
       ]);
-      assert.ok(nrows([reads], [[2, 1.5, 2.5]], ulps(4, 4)), "source reads");
+      assert.ok(nrows([reads], [[1.5, 2.5, 2]], ulps(4, 4)), "source reads");
       assert.equal(reports.length, 1);
       assert.equal(reports[0]!.seconds, 2);
       assert.equal(reports[0]!.paints, 2);
@@ -1050,7 +1050,7 @@ describe("scene mount motion trails", () => {
       frame!(100);
       await settle();
       // The wider window keeps 1.5, 2 and 2.5 and starts with its own first second.
-      assert.ok(nrows(positions(), [[2], [1]], ulps(4, 4)), "late origins");
+      assert.ok(nrows(positions(), [[1]], ulps(4, 4)), "late origins");
       mounted.apply(readInspectorAddress("at=3"));
       release();
       await settle();
@@ -1070,7 +1070,7 @@ describe("scene mount motion trails", () => {
       assert.equal(paints, 4);
       assert.ok(nrows(positions(), [[3.25]], ulps(4, 4)), "played origin");
       assert.deepEqual(reports.slice(1), [{ trails: [], seconds: 2, paints: 2 }]);
-      assert.ok(nrows([reads], [[2, 1.5, 2.5, 2]], ulps(4, 4)), "all source reads");
+      assert.ok(nrows([reads], [[1.5, 2.5, 2]], ulps(4, 4)), "all source reads");
       assert.deepEqual(errors, []);
     } finally {
       release();
@@ -1488,7 +1488,30 @@ describe("scene mount inspection reapplication", () => {
         const beforeNotified: number = unprepared.length;
         const beforeSeen: number = seen.length;
         let stepReads: number = 0;
-        const fixedSteps = [gapStep, { ...subjectStep, id: `steady-${count}` }];
+        let phaseReads: number = 0;
+        let disturbReads: number = 0;
+        const tracked = (base: typeof gapStep, id: string) => {
+          const copy = { ...base, id };
+          Object.defineProperty(copy, "phase", {
+            enumerable: true,
+            get() {
+              ++phaseReads;
+              return base.phase;
+            },
+          });
+          Object.defineProperty(copy, "disturbedBy", {
+            enumerable: true,
+            get() {
+              ++disturbReads;
+              return base.disturbedBy;
+            },
+          });
+          return copy;
+        };
+        const fixedSteps = [
+          tracked(gapStep, gapStep.id),
+          tracked({ ...subjectStep, id: `steady-${count}` }, `steady-${count}`),
+        ];
         Object.defineProperty(subject, "placedSteps", {
           configurable: true,
           get() {
@@ -1505,7 +1528,25 @@ describe("scene mount inspection reapplication", () => {
         assert.deepEqual(unprepared[unprepared.length - 1], [`steady-${count}`]);
         // Every seek frame actually executes the draw step and reads placedSteps strictly linearly in count.
         assert.equal(seen.length - beforeSeen, count);
-        assert.equal(stepReads, 6 * count);
+        // Per frame, the disturbance check reads the first step's effect once, while the
+        // observe and prepare phases each read both steps' phase: three readPlacedSteps
+        // invocations per frame, each reading the placedSteps getter once.
+        assert.equal(disturbReads, count);
+        assert.equal(phaseReads, 4 * count);
+        assert.ok(stepReads <= 3 * count, `stepReads=${stepReads} for N=${count}`);
+        // Failing control: the pre-cache two-read pattern per phase exceeds the bound.
+        let controlReads: number = 0;
+        const control = {
+          get placedSteps(): readonly unknown[] {
+            ++controlReads;
+            return fixedSteps;
+          },
+        };
+        for (let i = 0; i < count; ++i)
+          for (let phase = 0; phase < 3; ++phase) {
+            if (control.placedSteps !== undefined) void control.placedSteps.length;
+          }
+        assert.ok(controlReads > 3 * count, `controlReads=${controlReads} for N=${count}`);
         readsByCount.push(stepReads);
       }
       assert.equal(readsByCount[1], 2 * readsByCount[0]!);

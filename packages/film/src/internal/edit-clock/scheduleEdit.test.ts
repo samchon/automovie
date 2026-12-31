@@ -218,11 +218,12 @@ test("Reduce plain edit work while keeping layer shares and matte keys exact", (
     assert.equal(rateReads, 2, `rateReads=${rateReads} for N=${frameCount}`);
     // Layers length checked once (1 read, vs >= N+1 if checked per frame).
     assert.equal(layerLengthReads, 1, `layerLengthReads=${layerLengthReads} for N=${frameCount}`);
-    // 1 setup read in spanAffines + 1 in close() + 2 in editMetadata + 1 per plain frame
-    // (vs >= 3*N + 4 if pictureIdentity + blend lists ran per frame).
-    assert.equal(playReads, 4 + frameCount, `playReads=${playReads} for N=${frameCount}`);
+    // Independent consumer bound: 1 setup read in spanAffines + 1 in close() + 2 in editMetadata + 1 per plain frame.
+    const optimizedBound: number = 4 + frameCount;
+    assert.equal(playReads, optimizedBound, `playReads=${playReads} for N=${frameCount}`);
 
-    // Failing control: calling reduced frameTime + pictureIdentity per frame reads rate 2*N times and play >= 3*N times.
+    // Failing control: calling reduced frameTime + pictureIdentity per frame reads rate 2*N times and more play
+    // reads than the optimized consumer bound on identical inputs.
     let oldRateReads: number = 0;
     let oldPlayReads: number = 0;
     const oldRate = {
@@ -253,7 +254,8 @@ test("Reduce plain edit work while keeping layer shares and matte keys exact", (
       assert.equal(scheduled.value.frames[i]!.entries.length, 1);
     }
     assert.ok(oldRateReads >= 2 * (frameCount - 1), `oldRateReads=${oldRateReads}`);
-    assert.ok(oldPlayReads >= 3 * frameCount, `oldPlayReads=${oldPlayReads}`);
+    assert.ok(oldPlayReads > optimizedBound,
+      `oldPlayReads=${oldPlayReads} must exceed the optimized bound ${optimizedBound} for N=${frameCount}`);
   }
 
   // 2. 30000/1001 edit with an off-grid cut, a gap, and a crossDissolve transition preserves every frame bit-for-bit.

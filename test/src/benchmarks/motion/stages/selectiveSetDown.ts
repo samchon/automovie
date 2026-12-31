@@ -30,12 +30,6 @@ import type { IMotionStage } from "./IMotionStage";
 export function selectiveSetDown(compiler: AutoMovieCompiler): IMotionStage {
   const human: IAutoMovieHumanInput = sdkBody("worker");
   const bench = declareArchetype(archetypes, "Table", "bench", {
-    create: {
-      kind: "workbench",
-      id: "bench",
-      height: TOP,
-      mass: 52,
-    },
     seed: 1,
     part: {
       kind: "workbench",
@@ -44,10 +38,6 @@ export function selectiveSetDown(compiler: AutoMovieCompiler): IMotionStage {
     },
   });
   const cube = declareArchetype(archetypes, "Die", "die", {
-    create: {
-      id: "die",
-      mass: 0.005,
-    },
     part: {
       kg: 0.005,
     },

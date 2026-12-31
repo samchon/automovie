@@ -1,4 +1,5 @@
 import { SIGNATURE } from "../raster-processing/SIGNATURE";
+import { hasAscii } from "./hasAscii";
 import { nameIccProfile } from "./nameIccProfile";
 import { namePngProfile } from "./namePngProfile";
 
@@ -106,9 +107,4 @@ function readWebpProfile(bytes: Uint8Array): string | null {
   return null;
 }
 
-function hasAscii(bytes: Uint8Array, offset: number, text: string): boolean {
-  if (offset + text.length > bytes.length) return false;
-  for (let i: number = 0; i < text.length; ++i)
-    if (bytes[offset + i] !== text.charCodeAt(i)) return false;
-  return true;
-}
+

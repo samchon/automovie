@@ -6,7 +6,7 @@ import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
 import { createPageArchiveAdmission } from "./createPageArchiveAdmission";
 import { createResolvedArchiveDelivery } from "./createResolvedArchiveDelivery";
 
-test("a forced delivery supersedes a slow normal writer and holds one reservation through its peers", async () => {
+test("shares a replacement's peers and supersedes a settled repair while a slow writer remains", async () => {
   const server = new AbortController();
   const acquire = createPageArchiveAdmission(server.signal, 3, 2 * PAGE_ARCHIVE_BYTES);
   const deliver = createResolvedArchiveDelivery(acquire, server.signal);
@@ -16,31 +16,40 @@ test("a forced delivery supersedes a slow normal writer and holds one reservatio
     runs.push(id);
     return { success: true as const, value: { identity: "input", bytes: Uint8Array.of(id) } };
   };
+  const receive = async (result: Awaited<ReturnType<AutoMovieCompiler["runJob"]>>): Promise<void> => {
+    assert.ok(result.success);
+    writes.push(result.value.bytes[0]!);
+  };
   let release!: () => void;
   const gate = new Promise<void>((resolve) => { release = resolve; });
   const old = deliver("a", false, run(1), () => gate);
   let finish!: () => void;
   const slow = new Promise<void>((resolve) => { finish = resolve; });
-  const forced = deliver("a", true, run(2), () => slow);
-  const receive = async (result: Awaited<ReturnType<AutoMovieCompiler["runJob"]>>): Promise<void> => {
-    assert.ok(result.success);
-    writes.push(result.value.bytes[0]!);
-  };
+  const forced = deliver("a", true, run(2), () => slow, undefined, "repair-1");
   await deliver("a", false, run(3), receive);
+  await deliver("a", true, run(30), receive, undefined, "repair-1");
   const queued = deliver("b", false, run(4), receive);
-  await deliver("a", true, run(5), receive);
+  const repair = deliver("a", true, run(5), receive, undefined, "repair-2");
+  await Promise.resolve();
+  // Both reservations are held by the slow writers, so the queued key waits first.
   assert.deepEqual(runs, [1, 2]);
   assert.deepEqual(writes, [2, 2]);
   release();
-  await Promise.all([old, queued]);
+  await Promise.all([old, queued, repair]);
+  // FIFO: the queued normal key runs before the fresh repair generation.
+  assert.deepEqual(runs, [1, 2, 4, 5]);
+  assert.deepEqual(writes, [2, 2, 4, 5]);
+  // The slow writer still holds the older repair's reservation until it finishes.
   await deliver("a", false, run(6), receive);
-  assert.deepEqual(runs, [1, 2, 4]);
-  assert.deepEqual(writes, [2, 2, 4, 2]);
+  assert.deepEqual(runs, [1, 2, 4, 5, 6]);
+  assert.deepEqual(writes, [2, 2, 4, 5, 6]);
   finish();
   await forced;
   await deliver("a", false, run(7), receive);
-  assert.deepEqual(runs, [1, 2, 4, 7]);
-  assert.deepEqual(writes, [2, 2, 4, 2, 7]);
+  assert.deepEqual(runs, [1, 2, 4, 5, 6, 7]);
+  assert.deepEqual(writes, [2, 2, 4, 5, 6, 7]);
+  const releaseAll = await acquire(2 * PAGE_ARCHIVE_BYTES);
+  releaseAll();
 });
 
 test("a failed writer releases its reservation for a new delivery", async () => {
@@ -60,4 +69,12 @@ test("a failed writer releases its reservation for a new delivery", async () => 
     assert.deepEqual([...result.value.bytes], [2]);
   });
   assert.equal(runs, 2);
+  await assert.rejects(deliver("a", true, run, async () => {
+    throw new Error("replacement lost");
+  }, undefined, "repair-1"), /replacement lost/u);
+  await deliver("a", true, run, async (result) => {
+    assert.ok(result.success);
+    assert.deepEqual([...result.value.bytes], [4]);
+  }, undefined, "repair-2");
+  assert.equal(runs, 4);
 });

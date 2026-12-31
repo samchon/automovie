@@ -30,7 +30,6 @@ export function formationInput(
       const id: string = i ? "crowd-proxy-" + i : "crowd-proxy";
       const width: number = 0.4 + 0.1 * i / count;
       const declaration = declareArchetype(source.archetypes, "Box", id, {
-        create: { id, width, height: 0.3, depth: 0.3, mass: 0.6 },
         seed,
         part: { width, height: 0.3, depth: 0.3, kg: 0.6 },
       });

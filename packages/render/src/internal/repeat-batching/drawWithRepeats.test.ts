@@ -387,4 +387,37 @@ describe("repeated meshes of a beauty picture", (): void => {
       disposeRepeatPool(renderer as THREE.WebGLRenderer);
     }
   });
+
+  test("bounds pending uploads by changed slots and keeps a pending full rewrite whole", (): void => {
+    const { scene, posts } = row(8);
+    const renderer = {};
+    const first = draw(scene, renderer);
+    const batch = first[0];
+    assert.ok(batch instanceof THREE.InstancedMesh);
+    const matrices: THREE.InstancedBufferAttribute = batch.instanceMatrix;
+    try {
+      // Simulate the first GPU upload through the attribute's upload callback.
+      matrices.onUploadCallback();
+      // Withhold the next upload while repeatedly changing two distinct slots.
+      posts[1]!.position.y = 2;
+      draw(scene, renderer);
+      posts[5]!.position.y = 3;
+      draw(scene, renderer);
+      posts[1]!.position.y = 4;
+      draw(scene, renderer);
+      assert.deepEqual(matrices.updateRanges, [
+        { start: 16, count: 16 },
+        { start: 80, count: 16 },
+      ]);
+      // A pending full rewrite stays the whole buffer after a later partial edit.
+      for (const post of posts) post.position.x += 1;
+      draw(scene, renderer);
+      assert.deepEqual(matrices.updateRanges, []);
+      posts[3]!.position.y = 9;
+      draw(scene, renderer);
+      assert.deepEqual(matrices.updateRanges, []);
+    } finally {
+      disposeRepeatPool(renderer as THREE.WebGLRenderer);
+    }
+  });
 });

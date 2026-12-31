@@ -136,6 +136,21 @@ describe("trimRenderCheckpoints", () => {
     });
   });
 
+  test("owns and removes the manifest recovery record with its checkpoint", async () => {
+    await withFolder(async (folder: string): Promise<void> => {
+      const current: string = keep(folder, "a", 0, 1);
+      const former: string = keep(folder, "b", 40, 1);
+      fs.writeFileSync(path.join(former, "manifest.recovery"), "r".repeat(20));
+      const listed: IRenderCheckpointTrim = await trimRenderCheckpoints(folder, current, NO_LIMIT, NOW);
+      assert.equal(listed.former[0]!.bytes, 135);
+      const dropped: IRenderCheckpointTrim = await trimRenderCheckpoints(
+        folder, current, NOTHING, NOW,
+      );
+      assert.deepEqual(folders(dropped.dropped), [former]);
+      assert.equal(fs.existsSync(former), false);
+    });
+  });
+
   test("stats each checkpoint manifest once", async () => {
     await withFolder(async (folder: string): Promise<void> => {
       const current: string = keep(folder, "a", 0, 2);

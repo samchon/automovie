@@ -51,8 +51,8 @@ test("counted operations cover the actual landing rate before the regular target
   const castMarker = markCast();
   const check = movement + "span-correcting/correctSpans.ts";
   const rounds = movement + "leg-solving/runRounds.ts";
-  assert.equal(castMarker.instrument(file, span).split("castKnot(solveSecond)").length, 4);
-  assert.equal(castMarker.instrument(check, source(check)).split("castCheck(checkMovement)").length, 2);
+  assert.equal(castMarker.instrument(file, span).split("castKnot(solveSecond)").length, 5);
+  assert.equal(castMarker.instrument(check, source(check)).split("castCheck(checkMovement)").length, 3);
   assert.equal(castMarker.instrument(rounds, source(rounds)).split("castRenewal(rounds)").length, 2);
   assert.deepEqual(castMarker.finish(), { renewals: true });
 
@@ -95,7 +95,7 @@ test("counted operations ignore trivia and quoted copies without accepting extra
       "const {until,\r\n faded}=change;", 'kind: "fade"'],
     ["first-touch", markTouch, touch, "let time: number = mover!.start; let next: number = until;",
       "let time:number=mover! .start; let next:number=until;", "touch.gaps"],
-    ["sessions", markSessions, "packages/compiler/src/internal/records/charge.ts",
+    ["sessions", markSessions, "packages/compiler/src/internal/records/replaceOwners.ts",
       "store.bytes -= held.bytes; store.bytes += bytes;",
       "store .bytes-=held.bytes;store.bytes /* added */ +=bytes;", "store.chargedBytes"],
   ] as const) {
