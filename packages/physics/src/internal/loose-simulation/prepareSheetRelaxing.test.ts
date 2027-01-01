@@ -193,6 +193,30 @@ describe("prepareSheetRelaxing", (): void => {
     }
   });
 
+  test("a reused sheet factor follows the current inertia after a duration change", () => {
+    const masses = new Float64Array(2 * (ROWS + 1)).fill(1);
+    const shared = strip(masses, 1);
+    for (const h of [1 / 8, 1 / 32, 1 / 4, 1 / 8]) {
+      const fall = (solver: ISheetRelaxing) => {
+        const places = lay(1);
+        solver.look(places, places);
+        solver.pace(new Float64Array(places.length), h);
+        const step = solver.descend(places, none());
+        assert.ok(step.accepted && step.turns > 0);
+        // Uniform gravity translates the strip without strain. Each
+        // point's inertial stiffness m/h² balances its weight at -h².
+        for (let i = 0; i < places.length; ++i) {
+          const rest = i % 3 === 0 ? Math.floor(i / 3) % 2 : i % 3 === 1 ? Math.floor(i / 6) - h * h : 0;
+          assert.ok(Math.abs(places[i]! - rest) < 1e-10);
+        }
+        return places;
+      };
+      const current = fall(shared);
+      const fresh = fall(strip(masses, 1));
+      assert.ok(current.every((value, i) => Math.abs(value - fresh[i]!) < 1e-10));
+    }
+  });
+
   test("a strip between two fixed ends shares its length evenly", (): void => {
     const masses: Float64Array = Float64Array.from({ length: 2 * (ROWS + 1) }, (_, point) => point < 2 || point >= 2 * ROWS ? 0 : 1);
     const places: Float64Array = lay(1);

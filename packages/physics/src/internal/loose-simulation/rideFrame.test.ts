@@ -14,6 +14,7 @@ import { createState } from "./createState";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
 import { rideFrame } from "./rideFrame";
+import { tellImpulseDrift } from "./tellImpulseDrift";
 
 type Triple = readonly [number, number, number];
 type ILed = AutoMoviePhysicsLooseSimulation.ILed;
@@ -144,6 +145,28 @@ describe("a body that is carried by what bears it", (): void => {
     const [a, b, c]: readonly number[] = point.map((value, axis) => value - place[axis]!);
     return [moment[0] + b! * z - c! * y, moment[1] + c! * x - a! * z, moment[2] + a! * y - b! * x];
   }
+
+  test("fixed support reactions retain the incoming tangential drift", () => {
+    const box: IRide = { half: [0.1, 0.1, 0.1], mass: 2, friction: 0.5 };
+    for (const speed of [0, -0.0005, 0.0005]) {
+      const frame = read(box, [speed, 0, 0]);
+      assert.ok(frame);
+      const step = frame.steps[0]!;
+      assert.deepEqual(step.balance, { far: 0, reach: FRAME / 2, rate: FRAME });
+      const history = tellImpulseDrift(frame.one, [frame], frame.states[0]!.rigids);
+      assert.ok(history && step.hits.length);
+      // The stationary plate balances gravity but gives no horizontal
+      // impulse. The transported centre keeps v*h while the pose stays.
+      for (const hit of step.hits) {
+        const error = history.get(hit);
+        assert.ok(error !== undefined && error !== null);
+        near(error, Math.abs(speed) * FRAME, 1e-14, "reaction drift");
+      }
+    }
+    const moving = read({ ...box, speed: [1, 0, 0] });
+    assert.ok(moving);
+    assert.equal(moving.steps[0]!.balance, undefined);
+  });
 
   test("a box goes with a plate that brakes and hands it its weight and its momentum", (): void => {
     const [mass, start, brake]: Triple = [2, 1.5, -0.914];

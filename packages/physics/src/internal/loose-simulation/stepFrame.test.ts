@@ -329,6 +329,23 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     const surfaces = new Float64Array(2);
     assert.ok(findRigidCrossing(one, gaps, [], rows, after, 0, 1, surfaces, { left: 0 }));
     assert.equal(findRigidCrossing(one, gaps, [], rows, after, 0, 1, surfaces), null);
+    // A 0.1 mm gap grows by 80 mm/s with 160 mm/s tangential motion.
+    // The speed bound on the first sixteenth still reaches the surface,
+    // while its later siblings are clear. Only the start needs finer cuts.
+    const begin = rows.slice();
+    begin[STATE] = 0.2001;
+    begin[STATE + 7] = 0.08;
+    begin[STATE + 8] = 0.16;
+    const finish = begin.slice();
+    finish[STATE] += 0.08;
+    finish[STATE + 1] += 0.16;
+    const opening = readMeetGaps(one, span.meets, placeLooseLinks(one, state.places, begin, 0));
+    assert.equal(opening.length, 1);
+    const budget = { left: 31 * 4000 };
+    assert.equal(findRigidCrossing(one, opening, [], begin, finish, 0, 1, surfaces, budget), null);
+    const probes = 31 - budget.left / 4000;
+    assert.ok(probes > 4 && probes <= 31);
+    assert.ok(findRigidCrossing(one, opening, [], begin, finish, 0, 1, surfaces, { left: (probes - 1) * 4000 }));
     // x(t) = 0.201 - 0.016 t (1 - t) penetrates by 3 mm halfway.
     rows[STATE + 7] = -0.016;
     after[STATE + 7] = 0.016;
