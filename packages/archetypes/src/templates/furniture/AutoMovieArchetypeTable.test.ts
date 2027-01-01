@@ -180,45 +180,78 @@ test("reports leg overhang, leg overlap and pedestal collision at the exact pair
       const relationWarnings = relations.warnings ?? [];
       return { compileErrors, compileWarnings, relationErrors, relationWarnings };
     };
+    const shape = (errors: readonly IAutoMovieError[]) => errors.map(({ domain, producer, kind, severity, path }) => ({
+      domain, producer, kind, severity, path,
+    }));
     const overhang = inspect({ kind: "dining", leg: 0.12, mass: 34 });
     assert.deepEqual(overhang.compileErrors, []);
     assert.deepEqual(overhang.compileWarnings, []);
     assert.deepEqual(overhang.relationWarnings, []);
-    assert.equal(overhang.relationErrors.length, 4, JSON.stringify(overhang.relationErrors));
-    for (const leg of ["leg-frontLeft", "leg-frontRight", "leg-rearLeft", "leg-rearRight"]) {
-      const matches = overhang.relationErrors.filter(({ reason }) => reason.startsWith(leg + " "));
-      assert.equal(matches.length, 1, JSON.stringify(overhang.relationErrors));
-      assert.ok(matches[0]!.reason.includes("over the edge of a face of top"), matches[0]!.reason);
-      assert.ok(matches[0]!.reason.includes("0.01 m"), matches[0]!.reason);
-    }
+    assert.equal(overhang.relationErrors.length, 4);
+    assert.deepEqual(
+      overhang.relationErrors.map(({ reason }) => reason),
+      [
+        "leg-frontLeft reaches 0.01 m over the edge of a face of top at rest, so 0.01 m is missing.",
+        "leg-frontRight reaches 0.01 m over the edge of a face of top at rest, so 0.01 m is missing.",
+        "leg-rearLeft reaches 0.01 m over the edge of a face of top at rest, so 0.01 m is missing.",
+        "leg-rearRight reaches 0.01 m over the edge of a face of top at rest, so 0.01 m is missing.",
+      ],
+    );
+    assert.deepEqual(shape(overhang.relationErrors), Array.from({ length: 4 }, () => ({
+      domain: "compiler", producer: "model.relation", kind: "range", severity: "error", path: "$.root.part.relations[0]",
+    })));
+    for (const { value } of overhang.relationErrors)
+      assert.ok(Math.abs(Number(value) - 0.01) < 1e-12, String(value));
     const overlap = inspect({ kind: "dining", length: 0.12, mass: 34 });
     assert.deepEqual(overlap.compileErrors, []);
     assert.deepEqual(overlap.compileWarnings, []);
     assert.deepEqual(overlap.relationWarnings, []);
-    assert.equal(overlap.relationErrors.length, 2, JSON.stringify(overlap.relationErrors));
-    const pairs = overlap.relationErrors.map(({ reason }) => reason);
-    const overlapOf = (left: string, right: string): number => {
-      const reason = pairs.find((text) => text.startsWith(left + " enters ") && text.includes(" into " + right));
-      assert.ok(reason, JSON.stringify(pairs));
-      const metres = /enters ([0-9.]+) m/.exec(reason);
-      assert.ok(metres, reason);
-      return Number(metres[1]);
-    };
-    for (const [left, right] of [["leg-frontLeft", "leg-frontRight"], ["leg-rearLeft", "leg-rearRight"]] as const) {
-      const reported = overlapOf(left, right);
-      assert.ok(reported > 0.029 && reported <= 0.03, `${left} ${reported}`);
-    }
+    assert.equal(overlap.relationErrors.length, 2);
+    assert.deepEqual(
+      overlap.relationErrors.map(({ reason }) => reason),
+      [
+        "leg-frontLeft enters 0.0296307 m into leg-frontRight at rest, so 0.0296307 m is missing.",
+        "leg-rearLeft enters 0.0296307 m into leg-rearRight at rest, so 0.0296307 m is missing.",
+      ],
+    );
+    assert.deepEqual(shape(overlap.relationErrors), Array.from({ length: 2 }, () => ({
+      domain: "compiler", producer: "model.relation", kind: "range", severity: "error", path: "$.root.part.relations[1]",
+    })));
+    // Independent overlap: 2*0.025 m radii minus 0.02 m axis spacing is 0.03 m; the
+    // solver's inscribed twenty-sided core reduces each radius by cos(pi/20).
+    const coreOverlap = 0.03 * Math.cos(Math.PI / 20);
+    for (const { value } of overlap.relationErrors)
+      assert.ok(Math.abs(Number(value) - coreOverlap) < 1e-12, String(value));
     const pedestals = inspect({ kind: "altar", pedestalWidth: 1, mass: 145 });
     assert.deepEqual(pedestals.compileErrors, []);
     assert.deepEqual(pedestals.compileWarnings, []);
     assert.deepEqual(pedestals.relationWarnings, []);
-    assert.ok(pedestals.relationErrors.length > 0);
-    for (const { reason } of pedestals.relationErrors) {
-      assert.ok(reason.startsWith("pedestal-left"), reason);
-      assert.ok(reason.includes(" into pedestal-right"), reason);
-    }
-    const valid = inspect({ kind: "altar", mass: 145 });
-    assert.deepEqual(valid, { compileErrors: [], compileWarnings: [], relationErrors: [], relationWarnings: [] });
+    assert.deepEqual(
+      pedestals.relationErrors.map(({ reason }) => reason),
+      [
+        "pedestal-leftRight enters 0.025 m into pedestal-rightBack at rest, so 0.025 m is missing.",
+        "pedestal-leftRight enters 0.025 m into pedestal-rightFront at rest, so 0.025 m is missing.",
+        "pedestal-leftRight enters 0.025 m into pedestal-rightBottom at rest, so 0.025 m is missing.",
+        "pedestal-leftRight enters 0.025 m into pedestal-rightRoof at rest, so 0.025 m is missing.",
+        "pedestal-leftBack enters 0.025 m into pedestal-rightLeft at rest, so 0.025 m is missing.",
+        "pedestal-leftBack enters 0.025 m into pedestal-rightBack at rest, so 0.025 m is missing.",
+        "pedestal-leftFront enters 0.025 m into pedestal-rightLeft at rest, so 0.025 m is missing.",
+        "pedestal-leftFront enters 0.025 m into pedestal-rightFront at rest, so 0.025 m is missing.",
+        "pedestal-leftBottom enters 0.025 m into pedestal-rightLeft at rest, so 0.025 m is missing.",
+        "pedestal-leftBottom enters 0.025 m into pedestal-rightBottom at rest, so 0.025 m is missing.",
+        "pedestal-leftRoof enters 0.025 m into pedestal-rightLeft at rest, so 0.025 m is missing.",
+        "pedestal-leftRoof enters 0.025 m into pedestal-rightRoof at rest, so 0.025 m is missing.",
+      ],
+    );
+    assert.deepEqual(shape(pedestals.relationErrors), Array.from({ length: 12 }, () => ({
+      domain: "compiler", producer: "model.relation", kind: "range", severity: "error", path: "$.root.part.relations[0]",
+    })));
+    for (const { value } of pedestals.relationErrors)
+      assert.ok(Math.abs(Number(value) - 0.025) < 1e-12, String(value));
+    const validDining = inspect({ kind: "dining", mass: 34 });
+    assert.deepEqual(validDining, { compileErrors: [], compileWarnings: [], relationErrors: [], relationWarnings: [] });
+    const validAltar = inspect({ kind: "altar", mass: 145 });
+    assert.deepEqual(validAltar, { compileErrors: [], compileWarnings: [], relationErrors: [], relationWarnings: [] });
   } finally {
     compiler.close();
   }
