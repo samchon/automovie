@@ -375,6 +375,30 @@ test("a staging charges its clock and legs only when played and survives the tri
   assert.equal(after.spent.attempts, before.spent.attempts);
 });
 
+test("successive child groups keep separate live, retained and admission peaks", () => {
+  const parent = AutoMovieCompiler.createJobTrial();
+  function group(retained: number, live: number, admission: number): void {
+    const lease = parent.beginChild();
+    const child = AutoMovieCompiler.createJobTrial(lease.limits);
+    child.sample("retained", retained);
+    child.reserve(live)();
+    child.reserve(admission, "admission")();
+    lease.finish(child.usage());
+    lease.finish(undefined);
+  }
+  parent.sample("retained", 4);
+  const release = parent.reserve(3);
+  const leave = parent.reserve(6, "admission");
+  group(2, 1, 2);
+  release();
+  leave();
+  parent.sample("retained", 0);
+  group(5, 4, 7);
+  const usage = parent.usage();
+  assert.deepEqual([usage.peak.live, usage.peak.retained, usage.peakReserved], [10, 6, 8]);
+  assert.deepEqual([usage.live, usage.reserved, usage.allocated, usage.incomplete], [0, 0, 8, false]);
+});
+
 test("child work spends the remainder once and overlaps parent peaks until exit", () => {
   const parent = AutoMovieCompiler.createJobTrial({ attempts: 3, live: 13, retained: 7 });
   parent.debit("attempts");

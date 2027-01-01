@@ -14,6 +14,7 @@ import type { IStore } from "./IStore";
 import { publicationCopies } from "./publicationCopies";
 import { readArchive } from "./readArchive";
 import { releaseAll } from "./releaseAll";
+import { reserveCopy } from "./reserveCopy";
 import { writeArchive } from "./writeArchive";
 
 test("a refused binary edit keeps the root, pin, findings and pending job", async () => {
@@ -121,6 +122,58 @@ test("trim completes under exhaustion after a child record and later provider fa
     assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
     active = undefined;
     assert.deepEqual(read(db, (context) => inner(context, "")), [0, 1, 2, 3, 4, 5, 6, 7]);
+  } finally {
+    db.close();
+  }
+});
+
+test.each([false, true])("copy teardown preserves the first thrown undefined unless sampling fails (%s)", (failSample) => {
+  const base = createJobTrial();
+  const sampleError = new Error("final sample");
+  const failures: unknown[] = [undefined, new Error("second release")];
+  const drops: number[] = [];
+  let copying = false;
+  let sampling = failSample;
+  const trial: IAutoMovieCompilerJobRequest.ITrial = {
+    ...base,
+    reserve(bytes, kind) {
+      const drop = base.reserve(bytes, kind);
+      if (!copying) return drop;
+      return () => {
+        drop();
+        drops.push(bytes);
+        throw failures[drops.length - 1];
+      };
+    },
+    sample(...args) {
+      base.sample(...args);
+      if (sampling && drops.length === 2) {
+        sampling = false;
+        throw sampleError;
+      }
+    },
+  };
+  const db = createDatabase({ trial: () => trial });
+  try {
+    let caught: unknown = Symbol();
+    try {
+      read(db, () => {
+        copying = true;
+        reserveCopy(db.store, 3)(new ArrayBuffer(3));
+        reserveCopy(db.store, 5)(new ArrayBuffer(5));
+        copying = false;
+        throw new Error("provider");
+      });
+    } catch (error) {
+      caught = error;
+    }
+    assert.equal(caught, failSample ? sampleError : undefined);
+    assert.deepEqual(drops, [3, 5]);
+    assert.equal(db.store.trialCopies, undefined);
+    assert.equal(db.store.activeTrial, undefined);
+    assert.equal(base.usage().live, 0);
+    assert.equal(read(db, () => 7), 7);
+    assert.deepEqual(drops, [3, 5]);
   } finally {
     db.close();
   }
