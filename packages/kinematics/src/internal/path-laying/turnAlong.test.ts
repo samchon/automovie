@@ -29,7 +29,7 @@ const wayOf = (times: readonly number[], coefficients: readonly number[]): IAuto
   }) as IAutoMovieStagedCurve;
 
 const start: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-const attitude = { axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } };
+const attitude = { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } as const;
 
 describe("Turning along an aligned up direction", () => {
   test("uses the carried rotation rate including its twist", (): void => {
