@@ -21,7 +21,7 @@ import { playActs } from "./playActs";
  * do holds every time. Where a cut is given, repeat the last row with just the first act called off
  * during the named movement. The other body must still complete its act at the original pace.
  */
-export function checkVaried<Name extends string>({ seconds, gravity, props = [], body, act, numbers, holds, cut }: checkVaried.IProps<Name>): void {
+export function checkVaried<Name extends string>({ seconds, gravity, props = [], body, act, numbers, holds, cut, drawDetails, cutDetails }: checkVaried.IProps<Name>): void {
   const names: Name[] = [];
   for (const name in numbers) names.push(name);
   const read = (played: Required<IPlayedActs>, who: checkManner.Who) =>
@@ -30,7 +30,7 @@ export function checkVaried<Name extends string>({ seconds, gravity, props = [],
   // Only the manner changes. Keep the pair of declarations across the
   // independent seed sessions and both table rows.
   const pair = { named: body("named"), beside: body("beside") };
-  checkManner({ ...staged, body: (who) => pair[who], act, drawn: numbers, read, holds });
+  checkManner({ ...staged, body: (who) => pair[who], act, drawn: numbers, read, holds, ...(drawDetails && { drawDetails }) });
   const tables = Object.fromEntries(names.map((name): readonly [Name, IAutoMovieNumberTable] => {
     const { mean, spread } = numbers[name];
     return [name, { type: "table", by: "skill", rows: [{ at: 0, value: mean - spread }, { at: 1, value: mean + spread }], otherwise: mean }];
@@ -43,14 +43,14 @@ export function checkVaried<Name extends string>({ seconds, gravity, props = [],
   });
   const scope = during(STAGE_START, null);
   for (const [value, side] of [[0, -1], [1, 1]] as const) {
-    const play = (lead: typeof named, extra: readonly IAutoMovieStagingStatement[] = []) => playActs({
+    const play = (lead: typeof named, extra: readonly IAutoMovieStagingStatement[] = [], details?: Parameters<typeof playActs>[1]) => playActs({
       seconds, ...(gravity === undefined ? {} : { gravity }), bodies,
       statements: [
         ...lead, ...beside, cue, ...extra,
         AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: scope, of: [named[0].id], values: [{ name: "skill", value }] }),
         AutoMovieMotionVariation.manner({ id: "beside mood", body: "beside", during: scope, of: [cue.id], values: [{ name: "skill", value: 1 - value }] }),
       ],
-    });
+    }, details);
     const played = play(named);
     assertNear(played.second(cue.id), value === 0 ? seconds / 2 : 0, "only the cue takes the second body's skill", 0.001);
     for (const who of PAIR) {
@@ -83,7 +83,9 @@ export function checkVaried<Name extends string>({ seconds, gravity, props = [],
       });
       assert.notDeepEqual(statements, lead.statements, "an uninterrupted way");
       assert.deepEqual(stopped, [{ ...lead, statements }, ...companions], "only the named ways are cut");
-      const interrupted = assertCutParity.replayCut(() => play(stopped, [{ type: "instant", id: "cut", at: { type: "second", second } }]));
+      const interrupted = assertCutParity.replayCut(() => play(stopped,
+        [{ type: "instant", id: "cut", at: { type: "second", second } }],
+        cutDetails && ((attempt) => cutDetails(played, attempt, second))));
       assertNear(interrupted.second("cut"), second, "authored interruption", 1e-6);
       assertCutParity.movingAct(played, interrupted, named[0].id, "named", part, to, children);
       assertNear(interrupted.second(cue.id), played.second(cue.id), "independent cue", 0.001);
@@ -102,7 +104,7 @@ export namespace checkVaried {
     readonly read: (played: Required<IPlayedActs>, who: checkManner.Who) => number;
   }
 
-  export interface IProps<Name extends string> extends Pick<checkManner.IProps<Name>, "seconds" | "gravity" | "props" | "body" | "holds"> {
+  export interface IProps<Name extends string> extends Pick<checkManner.IProps<Name>, "seconds" | "gravity" | "props" | "body" | "holds" | "drawDetails"> {
     /** Build one performer’s act and its companions. Pass the optional stop to that act alone. */
     readonly act: (
       who: checkManner.Who,
@@ -115,6 +117,9 @@ export namespace checkVaried {
      * `children` are the acts beside its own way that it calls off too.
      */
     readonly cut?: readonly [from: string, to: string, part?: string | null, share?: number, children?: readonly string[]];
+
+    /** Read both plays at the authored cut if compiling the interruption fails. */
+    readonly cutDetails?: (whole: Required<IPlayedActs>, interrupted: Required<IPlayedActs>, second: number) => string;
 
     readonly numbers: Readonly<Record<Name, INumber>>;
   }

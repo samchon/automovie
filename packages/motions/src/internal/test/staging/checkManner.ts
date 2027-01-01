@@ -17,7 +17,7 @@ import { withStageCompiler } from "./withStageCompiler";
  * Both seeds repeat their distinct draws in fresh sessions, each within its spread. The act
  * that the manner does not name has the means, and what both must do holds under every seed.
  */
-export function checkManner<Name extends string>({ seconds, gravity, props = [], body, act, drawn, read, holds }: checkManner.IProps<Name>): void {
+export function checkManner<Name extends string>({ seconds, gravity, props = [], body, act, drawn, read, holds, drawDetails }: checkManner.IProps<Name>): void {
   const names: Name[] = [];
   for (const name in drawn) names.push(name);
   const drawnNumber = (name: Name): IAutoMovieNumberDrawn => {
@@ -29,12 +29,12 @@ export function checkManner<Name extends string>({ seconds, gravity, props = [],
   const named = act("named", numbers);
   const beside = act("beside", numbers);
   const measure = (seed: number) => {
+    const statements = [
+      ...named, ...beside,
+      AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [named[0].id], seed }),
+    ];
     const played = playActs({
-      seconds, ...(gravity === undefined ? {} : { gravity }), bodies,
-      statements: [
-        ...named, ...beside,
-        AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [named[0].id], seed }),
-      ],
+      seconds, ...(gravity === undefined ? {} : { gravity }), bodies, statements,
     }, ({ motion, report }) => JSON.stringify({
       seed,
       rounds: report.rounds,
@@ -45,10 +45,12 @@ export function checkManner<Name extends string>({ seconds, gravity, props = [],
       holds(played, id);
       return read(played, id);
     }) as [Readonly<Record<Name, number>>, Readonly<Record<Name, number>>];
-    return { played, readings };
+    return { played, readings, statements };
   };
+  const details: unknown[] = [];
   const replay = (seed: number) => {
     const original = measure(seed);
+    if (drawDetails) details.push(drawDetails(seed, bodies, original.statements, original.readings[0]));
     withStageCompiler.fresh(() => {
       const next = measure(seed);
       stageWork.current()?.mark("compare replay", { seed });
@@ -65,7 +67,8 @@ export function checkManner<Name extends string>({ seconds, gravity, props = [],
       assertNear(beside[name], mean, `${name} of an act that the manner does not name`, error);
       assert.ok(Math.abs(named[name] - mean) <= spread + error, `${name} is ${named[name]}, beyond its spread`);
     }
-    assert.ok(Math.abs(first[0][name] - other[0][name]) > 2 * error, `both seeds draw ${first[0][name]} and ${other[0][name]} for ${name}`);
+    assert.ok(Math.abs(first[0][name] - other[0][name]) > 2 * error,
+      `both seeds draw ${first[0][name]} and ${other[0][name]} for ${name}${details.length ? " " + JSON.stringify(details) : ""}`);
   }
 }
 export namespace checkManner {
@@ -107,6 +110,9 @@ export namespace checkManner {
 
     /** Checks what the act must do whatever is drawn. */
     readonly holds: (played: Required<IPlayedActs>, who: Who) => void;
+
+    /** Compare the named body's original declaration with its reading for each seed. */
+    readonly drawDetails?: (seed: number, bodies: readonly IAutoMovieStagingBody[], statements: readonly IAutoMovieStagingStatement[], readings: Readonly<Record<Name, number>>) => unknown;
   }
 }
 

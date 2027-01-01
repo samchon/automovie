@@ -1,5 +1,6 @@
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieStagingBody } from "@automovie/interface";
-import { describe, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -12,6 +13,7 @@ import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
+import { readActs } from "../../../internal/test/staging/readActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionHeldTool } from "./AutoMovieMotionHeldTool";
@@ -84,6 +86,18 @@ describe("Held tool under a manner", (): void => {
       props: PAIR.map(tool),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
       cut: ["squeeze", "worked", "tip"],
+      drawDetails: (seed, bodies, statements, readings) => {
+        // The two drive keys share one occurrence in the enclosing HeldTool way.
+        const key = AutoMovieGeometryRandom.deriveSeed(String(seed), "named acts", "way", "@number/worked", "worked");
+        const raw = 26 + 8 * (2 * AutoMovieGeometryRandom.createRandom(key).float(0) - 1);
+        const path = "named acts/way/works/way/drives";
+        const drive = readActs(bodies, statements).statements.find(({ address }) => address.path.join("/") === path)?.statement;
+        const resolved = drive?.type === "keys" ? drive.keys.map(({ values }) => values[0]?.value) : undefined;
+        const degrees = { seed, path, raw, resolved, played: readings.worked };
+        expect.soft(resolved, JSON.stringify(degrees)).toEqual([raw, raw, 0]);
+        expect.soft(Math.abs(readings.worked - raw), JSON.stringify(degrees)).toBeLessThanOrEqual(0.5);
+        return degrees;
+      },
       act: (who, { meets, squeezes, worked, dwell, releases }, stop) => [AutoMovieMotionHeldTool.workHeld({
         ...stop, id: checkVaried.actOf(who), from: STAGE_START,
         position: { end: onPart(`tool-${who}`, "body"), target: worldAt(checkVaried.placed(who, { x: 0.1, y: 0.8, z: 0.5 })), arrives: 0.6, stance: UNSTATED },

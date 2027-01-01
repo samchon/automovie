@@ -1,3 +1,4 @@
+import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -35,6 +36,24 @@ describe("Exchange under a manner", (): void => {
       ]),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.45, at: ORIGIN, values: POSE })),
       cut: ["begin", "offered", "tip"],
+      cutDetails: (whole, interrupted, second) => {
+        const sample = (play: typeof whole, side: "left" | "right") => {
+          const state = play.reader.read({ second, side });
+          const arm = play.pose("named", state);
+          const tip = arm("tip");
+          const far = arm("far");
+          const top = play.pose("cube-named", state)("top");
+          const normal = AutoMovieGeometryQuaternion.rotateVector(top.rotation, { x: 0, y: 1, z: 0 });
+          // The capsule cap centre is one radius short of the tip. This is a
+          // signed distance to the infinite top plane, in metres.
+          const cap = AutoMovieGeometryVector3.add(far.position,
+            AutoMovieGeometryQuaternion.rotateVector(far.rotation, { x: 0, y: 0, z: 0.45 - 0.02 }));
+          const gap = AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(cap, top.position), normal) - 0.02;
+          const relations = Array.from(state.relations, (index) => play.motion.relations[index]!.statement.path.join("/"));
+          return { side, tip, far, top, normal, cap, gap, relations };
+        };
+        return JSON.stringify({ second, whole: sample(whole, "left"), incoming: sample(interrupted, "left"), outgoing: sample(interrupted, "right") });
+      },
       act: (who, { offers, dwell, returns }, stop) => [AutoMovieMotionExchange.handOver({
         ...stop, id: checkVaried.actOf(who), from: STAGE_START, dwell, receives: UNSTATED, bearings: [], balanced: [],
         grip: { a: onPart(who, "tip"), b: onPart(`cube-${who}`, "top"), hold: OPEN },

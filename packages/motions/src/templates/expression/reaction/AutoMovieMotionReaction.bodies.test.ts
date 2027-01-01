@@ -26,6 +26,21 @@ useStageCompiler();
 
 const GROUND_TOP = onPart("ground", "top");
 
+function checkPalmHolds({ played, warnings }: ReturnType<typeof drawActs>): string {
+  const paths = [0, 1].map((index) => `flinches/way/hands/way/meetsx${index}/way/holds`);
+  const given = played.second("flinches/given");
+  const leaves = played.second("flinches/leaves");
+  const active = (second: number, side: "left" | "right") =>
+    Array.from(played.reader.read({ second, side }).relations, (index) =>
+      played.motion.relations[index]!.statement.path.join("/")).filter((path) => paths.includes(path));
+  const holds = played.report.statements.filter(({ statement }) => paths.includes(statement.path.join("/")));
+  const details = JSON.stringify({ given, leaves, holds, warnings });
+  // A live pair at a boundary and a proved hold throughout are separate requirements.
+  expect.soft([active(given, "left"), active(given, "right"), active(leaves, "left"), active(leaves, "right")],
+    details).toEqual([[], paths, paths, []]);
+  return details;
+}
+
 // Both heel/toe pairs meet ground with friction stated on only one side.
 function footWarnings(statement: number) {
   return [0, 1, 2, 3].map((index) => ({
@@ -189,7 +204,8 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
     assert.equal(riseWarnings[0]!.producer, "AutoMovieKinematicsFindingPlacing.write");
     assert.equal(riseWarnings[0]!.path, "$.statements[1].statements[4].statements[0].statements[2]");
     assert.match(riseWarnings[0]!.reason, /^The instant flinches\/way\/goes\/given is missed by /);
-    assert.deepEqual(drawn.warnings, [...riseWarnings, ...footWarnings(1)], JSON.stringify(drawn.warnings));
+    const palmDetails = checkPalmHolds(drawn);
+    assert.deepEqual(drawn.warnings, [...riseWarnings, ...footWarnings(1)], palmDetails);
   });
 
   test("a feasible reaction meets its preferred rise without extension", () => {
@@ -249,7 +265,8 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
       ["missed", "warning", stillOutcome.remains.value], JSON.stringify(hardDrawn.warnings));
     assert.equal(notice?.producer, "AutoMovieKinematicsFindingPlacing.write");
     assert.equal(notice?.path, "$.statements[2].statements[4].statements[0].statements[1]");
-    assert.deepEqual(remaining, footWarnings(2), JSON.stringify(hardDrawn.warnings));
+    const palmDetails = checkPalmHolds(hardDrawn);
+    assert.deepEqual(remaining, footWarnings(2), palmDetails);
   });
 
   const lean = {
