@@ -39,9 +39,17 @@ export function prepareContactMotions(
     const prior = bound.get(motion);
     if (prior) return prior;
     const read = reader(motion.transport, motion.interval);
+    // Pressure refinements revisit the fitted knots. Keep only those samples
+    // for this binding, never the full sweeps or the growing set of probes.
+    const knots: Partial<Record<AutoMovieCompilerSide, Map<number | "-0", IContactMotion.ISample>>> = {};
     const prepared: IContactMotion.Read = (second, side) => {
+      const key = Object.is(second, -0) ? "-0" : second;
+      const known = knots[side]?.get(key);
+      if (known) return copySample(known);
       const sample = read(second, side);
       if (!sample) unavailable(motion, second, side);
+      else if (motion.place && hasKnot(motion.place.times, second))
+        (knots[side] ??= new Map()).set(key, copySample(sample));
       return sample;
     };
     const transport = { ...motion.transport };
@@ -62,5 +70,28 @@ export function prepareContactMotions(
       return { ...contact, moves, patches: copy };
     }
     return moves === contact.moves ? contact : { ...contact, moves };
+  };
+}
+
+/** Test the original clock without rounding a probe to a nearby knot. */
+function hasKnot(times: Float64Array, second: number): boolean {
+  let low = 0;
+  let high = times.length;
+  while (low < high) {
+    const middle = low + Math.floor((high - low) / 2);
+    const at = times[middle]!;
+    if (at === second) return true;
+    if (at < second) low = middle + 1;
+    else high = middle;
+  }
+  return false;
+}
+
+/** Neither the first caller nor a later one owns any part of the stored sample. */
+function copySample({ at, linear, angular }: IContactMotion.ISample): IContactMotion.ISample {
+  return {
+    at: { position: { ...at.position }, rotation: { ...at.rotation } },
+    linear: { ...linear },
+    angular: { ...angular },
   };
 }
