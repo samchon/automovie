@@ -24,16 +24,24 @@ export function countPassed(
   let [isTooFast, isOutside]: [boolean, boolean] = [false, false];
   for (let piece: number = 0; piece + 1 < times.length; ++piece) {
     const seconds: number = times[piece + 1]! - times[piece]!;
-    // The acceleration of a cubic is greatest at one of its ends.
-    const hardest: number = Math.max(
-      ...[0, seconds].map((at) => Math.abs(cubicAcceleration(coefficients, 4 * piece, at))),
-    );
-    const rate = cubicRange(coefficients, 4 * piece, 0, seconds, 1);
-    const value = cubicRange(coefficients, 4 * piece, 0, seconds);
-    isTooFast ||=
-      hardest > acceleration * WITHIN || Math.max(-rate.least, rate.greatest) > speed * WITHIN;
-    isOutside ||=
-      value.least < least - tolerance || value.greatest > most + tolerance;
+    const offset = 4 * piece;
+    if (!isTooFast) {
+      // The acceleration of a cubic is greatest at one of its ends.
+      const hardest = Math.max(
+        Math.abs(cubicAcceleration(coefficients, offset, 0)),
+        Math.abs(cubicAcceleration(coefficients, offset, seconds)),
+      );
+      if (hardest > acceleration * WITHIN) isTooFast = true;
+      else {
+        const rate = cubicRange(coefficients, offset, 0, seconds, 1);
+        isTooFast = Math.max(-rate.least, rate.greatest) > speed * WITHIN;
+      }
+    }
+    if (!isOutside) {
+      const value = cubicRange(coefficients, offset, 0, seconds);
+      isOutside = value.least < least - tolerance || value.greatest > most + tolerance;
+    }
+    if (isTooFast && isOutside) break;
   }
   return Number(isTooFast) + 2 * Number(isOutside);
 }

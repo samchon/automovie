@@ -49,15 +49,24 @@ export function cubicRange(
 
   const length: number = to - from;
   if (length > 0 && order < 2) {
-    const roots = new Float64Array(2);
-    const count: 0 | 1 | 2 = writeInteriorQuadraticRoots(
-      3 * d3 * length * length,
-      (2 * d2 + 6 * d3 * from) * length,
-      (3 * d3 * from + 2 * d2) * from + d1,
-      roots,
-    );
+    const a = 3 * d3 * length * length;
+    const b = (2 * d2 + 6 * d3 * from) * length;
+    const c = (3 * d3 * from + 2 * d2) * from + d1;
+    // A rate has a linear derivative. A stationary start factors out
+    // the excluded root zero. Both leave at most one interior turn,
+    // using the same divisions as writeQuadraticRoots without a buffer.
+    let roots: Float64Array | undefined;
+    let single = 0;
+    let count: 0 | 1 | 2;
+    if (a === 0 || c === 0) {
+      if (b !== 0) single = a === 0 ? -c / b : -b / a;
+      count = single > 0 && single < 1 ? 1 : 0;
+    } else {
+      roots = new Float64Array(2);
+      count = writeInteriorQuadraticRoots(a, b, c, roots);
+    }
     for (let i: number = 0; i < count; ++i) {
-      const u: number = from + roots[i]! * length;
+      const u: number = from + (roots ? roots[i]! : single) * length;
       const value: number = ((d3 * u + d2) * u + d1) * u + d0;
       if (value < least) {
         least = value;
