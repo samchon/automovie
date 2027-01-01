@@ -264,7 +264,7 @@ function readCutoffRows(
   for (const i of pending) {
     const { type, a, b, gap } = pairs[selection ? selection[i]! : i]!;
     state.pair = i;
-    value[i] = reader.readPair(type, a, b, gap, places, limit, state.onExhausted);
+    value[i] = reader.readPair(type, a, b, gap, places, limit, state.onExhausted, value[i]!);
   }
   return state.warnings;
 }

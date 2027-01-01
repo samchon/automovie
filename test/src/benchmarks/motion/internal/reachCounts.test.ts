@@ -82,6 +82,7 @@ test("the four reach inputs require the glass fixture and every probe site", asy
   assert.throws(() => marker.instrument(file, pair.replace("rated", "other")));
   const sites = marker.instrument(file, pair);
   assert.equal(sites.split("target: target !== undefined").length, 3);
+  assert.equal(sites.split("targetAt.has(second)").length, 1);
   assert.equal(sites.split("solveSecond(").length, 4);
   const entry = marker.instrument("packages/compiler/src/index.ts", "");
   assert.match(entry, /export \{ createPersonGlass \}/u);
@@ -99,6 +100,8 @@ test("the four reach inputs require the glass fixture and every probe site", asy
   const landingMarker = markReach();
   const landingSites = landingMarker.instrument(file, landing);
   assert.equal(landingSites.split("solveSecond(").length, 5);
+  assert.equal(landingSites.split('kind: "rated", second, target: targetAt.has(second)').length, 2);
+  assert.equal(landingSites.split("target: target !== undefined").length, 3);
   landingMarker.instrument("packages/compiler/src/index.ts", "");
   landingMarker.instrument(root + "target-solving/poseTarget.ts", "return {\r\n    success: true,\r\n    value: laid.length === 0");
   landingMarker.instrument(root + "joint-keeping/takeOver.ts", "const { until, faded } = change;");

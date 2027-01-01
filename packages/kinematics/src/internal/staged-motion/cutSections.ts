@@ -123,19 +123,37 @@ export function cutSections(
     let parted: (readonly IAutoMovieStagedParted[])[] | undefined;
     let partedLinks: (readonly number[])[] | undefined;
     let opened: (readonly number[])[] | undefined;
+    let orderChanged: boolean = batch.has(orders);
+    let orderBodies: Set<number> | undefined;
     for (const row of batch.keys()) {
       const placed = placedBy.get(row);
       if (placed !== undefined) {
         const index = row[0] ?? -1;
-        if (old.placements[placed] === index) continue;
-        (placements ??= old.placements.slice())[placed] = index;
-        const body = motion.bodies[placed]!;
-        const list = index < 0 ? EMPTY_PARTED : partedDuring(body, body.placements[index]!);
-        const prior = old.parted[placed]!;
-        if (prior.length === list.length && prior.every((item, i) => item === list[i])) continue;
-        (parted ??= old.parted.slice())[placed] = list.length ? list : EMPTY_PARTED;
-        (partedLinks ??= old.partedLinks.slice())[placed] = list.length
-          ? list.map(({ link }) => link) : EMPTY_NUMBERS;
+        const before: number = old.placements[placed]!;
+        if (before !== index) {
+          (placements ??= old.placements.slice())[placed] = index;
+          const body = motion.bodies[placed]!;
+          const list = index < 0 ? EMPTY_PARTED : partedDuring(body, body.placements[index]!);
+          const prior = old.parted[placed]!;
+          if (prior.length !== list.length || prior.some((item, i) => item !== list[i])) {
+            (parted ??= old.parted.slice())[placed] = list.length ? list : EMPTY_PARTED;
+            (partedLinks ??= old.partedLinks.slice())[placed] = list.length
+              ? list.map(({ link }) => link) : EMPTY_NUMBERS;
+          }
+          if (!orderChanged) {
+            orderBodies ??= new Set(motion.orders[orders[0] ?? -1]?.bodies ?? []);
+            if (orderBodies.has(placed)) {
+              if ((before < 0) !== (index < 0)) orderChanged = true;
+              else {
+                const oldPlacement = before >= 0 ? motion.bodies[placed]!.placements[before] : undefined;
+                const newPlacement = index >= 0 ? motion.bodies[placed]!.placements[index] : undefined;
+                const oldParent: number = oldPlacement?.type === "held" ? oldPlacement.body : -1;
+                const newParent: number = newPlacement?.type === "held" ? newPlacement.body : -1;
+                if (oldParent !== newParent) orderChanged = true;
+              }
+            }
+          }
+        }
       }
       const number = openedBy.get(row);
       if (number !== undefined)
@@ -143,10 +161,8 @@ export function cutSections(
           ? row.map((index) => motion.bodies[number]!.opened![index]!.coupling) : EMPTY_NUMBERS;
     }
     let order: Int32Array = old.order;
-    if (batch.has(orders)) {
-      order = selectedOrder(computed, placements ?? old.placements);
-    } else if (placements && orderMayChange(batch, old.placements, placements, old.order)) {
-      const next: Int32Array = selectedOrder(computed, placements);
+    if (orderChanged) {
+      const next: Int32Array = selectedOrder(computed, placements ?? old.placements);
       if (!sameOrder(order, next)) order = next;
     }
     return {
@@ -157,33 +173,6 @@ export function cutSections(
       order,
       relations: batch.has(relations) ? Int32Array.from(relations) : old.relations,
     };
-  }
-
-  function orderMayChange(
-    batch: ReadonlyMap<number[], IChanges>,
-    previous: Int32Array,
-    current: Int32Array,
-    order: Int32Array,
-  ): boolean {
-    for (const row of batch.keys()) {
-      const placed = placedBy.get(row);
-      if (placed === undefined) continue;
-      const before: number = previous[placed]!;
-      const after: number = current[placed]!;
-      if (before === after) continue;
-      if ((before < 0) !== (after < 0)) {
-        if (order.includes(placed)) return true;
-        const definition: IAutoMovieStagedOrder | undefined = motion.orders[orders[0] ?? -1];
-        if (definition?.bodies.includes(placed)) return true;
-      }
-      if (order.includes(placed)) {
-        const oldPlacement = before >= 0 ? motion.bodies[placed]!.placements[before] : undefined;
-        const newPlacement = after >= 0 ? motion.bodies[placed]!.placements[after] : undefined;
-        if (oldPlacement?.type === "held" || newPlacement?.type === "held")
-          return true;
-      }
-    }
-    return false;
   }
 
   function sameOrder(left: Int32Array, right: Int32Array): boolean {
