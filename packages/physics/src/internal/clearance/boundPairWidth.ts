@@ -158,7 +158,8 @@ export function boundPairWidth(
       }
       const error: number = 512 * (Number.EPSILON * scale + Number.MIN_VALUE);
       const dot: number = x * corner[base]! + y * corner[base + 1]! + z * corner[base + 2]!;
-      const pad: number = hull[at + 3]! + error;
+      const radius = kept === null ? hull[at + 3]! : kept[hull.length + at / 4]!;
+      const pad: number = radius + error;
       const p: number = dot + pad;
       const n: number = -dot + pad;
       if (p > pos) pos = p;
@@ -190,8 +191,9 @@ export function boundPairWidth(
         : kept[at + 3]!;
       // The normal can pass through two more quaternion rotations in the carrier.
       const error: number = 512 * (Number.EPSILON * scale + Number.MIN_VALUE);
+      const radius = kept === null ? hull[at + 3]! : kept[hull.length + at / 4]!;
       most =
-        Math.max(most, sign * (x * corner[base]! + y * corner[base + 1]! + z * corner[base + 2]!) + hull[at + 3]! + error);
+        Math.max(most, sign * (x * corner[base]! + y * corner[base + 1]! + z * corner[base + 2]!) + radius + error);
     }
     return most;
   }

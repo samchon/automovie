@@ -144,6 +144,7 @@ function proveOver(
         slack,
         resolution: Float64Array.of(time),
         until: "each",
+        preserveLeaves: true,
         most: mostPoses(interval, time),
         ...(shapes !== undefined && { shapes }),
       });
@@ -176,7 +177,22 @@ function proveOver(
             // Only attach an edge to a proven interior on its witnessed side.
             if (edgeOf(spans[index]!, spans[index + 1], true, time) ||
               edgeOf(spans[index]!, spans[index - 1], false, time)) continue;
-            if (!instant || (worst === null && missed.from === null && missed.to === null))
+            const unseen = worst === null && missed.from === null && missed.to === null;
+            // Physics keeps unfinished leaves separate to protect witnesses.
+            // Consecutive unreadable leaves of the same proof need one report.
+            const priorSpan = spans[index - 1];
+            if (unseen && cause === "unsupported" && priorSpan?.cause === cause &&
+              !priorSpan.below && priorSpan.worst === null &&
+              priorSpan.missed.from === null && priorSpan.missed.to === null &&
+              priorSpan.to[0] === during.start) {
+              const prior = one.open.at(-1)!;
+              one.open[one.open.length - 1] = {
+                interval: { start: prior.interval.start, end: during.end },
+                missing,
+              };
+              continue;
+            }
+            if (!instant || unseen)
               one.open.push({ interval: during, missing });
             for (const point of [missed.from, worst, missed.to]) {
               if (point === null) continue;

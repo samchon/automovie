@@ -70,8 +70,19 @@ export function provePairs<Pair extends Pick<AutoMoviePhysicsClearanceProof.IPai
         else if (spans.length === 0) leave(pair, interval);
         else {
           least = Math.min(least, outside);
-          for (const { from, to } of spans)
-            leave(pair, { start: from[0]!, end: to[0]! });
+          // A padded witness can split a connected search into many leaves.
+          // Give that search one pose allowance, without bridging a proven gap.
+          let begin = spans[0]!.from[0]!;
+          let finish = spans[0]!.to[0]!;
+          for (let index = 1; index < spans.length; ++index) {
+            const next = spans[index]!;
+            if (next.from[0] !== finish) {
+              leave(pair, { start: begin, end: finish });
+              begin = next.from[0]!;
+            }
+            finish = next.to[0]!;
+          }
+          leave(pair, { start: begin, end: finish });
         }
       }
     }

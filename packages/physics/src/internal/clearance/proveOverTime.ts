@@ -455,10 +455,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     const parts: readonly AutoMoviePhysicsClearanceProof.ISpan[] = [...spans].sort(
       (one, other) => one.from[0]! - other.from[0]!,
     );
-    const breaches: readonly AutoMoviePhysicsClearanceProof.ISpan[] = joinUnproven(
-      parts,
-      true,
-    );
+    const separate = props.preserveLeaves || props.blockedGap !== undefined;
+    const breaches: readonly AutoMoviePhysicsClearanceProof.ISpan[] = joinUnproven(parts, separate);
     if (breaches.length < 2) {
       for (const part of parts) stopped.delete(part);
       return;
@@ -513,7 +511,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       ];
       if (!settled || known.length === 0) spans.push(breach);
       // Only what is deeper than the known place was looked for, so that place still counts.
-      else spans.push(...joinUnproven(known, true).map((span) =>
+      else spans.push(...joinUnproven(known, separate).map((span) =>
         span.from[0]! <= worst.at[0]! && worst.at[0]! <= span.to[0]!
           ? markCause({ ...span, worst: deeperBreach(worst, span.worst) }, span.cause)
           : span));

@@ -421,7 +421,7 @@ export function proveClearance(
       type,
       least: lowerSum(least, gap),
       spans: domain.length === 1
-        ? joinUnproven(spans, until !== "first")
+        ? joinUnproven(spans, props.preserveLeaves || props.blockedGap !== undefined)
         : spans,
       reason: reasonOf(type, whole),
     };

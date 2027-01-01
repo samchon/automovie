@@ -105,6 +105,12 @@ export namespace AutoMoviePhysicsClearanceProof {
     readonly blockedGap?: number;
 
     /**
+     * Keep certificates separate from unfinished spans and retain individual
+     * unfinished witnesses when several pairs have different physical gaps.
+     */
+    readonly preserveLeaves?: boolean;
+
+    /**
      * Greatest number of poses that are placed.
      *
      * @minimum 1
