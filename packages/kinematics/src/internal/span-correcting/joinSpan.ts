@@ -99,6 +99,15 @@ export function joinSpan(
   };
   let previousBase: readonly IAutoMovieResolvedPieces[] | undefined;
   let lookup: ReturnType<typeof findPieces.reader> | undefined;
+  let frameBase: readonly IAutoMovieResolvedPieces[] | undefined;
+  let frameReader: ReturnType<typeof findPieces.prepare>["at"] | undefined;
+  const frameAt = (sequence: readonly IAutoMovieResolvedPieces[]): ReturnType<typeof findPieces.prepare>["at"] => {
+    if (frameBase !== sequence) {
+      frameBase = sequence;
+      frameReader = findPieces.prepare(sequence).at;
+    }
+    return frameReader!;
+  };
   let heldRoots: ReturnType<typeof worldHeldRoots> | undefined;
   const relationHeld = (body: number, second: number): boolean => {
     heldRoots ??= worldHeldRoots(timed);
@@ -136,12 +145,13 @@ export function joinSpan(
         if (relationHeld(body, second)) return true;
         const knot = knots[at(second, false)];
         if (knot?.second !== second || !knot.before) return false;
+        const framePieces = frameAt(sequence);
         const left = readPose({
-          passes: timed.passes, staging: timed.staging, pieces: sequence,
+          passes: timed.passes, staging: timed.staging, pieces: sequence, framePieces,
           bodies: [body], second, side: "left",
         });
         const right = readPose({
-          passes: timed.passes, staging: timed.staging, pieces: sequence,
+          passes: timed.passes, staging: timed.staging, pieces: sequence, framePieces,
           bodies: [body], second, side: "right",
         });
         if (!left.success || !right.success) return false;
@@ -382,7 +392,7 @@ export function joinSpan(
         : parts.filter((one) => covers(one.interval, time));
       joinPart(
         base,
-        parts,
+        rootBase,
         body,
         life,
         within,

@@ -38,6 +38,20 @@ describe("measureWay", () => {
     assert.ok(Math.abs(metres[1]! - 2e-6 * Math.SQRT2) < 1e-15);
   });
 
+  test("falls back to integration when near-collinear rounding does not fit the budget", () => {
+    // x = t and y = 1e-6 t^2: the residual estimate fits, but piece and sum rounding do not.
+    const curve = pieceOf(
+      0, 1, 0, 0,
+      0, 0, 1e-6, 0,
+      0, 0, 0, 0,
+    );
+    const tolerance = 2.000000031e-6;
+    const { metres, difference } = measureWay(curve, tolerance);
+    assert.ok(difference <= tolerance, `the bound ${difference} m exceeds ${tolerance} m`);
+    const exact = 1 + (2 / 3) * 1e-12;
+    assert.ok(Math.abs(metres[1]! - exact) <= tolerance, `${metres[1]!} differs from ${exact}`);
+  });
+
   test("sums a speed that is exactly a square without quadrature", () => {
     // x = 3s - s^3 and y = 3s^2 have the speed 3 + 3s^2, whose sum over a second is 4.
     const curve = pieceOf(

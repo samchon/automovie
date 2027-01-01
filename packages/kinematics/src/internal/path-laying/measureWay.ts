@@ -81,7 +81,7 @@ export function measureWay(
     }
     const roundingMm: number = ((OPERATIONS * Number.EPSILON) / 2) * 1000 * terms;
 
-    let length: number;
+    let length: number | null = null;
     let line: ReturnType<typeof collinearPivot>;
     let near: ReturnType<typeof nearLine>;
     let root: ReturnType<typeof rootOfSpeed>;
@@ -98,19 +98,23 @@ export function measureWay(
     else if ((root = rootOfSpeed(ones, twos, threes)) !== null)
       length = travelAlong([root[0], root[1] / 2, root[2] / 3]);
     // A line whose direction is collinear only within rounding is used only when its
-    // residual bound fits the remaining length budget.
-    else if (
-      (near = nearLine([ones, twos, threes])) !== null &&
-      1000 * near.error <= (1000 * tolerance - differenceMm) / (pieces - piece)
-    ) {
-      length =
+    // residual bound and both rounding charges fit the remaining length budget.
+    else if ((near = nearLine([ones, twos, threes])) !== null) {
+      const candidate: number =
         (AutoMovieGeometryMath.hypot(near.carrier[0]!, near.carrier[1]!, near.carrier[2]!) /
           Math.abs(near.carrier[near.axis]!)) *
         travelAlong([ones[near.axis]!, twos[near.axis]!, threes[near.axis]!]);
-      differenceMm += 1000 * near.error;
-    }
-    else {
+      const sumRoundingMm: number = (Number.EPSILON / 2) * 1000 * (metres[piece]! + candidate);
       const share: number = (1000 * tolerance - differenceMm) / (pieces - piece);
+      if (1000 * near.error + roundingMm + sumRoundingMm <= share) {
+        length = candidate;
+        differenceMm += 1000 * near.error;
+      }
+    }
+    if (length === null) {
+      const share: number = (1000 * tolerance - differenceMm) / (pieces - piece);
+      // The piece cannot be longer than the sum of its terms; reserve the sum rounding too.
+      const sumRoundingMm: number = (Number.EPSILON / 2) * 1000 * (metres[piece]! + terms);
       const measured: IAutoMovieCurveLengthMeasurement64 =
         AutoMovieGeometryCurve.measureCubicCurveLength64(
           {
@@ -122,7 +126,7 @@ export function measureWay(
             phaseIntervals: [1],
             spans: [[[0, 0, 0], first, second, third]],
           },
-          Math.max(Number.MIN_VALUE, share - roundingMm),
+          Math.max(Number.MIN_VALUE, share - roundingMm - sumRoundingMm),
           work,
         );
       length = measured.lengthMm / 1000;
@@ -181,6 +185,11 @@ function nearLine(
   return {
     carrier,
     axis,
+    // Each residual component rounds its two products, their difference and the quotient by at
+    // most `(eps/2)` of its terms: `3 (eps/2) (|product| + |other|) / |pivot|` per component.
+    // The norm is no larger than their sum, and weights 1, 2 and 3 add at most `9 (eps/2) scale`
+    // = 4.5 eps scale. Squaring, summing and taking the root add below 8 eps scale, so the total
+    // stays below 16 eps scale; 64 eps leaves margin for subnormal rounding.
     error: error + 64 * Number.EPSILON * scale,
   };
 }

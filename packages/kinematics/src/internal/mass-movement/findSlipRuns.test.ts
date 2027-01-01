@@ -44,14 +44,27 @@ describe("Times in which a contact slides", (): void => {
   });
 
   test("a slow nonzero end keeps the threshold bracket instead of the knot", (): void => {
-    for (const [knots, crossing] of [
-      [[0, 1], 0.9],
-      [[0, 1, 1.1], 10 / 11],
-    ] as const) {
-      const runs = find((second) => Math.max(0.0005, 0.01 * (1 - second)), knots);
-      assert.equal(runs.length, 1);
-      assert.ok(Math.abs(runs[0]!.to - crossing) <= TOLERANCE.time + 1e-9, `run ends at ${runs[0]!.to} instead of ${crossing}`);
-    }
+    for (const floor of [0.0005, 1e-10])
+      for (const [knots, crossing] of [
+        [[0, 1], 0.9],
+        [[0, 1, 1.1], 10 / 11],
+      ] as const) {
+        const runs = find((second) => Math.max(floor, 0.01 * (1 - second)), knots);
+        assert.equal(runs.length, 1);
+        assert.ok(Math.abs(runs[0]!.to - crossing) <= TOLERANCE.time + 1e-9, `floor ${floor} run ends at ${runs[0]!.to} instead of ${crossing}`);
+      }
+  });
+
+  test("a slow approach that stops at a knot ends at the knot", (): void => {
+    const runs = find((second) => second >= 1 ? 0 : 0.1 * (1 - second) ** 2, [0, 1, 2]);
+    assert.deepEqual(runs.map(({ from, to }) => [from, to]), [[0, 1]]);
+  });
+
+  test("a zero at a knot with immediate renewed motion keeps the threshold bracket", (): void => {
+    const runs = find((second) => 0.01 * Math.abs(1 - second), [0, 1, 2]);
+    assert.equal(runs.length, 2);
+    assert.ok(Math.abs(runs[0]!.to - 0.95) <= TOLERANCE.time + 1e-9, `first run ends at ${runs[0]!.to}`);
+    assert.ok(Math.abs(runs[1]!.from - 1.05) <= TOLERANCE.time + 1e-9, `second run starts at ${runs[1]!.from}`);
   });
 
   test("an instant has none, and a slip that nobody can read has no answer", (): void => {

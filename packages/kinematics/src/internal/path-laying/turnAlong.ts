@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import type { Bounds } from "../path-playing/Bounds";
-import { leastLength } from "../path-playing/leastLength";
 import { multiplyBounds } from "../path-playing/multiplyBounds";
 import { HALF_EASED_STEP } from "../path-timing/HALF_EASED_STEP";
 import { trackPiece } from "../path-timing/trackPiece";
@@ -206,23 +205,22 @@ export function turnAlong(
       const piece: number = trackPiece(way.times, toward);
       return headOn(way, piece, at - way.times[piece]!, toward > at ? "right" : "left", backward);
     };
+    const [bx, by, bz, bw]: readonly number[] = before;
+    const former: IAutoMovieQuaternion = Q.normalize({
+      x: bx!,
+      y: by!,
+      z: bz!,
+      w: bw!,
+    });
+    const baseForward: IAutoMovieVector3 = Q.rotateVector(former, forward);
+    const baseUpright: IAutoMovieVector3 = Q.rotateVector(former, upward);
     /** The upright axis across a direction that is the least turn away from the attitude before. */
     const nearestUp = (ahead: IAutoMovieVector3): IAutoMovieVector3 => {
-      const [x, y, z, w]: readonly number[] = before;
-      const former: IAutoMovieQuaternion = Q.normalize({
-        x: x!,
-        y: y!,
-        z: z!,
-        w: w!,
-      });
       const nearer: IAutoMovieQuaternion = AutoMovieGeometryMath.rotationBetween(
-        Q.rotateVector(former, forward),
+        baseForward,
         ahead,
       );
-      const turned: IAutoMovieVector3 = Q.rotateVector(
-        nearer,
-        Q.rotateVector(former, upward),
-      );
+      const turned: IAutoMovieVector3 = Q.rotateVector(nearer, baseUpright);
       const projected: IAutoMovieVector3 = V.addScaled(turned, ahead, -V.dot(turned, ahead));
       if (V.length(projected) > ALONG) return V.normalize(projected);
       const across: IAutoMovieVector3 | undefined = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }]
@@ -257,7 +255,7 @@ export function turnAlong(
           return faceFrame(ahead, change, axis, turning, own);
         }
         const facing = faceAlong(heading, at, toward, { own, up });
-        if (facing) return facing;
+        if (facing && (!up || V.length(V.cross(up.read(at, toward).direction, ahead)) > ALONG)) return facing;
         const nearest: IAutoMovieVector3 = nearestUp(ahead);
         return faceFrame(ahead, change, nearest, V.scale(ahead, -V.dot(change, nearest)), own);
       },
@@ -278,7 +276,10 @@ export function turnAlong(
         if (side === "aligned") {
           const first = head(from, middle).ahead;
           const last = head(to, middle).ahead;
-          const carried = carryUpright(first, last, from, to, nearestUp(first), null);
+          const projected = V.addScaled(baseUpright, first, -V.dot(baseUpright, first));
+          const carried = V.length(projected) > ALONG
+            ? carryUpright(baseForward, last, from, to, baseUpright, null)
+            : carryUpright(first, last, from, to, nearestUp(first), null);
           const axis = carried.bounds(ahead, from, to);
           return boundTurn([ahead, axis, multiplyBounds(axis, ahead)]);
         }
@@ -292,15 +293,15 @@ export function turnAlong(
       if (outward === null) return null;
       const level: Bounds = multiplyBounds(outward, ahead);
       const middle: number = middleOf(from, to);
-      const [a, b]: readonly (readonly number[])[] = [from, to].map((at) => {
-        const { x, y, z } = V.cross(up!.read(at, middle).direction, head(at, middle).ahead);
-        return [x, y, z];
-      });
-      // Between its ends it strays from the straight line by an eighth of its second derivative.
-      const shortest: number = leastLength(a!, b!, level[2] / 8);
-      return shortest <= ALONG
-        ? "aligned"
-        : boundUnit(level, multiplyBounds(level, level), shortest * shortest);
+      const at: number = V.length(V.cross(up!.read(middle, middle).direction, head(middle, middle).ahead));
+      // The cross product stays within its value at the middle plus its derivative bound over
+      // the half width, so the same proof covers every point of the interval.
+      const slack: number = level[1] * ((to - from) / 2);
+      if (at + slack <= ALONG) return "aligned";
+      const least: number = at - slack;
+      return least > ALONG
+        ? boundUnit(level, multiplyBounds(level, level), least * least)
+        : null;
     }
 
     /**
