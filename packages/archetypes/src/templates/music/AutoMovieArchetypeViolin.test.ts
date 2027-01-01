@@ -10,7 +10,6 @@ import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { assertTurnsAlone } from "../../internal/test/parts/assertTurnsAlone";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
 
 const PEGS: readonly string[] = [1, 2, 3, 4].map((n) => `string${n}Peg`);

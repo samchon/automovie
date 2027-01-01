@@ -154,7 +154,6 @@ function declareSeatedCello(params: AutoMovieArchetypeCello.ICelloPartParams): I
   const strR = mul(0.08, spacing);
   const bridgeY = sub(bodyTopY, bodyStop);
   const nutY = sum(bodyTopY, neckLength);
-  const scaleLen = sub(nutY, bridgeY);
   const bowY = mul(0.5, sum(bridgeY, sub(nutY, boardLength)));
   const screwR = mul(0.175, spacing);
   const screwEndX = mul(-2, spacing);
