@@ -11,6 +11,7 @@ import type { IBoxTree } from "./IBoxTree";
  * @param asked Its number among them.
  * @param from Least number that counts, so that among boxes of one list each pair is found once.
  * @param omitted Accumulate a lower distance to rejected boxes from the unpadded source.
+ * @param found Optional scratch owned by a caller that consumes one result before its next query.
  */
 export function findBoxes(
   { order, nodes, nexts, firsts, counts, lasts }: IBoxTree,
@@ -20,19 +21,12 @@ export function findBoxes(
   from: number = 0,
   work?: IAutoMovieWorkObserver,
   omitted?: { readonly source: Float64Array; gap: number },
+  found: number[] = [],
 ): readonly number[] {
   const at: number = 6 * asked;
-  const [x, y, z]: readonly number[] = [
-    others[at]!,
-    others[at + 1]!,
-    others[at + 2]!,
-  ];
-  const [u, v, w]: readonly number[] = [
-    others[at + 3]!,
-    others[at + 4]!,
-    others[at + 5]!,
-  ];
-  const found: number[] = [];
+  const x = others[at]!, y = others[at + 1]!, z = others[at + 2]!;
+  const u = others[at + 3]!, v = others[at + 4]!, w = others[at + 5]!;
+  let size = 0;
   function rejected(bounds: Float64Array, offset: number): void {
     if (!omitted || bounds[offset]! > bounds[offset + 3]!) return;
     // Each node encloses even the padded destinations. A single
@@ -50,16 +44,19 @@ export function findBoxes(
       }
     }
   }
-  if (x! > u! || y! > v! || z! > w!) return found;
+  if (x > u || y > v || z > w) {
+    found.length = 0;
+    return found;
+  }
   for (let node: number = 0; node < nexts.length;) {
     work?.debit("operations");
     const own: number = 6 * node;
     if (
       lasts[node]! < from ||
       nodes[own]! > nodes[own + 3]! ||
-      nodes[own]! > u! || nodes[own + 3]! < x! ||
-      nodes[own + 1]! > v! || nodes[own + 4]! < y! ||
-      nodes[own + 2]! > w! || nodes[own + 5]! < z!
+      nodes[own]! > u || nodes[own + 3]! < x ||
+      nodes[own + 1]! > v || nodes[own + 4]! < y ||
+      nodes[own + 2]! > w || nodes[own + 5]! < z
     ) {
       if (omitted && lasts[node]! >= from) rejected(nodes, own);
       node = nexts[node]!;
@@ -76,15 +73,16 @@ export function findBoxes(
         boxes[to]! <= boxes[to + 3]! &&
         boxes[to + 1]! <= boxes[to + 4]! &&
         boxes[to + 2]! <= boxes[to + 5]! &&
-        boxes[to]! <= u! && boxes[to + 3]! >= x! &&
-        boxes[to + 1]! <= v! && boxes[to + 4]! >= y! &&
-        boxes[to + 2]! <= w! && boxes[to + 5]! >= z!
+        boxes[to]! <= u && boxes[to + 3]! >= x &&
+        boxes[to + 1]! <= v && boxes[to + 4]! >= y &&
+        boxes[to + 2]! <= w && boxes[to + 5]! >= z
       )
-        found.push(box);
+        found[size++] = box;
       else if (omitted && box >= from) rejected(boxes, to);
     }
     ++node;
   }
+  if (found.length !== size) found.length = size;
   if (found.length > FEW) return found.sort((a, b) => {
     work?.debit("operations");
     return a - b;

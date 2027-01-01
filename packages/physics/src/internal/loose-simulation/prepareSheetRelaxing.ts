@@ -517,11 +517,9 @@ export function prepareSheetRelaxing(
               anyDirty = true;
             }
           }
-          for (let tie: number = 0; tie < ties.count; ++tie) {
-            dirtyNodes[ties.nodes[2 * tie]!] = 1;
-            dirtyNodes[ties.nodes[2 * tie + 1]!] = 1;
-            anyDirty = true;
-          }
+          // BESIDE blocks use the same gap endpoints marked above. Between
+          // packs only bearing changes and sliding change their stiffness.
+          // A different ordered list of endpoints forces a full lay in the factor.
           if (anyDirty) {
             const inc: number = factor.lay(joined, ties, dirtyNodes);
             work += inc;

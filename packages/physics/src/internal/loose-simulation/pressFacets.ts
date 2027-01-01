@@ -134,6 +134,7 @@ export function pressFacets(run: ILooseRun): ((
     tolerance,
   };
   let packedFacet: number = -1;
+  const candidates: number[] = [];
   for (let facet: number = 0; 3 * facet < facets.length; ++facet) {
     sweep.workspace?.work.debit("operations");
     const start: number = 3 * facet;
@@ -143,7 +144,11 @@ export function pressFacets(run: ILooseRun): ((
       radii[facets[start + 2]],
     );
     boundCorners(places, facets, start, upperSum(full, beyond), box);
-    for (const solid of findBoxes(tree, around, box, 0)) {
+    // The triangle stays put across candidate solids until a projection moves it.
+    let reach: number | undefined;
+    let way: number | undefined;
+    let area: number | undefined;
+    for (const solid of findBoxes(tree, around, box, 0, 0, undefined, undefined, candidates)) {
       sweep.workspace?.work.debit("operations");
       const whole: ILooseWall | undefined = walls.get(
         owners[facets[start]] * solids.length + solid,
@@ -153,8 +158,7 @@ export function pressFacets(run: ILooseRun): ((
       const { rigid, clearance } = solids[solid];
       const radius: number = Math.max(full, clearance);
       let apart: number = Infinity;
-      /** How deep the corners lie, and how far one of them went in this step. */
-      let [deepest, way]: [number, number] = [0, 0];
+      let deepest: number = 0;
       let free: boolean = true;
       for (let corner: number = 0; corner < 3; ++corner) {
         const point: number = facets[start + corner];
@@ -169,19 +173,12 @@ export function pressFacets(run: ILooseRun): ((
         deepest = Math.max(deepest, left.get(slot) ?? 0);
         for (let axis: number = 0; axis < 3; ++axis) {
           lies[3 * corner + axis] = here[axis];
-          corners[3 * corner + axis] = places[3 * point + axis];
+          if (reach === undefined) corners[3 * corner + axis] = places[3 * point + axis];
         }
-        way = Math.max(way, upperLooseTravel(places, 3 * point, before, 3 * point));
       }
       if (!free) continue;
-      const ux: number = corners[3] - corners[0];
-      const uy: number = corners[4] - corners[1];
-      const uz: number = corners[5] - corners[2];
-      const vx: number = corners[6] - corners[0];
-      const vy: number = corners[7] - corners[1];
-      const vz: number = corners[8] - corners[2];
       // Jung's planar bound with the next binary64 above 1 / sqrt(3).
-      const reach = upperProduct(Math.max(
+      reach ??= upperProduct(Math.max(
         upperLooseTravel(corners, 0, corners, 3),
         upperLooseTravel(corners, 0, corners, 6),
         upperLooseTravel(corners, 3, corners, 6),
@@ -193,11 +190,26 @@ export function pressFacets(run: ILooseRun): ((
         readFacetRoom(room, own, lies) >= upperSum(upperSum(radius, -deepest), beyond)
       )
         continue;
-      const nx: number = uy * vz - uz * vy;
-      const ny: number = uz * vx - ux * vz;
-      const nz: number = ux * vy - uy * vx;
-      const area: number = Math.sqrt(nx * nx + ny * ny + nz * nz) / 2;
+      if (area === undefined) {
+        const ux: number = corners[3] - corners[0];
+        const uy: number = corners[4] - corners[1];
+        const uz: number = corners[5] - corners[2];
+        const vx: number = corners[6] - corners[0];
+        const vy: number = corners[7] - corners[1];
+        const vz: number = corners[8] - corners[2];
+        const nx: number = uy * vz - uz * vy;
+        const ny: number = uz * vx - ux * vz;
+        const nz: number = ux * vy - uy * vx;
+        area = Math.sqrt(nx * nx + ny * ny + nz * nz) / 2;
+      }
       if (area === 0) continue;
+      if (way === undefined) {
+        way = 0;
+        for (let corner = 0; corner < 3; ++corner) {
+          const at = 3 * facets[start + corner];
+          way = Math.max(way, upperLooseTravel(places, at, before, at));
+        }
+      }
       // It is read as far as it may serve for the next steps too. When a triangle on a
       // static solid already rested within `radius`, tightening `within` to the push threshold
       // `radius - deepest` preserves exact pushes while pruning grazing surface triangles.
@@ -354,6 +366,9 @@ export function pressFacets(run: ILooseRun): ((
       );
       // The next solid sees the corners after this projection and any slip.
       packedFacet = -1;
+      reach = undefined;
+      way = undefined;
+      area = undefined;
       const rests: number = Math.max(0, depth - push * light);
       // How far both have gone over each other in this step.
       const [first, last] = frames[solid];
@@ -411,7 +426,7 @@ export function pressFacets(run: ILooseRun): ((
       // solid's inner radius. Preserve the centre crossing of thin cloth.
       if (travel <= Math.min(full, tolerance)) continue;
       boundCorners(from.places, facets, start, upperSum(full, travel), box);
-      for (const solid of findBoxes(startTree, boxes, box, 0)) {
+      for (const solid of findBoxes(startTree, boxes, box, 0, 0, undefined, undefined, candidates)) {
         sweep.workspace?.work.debit("operations");
         const wall = walls.get(owners[a] * solids.length + solid);
         const shape = shapes[solid];

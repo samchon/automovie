@@ -67,13 +67,14 @@ export function listPierced(
   ] = [aBuf, bBuf, cBuf];
   const matterCount: number = matters.length;
   const found: ILoosePierced[] = [];
+  const candidates: number[] = [];
 
   for (let edge: number = 0; edge < lineCount; ++edge) {
     const p: number = lineVerts[2 * edge]!;
     const q: number = lineVerts[2 * edge + 1]!;
     const ownerP: number = owners[p]!;
     let edgeLoaded: boolean = false;
-    for (const facet of findBoxes(tree, around, along, edge)) {
+    for (const facet of findBoxes(tree, around, along, edge, 0, undefined, undefined, candidates)) {
       const a: number = sideVerts[3 * facet]!;
       const b: number = sideVerts[3 * facet + 1]!;
       const c: number = sideVerts[3 * facet + 2]!;

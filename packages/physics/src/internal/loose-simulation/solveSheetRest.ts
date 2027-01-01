@@ -269,6 +269,7 @@ export function solveSheetRest(
   let boxes: Float64Array = NONE;
   /** The tree of the request, fitted to these boxes. The solids stand, so it is fitted once. */
   let tree: IBoxTree | undefined;
+  let projection: ILooseSweep | undefined;
   // Once accepted, the projected trial becomes the next immutable
   // backing reference. Its crossing names remain valid until then.
   let acceptedCrossings: readonly string[] | undefined;
@@ -721,10 +722,12 @@ export function solveSheetRest(
         lay(node, levels, false);
       }
       spread();
-      const sweep: ILooseSweep = {
+      // The projection and its force accumulator belong to this solve.
+      // No crossing reader from pressFacets escapes the static projection.
+      projection ??= {
         length: 1,
         places: now,
-        before: now.slice(),
+        before: new Float64Array(now.length),
         lightness: span!.lightness,
         forces: new Float64Array(3 * points),
         states: state.rigids,
@@ -732,10 +735,12 @@ export function solveSheetRest(
         thrusts: NONE,
         moved: NONE,
       };
+      projection.before.set(now);
+      projection.forces.fill(0);
       pressFacets({
         one,
         meshes: span!,
-        sweep,
+        sweep: projection,
         from: state,
         kept: state,
         end: start,

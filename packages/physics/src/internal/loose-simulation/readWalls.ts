@@ -50,6 +50,7 @@ export function readWalls(
   const here: Float64Array = new Float64Array(3);
   const box: Float64Array = new Float64Array(6);
   const close: ILoosePair[] = [];
+  const candidates: number[] = [];
   const solidCount: number = solids.length;
   const activePoints: Uint32Array = own.activePoints;
   const walls = own.walls;
@@ -72,7 +73,7 @@ export function readWalls(
     const matterBase: number = matter * solidCount;
     const pointBase: number = point * solidCount;
     const kind: number = kinds[point]!;
-    for (const solid of findBoxes(solidTree, solidBoxes, box, 0)) {
+    for (const solid of findBoxes(solidTree, solidBoxes, box, 0, 0, undefined, undefined, candidates)) {
       one.work?.debit("operations");
       const whole: ILooseWall | undefined = walls.get(matterBase + solid);
       if (whole === undefined) continue;

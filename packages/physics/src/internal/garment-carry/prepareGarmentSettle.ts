@@ -536,6 +536,9 @@ export function prepareGarmentSettle(props: {
       for (let i: number = 0; i < 4; ++i) {
         for (const face of part.faces) limitGarmentFace(positions, face);
         push(positions, part.samples);
+        // All four passes use the same planes and have no momentum.
+        // An identical first result repeats, even if two projections cancel.
+        if (i === 0 && unchanged(part.touched, positions, last)) break;
       }
       movement = 0;
       let wider: boolean = false;
@@ -557,6 +560,16 @@ export function prepareGarmentSettle(props: {
     }
     if (opposite) closeSlot(positions);
     return movement;
+  }
+
+  function unchanged(rows: Uint32Array, positions: Float64Array, last: Float64Array): boolean {
+    for (const particle of rows) {
+      const at = 3 * particle;
+      if (!Object.is(positions[at], last[at]) ||
+          !Object.is(positions[at + 1], last[at + 1]) ||
+          !Object.is(positions[at + 2], last[at + 2])) return false;
+    }
+    return true;
   }
 
   /** Read each stop at the current sample, even beyond the search radius. */
