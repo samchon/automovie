@@ -6,7 +6,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { loadInstrumentedWave } from "../test/instrumentedWave";
 import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
 import type { IPackedWaveTable } from "./IPackedWaveTable";
-import { encloseTrigError } from "./encloseTrigError";
 import { prepareWaveSum } from "./prepareWaveSum";
 import { screenTrigCosineError } from "./screenTrigCosineError";
 
@@ -1883,12 +1882,7 @@ test("counts scaling products across repeated normal reads", () => {
 });
 
 test("keeps unknown Lagrangian trig bounds unclamped, runs lazy table refine once, and certifies tight-screen normals without allocations (#8829)", async () => {
-  const {
-    AutoMoviePhysicsFluidWaves,
-    AutoMovieGeometryMath,
-    encloseTrigError,
-    directedCalls,
-  } = await loadInstrumentedWave();
+  const { AutoMoviePhysicsFluidWaves, directedCalls } = await loadInstrumentedWave();
   const G: number = 9.80665;
   const countAdj = <T>(fn: () => T): { value: T; calls: number } => {
     const start: number = directedCalls.calls;

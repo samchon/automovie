@@ -10,7 +10,7 @@ import { carryMotion } from "../test/carryMotion";
 import { cutSections } from "./cutSections";
 import { momentWithin } from "./momentWithin";
 
-class CountingOrderBodies extends Int32Array {
+class CountingOrderBodies extends Int32Array<ArrayBuffer> {
   static includesCalls: number = 0;
   static iteratorReads: number = 0;
 
@@ -24,9 +24,9 @@ class CountingOrderBodies extends Int32Array {
   }
 
   public override filter(
-    predicate: (value: number, index: number, array: Int32Array) => unknown,
+    predicate: (value: number, index: number, array: this) => unknown,
     thisArg?: unknown,
-  ): CountingOrderBodies {
+  ): Int32Array<ArrayBuffer> {
     return new CountingOrderBodies(super.filter(predicate, thisArg));
   }
 
