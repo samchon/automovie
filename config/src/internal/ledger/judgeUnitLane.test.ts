@@ -51,6 +51,79 @@ test("keeps the original refusal visible when a replacement passes in the same l
   ]), ["@automovie/host: unexpected or repeated collection src/control.test.ts"]);
 });
 
+test("three workers restore one failure and two timeouts without concealing real duplicates", () => {
+  const owner = member("archetypes");
+  const file = "src/glove.test.ts";
+  const first = { attempt: 1, worker: 31 };
+  const second = { attempt: 2, worker: 47 };
+  const third = { attempt: 3, worker: 53 };
+  const failed = { id: "a", test: "seam" };
+  const left = { id: "b", test: "left" };
+  const right = { id: "c", test: "right" };
+  const cases = [failed, left, right];
+  const collected = [first, second, third].map((reporter) => ({ file, reporter, cases }));
+  const steps: IUnitStep[] = [
+    { file, ...first, id: "a", name: "seam", phase: "body", at: 1, enteredAt: 1 },
+    { file, ...first, name: "hooks", phase: "hooks", at: 2,
+      finished: { id: "a", name: "seam", state: "fail", data: "" } },
+    { file, ...first, id: "b", name: "left", phase: "body", at: 3, enteredAt: 3 },
+    { file, ...second, id: "a", name: "seam", phase: "restored", at: 20 },
+    { file, ...second, id: "b", name: "left", phase: "stopped", at: 21 },
+    { file, ...second, id: "c", name: "right", phase: "body", at: 22, enteredAt: 22 },
+    { file, ...third, id: "a", name: "seam", phase: "restored", at: 40 },
+    { file, ...third, id: "b", name: "left", phase: "stopped", at: 41 },
+    { file, ...third, id: "c", name: "right", phase: "stopped", at: 42 },
+  ];
+  const timeout = (reporter: typeof first, enteredAt: number): IUnitRow["stop"] => ({
+    ...reporter, phase: "body", kind: "step", enteredAt, limitMs: 10, elapsedMs: 10, deadline: enteredAt + 10,
+  });
+  const failure: IUnitRow = { file, ...failed, state: "failed", ms: 1, reason: "broken seam" };
+  const rows: IUnitRow[] = [
+    { file, state: "not run" },
+    { ...failure, reporter: first },
+    { file, ...left, state: "not finished", stop: timeout(first, 3) },
+    { ...failure, reporter: second },
+    { file, ...left, state: "not finished", reporter: second },
+    { file, ...right, state: "not finished", stop: timeout(second, 22) },
+    { ...failure, reporter: third },
+    { file, ...left, state: "not finished", reporter: third },
+    { file, ...right, state: "not finished", reporter: third },
+    { file, state: "failed" },
+  ];
+  function judge(verdicts = rows, history = steps, registrations = collected): string[] {
+    return judgeUnitLane("archetypes", [owner], [owner.folder + "/" + file],
+      new Map([["archetypes", {
+        rows: verdicts, steps: history, collected: registrations, recap: summary(verdicts),
+      }]]));
+  }
+  const expected = [
+    "@automovie/archetypes: failed src/glove.test.ts > seam",
+    "@automovie/archetypes: not finished src/glove.test.ts > left",
+    "@automovie/archetypes: not finished src/glove.test.ts > right",
+    "@automovie/archetypes: failed src/glove.test.ts",
+  ];
+  assert.deepEqual(judge(), expected);
+  assert.deepEqual(judge(rows.filter((row) => row.reporter !== second)), expected);
+  for (const extra of [
+    { ...failure, reporter: third },
+    { ...failure, reporter: { ...third, worker: 99 } },
+    { ...failure, reporter: first },
+    failure,
+  ]) assert.ok(judge([...rows, extra]).includes("@automovie/archetypes: unexpected or repeated case " + file + " > seam"));
+  for (const change of [{ reason: "other" }, { ms: 2 }, { state: "passed" as const }]) {
+    const altered = rows.map((row) => row.id === "a" && row.reporter === third ? { ...row, ...change } : row);
+    assert.match(judge(altered).join(), /repeated case .*seam/u);
+  }
+  assert.match(judge(rows, steps, [...collected, collected[2]!]).join(), /repeated collection/u);
+  assert.match(judge(rows, steps, collected.map((entry) =>
+    entry.reporter === third ? { ...entry, cases: [...cases].reverse() } : entry)).join(), /repeated collection/u);
+  for (const change of [{ worker: 99 }, { enteredAt: 4 }, { phase: "test" as const }])
+    assert.match(judge(rows, steps.map((step) => step.at === 3 ? { ...step, ...change } : step)).join(),
+      /repeated collection/u);
+  assert.match(judge(rows, steps.filter((step) => step.at !== 20)).join(), /repeated case .*seam/u);
+  assert.match(judge(rows, [...steps, steps[1]!]).join(), /repeated terminal callback/u);
+});
+
 test("refuses a lane without a result", (): void => {
   const file = "src/run.test.ts";
   const cases = [{ id: "1", test: "fits" }, { id: "2", test: "fits" }];

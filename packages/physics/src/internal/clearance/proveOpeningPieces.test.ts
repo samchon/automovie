@@ -79,6 +79,93 @@ function crossingBounds(
 }
 
 describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void => {
+  test("a deeper search retains its parent certificate but never promotes a point at the pose cap", () => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: ["a", "b"].map((id) => ({ parent: -1, line: null, solids: [sphere(id, 1 / 8)] })),
+    });
+    assert.ok(prepared.success);
+    const ask = AutoMoviePhysicsClearanceProof.prepare()(prepared.value);
+    const gap = 1 / 8, slack = 1 / 1024;
+    // Tangent endpoints give gap zero. The nearest endpoint is at most
+    // half the total travel away. Only the smaller bound proves duration.
+    for (const travel of [1 / 8, 1 / 2]) for (const budget of [2, 3, 8]) {
+      for (const pair of [{ a: 0, b: 1 }, { a: 1, b: 0 }]) {
+        let reads = 0;
+        const place: AutoMoviePhysicsClearanceProof.Place = (_at, out) => {
+          ++reads;
+          out.set([0, 0, 0, 0, 0, 0, 1, 0, 1 / 4, 0, 0, 0, 0, 1]);
+        };
+        const vary: AutoMoviePhysicsClearanceProof.Vary = (_from, _to, out) => {
+          out.fill(0);
+          out[3] = travel;
+        };
+        const domain = { from: 0, to: 1 };
+        const answer = ask({
+          pairs: [{ type: "apart", ...pair, gap: gap + slack }], domain: [domain],
+          blockedGap: gap, until: "each", place, vary, resolution: Float64Array.of(1 / 64),
+          most: budget, slack,
+        });
+        assert.ok(answer.success);
+        assert.equal(reads, budget);
+        const spans = answer.value[0]!.spans;
+        assert.ok(spans.length > 0);
+        assert.equal(spans[0]!.from[0], 0);
+        assert.equal(spans.at(-1)!.to[0], 1);
+        for (const [i, span] of spans.entries()) {
+          if (i) assert.equal(span.from[0], spans[i - 1]!.to[0]);
+          assert.equal(span.cause, "budget");
+          assert.equal(span.least, -Infinity);
+          assert.equal(!!span.below, travel / 2 < gap);
+          if (span.below) assert.ok(span.ceiling! >= 0 && span.ceiling! < gap);
+        }
+        reads = 0;
+        const result = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+          ask, pairs: [pair], domain, place, vary, gap, slacks: [slack],
+          resolution: 1 / 64, most: () => budget,
+        });
+        assert.equal(reads, budget);
+        if (travel / 2 < gap) {
+          assert.deepEqual(result.blocked.map(({ start, end }) => [start, end]), [[0, 1]]);
+          assert.deepEqual(result.undecided, []);
+          assert.equal(result.blocked[0]!.worst.distance, 0);
+        } else {
+          assert.deepEqual(result.blocked, []);
+          assert.deepEqual(result.undecided, [{ start: 0, end: 1, pair: 0, reason: "budget" }]);
+          assert.equal(result.points?.length, budget - 1);
+          for (const point of result.points!) {
+            assert.equal(point.start, point.end);
+            assert.ok(point.start >= 0 && point.start < 1);
+          }
+        }
+      }
+    }
+  });
+
+  test("mixed leaves share a deepest excursion only across touching finite intervals", () => {
+    const point = { x: 0, y: 0, z: 0 };
+    const leaf = (start: number, depth: number, below: boolean): AutoMoviePhysicsClearanceProof.ISpan => ({
+      from: Float64Array.of(start), to: Float64Array.of(start + 1), least: -depth,
+      ...(below && { below: true, ceiling: 0 }),
+      worst: { at: Float64Array.of(start + 0.5), distance: -depth, gapUpperBound: -depth,
+        pointA: point, pointB: point, normal: { ...point, y: 1 } },
+      missed: { from: null, to: null },
+    });
+    const parts = [leaf(0, 1, false), leaf(1, 3, true), leaf(2, 2, false), leaf(4, 4, true)];
+    for (const order of [parts, [...parts].reverse()]) {
+      const joined = joinUnproven(order);
+      assert.deepEqual(joined.map((span) => [span.from[0], span.to[0], span.worst!.at[0]]),
+        [[0, 3, 1.5], [4, 5, 4.5]]);
+      assert.equal(joined[0]!.least, -3);
+      assert.equal(joined[0]!.below, undefined);
+      assert.equal(joined[0]!.ceiling, undefined);
+      assert.deepEqual(joinUnproven(order, true), parts);
+      for (const cause of ["unsupported", "budget"] as const) {
+        const unknown = { ...leaf(3, 1, false), cause, least: -Infinity };
+        assert.deepEqual(joinUnproven([...order, unknown]), [joined[0], unknown, joined[1]]);
+      }
+    }
+  });
+
   test("a joined ceiling is strict only if every maximizing leaf is strict", () => {
     const leaf = (start: number, ceiling: number, exclusive: boolean): AutoMoviePhysicsClearanceProof.ISpan => ({
       from: Float64Array.of(start), to: Float64Array.of(start + 1), least: 0,

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryMapJointResult,
@@ -60,29 +60,34 @@ describe("refineRecoveryCameraMap", (): void => {
   test("pixel-only rejection leaves derivatives to accepted camera states", () => {
     for (const count of [8, 16]) {
       const state = { poses: fixture.poses, landmarks: landmarks(0.1, count) };
-      const evaluate = prepareRecoveryMapEvaluation(intrinsics, policy.lossScalePx);
-      const calls = vi.spyOn(projection, "projectRecoveryMapPoint");
-      try {
-        assert.equal(evaluate(state, 0.01, 0, 0, () => true), null);
-        assert.equal(calls.mock.calls.length, 0);
-        // A full derivative evaluation of the same rejected state would
-        // differentiate three observations per point.
-        for (const landmark of state.landmarks)
-          for (const { viewIndex } of landmark.observations)
-            assert.ok(projection.projectRecoveryMapPoint(state.poses[viewIndex]!, landmark.point, intrinsics[viewIndex]!));
-        assert.equal(calls.mock.calls.length, count * 3);
-        calls.mockClear();
-        const fit = requireRecoveryValue(refineRecoveryCameraMap(
-          fixture.poses, landmarks(0, count), intrinsics, policy, budget, () => undefined,
-        ));
-        assert.equal(fit.report.termination, "gradient");
-        assert.equal(fit.report.observationCount, 3 * count);
-        assert.ok(calls.mock.calls.length > 0 && calls.mock.calls.length <= count * 3);
-        for (const { id, point } of fit.landmarks)
-          assert.ok(near(point, fixture.points[id]!, 1e-4));
-      } finally {
-        calls.mockRestore();
-      }
+      // Pixel projection and copying the chart read fx and cx equally.
+      // The two x-gradient terms each need fx once more, and neither uses cx.
+      let focal = 0;
+      let center = 0;
+      const observed = intrinsics.map((matrix) => new Proxy(matrix, {
+        get(target, key, receiver): unknown {
+          if (key === "0") ++focal;
+          if (key === "2") ++center;
+          return Reflect.get(target, key, receiver);
+        },
+      }));
+      const evaluate = prepareRecoveryMapEvaluation(observed, policy.lossScalePx);
+      assert.equal(evaluate(state, 0.01, 0, 0, () => true), null);
+      assert.deepEqual([focal, center], [1, 1]);
+      focal = center = 0;
+      for (const landmark of state.landmarks)
+        for (const { viewIndex } of landmark.observations)
+          assert.ok(projection.projectRecoveryMapPoint(state.poses[viewIndex]!, landmark.point, observed[viewIndex]!));
+      assert.deepEqual([focal, center], [9 * count, 3 * count]);
+      focal = center = 0;
+      const fit = requireRecoveryValue(refineRecoveryCameraMap(
+        fixture.poses, landmarks(0, count), observed, policy, budget, () => undefined,
+      ));
+      assert.equal(fit.report.termination, "gradient");
+      assert.equal(fit.report.observationCount, 3 * count);
+      assert.equal(focal - center, 2 * 3 * count);
+      for (const { id, point } of fit.landmarks)
+        assert.ok(near(point, fixture.points[id]!, 1e-4));
     }
   });
 
