@@ -253,6 +253,7 @@ export function createJobTrial(
     }),
   };
   Object.defineProperty(created, CLEANUP, {
+    enumerable: true,
     value: {
       enter() { ++cleanupDepth; },
       exit() { --cleanupDepth; },

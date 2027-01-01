@@ -10,11 +10,17 @@ export function measureChangeOwners(
 ): void {
   const index = store.ownerIndex;
   if (!index) return;
+  const pending = new Set(index.pending);
   const changed = (member: IMember): void => {
     trial?.debit("dependencies");
     const users = index.byMember.get(member);
     if (!users) return;
     trial?.debit("dependencies", users.length);
+    for (const record of users) {
+      if (pending.has(record)) continue;
+      pending.add(record);
+      trial?.debit("dependencies", record.edges.length + record.lent.length);
+    }
   };
   for (const { before, after } of edits) {
     if (!before || !after || before.node.type !== after.node.type) return;

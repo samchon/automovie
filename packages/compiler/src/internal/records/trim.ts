@@ -27,7 +27,10 @@ export function trim(
 ): void {
   const { store, base, number, admitted, loose }: IRequest = request;
   const trial = store.activeTrial;
-  withCleanup(trial, () => trimRequest(request, forestsOf, store, base, number, admitted, loose, trial));
+  const events = withCleanup(trial, () =>
+    trimRequest(request, forestsOf, store, base, number, admitted, loose, trial));
+  // External observers run after the internal cleanup exemption has ended.
+  for (const event of events) store.observe?.(event);
 }
 
 function trimRequest(
@@ -39,7 +42,7 @@ function trimRequest(
   admitted: IRequest["admitted"],
   loose: IRequest["loose"],
   trial: IRequest["store"]["activeTrial"],
-): void {
+): IAutoMovieCompilerExecution[] {
   const events: IAutoMovieCompilerExecution[] = request.evicted ?? [];
   const tell = (record: IRecord): void => {
     if (store.observe) events.push(workOf(record, "evict", base.revision));
@@ -107,7 +110,6 @@ function trimRequest(
   } finally {
     releaseRecent?.();
   }
-  // Everything is given up before an observer can end the request by throwing.
-  for (const event of events) store.observe?.(event);
+  return events;
 }
 

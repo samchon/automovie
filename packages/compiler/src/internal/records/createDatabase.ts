@@ -196,9 +196,11 @@ export function createDatabase(
         : undefined;
       const ownersChanged = next.value !== current && !Array.isArray(change) &&
         current.admissions === next.value.admissions;
-      if (ownersChanged) measureChangeOwners(store, edits, trial);
+      if (ownersChanged && trial) measureChangeOwners(store, edits, trial);
       const projectedInputs = next.value === current ? inputs : inputs + next.value.bytes - current.bytes;
       if (trial) {
+        // Accepted root bytes include the copied binary data that the edit meter held.
+        meter?.release();
         const projected = projectedMemory(entry, next.value, projectedInputs);
         const base = projected.inputs + projected.pinned + (store.trialWorkspace ?? 0) - sharedBytes(store);
         store.trialOwner ??= Object.freeze({});
@@ -433,7 +435,8 @@ export function createDatabase(
         if (!store.records.size) store.oldest = request.number;
       }
       request.bases.add(base);
-      let result: IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | AutoMovieCompilerFindingKind>, Fallback | null>;
+      let result: IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | AutoMovieCompilerFindingKind>, Fallback | null> | undefined;
+      let refused: IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | AutoMovieCompilerFindingKind>, Fallback | null> | undefined;
       try {
         const seen: IPlace = layOver(request, place, laid);
         const trackedAdmissions = seen.forest.admissions.size > 0
@@ -453,11 +456,14 @@ export function createDatabase(
           for (const trace of store.traces) trace.complete = false;
           // Clone the finding fields alone. Cloning the Error would lose them.
           const issue = { ...request.refusal };
-          return { success: false, value: null, errors: [publication ? publication.clone(issue) : structuredClone(issue)] };
-        }
-        throw error;
+          refused = { success: false, value: null, errors: [publication ? publication.clone(issue) : structuredClone(issue)] };
+        } else throw error;
       } finally {
         if (!outer) finish(request);
+      }
+      if (refused) {
+        trial?.checkpoint?.("delivering a request answer");
+        return refused;
       }
       // An observer or a provider can replace the compiler after admission.
       if (!outer && store.codeVersion) {
@@ -466,6 +472,7 @@ export function createDatabase(
             (latest !== current || latest.production !== generation))) return stale();
       }
       trial?.checkpoint?.("delivering a request answer");
+      if (result === undefined) throw new Error("Missing request result.");
       return result;
     }
 
