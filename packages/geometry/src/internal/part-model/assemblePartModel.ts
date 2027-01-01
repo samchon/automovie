@@ -222,7 +222,6 @@ import { unstatedPartLook } from "./unstatedPartLook";
 import { validatePartBand } from "./validatePartBand";
 import { validatePartGuide } from "./validatePartGuide";
 import { validatePartYield } from "./validatePartYield";
-import type { IAssemblePartModelObserver } from "./IAssemblePartModelObserver";
 
 /**
  * Compile a reusable part-model tree into immutable physical, kinematic and provenance tables.
@@ -235,7 +234,6 @@ import type { IAssemblePartModelObserver } from "./IAssemblePartModelObserver";
  */
 export function assemblePartModel(
   input: IAutoMovieGeometryPartInput,
-  observer?: IAssemblePartModelObserver,
 ): IAutoMovieResult<
   IAutoMovieGeometryPartCompiled,
   IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
@@ -610,13 +608,13 @@ export function assemblePartModel(
 
     const compiledYields = assembleDeformables(rootTree.yields, holdRemap);
 
-    const partRestById: Map<string, IAutoMovieTransform> = new Map(
-      parts.map((part) => [part.id, part.transform ?? identity()]),
-    );
-    const spans: IAutoMovieCompiledModel.ILine[] = rootTree.lines.map(
-      (lineSpec: IPartLineSpec): IAutoMovieCompiledModel.ILine => {
-        observer?.onLineIndex?.();
-        return finalizePartLine(
+    const spans: IAutoMovieCompiledModel.ILine[] = rootTree.lines.length === 0 ? [] : (() => {
+      const partRestById: Map<string, IAutoMovieTransform> = new Map(
+        parts.map((part) => [part.id, part.transform ?? identity()]),
+      );
+      return rootTree.lines.map(
+      (lineSpec: IPartLineSpec): IAutoMovieCompiledModel.ILine =>
+        finalizePartLine(
           lineSpec,
           rootTree.rootLink,
           linkFramesMap,
@@ -656,9 +654,9 @@ export function assemblePartModel(
             });
             return finalId;
           },
-        );
-      },
-    );
+        ),
+      );
+    })();
 
     const lights: IAutoMovieModel.ILight[] = rootTree.lights.map(
       (entry: ISubtreeLight): IAutoMovieModel.ILight => ({
@@ -4187,10 +4185,7 @@ export function assemblePartModel(
           targetPort.link === targetChild.subtree.rootLink
             ? compose(targetPlaced.rootToMount, targetPort.frame)
             : targetPort.frame;
-        if (preCopyLinkFrames === undefined) {
-          observer?.onAimedFrame?.();
-          preCopyLinkFrames = computeLocalLinkFrames(tree);
-        }
+        preCopyLinkFrames ??= computeLocalLinkFrames(tree);
         const linkRest: IAutoMovieTransform =
           preCopyLinkFrames.get(targetLink) ?? identity();
         return compose(linkRest, portInLink).translation;
@@ -5108,7 +5103,6 @@ export function assemblePartModel(
                   },
                 ]
               : [];
-            observer?.onRowCopy?.();
             tree.parts.push({
               id: seg.partId,
               name: seg.partId,
@@ -5149,7 +5143,6 @@ export function assemblePartModel(
                     }));
             if (p.geometry.type === "mesh" && p.geometry.mesh.targets?.length)
               targeted.push(tree.parts.length);
-            observer?.onRowCopy?.();
             tree.parts.push({
               ...p,
               id: newId,
@@ -6803,10 +6796,7 @@ export function assemblePartModel(
       const dedicatedLookMaterials: Map<string, string> = new Map();
       const emissionRests: Map<string, number> = new Map();
       const partIndex = (id: string): number => {
-        if (partIndexById === undefined) {
-          observer?.onLookIndex?.();
-          partIndexById = new Map(tree.parts.map((part, index) => [part.id, index]));
-        }
+        partIndexById ??= new Map(tree.parts.map((part, index) => [part.id, index]));
         return partIndexById.get(id)!;
       };
       const ensureDedicatedLookMaterial = (partId: string): string => {
@@ -7526,7 +7516,6 @@ export function assemblePartModel(
       const localJoints: Map<string, IAutoMovieModelProducts.IJoint> = new Map();
       const localHomes: Map<string, number> = new Map();
       if (needsLocalJointIndex) {
-        observer?.onGuideIndex?.();
         for (const [linkId, node] of tree.links) {
           localLinkParents.set(linkId, node.parent);
           if (node.joint) {

@@ -70,13 +70,18 @@ describe("segmentBoxBound", () => {
         const a = { x: shift + 3 * scale, y: shift - 4 * scale, z: shift + 0.5 * scale };
         const b = { x: shift + 7 * scale, y: shift + 6 * scale, z: shift + 0.5 * scale };
         const lower: number = segmentBoxBound({ min: boxMin, max: boxMax }, a, b);
-        // Independent exact closest distance: the segment is the scale/translate image of
-        // (3,-4,0.5) -> (7,6,0.5) against [0,1]^3. For t in [0,0.4] the distance squared is
-        // (2+4t)^2 + (4-10t)^2, minimized at t=8/29 with distance 18/sqrt(29).
-        const exact: number = (18 / Math.sqrt(29)) * scale;
-        // Conservative rounding of 18/sqrt(29): division, sqrt and multiplication are
-        // three binary64 operations, each within half an ULP of the true value.
-        const exactRounding: number = 4 * Number.EPSILON * exact;
+        // Independent closest distance from the represented segment endpoints and nearest
+        // box corner (boxMax.x, boxMin.y, boxMin.z): |cross(b-a, corner-a)| / |b-a| in x/y.
+        // This uses the represented coordinates rather than an ideal scaled expression.
+        const corner = { x: boxMax.x, y: boxMin.y, z: boxMin.z };
+        const dx: number = b.x - a.x;
+        const dy: number = b.y - a.y;
+        const cross: number = Math.abs(dx * (corner.y - a.y) - dy * (corner.x - a.x));
+        const segmentLength: number = Math.hypot(dx, dy);
+        const exact: number = cross / segmentLength;
+        // Conservative rounding of the represented cross-product quotient: two subtractions,
+        // two products, one difference, hypot and division are seven binary64 operations.
+        const exactRounding: number = 16 * Number.EPSILON * exact;
         assert.ok(lower <= exact + exactRounding, `bound ${lower} exceeds exact ${exact} + ${exactRounding}`);
         // The midpoint is only an upper estimate (clearance 4*scale); a wrong 3.5*scale bound would pass it.
         const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };

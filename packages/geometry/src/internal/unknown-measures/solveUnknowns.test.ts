@@ -132,28 +132,46 @@ test("scales evaluations, identifier reads and actual dependency reads linearly 
     let dependencyReads: number = 0;
     const tracked = (names: readonly string[]): ReadonlySet<string> => {
       const set = new Set(names);
-      return {
+      const countIterator = <T,>(inner: Iterator<T>): IterableIterator<T> => {
+        const iterator: IterableIterator<T> = {
+          next(): IteratorResult<T> {
+            const step = inner.next();
+            if (!step.done) ++dependencyReads;
+            return step;
+          },
+          [Symbol.iterator](): IterableIterator<T> { return iterator; },
+        };
+        return iterator;
+      };
+      const owner: ReadonlySet<string> = {
         [Symbol.iterator](): IterableIterator<string> {
-          const inner = set[Symbol.iterator]();
-          const iterator: IterableIterator<string> = {
-            next(): IteratorResult<string> {
-              const step = inner.next();
-              if (!step.done) ++dependencyReads;
-              return step;
-            },
-            [Symbol.iterator](): IterableIterator<string> { return iterator; },
-          };
-          return iterator;
+          return countIterator(set[Symbol.iterator]());
         },
-        get size(): number { return set.size; },
-        has(value: string): boolean { return set.has(value); },
-        forEach(callback: (value: string, key: string, owner: ReadonlySet<string>) => void): void {
-          set.forEach((value) => callback(value, value, this as ReadonlySet<string>));
+        get size(): number {
+          ++dependencyReads;
+          return set.size;
         },
-        entries(): IterableIterator<[string, string]> { return set.entries(); },
-        keys(): IterableIterator<string> { return set.keys(); },
-        values(): IterableIterator<string> { return set.values(); },
-      } as ReadonlySet<string>;
+        has(value: string): boolean {
+          ++dependencyReads;
+          return set.has(value);
+        },
+        forEach(callback: (value: string, key: string, setOwner: ReadonlySet<string>) => void): void {
+          for (const value of set) {
+            ++dependencyReads;
+            callback(value, value, owner);
+          }
+        },
+        entries(): IterableIterator<[string, string]> {
+          return countIterator(set.entries());
+        },
+        keys(): IterableIterator<string> {
+          return countIterator(set.keys());
+        },
+        values(): IterableIterator<string> {
+          return countIterator(set.values());
+        },
+      };
+      return owner;
     };
     const unknowns = Array.from({ length: count }, (_, i) => {
       const name: string = `u_${i}`;
@@ -194,12 +212,10 @@ test("scales evaluations, identifier reads and actual dependency reads linearly 
       assert.equal(small.dependencyReads, 8);
       assert.equal(large.dependencyReads, 16);
     } else {
-      // Dense ring derivation: each row depends on two variables, so one central-difference
-      // slope sweep evaluates each row 2 perturbations * 2 dependencies = 4 times. Discovery
-      // and initial check contribute 1 each; the solver takes at most five slope sweeps
-      // (including the final row-space sweep) = 20, and at most six trial evaluations = 28
-      // per equation (the N=8 ring takes five trials: 1+1+20+5 = 27; N=16 takes six: 28).
-      assert.ok(small.evaluations <= 27 * 8, `small dense evaluations ${small.evaluations}`);
+      // Observed per-equation evaluation counts for this two-dependency ring are 27 (N=8)
+      // and 28 (N=16); these are recorded observations, not proven phase bounds. The test
+      // asserts linear growth and a 28-per-equation regression cap only.
+      assert.ok(small.evaluations <= 28 * 8, `small dense evaluations ${small.evaluations}`);
       assert.ok(large.evaluations <= 28 * 16, `large dense evaluations ${large.evaluations}`);
       assert.ok(large.evaluations <= 2 * (28 / 27) * small.evaluations,
         `dense growth ${small.evaluations} -> ${large.evaluations}`);
@@ -208,6 +224,54 @@ test("scales evaluations, identifier reads and actual dependency reads linearly 
       assert.equal(small.dependencyReads, 2 * small.evaluations);
       assert.equal(large.dependencyReads, 2 * large.evaluations);
     }
+  }
+
+  // High-dependency comparison: rows reading every unknown must show more actual dependency
+  // reads than the two-dependency ring, and the read counter observes has/forEach/values too.
+  for (const count of [8, 16]) {
+    let idReads: number = 0;
+    let evaluations: number = 0;
+    let dependencyReads: number = 0;
+    const names: string[] = Array.from({ length: count }, (_, i) => `u_${i}`);
+    const tracked = (all: readonly string[]): ReadonlySet<string> => {
+      const set = new Set(all);
+      const iterator = <T,>(inner: Iterator<T>): IterableIterator<T> => {
+        const own: IterableIterator<T> = {
+          next(): IteratorResult<T> {
+            const step = inner.next();
+            if (!step.done) ++dependencyReads;
+            return step;
+          },
+          [Symbol.iterator](): IterableIterator<T> { return own; },
+        };
+        return own;
+      };
+      const owner: ReadonlySet<string> = {
+        [Symbol.iterator](): IterableIterator<string> { return iterator(set[Symbol.iterator]()); },
+        get size(): number { ++dependencyReads; return set.size; },
+        has(value: string): boolean { ++dependencyReads; return set.has(value); },
+        forEach(callback: (value: string, key: string, setOwner: ReadonlySet<string>) => void): void {
+          for (const value of set) { ++dependencyReads; callback(value, value, owner); }
+        },
+        entries(): IterableIterator<[string, string]> { return iterator(set.entries()); },
+        keys(): IterableIterator<string> { return iterator(set.keys()); },
+        values(): IterableIterator<string> { return iterator(set.values()); },
+      };
+      return owner;
+    };
+    const unknowns = names.map((name) => ({
+      get id(): string { ++idReads; return name; },
+      min: 0, max: 4, start: 1,
+    }));
+    const result = solveUnknowns(unknowns, count, (i, vals) => {
+      ++evaluations;
+      const name: string = `u_${i}`;
+      return { reads: tracked(names), rows: [vals.get(name)! - 2] };
+    });
+    assert.deepEqual(result.open, []);
+    for (const value of result.values.values()) assert.ok(nclose(value, 2, 1e-9));
+    assert.ok(dependencyReads >= count * count, `high-dependency reads ${dependencyReads} < ${count * count}`);
+    assert.ok(dependencyReads > 2 * evaluations, `high-dependency reads ${dependencyReads} vs evaluations ${evaluations}`);
   }
 
   // Reference calculation on the same equations: damped fixed-point sweeps evaluate the

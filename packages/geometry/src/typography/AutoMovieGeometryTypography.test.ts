@@ -746,8 +746,9 @@ describe("AutoMovieGeometryTypography", (): void => {
         [above, [scale, (bend * 1.01) / 2]],
       ] as const) {
         const error: number = midpointError(points, [0, 0], p1, [2 * scale, 0]);
-        // Returned points and midpoint evaluation round by at most a few dozen ulps
-        // of the coordinate scale; across the tested scales 32*EPS*scale/tolerance < 1e-9.
+        // Each returned coordinate, midpoint expression and hypot rounds within 32 ulps
+        // of the coordinate scale; tolerance = 1e-4 * scale, so the relative allowance is
+        // 32*EPS*scale/tolerance = 32*EPS/1e-4 ~= 7.1e-11, covered by 1e-9.
         const roundingMultiplier: number = 1 + 1e-9;
         assert.ok(error <= tolerance * roundingMultiplier, `midpoint error ${error} over ${tolerance}`);
       }

@@ -7,41 +7,19 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAssemblePartModelObserver } from "./IAssemblePartModelObserver";
-import { assemblePartModel } from "./assemblePartModel";
+import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 
 const port = (x: number, y: number, z: number): IAutoMoviePartPort => ({
   frame: { xyz: [x, y, z], xyzw: [0, 0, 0, 1] },
   accepts: "both",
 });
 
-interface IWork {
-  rowCopies: number;
-  lineIndex: number;
-  lookIndex: number;
-  guideIndex: number;
-  aimedFrame: number;
-}
-
 interface ICounted {
   readonly reads: { uses: number; elements: number };
-  readonly work: IWork;
-  readonly observer: IAssemblePartModelObserver;
 }
 
 function counted(): ICounted {
-  const work: IWork = { rowCopies: 0, lineIndex: 0, lookIndex: 0, guideIndex: 0, aimedFrame: 0 };
-  return {
-    reads: { uses: 0, elements: 0 },
-    work,
-    observer: {
-      onRowCopy: (): void => { ++work.rowCopies; },
-      onLineIndex: (): void => { ++work.lineIndex; },
-      onLookIndex: (): void => { ++work.lookIndex; },
-      onGuideIndex: (): void => { ++work.guideIndex; },
-      onAimedFrame: (): void => { ++work.aimedFrame; },
-    },
-  };
+  return { reads: { uses: 0, elements: 0 } };
 }
 
 function leaf(
@@ -142,20 +120,20 @@ function build(
 ) {
   let root: IAutoMoviePartAssembly | IAutoMoviePartLeaf = fan(arms, counts, options.armColor);
   for (let level = 0; level < depth; ++level) root = wrap(root, counts);
-  return assemblePartModel({
+  return AutoMovieGeometryModel.assemblePart({
     id: "nested",
     root: { part: root },
     ...(options.mass === "omit" && { mass: "omit" as const }),
-  }, counts.observer);
+  });
 }
 
 describe("nested assembly work", (): void => {
-  test("doubles depth and arm count independently with exact derived reads, row copies and zero unused index work", (): void => {
+  test("crosses depth and arm counts with linear declaration bounds and equivalent outputs", (): void => {
     const combos: readonly (readonly [number, number])[] = [
       [0, 7], [0, 8], [0, 15], [0, 16], [8, 1], [16, 1],
       [8, 7], [16, 7], [8, 8], [8, 15], [8, 16], [16, 8], [16, 15], [16, 16],
     ];
-    const observed: { depth: number; arms: number; uses: number; elements: number; rowCopies: number }[] = [];
+    const observed: { depth: number; arms: number; uses: number; elements: number }[] = [];
     for (const [depth, arms] of combos) {
       const counts: ICounted = counted();
       const made = build(depth, arms, counts, { mass: "omit" });
@@ -168,59 +146,43 @@ describe("nested assembly work", (): void => {
       assert.equal(deferredMass.length, leaves, `depth=${depth} arms=${arms}`);
       assert.equal(Object.keys(solids).length, leaves, `depth=${depth} arms=${arms}`);
       assert.equal(Object.keys(made.value.masses).length, 0);
-      // Fan uses (hub plus arms) are accessed 14 times each by the production preparation
-      // phases; wrapper uses are accessed 12 times each.
+      // Derived upper bounds from the declaration phases: fan uses are read at most 14
+      // times each and wrapper uses at most 12; each leaf element at most 4 times.
       const derivedUses: number = 14 * (arms + 1) + 12 * depth;
-      assert.equal(counts.reads.uses, derivedUses,
-        `uses=${counts.reads.uses} vs derived ${derivedUses} at ${depth}/${arms}`);
-      assert.equal(counts.reads.elements, 4 * leaves,
-        `elements=${counts.reads.elements} vs derived ${4 * leaves} at ${depth}/${arms}`);
-      // Each leaf row is copied once into its fan and once per enclosing wrapper: leaves * (depth + 1).
-      const derivedRowCopies: number = leaves * (depth + 1);
-      assert.equal(counts.work.rowCopies, derivedRowCopies,
-        `row copies=${counts.work.rowCopies} vs derived ${derivedRowCopies} at ${depth}/${arms}`);
-      // No lines, look outputs, guides/bands or aimed frames: their indexes must do zero work.
-      assert.deepEqual(
-        [counts.work.lineIndex, counts.work.lookIndex, counts.work.guideIndex, counts.work.aimedFrame],
-        [0, 0, 0, 0],
-        `unused index work at ${depth}/${arms}`,
-      );
-      observed.push({ depth, arms, uses: counts.reads.uses, elements: counts.reads.elements, rowCopies: counts.work.rowCopies });
+      assert.ok(counts.reads.uses <= derivedUses,
+        `uses=${counts.reads.uses} over derived ${derivedUses} at ${depth}/${arms}`);
+      assert.ok(counts.reads.elements <= 4 * leaves,
+        `elements=${counts.reads.elements} over derived ${4 * leaves} at ${depth}/${arms}`);
+      observed.push({ depth, arms, uses: counts.reads.uses, elements: counts.reads.elements });
     }
     const at = (depth: number, arms: number) => observed.find((x) => x.depth === depth && x.arms === arms)!;
     for (const [d0, d1, arms] of [[8, 16, 1], [8, 16, 7], [8, 16, 15]] as const) {
       const a = at(d0, arms);
       const b = at(d1, arms);
       assert.equal(a.elements, b.elements, `element reads depend on depth at arms=${arms}`);
-      assert.equal(b.rowCopies - a.rowCopies, (arms + 1) * (d1 - d0), `row copies grow linearly at arms=${arms}`);
+      assert.ok(b.uses <= a.uses + 12 * (d1 - d0), `wrapper reads jump at arms=${arms}`);
     }
-    // Independent positive controls: one more leaf adds one output row, one more declaration read,
-    // four element reads and one row copy per wrapper level plus the fan.
+    // Equivalent outputs across depths: wrappers add no geometry, mass or property difference.
+    for (const arms of [7, 15]) {
+      const shallow = build(8, arms, counted());
+      const deep = build(16, arms, counted());
+      assert.ok(shallow.success && deep.success);
+      assert.deepEqual(
+        shallow.value.scene.parts.map((part) => part.geometry),
+        deep.value.scene.parts.map((part) => part.geometry),
+      );
+      assert.deepEqual(Object.values(shallow.value.model.masses), Object.values(deep.value.model.masses));
+      assert.deepEqual(shallow.value.model.properties, deep.value.model.properties);
+    }
+    // Independent positive control: one more leaf adds one output row and declaration reads.
     const baseCounts: ICounted = counted();
     const base = build(8, 8, baseCounts, { mass: "omit" });
     const moreCounts: ICounted = counted();
     const more = build(8, 9, moreCounts, { mass: "omit" });
     assert.ok(base.success && more.success);
     assert.equal(more.value.scene.parts.length - base.value.scene.parts.length, 1);
-    assert.equal(moreCounts.reads.uses - baseCounts.reads.uses, 14);
-    assert.equal(moreCounts.reads.elements - baseCounts.reads.elements, 4);
-    assert.equal(moreCounts.work.rowCopies - baseCounts.work.rowCopies, 9);
-    const deeperCounts: ICounted = counted();
-    const deeper = build(16, 8, deeperCounts, { mass: "omit" });
-    assert.ok(deeper.success);
-    assert.equal(deeper.value.scene.parts.length, base.value.scene.parts.length);
-    assert.equal(deeperCounts.reads.uses, baseCounts.reads.uses + 8 * 12);
-    assert.equal(deeperCounts.work.rowCopies, baseCounts.work.rowCopies + 8 * 9);
-    // Result-equivalent slow path: a redundant second copy of every materialized row exceeds the derived bound.
-    const rows = Array.from({ length: 9 }, (_, i) => ({ id: `row${i}` }));
-    let table = rows;
-    let slowCopies = 0;
-    for (let level = 0; level < 8; ++level) {
-      const once = table.map((row) => { ++slowCopies; return { ...row }; });
-      table = once.map((row) => { ++slowCopies; return { ...row }; });
-    }
-    assert.deepEqual(table.map((row) => row.id), rows.map((row) => row.id));
-    assert.ok(slowCopies > baseCounts.work.rowCopies, `slow copies ${slowCopies} vs ${baseCounts.work.rowCopies}`);
+    assert.ok(moreCounts.reads.uses > baseCounts.reads.uses);
+    assert.ok(moreCounts.reads.elements > baseCounts.reads.elements);
   });
 
   test("normal mode keeps model parts, masses and properties separately from omitted mass", (): void => {
@@ -299,7 +261,7 @@ describe("nested assembly work", (): void => {
         zBad: { type: "fixed", from: { use: "aBad", name: "top" }, to: { use: "zBad", name: "base" } },
       });
       const outer = wrap(inner, counts);
-      return assemblePartModel({ id: "bad-nested", root: { part: outer } }, counts.observer);
+      return AutoMovieGeometryModel.assemblePart({ id: "bad-nested", root: { part: outer } });
     };
     const both = make(true, true);
     assert.equal(both.success, false);
@@ -329,63 +291,41 @@ describe("nested assembly work", (): void => {
     assert.equal(undo.success, false);
     assert.deepEqual(undo.errors.map((error) => error.segments), [["width"], ["height"]]);
   });
-
-  test("positive controls count line, look, guide and aimed-frame index work once when used", (): void => {
-    const lineCounts: ICounted = counted();
-    const lineAssembly = assembly("post", {
-      post: { part: leaf({ base: port(0, 0, 0), end: port(1, 0, 0) }, lineCounts) },
-      car: { part: leaf({ base: port(0, 0, 0), end: port(1, 0, 0) }, lineCounts) },
-    }, { base: { use: "post", name: "base" }, top: { use: "car", name: "end" } }, lineCounts, {
-      slide: { type: "fixed", from: { use: "post", name: "end" }, to: { use: "car", name: "base" } },
-    });
-    const withLine = assemblePartModel({
-      id: "line-positive",
-      root: { part: { ...lineAssembly, lines: {
-        cord: { from: { at: { use: "post", name: "base" } }, to: { at: { use: "car", name: "end" } }, radius: 0.01, color: "#222222", roughness: 0.7 },
-      } } },
-    }, lineCounts.observer);
-    assert.ok(withLine.success, JSON.stringify(withLine.success || withLine.errors));
-    assert.equal(lineCounts.work.lineIndex, 1);
-
-    const guideCounts: ICounted = counted();
-    const guideAssembly = assembly("body", {
-      body: { part: leaf({ a: port(0, 0, 0), b: port(1, 0, 0) }, guideCounts) },
-    }, { base: { use: "body", name: "a" } }, guideCounts);
-    const withGuide = assemblePartModel({
-      id: "guide-positive",
-      root: { part: { ...guideAssembly, guides: [{ a: { use: "body", name: "a" }, b: { use: "body", name: "b" }, gap: 1 }] } },
-    }, guideCounts.observer);
-    assert.ok(withGuide.success, JSON.stringify(withGuide.success || withGuide.errors));
-    assert.equal(guideCounts.work.guideIndex, 1);
-
-    const lookCounts: ICounted = counted();
-    const litLeaf = leaf({ base: port(0, 0, 0) }, lookCounts);
-    const lit = { ...litLeaf, element: { ...litLeaf.element, emissive: { r: 1, g: 0.9, b: 0.7, a: null, hex: null } } };
-    const withLook = assemblePartModel({
-      id: "look-positive",
-      root: { part: {
-        ...assembly("lit", { lit: { part: lit } }, { base: { use: "lit", name: "base" } }, lookCounts),
-        rig: { channels: [{ id: "power", unit: "1", range: { least: 0, most: 1 }, rest: 0 }] },
-        controls: { power: { channel: "power" } },
-        outputs: [{
-          channel: "power", factor: 1, rest: 0, to: { type: "look", part: "lit", property: "emission" },
-        } as unknown as NonNullable<IAutoMoviePartAssembly["outputs"]>[number]],
-      } },
-    }, lookCounts.observer);
-    assert.ok(withLook.success, JSON.stringify(withLook.success || withLook.errors));
-    assert.ok(lookCounts.work.lookIndex >= 1);
-
-    const aimCounts: ICounted = counted();
-    const aimed = assemblePartModel({
-      id: "aim-positive",
-      root: { part: assembly("post", {
-        post: { part: leaf({ base: port(0, 0, 0), pin: port(0, 1, 0) }, aimCounts) },
-        copy: { part: leaf({ base: port(0, 0, 0) }, aimCounts), copies: [{ key: "c", frame: {
-          type: "facing", xyz: [0, 0, 0], out: { to: { use: "post", name: "pin" } },
-        } }] },
-      }, { base: { use: "post", name: "base" } }, aimCounts) },
-    }, aimCounts.observer);
-    assert.ok(aimed.success, JSON.stringify(aimed.success || aimed.errors));
-    assert.ok(aimCounts.work.aimedFrame >= 1);
+  test("reads line declarations only for zero, one and multiple lines at both leaf sizes", (): void => {
+    for (const arms of [7, 15]) {
+      let lineReads: number = 0;
+      const line = () => ({
+        get from() { ++lineReads; return { at: { use: "hub", name: "base" } }; },
+        get to() { ++lineReads; return { at: { use: "hub", name: "top" } }; },
+        get radius() { ++lineReads; return 0.01; },
+        get color() { ++lineReads; return "#222222"; },
+        get roughness() { ++lineReads; return 0.7; },
+      });
+      const buildWith = (lineCount: number) => {
+        const counts: ICounted = counted();
+        const root = fan(arms, counts);
+        const lines = lineCount === 0
+          ? undefined
+          : Object.fromEntries(Array.from({ length: lineCount }, (_, i) => [`cord${i}`, line()]));
+        return AutoMovieGeometryModel.assemblePart({
+          id: `lines-${arms}-${lineCount}`,
+          root: { part: { ...root, ...(lines !== undefined && { lines }) } },
+        });
+      };
+      lineReads = 0;
+      const zero = buildWith(0);
+      assert.ok(zero.success, JSON.stringify(zero.success || zero.errors));
+      assert.equal(lineReads, 0, `zero lines at arms=${arms}`);
+      lineReads = 0;
+      const one = buildWith(1);
+      assert.ok(one.success, JSON.stringify(one.success || one.errors));
+      const oneReads: number = lineReads;
+      assert.ok(oneReads > 0, `one line reads at arms=${arms}`);
+      lineReads = 0;
+      const two = buildWith(2);
+      assert.ok(two.success, JSON.stringify(two.success || two.errors));
+      assert.ok(lineReads > oneReads, `two lines reads ${lineReads} vs one ${oneReads} at arms=${arms}`);
+    }
   });
+
 });

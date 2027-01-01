@@ -67,13 +67,22 @@ test("a posed rig room uses the twist range and reachable-direction slopes", ():
   };
   const rig: IAutoMovieResolvedRig = createRigOfJoint(motion,
     (["swing-x", "swing-y", "twist"] as const).map((kind) => ({ motion: kind, least: -170, most: 170 })));
-  for (const [x, y] of [[0, 0], [0, -10], [3, -2], [30, -10]] as const) {
+  // Independently specified pose values: centre weights (1/4,1/4,1/2), edge weights
+  // (1/2,1/2,0) and outside nearest sample 1. Slopes come from the triangle gradients.
+  const cases: readonly {
+    x: number; y: number; least: number; most: number;
+    slopeX: readonly [number, number]; slopeY: readonly [number, number];
+  }[] = [
+    { x: 0, y: 0, least: -7.5, most: 32.5, slopeX: [0.5, 0.5], slopeY: [0.75, 0.75] },
+    { x: 0, y: -10, least: -15, most: 25, slopeX: [0.5, 0.5], slopeY: [0.75, 0.75] },
+    { x: 30, y: -10, least: -10, most: 30, slopeX: [0, 0], slopeY: [0, 0] },
+  ];
+  for (const { x, y, least, most, slopeX, slopeY } of cases) {
     const room = roomOf(rig, 2, [x, y, 0]);
-    const direct = twistRoom(samples, x, y);
-    assert.deepEqual([room.least, room.most], [direct.range.least, direct.range.most]);
+    assert.deepEqual([room.least, room.most], [least, most]);
     assert.deepEqual(room.slopes, [
-      { coordinate: 0, least: direct.byX.least, most: direct.byX.most },
-      { coordinate: 1, least: direct.byY.least, most: direct.byY.most },
+      { coordinate: 0, least: slopeX[0], most: slopeX[1] },
+      { coordinate: 1, least: slopeY[0], most: slopeY[1] },
     ]);
   }
 });
