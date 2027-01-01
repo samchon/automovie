@@ -325,11 +325,7 @@ export function findSlipRuns(
         close(low.second, sample.second);
         continue;
       }
-      if (sample.second === sample.stretch.end && next !== undefined) {
-        pending = low.second;
-        continue;
-      }
-      close(low.second, low.second);
+      pending = low.second;
       continue;
     }
     if (!isFast) continue;

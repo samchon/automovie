@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -24,5 +25,12 @@ describe("collinearPivot", () => {
     assert.equal(collinearPivot([[1e-170, 0, 0], [0, 1e-170, 0]]), null);
     const vectors = [[1e-170, 2e-170, 0], [2e-170, 4e-170, 0]];
     assert.deepEqual(collinearPivot(vectors), { carrier: vectors[1], axis: 1 });
+  });
+
+  test("rescales nonzero subnormal products before comparing them", () => {
+    const s = AutoMovieGeometryMath.pow(2, -537);
+    assert.equal(collinearPivot([[s, s, 0], [s, 0.75 * s, 0]]), null);
+    const parallel = [[s, s, 0], [2 * s, 2 * s, 0]];
+    assert.deepEqual(collinearPivot(parallel), { carrier: parallel[1], axis: 0 });
   });
 });

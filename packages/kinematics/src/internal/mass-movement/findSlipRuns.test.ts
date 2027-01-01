@@ -114,12 +114,31 @@ describe("Times in which a contact slides", (): void => {
   test("a stop at a knot gives the same timing across equivalent knot partitions", (): void => {
     const speed = (second: number): number =>
       Math.max(0, 0.01 * (1 - second), 0.1 * (second - 1.5));
-    for (const knots of [[0, 1, 2], [0, 1, 1.25, 2], [0, 0.97, 1, 2]] as const) {
-      const runs = find(speed, knots);
-      assert.equal(runs.length, 2);
-      assert.equal(runs[0]!.to, 1);
-      assert.ok(Math.abs(runs[1]!.from - 1.505) <= TOLERANCE.time + 1e-9, `run starts at ${runs[1]!.from}`);
-      assert.equal(runs[1]!.to, 2);
+    const check = (runs: readonly ISlipRun[], label: string): void => {
+      assert.equal(runs.length, 2, label);
+      assert.equal(runs[0]!.to, 1, label);
+      assert.ok(
+        Math.abs(runs[1]!.from - 1.505) <= TOLERANCE.time + 1e-9,
+        `${label} run starts at ${runs[1]!.from}`,
+      );
+      assert.equal(runs[1]!.to, 2, label);
+    };
+    for (const knots of [[0, 1, 2], [0, 1, 1.25, 2], [0, 0.97, 1, 2], [0, 0.9, 1, 2]] as const)
+      check(find(speed, knots), `knots ${knots.join(",")}`);
+    for (const knots of [
+      [0, 1, 1.5, 2],
+      [0, 1, 1.25, 1.5, 2],
+      [0, 0.97, 1, 1.5, 2],
+      [0, 0.9, 1, 1.5, 2],
+    ] as const) {
+      const runs = findSlipRuns(
+        (_, second) => ({ x: speed(second), y: 0, z: 0 }),
+        knots,
+        TOLERANCE,
+        () => 0,
+      );
+      assert.ok(runs !== null);
+      check(runs, `bounded knots ${knots.join(",")}`);
     }
   });
 
@@ -132,19 +151,30 @@ describe("Times in which a contact slides", (): void => {
         knots.push(base + 0.25, base + 0.250005, base + 0.5);
       }
       let calls = 0;
+      let reads = 0;
+      const watched = new Proxy(knots, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^-?\d+$/.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
       const runs = findSlipRuns((_, second) => {
         ++calls;
         const phase = second - 0.5 * Math.floor(second / 0.5);
         return { x: phase < 0.25 ? 0.05 * (1 - phase / 0.25) : 0, y: 0, z: 0 };
-      }, knots, tolerance)!;
+      }, watched, tolerance)!;
       assert.equal(runs.length, cycles);
       for (const [cycle, one] of runs.entries())
         assert.equal(one.to, 0.5 * cycle + 0.25);
-      return calls;
+      const bound = cycles * 12 * (Math.floor(Math.log2(knots.length)) + 2);
+      assert.ok(reads <= bound, `${reads} knot reads exceed ${bound}`);
+      assert.ok(reads >= cycles * (Math.floor(Math.log2(knots.length)) + 1), `${reads} knot reads for ${cycles} stops`);
+      return { calls, reads };
     };
     const eight = run(8);
     const sixteen = run(16);
-    assert.ok(sixteen <= 2.5 * eight, `${eight} reads for 8 stops and ${sixteen} for 16`);
+    assert.ok(sixteen.calls <= 2.5 * eight.calls, `${eight.calls} reads for 8 stops and ${sixteen.calls} for 16`);
+    assert.ok(sixteen.reads > eight.reads, `${eight.reads} knot reads for 8 stops and ${sixteen.reads} for 16`);
   });
 
   test("an instant has none, and a slip that nobody can read has no answer", (): void => {

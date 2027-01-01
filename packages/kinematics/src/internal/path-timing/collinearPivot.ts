@@ -35,7 +35,8 @@ export function collinearPivot(
       if (product !== other) return null;
       if (
         (left !== 0 && carrier[axis] !== 0 && product === 0) ||
-        (right !== 0 && carrier[c] !== 0 && other === 0)
+        (right !== 0 && carrier[c] !== 0 && other === 0) ||
+        tiny(product) || tiny(other)
       ) underflow = true;
     }
   if (!underflow) return { carrier, axis };
@@ -44,13 +45,39 @@ export function collinearPivot(
   if (AutoMovieGeometryMath.overflowsBinary64(scale) || scale === 0) return null;
   for (const vector of vectors)
     for (let c: number = 0; c < vector.length; ++c) {
-      const product: number = (vector[c]! * scale) * (carrier[axis]! * scale);
-      const other: number = (vector[axis]! * scale) * (carrier[c]! * scale);
+      const scaled: readonly number[] = [
+        vector[c]! * scale,
+        vector[axis]! * scale,
+        carrier[axis]! * scale,
+        carrier[c]! * scale,
+      ];
+      if (
+        (vector[c] !== 0 && scaled[0] === 0) ||
+        (vector[axis] !== 0 && scaled[1] === 0) ||
+        (carrier[axis] !== 0 && scaled[2] === 0) ||
+        (carrier[c] !== 0 && scaled[3] === 0) ||
+        tiny(scaled[0]!) || tiny(scaled[1]!) || tiny(scaled[2]!) || tiny(scaled[3]!)
+      ) return null;
+      const product: number = scaled[0]! * scaled[2]!;
+      const other: number = scaled[1]! * scaled[3]!;
       if (
         AutoMovieGeometryMath.overflowsBinary64(product) ||
         AutoMovieGeometryMath.overflowsBinary64(other)
       ) return null;
+      if (
+        (scaled[0] !== 0 && scaled[2] !== 0 && product === 0) ||
+        (scaled[1] !== 0 && scaled[3] !== 0 && other === 0) ||
+        tiny(product) || tiny(other)
+      ) return null;
       if (product !== other) return null;
     }
   return { carrier, axis };
+}
+
+/** Smallest positive normal binary64 value, below which relative rounding is not bounded by eps/2. */
+const LEAST_NORMAL: number = Number.MIN_VALUE / Number.EPSILON;
+
+/** Whether a nonzero value is subnormal. */
+function tiny(value: number): boolean {
+  return value !== 0 && Math.abs(value) < LEAST_NORMAL;
 }

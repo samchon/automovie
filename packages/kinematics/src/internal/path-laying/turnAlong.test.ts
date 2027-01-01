@@ -216,8 +216,10 @@ describe("Turning along an aligned up direction", () => {
             );
         }
       }
-      for (let index: number = 0; index < 17; ++index) {
-        const at: number = index / 16;
+      const from: number = turned.times[0]!;
+      const to: number = turned.times.at(-1)!;
+      for (let index: number = 0; index <= 16; ++index) {
+        const at: number = from + (to - from) * (index / 16);
         const value: readonly number[] = evaluateStagedCurve(turned, at, 0);
         for (let component: number = 0; component < 4; ++component)
           assert.ok(
