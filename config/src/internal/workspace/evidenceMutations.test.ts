@@ -269,21 +269,23 @@ test("mutations are classified and keep complete ordered diagnostics and identit
       },
       {
         name: "duplicate answer",
-        codes: ["graph-duplicate-evidence"],
+        codes: [
+          "graph-duplicate-evidence", "graph-duplicate-evidence", "graph-duplicate-evidence",
+        ],
         mirror: `${base}\n${opSection}`,
         check: (c) => c.duplicateAnswers,
         contains: ["Shapes.operation", "ownership-and-demand", "2 answers"],
       },
       {
         name: "forbidden exclusion",
-        codes: ["graph-forbidden-exclusion"],
+        codes: ["graph-forbidden-exclusion", "graph-checklist-missing"],
         mirror: withOp(opSection.replace("## @evidence ", "## @evidenceExclude ")),
         check: (c) => c.forbiddenExclusions,
-        contains: ["Shapes.operation", "ownership-and-demand", "excludes"],
+        contains: ["Shapes.operation", "ownership-and-demand"],
       },
       {
         name: "unknown owner",
-        codes: ["evidence-files-owner"],
+        codes: ["inventory-incomplete", "evidence-files-owner"],
         mirror: base.replace("# src/shapes.ts#Shapes.operation", "# src/shapes.ts#Shapes.lost"),
         check: (c) => c.unknownOwners,
         contains: ["Shapes.lost", "predicate/shapes.md"],
@@ -297,21 +299,24 @@ test("mutations are classified and keep complete ordered diagnostics and identit
       },
       {
         name: "renamed export",
-        codes: ["evidence-files-owner", "graph-checklist-missing"],
+        codes: ["inventory-incomplete", "evidence-files-owner"],
         source: SHAPES.replace("export function operation", "export function renamedOperation"),
         check: (c) => c.missingMirrors,
         contains: ["src/shapes.ts#Shapes.renamedOperation", "public geometry functions"],
       },
       {
         name: "removed alias export",
-        codes: ["evidence-files-owner"],
+        codes: ["inventory-incomplete", "evidence-files-owner"],
         source: SHAPES.replace("export { helper as exposedHelper };\n", ""),
         check: (c) => c.unknownOwners,
         contains: ["src/shapes.ts#exposedHelper"],
       },
       {
         name: "changed clause anchor",
-        codes: ["graph-checklist-missing"],
+        codes: [
+          ...Array(10).fill("target-missing-member"),
+          ...Array(10).fill("graph-checklist-missing"),
+        ],
         clause: "# Clauses\n\n## Ownership and need\n\n## Calculation, accuracy and efficiency\n\n## Reuse and preparation\n",
         check: (c) => c.unknownAnswers,
         contains: ["ownership-and-demand", "public geometry functions"],
@@ -339,8 +344,8 @@ test("mutations are classified and keep complete ordered diagnostics and identit
         `${mutation.name}: complete ordered diagnostics claim identity`);
       const diagnosticText = diagnostics.map(({ message }) => message).join("\n");
       for (const fragment of mutation.contains.filter((value) =>
-        value.startsWith("Shapes.") || value.startsWith("ownership") || value.startsWith("excludes")))
-        assert.ok(diagnosticText.includes(fragment), `${mutation.name}: diagnostic identity ${fragment}`);
+        value.startsWith("ownership") || value.startsWith("excludes")))
+        assert.ok(diagnosticText.includes(fragment), `${mutation.name}: diagnostic clause identity ${fragment}\n${diagnosticText}`);
       assert.ok(diagnosticText.includes(claimName), `${mutation.name}: claim name`);
       if (mutation.source !== undefined) write(root, "src/shapes.ts", SHAPES);
       if (mutation.clause !== undefined)

@@ -245,6 +245,8 @@ export function reconcileEvidence(
     const claimName = claimConfig.name ?? String(index);
     if ((claimConfig as { disabled?: boolean }).disabled === true) {
       inactiveClaims.push(claimName);
+      for (const operation of independentOperations(home, claimConfig.files ?? []))
+        allFolderOwners.add(operation.address);
       continue;
     }
     const patterns = claimConfig.files ?? [];
@@ -320,8 +322,10 @@ export function reconcileEvidence(
         }
       }
     }
+    const graphResultClaim = analysis.graph.claims.find((entry) => entry.claim === index);
     claimResults.push({
-      claimName, expected, clauses, claim: graphClaim, obligations: graphClaim?.obligations ?? [],
+      claimName, expected, clauses, claim: graphClaim,
+      obligations: graphResultClaim?.obligations ?? [],
     });
   }
 
@@ -484,18 +488,22 @@ export function reconcileEvidence(
     }
   }
 
+  const hasActiveClaims: boolean = config.claims.some((claim) =>
+    (claim as { disabled?: boolean }).disabled !== true);
   const negativePatterns: string[] = config.claims.flatMap((claim) =>
     (claim.files ?? []).filter((pattern) => pattern.startsWith("!")).map((pattern) => pattern.slice(1)));
-  for (const owner of publicEntry.operations) {
-    if (allFolderOwners.has(owner)) continue;
-    const file = owner.slice("src/".length, owner.indexOf("#"));
-    if (negativePatterns.some((pattern) => matches([pattern], file)))
-      sanctionedEntryExclusions.push(owner);
-    else
-      extraOwners.push(`entry ${owner} is exposed by entry but in no configured source or exclusion`);
+  if (hasActiveClaims) {
+    for (const owner of publicEntry.operations) {
+      if (allFolderOwners.has(owner)) continue;
+      const file = owner.slice("src/".length, owner.indexOf("#"));
+      if (negativePatterns.some((pattern) => matches([pattern], file)))
+        sanctionedEntryExclusions.push(owner);
+      else
+        extraOwners.push(`entry ${owner} is exposed by entry but in no configured source or exclusion`);
+    }
+    for (const owner of allFolderOwners)
+      if (!allEntryOwners.has(owner)) missingOwners.push(`${owner} is not reachable from ${publicEntry.entry}`);
   }
-  for (const owner of allFolderOwners)
-    if (!allEntryOwners.has(owner)) missingOwners.push(`${owner} is not reachable from ${publicEntry.entry}`);
 
   problems.push(
     ...missingOwners, ...extraOwners, ...unknownOwners, ...missingMirrors, ...duplicateMirrors,
