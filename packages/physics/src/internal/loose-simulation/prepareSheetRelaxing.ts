@@ -236,7 +236,8 @@ export function prepareSheetRelaxing(
     least = tight;
     for (let node: number = 0; node < count; ++node) {
       firm[node] = masses[node]! / (seconds * seconds);
-      if (masses[node] !== 0) least = Math.min(least, firm[node]!);
+      // Overflow of even one inertial diagonal invalidates the energy bound.
+      if (masses[node] !== 0) least = firm[node]! < Infinity ? Math.min(least, firm[node]!) : 0;
     }
     for (let k: number = 0; k < size; ++k) {
       const node: number = (k / 3) | 0;
@@ -478,10 +479,16 @@ export function prepareSheetRelaxing(
     if (!first) {
       ask(step);
       work += product;
+      let square: number = 0;
       for (let k: number = 0; k < size; ++k) {
         left[k]! -= asks[k]!;
+        square += left[k]! * left[k]!;
         whole -= step[k]! * slope[k]!;
       }
+      // A changed contact can leave the previous step within the same energy
+      // bound. Test the new residual before either refactoring or substituting.
+      const floor = constrainedCount === 0 ? Math.min(least, factoredLeast) : 0;
+      if (withinEnergy(square, floor, whole)) return Math.ceil(work / fullSlots);
     }
     way.fill(0);
     // Each distance that changed asks for a turn of its own. So many of them are taken apart anew at once.
@@ -562,7 +569,7 @@ export function prepareSheetRelaxing(
       // smaller inertia floor. This can certify the next energy check
       // without another substitution, even with an older factor.
       const floor = fresh ? least : constrainedCount === 0 ? Math.min(least, factoredLeast) : 0;
-      if (floor > 0 && square / floor <= SHARE * SHARE * whole) break;
+      if (withinEnergy(square, floor, whole)) break;
     }
     return Math.ceil(work / fullSlots);
   }
@@ -1292,6 +1299,14 @@ export function prepareSheetRelaxing(
       values[at + 2]! -= by * z;
     }
   }
+}
+
+/** A rounded-away residual or overflowing work cannot certify a substitution. */
+function withinEnergy(square: number, floor: number, whole: number): boolean {
+  const allowed: number = SHARE * SHARE * whole;
+  return floor > 0 && floor < Infinity && whole < Infinity &&
+    allowed >= Number.MIN_VALUE / Number.EPSILON &&
+    square >= Number.MIN_VALUE / Number.EPSILON && square / floor <= allowed;
 }
 
 function longOf(x: number, y: number, z: number): number {
