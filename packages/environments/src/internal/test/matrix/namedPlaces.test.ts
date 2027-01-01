@@ -171,7 +171,8 @@ for (const [family, name, space] of [
       return pieces.map(({ bounds }) => bounds);
     };
     const original = read(owner, true);
-    assert.ok((counted.take("environment.")["environment.layout"] ?? 0) <= 1);
+    const baseLayouts = counted.take("environment.")["environment.layout"] ?? 0;
+    assert.ok(baseLayouts <= 1);
     const filled = read(owner, false);
     const filledLayouts = counted.take("environment.")["environment.layout"] ?? 0;
     assert.ok(filledLayouts <= 1);
@@ -179,13 +180,14 @@ for (const [family, name, space] of [
     assert.deepEqual(filled, read(fresh, false));
     assert.deepEqual(read(owner, true), original);
     assert.equal(counted.take("environment.")["environment.layout"] ?? 0, 0);
-    let control = 0;
+    let controlLayouts = 0;
     for (let i = 0; i < 2; ++i) {
-      using separate = new AutoMovieCompiler();
-      read(separate, false);
-      ++control;
+      const control = createWorkCounter();
+      read(control.compiler, false);
+      controlLayouts += control.take("environment.")["environment.layout"] ?? 0;
+      control.compiler.close();
     }
-    assert.ok(control > filledLayouts, "separate compiles exceed one layout per distinct edit");
+    assert.ok(controlLayouts > filledLayouts, "repeated separate compiles exceed one layout per distinct edit");
     owner.close();
   });
 }

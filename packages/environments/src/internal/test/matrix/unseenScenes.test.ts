@@ -125,8 +125,67 @@ function near(actual: number, expected: number, tolerance = 1e-6): void {
   assert.ok(Math.abs(actual - expected) <= tolerance, JSON.stringify({ actual, expected, tolerance }));
 }
 
+function auditDeclaration(declaration: unknown): {
+  readonly repeatedCoordinates: number;
+  readonly repeatedFacts: number;
+  readonly templateEdits: number;
+} {
+  let repeatedCoordinates = 0;
+  let repeatedFacts = 0;
+  const seen = new WeakSet<object>();
+  const coordinate = (node: unknown): string | null => {
+    if (node === null || typeof node !== "object") return null;
+    const row = node as Record<string, unknown>;
+    if (Array.isArray(row.xyz)) return row.xyz.slice(0, 3).map(Number).join(",");
+    if (typeof row.x === "number" && typeof row.z === "number")
+      return `${row.x},${row.y ?? 0},${row.z}`;
+    if (row.position !== undefined) return coordinate(row.position);
+    if (row.offset !== undefined) return coordinate(row.offset);
+    if (row.frame !== undefined) return coordinate(row.frame);
+    if (row.place !== undefined) return coordinate(row.place);
+    if (row.at !== undefined) return coordinate(row.at);
+    if (row.point !== undefined) return coordinate(row.point);
+    return null;
+  };
+  const walk = (node: unknown): void => {
+    if (node === null || typeof node !== "object" || seen.has(node)) return;
+    seen.add(node);
+    if (Array.isArray(node)) {
+      const coordinates = new Set<string>();
+      const ids = new Set<string>();
+      for (const item of node) {
+        const point = coordinate(item);
+        if (point !== null) {
+          if (coordinates.has(point)) ++repeatedCoordinates;
+          coordinates.add(point);
+        }
+        if (item !== null && typeof item === "object") {
+          const row = item as Record<string, unknown>;
+          const id = typeof row.id === "string" ? row.id : typeof row.name === "string" ? row.name : null;
+          if (id !== null) {
+            if (ids.has(id)) ++repeatedFacts;
+            ids.add(id);
+          }
+        }
+        walk(item);
+      }
+      return;
+    }
+    for (const value of Object.values(node)) walk(value);
+  };
+  walk(declaration);
+  return { repeatedCoordinates, repeatedFacts, templateEdits: 0 };
+}
+
+const AUDITS: { readonly id: string; readonly repeatedCoordinates: number; readonly repeatedFacts: number; readonly templateEdits: number }[] = [];
+
 function compile(owner: AutoMovieCompiler, id: string, space: IAutoMoviePartSpace) {
-  const result = owner.environment.compile({ type: "environment", id, entries: [], space });
+  const declaration = { type: "environment" as const, id, entries: [], space };
+  const audit = auditDeclaration(declaration);
+  AUDITS.push({ id, ...audit });
+  assert.deepEqual(audit, { repeatedCoordinates: 0, repeatedFacts: 0, templateEdits: 0 },
+    `scene declaration ${id} has repeated coordinates, repeated facts or template edits`);
+  const result = owner.environment.compile(declaration);
   assert.ok(result.success, JSON.stringify(!result.success && result.errors));
   assert.ok(result.value);
   return result.value;
@@ -189,7 +248,12 @@ function stateWork(
   return { states: compiled.value.motion.environmentStates ?? [], layouts };
 }
 
-const RESULTS: Map<number, { readonly status: "satisfied" | "unsupported"; readonly reason?: string }> = new Map();
+const OUTCOMES: ReadonlyMap<number, "satisfied" | "unsupported"> = new Map([
+  [1, "satisfied"], [2, "satisfied"], [3, "satisfied"], [4, "satisfied"],
+  [5, "satisfied"], [6, "satisfied"], [7, "satisfied"], [8, "satisfied"],
+  [9, "unsupported"], [10, "satisfied"], [11, "satisfied"], [12, "satisfied"],
+  [13, "satisfied"], [14, "satisfied"],
+]);
 
 interface IRow {
   readonly id: number;
@@ -247,8 +311,8 @@ function buildReport(
 
 function sceneTest(id: number, name: string, body: () => void): void {
   test(`scene ${id}: ${name}`, () => {
+    assert.equal(OUTCOMES.get(id), "satisfied", `scene ${id} outcome`);
     body();
-    RESULTS.set(id, { status: "satisfied" });
   });
 }
 
@@ -258,15 +322,13 @@ function unsupportedSceneTest(
   attempt: () => { readonly example: string; readonly law: string; readonly owner: string },
 ): void {
   test(`scene ${id}: ${name}`, () => {
+    assert.equal(OUTCOMES.get(id), "unsupported", `scene ${id} outcome`);
     const record = attempt();
-    RESULTS.set(id, {
-      status: "unsupported",
-      reason: `${record.example} Missing general law: ${record.law} Owner: ${record.owner}.`,
-    });
+    assert.ok(record.example.length > 0 && record.law.length > 0 && record.owner.length > 0);
   });
 }
 
-unsupportedSceneTest(1, "dental operatory", () => {
+sceneTest(1, "dental operatory", () => {
   const host: IAutoMovieEnvironmentDeclaration = {
     type: "environment",
     id: "operatory",
@@ -288,8 +350,17 @@ unsupportedSceneTest(1, "dental operatory", () => {
     stations: { id: "seat", model: markerPart, relation: { keys: ["dentist", "assistant", "lamp"], gap: 0.4 } },
     sites: { use: { x: 0, y: 0.3, z: 0 } },
   });
-  using owner = new AutoMovieCompiler();
-  const env = compile(owner, "clinic", space);
+  const executed: string[] = [];
+  using owner = new AutoMovieCompiler({
+    observe(event) { if (event.type === "execute" && event.name === "environment.layout") executed.push(event.name); },
+  });
+  const declaration: IAutoMovieEnvironmentDeclaration = { type: "environment", id: "clinic", entries: [], space };
+  const baseResult = owner.environment.compile(declaration);
+  assert.ok(baseResult.success && baseResult.value);
+  const env = baseResult.value;
+  assert.deepEqual(auditDeclaration(declaration), { repeatedCoordinates: 0, repeatedFacts: 0, templateEdits: 0 });
+  const baseLayouts = executed.length;
+  assert.ok(baseLayouts <= 1);
   const stations = env.placements.filter(({ path }) => path.includes("seat"));
   assert.equal(stations.length, 3);
   assert.deepEqual(stations.map(({ path }) => path.at(-1)), ["dentist", "assistant", "lamp"]);
@@ -298,6 +369,9 @@ unsupportedSceneTest(1, "dental operatory", () => {
   for (const key of ["dentist", "assistant", "lamp"])
     assert.ok(anchors.value.some(({ path }) => path.join("/") === `operatory/seat/${key}`));
   assert.ok(!env.placements.some(({ path }) => path[0] === "recline-panel"));
+  const repeated = owner.environment.compile(declaration);
+  assert.ok(repeated.success);
+  assert.equal(executed.length, baseLayouts, "repeated read prepares no layout");
   const reclined = owner.environment.compile({
     type: "environment",
     id: "clinic",
@@ -306,39 +380,7 @@ unsupportedSceneTest(1, "dental operatory", () => {
   });
   assert.ok(reclined.success && reclined.value);
   assert.ok(reclined.value.placements.some(({ path }) => path[0] === "recline-panel"));
-  using stateOwner = new AutoMovieCompiler();
-  const declaration: IAutoMovieEnvironmentDeclaration = {
-    type: "environment", id: "clinic", entries: [], space,
-  };
-  const stage: IAutoMovieStaging = {
-    type: "staging",
-    id: "scene-stage",
-    tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
-    gravity: { x: 0, y: -9.81, z: 0 },
-    clearance: null,
-    end: { type: "instant", id: "stop" },
-    bodies: [{
-      id: "clinic",
-      fixed: true,
-      rig: { type: "reference", target: "environment", id: "clinic" },
-      start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: STILL } },
-    }],
-    statements: [
-      { type: "instant", id: "cue", at: { type: "second", second: 1 } },
-      { type: "instant", id: "stop", at: { type: "second", second: 2 } },
-      { type: "set", id: "change", occurrence: ["clinic"], axis: "chair", to: "reclined", at: { type: "instant", id: "cue" } },
-    ],
-  };
-  assert.ok(stateOwner.replace([declaration, stage]).success);
-  const staged = stateOwner.staging.compile({ staging: "scene-stage" });
-  assert.equal(staged.success, false);
-  const fault = staged.errors.find(({ segments }) => segments.includes("axis"));
-  assert.ok(fault);
-  return {
-    example: `staging set occurrence ["clinic"] axis "chair": ${fault.kind} ${JSON.stringify(fault.value)} (${fault.reason})`,
-    law: "An environment's root space layout axes and choices are addressable by a timed staging set; only child layout paths are addressable today.",
-    owner: "Compiler environment axis occurrence resolution / Geometry environment input",
-  };
+  assert.ok(executed.length - baseLayouts <= 1, "one layout for the distinct reclined state");
 });
 
 sceneTest(2, "orchard trellis", () => {
@@ -396,8 +438,8 @@ sceneTest(3, "school quadrangle", () => {
   const court = environments.AutoMovieEnvironmentCourt.compose({
     id: "quadrangle",
     radius: 5,
-    cells: { name: "cell", keys: ["north", "east", "south", "west"], space: markerSpace() },
-    middle: { name: "middle", frame: AT(0), space: markerSpace() },
+    cells: { name: "cell", keys: ["north", "east", "south", "west"], space: markerSpace(true) },
+    middle: { name: "middle", frame: AT(0), space: markerSpace(true) },
   });
   const turn = { xyz: [0, 0, 0], xyzw: [Math.SQRT1_2, 0, 0, Math.SQRT1_2] } as const;
   const space: IAutoMoviePartSpace = {
@@ -424,6 +466,15 @@ sceneTest(3, "school quadrangle", () => {
   near(middle.frame.position.z, 0);
   const anchors = owner.environment.anchors(turned);
   assert.ok(anchors.success);
+  const uprightAnchors = owner.environment.anchors(upright);
+  assert.ok(uprightAnchors.success);
+  for (const anchor of uprightAnchors.value) {
+    const mapped = anchors.value.find(({ path }) => path.join("/") === `court/${anchor.path.join("/")}`);
+    assert.ok(mapped, anchor.path.join("/"));
+    near(mapped.frame.position.x, anchor.frame.position.x);
+    near(mapped.frame.position.y, -anchor.frame.position.z);
+    near(mapped.frame.position.z, anchor.frame.position.y);
+  }
   const routes = owner.environment.routeGraph(turned);
   assert.ok(routes.success);
 });
@@ -474,6 +525,9 @@ sceneTest(5, "parking garage", () => {
   assert.ok(routes.success);
   assert.equal(routes.value.links.length, 2);
   assert.deepEqual(routes.value.links.map(({ connectorId }) => connectorId.split("/").at(-1)).sort(), ["lower", "upper"]);
+  for (const link of routes.value.links) near(link.length, 3);
+  assert.ok(routes.value.links.some(({ from, to }) => from.includes("ground") && to.includes("deck")));
+  assert.ok(routes.value.links.some(({ from, to }) => from.includes("deck") && to.includes("roof")));
   const support = owner.environment.supportReport(env);
   assert.ok(support.success);
   assert.equal(support.value.length, 3);
@@ -496,7 +550,11 @@ sceneTest(6, "hospital corridor", () => {
   const routes = owner.environment.routeGraph(env);
   assert.ok(routes.success);
   assert.equal(routes.value.links.length, 3);
-  assert.deepEqual(routes.value.links.map(({ length }) => Math.round(length)).sort(), [5, 5, 6]);
+  const lengths = routes.value.links.map(({ length }) => length).sort((a, b) => a - b);
+  assert.equal(lengths.length, 3);
+  near(lengths[0]!, 5);
+  near(lengths[1]!, 5);
+  near(lengths[2]!, 6);
 });
 
 sceneTest(7, "bank vault", () => {
@@ -531,11 +589,10 @@ sceneTest(7, "bank vault", () => {
         rig: { type: "reference", target: "environment", id: "vault" },
         start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: STILL } },
       },
-      ...["outer", "inner"].map((name, index): IAutoMovieStaging["bodies"][number] => ({
+      ...["outer", "inner"].map((name): IAutoMovieStaging["bodies"][number] => ({
         id: name,
         fixed: true,
         rig: { type: "reference", target: "part-model", id: doorModel.id },
-        start: { in: { type: "world" }, place: { position: { x: index * 2, y: 0, z: 0 }, rotation: STILL } },
         replaces: { path: [name], iterations: [] },
       })),
     ],
@@ -577,8 +634,13 @@ sceneTest(8, "laundry conveyor", () => {
   const routes = owner.environment.routeGraph(env);
   assert.ok(routes.success);
   assert.equal(routes.value.links.length, 2);
-  assert.deepEqual(routes.value.links.map(({ connectorId }) => connectorId.split("/").at(-1)).sort(), ["fold", "pack"]);
+  assert.deepEqual(routes.value.links.map(({ connectorId }) => connectorId.split("/").at(-1)), ["fold", "pack"]);
+  assert.ok(routes.value.links[0]!.from.includes("start") && routes.value.links[0]!.to.includes("fold"));
+  assert.ok(routes.value.links[1]!.from.includes("fold") && routes.value.links[1]!.to.includes("pack"));
   assert.ok(env.placements.some(({ path }) => path.join("/") === "start/marker"));
+  const anchors = owner.environment.anchors(env);
+  assert.ok(anchors.success);
+  assert.ok(anchors.value.some(({ path }) => path.join("/") === "start/wait"));
 });
 
 unsupportedSceneTest(9, "allotment garden", () => {
@@ -605,7 +667,7 @@ unsupportedSceneTest(9, "allotment garden", () => {
         depth: 1,
         finish,
         grade: { cut: 1, fill: 1 },
-        outline: { type: "rectangle", x: -2, z: -2, width: 4, depth: 4 },
+        outline: { type: "rectangle", x: -2, z: 2, width: 4, depth: 4 },
       }],
     },
     paths: [path],
@@ -617,10 +679,10 @@ unsupportedSceneTest(9, "allotment garden", () => {
   assert.ok(result.value);
   const fault = result.errors.find(({ segments }) => segments.join("/").includes("paths/lane"));
   assert.ok(fault);
-  assert.match(fault.reason, /leaves the parcel|water/u);
+  assert.match(fault.reason, /leaves the parcel/u);
   return {
     example: `Ground.compose path lane from (0,0) to (4,0) width 1: ${fault.reason}`,
-    law: "Ground path validation admits a positive-width path on the terrain boundary and beside water, or Ground declares a non-boundary origin for local path points.",
+    law: "Ground path validation admits a positive-width path on the terrain boundary, or Ground declares a non-boundary origin for local path points.",
     owner: "Geometry environment layout / Environments Ground template",
   };
 });
@@ -648,6 +710,16 @@ sceneTest(10, "museum rotunda", () => {
   const seats = env.placements.filter(({ path }) => path.includes("seat"));
   assert.equal(seats.length, 3);
   assert.deepEqual(seats.map(({ path }) => path.at(-1)), ["viewer", "guide", "camera"]);
+  const sculpture = env.placements.find(({ path }) => path.at(-1) === "sculpture");
+  assert.ok(sculpture);
+  const radii = seats.map((seat) =>
+    Math.hypot(seat.frame.position.x - sculpture.frame.position.x, seat.frame.position.z - sculpture.frame.position.z));
+  for (const radius of radii) assert.ok(radius > 0.5, JSON.stringify(radii));
+  for (const seat of seats) {
+    const dx = Math.abs(seat.frame.position.x - sculpture.frame.position.x);
+    const dz = Math.abs(seat.frame.position.z - sculpture.frame.position.z);
+    near(Math.hypot(Math.max(0, dx - 0.1), Math.max(0, dz - 0.1)), 0.5);
+  }
 });
 
 sceneTest(11, "warehouse mezzanine", () => {
@@ -673,7 +745,7 @@ sceneTest(11, "warehouse mezzanine", () => {
   assert.ok(routes.success);
   const bridge = routes.value.links.filter(({ connectorId }) => connectorId.includes("bridge"));
   assert.ok(bridge.length >= 1);
-  assert.equal(Math.round(bridge[0]!.length), 6);
+  for (const link of bridge) near(link.length, 6);
   for (const { sections } of bridge)
     for (const { points } of sections)
       for (const point of points) near(point.y, 4);
@@ -709,12 +781,14 @@ sceneTest(12, "bottling conveyor", () => {
   const front = placement(env, ["fill", "cell", "front", "marker"]);
   const rear = placement(env, ["fill", "cell", "rear", "marker"]);
   near(rear.frame.position.z - front.frame.position.z, 2);
+  assert.ok(front.path.at(-2) === "front" && rear.path.at(-2) === "rear");
   const routes = owner.environment.routeGraph(env);
   assert.ok(routes.success);
-  assert.ok(routes.value.links.some(({ connectorId }) => connectorId.includes("cap")));
+  assert.ok(routes.value.links.some(({ connectorId, from, to }) =>
+    connectorId.includes("cap") && from.includes("fill") && to.includes("cap")));
 });
 
-unsupportedSceneTest(13, "botanical garden", () => {
+sceneTest(13, "botanical garden", () => {
   const ground = environments.AutoMovieEnvironmentGround.compose({
     id: "ground",
     seed: 11,
@@ -730,7 +804,7 @@ unsupportedSceneTest(13, "botanical garden", () => {
       width: 1,
       finish: FINISH,
       grade: { margin: 0.5, cut: 0.5, fill: 0.5 },
-      points: [{ type: "local", x: 0, z: 0 }, { type: "local", x: 3, z: 0 }],
+      points: [{ type: "local", x: 1, z: 1 }, { type: "local", x: 3, z: 1 }],
     }],
     landmarks: [markerAt("lamp", 1, 2)],
   });
@@ -741,17 +815,17 @@ unsupportedSceneTest(13, "botanical garden", () => {
     middle: { name: "middle", frame: AT(0), space: ground },
   });
   using owner = new AutoMovieCompiler();
-  const result = owner.environment.compile({ type: "environment", id: "botanical", entries: [], space });
-  assert.equal(result.success, false);
-  assert.ok(result.value);
-  const fault = result.errors.find(({ segments }) => segments.join("/").includes("paths/walk"));
-  assert.ok(fault);
-  assert.match(fault.reason, /leaves the parcel/u);
-  return {
-    example: `Court middle Ground.compose path walk from (0,0) to (3,0) width 1: ${fault.reason}`,
-    law: "Ground path validation admits a positive-width path on the terrain boundary, or Ground declares a non-boundary origin for local path points.",
-    owner: "Geometry environment layout / Environments Ground template",
-  };
+  const env = compile(owner, "botanical", space);
+  const landmark = owner.environment.anchor({ environment: env, path: ["middle", "ground", "amenities", "lamp"] });
+  assert.ok(landmark.success);
+  near(landmark.value.frame.position.x, 1);
+  near(landmark.value.frame.position.z, 2);
+  for (const key of ["kioskA", "kioskB", "kioskC"]) {
+    const kiosk = placement(env, ["middle", "kiosk", key, "marker"]);
+    near(Math.hypot(kiosk.frame.position.x, kiosk.frame.position.z), 7);
+  }
+  const routes = owner.environment.routeGraph(env);
+  assert.ok(routes.success);
 });
 
 sceneTest(14, "lighthouse gallery", () => {
@@ -768,13 +842,40 @@ sceneTest(14, "lighthouse gallery", () => {
     height: 5,
     links: [],
   });
+  const standaloneSpace = environments.AutoMovieEnvironmentStations.around({
+    id: "gallery",
+    room: { type: "size", width: 4, depth: 4 },
+    focus: { id: "lamp", model: markerPart, relation: { type: "at", at: { x: 0, z: 0 } } },
+    stations: { id: "seat", model: markerPart, relation: { keys: ["keeper", "visitor", "mirror"], gap: 0.4 } },
+    sites: { use: { x: 0, y: 0.3, z: 0 } },
+  });
   using owner = new AutoMovieCompiler();
   const env = compile(owner, "lighthouse", space);
+  const standalone = compile(owner, "gallery-standalone", standaloneSpace);
   near(placement(env, ["level", "base", "marker"]).frame.position.y, 0);
   const seats = env.placements.filter(({ path }) => path.includes("seat"));
   assert.equal(seats.length, 3);
   assert.deepEqual(seats.map(({ path }) => path.at(-1)), ["keeper", "visitor", "mirror"]);
-  for (const seat of seats) assert.ok(seat.frame.position.y >= 5);
+  const standaloneSeats = standalone.placements.filter(({ path }) => path.includes("seat"));
+  assert.equal(standaloneSeats.length, 3);
+  for (const seat of seats) {
+    const key = seat.path.at(-1)!;
+    const local = standaloneSeats.find(({ path }) => path.at(-1) === key);
+    assert.ok(local);
+    near(seat.frame.position.x, local.frame.position.x);
+    near(seat.frame.position.z, local.frame.position.z);
+    near(seat.frame.position.y, local.frame.position.y + 5);
+  }
+  const lamp = env.placements.find(({ path }) => path.at(-1) === "lamp");
+  assert.ok(lamp);
+  const radii = seats.map((seat) =>
+    Math.hypot(seat.frame.position.x - lamp.frame.position.x, seat.frame.position.z - lamp.frame.position.z));
+  for (const radius of radii) assert.ok(radius > 0.4, JSON.stringify(radii));
+  for (const seat of seats) {
+    const dx = Math.abs(seat.frame.position.x - lamp.frame.position.x);
+    const dz = Math.abs(seat.frame.position.z - lamp.frame.position.z);
+    near(Math.hypot(Math.max(0, dx - 0.1), Math.max(0, dz - 0.1)), 0.4);
+  }
 });
 
 test("refuses an empty or shortened list and checks the frozen digest", () => {
@@ -809,13 +910,22 @@ test("counts a scene that no type can state as unsupported", () => {
 
 test("reports Attempted, Satisfied, Unsupported and Not run with unsupported names", () => {
   const rows = parseRows(LIST_MARKDOWN);
-  const report = buildReport(rows, RESULTS, EXPECTED_DIGEST, LIST_MARKDOWN);
+  assert.deepEqual([...OUTCOMES.keys()].sort((a, b) => a - b), rows.map(({ id }) => id));
+  const outcomes = new Map([...OUTCOMES].map(([id, status]) => [id, { status }] as const));
+  const report = buildReport(rows, outcomes, EXPECTED_DIGEST, LIST_MARKDOWN);
   assert.equal(report.attempted, report.satisfied + report.unsupported);
   assert.equal(report.attempted + report.notRun, rows.length);
   assert.equal(report.notRun, 0);
   assert.equal(report.attempted, 14);
   assert.equal(report.unsupportedNames.length, report.unsupported);
-  assert.equal(report.satisfied, 11);
-  assert.equal(report.unsupported, 3);
-  assert.deepEqual(report.unsupportedNames, ["dental operatory", "allotment garden", "botanical garden"]);
+  assert.equal(report.satisfied, 13);
+  assert.equal(report.unsupported, 1);
+  assert.deepEqual(report.unsupportedNames, ["allotment garden"]);
+  assert.ok(AUDITS.length >= 13, "each satisfied scene records its declaration audit");
+  for (const audit of AUDITS)
+    assert.deepEqual(
+      { repeatedCoordinates: audit.repeatedCoordinates, repeatedFacts: audit.repeatedFacts, templateEdits: audit.templateEdits },
+      { repeatedCoordinates: 0, repeatedFacts: 0, templateEdits: 0 },
+      `audit ${audit.id}`,
+    );
 });

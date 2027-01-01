@@ -475,6 +475,96 @@ test("replacement claims report missing, ambiguous and duplicate findings in dec
   assert.deepEqual(compiled.value.motion.replacements?.map(({ body }) => body), ["first", "sibling"]);
 });
 
+test("replacement claims resolve against active placement at takeover for appearance, disappearance, explicit starts and duplicates", () => {
+  using compiler = new AutoMovieCompiler();
+  const model = cubeModel("door-body", 0.4);
+  const closedEnv: IAutoMovieEnvironmentDeclaration = {
+    type: "environment", id: "hall", axes: { gate: ["closed", "open"] }, choices: { gate: "closed" },
+    entries: [
+      mass("gate", 3, { axis: "gate", option: "open" }),
+      mass("sibling", 4),
+    ],
+  };
+  const openEnv: IAutoMovieEnvironmentDeclaration = { ...closedEnv, choices: { gate: "open" } };
+  const openBase = compiler.environment.compile(openEnv).value!;
+  const gate = openBase.placements.find(({ path }) => path[0] === "gate")!;
+  const sibling = openBase.placements.find(({ path }) => path[0] === "sibling")!;
+
+  const appearStage = staging("appear", [
+    envBody("hall", "hall"),
+    partBody("gate-body", "door-body", { path: gate.path, iterations: gate.iterations }),
+  ], [
+    { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+    { type: "set", id: "open", occurrence: ["hall"], axis: "gate", to: "open", at: { type: "instant", id: "begin" } },
+  ]);
+  const appearSeq = sequence("appear-film", [{ id: "p1", shot: shot("s1", "appear", "hall"), duration: 2 }]);
+  assert.ok(compiler.replace([model, closedEnv, appearStage, appearSeq]).success);
+  const appeared = compiler.staging.compile({ staging: "appear" });
+  assert.ok(appeared.success, JSON.stringify(appeared.success ? [] : appeared.errors));
+  assert.ok(appeared.value.motion.replacements?.some(({ body, path }) =>
+    body === "gate-body" && path.join("/") === gate.path.join("/")));
+  const appearFilm = compiler.film.prepare("appear-film");
+  assert.ok(appearFilm.success, JSON.stringify(appearFilm.success ? [] : appearFilm.errors));
+  const appearView = playView(appearFilm.value, 0);
+  assert.ok(Math.abs(bodyX(appearView, 1) - 3) < 1e-9, String(bodyX(appearView, 1)));
+  assert.ok(!appearView.draws.some(({ placement }) => placement === gate.id));
+  assert.ok(appearView.draws.some(({ placement }) => placement === sibling.id));
+
+  const explicitStage = staging("explicit-active", [
+    envBody("hall", "hall"),
+    partBody("gate-body", "door-body", { path: gate.path, iterations: gate.iterations },
+      { in: { type: "world" }, place: { position: { x: 7, y: 0, z: 0 }, rotation: STILL } }),
+  ], [
+    { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+    { type: "set", id: "open", occurrence: ["hall"], axis: "gate", to: "open", at: { type: "instant", id: "begin" } },
+  ]);
+  const explicitSeq = sequence("explicit-active-film", [{ id: "p1", shot: shot("s1", "explicit-active", "hall"), duration: 2 }]);
+  assert.ok(compiler.replace([model, closedEnv, explicitStage, explicitSeq]).success);
+  const explicit = compiler.staging.compile({ staging: "explicit-active" });
+  assert.ok(explicit.success, JSON.stringify(explicit.success ? [] : explicit.errors));
+  const explicitFilm = compiler.film.prepare("explicit-active-film");
+  assert.ok(explicitFilm.success, JSON.stringify(explicitFilm.success ? [] : explicitFilm.errors));
+  assert.ok(Math.abs(bodyX(playView(explicitFilm.value, 0), 1) - 7) < 1e-9);
+
+  const disappearStage = staging("disappear", [
+    envBody("hall", "hall"),
+    partBody("gate-body", "door-body", { path: gate.path, iterations: gate.iterations },
+      { in: { type: "world" }, place: { position: { x: 7, y: 0, z: 0 }, rotation: STILL } }),
+  ], [
+    { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+    { type: "set", id: "close", occurrence: ["hall"], axis: "gate", to: "closed", at: { type: "instant", id: "begin" } },
+  ]);
+  const disappearSeq = sequence("disappear-film", [{ id: "p1", shot: shot("s1", "disappear", "hall"), duration: 2 }]);
+  assert.ok(compiler.replace([model, openEnv, disappearStage, disappearSeq]).success);
+  const disappeared = compiler.staging.compile({ staging: "disappear" });
+  assert.equal(disappeared.success, false);
+  assert.ok(disappeared.errors.some(({ segments, reason }) =>
+    segments.includes("replaces") && reason.includes("No active placement")), JSON.stringify(disappeared.errors));
+  assert.ok(disappeared.value);
+  assert.ok(!(disappeared.value.motion.replacements ?? []).some(({ body }) => body === "gate-body"));
+  const disappearFilm = compiler.film.prepare("disappear-film");
+  assert.ok(disappearFilm.success, JSON.stringify(disappearFilm.success ? [] : disappearFilm.errors));
+  const disappearView = playView(disappearFilm.value, 0);
+  assert.ok(Math.abs(bodyX(disappearView, 1) - 7) < 1e-9);
+  assert.ok(disappearView.draws.some(({ placement }) => placement === sibling.id));
+
+  const duplicateStage = staging("duplicates", [
+    envBody("hall", "hall"),
+    partBody("first-body", "door-body", { path: gate.path, iterations: gate.iterations }),
+    partBody("second-body", "door-body", { path: gate.path, iterations: gate.iterations }),
+  ], [
+    { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+    { type: "set", id: "open", occurrence: ["hall"], axis: "gate", to: "open", at: { type: "instant", id: "begin" } },
+  ]);
+  assert.ok(compiler.replace([model, closedEnv, duplicateStage]).success);
+  const duplicates = compiler.staging.compile({ staging: "duplicates" });
+  assert.equal(duplicates.success, false);
+  assert.ok(duplicates.errors.some(({ segments, kind }) =>
+    segments.includes("replaces") && kind === "conflict"), JSON.stringify(duplicates.errors));
+  assert.ok(duplicates.value);
+  assert.deepEqual(duplicates.value.motion.replacements?.map(({ body }) => body), ["first-body"]);
+});
+
 test("a timed replacement removes its resting draw exactly once and restores on reverse seek", () => {
   using compiler = new AutoMovieCompiler();
   const model = cubeModel("door-body", 0.4);

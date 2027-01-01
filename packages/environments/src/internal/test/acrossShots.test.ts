@@ -149,15 +149,27 @@ test("renamed, reordered, omitted and faulty occurrences keep valid siblings dra
 
 test("repeated definitions share one layout and keep distinct placement, draw and collision identities at N and 2N", () => {
   const make = (keys: readonly string[]) => repeatedEnv(keys);
-  for (const keys of [["a", "b"], ["a", "b", "c", "d"]] as const) {
+  for (const keys of [["near", "far"], ["near", "far", "left", "right"]] as const) {
     const counted = createWorkCounter();
     const shot = read(counted.compiler, make(keys));
     assert.deepEqual(shot.errors, []);
     const work = counted.take("environment.");
     assert.ok((work["environment.layout"] ?? 0) <= 1, JSON.stringify(work));
     assert.ok((work["environment.elements"] ?? 0) <= 1, JSON.stringify(work));
+    assert.ok((work["environment.solids"] ?? 0) <= 1, JSON.stringify(work));
     assert.deepEqual(read(counted.compiler, make(keys)), shot);
     assert.deepEqual(counted.take("environment."), {});
+    const editedShot = read(counted.compiler, repeatedEnv(keys, 2, 0.8));
+    const editWork = counted.take("environment.");
+    assert.ok((editWork["environment.layout"] ?? 0) <= 1, JSON.stringify(editWork));
+    assert.ok((editWork["environment.elements"] ?? 0) <= 1, JSON.stringify(editWork));
+    assert.ok((editWork["environment.solids"] ?? 0) <= 1, JSON.stringify(editWork));
+    assert.deepEqual(read(counted.compiler, make(keys)), shot);
+    const undoWork = counted.take("environment.");
+    assert.ok((undoWork["environment.layout"] ?? 0) <= 1, JSON.stringify(undoWork));
+    assert.ok((undoWork["environment.elements"] ?? 0) <= 1, JSON.stringify(undoWork));
+    assert.ok((undoWork["environment.solids"] ?? 0) <= 1, JSON.stringify(undoWork));
+    assert.notDeepEqual(editedShot.placements, shot.placements);
     assert.equal(shot.placements.length, keys.length * 2);
     assert.equal(new Set(shot.placements.map(({ id }) => id)).size, keys.length * 2);
     assert.equal(new Set(shot.placements.map(({ path }) => path.join("/"))).size, keys.length * 2);
@@ -166,18 +178,23 @@ test("repeated definitions share one layout and keep distinct placement, draw an
     assert.equal(shot.shapes.filter(({ entryId }) => entryId.includes("/sibling")).length, keys.length);
     // A fresh compiler with one environment declaration per occurrence is the control:
     // it must perform more layouts than the shared-definition session.
-    const control: string[] = [];
+    const controlLayouts: string[] = [];
+    const controlElements: string[] = [];
     using separate = new AutoMovieCompiler({
       observe(event) {
-        if (event.type === "execute" && event.name === "environment.layout") control.push(event.name);
+        if (event.type !== "execute") return;
+        if (event.name === "environment.layout") controlLayouts.push(event.name);
+        if (event.name === "environment.elements") controlElements.push(event.name);
       },
     });
     for (const key of keys) {
       const single = read(separate, repeatedEnv([key]));
       assert.deepEqual(single.errors, []);
     }
-    assert.equal(control.length, keys.length);
-    assert.ok(control.length > (work["environment.layout"] ?? 0));
+    assert.equal(controlLayouts.length, keys.length);
+    assert.equal(controlElements.length, keys.length);
+    assert.ok(controlLayouts.length > (work["environment.layout"] ?? 0));
+    assert.ok(controlElements.length > (work["environment.elements"] ?? 0));
     counted.compiler.close();
   }
 });

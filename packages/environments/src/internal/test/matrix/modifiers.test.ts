@@ -170,7 +170,8 @@ for (const family of ["spine", "focus", "stack", "network"] as const) {
       return { floors, members: members.map(({ path, frame }) => ({ path, frame })), errors, warnings: result.warnings ?? [] };
     };
     const original = read(kept, false);
-    assert.ok((counted.take("environment.")["environment.layout"] ?? 0) <= 1);
+    const baseLayouts = counted.take("environment.")["environment.layout"] ?? 0;
+    assert.ok(baseLayouts <= 1);
     const changed = read(kept, true);
     const changedLayouts = counted.take("environment.")["environment.layout"] ?? 0;
     assert.ok(changedLayouts <= 1);
@@ -181,13 +182,14 @@ for (const family of ["spine", "focus", "stack", "network"] as const) {
     assert.deepEqual(changed, read(fresh, true));
     assert.deepEqual(read(kept, false), original);
     assert.ok((counted.take("environment.")["environment.layout"] ?? 0) <= 1);
-    let control = 0;
+    let controlLayouts = 0;
     for (let i = 0; i < 2; ++i) {
-      using separate = new AutoMovieCompiler();
-      read(separate, true);
-      ++control;
+      const control = createWorkCounter();
+      read(control.compiler, true);
+      controlLayouts += control.take("environment.")["environment.layout"] ?? 0;
+      control.compiler.close();
     }
-    assert.ok(control > changedLayouts, "separate compiles exceed one layout per distinct edit");
+    assert.ok(controlLayouts > changedLayouts, "repeated separate compiles exceed one layout per distinct edit");
     kept.close();
   });
 }

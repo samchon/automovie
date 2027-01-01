@@ -1,31 +1,6 @@
-import type { AutoMovieCompilerSide, IAutoMovieStagedMotion } from "@automovie/interface";
+import type { IAutoMovieStagedMotion } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
-import type { IStages } from "../staged/IStages";
-import { resolveTimedSpanAt } from "./resolveTimedSpanAt";
-
-/** Locate the active timed span for one side of a staging second. */
-export function selectTimedSpan(
-  spans: readonly IStages.ISpan[],
-  second: number,
-  side?: AutoMovieCompilerSide,
-): IStages.ISpan | null {
-  return resolveTimedSpanAt(spans, second, side);
-}
-
-/** Locate the active timed layout for one side of a staging second. */
-export function selectTimedLayout(
-  spans: readonly IStages.ISpan[],
-  second: number,
-  side?: AutoMovieCompilerSide,
-): IStages.ILayout | null {
-  return selectTimedSpan(spans, second, side)?.layout ?? null;
-}
-
-/** Whether any timed span selects a layout at all. */
-export function hasTimedLayout(spans: readonly IStages.ISpan[]): boolean {
-  return spans.some((span) => span.layout !== null);
-}
 
 /**
  * Canonical timed choices that address one of several ground bodies of a scene.

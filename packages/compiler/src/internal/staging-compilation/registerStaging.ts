@@ -3,6 +3,7 @@ import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerOwner,
+  IAutoMovieEnvironment,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerStaging,
@@ -31,6 +32,8 @@ import { equalValues } from "../records/equalValues";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { withLocalEdition } from "../records/withLocalEdition";
 import { readStaging } from "../staging/readStaging";
+import { isProvisionalReplacement } from "../session/part-model/resolveStagedReplacements";
+import { rigFinding } from "../rig-reading/rigFinding";
 import { mapPlayback } from "./mapPlayback";
 import { registerPasses } from "./registerPasses";
 import { withReport } from "./withReport";
@@ -489,66 +492,175 @@ export function registerStaging(
           currentAxes = applied.axes;
           axisFindings = applied.axes?.findings ?? [];
         }
-        if (finalValue !== null && currentAxes?.layoutOf && replacements?.length && placementStarts?.length) {
-          for (let pass = 0; pass < 2; ++pass) {
+        if (finalValue !== null && currentAxes?.layoutOf && replacements?.length) {
+          const groundIds: readonly string[] = [...new Set([
+            ...currentStaging.bodies
+              .filter(({ id, rig }) =>
+                rig.type === "reference" && rig.target === "environment" &&
+                !replacements.some((claim) => claim.body === id))
+              .map(({ id }) => id),
+            ...replacements.map((claim) => claim.ground),
+          ])];
+          const matchPath = (
+            candidate: IAutoMovieEnvironment.IPlacement,
+            claim: IAutoMovieStagedMotion.IReplacement,
+          ): boolean =>
+            candidate.path.length === claim.path.length &&
+            candidate.path.every((segment, i) => segment === claim.path[i]) &&
+            candidate.iterations.length === claim.iterations.length &&
+            candidate.iterations.every((iteration, i) => iteration === claim.iterations[i]);
+          const findActive = (
+            claim: IAutoMovieStagedMotion.IReplacement,
+            referenceSecond: number,
+            provisional: boolean,
+          ): {
+            readonly baseValid: boolean;
+            readonly sawLayout: boolean;
+            readonly matches: readonly {
+              readonly ground: string;
+              readonly placement: IAutoMovieEnvironment.IPlacement;
+            }[];
+          } => {
+            const matches: { readonly ground: string; readonly placement: IAutoMovieEnvironment.IPlacement }[] = [];
+            let sawLayout = false;
+            const candidates: readonly string[] = provisional ? groundIds : [claim.ground];
+            for (const groundId of candidates) {
+              const layout = currentAxes!.layoutOf!(groundId, referenceSecond, "right");
+              if (!layout) {
+                if (!provisional && groundId === claim.ground) return { baseValid: true, sawLayout, matches };
+                continue;
+              }
+              sawLayout = true;
+              for (const placement of layout.placements)
+                if (matchPath(placement, claim)) matches.push({ ground: groundId, placement });
+            }
+            return { baseValid: false, sawLayout, matches };
+          };
+          const seen = new Set<string>();
+          for (let pass = 0; pass <= replacements.length + 1; ++pass) {
             let changed = false;
             const bodies = [...currentStaging.bodies];
-            for (const claim of replacements ?? []) {
-              if (!placementStarts?.includes(claim.body)) continue;
+            const nextReplacements: IAutoMovieStagedMotion.IReplacement[] = [];
+            const reject = (
+              claim: IAutoMovieStagedMotion.IReplacement,
+              kind: "reference" | "ambiguous" | "conflict",
+              reason: string,
+            ): void => {
+              const bodyIndex = bodies.findIndex(({ id }) => id === claim.body);
+              extraFindings.push(rigFinding({
+                kind,
+                segments: ["bodies", bodyIndex < 0 ? claim.body : bodyIndex, "replaces", "path"],
+                value: JSON.stringify([claim.path, claim.iterations]),
+                expected: "One active ground placement for a unique replacement claim at takeover",
+                reason,
+                fix: "Keep the replaced placement active at takeover, or remove the claim so the body stands independently.",
+              }));
+              if (bodyIndex >= 0) {
+                const { replaces: _ignored, ...rest } = bodies[bodyIndex]!;
+                bodies[bodyIndex] = rest;
+              }
+              changed = true;
+            };
+            for (const claim of replacements) {
               const motionBody = finalValue.motion.bodies.find(({ id }) => id === claim.body);
               const referenceSecond: number = motionBody === undefined
                 ? finalValue.motion.interval.start
                 : typeof motionBody.pickup === "number"
                   ? motionBody.pickup
                   : motionBody.exists[0]?.start ?? finalValue.motion.interval.start;
-              const layout = currentAxes.layoutOf(claim.ground, referenceSecond, "right");
-              if (!layout) continue;
-              const placement = layout.placements.find((candidate) =>
-                candidate.path.length === claim.path.length &&
-                candidate.path.every((segment, i) => segment === claim.path[i]) &&
-                candidate.iterations.length === claim.iterations.length &&
-                candidate.iterations.every((iteration, i) => iteration === claim.iterations[i]));
-              const bodyIndex = bodies.findIndex(({ id }) => id === claim.body);
-              const body = bodies[bodyIndex];
-              if (!placement) {
-                if (pass === 0) {
-                  extraFindings.push({
-                    domain: "compiler",
-                    producer: "staging.replacements",
-                    severity: "error",
-                    kind: "reference",
-                    path: "",
-                    segments: ["bodies", bodyIndex < 0 ? claim.body : bodyIndex, "replaces"],
-                    sources: [],
-                    iterations: [],
-                    value: claim.body,
-                    expected: `A placement ${JSON.stringify(claim.path)} active at ${referenceSecond} s in staging "${staging.id}"`,
-                    reason: `Replacement body "${claim.body}" has no active placement ${JSON.stringify(claim.path)} at its default start/takeover ${referenceSecond} s.`,
-                    fix: "Keep the replaced placement active at the body's default start or give the body an explicit start.",
-                  });
-                }
+              const provisional = isProvisionalReplacement(replacements, claim.body);
+              const found = findActive(claim, referenceSecond, provisional);
+              if (found.baseValid) {
+                nextReplacements.push(claim);
                 continue;
               }
-              if (!body?.start) continue;
-              if (sameRigidFrame(placement.frame, body.start.place)) continue;
-              bodies[bodyIndex] = {
-                ...body,
-                start: { ...body.start, place: placement.frame },
-              };
+              if (found.matches.length === 0) {
+                reject(
+                  claim,
+                  "reference",
+                  `No active placement ${JSON.stringify(claim.path)} exists at ${referenceSecond} s for replacement body "${claim.body}".`,
+                );
+                continue;
+              }
+              if (found.matches.length > 1) {
+                reject(
+                  claim,
+                  "ambiguous",
+                  `Several active placements match ${JSON.stringify(claim.path)} at ${referenceSecond} s for replacement body "${claim.body}".`,
+                );
+                continue;
+              }
+              const match = found.matches[0]!;
+              nextReplacements.push({
+                ...claim,
+                ground: match.ground,
+                path: match.placement.path,
+                iterations: match.placement.iterations,
+              });
+              if (
+                placementStarts?.includes(claim.body) &&
+                bodies.some(({ id }) => id === claim.body)
+              ) {
+                const bodyIndex = bodies.findIndex(({ id }) => id === claim.body);
+                const body = bodies[bodyIndex]!;
+                if (body.start && !sameRigidFrame(match.placement.frame, body.start.place)) {
+                  bodies[bodyIndex] = { ...body, start: { ...body.start, place: match.placement.frame } };
+                  changed = true;
+                }
+              }
+            }
+            if (JSON.stringify(nextReplacements) !== JSON.stringify(replacements)) {
+              replacements.splice(0, replacements.length, ...nextReplacements);
               changed = true;
             }
             if (!changed) break;
+            const signature = JSON.stringify({
+              starts: bodies.map(({ id, start }) => [id, start?.place ?? null]),
+              claims: replacements,
+            });
+            if (seen.has(signature)) {
+              extraFindings.push(rigFinding({
+                kind: "conflict",
+                segments: ["bodies", 0, "replaces", "path"],
+                value: signature,
+                expected: "Replacement default starts that settle across dependent placements",
+                reason: "Resolving replacement placements did not settle between passes.",
+                fix: "Make the replaced placement's active frame independent of the replacement body, or give the body an explicit start.",
+              }));
+              break;
+            }
+            seen.add(signature);
+            if (pass >= replacements.length + 1) {
+              extraFindings.push(rigFinding({
+                kind: "conflict",
+                segments: ["bodies", 0, "replaces", "path"],
+                value: JSON.stringify(replacements),
+                expected: "Replacement default starts resolved within the dependency chain",
+                reason: "Replacement placement dependencies did not resolve after their dependency chain length.",
+                fix: "Remove the circular placement dependency or give the body an explicit start.",
+              }));
+              break;
+            }
             const nextStaging: IAutoMovieStaging = { ...currentStaging, bodies };
-            const rerun = play(context, undefined, {
+            const replay = play(context, undefined, {
               staging: nextStaging,
               continues: normalizedContinues,
               demand,
+              ...(placementStarts?.length ? { placementStarts } : {}),
+              ...(ridingSupports !== undefined ? { ridingSupports } : {}),
             });
-            if (rerun.value === null) break;
             currentStaging = nextStaging;
-            finalValue = rerun.value;
-            resultErrors = rerun.success ? [] : rerun.errors;
-            resultWarnings = rerun.warnings ?? [];
+            if (replay.value === null) {
+              finalValue = null;
+              resultErrors = replay.errors;
+              resultWarnings = replay.warnings ?? [];
+              currentAxes = undefined;
+              axisFindings = [];
+              break;
+            }
+            finalValue = replay.value;
+            resultErrors = replay.success ? [] : replay.errors;
+            resultWarnings = replay.warnings ?? [];
             const applied = applyAxes(finalValue, currentStaging);
             finalValue = applied.value;
             currentAxes = applied.axes;
@@ -574,17 +686,32 @@ export function registerStaging(
         if (finalValue === result.value && allAxisFindings.length === 0 &&
             !named?.warnings?.length && (!named || named.success))
           return result;
-        const axisErrors = allAxisFindings.filter((f) => f.severity === "error");
-        const axisWarnings = allAxisFindings.filter((f) => f.severity !== "error");
+        const isReplacementFinding = (
+          finding: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>,
+        ): boolean =>
+          finding.segments[0] === "bodies" &&
+          typeof finding.segments[1] === "number" &&
+          finding.segments[2] === "replaces";
+        const namedErrors = named && !named.success ? named.errors : [];
+        const replacementErrors = [
+          ...namedErrors.filter(isReplacementFinding),
+          ...extraFindings.filter(isReplacementFinding),
+        ].sort((a, b) => Number(a.segments[1]) - Number(b.segments[1]));
+        const otherNamedErrors = namedErrors.filter((finding) => !isReplacementFinding(finding));
+        const otherExtra = extraFindings.filter((finding) => !isReplacementFinding(finding));
+        const axisErrors = allAxisFindings.filter((f) => f.severity === "error" && !extraFindings.includes(f));
+        const axisWarnings = allAxisFindings.filter((f) => f.severity !== "error" && !extraFindings.includes(f));
         const warnings = [
           ...(named?.warnings ?? []),
           ...resultWarnings,
           ...axisWarnings,
         ];
         const errors = [
-          ...(named && !named.success ? named.errors : []),
+          ...otherNamedErrors,
+          ...replacementErrors,
           ...resultErrors,
           ...axisErrors,
+          ...otherExtra,
         ];
         if (errors.length === 0 && finalValue !== null) {
           return warnings.length > 0

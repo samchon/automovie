@@ -1265,18 +1265,9 @@ function prepareStateReader(
     const active = sampleEnvironmentState(timeline, second, side);
     if (!active) return undefined;
     const activeLayouts = new Map<string, IAutoMovieCompiledEnvironment>();
-    const activeBodies = new Map<string, IAutoMovieCompiledEnvironment>();
-    for (const [bodyId, layout] of bySnapshot.get(active.choices)!) {
-      if (!layout) continue;
-      activeBodies.set(bodyId, layout);
-      for (const key of occurrences.get(bodyId)!) activeLayouts.set(key, layout);
-    }
-    return {
-      from: active.from,
-      choices: active.choices,
-      layouts: activeLayouts,
-      bodyLayouts: activeBodies,
-    };
+    for (const [bodyId, layout] of bySnapshot.get(active.choices)!)
+      if (layout) for (const key of occurrences.get(bodyId)!) activeLayouts.set(key, layout);
+    return { from: active.from, choices: active.choices, layouts: activeLayouts };
   };
 
 }
@@ -1323,7 +1314,6 @@ export namespace evaluateEnvironmentAxisChanges {
     readonly from: number;
     readonly choices: Readonly<Record<string, Readonly<Record<string, string>>>>;
     readonly layouts: ReadonlyMap<string, IAutoMovieCompiledEnvironment>;
-    readonly bodyLayouts: ReadonlyMap<string, IAutoMovieCompiledEnvironment>;
   }
 
   export interface IResult {

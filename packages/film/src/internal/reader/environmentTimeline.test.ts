@@ -275,11 +275,11 @@ test("reports several-ground state choices once, keeps base, and excludes unrela
 
 test("removes a taken-over planting transform at its timed pickup and restores it on reverse seek", () => {
   const frame = { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY_ROT };
-  const plant = (id: string, x: number) => ({
+  const plant = (id: string, x: number, iteration: number) => ({
     id: `terrain/grove/${id}`,
     entryId: "terrain/grove",
     path: ["terrain", "grove", id] as readonly [string, ...string[]],
-    iterations: [],
+    iterations: [iteration],
     frame: { position: { x, y: 0, z: 0 }, rotation: IDENTITY_ROT },
     model: null,
     bounds: { min: { x: x - 0.1, y: 0, z: -0.1 }, max: { x: x + 0.1, y: 0.2, z: 0.1 } },
@@ -302,10 +302,10 @@ test("removes a taken-over planting transform at its timed pickup and restores i
       {
         id: "post",
         rig: { type: "rig", id: "post" },
-        replaces: { path: ["terrain", "grove", "plant-0"], iterations: [], from: { type: "instant", id: "pickup" } },
+        replaces: { path: ["terrain", "grove", "plant-0"], iterations: [0], from: { type: "instant", id: "pickup" } },
       },
     ],
-    placements: [plant("plant-0", 0), plant("plant-1", 2)],
+    placements: [plant("plant-0", 0, 0), plant("plant-1", 2, 1)],
     instances,
     motion: (base) => {
       const body = base.bodies[0]!;
@@ -317,7 +317,7 @@ test("removes a taken-over planting transform at its timed pickup and restores i
           exists: [{ start: 0, end: 4 }],
           placements: [{ type: "free", interval: { start: 0, end: 4 }, place: 0, attitude: 1 }],
         }],
-        replacements: [{ body: "post", ground: "room", path: ["terrain", "grove", "plant-0"], iterations: [] }],
+        replacements: [{ body: "post", ground: "room", path: ["terrain", "grove", "plant-0"], iterations: [0] }],
       };
     },
   });
@@ -330,6 +330,26 @@ test("removes a taken-over planting transform at its timed pickup and restores i
   assert.deepEqual(ids(fixture.prod.present(1, "right")), ["plant-1"]);
   assert.deepEqual(ids(fixture.prod.read(1.5)), ["plant-1"]);
   assert.deepEqual(ids(fixture.prod.read(0.5)), ["plant-0", "plant-1"]);
+
+  const unconditional = prepareFixture({
+    states: [],
+    bodies: [
+      { id: "room", rig: { type: "reference", target: "environment", id: "room" } },
+      {
+        id: "post",
+        rig: { type: "rig", id: "post" },
+        replaces: { path: ["terrain", "grove", "plant-1"], iterations: [1] },
+      },
+    ],
+    placements: [plant("plant-0", 0, 0), plant("plant-1", 2, 1)],
+    instances,
+    motion: (base) => ({
+      ...base,
+      replacements: [{ body: "post", ground: "room", path: ["terrain", "grove", "plant-1"], iterations: [1] }],
+    }),
+  });
+  assert.deepEqual(ids(unconditional.prod.read(0.5)), ["plant-0"]);
+  assert.deepEqual(ids(unconditional.prod.read(1.5)), ["plant-0"]);
 });
 
 test("prepares practical surfaces against the active timed state layout", () => {
@@ -372,4 +392,6 @@ test("prepares practical surfaces against the active timed state layout", () => 
   assert.ok(at1.success && at1.value.picture.type === "play");
   assert.equal(at0.value.picture.view.practicalSurfaces[0]?.material, "lit");
   assert.equal(at1.value.picture.view.practicalSurfaces[0]?.material, "dark");
+  assert.equal(fixture.warnings.filter((finding) => finding.producer === "film.material").length, 0,
+    "an unreachable base layout does not report material findings");
 });

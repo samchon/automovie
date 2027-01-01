@@ -8,6 +8,7 @@ import type {
   IAutoMovieFrameReference,
   IAutoMoviePartSpace,
   IAutoMovieStagedSample,
+  IAutoMovieStagingBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieKinematicsFramePlaying } from "@automovie/kinematics";
@@ -123,8 +124,6 @@ export function prepareStagedScene(
   const { value: follower } = followed;
 
   const placed: Map<string, IAutoMovieEnvironment.IPlacement> = new Map();
-  const unconditionalPlaced: Map<string, IAutoMovieEnvironment.IPlacement> =
-    new Map();
   const timedReplaces: Map<
     string,
     {
@@ -139,7 +138,16 @@ export function prepareStagedScene(
     { readonly body: number; readonly from: number }
   > = new Map();
   const pickups = new Map<number, number | null>();
-  let lookup: ReturnType<typeof prepareReplacementLookup> | undefined;
+  const lookups = new Map<IAutoMovieCompiledEnvironment | null, ReturnType<typeof prepareReplacementLookup>>();
+  function lookupFor(layout: IAutoMovieCompiledEnvironment | null): ReturnType<typeof prepareReplacementLookup> {
+    const known = lookups.get(layout);
+    if (known) return known;
+    const rows = layout ? layout.placements : placements;
+    const made = (stages.replacements ?? prepareReplacementLookup)(rows, bound ? undefined : space);
+    lookups.set(layout, made);
+    return made;
+  }
+  const unconditionalBodies: { readonly body: string; readonly replacement: IAutoMovieStagingBody.IPlacement }[] = [];
   const accepted = compiled.motion.replacements;
   const bound = accepted && new Map(accepted.map((row) => [row.body, row] as const));
   for (const [body, replacement] of replaces) {
@@ -148,30 +156,28 @@ export function prepareStagedScene(
     if (bound && !claim) continue;
     const { from } = replacement;
     const { path, iterations } = claim ?? replacement;
-    lookup ??= (stages.replacements ?? prepareReplacementLookup)(placements, bound ? undefined : space);
-    const found = claim && !grounds.has(claim.ground) ? undefined : lookup(claim ?? replacement);
+    if (from === undefined) unconditionalBodies.push({ body, replacement });
+    const bodyIndex: number | undefined = names.bodies.get(body);
+    const resolvedFrom = bodyIndex === undefined ? undefined : motion.bodies[bodyIndex]?.pickup;
+    if (from !== undefined && bodyIndex !== undefined) pickups.set(bodyIndex, resolvedFrom ?? null);
+    if (from !== undefined && (bodyIndex === undefined || resolvedFrom === undefined)) {
+      told.errors.push(filmFinding("film.prepare", "edit", ["scene", "staging"], body,
+        "A pickup second resolved on the staging clock",
+        "The motion has no solved pickup for this placement. Its rest shape remains.",
+        "Resolve the body's replaces.from in this staging."));
+      continue;
+    }
+    const layout = room?.layoutAt?.(from === undefined ? motion.interval.start : resolvedFrom!, "right") ?? null;
+    const found = claim && !grounds.has(claim.ground) ? undefined : lookupFor(layout)(claim ?? replacement);
     if (found) {
-      if (from === undefined) {
-        unconditionalPlaced.set(body, found);
-      } else {
-        const bodyIndex: number | undefined = names.bodies.get(body);
-        const resolvedFrom = bodyIndex === undefined ? undefined : motion.bodies[bodyIndex]?.pickup;
-        if (bodyIndex !== undefined) pickups.set(bodyIndex, resolvedFrom ?? null);
-        if (bodyIndex === undefined || resolvedFrom === undefined) {
-          told.errors.push(filmFinding("film.prepare", "edit", ["scene", "staging"], body,
-            "A pickup second resolved on the staging clock",
-            "The motion has no solved pickup for this placement. Its rest shape remains.",
-            "Resolve the body's replaces.from in this staging."));
-          continue;
-        } else {
-          timedReplaces.set(found.id, {
-            placement: found,
-            bodyId: body,
-            bodyIndex,
-            from: resolvedFrom,
-          });
-          timedObstacles.set(found.id, { body: bodyIndex, from: resolvedFrom });
-        }
+      if (from !== undefined) {
+        timedReplaces.set(found.id, {
+          placement: found,
+          bodyId: body,
+          bodyIndex: bodyIndex!,
+          from: resolvedFrom!,
+        });
+        timedObstacles.set(found.id, { body: bodyIndex!, from: resolvedFrom! });
       }
       placed.set(body, found);
     }
@@ -179,6 +185,19 @@ export function prepareStagedScene(
       "A placement of the environment of the scene",
       `The body "${body}" stands for a placement that the environment does not have.`,
       "Name an existing placement with its passes, or leave the body to stand for itself."));
+  }
+  function unconditionalFor(layout: IAutoMovieCompiledEnvironment | null): Map<string, IAutoMovieEnvironment.IPlacement> {
+    const map = new Map<string, IAutoMovieEnvironment.IPlacement>();
+    if (unconditionalBodies.length === 0) return map;
+    const lookup = lookupFor(layout);
+    for (const { body, replacement } of unconditionalBodies) {
+      const claim = bound?.get(body);
+      if (bound && !claim) continue;
+      if (claim && !grounds.has(claim.ground)) continue;
+      const found = lookup(claim ?? replacement);
+      if (found) map.set(body, found);
+    }
+    return map;
   }
   // Most shots only look, so the first question for a distance prepares what is in the way.
   const preparedLinks = new Map<IAutoMovieCompiledEnvironment | null, ReturnType<IStagedScene["links"]>>();
@@ -194,7 +213,7 @@ export function prepareStagedScene(
     const result = conclude<ICameraLinks | null>(room && gather(said, prepareCameraLinks(motion, {
       radius: room.radius,
       tolerance,
-      obstacles: world ? restObstacles(world, unconditionalPlaced) : [],
+      obstacles: world ? restObstacles(world, unconditionalFor(layout)) : [],
       left: world ? grounds : new Set(),
       ...(timedObstacles.size > 0 ? { timedObstacles } : {}),
     })), said);

@@ -35,7 +35,9 @@ import { prepareRidingPlaces } from "./prepareRidingPlaces";
 import { prepareStagePoses } from "./prepareStagePoses";
 import { readSceneEnvironment } from "./readSceneEnvironment";
 import { replacedPaths } from "./replacedPaths";
-import { multiGroundStateIssues, selectTimedLayout, selectTimedSpan } from "./environmentSelection";
+import { multiGroundStateIssues } from "./multiGroundStateIssues";
+import { selectTimedLayout } from "./selectTimedLayout";
+import { selectTimedSpan } from "./selectTimedSpan";
 import { sceneTimeline } from "./sceneTimeline";
 import { stagedFacts } from "./stagedFacts";
 
@@ -90,12 +92,25 @@ export function playEvents(
       ["scene", "environment"],
       binding.scene.id,
     );
+    let eventSpans: readonly IStages.ISpan[] | undefined;
+    function eventLayoutAt(second: number, side?: AutoMovieCompilerSide): IShotReader["stage"] {
+      const motion = staging.compiled.motion;
+      if (!motion.environmentStates?.length) return environment ?? null;
+      eventSpans ??= sceneTimeline(stages, binding, base(), motion, (layout) => {
+        gatherCauses(found, "film.events",
+          { segments: ["scene", "environment"], value: binding.scene.id }, layout.result);
+      });
+      return selectTimedLayout(eventSpans, second, side)?.result.value ?? environment ?? null;
+    }
     // Only the facts of the events are asked, so no feature of the camera is looked up.
     const repeated = staging.compiled.motion.replacements === undefined &&
       [...staging.replaces.values()].some(({ iterations }) => iterations.length);
     staged = gather(found, prepareStagedScene(request, stages, { shot, staging },
-      { frames: new Map(), regions: new Map() }, stage?.placements ?? [], null,
-      undefined, repeated ? base()?.space : undefined));
+      { frames: new Map(), regions: new Map() }, stage?.placements ?? [], {
+        radius: 0,
+        layoutAt: eventLayoutAt,
+        world: () => ({ success: true, value: { key: "events", anchored: [], movable: [] } }),
+      }, undefined, repeated ? base()?.space : undefined));
     if (staged !== null) {
       for (const issue of multiGroundStateIssues(binding, staged.motion)) {
         fault(

@@ -92,7 +92,9 @@ import { readSceneEnvironment } from "./readSceneEnvironment";
 import { replacedPaths } from "./replacedPaths";
 import { unsupportedReleases } from "./unsupportedReleases";
 import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
-import { hasTimedLayout, multiGroundStateIssues, selectTimedLayout } from "./environmentSelection";
+import { hasTimedLayout } from "./hasTimedLayout";
+import { multiGroundStateIssues } from "./multiGroundStateIssues";
+import { selectTimedLayout } from "./selectTimedLayout";
 import { sceneTimeline } from "./sceneTimeline";
 import { selectShotOccurrences } from "./selectShotOccurrences";
 import type { shareFontFindings } from "./shareFontFindings";
@@ -244,6 +246,12 @@ export function prepareShot(
       }
     }
   }
+  let claimSpans: readonly IStages.ISpan[] | undefined;
+  function claimLayoutAt(second: number, side?: AutoMovieCompilerSide): IAutoMovieCompiledEnvironment | null {
+    if (!baseDecl || !staging.compiled.motion.environmentStates?.length) return null;
+    claimSpans ??= sceneTimeline(stages, binding, baseDecl, staging.compiled.motion, () => {});
+    return selectTimedLayout(claimSpans, second, side)?.result.value ?? null;
+  }
   const played: IStagedScene | null = gather(
     found,
     prepareStagedScene(
@@ -255,7 +263,7 @@ export function prepareShot(
       {
         radius: clearance.radius,
         world,
-        layoutAt: (second, side) => activeStateAt(second, side)?.stage ?? null,
+        layoutAt: claimLayoutAt,
       },
       resolveEnvironmentPoints,
       baseDecl?.space,
@@ -265,11 +273,34 @@ export function prepareShot(
   const activePlayed: IStagedScene = played;
   const { placed } = activePlayed;
   const unconditionalReplacedIds: Set<string> = new Set();
-  const unconditionalReplacedPaths: Set<string> = new Set();
+  const unconditionalReplacedPaths: Map<string, Set<number | null>> = new Map();
+  const addReplacedPath = (
+    into: Map<string, Set<number | null>>,
+    placement: IAutoMovieEnvironment.IPlacement,
+  ): void => {
+    const key = JSON.stringify(placement.path);
+    let iterations = into.get(key);
+    if (!iterations) into.set(key, iterations = new Set());
+    iterations.add(placement.iterations.length ? placement.iterations[placement.iterations.length - 1]! : null);
+  };
   for (const placement of activePlayed.placed.values()) {
     if (activePlayed.timedReplaces?.has(placement.id)) continue;
     unconditionalReplacedIds.add(placement.id);
-    unconditionalReplacedPaths.add(JSON.stringify(placement.path));
+    addReplacedPath(unconditionalReplacedPaths, placement);
+  }
+  const instancePathKeys: WeakMap<object, Map<string, string>> = new WeakMap();
+  function instancePathKey(set: IAutoMovieCompilerEnvironment.IInstances, id: string): string {
+    let keys = instancePathKeys.get(set);
+    if (!keys) {
+      keys = new Map();
+      instancePathKeys.set(set, keys);
+    }
+    let key = keys.get(id);
+    if (key === undefined) {
+      key = JSON.stringify([...set.path, id]);
+      keys.set(id, key);
+    }
+    return key;
   }
   const scene: ISceneReader = stagedScene(activePlayed);
 
@@ -692,7 +723,28 @@ export function prepareShot(
     }
   }
   const hasTimedStates: boolean = hasTimedLayout(timedSpans);
-  const activeTimedSpans = timedSpans.filter((span) => span.layout !== null);
+  const activeTimedSpans = hasTimedStates ? timedSpans : [];
+  const reachable = (() => {
+    const timed: Set<IStages.ILayout> = new Set();
+    let base = false;
+    if (!hasTimedStates) return { base: true, timed };
+    const clipStart: number = Math.max(start, interval[0]);
+    const clipEnd: number = Math.min(end, interval[1]);
+    const points: Set<number> = new Set([clipStart, clipEnd]);
+    for (const span of timedSpans)
+      if (span.from >= clipStart && span.from <= clipEnd) points.add(span.from);
+    const mark = (second: number, side: AutoMovieCompilerSide): void => {
+      const layout = selectTimedLayout(timedSpans, second, side);
+      if (layout === null || !timedVisuals.has(layout)) base = true;
+      else timed.add(layout);
+    };
+    for (const point of points) {
+      mark(point, "right");
+      if (point > clipStart || timedSpans.some((span) => span.from < point))
+        mark(point, "left");
+    }
+    return { base, timed };
+  })();
   function activeStateAt(
     stagingSecond: number,
     side?: AutoMovieCompilerSide,
@@ -1084,6 +1136,7 @@ export function prepareShot(
     : [];
   const placements: readonly IAutoMovieEnvironment.IPlacement[] =
     stage?.placements ?? [];
+  const baseFindings: IFindings = { errors: [], warnings: [] };
   const resolvedFlames: resolveShotFlames.IResult = resolveShotFlames(
     cues,
     draws,
@@ -1092,7 +1145,7 @@ export function prepareShot(
     end - start,
   );
   for (const fault of resolvedFlames.errors)
-    found.errors.push({ ...fault, reason: `${fault.reason} The flame is left out.` });
+    baseFindings.errors.push({ ...fault, reason: `${fault.reason} The flame is left out.` });
   const burningResolved: readonly resolveShotFlames.IResolvedCue[] =
     resolvedFlames.burning;
   const burning: typeof cues = burningResolved.map(({ cue }) => cue);
@@ -1103,10 +1156,11 @@ export function prepareShot(
       body !== null &&
       !(played.carriedSite ? played.carriedSite(body, site) : carrySite(played, body, site))
     )
-      tell("flames", `The rig of the body that stands for "${node}" has no contact "${emitter}". The flame "${id}" burns where that contact is at rest.`);
+      baseFindings.errors.push(finding("flames",
+        `The rig of the body that stands for "${node}" has no contact "${emitter}". The flame "${id}" burns where that contact is at rest.`));
   }
   const materials = gather(
-    found,
+    baseFindings,
     practicalMaterials(display ? shot : {}, draws, end - start),
   )!;
   const screenContext: surfaceGraphics.IScreenContext | undefined =
@@ -1121,7 +1175,7 @@ export function prepareShot(
         )
       : undefined;
   const pictures = gather(
-    found,
+    baseFindings,
     surfaceGraphics(display ? shot : {}, draws, end - start, screenContext, admitFonts),
   )!;
   const hasPracticalLights: boolean = hasPracticalEmitters(lighting);
@@ -1132,6 +1186,10 @@ export function prepareShot(
     lighting,
     burningResolved,
   );
+  if (reachable.base) {
+    found.errors.push(...baseFindings.errors);
+    found.warnings.push(...baseFindings.warnings);
+  }
   const baseTracks: IStateTracks = {
     materials,
     pictures,
@@ -1139,7 +1197,8 @@ export function prepareShot(
     hasFlames: burning.length > 0,
   };
   const stateTracks = new Map<IStateVisual, IStateTracks>();
-  for (const visual of timedVisuals.values()) {
+  for (const [layout, visual] of timedVisuals.entries()) {
+    if (!reachable.timed.has(layout)) continue;
     const stateFindings: IFindings = { errors: [], warnings: [] };
     const stateDraws = visual.draws;
     const statePlacements: readonly IAutoMovieEnvironment.IPlacement[] =
@@ -1175,7 +1234,7 @@ export function prepareShot(
     found.errors.push(...stateFindings.errors);
     found.warnings.push(...stateFindings.warnings);
   }
-  const hasFlames: boolean = baseTracks.hasFlames ||
+  const hasFlames: boolean = (reachable.base && baseTracks.hasFlames) ||
     [...stateTracks.values()].some((tracks) => tracks.hasFlames);
   const carryLights: ReturnType<typeof prepareCarriedLights> =
     prepareCarriedLights(draws, placements, resolvedFlames);
@@ -1364,10 +1423,7 @@ export function prepareShot(
     const fire: ReturnType<typeof burn> = activeTracks.hasFlames
       ? activeTracks.burn(second - start, side, moved, posed.table, movedIndex)
       : { flames: [], lighting: activeVisual.lighting };
-    const flameLighting: IAutoMovieFilmView["lighting"] =
-      activeTracks.hasFlames && activeVisual !== baseVisual && activeVisual.lighting !== null
-        ? activeVisual.lighting
-        : fire.lighting;
+    const flameLighting: IAutoMovieFilmView["lighting"] = fire.lighting;
     const posedStage: IAutoMovieFilmView["environment"] = posed.stage;
     const observed: IFindings = { errors: [], warnings: [] };
     if (posedEnvResult.pose)
@@ -1437,7 +1493,9 @@ export function prepareShot(
       }
     }
     const removedDrawIds: Set<string> = new Set(unconditionalReplacedIds);
-    const removedPaths: Set<string> = new Set(unconditionalReplacedPaths);
+    const removedPaths: Map<string, Set<number | null>> = new Map();
+    for (const [key, iterations] of unconditionalReplacedPaths)
+      removedPaths.set(key, new Set(iterations));
     if (
       activePlayed.timedReplaces !== undefined &&
       activePlayed.timedReplaces.size > 0
@@ -1448,7 +1506,7 @@ export function prepareShot(
           side === "left" ? second > entry.from : second >= entry.from;
         if (takenOver) {
           removedDrawIds.add(placementId);
-          removedPaths.add(JSON.stringify(entry.placement.path));
+          addReplacedPath(removedPaths, entry.placement);
         }
       }
     }
@@ -1460,9 +1518,10 @@ export function prepareShot(
     if (removedPaths.size > 0 && activeInstances.length > 0) {
       activeInstances = activeInstances.flatMap((set) => {
         if (!Array.isArray(set.path) || !Array.isArray(set.transforms)) return [set];
-        const transforms = set.transforms.filter(
-          (transform) => !removedPaths.has(JSON.stringify([...set.path, transform.id])),
-        );
+        const transforms = set.transforms.filter((transform, index) => {
+          const iterations = removedPaths.get(instancePathKey(set, transform.id));
+          return iterations === undefined || (!iterations.has(null) && !iterations.has(index));
+        });
         return transforms.length === 0 ? [] : transforms.length === set.transforms.length
           ? [set]
           : [{ ...set, transforms }];

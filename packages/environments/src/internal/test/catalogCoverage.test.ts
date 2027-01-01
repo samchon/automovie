@@ -1578,21 +1578,61 @@ describe("environment catalog", (): void => {
         readonly choices: Record<string, unknown>;
         readonly stand: (props: unknown, option?: string, owner?: AutoMovieCompiler) => readonly unknown[];
       };
+      const expected: Record<string, RegExp> = {
+        borders: /missing neighbor "pier"/,
+        hollows: /^Unknown hollowing region \["cellar"\]$/,
+        footing: /degrees of slope/,
+        keepClear: /area "exit"/,
+        passage: /no site "absent"/,
+        openings: /missing-slab/,
+        couplings: /Joint "absent".*is not there/,
+        sights: /privacy.*share/,
+      };
+      const firstReason: Record<string, RegExp> = {
+        borders: /missing neighbor "pier"/,
+        hollows: /^Unknown hollowing region \["cellar"\]$/,
+        footing: /Only 0 plants fit/,
+        keepClear: /area "exit"/,
+        passage: /no site "absent"/,
+        openings: /missing-slab/,
+        couplings: /Joint "absent".*is not there/,
+        sights: /privacy.*share/,
+      };
       const before = entry.stand(entry.base, key) as readonly {
-        findings: readonly { kind: string; segments: readonly (string | number)[]; value: unknown; reason: string }[];
+        findings: readonly { kind: string; severity?: string; segments: readonly (string | number)[]; value: unknown; reason: string }[];
         placements: readonly { id: string; path: readonly string[] }[];
-        routes: readonly unknown[] | null;
-        draws: readonly string[] | null;
+        routes: { links: readonly unknown[] | null; findings: readonly { kind: string; reason?: string }[] };
+        draws: { placements: readonly string[] | null; findings: readonly { kind: string; reason?: string }[] };
       }[];
       assert.equal(before.length, 1, name + "." + key);
-      assert.deepEqual(before[0]!.findings, [], name + "." + key + " base has no fault");
+      assert.ok(before[0]!.findings.every(({ severity }) => severity === "warning"),
+        name + "." + key + " base has only warnings");
+      assert.ok(before[0]!.findings.some(({ producer, kind }) => producer === "environment.finish" && kind === "material"));
       assert.ok(before[0]!.placements.some(({ path }) => path[0] === "neighbor"));
-      assert.ok(before[0]!.routes !== null && before[0]!.draws !== null);
+      assert.ok(before[0]!.routes.links !== null && before[0]!.draws.placements !== null);
       const edited = entry.stand({ ...entry.base, [key]: entry.choices[key] }, key) as typeof before;
       assert.equal(edited.length, 1, name + "." + key);
-      assert.ok(edited[0]!.findings.length > 0, name + "." + key + " reports findings");
+      assert.deepEqual(edited[0]!.findings.filter(({ severity }) => severity === "warning"),
+        before[0]!.findings, name + "." + key + " preserves warnings");
+      const errors = edited[0]!.findings.filter(({ severity }) => severity === undefined || severity === "error");
+      assert.ok(errors.length > 0, name + "." + key + " reports findings");
+      assert.match(errors[0]!.reason, firstReason[key]!, name + "." + key + " ordered first finding");
+      assert.ok(errors.some(({ segments, reason }) =>
+        (key === "keepClear" ? segments.slice(-2).join("/") === "pieces/stand" : segments.includes(key)) &&
+        expected[key]!.test(reason)), name + "." + key + " fault segments");
       assert.ok(edited[0]!.placements.some(({ path }) => path[0] === "neighbor"));
-      assert.ok(edited[0]!.routes !== null && edited[0]!.draws !== null);
+      const survivingPath = (
+        before[0]!.placements.find(({ path }) =>
+          path[0] !== "neighbor" && path.some((segment) => /^(floor|wall|walls)$/iu.test(segment))) ??
+        before[0]!.placements.find(({ path }) =>
+          path[0] !== "neighbor" && !/doorway|door|gate/iu.test(path.join("/")) &&
+          path.some((segment) => /^(ground|terrain|stage)$/iu.test(segment)))
+      )?.path;
+      if (survivingPath) assert.ok(edited[0]!.placements.some(({ path }) => path.join("/") === survivingPath.join("/")),
+        name + "." + key + " surviving placement");
+      assert.ok(edited[0]!.draws.placements?.some((id) => id.includes("neighbor")),
+        name + "." + key + " neighbor draw");
+      assert.ok(edited[0]!.routes.links !== null, name + "." + key + " preserves route list or partial value");
       using fresh = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024, brands: types });
       const cold = entry.stand({ ...entry.base, [key]: entry.choices[key] }, key, fresh) as typeof before;
       assert.deepEqual(cold, edited, name + "." + key + " fresh");
