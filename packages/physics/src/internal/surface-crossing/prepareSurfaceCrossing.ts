@@ -75,6 +75,8 @@ export function prepareSurfaceCrossing(
   /** Reusable list of pending pair keys for `judge()`. */
   const waiting: Pair[] = [];
   let pendingCount: number = 0;
+  /** Clear pairs contribute to coverage but have no row in either output. */
+  let clearCount: number = 0;
   /** The pair that was judged or cut off last. */
   let tried: Pair = -1;
 
@@ -89,6 +91,9 @@ export function prepareSurfaceCrossing(
 
   function setAnswer(key: Pair, value: ICrossingAnswer | null): void {
     const prev = answers.get(key);
+    if (prev === value) return;
+    if (prev?.type === "clear") --clearCount;
+    if (value?.type === "clear") ++clearCount;
     if (prev === undefined) {
       keysDirty = true;
       if (value === null) ++pendingCount;
@@ -104,7 +109,11 @@ export function prepareSurfaceCrossing(
     const prev = answers.get(key);
     if (prev === undefined) return;
     if (prev === null) --pendingCount;
+    else if (prev.type === "clear") --clearCount;
     answers.delete(key);
+    // On re-entry choose asks again before a law can be used.
+    told.delete(key);
+    laws.delete(key);
     needGeometry.delete(key);
     keysDirty = true;
   }
@@ -220,6 +229,9 @@ export function prepareSurfaceCrossing(
       const ownPartners = partners[index];
       if (ownPartners !== null && ownPartners !== undefined) {
         for (const other of ownPartners) {
+          // All boxes are current. Only the lower moved endpoint needs to
+          // invalidate a shared pair or remove it from both neighbourhoods.
+          if (other < index && moved.has(other)) continue;
           const key: Pair = keyOf(index, other);
           needGeometry.delete(key);
           if (mayJudge(index, other) && meet(slot, slots[other]!)) setAnswer(key, null);
@@ -390,15 +402,17 @@ export function prepareSurfaceCrossing(
       const judged: number = judge(sortedKeys, budget);
       const findings: AutoMoviePhysicsSurfaceCrossing.IFinding[] = [];
       const left: AutoMoviePhysicsSurfaceCrossing.ILeft[] = [];
-      for (let i: number = 0; i < sortedKeys.length; ++i) {
+      const rows: number = clearCount === answers.size ? 0 : sortedKeys.length;
+      for (let i: number = 0; i < rows; ++i) {
         const key: Pair = sortedKeys[i]!;
         if (passed?.has(key)) continue;
+        const answer: ICrossingAnswer | null = answers.get(key)!;
+        if (answer?.type === "clear") continue;
         const a: number = firstOf(key);
         const b: number = secondOf(key);
-        const answer: ICrossingAnswer | null = answers.get(key)!;
         if (answer === null) left.push({ a, b, reason: "budget" });
         else if (answer.type === "open") left.push({ a, b, reason: "error" });
-        else if (answer.type !== "clear")
+        else
           findings.push({
             a,
             b,
