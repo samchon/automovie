@@ -1375,7 +1375,7 @@ export function prepareShot(
     if ("publication" in posed && posed.publication)
       take("scene", "The riding child keeps its earlier frame.", posed.publication, observed);
     const readErrors: IFilmFinding[] = observed.errors;
-    const activeGraphics: IAutoMovieFilmView.IGraphic[] = activeTracks.pictures(
+    const activeGraphics: readonly IAutoMovieFilmView.IGraphic[] = activeTracks.pictures(
       second - start,
       side,
       (err: IFilmFinding): void => void readErrors.push(err),
