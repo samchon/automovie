@@ -15,20 +15,21 @@ export class GarmentCoverageMask {
   /** Difference stays in this mask. Return the portion taken by the region. */
   public take(planes: readonly Point[]): GarmentCoverageMask {
     const result: GarmentCoverageMask = new GarmentCoverageMask();
-    const inside: Polygon[] = [];
-    const outside: Polygon[] = [];
-    const cuts: Point[] = [];
+    let cuts: Point[] | undefined;
     for (const [x, y, z] of planes) {
       // Every corner has nonnegative barycentric weights.
       if (x >= 0n && y >= 0n && z >= 0n) continue;
+      cuts ??= [];
       cuts.push([x, y, z]);
       if (x < 0n && y < 0n && z < 0n) break;
     }
-    if (cuts.length === 0) {
+    if (!cuts) {
       result.polygons = this.polygons;
-      this.polygons = outside;
+      this.polygons = [];
       return result;
     }
+    const inside: Polygon[] = [];
+    const outside: Polygon[] = [];
     for (let polygon of this.polygons) {
       for (const plane of cuts) {
         if (plane[0] < 0n && plane[1] < 0n && plane[2] < 0n) {
