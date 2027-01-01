@@ -12,7 +12,7 @@ const ROWS: number = 4;
 /** Rounding of a few hundred four-term updates, below which a share is zero. */
 const ROUNDING: number = 256 * Number.EPSILON;
 
-const { factor4x4, solve4x4 } = SupportLoadSolver4x4;
+const { factor4x4, factorLastColumn, solve4x4 } = SupportLoadSolver4x4;
 
 /**
  * Prepare the search over the loads that contacts put on a body.
@@ -145,6 +145,9 @@ export function prepareLoadSearch(
       piv[row] = row;
     }
   }
+
+  // A cold signed diagonal has not undergone elimination, including its signed zeros.
+  let prefixValid: boolean = warmFeasible;
 
   // The entering force: its contact, its column, its place and its trade against the basis.
   let entering: number = -1;
@@ -348,7 +351,7 @@ export function prepareLoadSearch(
    *   the basis stays as it is.
    */
   function exchange(leaving: number, leavingRatio?: number): boolean {
-    // The factor reads the basis and writes only the trial factors.
+    const lastOnly: boolean = leaving === 3 && prefixValid;
     // A rejected exchange must leave the next trial all four old entries.
     const old0: number = basis[leaving]!;
     const old1: number = basis[4 + leaving]!;
@@ -360,7 +363,9 @@ export function prepareLoadSearch(
       basis[4 + leaving] = column[1]!;
       basis[8 + leaving] = column[2]!;
       basis[12 + leaving] = column[3]!;
-      accepted = factor4x4(basis, trialLu, trialPiv);
+      accepted = lastOnly
+        ? factorLastColumn(basis, lu, piv)
+        : factor4x4(basis, trialLu, trialPiv);
     } finally {
       if (!accepted) {
         basis[leaving] = old0;
@@ -370,12 +375,15 @@ export function prepareLoadSearch(
       }
     }
     if (!accepted) return false;
-    const tmpF: Float64Array = lu;
-    lu = trialLu;
-    trialLu = tmpF;
-    const tmpP: Int32Array = piv;
-    piv = trialPiv;
-    trialPiv = tmpP;
+    if (!lastOnly) {
+      const tmpF: Float64Array = lu;
+      lu = trialLu;
+      trialLu = tmpF;
+      const tmpP: Int32Array = piv;
+      piv = trialPiv;
+      trialPiv = tmpP;
+      prefixValid = true;
+    }
     const pivot: number = trade[leaving]!;
     const leaveShare: number = leavingRatio ?? shares[leaving]! / pivot;
     shares[leaving] = leaveShare;
