@@ -268,7 +268,9 @@ export function createCoverageReader(
           (entry): IClothFace => {
             const { ordinal } = entry;
             if (first) return { ...entry, cloth: first[ordinal / 3]! };
-            const cloth: number[] = snapshot[ordinal / 3] ??= triangle(buf, triangles, ordinal, work);
+            const index = ordinal / 3;
+            snapshot[index] ??= triangle(buf, triangles, ordinal, work);
+            const cloth: number[] = snapshot[index]!;
             // A drawn coordinate can overflow on conversion to Float32.
             for (let k: number = 0; k < 9; ++k)
               if (Math.abs(cloth[k]!) === Infinity) invalid = true;
@@ -355,7 +357,7 @@ export function createCoverageReader(
         // magnifies a vector error by at most 2 / |computed cross|.
         // Four covers twice sqrt(3), with excess for the rounded bound.
         const edge = Math.max(Math.abs(x), Math.abs(y), Math.abs(z), Math.abs(u), Math.abs(v), Math.abs(w));
-        const directionError = 4 * (2 ** -44 * edge * edge + 16 * Number.MIN_VALUE) / twiceArea;
+        const directionError = 4 * (256 * Number.EPSILON * edge * edge + 16 * Number.MIN_VALUE) / twiceArea;
         const directPrism: Box | null = prismBounds(
           bounds,
           fnx / twiceArea,

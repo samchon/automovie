@@ -10,9 +10,10 @@ import type { ILooseTrack } from "./ILooseTrack";
 import type { ILooseWorkspace } from "./ILooseWorkspace";
 import { POINT_FIT_SHARE } from "./POINT_FIT_SHARE";
 import { SETTLED } from "./SETTLED";
+import { enterFrame } from "./enterFrame";
 import { findStoreMover } from "./findStoreMover";
 import { readMover } from "./readMover";
-import { enterFrame, trackMatter } from "./trackMatter";
+import { trackMatter } from "./trackMatter";
 import { withLooseWorkspace } from "./withLooseWorkspace";
 
 /**
