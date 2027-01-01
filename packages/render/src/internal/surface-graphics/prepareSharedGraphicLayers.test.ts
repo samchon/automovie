@@ -12,7 +12,6 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
-import { bakeFilmLightProbes } from "../film-compositing/bakeFilmLightProbes";
 import { createFilmIndirectStage } from "../film-compositing/createFilmIndirectStage";
 import { prepareFilmIndirectProbes } from "../film-compositing/prepareFilmIndirectProbes";
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
