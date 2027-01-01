@@ -491,6 +491,9 @@ test("every generated scaffold import names a published export without an alias"
       ]);
       assert.deepEqual(checkBarrel('import type { Shape } from "./typeStarBarrel";\n'), []);
       assert.deepEqual(checkBarrel('import type { shapeNamespace } from "./typeStarBarrel";\n'), []);
+      assert.deepEqual(checkBarrel('import { shapeNamespace } from "./typeStarBarrel";\n'), [
+        "src/control.ts: type-only export shapeNamespace imported as value from ./typeStarBarrel",
+      ]);
       assert.deepEqual(check('import { AutoMovieCliLint } from "automovie";\n'), []);
       assert.deepEqual(check('import { AutoMovieCliLint } from "automovie/src/index";\n'), [
         "src/control.ts: automovie/src/index is not a published package entry",
