@@ -45,7 +45,7 @@ export function boundSolids(
       ...(reading && { reading }),
       part: null, pair, value: distance, unit: "m", asked: { ...range, least: Math.min(range.least + slack, Math.max(range.least, most)), most }, tolerance, change, drifts,
       // Unprojected columns stay at positive zero after scaling by this row's tolerance.
-      ...(indices !== undefined && Number.isFinite(tolerance) && tolerance > 0 && { active: indices }),
+      ...(indices !== undefined && typeof tolerance === "number" && tolerance > 0 && { active: indices }),
     };
   });
 }
