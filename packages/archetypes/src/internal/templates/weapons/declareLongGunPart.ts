@@ -1,4 +1,4 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf, IAutoMoviePartPort } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
@@ -251,7 +251,7 @@ export function declareLongGunPart(input: {
   }
   const portAt = (xyz: readonly [Measure, Measure, Measure]) =>
     AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns(xyz, []), "support");
-  const ports =
+  const ports: Readonly<Record<string, IAutoMoviePartPort>> =
     kind === "carbine"
       ? {
           action: portAt([0, -0.02, AutoMovieArchetypeMeasure.product([0.9, barrel])]),

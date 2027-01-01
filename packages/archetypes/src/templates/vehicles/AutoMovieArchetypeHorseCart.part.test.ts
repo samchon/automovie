@@ -80,3 +80,18 @@ test("chariot floorDepth changes its inside site depth and refuses a negative de
   const faulty = readPartProducts(compiler, AutoMovieArchetypeCart.part({ kind: "chariot", floorDepth: -1 }));
   assert.ok(faulty.errors.length > 0, "negative floorDepth finding");
 });
+
+test("HorseCart accepts floorDepth as an out-of-domain chariot dimension without changing its floor", () => {
+  const base = read(AutoMovieArchetypeHorseCart.part());
+  const numeric = read(AutoMovieArchetypeHorseCart.part({ floorDepth: 1.4 }));
+  const symbolic = read(AutoMovieArchetypePart.use(
+    AutoMovieArchetypeHorseCart.part({ floorDepth: { dimension: "outer" } }),
+    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.4 } } },
+  ));
+  for (const axis of ["x", "y", "z"] as const) {
+    assert.ok(Math.abs(numeric.bounds!.size[axis] - base.bounds!.size[axis]) < 1e-9, `numeric ${axis}`);
+    assert.ok(Math.abs(symbolic.bounds!.size[axis] - base.bounds!.size[axis]) < 1e-9, `symbolic ${axis}`);
+  }
+  const faulty = readPartProducts(compiler, AutoMovieArchetypeHorseCart.part({ floorDepth: -1 }));
+  assert.ok(faulty.bounds !== null, "negative floorDepth keeps finite bounds");
+});

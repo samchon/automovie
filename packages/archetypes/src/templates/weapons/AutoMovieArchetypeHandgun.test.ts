@@ -90,7 +90,7 @@ test("Handgun revolver advances its cylinder with the hammer and swings its gate
   const full = ((1.75 * 0.0254) / 0.045) * (180 / Math.PI);
   readObjects({ gun: AutoMovieArchetypeHandgun.part({ frame: "revolver" }) }, ({ site }) => {
     const places = [1, 2, 3, 4, 5, 6].map((k) => site("gun", `chamber${k}`).at);
-    assertTriple([places[0]![0], places[0]![1]], [0, 5.5 * 0.0254 - 0.015], "first chamber", 1e-9);
+    assertTriple(places[0]!, [0, 5.5 * 0.0254 - 0.015, places[0]![2]], "first chamber", 1e-9);
     assert.ok(places[1]![0] < 0, "second chamber to shooter's right");
     const cocked = site("gun", "chamber1", { hammer: full }).at;
     const taken = places.findIndex((place) =>

@@ -64,12 +64,14 @@ export function declareHandgunPart(input: {
     ball: input.colors?.ball ?? "#6f6f72",
   };
   const muzzle = sub(length, behind);
+  const barrelLength = input.barrel ?? defaults.barrel;
+  const barrelStart = sub(muzzle, barrelLength);
   const triggerY = sub(height, 0.048);
   const triggerZ = 0.07;
   const parts: Record<string, Part> = {
     barrel: {
-      shape: { type: "tube", stations: [{ y: 0, outer: barrelRadius, inner: mul(calibre, 0.5) }, { y: muzzle, outer: barrelRadius, inner: mul(calibre, 0.5) }] },
-      frame: AutoMovieArchetypeLocalFrame.turns([0, sub(height, bore), 0], [{ axis: "x", degrees: 90 }]),
+      shape: { type: "tube", stations: [{ y: 0, outer: barrelRadius, inner: mul(calibre, 0.5) }, { y: barrelLength, outer: barrelRadius, inner: mul(calibre, 0.5) }] },
+      frame: AutoMovieArchetypeLocalFrame.turns([0, sub(height, bore), barrelStart], [{ axis: "x", degrees: 90 }]),
       material: "steel", color: colors.steel, weight: { type: "allocated" },
     },
     grip: {
@@ -116,7 +118,7 @@ export function declareHandgunPart(input: {
     });
   };
   if (frame === "fullSize" || frame === "compact") {
-    const slideCenter: Point = [0, mul(height, 0.92), mul(length, 0.45)];
+    const slideCenter: Point = [0, mul(height, 0.92), sub(mul(length, 0.5), behind)];
     const slideFrame = AutoMovieArchetypeLocalFrame.facing(slideCenter, [0, 0, -1], [0, 1, 0]);
     const slideLocal = (world: Point): Point => [
       sub(world[1], slideCenter[1]),
@@ -127,7 +129,7 @@ export function declareHandgunPart(input: {
     const frontSight: Point = [0, height, sub(length, 0.047)];
     const ejection: Point = [mul(width, 0.3), height, mul(length, 0.5)];
     parts.slide = {
-      shape: { type: "box", width: mul(height, 0.18), height: mul(length, 0.9), depth: mul(width, 0.8) },
+      shape: { type: "box", width: mul(height, 0.18), height: length, depth: mul(width, 0.8) },
       frame: slideFrame,
       material: "steel", color: colors.steel, weight: { type: "allocated" },
       motion: { type: "slide", range: [0, rack], control: "slide" },
@@ -144,12 +146,12 @@ export function declareHandgunPart(input: {
     partSites.slide = AutoMovieArchetypePart.ref("slide", "slide");
     addTrigger();
     parts.magazine = {
-      shape: { type: "box", width: mul(width, 0.7), height: 0.1, depth: mul(length, 0.15) },
-      frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0.026], [0, -1, 0], [0, 0, 1]),
+      shape: { type: "box", width: mul(width, 0.7), height: 0.04, depth: mul(length, 0.15) },
+      frame: AutoMovieArchetypeLocalFrame.facing([0, 0.02, 0.026], [0, -1, 0], [0, 0, 1]),
       material: "steel", color: colors.magazine, weight: { type: "allocated" },
       motion: { type: "slide", range: [0, 0.111], control: "magazineDrop" },
       sites: {
-        magazineDrop: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []) }),
+        magazineDrop: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, 0.02, 0], []) }),
       },
     };
     partSites.magazineDrop = AutoMovieArchetypePart.ref("magazine", "magazineDrop");
@@ -193,7 +195,7 @@ export function declareHandgunPart(input: {
       if (input.loaded === true) {
         parts[`round${index}`] = {
           shape: { type: "tube", stations: [{ y: 0, outer: 0.0045 }, { y: 0.032, outer: 0.0045 }] },
-          frame: AutoMovieArchetypeLocalFrame.turns([cx, -0.02, centerY + cy], [{ axis: "x", degrees: 90 }]),
+          frame: AutoMovieArchetypeLocalFrame.turns([cx, -0.02, AutoMovieArchetypeMeasure.sum([centerY, cy])], [{ axis: "x", degrees: 90 }]),
           material: "brass", color: colors.rounds, weight: { type: "drawing" },
         };
       }
@@ -300,6 +302,6 @@ export function declareHandgunPart(input: {
   });
 }
 
-function addMeasure(a: Measure, b: number): Measure {
-  return b === 0 ? a : AutoMovieArchetypeMeasure.sum([a, b]);
+function addMeasure(a: Measure, b: Measure): Measure {
+  return AutoMovieArchetypeMeasure.sum([a, b]);
 }

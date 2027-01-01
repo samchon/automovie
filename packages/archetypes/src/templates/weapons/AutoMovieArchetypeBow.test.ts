@@ -2,7 +2,6 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertPartPlay } from "../../internal/test/archetypes/assertPartPlay";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";

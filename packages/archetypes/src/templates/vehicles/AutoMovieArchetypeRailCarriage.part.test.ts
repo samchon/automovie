@@ -51,7 +51,6 @@ test("RailCarriage trucks place wheels symmetrically at half gauge and follow au
   ] as const;
   for (const [label, truck] of cases) {
     const part = AutoMovieArchetypeRailCarriage.part({ build: { truck } });
-    const product = read(part);
     const publication = requireArchetypeFixture(
       archetypeFamilyCompiler.model.compile(asPartCase("carriage", part)),
     );
@@ -160,8 +159,9 @@ test("RailCarriage standingFittings refuses invalid strap counts without buildin
     assert.equal(product.sites?.some(({ id }) => id.startsWith("strapGrip")), false, `straps ${straps}: no strap grip`);
     assert.equal(Object.keys(product.controls ?? {}).some((id) => id.startsWith("strapPendulum")), false, `straps ${straps}: no pendulum`);
     assert.ok(product.sites?.some(({ id }) => id === "overheadRail"), `straps ${straps}: rail remains`);
-    assert.ok(product.bounds !== null && ["x", "y", "z"].every((axis) =>
-      Number.isFinite(product.bounds!.min[axis]) && Number.isFinite(product.bounds!.max[axis])), `straps ${straps}: finite bounds`);
+    assert.ok(product.bounds !== null, `straps ${straps}: bounds`);
+    const { min, max } = product.bounds!;
+    assert.ok([min.x, min.y, min.z, max.x, max.y, max.z].every(Number.isFinite), `straps ${straps}: finite bounds`);
   }
 });
 

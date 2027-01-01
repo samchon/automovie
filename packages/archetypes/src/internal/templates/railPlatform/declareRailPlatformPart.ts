@@ -47,7 +47,7 @@ export function declareRailPlatformPart(params: IRailPlatformPartInput = {}): IA
   const deckX = sum(edgeX, strip, half(deckDepth));
   const midY = half(height);
 
-  const mkBlock = (name: string, width: E, color: string, drawingKey: string): IAutoMoviePartLeaf => {
+  const mkBlock = (width: E, color: string, drawingKey: string): IAutoMoviePartLeaf => {
     const drawing = params.drawings?.[`body-${drawingKey}`];
     return AutoMovieArchetypePart.leaf({
       element: {
@@ -87,8 +87,8 @@ export function declareRailPlatformPart(params: IRailPlatformPartInput = {}): IA
           },
         ),
       ),
-      "platform-edge-strip": AutoMovieArchetypePart.use(mkBlock("platform-edge-strip", strip, colors.strip, "strip")),
-      "platform-deck": AutoMovieArchetypePart.use(mkBlock("platform-deck", deckDepth, colors.deck, "deck")),
+      "platform-edge-strip": AutoMovieArchetypePart.use(mkBlock(strip, colors.strip, "strip")),
+      "platform-deck": AutoMovieArchetypePart.use(mkBlock(deckDepth, colors.deck, "deck")),
     },
     joins: {
       "platform-edge-strip": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "stripMount"), AutoMovieArchetypePart.ref("platform-edge-strip", "base")),

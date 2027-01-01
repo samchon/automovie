@@ -14,7 +14,6 @@ const sub = (a: Measure, b: Measure): Measure => AutoMovieArchetypeMeasure.diffe
 
 const STEEL = 7850;
 const WOOD = 700;
-const BRASS = 8500;
 
 /** Declare a percussion rifle with barrel, stock, hammer, nipple, ramrod and trigger. */
 export function declarePercussionRiflePart(input: {
@@ -105,7 +104,7 @@ export function declarePercussionRiflePart(input: {
       },
     },
     hammer: {
-      shape: { type: "box", width: 0.01, height: 0.02, depth: 0.02 },
+      shape: { type: "box", width: 0.01, height: 0.02, depth: 0.12 },
       frame: AutoMovieArchetypeLocalFrame.facing([-0.014, -0.012, sub(breech, 0.03)], [-1, 0, 0], [0, 0, 1]),
       material: "steel", color: lockColor, weight: weigh(STEEL),
       motion: { type: "hinge", range: [0, cockRange], control: "cock" },
@@ -115,7 +114,7 @@ export function declarePercussionRiflePart(input: {
     },
     nipple: {
       shape: { type: "tube", stations: [{ y: 0, outer: nippleRadius }, { y: 0.008, outer: nippleRadius }] },
-      at: [-0.012, 0.016, AutoMovieArchetypeMeasure.sum([breech, 0.01])],
+      at: [-0.012, 0.008, AutoMovieArchetypeMeasure.sum([breech, 0.01])],
       material: "steel", color: lockColor, weight: weigh(STEEL),
     },
     ramrod: {
@@ -133,7 +132,7 @@ export function declarePercussionRiflePart(input: {
   if (input.cap === true) {
     parts.cap = {
       shape: { type: "tube", stations: [{ y: 0, outer: mul(capRadius, 1.5) }, { y: 0.004, outer: mul(capRadius, 1.5) }] },
-      at: [-0.012, 0.024, AutoMovieArchetypeMeasure.sum([breech, 0.01])],
+      at: [-0.012, 0.016, AutoMovieArchetypeMeasure.sum([breech, 0.01])],
       material: "brass", color: input.colors?.cap ?? "#b87333", weight: { type: "drawing" },
     };
   }

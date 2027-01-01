@@ -39,9 +39,10 @@ test("transit bus stands on four wheels with doorways, steering and optional fit
       const tangent = Math.tan(middle * Math.PI / 180);
       const steer = (offset: number): number =>
         Math.atan(tangent / (1 - (offset / BUILD.axle.wheelbase) * tangent)) * 180 / Math.PI;
-      // The steering law is tabulated to its declared 0.005 degree tolerance (steerWheel.ts).
+      // steerWheel.ts bounds axle-line error by 1 mm on a 10 m radius, i.e. atan(0.001/10) = 0.00573 degrees.
+      const physicalBound = Math.atan(0.001 / 10) * 180 / Math.PI;
       const steered = (actual: number, expected: number, label: string): void =>
-        assert.ok(Math.abs(actual - expected) <= 0.005, `${label}: ${actual} instead of ${expected} within 0.005`);
+        assert.ok(Math.abs(actual - expected) <= physicalBound, `${label}: ${actual} instead of ${expected} within physical bound ${physicalBound}`);
       steered(bus.follows("frontLeftWheel", "wheel", 200), steer(wheelX), "left wheel steers inward more");
       steered(bus.follows("frontRightWheel", "wheel", 200), steer(-wheelX), "right wheel steers outward less");
       assertNear(bus.follows("frontLeftWheel", "wheel", 0), 0, "straight left wheel");

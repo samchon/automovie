@@ -36,6 +36,7 @@ test("StageMatchlock forwards build and lock dimension overrides into barrel, pa
   const barrel = gun.uses.barrel?.part;
   assert.ok(barrel !== undefined && barrel.type === "leaf" && barrel.element.shape.type === "tube");
   assert.equal(barrel.element.shape.stations[0]?.outer, 0.016);
+  assert.deepEqual(barrel.element.shape.stations[0]?.inner, { operator: "*", left: 0.5, right: 0.016 });
   const pan = gun.uses.pan?.part;
   assert.ok(pan !== undefined && pan.type === "leaf" && pan.element.shape.type === "box");
   assert.equal(pan.element.shape.width, 0.03);
