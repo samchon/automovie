@@ -126,7 +126,7 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { facing } from "../rigid-transforms/transform/facing";
 import { identity } from "../rigid-transforms/transform/identity";
-import { copyChildPartRow } from "./copyChildPartRow";
+import { copyChildPartRows } from "./copyChildPartRows";
 import { preparePartRestById } from "./preparePartRestById";
 import { of } from "../rigid-transforms/transform/of";
 import { multiply } from "../rotation/quaternion/multiply";
@@ -5079,9 +5079,10 @@ export function assemblePartModel(
             position: placedChild.rootToMount.translation,
             rotation: placedChild.rootToMount.rotation,
           }));
-        const partIdMap: Map<string, string> = new Map();
+        let partIdMap: Map<string, string>;
         const targeted: number[] = [];
         if (bent) {
+          partIdMap = new Map();
           const origPart = sub.parts[0]!;
           const mappedMaterial: string | null =
             origPart.material !== null
@@ -5123,37 +5124,17 @@ export function assemblePartModel(
             });
           }
         } else {
-          for (const p of sub.parts) {
-            const newId: string = allocateId(usedNames, `${placedChild.child.label}:${p.id}`);
-            partIdMap.set(p.id, newId);
-            const targetLink: string = mapLink(p.link);
-            const isRoot: boolean = p.link === sub.rootLink;
-            const newSolids: IAutoMoviePhysicalShape[] =
-              p.solids.length === 0
-                ? []
-                : isRoot
-                  ? p.solids.map((s) => ({
-                      ...s,
-                      id: p.solids.length === 1 ? newId : allocateId(usedNames, `${newId}#s`),
-                      transform: getRootMount()(s.transform),
-                    }))
-                  : p.solids.map((s) => ({
-                      ...s,
-                      id: p.solids.length === 1 ? newId : allocateId(usedNames, `${newId}#s`),
-                    }));
-            if (p.geometry.type === "mesh" && p.geometry.mesh.targets?.length)
-              targeted.push(tree.parts.length);
-            tree.parts.push(copyChildPartRow(
-              p,
-              newId,
-              targetLink,
-              mapFrame(p.link, p.frameInLink),
-              p.material !== null
-                ? (materialIdMap?.get(p.material) ?? p.material)
-                : null,
-              newSolids,
-            ));
-          }
+          partIdMap = copyChildPartRows(sub.parts, {
+            label: placedChild.child.label,
+            rootLink: sub.rootLink,
+            usedNames,
+            materialIdMap,
+            targeted,
+            target: tree.parts,
+            mapLink,
+            mapFrame,
+            getRootMount,
+          });
         }
         childPartIds.set(placedChild.child, partIdMap);
         if (sub.absentCourse) tree.absentCourse = true;

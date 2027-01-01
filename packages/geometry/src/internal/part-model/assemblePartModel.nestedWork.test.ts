@@ -9,6 +9,9 @@ import { describe, test } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import { copyChildPartRow } from "./copyChildPartRow";
+import { copyChildPartRows } from "./copyChildPartRows";
+import { finalizePartLine } from "./finalizePartLine";
+import type { IPartLineSpec } from "./IPartLineSpec";
 import { preparePartRestById } from "./preparePartRestById";
 
 const port = (x: number, y: number, z: number): IAutoMoviePartPort => ({
@@ -368,6 +371,13 @@ describe("nested assembly work", (): void => {
       root: { part: { ...guideAssembly, guides: [{ a: { use: "body", name: "a" }, b: { use: "body", name: "b" }, gap: 1 }] } },
     });
     assert.ok(withGuide.success, JSON.stringify(withGuide.success || withGuide.errors));
+    const badGuide = AutoMovieGeometryModel.assemblePart({
+      id: "guide-mismatch",
+      root: { part: { ...guideAssembly, guides: [{ a: { use: "body", name: "a" }, b: { use: "body", name: "b" }, gap: 0.5 }] } },
+    });
+    assert.equal(badGuide.success, false);
+    assert.ok(badGuide.errors.some((error) => error.kind === "range" && error.segments.includes("gap")),
+      JSON.stringify(badGuide.errors));
 
     const lookCounts: ICounted = counted();
     const litLeaf = leaf({ base: port(0, 0, 0) }, lookCounts);
@@ -384,20 +394,34 @@ describe("nested assembly work", (): void => {
       } },
     });
     assert.ok(withLook.success, JSON.stringify(withLook.success || withLook.errors));
-    assert.equal(withLook.value.scene.parts[0]!.material !== null, true);
+    const lookPart = withLook.value.scene.parts[0]!;
+    assert.ok(lookPart.material !== null);
+    assert.equal(withLook.value.scene.outputs?.length, 1);
+    const lookOutput = withLook.value.scene.outputs![0]!;
+    assert.equal(lookOutput.to.type, "material");
+    if (lookOutput.to.type === "material") assert.equal(lookOutput.to.material, lookPart.material);
 
     const aimCounts: ICounted = counted();
     const aimed = AutoMovieGeometryModel.assemblePart({
       id: "aim-positive",
       root: { part: assembly("post", {
-        post: { part: leaf({ base: port(0, 0, 0), pin: port(0, 1, 0) }, aimCounts) },
+        post: { part: leaf({ base: port(0, 0, 0), pin: port(1, 0, 0) }, aimCounts) },
         copy: { part: leaf({ base: port(0, 0, 0) }, aimCounts), copies: [{ key: "c", frame: {
-          type: "facing", xyz: [0, 0, 0], out: { to: { use: "post", name: "pin" } },
+          type: "facing", xyz: [0, 0, 0], out: { to: { use: "post", name: "pin" } }, along: [0, 0, 1],
         } }] },
-      }, { base: { use: "post", name: "base" } }, aimCounts) },
+      }, { base: { use: "post", name: "base" }, copyBase: { use: "copy", name: "base", key: "c" } }, aimCounts) },
     });
     assert.ok(aimed.success, JSON.stringify(aimed.success || aimed.errors));
     assert.equal(aimed.value.scene.parts.length, 2);
+    const aimRotation = aimed.value.ports["copyBase"]!.restFrame.rotation;
+    // Rotate local +Y by the quaternion and require it to point along +X (aim direction).
+    const aimedY = {
+      x: 2 * (aimRotation.x * aimRotation.y - aimRotation.w * aimRotation.z),
+      y: 1 - 2 * (aimRotation.x * aimRotation.x + aimRotation.z * aimRotation.z),
+      z: 2 * (aimRotation.w * aimRotation.x + aimRotation.y * aimRotation.z),
+    };
+    assert.ok(Math.abs(aimedY.x - 1) <= 1e-9 && Math.abs(aimedY.y) <= 1e-9 && Math.abs(aimedY.z) <= 1e-9,
+      JSON.stringify(aimedY));
 
     const bandCounts: ICounted = counted();
     const banded = AutoMovieGeometryModel.assemblePart({
@@ -466,6 +490,110 @@ describe("nested assembly work", (): void => {
     assert.deepEqual([copied.id, copied.link, copied.material], ["new", "mapped", "material"]);
     assert.equal(copied.name, "old");
     assert.deepEqual(copied.sourcePath, []);
+  });
+  test("measures nested copy traversal across 8/16 leaves and depths with a slow duplicate control", (): void => {
+    const identityTransform = {
+      translation: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+    for (const leaves of [8, 16]) {
+      for (const depth of [0, 8, 16]) {
+        let ownKeys: number = 0;
+        let reads: number = 0;
+        const baseRows = Array.from({ length: leaves }, (_, i) => ({
+          id: `leaf${i}`, name: `leaf${i}`, link: "l", frameInLink: identityTransform,
+          geometry: { type: "primitive" as const, shape: { type: "box" as const, width: 1, height: 1, depth: 1 } },
+          material: null, surface: null, cell: null, solids: [], drawnOnly: false,
+          occurrence: [] as string[], featureIndex: 0, sourcePath: [] as (string | number)[],
+        }));
+        const countedRows = baseRows.map((row) => new Proxy(row, {
+          ownKeys(target): (string | symbol)[] { ++ownKeys; return Reflect.ownKeys(target); },
+          get(target, key, receiver): unknown {
+            if (typeof key === "string") ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        })) as unknown as Parameters<typeof copyChildPartRows>[0];
+        const context = (target: Parameters<typeof copyChildPartRows>[1]["target"]) => ({
+          label: "inner",
+          rootLink: "l",
+          usedNames: new Map<string, number>(),
+          materialIdMap: undefined,
+          targeted: [],
+          target,
+          mapLink: (link: string): string => link,
+          mapFrame: (_link: string, frame: typeof identityTransform) => frame,
+          getRootMount: () => (transform: { position: { x: number; y: number; z: number }; rotation: { x: number; y: number; z: number; w: number } }) => transform,
+        });
+        let copiedRows: number = 0;
+        for (let level = 0; level <= depth; ++level) {
+          const target: Parameters<typeof copyChildPartRows>[1]["target"] = [];
+          const map = copyChildPartRows(countedRows, context(target) as Parameters<typeof copyChildPartRows>[1]);
+          assert.equal(map.size, leaves);
+          copiedRows += target.length;
+        }
+        const derivedUpper: number = leaves * (depth + 1);
+        assert.equal(copiedRows, derivedUpper);
+        // One spread per required copied row; a second spread would double own-key reads.
+        assert.equal(ownKeys, derivedUpper);
+        // Equivalent slow path on the same data: two spreads per row exceeds the derived bound.
+        let slowOwnKeys: number = 0;
+        const slowRows = baseRows.map((row) => new Proxy(row, {
+          ownKeys(target): (string | symbol)[] { ++slowOwnKeys; return Reflect.ownKeys(target); },
+        }));
+        for (let level = 0; level <= depth; ++level)
+          for (const row of slowRows) { void { ...row }; void { ...row }; }
+        assert.ok(slowOwnKeys > derivedUpper, `slow ownKeys ${slowOwnKeys} vs ${derivedUpper}`);
+      }
+    }
+  });
+
+  test("counts carrier lookups at finalizePartLine for root, moving and empty links", (): void => {
+    const frame = {
+      translation: { x: 0, y: 2, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+    const rootAnchor: IPartLineSpec.IAnchor = { link: "root", portFrame: frame, occurrence: [] };
+    const spec = (from: IPartLineSpec.IAnchor, to: IPartLineSpec.IAnchor): IPartLineSpec => ({
+      partId: "cord", from, to, radius: 0.01, section: null, length: null, matter: null, path: [],
+    });
+    const baseRest = new Map([["carrier", {
+      translation: { x: 0, y: 1, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    }]]);
+    let gets: number = 0;
+    const countedRest: ReadonlyMap<string, typeof frame> = new Proxy(baseRest, {
+      get(target, key, receiver): unknown {
+        if (key === "get") return (id: string) => { ++gets; return target.get(id); };
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    let sites: number = 0;
+    const ensureSite = (): string => { ++sites; return "site"; };
+    const linkFrame = {
+      translation: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+    const linkFrames = new Map<string, typeof frame>([["arm", linkFrame], ["empty", linkFrame]]);
+    const rootLine = finalizePartLine(spec(rootAnchor, rootAnchor), "root", linkFrames, new Map(), countedRest, ensureSite);
+    assert.equal(gets, 0);
+    assert.deepEqual([rootLine.from.type, rootLine.to.type], ["part", "part"]);
+    assert.deepEqual(rootLine.from, { type: "part", part: null, at: { x: 0, y: 2, z: 0 } });
+    const armAnchor: IPartLineSpec.IAnchor = { link: "arm", portFrame: frame, occurrence: [] };
+    const movingLine = finalizePartLine(spec(rootAnchor, armAnchor), "root", linkFrames,
+      new Map([["arm", ["carrier"]]]), countedRest, ensureSite);
+    assert.equal(gets, 1);
+    assert.deepEqual(movingLine.to, { type: "part", part: "carrier", at: { x: 0, y: 1, z: 0 } });
+    const emptyAnchor: IPartLineSpec.IAnchor = { link: "empty", portFrame: frame, occurrence: [] };
+    gets = 0;
+    const emptyLine = finalizePartLine(spec(emptyAnchor, rootAnchor), "root", linkFrames,
+      new Map([["empty", []]]), countedRest, ensureSite);
+    assert.equal(gets, 0);
+    assert.equal(sites, 1);
+    assert.deepEqual(emptyLine.from, { type: "affordance", affordance: "site" });
   });
 
 });

@@ -746,10 +746,12 @@ describe("AutoMovieGeometryTypography", (): void => {
         [above, [scale, (bend * 1.01) / 2]],
       ] as const) {
         const error: number = midpointError(points, [0, 0], p1, [2 * scale, 0]);
-        // Returned coordinates (3 products/2 sums per axis), the curve midpoint
-        // (4 products/sums) and chord midpoint (2 additions/division) together round by
-        // at most 16 binary64 ulps of the coordinate scale; compare with tolerance plus
-        // that absolute scale allowance rather than a relative multiplier.
+        // flattenQuadratic's Bernstein coordinate evaluates t = step/steps, u = 1 - t,
+        // u*u*start, 2*t*u*control, t*t*end and three-term accumulation: parameter division
+        // and complementary weight contribute <=2 eps, basis products/accumulation <=6 eps
+        // of the coordinate scale. The test's curve midpoint adds <=6 eps and the chord
+        // midpoint <=1 eps, totaling <=15 eps*scale; 16 eps*max(scale,tolerance) is a
+        // conservative absolute allowance (not a relative-epsilon-as-one-ULP claim).
         const roundingAllowance: number = 16 * Number.EPSILON * Math.max(scale, tolerance);
         assert.ok(error <= tolerance + roundingAllowance, `midpoint error ${error} over ${tolerance} + ${roundingAllowance}`);
       }

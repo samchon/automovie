@@ -215,8 +215,8 @@ test("scales evaluations, identifier reads and actual dependency reads linearly 
       assert.equal(large.dependencyReads, 16);
     } else {
       // Observed per-equation evaluation counts for this two-dependency ring are 27 (N=8)
-      // and 28 (N=16); these are recorded observations, not proven phase bounds. The test
-      // asserts linear growth and a 28-per-equation regression cap only.
+      // and 28 (N=16); these are recorded observations, not proven phase bounds. The caps
+      // are 27*N for N=8 and 28*N for N=16, with linear-growth regression checked below.
       assert.ok(small.evaluations <= 27 * 8, `small dense evaluations ${small.evaluations}`);
       assert.ok(large.evaluations <= 28 * 16, `large dense evaluations ${large.evaluations}`);
       assert.ok(large.evaluations <= 2 * (28 / 27) * small.evaluations,

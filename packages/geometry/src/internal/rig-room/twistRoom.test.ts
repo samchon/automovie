@@ -2,6 +2,7 @@ import type { IAutoMovieResolvedRig, IAutoMovieRigJointBall } from "@automovie/i
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { inspectRigPose } from "../rig-pose/inspectRigPose";
 import { createRigOfJoint } from "../test/createRigOfJoint";
 import { roomOf } from "./roomOf";
 import { twistRoom } from "./twistRoom";
@@ -86,13 +87,18 @@ test("a posed rig room uses the twist range and reachable-direction slopes", ():
       { coordinate: 1, least: slopeY[0], most: slopeY[1] },
     ]);
   }
-  // Directions immediately inside and outside the pose limit pass through the reach consumer.
-  for (const twist of [-7.5 - 1e-6, -7.5 + 1e-6, 32.5 - 1e-6, 32.5 + 1e-6]) {
-    const room = roomOf(rig, 2, [3, -2, twist]);
-    assert.deepEqual([room.least, room.most], [-7.5, 32.5]);
-    assert.deepEqual(room.slopes, [
-      { coordinate: 0, least: 0.5, most: 0.5 },
-      { coordinate: 1, least: 0.75, most: 0.75 },
-    ]);
+  // Settlement keeps interior twists, clamps exterior twists and reports ordered range faults.
+  const numberOf = (coordinate: { readonly of: string }): number => coordinate.of === "twist" ? 2 : -1;
+  for (const twist of [-7.5, 0, 32.5]) {
+    const settled = inspectRigPose(rig, { values: [{ coordinate: { of: "twist" }, value: twist }] }, numberOf);
+    assert.equal(settled.values[2], twist);
+    assert.deepEqual(settled.faults, []);
+  }
+  for (const [twist, taken] of [[-8, -7.5], [33, 32.5]] as const) {
+    const settled = inspectRigPose(rig, { values: [{ coordinate: { of: "twist" }, value: twist }] }, numberOf);
+    assert.equal(settled.values[2], taken);
+    assert.deepEqual(settled.faults, [{
+      reason: "range", coordinate: { of: "twist" }, value: twist, taken, least: -7.5, most: 32.5, unit: "deg",
+    }]);
   }
 });

@@ -10,6 +10,26 @@ const UNIT: IAutoMoviePhysicalShapeBounds.IResult = {
   max: { x: 1, y: 1, z: 1 },
 };
 
+const floatParts = (value: number): { significand: bigint; exponent: number } => {
+  if (value === 0) return { significand: 0n, exponent: 0 };
+  const buffer = new ArrayBuffer(8);
+  const f64 = new Float64Array(buffer);
+  const u64 = new BigUint64Array(buffer);
+  f64[0] = value;
+  const bits = u64[0]!;
+  const sign = bits >> 63n;
+  const biased = Number((bits >> 52n) & 0x7ffn);
+  const mantissa = bits & ((1n << 52n) - 1n);
+  const significand = (biased === 0 ? mantissa : (1n << 52n) | mantissa) * (sign ? -1n : 1n);
+  return { significand, exponent: biased === 0 ? -1074 : biased - 1075 };
+};
+
+const scaledBigInts = (values: readonly number[]): readonly bigint[] => {
+  const parts = values.map(floatParts);
+  const minimum = Math.min(...parts.map((part) => part.exponent));
+  return parts.map((part) => part.significand << BigInt(part.exponent - minimum));
+};
+
 describe("segmentBoxBound", () => {
   test("is the boxes' distance less the slack when they are apart", () => {
     // The segment's box spans x 4..5, y 5..9, z 0..1: gaps 3 and 4, so 5.
@@ -70,26 +90,30 @@ describe("segmentBoxBound", () => {
         const a = { x: shift + 3 * scale, y: shift - 4 * scale, z: shift + 0.5 * scale };
         const b = { x: shift + 7 * scale, y: shift + 6 * scale, z: shift + 0.5 * scale };
         const lower: number = segmentBoxBound({ min: boxMin, max: boxMax }, a, b);
-        // Independent closest distance from the represented segment endpoints and nearest
-        // box corner (boxMax.x, boxMin.y, boxMin.z): |cross(b-a, corner-a)| / |b-a| in x/y.
-        // This uses the represented coordinates rather than an ideal scaled expression.
+        // Exact squared comparison on a common integer grid. The nearest box point is
+        // the corner (boxMax.x, boxMin.y, boxMin.z); the perpendicular foot lies on the
+        // segment in that corner region (checked below), so distance^2 = cross^2 / length^2.
         const corner = { x: boxMax.x, y: boxMin.y, z: boxMin.z };
-        const dx: number = b.x - a.x;
-        const dy: number = b.y - a.y;
-        const cross: number = Math.abs(dx * (corner.y - a.y) - dy * (corner.x - a.x));
-        const segmentLength: number = Math.hypot(dx, dy);
-        const exact: number = cross / segmentLength;
-        // Conservative rounding: four coordinate differences each err by at most
-        // 2*EPS*reach (reach = largest represented coordinate); cross products and their
-        // difference add at most 16*EPS*reach*distance scale, and hypot/division add
-        // 16*EPS*distance. This absolute budget scales with the represented coordinates.
-        const reach: number = Math.max(
-          Math.abs(a.x), Math.abs(a.y), Math.abs(a.z),
-          Math.abs(b.x), Math.abs(b.y), Math.abs(b.z),
-          Math.abs(corner.x), Math.abs(corner.y), Math.abs(corner.z),
+        const [lowerBig, ax, ay, bx, by, cx, cy] = scaledBigInts([
+          lower, a.x, a.y, b.x, b.y, corner.x, corner.y,
+        ]) as [bigint, bigint, bigint, bigint, bigint, bigint, bigint];
+        const dx: bigint = bx - ax;
+        const dy: bigint = by - ay;
+        const ex: bigint = cx - ax;
+        const ey: bigint = cy - ay;
+        const lengthSquared: bigint = dx * dx + dy * dy;
+        const cross: bigint = dx * ey - dy * ex;
+        const dot: bigint = ex * dx + ey * dy;
+        assert.ok(lowerBig > 0n, "positive lower bound");
+        assert.ok(dot > 0n && dot < lengthSquared, "perpendicular foot lies on the segment");
+        const footX: bigint = ax * lengthSquared + dx * dot;
+        const footY: bigint = ay * lengthSquared + dy * dot;
+        assert.ok(footX > cx * lengthSquared, "foot lies beyond boxMax.x");
+        assert.ok(footY < cy * lengthSquared, "foot lies below boxMin.y");
+        assert.ok(
+          lowerBig * lowerBig * lengthSquared <= cross * cross,
+          `bound ${lower} exceeds exact clearance on the represented grid`,
         );
-        const exactRounding: number = 64 * Number.EPSILON * reach + 16 * Number.EPSILON * exact;
-        assert.ok(lower <= exact + exactRounding, `bound ${lower} exceeds exact ${exact} + ${exactRounding}`);
         // The midpoint is only an upper estimate (clearance 4*scale); a wrong 3.5*scale bound would pass it.
         const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
         const clearance = (p: { x: number; y: number; z: number }): number => Math.hypot(
@@ -97,7 +121,8 @@ describe("segmentBoxBound", () => {
           Math.max(boxMin.y - p.y, 0, p.y - boxMax.y),
           Math.max(boxMin.z - p.z, 0, p.z - boxMax.z),
         );
-        assert.ok(clearance(mid) > exact, `midpoint clearance ${clearance(mid)} vs exact ${exact}`);
+        const exactReference: number = (18 / Math.sqrt(29)) * scale;
+        assert.ok(clearance(mid) > exactReference, `midpoint clearance ${clearance(mid)} vs ${exactReference}`);
       }
   });
 });
