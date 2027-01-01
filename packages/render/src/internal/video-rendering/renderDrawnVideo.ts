@@ -597,7 +597,7 @@ export async function renderDrawnVideo(
         index,
         seconds,
         file,
-        hash: hashRasterImage(picture),
+        hash: hashRasterImage(picture, props.rasterHost),
       };
       frames.push(receipt);
       path = "$input.frameWritten";

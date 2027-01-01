@@ -570,6 +570,7 @@ export async function renderVideoImplementation(
         IAutoMovieDrawnVideoResult | null
       > = await props.host.render.AutoMovieRenderVideo.renderDrawnVideo({
         session,
+        rasterHost: { digestSha256: hashBytes },
         spec: delivery.encoding,
         frameDir: scratch.split(path.sep).join("/"),
         outputPath: candidate,
