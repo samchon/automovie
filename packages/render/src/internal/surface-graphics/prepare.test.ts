@@ -2387,4 +2387,60 @@ describe("prepare", (): void => {
       }
     }
   });
+
+  test("prepares multiple keys over one relief surface", async (): Promise<void> => {
+    const surface = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 1, 4, 4).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial(),
+    );
+    surface.position.set(0, 1, 0);
+    const parts = new Map<string, THREE.Object3D>([["screen-surface", surface]]);
+    const color = { r: 1, g: 0, b: 0, a: null, hex: null };
+    const keys: IAutoMovieSurfaceGraphicTrack.IKey[] = [0, 1].map(
+      (time): IAutoMovieSurfaceGraphicTrack.IKey => ({
+        time,
+        graphic: {
+          ...plain,
+          layers: [
+            {
+              kind: "rect",
+              color,
+              x: 0.2 * time,
+              y: 0.2,
+              width: 0.2,
+              height: 0.2,
+            },
+          ],
+        },
+      }),
+    );
+    const [props, prop] = setup(keys, kiosk(2), parts);
+    const prepared = await prepare(props);
+    assert.ok(prepared.success);
+    const groups = keyGroups(prop);
+    assert.equal(groups.length, 2);
+    const pictures = groups.map((group): string[] =>
+      group.children.map((child): string => {
+        assert.ok(child instanceof THREE.Mesh);
+        return JSON.stringify([
+          child.renderOrder,
+          Array.from(child.geometry.getAttribute("position").array),
+        ]);
+      }),
+    );
+    assert.notDeepEqual(pictures[0], pictures[1]);
+    assert.ok(
+      groups[0]!.children.some(
+        (child): boolean =>
+          child instanceof THREE.Mesh &&
+          child.geometry.getAttribute("position").count > 6,
+      ),
+    );
+    assert.equal(
+      readDrawFaults(prop.object).filter(({ code }) => code === "graphic-flat")
+        .length,
+      0,
+    );
+    prepared.value.dispose();
+  });
 });

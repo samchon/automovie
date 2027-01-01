@@ -7,6 +7,7 @@ import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieV
 import type { IInspectorReportStore } from "./IInspectorReportStore";
 import { INSPECTOR_REPORTS } from "./INSPECTOR_REPORTS";
 import { describeInspectorIncident } from "./describeInspectorIncident";
+import { recordInspectorIncidentAppend } from "./recordInspectorIncidentAppend";
 
 /**
  * Write what a mounted scene reports into a page's store: each callback into
@@ -62,10 +63,14 @@ export function createInspectorReport(
     diagnosticIncident: (
       incident: IAutoMovieViewerInspectorScene.IIncident,
     ): void => {
-      store.publish(INSPECTOR_REPORTS.incidents, [
-        ...store.read(INSPECTOR_REPORTS.incidents),
+      const previous: readonly IAutoMovieViewerInspectorScene.IIncident[] =
+        store.read(INSPECTOR_REPORTS.incidents);
+      const next: readonly IAutoMovieViewerInspectorScene.IIncident[] = [
+        ...previous,
         incident,
-      ]);
+      ];
+      recordInspectorIncidentAppend(next, previous);
+      store.publish(INSPECTOR_REPORTS.incidents, next);
       console.error(
         `AutoMovie ${describeInspectorIncident(
           incident,

@@ -442,30 +442,41 @@ describe("observeInspectorDiagnostics", (): void => {
     assert.equal(log.active.size, 0);
   });
 
-  test("merges one revised first visit with its closing episode through grouping", (): void => {
+  test("merges one revised first visit with its closing episode while keeping the final witness", (): void => {
     const { log, incidents } = logged();
-    const atOne = packet(frame(1), [finding(1)]);
-    observeInspectorDiagnostics(log, atOne, still);
-    observeInspectorDiagnostics(log, atOne, still);
-    observeInspectorDiagnostics(log, packet(frame(2), [finding(3)]), still);
-    observeInspectorDiagnostics(log, packet(frame(3), []), still);
+    const revised = packet(frame(1), [finding(4)]);
+    const samples = [
+      revised,
+      packet(frame(2), [finding(2)]),
+      packet(frame(3), []),
+    ];
+    observeInspectorDiagnostics(log, packet(frame(1), [finding(1)]), still);
+    observeInspectorDiagnostics(log, revised, still);
+    observeInspectorDiagnostics(log, samples[1]!, still);
+    observeInspectorDiagnostics(log, samples[2]!, still);
     assert.equal(incidents.length, 2);
     assert.ok(incidents[0]!.kind === "first");
     assert.ok(incidents[1]!.kind === "episode");
-    assert.equal(incidents[0]!.observation, incidents[1]!.episode.first);
+    assert.equal(incidents[0]!.observation.finding.witness.rank, 1);
+    assert.equal(incidents[1]!.episode.first.finding.witness.rank, 4);
+    assert.equal(incidents[1]!.episode.worst.finding.witness.rank, 4);
+    const [captured] = AutoMovieRenderInspectionMarks.reduceEpisodes(samples).episodes;
+    const { scope, first, worst, last, samples: count } = captured!;
+    assert.deepEqual(incidents[1]!.episode, { scope, first, worst, last, samples: count });
     const groups = groupInspectorIncidents(incidents);
     assert.equal(groups.length, 1);
     assert.equal(groups[0]!.visits.length, 1);
     const merged = groups[0]!.visits[0]!.incident;
     assert.ok(merged.kind === "episode");
     assert.equal(merged.episode.samples, 2);
-    assert.equal(merged.episode.first.time.outputFrame, 1);
-    assert.equal(merged.episode.worst.finding.witness.rank, 3);
+    assert.equal(merged.episode.first.finding.witness.rank, 4);
+    assert.equal(merged.episode.worst.finding.witness.rank, 4);
   });
 
-  test("keeps an already reported first visit when a revised packet drops its finding", (): void => {
+  test("keeps one grouping visit when a frame-1 revision drops and then restores a finding", (): void => {
     const { log, incidents } = logged();
-    const foot = finding(4, { key: "foot", paths: ["hero/foot"] });
+    const foot = (rank: number): IAutoMovieInspectionDiagnostics.IFinding =>
+      finding(rank, { key: "foot", paths: ["hero/foot"] });
     const both = (
       time: IAutoMovieInspectionDiagnostics.ITime,
       findings: readonly IAutoMovieInspectionDiagnostics.IFinding[],
@@ -476,28 +487,69 @@ describe("observeInspectorDiagnostics", (): void => {
         { check: "contact", key: "foot", required: true, success: true },
       ],
     });
-    observeInspectorDiagnostics(log, both(frame(1), [finding(1), foot]), still);
-    observeInspectorDiagnostics(log, both(frame(1), [finding(1), foot]), still);
-    observeInspectorDiagnostics(log, both(frame(2), [finding(2)]), still);
+    observeInspectorDiagnostics(log, both(frame(1), [finding(1), foot(4)]), still);
+    observeInspectorDiagnostics(log, both(frame(1), [finding(2)]), still);
+    observeInspectorDiagnostics(log, both(frame(1), [finding(2), foot(5)]), still);
+    observeInspectorDiagnostics(log, both(frame(2), [finding(3), foot(6)]), still);
     observeInspectorDiagnostics(log, packet(frame(3), []), still);
+    const groups = groupInspectorIncidents(incidents);
+    assert.deepEqual(
+      groups.map((group): [string, number, number, number] => {
+        const latest = group.visits[0]!.incident;
+        assert.ok(latest.kind === "episode");
+        return [
+          group.finding.key,
+          group.visits.length,
+          latest.episode.samples,
+          latest.episode.worst.finding.witness.rank,
+        ];
+      }),
+      [["foot", 1, 2, 6], ["hand", 1, 2, 3]],
+    );
+    for (const group of groups) {
+      const visit = group.visits[0]!.incident;
+      assert.ok(visit.kind === "episode");
+      assert.equal(visit.episode.first.time.outputFrame, 1);
+    }
+    assert.equal(log.active.size, 0);
+  });
+
+  test("keeps one grouping visit for a paused unlinked opening with an earlier active run", (): void => {
+    const { log, incidents } = logged();
+    observeInspectorDiagnostics(log, packet(frame(1), [finding(1)]), still);
+    observeInspectorDiagnostics(log, packet(frame(60), [finding(4)]), still);
+    observeInspectorDiagnostics(log, packet(frame(60), [finding(5)]), still);
+    observeInspectorDiagnostics(log, packet(frame(61), [finding(6)]), still);
+    observeInspectorDiagnostics(log, packet(frame(62), []), still);
     assert.deepEqual(
       incidents.map((entry) =>
         entry.kind === "first"
-          ? ["first", entry.observation.finding.key, entry.observation.time.outputFrame]
-          : ["episode", entry.episode.first.finding.key, entry.episode.samples],
+          ? ["first", entry.observation.time.outputFrame, entry.observation.finding.witness.rank]
+          : [
+              "episode",
+              entry.episode.first.time.outputFrame,
+              entry.episode.first.finding.witness.rank,
+              entry.episode.worst.finding.witness.rank,
+              entry.episode.samples,
+            ],
       ),
-      [["first", "hand", 1], ["first", "foot", 1], ["episode", "hand", 2]],
+      [
+        ["first", 1, 1],
+        ["first", 60, 4],
+        ["episode", 60, 5, 6, 2],
+      ],
     );
     const groups = groupInspectorIncidents(incidents);
-    assert.deepEqual(
-      groups.map((group): [string, string[], number] => [
-        group.finding.key,
-        group.visits.map(({ incident }) => incident.kind),
-        group.visits.length,
-      ]),
-      [["hand", ["episode"], 1], ["foot", ["first"], 1]],
-    );
-    assert.equal(log.active.size, 0);
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0]!.visits.length, 2);
+    const newest = groups[0]!.visits[0]!.incident;
+    assert.ok(newest.kind === "episode");
+    assert.equal(newest.episode.samples, 2);
+    assert.equal(newest.episode.first.finding.witness.rank, 5);
+    assert.equal(newest.episode.worst.finding.witness.rank, 6);
+    const older = groups[0]!.visits[1]!.incident;
+    assert.ok(older.kind === "first");
+    assert.equal(older.observation.time.outputFrame, 1);
   });
 
   test("closes a sparse playback span at a jump without reporting its single sample again", (): void => {

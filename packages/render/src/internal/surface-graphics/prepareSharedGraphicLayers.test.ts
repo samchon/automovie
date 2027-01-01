@@ -225,20 +225,19 @@ describe("prepareSharedGraphicLayers", (): void => {
     const ownedFresh: { dispose(): void }[] = [];
     const withShared = buildResult(malformed, ownedShared, shared);
     const fresh = buildResult(malformed, ownedFresh);
-    assert.equal(withShared.success, fresh.success);
+    assert.equal(withShared.success, false);
+    assert.equal(fresh.success, false);
     assert.deepEqual(withShared.warnings, fresh.warnings);
-    if (!withShared.success && !fresh.success) {
-      assert.deepEqual(withShared.errors, fresh.errors);
-      assert.ok(withShared.errors.length >= 2);
-      assert.deepEqual(
-        withShared.errors.map(({ path }) => path),
-        [
-          "$input.graphic.layers[1].font",
-          "$input.graphic.layers[1].text",
-          "$input.graphic.layers[2].width",
-        ],
-      );
-    }
+    assert.deepEqual(withShared.errors, fresh.errors);
+    assert.ok(withShared.errors.length >= 2);
+    assert.deepEqual(
+      withShared.errors.map(({ path }) => path),
+      [
+        "$input.graphic.layers[1].font",
+        "$input.graphic.layers[1].text",
+        "$input.graphic.layers[2].width",
+      ],
+    );
     assert.equal(ownedFresh.length - ownedShared.length, 3);
     for (const resource of [...primeOwned, ...ownedShared, ...ownedFresh])
       resource.dispose();
@@ -289,28 +288,74 @@ describe("prepareSharedGraphicLayers", (): void => {
     const complete: string[] = completePicture(root.children[1]!);
     const stats = (group: THREE.Object3D): {
       readonly bytes: number;
+      readonly bufferCount: number;
+      readonly buffers: ReadonlySet<object>;
+      readonly geometries: ReadonlySet<object>;
       readonly ranges: number[][];
       readonly normals: number[];
+      readonly versions: number;
+      readonly updateRanges: number;
+      readonly meshes: number;
     } => {
-      let bytes: number = 0;
+      const buffers: Set<object> = new Set();
+      const geometries: Set<object> = new Set();
       const ranges: number[][] = [];
       const normals: number[] = [];
+      let versions: number = 0;
+      let updateRanges: number = 0;
+      let meshes: number = 0;
       for (const child of group.children) {
         assert.ok(child instanceof THREE.Mesh);
+        ++meshes;
         const geometry = child.geometry as THREE.BufferGeometry;
+        geometries.add(geometry);
         for (const [name, attribute] of Object.entries(geometry.attributes)) {
           const array = attribute.array as Float32Array;
-          bytes += array.byteLength;
+          buffers.add(array);
+          versions += (attribute as { readonly version?: number }).version ?? 0;
+          updateRanges += (attribute as { readonly updateRanges?: readonly unknown[] }).updateRanges?.length ?? 0;
           if (name === "normal") normals.push(...Array.from(array));
         }
-        if (geometry.index !== null) bytes += geometry.index.array.byteLength;
+        if (geometry.index !== null) {
+          buffers.add(geometry.index.array);
+          versions += geometry.index.version;
+          updateRanges += (geometry.index as { readonly updateRanges?: readonly unknown[] }).updateRanges?.length ?? 0;
+        }
         ranges.push([geometry.drawRange.start, geometry.drawRange.count]);
       }
-      return { bytes, ranges, normals };
+      let bytes: number = 0;
+      for (const buffer of buffers)
+        bytes += (buffer as { readonly byteLength: number }).byteLength;
+      return {
+        bytes,
+        bufferCount: buffers.size,
+        buffers,
+        geometries,
+        ranges,
+        normals,
+        versions,
+        updateRanges,
+        meshes,
+      };
+    };
+    const sameShape = (
+      actual: ReturnType<typeof stats>,
+      expected: ReturnType<typeof stats>,
+    ): void => {
+      assert.equal(actual.bytes, expected.bytes);
+      assert.equal(actual.bufferCount, expected.bufferCount);
+      assert.equal(actual.meshes, expected.meshes);
+      assert.deepEqual(actual.ranges, expected.ranges);
+      assert.deepEqual(actual.normals, expected.normals);
+      assert.equal(actual.versions, expected.versions);
+      assert.equal(actual.updateRanges, expected.updateRanges);
     };
     const freshOne = build(graphics[1]!, []);
     assert.deepEqual(complete, completePicture(freshOne));
-    assert.deepEqual(stats(root.children[1]!), stats(freshOne));
+    const heldStats = stats(root.children[1]!);
+    sameShape(heldStats, stats(freshOne));
+    assert.equal(heldStats.versions, 0);
+    assert.equal(heldStats.updateRanges, 0);
     let released: number = 0;
     for (const mesh of held)
       (mesh as THREE.Mesh).geometry.addEventListener("dispose", (): void => {
@@ -323,13 +368,17 @@ describe("prepareSharedGraphicLayers", (): void => {
     assert.deepEqual(root.children[1]!.children, held);
     assert.deepEqual(picture(root.children[1]!), drawn);
     assert.deepEqual(completePicture(root.children[1]!), complete);
+    const revealed = stats(root.children[1]!);
+    sameShape(revealed, heldStats);
+    assert.deepEqual([...revealed.buffers], [...heldStats.buffers]);
+    assert.deepEqual([...revealed.geometries], [...heldStats.geometries]);
     assert.equal(released, 0);
     // Change one display digit, then undo back to the first key; both match fresh redraw data.
     show(0);
     assert.deepEqual(visible(), [true, false]);
     const freshZero = build(graphics[0]!, []);
     assert.deepEqual(completePicture(root.children[0]!), completePicture(freshZero));
-    assert.deepEqual(stats(root.children[0]!), stats(freshZero));
+    sameShape(stats(root.children[0]!), stats(freshZero));
     show(null);
     show(1);
     assert.deepEqual(visible(), [false, true]);

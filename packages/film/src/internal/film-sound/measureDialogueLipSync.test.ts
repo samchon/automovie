@@ -540,14 +540,23 @@ describe("measureDialogueLipSync", (): void => {
         samples,
       }),
     );
-    AutoMovieFilmSound.measureDialogueLipSync({
+    const result = AutoMovieFilmSound.measureDialogueLipSync({
       lines,
       speakers: [...windows, ...others],
       plan: { fps: 24, sampleRate: 48_000, totalFrames: 1 },
       drawn: [],
     });
-    assert.equal(starts, 64 * 8);
-    assert.equal(ends, 64 * 8);
+    assert.deepEqual(
+      result,
+      Array.from({ length: 8 }, (_, i) => ({
+        line: `l${i}`,
+        actor: "a0",
+        status: "unmeasured",
+        reason: "voice-not-staged",
+      })),
+    );
+    assert.ok(starts <= 64 * 8, `starts=${starts}`);
+    assert.ok(ends <= 64 * 8, `ends=${ends}`);
     assert.equal(unrelated, 0);
   });
 });

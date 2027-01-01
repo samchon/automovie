@@ -6,6 +6,7 @@ import type { IInspectorDiagnosticEpisode } from "./IInspectorDiagnosticEpisode"
 import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
 import type { IInspectorPlayhead } from "./IInspectorPlayhead";
 import { completeInspectorDiagnosticEpisode } from "./completeInspectorDiagnosticEpisode";
+import { shareInspectorIncidentIdentity } from "./shareInspectorIncidentIdentity";
 import { linkInspectorDiagnosticSample } from "./linkInspectorDiagnosticSample";
 import { rememberInspectorFinding } from "./rememberInspectorFinding";
 import { tellHeldInspectorEpisodes } from "./tellHeldInspectorEpisodes";
@@ -53,6 +54,7 @@ export function observeInspectorDiagnostics(
         ]),
       ),
       told: new Set(),
+      openings: new Map(),
     };
   }
   const base: IInspectorDiagnosticLog.IBase = log.base!;
@@ -113,8 +115,10 @@ export function observeInspectorDiagnostics(
     const fresh: boolean =
       memory !== "known" || (revision && earlier?.fresh === true);
     const episode: IAutoMovieInspectionDiagnostics.IEpisode = open.found[index]!;
-    if (revision && old === undefined && earlier !== undefined)
-      Object.assign(episode, { first: earlier.episode.first });
+    const opening: IAutoMovieInspectionDiagnostics.IObservation | undefined =
+      base.openings.get(key);
+    if (opening === undefined) base.openings.set(key, episode.first);
+    else shareInspectorIncidentIdentity(opening, episode.first);
     if (old?.episode === episode) {
       old.fresh ||= fresh;
       next.set(key, old);
@@ -132,9 +136,7 @@ export function observeInspectorDiagnostics(
         episode,
         basis: playhead.playing ? "playback" : "frames",
         firstSample:
-          revision && old === undefined && earlier !== undefined
-            ? earlier.firstSample
-            : time,
+          revision && earlier !== undefined ? earlier.firstSample : time,
         fresh,
       });
     }

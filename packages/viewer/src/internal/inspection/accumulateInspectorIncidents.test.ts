@@ -7,6 +7,7 @@ import type { IInspectorIncidentGroup } from "./IInspectorIncidentGroup";
 import { accumulateInspectorIncidents } from "./accumulateInspectorIncidents";
 import { createInspectorIncidentAccumulator } from "./createInspectorIncidentAccumulator";
 import { readInspectorIncidentGroups } from "./readInspectorIncidentGroups";
+import { recordInspectorIncidentAppend } from "./recordInspectorIncidentAppend";
 
 function observed(
   key: string,
@@ -162,18 +163,35 @@ describe("accumulateInspectorIncidents", (): void => {
     );
   });
 
-  test("keeps a thousand findings and matches one-shot grouping", (): void => {
+  test("folds a thousand producer-appended incidents with linear input array reads", (): void => {
     const state = createInspectorIncidentAccumulator();
-    const entries = Array.from({ length: 1000 }, (_, index) =>
-      tracked(first(observed(`part ${index}`, index))),
-    );
-    const incidents: IAutoMovieViewerInspectorScene.IIncident[] = [];
-    for (const entry of entries) {
-      incidents.push(entry.incident);
-      accumulateInspectorIncidents(state, incidents.slice());
-      assert.ok(entry.reads() > 0);
+    let numericReads: number = 0;
+    const wrap = (
+      values: readonly IAutoMovieViewerInspectorScene.IIncident[],
+    ): readonly IAutoMovieViewerInspectorScene.IIncident[] =>
+      new Proxy(values, {
+        get: (target, property): unknown => {
+          if (typeof property === "string" && /^\d+$/u.test(property))
+            ++numericReads;
+          return Reflect.get(target, property, target);
+        },
+      });
+    const raw: IAutoMovieViewerInspectorScene.IIncident[] = [];
+    let previousProxy = wrap(raw);
+    accumulateInspectorIncidents(state, previousProxy);
+    for (let index = 0; index < 1000; ++index) {
+      raw.push(first(observed(`part ${index}`, index)));
+      const next = wrap([...raw]);
+      recordInspectorIncidentAppend(next, previousProxy);
+      const before: number = numericReads;
+      accumulateInspectorIncidents(state, next);
+      assert.ok(numericReads - before <= 1, `reads=${numericReads - before}`);
+      previousProxy = next;
     }
+    assert.ok(numericReads <= 1000, `numericReads=${numericReads}`);
+    const beforeRows: number = numericReads;
     const groups: IInspectorIncidentGroup[] = readInspectorIncidentGroups(state);
+    assert.equal(numericReads, beforeRows);
     assert.equal(groups.length, 1000);
     assert.equal(groups[0]!.finding.key, "part 999");
     assert.equal(groups.at(-1)!.finding.key, "part 0");

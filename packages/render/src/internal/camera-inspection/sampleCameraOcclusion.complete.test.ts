@@ -202,10 +202,6 @@ function completeWitnesses(
   return result;
 }
 
-// Eight binary32 spacings on the local coordinate magnitude, from float32 vertex input rounding.
-const BINARY32_ULPS: number = 8;
-const BINARY32_EPSILON: number = 2 ** -23;
-
 function compare(
   scene: THREE.Scene,
   camera: THREE.PerspectiveCamera,
@@ -243,14 +239,9 @@ function compare(
     assert.equal(actual.blockerPath, undefined);
   } else {
     assert.ok(actual.blocker !== undefined);
-    for (const axis of ["x", "y", "z"] as const) {
-      const tolerance: number =
-        BINARY32_ULPS * BINARY32_EPSILON * Math.max(1, Math.abs(expected.blocker[axis]));
-      assert.ok(
-        Math.abs(actual.blocker[axis] - expected.blocker[axis]) <= tolerance,
-        `${axis}: ${actual.blocker[axis]} vs ${expected.blocker[axis]}`,
-      );
-    }
+    assert.ok(Math.abs(actual.blocker.x - expected.blocker.x) < 1e-9);
+    assert.ok(Math.abs(actual.blocker.y - expected.blocker.y) < 1e-9);
+    assert.ok(Math.abs(actual.blocker.z - expected.blocker.z) < 1e-9);
     assert.equal(actual.blockerPath, expected.blockerPath);
   }
   return { actual, expected };

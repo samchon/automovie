@@ -71,6 +71,9 @@ export namespace IInspectorDiagnosticLog {
 
     /** The runs of then that were already told as ended. */
     readonly told: Set<IInspectorDiagnosticEpisode>;
+
+    /** Opening observation of each finding at this instant, kept across revisions. */
+    readonly openings: Map<string, IAutoMovieInspectionDiagnostics.IObservation>;
   }
 
   /**

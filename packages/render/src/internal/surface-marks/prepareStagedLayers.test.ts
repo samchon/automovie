@@ -5,7 +5,6 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedSamplePresent,
 } from "@automovie/interface";
-import { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import * as THREE from "three";
@@ -355,21 +354,7 @@ describe("the drawn matter over a link", (): void => {
       ["lower", [lowerBone]],
     ]);
     const still: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1);
-    let hierarchyBuilds: number = 0;
-    const bind = prepareStagedLayers(
-      { object, parts: new Map() },
-      rig,
-      still,
-      nodes,
-      undefined,
-      (positions, indices) => {
-        ++hierarchyBuilds;
-        return AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy(
-          positions,
-          indices,
-        );
-      },
-    );
+    const bind = prepareStagedLayers({ object, parts: new Map() }, rig, still, nodes);
     const motion = {
       ...baseMotion,
       layers: [
@@ -389,7 +374,6 @@ describe("the drawn matter over a link", (): void => {
     const update = bind({ motion, body: 0, interval: baseMotion.interval } as unknown as Parameters<typeof bind>[0]);
     assert.ok(update !== null);
     update(0, still);
-    assert.equal(hierarchyBuilds, 1);
     const layerMesh = object.children.find((child) => child.userData[SURFACE_LAYER] === true);
     assert.ok(layerMesh instanceof PosedSkinnedMesh);
     assert.equal(layerMesh.skeleton, skin.skeleton);

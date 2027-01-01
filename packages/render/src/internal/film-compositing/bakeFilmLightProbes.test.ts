@@ -231,7 +231,7 @@ describe("bakeFilmLightProbes", (): void => {
       new THREE.BoxGeometry(4, 4, 4),
       new THREE.MeshBasicMaterial(),
     );
-    box.layers.set(0);
+    box.layers.set(1);
     scene.add(box);
     const mock = createMockProbeRenderer(64);
     let renders: number = 0;
@@ -243,7 +243,7 @@ describe("bakeFilmLightProbes", (): void => {
     const volume: IAutoMovieIrradianceVolume = bakeFilmLightProbes({
       renderer: mock.renderer,
       scene,
-      probes: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 0, z: 0 }, spacing: 1, layer: 0, revision: "0" },
+      probes: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 0, z: 0 }, spacing: 1, layer: 1, revision: "0" },
     });
     assert.equal(volume.probes.length, 2);
     assert.equal(renders, 12 * volume.probes.length);
@@ -261,7 +261,9 @@ describe("bakeFilmLightProbes", (): void => {
       if (name === "normal") ++normalReads;
       return originalAttribute(name);
     }) as typeof box.geometry.getAttribute;
-    const surfaces = collectProbeSurfaces(scene, new THREE.Layers());
+    const layers = new THREE.Layers();
+    layers.set(1);
+    const surfaces = collectProbeSurfaces(scene, layers);
     assert.equal(surfaces.length, 1);
     assert.equal(vertexReads, box.geometry.getAttribute("position").count);
     const first = surfaces[0]!.triangles();

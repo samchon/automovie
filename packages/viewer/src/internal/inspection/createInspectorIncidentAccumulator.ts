@@ -6,6 +6,7 @@ export function createInspectorIncidentAccumulator(): IInspectorIncidentAccumula
     count: 0,
     first: undefined,
     last: undefined,
+    source: undefined,
     groups: new Map(),
     items: [],
   };

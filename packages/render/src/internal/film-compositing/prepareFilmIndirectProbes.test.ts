@@ -59,12 +59,18 @@ function createMockRenderer(maxTextureSize: number): {
       const vh: number = Math.round(vp.w);
       const back: boolean = scene.overrideMaterial !== null;
       const face: number = Math.floor(vx / vw);
+      let energy: number = 0;
+      scene.traverse((object: THREE.Object3D): void => {
+        if (object instanceof THREE.Light && camera.layers.test(object.layers))
+          energy += object.intensity;
+      });
+      const gain: number = 1 + energy;
       for (let j: number = 0; j < vh; ++j)
         for (let i: number = 0; i < vw; ++i) {
           const offset: number = ((vy + j) * targetWidth + (vx + i)) * 4;
-          storage[offset] = back ? 0 : 0.25 + 0.1 * camera.position.x + 0.03 * face + 0.001 * i;
-          storage[offset + 1] = back ? 0 : 0.5 + 0.1 * camera.position.y + 0.02 * face + 0.001 * j;
-          storage[offset + 2] = back ? 0 : 0.75 + 0.1 * camera.position.z + 0.01 * face;
+          storage[offset] = back ? 0 : (0.25 + 0.1 * camera.position.x + 0.03 * face + 0.001 * i) * gain;
+          storage[offset + 1] = back ? 0 : (0.5 + 0.1 * camera.position.y + 0.02 * face + 0.001 * j) * gain;
+          storage[offset + 2] = back ? 0 : (0.75 + 0.1 * camera.position.z + 0.01 * face) * gain;
           storage[offset + 3] = 1;
         }
     },
@@ -108,7 +114,9 @@ describe("prepareFilmIndirectProbes", (): void => {
     box.layers.set(1);
     const light = new THREE.PointLight(0xffffff, 1);
     light.layers.set(1);
-    scene.add(box, light);
+    const offLayer = new THREE.PointLight(0xffffff, 1);
+    offLayer.layers.set(2);
+    scene.add(box, light, offLayer);
     const stage: IFilmIndirectStage = createFilmIndirectStage();
     const mock = createMockRenderer(64);
     const request = probes(1);
@@ -143,6 +151,13 @@ describe("prepareFilmIndirectProbes", (): void => {
     assert.equal(stage.probes!.texture, first.texture);
     assert.equal(stage.uniforms.uFilmProbes!.value, first.texture);
     assert.equal(disposed, 0);
+    // An off-layer light change with the same revision reuses the bake.
+    offLayer.intensity = 10;
+    prepareFilmIndirectProbes(stage, mock.renderer, scene, { ...request });
+    assert.equal(mock.renders(), firstRenders);
+    assert.equal(mock.readbacks(), firstReadbacks);
+    assert.equal(stage.probes!.texture, first.texture);
+    assert.equal(disposed, 0);
 
     const changes: ((p: IAutoMovieFilmShading.IProbes) => IAutoMovieFilmShading.IProbes)[] = [
       (p) => ({ ...p, revision: "1" }),
@@ -153,9 +168,13 @@ describe("prepareFilmIndirectProbes", (): void => {
     ];
     let previous: { readonly texture: THREE.DataTexture; readonly volume: IAutoMovieIrradianceVolume } = first;
     let currentRequest = request;
+    let sawLitChange: boolean = false;
     for (const change of changes) {
       currentRequest = change(currentRequest);
-      if (currentRequest.revision === "1") light.intensity = 2;
+      if (currentRequest.revision === "1") {
+        light.intensity = 2;
+        sawLitChange = true;
+      }
       let oldDisposed: number = 0;
       const oldDispose = previous.texture.dispose.bind(previous.texture);
       previous.texture.dispose = (): void => {
@@ -164,7 +183,11 @@ describe("prepareFilmIndirectProbes", (): void => {
       };
       const beforeRenders: number = mock.renders();
       prepareFilmIndirectProbes(stage, mock.renderer, scene, currentRequest);
-      assert.ok(mock.renders() > beforeRenders);
+      assert.ok(stage.probes !== null);
+      assert.equal(
+        mock.renders() - beforeRenders,
+        12 * stage.probes!.volume.probes.length,
+      );
       assert.equal(oldDisposed, 1);
       assert.ok(stage.probes !== null);
       assert.notEqual(stage.probes!.texture, previous.texture);
@@ -177,6 +200,8 @@ describe("prepareFilmIndirectProbes", (): void => {
         probes: currentRequest,
       });
       assert.deepEqual(stage.probes!.volume, freshVolume);
+      if (currentRequest.revision === "1")
+        assert.notDeepEqual(stage.probes!.volume, first.volume);
       assert.ok(fresh.renders() > 0);
       assert.deepEqual(
         [stage.probeMin.x, stage.probeMin.y, stage.probeMin.z],
@@ -188,6 +213,7 @@ describe("prepareFilmIndirectProbes", (): void => {
       );
       previous = stage.probes!;
     }
+    assert.equal(sawLitChange, true);
 
     // N and 2N probe counts scale face renders and probe counts.
     const stageTwo: IFilmIndirectStage = createFilmIndirectStage();

@@ -12,14 +12,17 @@ function placedReference(
   rate: number,
   stage: typeof STEREO_STAGE,
   gainsAt: (at: number) => ArrayLike<number>,
-): number | null {
+): { readonly lufs: number | null; readonly bytes: number } {
   const placed = new Float32Array(samples.length * stage.channels);
   for (let at: number = 0; at < samples.length; ++at) {
     const gains = gainsAt(at);
     for (let c: number = 0; c < stage.channels; ++c)
       placed[at * stage.channels + c] = samples[at]! * gains[c]!;
   }
-  return measureIntegratedLoudness(placed, rate, stage.speakers);
+  return {
+    lufs: measureIntegratedLoudness(placed, rate, stage.speakers),
+    bytes: placed.byteLength,
+  };
 }
 
 function surroundStage(): ReturnType<typeof prepareSoundStage> {
@@ -106,6 +109,7 @@ describe("levelProductionDialogueLine", (): void => {
     for (const [rate, seconds] of [
       [48_000, 0.25],
       [44_100, 0.25],
+      [11_025, 0.25],
       [11_025, 0.5],
     ] as const) {
       for (const [stage, gains] of [
@@ -131,12 +135,12 @@ describe("levelProductionDialogueLine", (): void => {
         const calls = seen.slice();
         const reference = placedReference(samples, rate, stage, gainsAt);
         assert.deepEqual(calls, Array.from({ length: samples.length }, (_, i) => i));
-        if (reference === null) {
+        if (reference.lufs === null) {
           assert.equal(result, null);
         } else {
           assert.ok(result !== null);
-          assert.ok(Object.is(result.measuredLufs, reference), `lufs ${rate}: ${result.measuredLufs} vs ${reference}`);
-          assert.ok(Object.is(result.gainDb, -24 - reference), `gain ${rate}: ${result.gainDb} vs ${-24 - reference}`);
+          assert.ok(Object.is(result.measuredLufs, reference.lufs), `lufs ${rate}: ${result.measuredLufs} vs ${reference.lufs}`);
+          assert.ok(Object.is(result.gainDb, -24 - reference.lufs), `gain ${rate}: ${result.gainDb} vs ${-24 - reference.lufs}`);
         }
       }
     }
@@ -147,11 +151,11 @@ describe("levelProductionDialogueLine", (): void => {
       const gainsAt = (at: number): number[] => [0.5, 0.25 * (1 + (at % 3))];
       const result = levelProductionDialogueLine(samples, 48_000, -24, STEREO_STAGE, gainsAt);
       const reference = placedReference(samples, 48_000, STEREO_STAGE, gainsAt);
-      if (reference === null) assert.equal(result, null);
+      if (reference.lufs === null) assert.equal(result, null);
       else {
         assert.ok(result !== null);
-        assert.ok(Object.is(result.measuredLufs, reference));
-        assert.ok(Object.is(result.gainDb, -24 - reference));
+        assert.ok(Object.is(result.measuredLufs, reference.lufs));
+        assert.ok(Object.is(result.gainDb, -24 - reference.lufs));
       }
     }
 
@@ -191,12 +195,11 @@ describe("levelProductionDialogueLine", (): void => {
       const gainsAt = (at: number): number[] => [0.7 - 0.2 * (at / length), 0.3];
       const result = levelProductionDialogueLine(samples, 48_000, -24, STEREO_STAGE, gainsAt, undefined, work);
       assert.ok(result !== null);
-      const reference: number | null = placedReference(samples, 48_000, STEREO_STAGE, gainsAt);
-      assert.ok(reference !== null);
-      assert.ok(Object.is(result.measuredLufs, reference));
-      assert.ok(Object.is(result.gainDb, -24 - reference));
-      const fullBuffer = new Float32Array(length * STEREO_STAGE.channels);
-      const fullBytes: number = fullBuffer.byteLength;
+      const reference = placedReference(samples, 48_000, STEREO_STAGE, gainsAt);
+      assert.ok(reference.lufs !== null);
+      assert.ok(Object.is(result.measuredLufs, reference.lufs));
+      assert.ok(Object.is(result.gainDb, -24 - reference.lufs));
+      const fullBytes: number = reference.bytes;
       assert.equal(fullBytes, length * STEREO_STAGE.channels * Float32Array.BYTES_PER_ELEMENT);
       const blockFrames: number = Math.round(48_000 / 10);
       const blockBytes: number = blockFrames * STEREO_STAGE.channels * Float32Array.BYTES_PER_ELEMENT;
