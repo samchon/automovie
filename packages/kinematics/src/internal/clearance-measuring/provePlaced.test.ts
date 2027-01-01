@@ -265,6 +265,33 @@ describe("provePlaced", (): void => {
     assert.deepEqual(instant!.open, []);
   });
 
+  test("a budget witness keeps its unknown remainder and excludes the terminal point", () => {
+    const { placed } = place([ball("a"), ball("b")], () => 0.1, 0);
+    const point = (second: number): AutoMoviePhysicsClearanceProof.IWorst => ({
+      at: Float64Array.of(second), distance: 0, gapUpperBound: 0,
+      pointA: { x: 0, y: 0.05, z: 0 }, pointB: { x: 0, y: 0.05, z: 0 }, normal: { x: 0, y: 1, z: 0 },
+    });
+    const [result] = provePlaced({
+      ...placed,
+      prove: (props) => {
+        assert.equal(props.preserveLeaves, true);
+        return { success: true, value: [{
+          pair: 0, type: "below", least: -Infinity, reason: null,
+          spans: [{
+            from: Float64Array.of(0), to: Float64Array.of(1), least: -Infinity, cause: "budget",
+            missed: { from: point(0), to: point(1) }, worst: point(0.5),
+          }],
+        }] };
+      },
+    }, [pairOf()], { start: 0, end: 1 }, 0.001);
+    assert.deepEqual(result!.breaches.map(({ interval }) => interval), [
+      { start: 0, end: 0 }, { start: 0.5, end: 0.5 },
+    ]);
+    assert.deepEqual(result!.open.map(({ interval }) => interval), [{ start: 0, end: 1 }]);
+    assert.match(result!.open[0]!.missing, /poses/);
+    assert.equal(result!.least, -Infinity);
+  });
+
   test("without a bound of the way a pair is untested, at one second it is read", (): void => {
     const { placed } = place([ball("a"), ball("b")], () => 0.4, 0, { vary: (_from, _to, out) => { out.fill(Infinity); } });
     const interval = { start: 0, end: 0.02 };
