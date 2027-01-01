@@ -1490,7 +1490,8 @@ export function prepareShot(
             : posedRawDraws;
       }
     }
-    const removedDrawIds: Set<string> = new Set(unconditionalReplacedIds);
+    // Share the shot's fixed exclusions until this sample adds a timed one.
+    let withTakeovers: Set<string> | undefined;
     if (
       activePlayed.timedReplaces !== undefined &&
       activePlayed.timedReplaces.size > 0
@@ -1500,10 +1501,12 @@ export function prepareShot(
         const takenOver: boolean =
           side === "left" ? second > entry.from : second >= entry.from;
         if (takenOver) {
-          removedDrawIds.add(placementId);
+          withTakeovers ??= new Set(unconditionalReplacedIds);
+          withTakeovers.add(placementId);
         }
       }
     }
+    const removedDrawIds: ReadonlySet<string> = withTakeovers ?? unconditionalReplacedIds;
     if (removedDrawIds.size > 0) {
       activeDraws = activeDraws.filter(
         (d): boolean => !removedDrawIds.has(d.placement),
