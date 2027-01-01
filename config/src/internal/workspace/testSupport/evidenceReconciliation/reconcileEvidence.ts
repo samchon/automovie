@@ -6,13 +6,10 @@ import type {
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import {
-  independentOperations,
-  matches,
-  publicEntryOperations,
-  slug,
-  type IPublicEntry,
-} from "../independentOperations.ts";
+import { independentOperations } from "../independentOperations/independentOperations.ts";
+import { matches } from "../independentOperations/matches.ts";
+import { publicEntryOperations } from "../independentOperations/publicEntryOperations.ts";
+import { slug } from "../independentOperations/slug.ts";
 import type { IEvidenceClassification } from "./IEvidenceClassification.ts";
 import type { IMirrorAnswer } from "./IMirrorAnswer.ts";
 import type { IReconciliation } from "./IReconciliation.ts";

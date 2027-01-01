@@ -1,6 +1,4 @@
-import type { IEvidenceCheckAnalysis } from "@wrtnlabs/evidence";
-
-import type { IPublicEntry } from "../independentOperations.ts";
+import type { IPublicEntry } from "../independentOperations/IPublicEntry.ts";
 import type { IEvidenceClassification } from "./IEvidenceClassification.ts";
 import type { IMirrors } from "./IMirrors.ts";
 

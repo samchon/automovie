@@ -12,8 +12,8 @@ import { minimatch } from "minimatch";
 import { test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
-import { publicEntryOperations } from "./testSupport/independentOperations.ts";
-import { reconcileEvidence } from "./testSupport/evidenceReconciliation.ts";
+import { publicEntryOperations } from "./testSupport/independentOperations/publicEntryOperations.ts";
+import { reconcileEvidence } from "./testSupport/evidenceReconciliation/reconcileEvidence.ts";
 
 const PACKAGES: readonly string[] = [
   "archetypes", "environments", "geometry", "kinematics", "motions", "physics",

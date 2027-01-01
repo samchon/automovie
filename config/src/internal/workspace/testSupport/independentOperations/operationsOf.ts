@@ -28,14 +28,6 @@ function isCallableInitializer(node: ts.Node | undefined): boolean {
   return node !== undefined && (ts.isArrowFunction(node) || ts.isFunctionExpression(node));
 }
 
-/** Whether an initializer is a callable Proxy wrapping a function expression. */
-function isCallableProxy(node: ts.Node | undefined): boolean {
-  if (node === undefined || node.kind !== K.NewExpression) return false;
-  const expression = (node as { expression?: ts.Node }).expression;
-  const args = (node as { arguments?: readonly ts.Node[] }).arguments ?? [];
-  return expression !== undefined && textOf(expression) === "Proxy" && isCallableInitializer(args[0]);
-}
-
 
 /** Independently list public operations from one source file. */
 export function operationsOf(api: API, file: string, text: string): string[] {

@@ -2,7 +2,7 @@ import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { slug } from "../independentOperations.ts";
+import { slug } from "../independentOperations/slug.ts";
 
 export function referenceClauses(home: string, config: IEvidenceConfig): Map<string, string[]> {
   const result = new Map<string, string[]>();

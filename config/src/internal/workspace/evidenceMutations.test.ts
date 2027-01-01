@@ -15,11 +15,9 @@ import { test } from "vitest";
 import { assertionNumbers } from "../../assertions/assertionNumbers.ts";
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
 import { statementCitationErrors } from "./statementCitationErrors.ts";
-import {
-  independentOperations,
-  publicEntryOperations,
-} from "./testSupport/independentOperations.ts";
-import { reconcileEvidence } from "./testSupport/evidenceReconciliation.ts";
+import { independentOperations } from "./testSupport/independentOperations/independentOperations.ts";
+import { publicEntryOperations } from "./testSupport/independentOperations/publicEntryOperations.ts";
+import { reconcileEvidence } from "./testSupport/evidenceReconciliation/reconcileEvidence.ts";
 
 const CLAUSES: readonly string[] = [
   "Ownership and demand",
