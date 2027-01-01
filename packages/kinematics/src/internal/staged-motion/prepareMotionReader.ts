@@ -42,17 +42,30 @@ export function prepareMotionReader(
 
   const playback: IPlayback = prepareStagedMotion(props.motion, asked);
   const firstOf: ReturnType<typeof firstExistence> = firstExistence(props.motion);
+  // Each clock validates its hint against the requested pass and side.
+  // A nested read searches independently while the outer read owns the hints.
+  let readCursor: Int32Array | undefined;
+  let readBusy = false;
   const read = (
     request: AutoMovieKinematicsMotionPlaying.IRead,
-  ): IAutoMovieStagedSample =>
-    readStagedMotion(
-      playback,
-      request.second,
-      request.side ?? "right",
-      request.rates ?? false,
-      undefined,
-      request.stated ? firstOf : undefined,
-    );
+  ): IAutoMovieStagedSample => {
+    const ownCursor = !readBusy;
+    if (ownCursor) readBusy = true;
+    try {
+      if (ownCursor && readCursor === undefined && playback.groups.length > 0)
+        readCursor = new Int32Array(playback.groups.length);
+      return readStagedMotion(
+        playback,
+        request.second,
+        request.side ?? "right",
+        request.rates ?? false,
+        ownCursor ? readCursor : undefined,
+        request.stated ? firstOf : undefined,
+      );
+    } finally {
+      if (ownCursor) readBusy = false;
+    }
+  };
   let batchCursor: Int32Array | undefined;
   let batchBusy: boolean = false;
   const batch = (
