@@ -10,10 +10,29 @@ import { pathNode } from "../path-tree/pathNode";
 import { digestTestContent } from "../test/model/digestTestContent";
 import { saloonSpace } from "../test/part-model/saloonSpace";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentElementResults } from "./environmentElementResults";
 import { environmentGround } from "./environmentGround";
 import { environmentLayout } from "./environmentLayout";
 import { placedModelPath } from "./placedModelPath";
+
+// Each independent lowering creates its own bound readers. Compare the
+// geometry keys and their incidence as well as the readings in both frames.
+function comparableState(state: IEnvironmentState) {
+  if (!state.shapeBounds) return state;
+  const shapeBounds = [...state.shapeBounds].map(([geometry, measure]) => {
+    const owners = state.collisions.filter((row) => row.geometry === geometry);
+    assert.ok(owners.length);
+    return {
+      geometry,
+      owners: owners.map(({ id, frame }) => ({
+        id, bounds: measure(frame.position, frame.rotation),
+      })),
+      turned: measure({ x: 3, y: -1, z: 2 }, { x: 0, y: 0.6, z: 0, w: 0.8 }),
+    };
+  });
+  return { ...state, shapeBounds };
+}
 
 function compareChild(
   actual: environmentElementResults.ISnapshot,
@@ -23,10 +42,14 @@ function compareChild(
   const child = actual.children.get(key);
   const single = expected.children.get(key);
   assert.ok(child && single, key);
-  // Locate differences hidden by long content keys in assertion reports.
-  for (const [field, value] of Object.entries(single))
-    assert.deepEqual(Reflect.get(child, field), value, `${key}.${field}`);
-  assert.deepEqual(child, single);
+  const compare = (row: NonNullable<typeof child>) => ({
+    ...row, localState: comparableState(row.localState), worldState: comparableState(row.worldState),
+  });
+  const got = compare(child);
+  const wanted = compare(single);
+  for (const [field, value] of Object.entries(wanted))
+    assert.deepEqual(Reflect.get(got, field), value, `${key}.${field}`);
+  assert.deepEqual(got, wanted);
 }
 
 function massEntry(

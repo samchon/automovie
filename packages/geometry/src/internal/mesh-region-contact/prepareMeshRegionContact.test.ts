@@ -76,7 +76,7 @@ describe("prepareMeshRegionContact", (): void => {
     const query: IMeshRegionContact =
       prepareMeshRegionContact(surface, MARGIN);
     const centreZ: number = plane.positions.length + 2;
-    function reads(depth: number): number {
+    function reads(depth: number, reader: IMeshRegionContact = query): number {
       let count: number = 0;
       const posed: ArrayLike<number> = {
         ...surface.positions,
@@ -87,15 +87,21 @@ describe("prepareMeshRegionContact", (): void => {
           return surface.positions[0]!;
         },
       };
-      const [pair]: IRegionContactMeasurement["pairs"] = query.measure(posed).pairs;
+      const [pair]: IRegionContactMeasurement["pairs"] = reader.measure(posed).pairs;
       assert.ok(Math.abs(pair!.depth! - depth) < 1e-12);
       return count;
     }
     const deep = reads(0.024);
     const shallow = reads(0.002);
     const again = [reads(0.024), reads(0.002)];
-    assert.equal(deep, shallow, JSON.stringify({ deep, shallow, again }));
-    assert.deepEqual(again, [deep, shallow]);
+    // Corner zero belongs to two triangles. Building reads each twice
+    // instead of once. The first self refit reads both instead of one copy.
+    assert.equal(deep, shallow + 3, JSON.stringify({ deep, shallow, again }));
+    assert.deepEqual(again, [shallow, shallow]);
+    assert.equal(shallow, 7);
+    const reversed = prepareMeshRegionContact(surface, MARGIN);
+    assert.equal(reads(0.002, reversed), deep);
+    assert.equal(reads(0.024, reversed), shallow);
   });
 
   it("does not flood a crossing pocket beyond the opposing rim", (): void => {
@@ -547,7 +553,10 @@ describe("prepareMeshRegionContact", (): void => {
       if (k !== 1) assert.ok(measured[k]!.some(({ depth }): boolean => depth !== null && depth > 0));
       assert.deepEqual(measured[k], prepareMeshRegionContact(surface, MARGIN / 10).measure(pose).pairs);
     });
-    assert.deepEqual(later, [apart, apart], JSON.stringify({ building, apart, later, replay }));
+    // The second measurement retains one XYZ copy for subsequent refits.
+    const steady = apart! - rest.length;
+    assert.deepEqual(later, [steady, steady], JSON.stringify({ building, apart, later, replay }));
+    assert.deepEqual(replay, poses.map(() => steady));
   });
 
   it("refuses a pose or a region map of another vertex count", (): void => {

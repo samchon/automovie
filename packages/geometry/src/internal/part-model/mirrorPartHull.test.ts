@@ -59,7 +59,16 @@ test("Transport hull incidence through rigid reflection without rediscovery", ()
         }) };
         assert.equal(planes.faces.filter(({ loop }) => loop.length === count).length, 2);
         assert.equal(planes.faces.length, count + 2);
-        assert.deepEqual(planes.faces, hull.faces);
+        // Extrusion starts each side at its back edge. The plane walk
+        // starts at the lowest projected vertex. Only a cyclic shift is free.
+        assert.deepEqual(planes.faces.map((face, i) => {
+          const stored = hull.faces[i]!.loop;
+          const first = face.loop.indexOf(stored[0]!);
+          assert.ok(first >= 0);
+          const loop = [...face.loop.slice(first), ...face.loop.slice(0, first)];
+          for (const [j, vertex] of loop.entries()) assert.equal(vertex, stored[j]);
+          return { ...face, loop };
+        }), hull.faces);
         const reflectedWalk = preparePhysicalHullLoop(reflected.points);
         assert.ok(reflected.hull);
         for (const face of reflected.hull.faces) {

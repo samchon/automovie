@@ -49,6 +49,26 @@ describe("measureQuadraticIterate", () => {
     assert.equal(reading.ratio, 0);
   });
 
+  test("retains a product tail after opposing dual entries cancel in either order", () => {
+    // (1 + h)(1 - h) rounds to one, but the exact sum with -1 is -h².
+    const h = 1 / 134217728;
+    for (const reverse of [false, true]) {
+      const pair = (a: number, b: number) => reverse ? Float64Array.of(b, a) : Float64Array.of(a, b);
+      const input: QuadraticData = {
+        ...data, m: 2, p: Float64Array.of(0), q: Float64Array.of(0),
+        columns: Int32Array.of(0, 2), rows: Int32Array.of(0, 1),
+        values: pair(1 + h, -1), b: pair(1 + h, -1), e: pair(1, 1),
+        originalRows: Int32Array.of(0, 1), signs: pair(1, 1), normq: 0, normb: 1 + h,
+      };
+      const reading = measureQuadraticIterate(input, {
+        ...state, x: Float64Array.of(0), s: pair(0, 0), z: pair(1 - h, 1),
+      }, createQuadraticResiduals(input));
+      assert.equal(reading.rx[0], h * h);
+      assert.equal(reading.bz, -h * h);
+      assert.equal(reading.rt, -h * h);
+    }
+  });
+
   test("reads both objectives, their gap and the scaled residual norms", () => {
     const reading = measureQuadraticIterate(data, state, createQuadraticResiduals(data));
     // Primal x^2 - 4 x = -3; dual -b'z - x'Px / 2 = -3.

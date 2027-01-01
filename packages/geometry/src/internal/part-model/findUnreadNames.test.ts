@@ -1412,15 +1412,26 @@ describe("Unread names across referenced models", (): void => {
       assert.deepEqual(unreadOf(house("panel", draw), models), [
         size("references", "panel", "root", "values", "width"),
       ]);
-      assert.deepEqual(unreadOf(house("paired", draw), models), [
-        size("references", "paired", "root", "draw", "fixed", "depth"),
+      // An occurrence draw replaces the whole target draw, including depth.
+      assert.deepEqual(unreadOf(house("paired", draw), models), []);
+      const paired = { ...models.paired!.draw!, ...draw, units: { width: "m", depth: "m" } } as const;
+      assert.deepEqual(unreadOf(house("paired", paired), models), [
+        size("root", "part", "uses", "panel", "draw", "fixed", "depth"),
       ]);
     }
+    // With no replacement the original constraint is present, but width
+    // is still absent until an occurrence states or binds it.
+    assert.deepEqual(unreadOf({ part: around({ panel: reference("paired") }) }, models), [
+      size("references", "paired", "root", "draw", "fixed", "depth"),
+    ]);
     const given: IAutoMovieModelDraw = { ...unit, fixed: { width: 0.3 } };
     assert.deepEqual(unreadOf(house("panel", given), models), [
       size("root", "part", "uses", "panel", "draw", "fixed", "width"),
     ]);
-    assert.deepEqual(unreadOf(house("paired", given), models), []);
+    assert.deepEqual(unreadOf(house("paired", given), models), [
+      size("root", "part", "uses", "panel", "draw", "fixed", "width"),
+    ]);
+    assert.deepEqual(unreadOf(stating("paired"), models), []);
     // A bound size makes the row active like a stated one.
     assert.deepEqual(unreadOf(binding("paired"), models), []);
   });
