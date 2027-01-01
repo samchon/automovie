@@ -356,6 +356,51 @@ describe("Speeds after an impact", (): void => {
     },
   );
 
+  test.each([-300, 0, 300].flatMap((exponent) => [
+    { inertia: 1, friction: 0.5 - 2 ** -54, rate: -(2 ** -53) },
+    { inertia: 1, friction: 0.5, rate: 0 },
+    { inertia: 1, friction: 0.5 + 2 ** -53, rate: 0 },
+    { inertia: 1, friction: 0.5 - 2 ** -35, rate: -(2 ** -34) },
+    // The nearest double to 1/3 is below it. The rounded quotient
+    // equals friction, but 3 * friction - 1 is exactly -2^-54.
+    { inertia: 2, friction: 1 / 3, rate: -(2 ** -55) },
+  ].map((row) => ({ ...row, exponent }))))(
+    "a centered friction disk distinguishes adjacent limits mass=2^$exponent inertia=$inertia friction=$friction",
+    ({ exponent, inertia, friction, rate }) => {
+      // The opposite zero push puts the moment origin at the centre.
+      // Scaling mass and inertia together leaves speeds unchanged while
+      // a direct fourth power of mobility would overflow or underflow.
+      const mass = 2 ** exponent;
+      const moment = mass * inertia;
+      const speed = 1.5;
+      const link = {
+        ...block(mass, zero, AutoMovieGeometryVector3.create(1, 1), AutoMovieGeometryVector3.create(0, -speed)),
+        inertia: Float64Array.of(moment, moment, moment, 0, 0, 0),
+      };
+      const result = resolve({
+        bodies: [{ body: 0, root: "answers", freedoms: [], links: [link] }],
+        pushes: [{ on: side(0), point: AutoMovieGeometryVector3.create(2, 2), impulse: zero, moment: null }],
+        touches: [touch(side(-1), side(0), zero, answer(0, friction))],
+      });
+      // Momentum gives spin = (Jt - Jn) / moment. Vanishing contact
+      // tangent then requires Jt/Jn = 1/(1 + inertia).
+      const ratio = Math.min(friction, 1 / (1 + inertia));
+      const normal = speed / (1 + (1 - ratio) / inertia);
+      const slip = normal * rate;
+      const row = result.touches[0]!;
+      const body = result.bodies[0]!;
+      const residual = body.linear.x + spin(body.angular).z;
+      const detail = JSON.stringify({ exponent, inertia, friction, slip, residual, row });
+      const tolerance = 16 * Number.EPSILON * speed;
+      near(row.impulse.y / mass, normal, tolerance);
+      near(row.impulse.x / mass, ratio * normal, tolerance);
+      near(row.slip.x, slip, tolerance);
+      near(residual, slip, tolerance);
+      assert.equal(row.kind, rate === 0 ? "sticks" : "slides", detail);
+      if (slip < -tolerance) assert.ok(row.slip.x < 0 && residual < 0, detail);
+    },
+  );
+
   test("opposing normal impulses cannot mask a small transverse slip", () => {
     const drift = 2 ** -20;
     for (const closing of [1, 2 ** 20]) {
