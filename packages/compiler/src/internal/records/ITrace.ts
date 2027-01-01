@@ -13,6 +13,8 @@ export interface ITrace {
   readonly recordDigests: Set<string>;
   /** Generation of each observed source, without retaining its declaration tree. */
   readonly sources: Map<string | ISourcePin, number | object>;
+  /** Last local edition read at each address. Historical tokens stay in the digest. */
+  readonly editions: Map<string, Map<string, number>>;
   /** False once any unversioned provider, stale view, or admission failure is observed. */
   complete: boolean;
 }

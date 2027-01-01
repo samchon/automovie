@@ -58,6 +58,7 @@ import { replaceOwners } from "./replaceOwners";
 import { releaseAll } from "./releaseAll";
 import { requestTrial } from "./requestTrial";
 import { sampleSession } from "./sampleSession";
+import { scopedDeclarationKey } from "./scopedDeclarationKey";
 import { sharedBytes } from "./sharedBytes";
 import { trim } from "./trim";
 
@@ -349,8 +350,8 @@ export function createDatabase(
     return source;
   }
 
-  // A trace can describe several local edits through its read tokens. Only
-  // an external reload or a released pin invalidates that evidence.
+  // External reloads and pins have strict generations. A local declaration
+  // may be read again after an edit, retaining both versions in the digest.
   function observeSource(trace: ITrace, source: string | ISourcePin, forest: IForest): void {
     const generation = typeof source === "string" ? forest.production ?? lifetime : forest.stamp;
     const previous = trace.sources.get(source);
@@ -520,8 +521,19 @@ export function createDatabase(
         const trackedAdmissions = seen.forest.admissions.size > 0
           ? collectAdmissions(seen.forest, trial, publication)
           : undefined;
+        const reads: IFrame["reads"] = { used: false };
+        if (trace?.complete && typeof source === "string" && !generation) {
+          const selected = site.selection;
+          const target = selected && `${selected.target}:${scopedDeclarationKey(selected.id, selected.scope ?? [])}`;
+          let editions = trace.editions.get(entry);
+          if (!editions) trace.editions.set(entry, editions = new Map());
+          reads.edition = (address, version) => {
+            const key = target ?? version ?? "";
+            editions.set(`${seen.view.length}:${seen.view}${key.length}:${key}${address}`, base.stamp);
+          };
+        }
         const frame: IFrame = new Frame(
-          seen, seen, [], frameInputScope(seen.forest.stamp, []), null, { used: false }, trackedAdmissions,
+          seen, seen, [], frameInputScope(seen.forest.stamp, []), null, reads, trackedAdmissions,
         );
         const reported = report(frame.forest, site, enter(request, frame, operation), local?.node ?? null, publication);
         const retained = frame.admissions?.findings ?? [];
@@ -603,6 +615,7 @@ export function createDatabase(
           inputs: new Set(),
           recordDigests: new Set(),
           sources: new Map(),
+          editions: new Map(),
           complete:
             live !== undefined &&
             admission.errors.length === 0 &&
@@ -633,6 +646,19 @@ export function createDatabase(
                 if (!current || latest !== generation) {
                   collector.complete = false;
                   break;
+                }
+                if (typeof observed === "string" && collector.editions.has(observed)) {
+                  const editions = collector.editions.get(observed)!;
+                  if (trial && !trial.debit("dependencies", editions.size) && trial.checkpoint) {
+                    collector.complete = false;
+                    break;
+                  }
+                  let enclosing = parent?.editions.get(observed);
+                  if (parent?.complete && !enclosing) parent.editions.set(observed, enclosing = new Map());
+                  for (const [address, stamp] of editions) {
+                    if (stamp !== current.stamp) collector.complete = false;
+                    enclosing?.set(address, stamp);
+                  }
                 }
                 if (parent?.complete) {
                   const previous = parent.sources.get(observed);
@@ -705,8 +731,16 @@ export function createDatabase(
       before.view === frame.view &&
       before.admissions === frame.admissions &&
       before.inputScope === frame.inputScope
-    )
-      return operation(context);
+    ) {
+      const prior = before.reads.edition;
+      if (prior === frame.reads.edition) return operation(context);
+      before.reads.edition = frame.reads.edition;
+      try {
+        return operation(context);
+      } finally {
+        before.reads.edition = prior;
+      }
+    }
     try {
       request.frame = frame;
       request.context = createContext(request, frame);

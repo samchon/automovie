@@ -82,6 +82,7 @@ export function register<Key, Value, Kind extends string, Fallback>(
     if (activeTrace && traced && activeTrace.complete) {
       // The request can evict this record or replace its edges before the trace ends.
       try {
+        frame.reads.edition?.(`q|${query.name}`, record.version);
         const observed = dependencyOfRecord(store, record);
         if (observed.complete && observed.digest !== null) activeTrace.recordDigests.add(observed.digest);
         else activeTrace.complete = false;

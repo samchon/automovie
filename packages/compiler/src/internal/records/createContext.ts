@@ -67,6 +67,7 @@ export function createContext(
     }
     const activeTrace = store.traces[store.traces.length - 1];
     if (activeTrace !== undefined && activeTrace.depth === store.recordDepth) {
+      frame.reads.edition?.(`m|${collection.length}:${collection}|${id}`);
       activeTrace.inputs.add(
         `m|${collection.length}:${collection}|${id.length}:${id}|${node === undefined ? "0" : "1"}`,
       );
@@ -112,6 +113,7 @@ export function createContext(
       }
     }
     if (shouldTrace) {
+      frame.reads.edition?.(`i|${collection}`);
       activeTrace!.inputs.add(
         `i|${collection.length}:${collection}|${idsDigest ?? digestIds(group, store.activeTrial)}`,
       );
