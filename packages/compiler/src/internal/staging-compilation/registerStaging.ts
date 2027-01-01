@@ -185,6 +185,7 @@ export function registerStaging(
     readonly supports?: readonly IAutoMovieStagingRidingSupport[];
     readonly decorated?: true;
     readonly fitted?: true;
+    readonly lostRig?: true;
   }
   // A checked report names this session's exact play, including its support graph.
   let edition = 0;
@@ -209,19 +210,29 @@ export function registerStaging(
     const samePairs = previous?.attachmentPairs === attachmentPairs ||
       (previous?.attachmentPairs !== undefined && attachmentPairs !== undefined &&
         equalValues(previous.attachmentPairs, attachmentPairs, false, services.debit));
-    const lent = before && samePairs && compatible && !fitted && !previous?.fitted
+    const lent = before && samePairs && compatible && !fitted && !previous?.fitted && !previous?.lostRig
       ? mapPlayback(before, (plan) => ({ ...plan, passes: services }))
       : null;
+    let missingRig = false;
     const runPlay = () => AutoMovieKinematicsStagingPlaying.play({
       ...input,
       before: lent,
       passes: services,
-      rig: (reference, options) => props.rig(context, reference, options),
+      rig: (reference, options) => {
+        const rig = props.rig(context, reference, options);
+        if (rig.value === null) missingRig = true;
+        return rig;
+      },
       inspect: props.inspect ? (seen) => props.inspect!(context, seen) : undefined,
     });
     const answer = lent !== null && context.observe
       ? context.observe("stagingCompilation.playLent", runPlay)
       : runPlay();
+    // A null answer keeps the previous play as a hint. After a rig disappears
+    // its admission must read the base and motion passes again on restoration,
+    // even when the restored declaration matches the hint exactly.
+    if (missingRig && answer.value === null && before && previous && !previous.lostRig)
+      editions.set(before, { ...previous, lostRig: true });
     // Inline and declaration-backed plays both supply an exact report basis.
     // Give the basis an edition only after stripping the request's callbacks.
     const retain = (played: AutoMovieKinematicsStagingPlaying.IPlayed): Played => {
