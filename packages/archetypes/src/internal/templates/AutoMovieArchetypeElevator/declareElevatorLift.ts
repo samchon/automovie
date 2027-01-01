@@ -18,7 +18,7 @@ import { AutoMovieArchetypeFinish } from "../../../primitives/shapes/AutoMovieAr
 import { AutoMovieArchetypeOutline } from "../../../primitives/shapes/AutoMovieArchetypeOutline";
 import type { AutoMovieArchetypeElevator } from "../../../templates/architecture/AutoMovieArchetypeElevator";
 import { ELEVATOR_CONSTANTS } from "./ELEVATOR_CONSTANTS";
-import { declareElevatorPart } from "./declareElevatorPart";
+import { elevatorComponents } from "./elevatorComponents";
 import { layoutElevatorLeaves } from "./layoutElevatorLeaves";
 import { mirrorElevatorLeaves } from "./mirrorElevatorLeaves";
 import { rearElevatorLeafId } from "./rearElevatorLeafId";
@@ -228,7 +228,22 @@ export function declareElevatorLift(
   params: Omit<AutoMovieArchetypeElevator.IPartParams, "id" | "detail"> = {},
   seed?: number,
 ): AutoMovieArchetypeElevator.ILift {
-  const car = declareElevatorPart(params, seed, false, false);
+  const car = AutoMovieArchetypePart.assemble({
+    ...elevatorComponents(params, "car", seed),
+    ports: {
+      base: AutoMovieArchetypePart.ref("car", "base"),
+      entrance: AutoMovieArchetypePart.ref("car", "entrance"),
+      inside: AutoMovieArchetypePart.ref("car", "inside"),
+      sillEdge: AutoMovieArchetypePart.ref("car", "sillEdge"),
+      ...(params.rear ? { rearEntrance: AutoMovieArchetypePart.ref("car", "rearEntrance") } : {}),
+    },
+    sites: {
+      entrance: AutoMovieArchetypePart.ref("car", "entrance"),
+      inside: AutoMovieArchetypePart.ref("car", "inside"),
+      sillEdge: AutoMovieArchetypePart.ref("car", "sillEdge"),
+      ...(params.rear ? { rearEntrance: AutoMovieArchetypePart.ref("car", "rearEntrance") } : {}),
+    },
+  });
   // Reuse the cab's enclosing bindings. Each fitting reads its local draw dimensions.
   const sharedDraw = car.draw;
   const measured = { ...params };
