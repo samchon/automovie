@@ -4,6 +4,7 @@ import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArche
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
+import { jointEnd } from "./internal/jointEnd";
 
 const IN: number = AutoMovieArchetypeUnits.INCH;
 
@@ -363,9 +364,9 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
       name,
       {
         create: () => create(),
-        state: ({ affordances }) => ({
+        state: (reader) => ({
           frontAxle,
-          drawbarPitch: -affordances.find(({ id }) => id === "drawbarPitch")!.reverse!,
+          drawbarPitch: jointEnd(reader, "drawbarPitch", "reverse"),
         }),
         promises: [
           {

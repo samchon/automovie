@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieModelPublication,
+  IAutoMovieModelReader,
   IAutoMoviePart,
   IAutoMoviePartModel,
 } from "@automovie/interface";
@@ -26,7 +26,7 @@ export namespace IArchetypeCase {
      * metres for a slide, and for a ball joint its flexion, abduction and twist.
      * At rest when absent.
      */
-    state?: Readonly<Record<string, number | readonly number[]>> | ((model: IAutoMovieModelPublication.IRest) => Readonly<Record<string, number>>);
+    state?: Readonly<Record<string, number | readonly number[]>> | ((reader: Pick<IAutoMovieModelReader, "joints">) => Readonly<Record<string, number>>);
   }
 
   /** A model that stands and keeps its promises. */

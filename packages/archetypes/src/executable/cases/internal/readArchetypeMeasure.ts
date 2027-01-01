@@ -8,6 +8,7 @@ import { requireArchetypeFixture } from "../../../internal/test/archetypes/requi
 import type { ArchetypePoint } from "../ArchetypePoint";
 import type { ArchetypeReading } from "../ArchetypeReading";
 import type { IArchetypeObservation } from "./IArchetypeObservation";
+import { jointEnd } from "./jointEnd";
 import { listPublishedParts } from "./listPublishedParts";
 import { publishedParts } from "./publishedParts";
 
@@ -18,7 +19,7 @@ import { publishedParts } from "./publishedParts";
  * beside the model's findings, which the case checks.
  */
 export function readArchetypeMeasure(
-  { compiler, publication, reader, state, faulty }: IArchetypeObservation,
+  { compiler, publication, reader, state, faulty, drawPath }: IArchetypeObservation,
   read: ArchetypeReading,
 ): number {
   const { model } = publication;
@@ -65,7 +66,11 @@ export function readArchetypeMeasure(
       return take(reader.read({
         type: "direction", state, from: read.from, to: read.to,
       })).angleDegrees!;
+    case "stop":
+      return jointEnd(reader, read.joint, read.end);
     case "size": {
+      if (read.of === "travel" || read.of === "reverse")
+        return jointEnd(reader, read.site, read.of, true);
       const place = model.affordances.find(({ id }) => id === read.site);
       return measured(
         place?.[read.of] ?? surfaceSize(place?.surface, read.of),
@@ -77,8 +82,11 @@ export function readArchetypeMeasure(
         take(reader.read({ type: "state", state })).state[read.joint]?.[0],
         read.joint,
       );
-    case "dimension":
-      return measured(model.dimensions[read.id], read.id);
+    case "dimension": {
+      const name = drawPath && !read.id.includes("/") && !Object.hasOwn(model.dimensions, read.id)
+        ? drawPath + read.id : read.id;
+      return measured(Object.hasOwn(model.dimensions, name) ? model.dimensions[name] : undefined, name);
+    }
     case "mass":
       return read.parts === undefined
         ? measured(model.properties?.mass, "mass")

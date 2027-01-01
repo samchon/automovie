@@ -34,7 +34,6 @@ export function checkArchetypeCase(
     one.faults === undefined ? requireArchetypeFixture(built) : built.value;
   if (publication === null)
     return [`nothing is drawn: ${explainArchetypeFaults(built)}`];
-  const state = readCaseState(one, publication.model);
   const prepared = compiler.model.prepare(publication, {
     tables: requestedTables(one.promises ?? [], one.faults === undefined),
     sites: publication.model.affordances.map(({ id }) => id),
@@ -43,9 +42,11 @@ export function checkArchetypeCase(
     one.faults === undefined ? requireArchetypeFixture(prepared) : prepared.value;
   if (reader === null)
     return [`nothing can be read: ${explainArchetypeFaults(prepared)}`];
+  const state = readCaseState(one, reader);
   const posed = reader.read({ type: "pose", state });
   const observation = {
     compiler, publication, reader, state, faulty: one.faults !== undefined,
+    drawPath: soleDrawPath(declaration.root),
   };
   if (one.faults === undefined) requireArchetypeFixture(posed);
   else if (posed.value === null)
@@ -68,6 +69,25 @@ export function checkArchetypeCase(
       ),
     ),
   ];
+}
+
+/** Follow only transparent single-use wrappers. Never guess among sibling draws. */
+function soleDrawPath(root: IAutoMoviePartModel["root"]): string {
+  let use = root;
+  let path = "";
+  const seen = new Set<IAutoMoviePart>();
+  while (use.draw === undefined && "type" in use.part && use.part.type === "assembly") {
+    const part = use.part;
+    if (part.draw !== undefined || seen.has(part)) break;
+    seen.add(part);
+    const child = part.uses[part.base];
+    if (!child || Object.keys(part.uses).length !== 1 || child.course || child.copies ||
+        part.groups?.length || part.totalKg !== undefined || !part.joins ||
+        Object.keys(part.joins).length) return "";
+    path += part.base + "/";
+    use = child;
+  }
+  return path;
 }
 
 /**
@@ -165,6 +185,7 @@ function requestedTables(
         tables.add(read.type);
         break;
       case "dimension":
+      case "stop":
       case "mass":
       case "size":
         break;

@@ -19,6 +19,7 @@ export type ArchetypeReading =
   | ArchetypeReading.IAngle
   | ArchetypeReading.ISize
   | ArchetypeReading.ITravel
+  | ArchetypeReading.IStop
   | ArchetypeReading.IDimension
   | ArchetypeReading.IMass
   | ArchetypeReading.IMoment
@@ -119,6 +120,13 @@ export namespace ArchetypeReading {
 
     /** The joint's id. */
     joint: string;
+  }
+
+  /** Absolute coordinate at the indicated stop, including a nonzero home. */
+  export interface IStop {
+    type: "stop";
+    joint: string;
+    end: "travel" | "reverse";
   }
 
   /** A dimension this variant has. */

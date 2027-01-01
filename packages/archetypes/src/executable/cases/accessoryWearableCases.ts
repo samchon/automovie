@@ -9,6 +9,11 @@ import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
 const REFERENCE = AutoMovieArchetypeAccessoryWearable.REFERENCE;
+const beltMass = {
+  name: "the belt weighs its authored kilograms",
+  read: { type: "mass" },
+  equals: REFERENCE.mass,
+} as const;
 
 const belt = (changes: Partial<AutoMovieArchetypeAccessoryWearable.IParams> = {}) =>
   AutoMovieArchetypeAccessoryWearable.part({ ...REFERENCE, ...changes, kg: changes.mass ?? REFERENCE.mass });
@@ -30,6 +35,8 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
+      beltMass,
+      { name: "the open belt spans the reference length", read: { type: "extent", along: "x" }, equals: REFERENCE.length },
       spanPromise("x", "length"),
       spanPromise("z", "width", ["strap"]),
       spanPromise("z", "buckleWidth", ["buckle"]),
@@ -76,6 +83,7 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
     state: { closed: 1 },
     promises: [
       MASS_PROMISE,
+      beltMass,
       facingPromise("wear", "z", 0),
       {
         name: "the closed belt goes round the waist's depth, and its layers lie on that",
@@ -120,17 +128,18 @@ export const accessoryWearableCases: Readonly<Record<string, IArchetypeCase>> = 
   },
   "accessoryWearable-belt-that-closes": {
     create: () => belt({ waist: 0.85 }),
-    promises: [RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "length"), facingPromise("tongueTip", "x", 180)],
+    promises: [RESTING_PROMISE, MASS_PROMISE, beltMass, spanPromise("x", "length"), facingPromise("tongueTip", "x", 180)],
   },
   "accessoryWearable-belt-as-thick-as-wide": {
     create: () => belt({ width: 0.003 }),
-    promises: [RESTING_PROMISE, MASS_PROMISE],
+    promises: [RESTING_PROMISE, MASS_PROMISE, beltMass],
   },
   "accessoryWearable-belt-own-loop": {
     create: () => belt({ loop: { behind: 2.5, width: 3, height: 4 } }),
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
+      beltMass,
       {
         name: "the keeper is as wide along the strap as stated",
         read: { type: "extent", along: "x", parts: ["keeper"] },

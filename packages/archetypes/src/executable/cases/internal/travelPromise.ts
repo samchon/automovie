@@ -8,9 +8,6 @@ export function travelPromise(
   return {
     name: `${joint} stands at its ${end} end`,
     read: { type: "travel", joint },
-    equals: {
-      read: { type: "size", site: joint, of: end },
-      times: end === "travel" ? 1 : -1,
-    },
+    equals: { read: { type: "stop", joint, end } },
   };
 }

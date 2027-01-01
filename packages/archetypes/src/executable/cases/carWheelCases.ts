@@ -136,10 +136,7 @@ function wheels(kind: AutoMovieArchetypeCar.Kind): Readonly<Record<string, IArch
         `car-${kind}-wheels-at-${lock === "travel" ? "left" : "right"}-lock`,
         {
           create: () => car(kind),
-          state: (model) => {
-            const turn = model.affordances.find(({ id }) => id === "wheel")!.travel!;
-            return { wheel: lock === "travel" ? turn : -turn };
-          },
+          state: travelEndState("wheel", lock),
           promises: clear(kind, 0.01),
         },
       ]),
