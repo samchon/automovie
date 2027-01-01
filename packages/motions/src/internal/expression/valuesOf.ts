@@ -10,12 +10,11 @@ export function valuesOf(
 ): readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] {
   const [first, ...others] = Object.entries(shown).map(
     ([key, value]): IAutoMovieStagingValue => {
-      const [of, ...axis] = key.split(".");
-      return {
-        of: bodyOf.part(body, of!),
-        ...(axis.length === 0 ? {} : { axis: axis.join(".") }),
-        value,
-      };
+      // Only the first dot separates the part from its axis. The axis can itself contain dots.
+      const dot = key.indexOf(".");
+      return dot < 0
+        ? { of: bodyOf.part(body, key), value }
+        : { of: bodyOf.part(body, key.slice(0, dot)), axis: key.slice(dot + 1), value };
     },
   );
   return [first!, ...others];

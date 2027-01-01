@@ -13,11 +13,12 @@ export function sharedDirections(
   directions: IAutoMovieDirections,
 ): IAutoMovieDirections {
   // A kept frame observes all its axes at one authored instant.
-  const observations = new Map<IAutoMovieInstantReference, IAutoMovieInstantReference>();
+  let observations: Map<IAutoMovieInstantReference, IAutoMovieInstantReference> | undefined;
   const observation = (
     name: string,
     at: IAutoMovieInstantReference,
   ): IAutoMovieInstantReference => {
+    observations ??= new Map();
     const known = observations.get(at);
     if (known !== undefined) return known;
     const reference = sharedMoment(name, at);
@@ -42,9 +43,8 @@ export function sharedDirections(
         return axis;
     }
   };
-  return Object.fromEntries(
-    Object.entries(directions).flatMap(([axis, value]) =>
-      value === undefined ? [] : [[axis, direction(`${id}.${axis}`, value)]],
-    ),
-  );
+  const entries: [string, IAutoMovieDirection][] = [];
+  for (const [axis, value] of Object.entries(directions))
+    if (value !== undefined) entries.push([axis, direction(`${id}.${axis}`, value)]);
+  return Object.fromEntries(entries);
 }
