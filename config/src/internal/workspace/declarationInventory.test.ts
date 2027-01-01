@@ -7,6 +7,7 @@ import { test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
 import { placeConsumers, placeLedger, placeSources } from "./placeLedger.ts";
+import { commonArchetypeCalls } from "./testSupport/commonArchetypeCalls.ts";
 
 interface IIdentity {
   module: string;
@@ -381,10 +382,26 @@ test("the 43 omitted modules and 16 changed calls reconcile separately with publ
     list.push(id.slice(separator + 1));
     methods.set(owner, list);
   }
-  const modules = ["primitives", "templates"].flatMap((folder) =>
+  const publicFiles = ["primitives", "templates"].flatMap((folder) =>
     fs.readdirSync(path.join(home, "src", folder), { recursive: true, encoding: "utf8" })
       .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts") && path.basename(file) !== "index.ts")
       .map((file) => folder + "/" + file.replaceAll("\\", "/")));
+  const additions = new Set(commonArchetypeCalls.map((call) => call.module));
+  assert.equal(additions.size, 16);
+  assert.equal(new Set(commonArchetypeCalls.map((call) => call.owner)).size, 19);
+  assert.equal(publicFiles.length, 574);
+  assert.deepEqual(publicFiles.filter((file) => additions.has(file)).sort(), [...additions].sort());
+  for (const { module, exportName, owner, original } of commonArchetypeCalls) {
+    assert.ok(!recorded.has(module), module);
+    assert.deepEqual(names.get(module + "#" + exportName), ["archetypes"], module);
+    assert.deepEqual(names.get(owner), ["archetypes"], owner);
+    assert.deepEqual(names.get(original), ["archetypes"], original);
+  }
+  const addedNames = [...names.keys()].filter((id) => additions.has(id.split("#")[0]!));
+  const expectedNames = new Set(commonArchetypeCalls.flatMap(({ module, exportName, owner }) =>
+    [module + "#" + exportName, owner]));
+  assert.deepEqual(addedNames.sort(), [...expectedNames].sort());
+  const modules = publicFiles.filter((file) => !additions.has(file));
   assert.equal(modules.length, 558);
   const absent = modules.filter((file) => !recorded.has(file));
   assert.equal(absent.length, 43);
