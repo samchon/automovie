@@ -126,6 +126,8 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { facing } from "../rigid-transforms/transform/facing";
 import { identity } from "../rigid-transforms/transform/identity";
+import { copyChildPartRow } from "./copyChildPartRow";
+import { preparePartRestById } from "./preparePartRestById";
 import { of } from "../rigid-transforms/transform/of";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -609,9 +611,7 @@ export function assemblePartModel(
     const compiledYields = assembleDeformables(rootTree.yields, holdRemap);
 
     const spans: IAutoMovieCompiledModel.ILine[] = rootTree.lines.length === 0 ? [] : (() => {
-      const partRestById: Map<string, IAutoMovieTransform> = new Map(
-        parts.map((part) => [part.id, part.transform ?? identity()]),
-      );
+      const partRestById: Map<string, IAutoMovieTransform> = preparePartRestById(parts);
       return rootTree.lines.map(
       (lineSpec: IPartLineSpec): IAutoMovieCompiledModel.ILine =>
         finalizePartLine(
@@ -5143,17 +5143,16 @@ export function assemblePartModel(
                     }));
             if (p.geometry.type === "mesh" && p.geometry.mesh.targets?.length)
               targeted.push(tree.parts.length);
-            tree.parts.push({
-              ...p,
-              id: newId,
-              link: targetLink,
-              frameInLink: mapFrame(p.link, p.frameInLink),
-              material:
-                p.material !== null
-                  ? (materialIdMap?.get(p.material) ?? p.material)
-                  : null,
-              solids: newSolids,
-            });
+            tree.parts.push(copyChildPartRow(
+              p,
+              newId,
+              targetLink,
+              mapFrame(p.link, p.frameInLink),
+              p.material !== null
+                ? (materialIdMap?.get(p.material) ?? p.material)
+                : null,
+              newSolids,
+            ));
           }
         }
         childPartIds.set(placedChild.child, partIdMap);

@@ -197,9 +197,11 @@ test("scales evaluations, identifier reads and actual dependency reads linearly 
       assert.ok(nclose(result.values.get(`u_${i}`)!, 2, 1e-9), `${sparse ? "sparse" : "dense"} u_${i}`);
     return { idReads, evaluations, dependencyReads };
   };
+  const ringDependencyReads: number[] = [];
   for (const sparse of [true, false]) {
     const small = measure(8, sparse);
     const large = measure(16, sparse);
+    if (!sparse) ringDependencyReads.push(small.dependencyReads, large.dependencyReads);
     // One identifier read per unknown declaration.
     assert.equal(small.idReads, 8);
     assert.equal(large.idReads, 16);
@@ -215,7 +217,7 @@ test("scales evaluations, identifier reads and actual dependency reads linearly 
       // Observed per-equation evaluation counts for this two-dependency ring are 27 (N=8)
       // and 28 (N=16); these are recorded observations, not proven phase bounds. The test
       // asserts linear growth and a 28-per-equation regression cap only.
-      assert.ok(small.evaluations <= 28 * 8, `small dense evaluations ${small.evaluations}`);
+      assert.ok(small.evaluations <= 27 * 8, `small dense evaluations ${small.evaluations}`);
       assert.ok(large.evaluations <= 28 * 16, `large dense evaluations ${large.evaluations}`);
       assert.ok(large.evaluations <= 2 * (28 / 27) * small.evaluations,
         `dense growth ${small.evaluations} -> ${large.evaluations}`);
@@ -226,9 +228,10 @@ test("scales evaluations, identifier reads and actual dependency reads linearly 
     }
   }
 
-  // High-dependency comparison: rows reading every unknown must show more actual dependency
-  // reads than the two-dependency ring, and the read counter observes has/forEach/values too.
-  for (const count of [8, 16]) {
+  // High-dependency comparison: genuinely coupled equations reading every unknown with the
+  // known solution u_i = 2. Actual dependency reads must exceed the two-dependency ring and
+  // stay bounded by one traversal of each row's declared names per evaluation.
+  for (const [caseIndex, count] of [8, 16].entries()) {
     let idReads: number = 0;
     let evaluations: number = 0;
     let dependencyReads: number = 0;
@@ -263,15 +266,20 @@ test("scales evaluations, identifier reads and actual dependency reads linearly 
       get id(): string { ++idReads; return name; },
       min: 0, max: 4, start: 1,
     }));
+    const rhs: number = 2 + 0.5 * (count - 1);
     const result = solveUnknowns(unknowns, count, (i, vals) => {
       ++evaluations;
-      const name: string = `u_${i}`;
-      return { reads: tracked(names), rows: [vals.get(name)! - 2] };
+      let sum: number = 0;
+      for (const name of names) sum += vals.get(name)!;
+      return { reads: tracked(names), rows: [vals.get(`u_${i}`)! + 0.25 * (sum - vals.get(`u_${i}`)!) - rhs] };
     });
     assert.deepEqual(result.open, []);
-    for (const value of result.values.values()) assert.ok(nclose(value, 2, 1e-9));
+    for (const name of names) assert.ok(nclose(result.values.get(name)!, 2, 1e-9), `${name} at N=${count}`);
+    assert.ok(dependencyReads > ringDependencyReads[caseIndex]!,
+      `high-dependency reads ${dependencyReads} vs ring ${ringDependencyReads[caseIndex]}`);
     assert.ok(dependencyReads >= count * count, `high-dependency reads ${dependencyReads} < ${count * count}`);
-    assert.ok(dependencyReads > 2 * evaluations, `high-dependency reads ${dependencyReads} vs evaluations ${evaluations}`);
+    assert.ok(dependencyReads <= count * evaluations,
+      `redundant dependency traversal ${dependencyReads} > ${count * evaluations}`);
   }
 
   // Reference calculation on the same equations: damped fixed-point sweeps evaluate the

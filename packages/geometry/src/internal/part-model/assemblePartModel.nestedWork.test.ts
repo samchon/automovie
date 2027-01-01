@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
+import { copyChildPartRow } from "./copyChildPartRow";
+import { preparePartRestById } from "./preparePartRestById";
 
 const port = (x: number, y: number, z: number): IAutoMoviePartPort => ({
   frame: { xyz: [x, y, z], xyzw: [0, 0, 0, 1] },
@@ -181,8 +183,8 @@ describe("nested assembly work", (): void => {
     const more = build(8, 9, moreCounts, { mass: "omit" });
     assert.ok(base.success && more.success);
     assert.equal(more.value.scene.parts.length - base.value.scene.parts.length, 1);
-    assert.ok(moreCounts.reads.uses > baseCounts.reads.uses);
-    assert.ok(moreCounts.reads.elements > baseCounts.reads.elements);
+    assert.equal(moreCounts.reads.uses - baseCounts.reads.uses, 14);
+    assert.equal(moreCounts.reads.elements - baseCounts.reads.elements, 4);
   });
 
   test("normal mode keeps model parts, masses and properties separately from omitted mass", (): void => {
@@ -326,6 +328,144 @@ describe("nested assembly work", (): void => {
       assert.ok(two.success, JSON.stringify(two.success || two.errors));
       assert.ok(lineReads > oneReads, `two lines reads ${lineReads} vs one ${oneReads} at arms=${arms}`);
     }
+  });
+  test("measures line-index build/entries on caller-owned rows and keeps public index fixtures", (): void => {
+    let idReads: number = 0;
+    let transformReads: number = 0;
+    const rows = Array.from({ length: 16 }, (_, i) => ({
+      get id(): string { ++idReads; return `part${i}`; },
+      get transform() { ++transformReads; return i === 0 ? null : { translation: { x: i, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } }; },
+    })) as unknown as Parameters<typeof preparePartRestById>[0];
+    const index = preparePartRestById(rows);
+    assert.equal(index.size, 16);
+    assert.equal(idReads, 16);
+    assert.equal(transformReads, 16);
+    assert.equal(index.get("part0")!.translation.x, 0);
+    assert.equal(index.get("part5")!.translation.x, 5);
+
+    const lineCounts: ICounted = counted();
+    const lineAssembly = assembly("post", {
+      post: { part: leaf({ base: port(0, 0, 0), end: port(1, 0, 0) }, lineCounts) },
+      car: { part: leaf({ base: port(0, 0, 0), end: port(1, 0, 0) }, lineCounts) },
+    }, { base: { use: "post", name: "base" }, top: { use: "car", name: "end" } }, lineCounts, {
+      slide: { type: "fixed", from: { use: "post", name: "end" }, to: { use: "car", name: "base" } },
+    });
+    const withLine = AutoMovieGeometryModel.assemblePart({
+      id: "line-positive",
+      root: { part: { ...lineAssembly, lines: {
+        cord: { from: { at: { use: "post", name: "base" } }, to: { at: { use: "car", name: "end" } }, radius: 0.01, color: "#222222", roughness: 0.7 },
+      } } },
+    });
+    assert.ok(withLine.success, JSON.stringify(withLine.success || withLine.errors));
+    assert.equal(withLine.value.model.spans.length, 1);
+
+    const guideCounts: ICounted = counted();
+    const guideAssembly = assembly("body", {
+      body: { part: leaf({ a: port(0, 0, 0), b: port(1, 0, 0) }, guideCounts) },
+    }, { base: { use: "body", name: "a" } }, guideCounts);
+    const withGuide = AutoMovieGeometryModel.assemblePart({
+      id: "guide-positive",
+      root: { part: { ...guideAssembly, guides: [{ a: { use: "body", name: "a" }, b: { use: "body", name: "b" }, gap: 1 }] } },
+    });
+    assert.ok(withGuide.success, JSON.stringify(withGuide.success || withGuide.errors));
+
+    const lookCounts: ICounted = counted();
+    const litLeaf = leaf({ base: port(0, 0, 0) }, lookCounts);
+    const lit = { ...litLeaf, element: { ...litLeaf.element, emissive: { r: 1, g: 0.9, b: 0.7, a: null, hex: null } } };
+    const withLook = AutoMovieGeometryModel.assemblePart({
+      id: "look-positive",
+      root: { part: {
+        ...assembly("lit", { lit: { part: lit } }, { base: { use: "lit", name: "base" } }, lookCounts),
+        rig: { channels: [{ id: "power", unit: "1", range: { least: 0, most: 1 }, rest: 0 }] },
+        controls: { power: { channel: "power" } },
+        outputs: [{
+          channel: "power", factor: 1, rest: 0, to: { type: "look", part: "lit", property: "emission" },
+        } as unknown as NonNullable<IAutoMoviePartAssembly["outputs"]>[number]],
+      } },
+    });
+    assert.ok(withLook.success, JSON.stringify(withLook.success || withLook.errors));
+    assert.equal(withLook.value.scene.parts[0]!.material !== null, true);
+
+    const aimCounts: ICounted = counted();
+    const aimed = AutoMovieGeometryModel.assemblePart({
+      id: "aim-positive",
+      root: { part: assembly("post", {
+        post: { part: leaf({ base: port(0, 0, 0), pin: port(0, 1, 0) }, aimCounts) },
+        copy: { part: leaf({ base: port(0, 0, 0) }, aimCounts), copies: [{ key: "c", frame: {
+          type: "facing", xyz: [0, 0, 0], out: { to: { use: "post", name: "pin" } },
+        } }] },
+      }, { base: { use: "post", name: "base" } }, aimCounts) },
+    });
+    assert.ok(aimed.success, JSON.stringify(aimed.success || aimed.errors));
+    assert.equal(aimed.value.scene.parts.length, 2);
+
+    const bandCounts: ICounted = counted();
+    const banded = AutoMovieGeometryModel.assemblePart({
+      id: "band-positive",
+      root: { part: {
+        type: "assembly",
+        base: "hub",
+        uses: {
+          hub: { part: leaf({ axle: port(0, 0, 0) }, bandCounts) },
+          wheel: { part: leaf({ mount: port(0, 0, 0), tread: port(0, 0, 0) }, bandCounts) },
+        },
+        joins: { spin: { type: "hinge", from: { use: "hub", name: "axle" }, to: { use: "wheel", name: "mount" }, range: [-360, 360] } },
+        bands: { tread: {
+          at: { use: "wheel", name: "tread" }, axis: { joint: "spin" }, radius: 0.2,
+          interval: [-0.04, 0.04], coaxialGap: 0.001, coaxialAngle: 1, material: "rubber",
+        } },
+      } },
+    });
+    assert.ok(banded.success, JSON.stringify(banded.success || banded.errors));
+    assert.equal(banded.value.bands["tread"]!.radius, 0.2);
+  });
+  test("copies one required materialized row through the extracted merge operation", (): void => {
+    const transform = {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+    const base = {
+      id: "old",
+      name: "old",
+      link: "link",
+      frameInLink: transform,
+      geometry: { type: "primitive" as const, shape: { type: "box" as const, width: 1, height: 1, depth: 1 } },
+      material: null,
+      surface: null,
+      cell: null,
+      solids: [],
+      drawnOnly: false,
+      occurrence: [] as string[],
+      featureIndex: 0,
+      sourcePath: [] as (string | number)[],
+    };
+    let ownKeyCalls: number = 0;
+    let propertyReads: number = 0;
+    const counted = new Proxy(base, {
+      ownKeys(target): (string | symbol)[] {
+        ++ownKeyCalls;
+        return Reflect.ownKeys(target);
+      },
+      get(target, key, receiver): unknown {
+        if (typeof key === "string") ++propertyReads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const copied = copyChildPartRow(
+      counted as unknown as Parameters<typeof copyChildPartRow>[0],
+      "new",
+      "mapped",
+      transform,
+      "material",
+      [],
+    );
+    // One spread for one required output row; a duplicate spread would read the row twice.
+    assert.equal(ownKeyCalls, 1);
+    assert.equal(propertyReads, Object.keys(base).length);
+    assert.deepEqual([copied.id, copied.link, copied.material], ["new", "mapped", "material"]);
+    assert.equal(copied.name, "old");
+    assert.deepEqual(copied.sourcePath, []);
   });
 
 });

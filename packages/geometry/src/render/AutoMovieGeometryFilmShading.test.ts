@@ -280,7 +280,10 @@ test("a cube of linear density gives irradiance pi(1 + 2z/3) and the half slice 
   //   symmetry of the six cube faces gives equal sums for x^2, y^2 and z^2; with
   //   x^2+y^2+z^2=1 and total solid angle 4*pi, each diagonal moment is 4*pi/3.
   //   Reflection symmetry cancels odd linear/cubic terms, so the linear radiance times
-  //   band-0..2 basis integrates without truncation error; only binary64 rounding remains.
+  //   band-0..2 basis integrates without truncation error; only accumulation rounding remains.
+  //   Absolute rounding budget: at most 96 (size 4) or 384 (size 8) cell terms, each
+  //   radiance <= 2 and total absolute SH weight <= sumAbsWeightBound, so sequential
+  //   summation error <= 2*cells*EPS*(2*sumAbsWeightBound + expected).
   // - Storage: Float32 radiance samples quantize by at most half an ULP (<= 2^-23 here).
   //   The triangle inequality bounds the sum of absolute SH irradiance weights by
   //   4*pi*(pi*c0^2 + 3*(2pi/3)*c1^2 + 5*(pi/4)*c2^2) using exact basis maxima.
@@ -298,7 +301,8 @@ test("a cube of linear density gives irradiance pi(1 + 2z/3) and the half slice 
     Math.PI * c0 * c0 + 3 * (2 * Math.PI / 3) * c1 * c1 + 5 * (Math.PI / 4) * c2 * c2
   );
   const storageError: number = sumAbsWeightBound * 2 ** -23;
-  const integrationRounding: number = 32 * Number.EPSILON;
+  const accumulationError = (cells: number, expected: number): number =>
+    2 * cells * Number.EPSILON * (2 * sumAbsWeightBound + expected);
   for (const size of [4, 8]) {
     const probe = api.projectAutoMovieIrradianceProbe({ size, faces: linearCube(size) });
     assert.equal(probe.valid, true);
@@ -308,8 +312,9 @@ test("a cube of linear density gives irradiance pi(1 + 2z/3) and the half slice 
     const expectedHalf: number = Math.PI * (1 + 2 * 0.5 / 3);
     const basisErrorZ: number = 2 * maxRelative * expectedZ;
     const basisErrorHalf: number = 2 * maxRelative * expectedHalf;
-    const integrationErrorZ: number = integrationRounding * expectedZ;
-    const integrationErrorHalf: number = integrationRounding * expectedHalf;
+    const cells: number = 6 * size * size;
+    const integrationErrorZ: number = accumulationError(cells, expectedZ);
+    const integrationErrorHalf: number = accumulationError(cells, expectedHalf);
     for (const channel of [0, 1, 2]) {
       errors.push(Math.abs(alongZ[channel]! - expectedZ), Math.abs(half[channel]! - expectedHalf));
       assert.ok(

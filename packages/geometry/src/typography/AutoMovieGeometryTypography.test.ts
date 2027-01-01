@@ -746,11 +746,12 @@ describe("AutoMovieGeometryTypography", (): void => {
         [above, [scale, (bend * 1.01) / 2]],
       ] as const) {
         const error: number = midpointError(points, [0, 0], p1, [2 * scale, 0]);
-        // Each returned coordinate, midpoint expression and hypot rounds within 32 ulps
-        // of the coordinate scale; tolerance = 1e-4 * scale, so the relative allowance is
-        // 32*EPS*scale/tolerance = 32*EPS/1e-4 ~= 7.1e-11, covered by 1e-9.
-        const roundingMultiplier: number = 1 + 1e-9;
-        assert.ok(error <= tolerance * roundingMultiplier, `midpoint error ${error} over ${tolerance}`);
+        // Returned coordinates (3 products/2 sums per axis), the curve midpoint
+        // (4 products/sums) and chord midpoint (2 additions/division) together round by
+        // at most 16 binary64 ulps of the coordinate scale; compare with tolerance plus
+        // that absolute scale allowance rather than a relative multiplier.
+        const roundingAllowance: number = 16 * Number.EPSILON * Math.max(scale, tolerance);
+        assert.ok(error <= tolerance + roundingAllowance, `midpoint error ${error} over ${tolerance} + ${roundingAllowance}`);
       }
       // Displacing the middle control point breaks the straight chord bound: the curve
       // midpoint departs from the single straight chord by bend/4 = 4 * tolerance.

@@ -74,6 +74,7 @@ test("a posed rig room uses the twist range and reachable-direction slopes", ():
     slopeX: readonly [number, number]; slopeY: readonly [number, number];
   }[] = [
     { x: 0, y: 0, least: -7.5, most: 32.5, slopeX: [0.5, 0.5], slopeY: [0.75, 0.75] },
+    { x: 3, y: -2, least: -7.5, most: 32.5, slopeX: [0.5, 0.5], slopeY: [0.75, 0.75] },
     { x: 0, y: -10, least: -15, most: 25, slopeX: [0.5, 0.5], slopeY: [0.75, 0.75] },
     { x: 30, y: -10, least: -10, most: 30, slopeX: [0, 0], slopeY: [0, 0] },
   ];
@@ -83,6 +84,15 @@ test("a posed rig room uses the twist range and reachable-direction slopes", ():
     assert.deepEqual(room.slopes, [
       { coordinate: 0, least: slopeX[0], most: slopeX[1] },
       { coordinate: 1, least: slopeY[0], most: slopeY[1] },
+    ]);
+  }
+  // Directions immediately inside and outside the pose limit pass through the reach consumer.
+  for (const twist of [-7.5 - 1e-6, -7.5 + 1e-6, 32.5 - 1e-6, 32.5 + 1e-6]) {
+    const room = roomOf(rig, 2, [3, -2, twist]);
+    assert.deepEqual([room.least, room.most], [-7.5, 32.5]);
+    assert.deepEqual(room.slopes, [
+      { coordinate: 0, least: 0.5, most: 0.5 },
+      { coordinate: 1, least: 0.75, most: 0.75 },
     ]);
   }
 });

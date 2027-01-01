@@ -50,12 +50,13 @@ describe("srgbHexToLinearColor", (): void => {
     const high = srgbHexToLinearColor("#0b0b0b");
     assert.ok(Object.is(low.r, 0.003035269835488375), `${low.r}`);
     // Reference for the represented binary64 base b = (11/255 + 0.055) / 1.055:
-    // b = 0.09302109469380170914..., and the exact real power b^2.4 is
-    // 0.00334653576389916004087..., whose nearest binary64 is 0.00334653576389916.
-    // The two base operations are part of the input, not the reference error. The
-    // remaining output error is fdlibm/V8 legacy pow rounding (below 2 ULP for
-    // normal arguments) plus rounding the decimal literal (at most 0.5 ULP), so a
-    // four-output-ULP bound is independent of the observed result.
+    // b = 0.09302109469380170914.... Exact b^(decimal 2.4) =
+    // 0.00334653576389916004087..., nearest binary64 0.00334653576389916.
+    // The source passes binary64 2.4 = 2.39999999999999991118..., whose exact power is
+    // 0.00334653576389916074677... (about 1.628 output ULPs above decimal 2.4, before
+    // power rounding; its nearest binary64 is 0.003346535763899161). Four output ULPs
+    // covers 1.628 for exponent representation + <=1 for fdlibm e_pow + 0.5 literal
+    // rounding = 3.128 < 4, independently of the observed result.
     const exact = 0.00334653576389916;
     const ulp = Math.abs(nextUp(high.r) - high.r);
     assert.ok(Math.abs(high.r - exact) <= 4 * ulp, `${high.r} vs ${exact} (${Math.abs(high.r - exact) / ulp} ulps)`);

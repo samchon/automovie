@@ -79,9 +79,16 @@ describe("segmentBoxBound", () => {
         const cross: number = Math.abs(dx * (corner.y - a.y) - dy * (corner.x - a.x));
         const segmentLength: number = Math.hypot(dx, dy);
         const exact: number = cross / segmentLength;
-        // Conservative rounding of the represented cross-product quotient: two subtractions,
-        // two products, one difference, hypot and division are seven binary64 operations.
-        const exactRounding: number = 16 * Number.EPSILON * exact;
+        // Conservative rounding: four coordinate differences each err by at most
+        // 2*EPS*reach (reach = largest represented coordinate); cross products and their
+        // difference add at most 16*EPS*reach*distance scale, and hypot/division add
+        // 16*EPS*distance. This absolute budget scales with the represented coordinates.
+        const reach: number = Math.max(
+          Math.abs(a.x), Math.abs(a.y), Math.abs(a.z),
+          Math.abs(b.x), Math.abs(b.y), Math.abs(b.z),
+          Math.abs(corner.x), Math.abs(corner.y), Math.abs(corner.z),
+        );
+        const exactRounding: number = 64 * Number.EPSILON * reach + 16 * Number.EPSILON * exact;
         assert.ok(lower <= exact + exactRounding, `bound ${lower} exceeds exact ${exact} + ${exactRounding}`);
         // The midpoint is only an upper estimate (clearance 4*scale); a wrong 3.5*scale bound would pass it.
         const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
