@@ -208,13 +208,17 @@ test("only the injected clock origin loses export credit, with all witnesses ret
   const met: IAutoMovieStagingAnswer = {
     ...base, outcome: { type: "met", by: "proof", remains: { value: 0, unit: "s" } },
   };
+  let reads = 0;
   const origin = {
-    statement: { path: ["start"], passes: [] }, answers: [met], unread: [], assumed: [], removed: null,
+    statement: { get path() { ++reads; return ["start"]; }, passes: [] }, answers: [met], unread: [], assumed: [], removed: null,
   };
   const report = { statements: [origin], pairs: [], limits: [] };
   const raw = { passed: 0, failed: 0, unverified: 0 };
   assert.deepEqual(motionChecks(report, raw), []);
   assert.deepEqual(raw, { passed: 1, failed: 0, unverified: 0 });
+  assert.equal(reads, 0);
+  assert.deepEqual(motionChecks(report, undefined, START.id), []);
+  assert.equal(reads, 0);
   const counts = { passed: 0, failed: 0, unverified: 0 };
   const checks = motionChecks({
     ...report,
@@ -230,12 +234,43 @@ test("only the injected clock origin loses export credit, with all witnesses ret
     ],
   }, counts, START.id);
   assert.deepEqual(counts, { passed: 3, failed: 1, unverified: 1 });
+  // The hidden clock witness shares its address with the check for export credit.
+  // Each of the three answers and the unread field needs at most one lookup.
+  assert.ok(reads <= 4, `clock address read ${reads} times`);
   assert.deepEqual(checks, [
     "start, 0–0 s, worst at 0 s: undecided, clock bound",
     "start, 0–0 s, worst at 0 s: nearest, short by 1 s",
     "start, 0–0 s, worst at 0 s: untested, missing clock",
     "start: unread offset",
   ]);
+});
+
+test("the host bow keeps all four supports across the approach and the low hold", async () => {
+  const recipe = await RECIPES.bow();
+  const bow = recipe.statements.find(({ id }) => id === "bow");
+  assert.ok(bow?.type === "group");
+  const way = bow.statements.find(({ id }) => id === "way");
+  assert.ok(way?.type === "group");
+  const throughout = { type: "interval", from: mark("@Passage/begin"), to: null };
+  const feet = way.statements.flatMap((one) => {
+    if (one.type !== "relation") return [];
+    assert.deepEqual(one.during, throughout);
+    assert.ok(one.b.type === "offset" && one.b.from.type === "body");
+    assert.equal(one.b.from.body, "host");
+    return [one.b.from.frame];
+  });
+  assert.deepEqual(feet, ["leftHeel", "leftToePads", "rightHeel", "rightToePads"]);
+  const balance = way.statements.find(({ id }) => id === "balance0");
+  assert.ok(balance?.type === "goal");
+  assert.deepEqual(balance.when, throughout);
+  assert.deepEqual(balance.aim, { type: "measure", measure: { type: "support", bodies: ["host"] }, within: { least: 0 } });
+  const lean = way.statements.find(({ id }) => id === "leans");
+  assert.ok(lean?.type === "goal" && lean.aim.type === "measure" && lean.aim.measure.type === "angle");
+  assert.deepEqual(lean.approach?.from, mark("@Passage/still"));
+  assert.deepEqual(lean.when, {
+    type: "interval", from: mark("@Passage/low"), to: mark("@Passage/left"), atCoincidence: "moment",
+  });
+  assert.deepEqual(lean.aim.within, { least: 0, most: 0.5 });
 });
 
 test("the motion export gates on evidence, prints witnesses in order and bakes only the browser value", async () => {
