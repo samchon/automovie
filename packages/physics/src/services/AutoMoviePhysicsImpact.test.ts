@@ -324,10 +324,12 @@ describe("Speeds after an impact", (): void => {
     }
   });
 
-  test("a friction disk separates interior cancellation from genuine slip just outside its rim", () => {
-    // Unit mass and inertia at (1,1) give contact mobility [[2,-1],[-1,2]].
-    // For zero incoming tangent the sticking impulse has Jt = Jn/2.
-    for (const speed of [1, 2 ** 20]) for (const friction of [0.75, 0.5 - 2 ** -35]) {
+  test.each([1, 2 ** 20].flatMap((speed) =>
+    [0.75, 0.5, 0.5 - 2 ** -35].map((friction) => ({ speed, friction }))))(
+    "a friction disk separates interior cancellation from genuine slip just outside its rim speed=$speed friction=$friction",
+    ({ speed, friction }) => {
+      // Unit mass and inertia at (1,1) give contact mobility [[2,-1],[-1,2]].
+      // For zero incoming tangent the sticking impulse has Jt = Jn/2.
       const link = {
         ...block(1, zero, AutoMovieGeometryVector3.create(1, 1), AutoMovieGeometryVector3.create(0, -speed)),
         inertia: Float64Array.of(1, 1, 1, 0, 0, 0),
@@ -351,8 +353,8 @@ describe("Speeds after an impact", (): void => {
       const body = result.bodies[0]!;
       near(body.linear.x + spin(body.angular).z, slip, tolerance);
       if (slip !== 0) assert.ok(row.slip.x < 0, detail);
-    }
-  });
+    },
+  );
 
   test("opposing normal impulses cannot mask a small transverse slip", () => {
     const drift = 2 ** -20;

@@ -439,20 +439,24 @@ describe("A free body", (): void => {
     assert.equal(stopped.impulse, null);
   });
 
-  test("an exact outgoing contact returns from a low hop at the ballistic time and energy", () => {
-    const radius = 1 / 8, mass = 2, g = 8, e = 1 / 2;
-    const height = 1 / 512;
-    const centre = radius + height;
-    // The first drop takes 1/64 s. The next two peaks lie above the
-    // simulation share and below the full distance allowance.
-    for (const start of [centre, AutoMovieGeometryMath.adjacentFloat64(centre, true),
-      AutoMovieGeometryMath.adjacentFloat64(centre, false)]) {
+  test.each([
+    { height: 1 / 512, end: 19 / 512, hits: 1 },
+    { height: 1 / 512, end: 7 / 128, hits: 2 },
+    { height: 9 / 4096, end: 7 / 128, hits: 2 },
+  ].flatMap((row) => [-1, 0, 1].map((ulp) => ({ ...row, ulp }))))(
+    "an exact outgoing contact returns from a low hop at the ballistic time and energy h=$height end=$end ulp=$ulp",
+    ({ height, end, hits, ulp }) => {
+      const radius = 1 / 8, mass = 2, g = 8, e = 1 / 2;
+      const centre = radius + height;
+      // The drops take sqrt(2)/64 and 3/128 seconds. The original
+      // 19/512 horizon ends between the first peak and the second hit.
+      const start = ulp === 0 ? centre : AutoMovieGeometryMath.adjacentFloat64(centre, ulp > 0);
       const flight = fly({
         body: ball(radius, mass, 0.4), gravity: vector(0, -g),
-        interval: { start: 0, end: 19 / 512 },
+        interval: { start: 0, end },
         start: closed(vector(0, start), zero), solids: [floor({}, 0, e)],
       });
-      assert.equal(flight.touches.length, 2, JSON.stringify(flight.touches));
+      assert.equal(flight.touches.length, hits, JSON.stringify(flight.touches));
       let incoming = Math.sqrt(2 * g * (start - radius));
       let impact = incoming / g;
       for (const [i, touch] of flight.touches.entries()) {
@@ -461,6 +465,7 @@ describe("A free body", (): void => {
         const outgoing = e * incoming;
         const rise = outgoing * outgoing / (2 * g);
         assert.ok(rise > tolerance.distance / 10 && rise < tolerance.distance);
+        assert.ok(impact + outgoing / g < end);
         const apex = read(flight, impact + outgoing / g);
         near(apex.place.y - radius, rise, tolerance.distance / 10);
         // Energy per unit mass at the apex is e² times the incoming energy.
@@ -470,8 +475,9 @@ describe("A free body", (): void => {
         impact += 2 * outgoing / g;
         incoming = outgoing;
       }
-    }
-  });
+      assert.ok(impact > end);
+    },
+  );
 
   test("a rounded radius sum at departure does not create an extra impact", () => {
     const other = floor({ solid: {
@@ -495,20 +501,34 @@ describe("A free body", (): void => {
     }
   });
 
-  test("a tangent or slow initial contact never counts twice at the origin", () => {
-    const radius = 1 / 8;
-    for (const vertical of [0, 2 ** -20, -(2 ** -20), -1]) {
+  const contactEnd = 1 / 32;
+  const threshold = (0.1 * tolerance.distance) / contactEnd;
+  const around = [AutoMovieGeometryMath.adjacentFloat64(threshold, false), threshold,
+    AutoMovieGeometryMath.adjacentFloat64(threshold, true)];
+  test.each([0, 8].flatMap((g) =>
+    [0, 2 ** -20, -(2 ** -20), -1, 1, ...around, ...around.map((v) => -v)].map((vertical) => ({ g, vertical }))))(
+    "a tangent or slow initial contact never counts twice at the origin g=$g vy=$vertical",
+    ({ g, vertical }) => {
+      const radius = 1 / 8;
       const flight = fly({
-        body: ball(radius, 2, 0.4), gravity: vector(0, -8),
+        body: ball(radius, 2, 0.4), gravity: vector(0, -g),
         start: closed(vector(0, radius), vector(1, vertical)),
-        interval: { start: 0, end: 1 / 32 }, solids: [floor()],
+        interval: { start: 0, end: contactEnd }, solids: [floor()],
       });
       const times = flight.touches.map(({ second }) => second);
       assert.ok(times.every((t, i) => t >= 0 && (!i || t > times[i - 1]!)), JSON.stringify(times));
-      if (vertical === -1) assert.deepEqual(times, [0]);
-      else assert.ok(times.length <= 1);
-    }
-  });
+      if (vertical < -threshold) {
+        assert.deepEqual(times, [0]);
+        near(flight.touches[0]!.impulse?.y ?? Infinity, -3 * vertical, 16 * Number.EPSILON * Math.abs(vertical));
+      } else assert.deepEqual(times, []);
+      if (Math.abs(vertical) === 1) {
+        const outgoing = vertical < 0 ? -vertical / 2 : vertical;
+        const final = read(flight, contactEnd);
+        near(final.place.y, radius + outgoing * contactEnd - g * contactEnd ** 2 / 2, tolerance.distance / 10);
+        near(final.speed.y, outgoing - g * contactEnd, tolerance.distance / (10 * contactEnd));
+      }
+    },
+  );
 
   test("under any weight the way obeys the fall and gets to its place", (): void => {
     const next = draw(7);
