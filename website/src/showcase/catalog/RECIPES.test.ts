@@ -1,4 +1,4 @@
-import { AutoMovieCompiler, type IAutoMovieCompilerModel } from "@automovie/compiler";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieStaging, IAutoMovieStagingBody,
@@ -225,8 +225,11 @@ test("every showcase recipe resolves a feasible schedule with named moments and 
   const compiler = new AutoMovieCompiler();
   try {
     const expectedTimes: Readonly<Record<string, Readonly<Record<string, number>>>> = {
-      bow: { still: 0.45, low: 1.50, left: 2.40, risen: 3.55 },
-      jump: { still: 0.38, low: 0.96, takeoff: 1.23, land: 1.79, absorbed: 2.09, stood: 2.59 },
+      bow: { "bow/still": 0.45, "bow/low": 1.50, "bow/left": 2.40, "bow/risen": 3.55 },
+      jump: {
+        "leap/still": 0.38, "leap/low": 0.96, "leap/takeoff": 1.23, "leap/air": 1.51,
+        "leap/land": 1.79, "leap/absorbed": 2.09, "leap/stood": 2.59,
+      },
     };
     for (const { id, still } of MOTIONS) {
       const recipe = await RECIPES[id]();
@@ -248,15 +251,16 @@ test("every showcase recipe resolves a feasible schedule with named moments and 
       assert.ok(times.value.seconds.every((second: number): boolean => Number.isFinite(second) && second >= 0), id);
       const startIndex = read.value.moments.findIndex(({ statement }) => statement?.path.at(-1) === "begin");
       if (startIndex !== -1) assert.ok(Math.abs(times.value.seconds[startIndex]!) <= staging.tolerance.time, `${id}: begin at zero`);
-      for (const [name, expected] of Object.entries(expectedTimes[id] ?? {})) {
-        const path = `${id}/${name}`;
+      const expected = expectedTimes[id] ?? {};
+      for (const [path, second] of Object.entries(expected)) {
         const index = read.value.moments.findIndex(({ statement }) => statement?.path.join("/") === path);
         assert.ok(index >= 0, `${id}: moment ${path}`);
-        assert.ok(Math.abs(times.value.seconds[index]! - expected) <= staging.tolerance.time,
-          `${id}/${name}: ${times.value.seconds[index]} vs ${expected}`);
+        assert.ok(Math.abs(times.value.seconds[index]! - second) <= staging.tolerance.time,
+          `${id}/${path}: ${times.value.seconds[index]} vs ${second}`);
       }
+      if (id === "jump") assert.ok(false, `JUMPDATA ${JSON.stringify({ paths: read.value.moments.map((m) => m.statement?.path.join("/") ?? null), seconds: times.value.seconds })}`);
       if (id === "bow") {
-        assert.ok(read.value.moments.length === 6, `bow moments: ${read.value.moments.length}`);
+        assert.ok(read.value.moments.length === 6, `bow moments: ${JSON.stringify(read.value.moments.map((m)=>m.statement?.path.join("/")))} ${JSON.stringify(times.value.seconds)}`);
         assert.ok(Math.abs(times.value.seconds[1]! - 3.95) <= staging.tolerance.time, `bow end ${times.value.seconds[1]}`);
       }
       if (id === "scarf-turn") {
