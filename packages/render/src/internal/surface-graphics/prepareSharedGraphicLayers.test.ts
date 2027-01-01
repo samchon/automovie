@@ -12,6 +12,7 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { bakeFilmLightProbes } from "../film-compositing/bakeFilmLightProbes";
 import { createFilmIndirectStage } from "../film-compositing/createFilmIndirectStage";
 import { prepareFilmIndirectProbes } from "../film-compositing/prepareFilmIndirectProbes";
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
@@ -130,6 +131,104 @@ function buildResult(
     },
     owned,
   });
+}
+
+function createProbeMock(): {
+  readonly renderer: IAutoMovieRenderFilmIndirectRenderer;
+  readonly renders: () => number;
+  readonly readbacks: () => number;
+} {
+  let activeTarget: THREE.WebGLRenderTarget | null = null;
+  let storage: Float32Array = new Float32Array(0);
+  let targetWidth: number = 0;
+  let targetHeight: number = 0;
+  let renders: number = 0;
+  let readbacks: number = 0;
+  const clearColor: THREE.Color = new THREE.Color();
+  const renderer: IAutoMovieRenderFilmIndirectRenderer = {
+    capabilities: { maxTextureSize: 64 },
+    shadowMap: { enabled: false, autoUpdate: false },
+    autoClear: true,
+    toneMapping: THREE.NoToneMapping,
+    toneMappingExposure: 1,
+    getRenderTarget: (): THREE.WebGLRenderTarget | null => activeTarget,
+    setRenderTarget: (next: THREE.WebGLRenderTarget | null): void => {
+      activeTarget = next;
+      if (
+        next !== null &&
+        (next.width !== targetWidth || next.height !== targetHeight)
+      ) {
+        targetWidth = next.width;
+        targetHeight = next.height;
+        storage = new Float32Array(targetWidth * targetHeight * 4);
+      }
+    },
+    getClearColor: (target: THREE.Color): THREE.Color => target.copy(clearColor),
+    getClearAlpha: (): number => 0,
+    setClearColor: (_color: THREE.ColorRepresentation, _alpha?: number): void => {},
+    clear: (): void => {
+      storage.fill(0);
+    },
+    render: (scene: THREE.Object3D, camera: THREE.Camera): void => {
+      ++renders;
+      if (activeTarget === null) return;
+      const viewport: THREE.Vector4 = activeTarget.viewport;
+      const vx: number = Math.round(viewport.x);
+      const vy: number = Math.round(viewport.y);
+      const vw: number = Math.round(viewport.z);
+      const vh: number = Math.round(viewport.w);
+      const back: boolean =
+        scene instanceof THREE.Scene && scene.overrideMaterial !== null;
+      const face: number = Math.floor(vx / vw);
+      let energy: number = 0;
+      let layerObjects: number = 0;
+      scene.traverseVisible((object: THREE.Object3D): void => {
+        if (!camera.layers.test(object.layers)) return;
+        if (object instanceof THREE.Light) energy += object.intensity;
+        if (object instanceof THREE.Mesh) ++layerObjects;
+      });
+      const gain: number = 1 + energy + 0.01 * layerObjects;
+      for (let j: number = 0; j < vh; ++j)
+        for (let i: number = 0; i < vw; ++i) {
+          const offset: number = ((vy + j) * targetWidth + (vx + i)) * 4;
+          storage[offset] = back
+            ? 0
+            : (0.25 + 0.1 * camera.position.x + 0.03 * face + 0.001 * i) *
+              gain;
+          storage[offset + 1] = back
+            ? 0
+            : (0.5 + 0.1 * camera.position.y + 0.02 * face + 0.001 * j) *
+              gain;
+          storage[offset + 2] = back
+            ? 0
+            : (0.75 + 0.1 * camera.position.z + 0.01 * face) * gain;
+          storage[offset + 3] = 1;
+        }
+    },
+    readRenderTargetPixels: (
+      target: THREE.WebGLRenderTarget,
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+      buffer: Float32Array,
+    ): void => {
+      ++readbacks;
+      assert.equal(target, activeTarget);
+      for (let row: number = 0; row < height; ++row) {
+        const source: number = ((y + row) * targetWidth + x) * 4;
+        buffer.set(
+          storage.subarray(source, source + width * 4),
+          row * width * 4,
+        );
+      }
+    },
+  };
+  return {
+    renderer,
+    renders: (): number => renders,
+    readbacks: (): number => readbacks,
+  };
 }
 
 describe("prepareSharedGraphicLayers", (): void => {
@@ -294,31 +393,10 @@ describe("prepareSharedGraphicLayers", (): void => {
     probeBox.layers.set(1);
     const probeLight = new THREE.PointLight(0xffffff, 1);
     probeLight.layers.set(1);
-    probeScene.add(probeBox, probeLight);
-    let probeRenders: number = 0;
-    let activeTarget: THREE.WebGLRenderTarget | null = null;
-    const clearColor = new THREE.Color();
-    const probeRenderer: IAutoMovieRenderFilmIndirectRenderer = {
-      capabilities: { maxTextureSize: 64 },
-      shadowMap: { enabled: false, autoUpdate: false },
-      autoClear: true,
-      toneMapping: THREE.NoToneMapping,
-      toneMappingExposure: 1,
-      getRenderTarget: (): THREE.WebGLRenderTarget | null => activeTarget,
-      setRenderTarget: (next): void => {
-        activeTarget = next;
-      },
-      getClearColor: (target): THREE.Color => target.copy(clearColor),
-      getClearAlpha: (): number => 0,
-      setClearColor: (): void => {},
-      clear: (): void => {},
-      render: (): void => {
-        ++probeRenders;
-      },
-      readRenderTargetPixels: (_target, _x, _y, _w, _h, buffer): void => {
-        buffer.fill(0);
-      },
-    } as unknown as IAutoMovieRenderFilmIndirectRenderer;
+    probeScene.add(prop.object, probeBox, probeLight);
+    const probeMock = createProbeMock();
+    const probeRenderer: IAutoMovieRenderFilmIndirectRenderer =
+      probeMock.renderer;
     const probeStage = createFilmIndirectStage();
     let probes: IAutoMovieFilmShading.IProbes = {
       min: { x: 0, y: 0, z: 0 },
@@ -327,8 +405,29 @@ describe("prepareSharedGraphicLayers", (): void => {
       layer: 1,
       revision: "0",
     };
+    const staticLayers = new THREE.Layers();
+    staticLayers.set(1);
+    const assertDisplayOffStaticLayer = (): void => {
+      root.traverseVisible((object: THREE.Object3D): void => {
+        if (object instanceof THREE.Mesh)
+          assert.equal(staticLayers.test(object.layers), false);
+      });
+    };
+    const assertFreshBake = (): void => {
+      const fresh = createProbeMock();
+      const freshStage = createFilmIndirectStage();
+      prepareFilmIndirectProbes(freshStage, fresh.renderer, probeScene, probes);
+      assert.equal(fresh.renders(), 24);
+      assert.ok(fresh.readbacks() > 0);
+      assert.deepEqual(freshStage.probes!.volume, probeStage.probes!.volume);
+      freshStage.probes!.texture.dispose();
+    };
+    show(0);
+    assertDisplayOffStaticLayer();
     prepareFilmIndirectProbes(probeStage, probeRenderer, probeScene, probes);
-    assert.equal(probeRenders, 24);
+    assert.equal(probeMock.renders(), 24);
+    assert.equal(probeMock.readbacks(), 2);
+    assertFreshBake();
     let probeTexture = probeStage.probes!.texture;
     const stats = (group: THREE.Object3D): {
       readonly bytes: number;
@@ -457,32 +556,51 @@ describe("prepareSharedGraphicLayers", (): void => {
       for (const shared of sharedChildren)
         assert.ok(group.children.includes(shared));
     };
-    const transition = (key: number | null, litRevision: boolean = false): void => {
-      const before: number = probeRenders;
+    const transition = (
+      key: number | null,
+      litRevision: boolean = false,
+    ): void => {
+      show(key);
+      assertDisplayOffStaticLayer();
+      if (key === null) assert.deepEqual(visible(), [false, false]);
+      const priorVolume = probeStage.probes!.volume;
       if (litRevision) {
         probeLight.intensity = 2;
         probes = { ...probes, revision: "1" };
       }
+      const beforeRenders: number = probeMock.renders();
+      const beforeReadbacks: number = probeMock.readbacks();
       prepareFilmIndirectProbes(probeStage, probeRenderer, probeScene, probes);
-      assert.equal(probeRenders - before, litRevision ? 24 : 0);
+      assert.equal(
+        probeMock.renders() - beforeRenders,
+        litRevision ? 24 : 0,
+      );
+      assert.equal(
+        probeMock.readbacks() - beforeReadbacks,
+        litRevision ? 2 : 0,
+      );
       if (litRevision) {
         assert.notEqual(probeStage.probes!.texture, probeTexture);
+        assert.notDeepEqual(probeStage.probes!.volume, priorVolume);
         probeTexture = probeStage.probes!.texture;
-      } else assert.equal(probeStage.probes!.texture, probeTexture);
-      show(key);
+      } else {
+        assert.equal(probeStage.probes!.texture, probeTexture);
+        assert.equal(probeStage.probes!.volume, priorVolume);
+      }
+      assertFreshBake();
     };
-    transition(null);
-    assert.deepEqual(visible(), [false, false]);
+    show(0);
+    transition(0);
     transition(1);
     checkVisible(1);
-    transition(0, true);
-    checkVisible(0);
     transition(null);
-    assert.deepEqual(visible(), [false, false]);
     transition(1);
     checkVisible(1);
     transition(0);
     checkVisible(0);
+    transition(1, true);
+    checkVisible(1);
+    transition(1);
     assert.equal(released, 0);
     prepared.value.dispose();
   });
