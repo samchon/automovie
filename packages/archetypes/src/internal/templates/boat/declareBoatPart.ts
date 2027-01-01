@@ -193,13 +193,14 @@ export function declareBoatPart(params: IBoatPartInput = { kind: "rowboat" }): I
   if (!oared) {
     return passDrawn(declareBoatHullPart(form, seats, symbolic, colors, drawings, asked), draw, bindings);
   }
-  const entries = Object.entries(drawings ?? {});
+  // Hull and lock builders read disjoint keys from the same own-property snapshot.
+  const fittings = drawings === undefined ? undefined : Object.fromEntries(Object.entries(drawings));
   const hull = declareBoatHullPart(
     form,
     seats,
     symbolic,
     colors,
-    Object.fromEntries(entries.filter(([name]) => name.startsWith("body-"))),
+    fittings,
     asked,
   );
   const inner = oaredBoat(
@@ -207,7 +208,7 @@ export function declareBoatPart(params: IBoatPartInput = { kind: "rowboat" }): I
     seats,
     symbolic,
     colors,
-    Object.fromEntries(entries.filter(([name]) => !name.startsWith("body-"))),
+    fittings,
     form.rowing === "sweeps" ? asked : undefined,
   );
   return passDrawn(inner, draw, bindings);
