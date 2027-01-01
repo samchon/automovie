@@ -449,7 +449,7 @@ describe("A free body", (): void => {
       AutoMovieGeometryMath.adjacentFloat64(centre, false)]) {
       const flight = fly({
         body: ball(radius, mass, 0.4), gravity: vector(0, -g),
-        interval: { start: 0, end: 9 / 256 },
+        interval: { start: 0, end: 19 / 512 },
         start: closed(vector(0, start), zero), solids: [floor({}, 0, e)],
       });
       assert.equal(flight.touches.length, 2, JSON.stringify(flight.touches));
@@ -470,6 +470,28 @@ describe("A free body", (): void => {
         impact += 2 * outgoing / g;
         incoming = outgoing;
       }
+    }
+  });
+
+  test("a rounded radius sum at departure does not create an extra impact", () => {
+    const other = floor({ solid: {
+      kind: "sphere", id: "other", material: "stone", radius: 1,
+      transform: { position: zero, rotation: still },
+    } });
+    const centre = 9 / 8, end = 1 / 64;
+    // At this centre the rounded sum hides both signs of the true gap.
+    for (const delta of [-(2 ** -55), 0, 2 ** -55]) {
+      const radius = 1 / 8 + delta;
+      assert.equal(1 + radius, centre);
+      assert.equal(centre - 1 - radius, delta === 0 ? 0 : -delta);
+      const flight = fly({
+        body: ball(radius, 2, 0.4), gravity: zero, solids: [other],
+        start: closed(vector(0, centre), vector(0, 1)), interval: { start: 0, end },
+      });
+      assert.deepEqual(flight.touches, []);
+      const final = read(flight, end);
+      near(final.place.y, centre + end, tolerance.distance / 10);
+      near(final.speed.y, 1, tolerance.distance / (10 * end));
     }
   });
 
