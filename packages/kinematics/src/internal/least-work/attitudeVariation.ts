@@ -28,6 +28,14 @@ export function attitudeVariation(stretch: ICurveStretch): Float64Array {
   const length: number = lengthOf(middle);
   if (length === 0)
     return Float64Array.of(1, Infinity, Infinity, Infinity, Infinity);
+  // Keep the original projection order. An overflowing norm can erase the denominator.
+  if (seconds >= 0 && seconds < Infinity && length > 0 && length < Infinity &&
+      coefficients.length === 16 && isConstant(coefficients)) {
+    let projection = 0;
+    for (let c = 0; c < 4; ++c)
+      projection += (middle[c]! / length) * coefficients[4 * c]!;
+    if (projection > 0) return Float64Array.of(1, 0, 0, 0, 0);
+  }
   const along: Float64Array = new Float64Array(4);
   middle.forEach((value: number, c: number): void => {
     for (let j: number = 0; j < 4; ++j)
@@ -44,4 +52,12 @@ export function attitudeVariation(stretch: ICurveStretch): Float64Array {
 
   const row: Float64Array = unitVariation(curveVariation(stretch), least);
   return multiplyVariation(row, row);
+}
+
+/** A constant piece has no terms of positive degree in any component. */
+function isConstant(coefficients: Float64Array): boolean {
+  for (let i = 0; i < 16; i += 4)
+    if (coefficients[i + 1] !== 0 || coefficients[i + 2] !== 0 || coefficients[i + 3] !== 0)
+      return false;
+  return true;
 }
