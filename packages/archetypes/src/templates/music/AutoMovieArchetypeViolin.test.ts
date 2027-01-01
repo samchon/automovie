@@ -139,14 +139,15 @@ test("raises the nut with the string clearance and keeps the board gap on both s
       assert.ok(Math.abs(nut.high - nutTop) < 1e-9, `${JSON.stringify(params)} nut top ${nut.high} vs ${nutTop}`);
       assert.ok(Math.abs(string.low - nut.high) < 2e-6, `${JSON.stringify(params)} string underside ${string.low} vs nut ${nut.high}`);
       assert.ok(string.low - board.high >= 0.0005, `${JSON.stringify(params)} board gap ${string.low - board.high}`);
-      // An inclined end section may stand up to r*|u_y| before the nut corner, while
-      // contact or overlap reads zero; the upper allowance covers faceting and query accuracy.
+      // The inclined end section leaves r*|u_y| before the nut corner. The two-sided
+      // allowance is the 20-sided tube's radial faceting loss plus query rounding.
       const expectedGap = strRX * Math.abs(-rise / expectedLength);
-      const contactAllowance = 2e-6;
+      const facetingAllowance = strRX * (1 - AutoMovieGeometryMath.cos(Math.PI / 20));
+      const queryAllowance = 1e-7;
       const gap = reader.read({ type: "gap", state: {}, from: ids("string1"), to: ids("nut") });
       assert.ok(gap.success, JSON.stringify(gap));
-      assert.ok(gap.value.metres <= expectedGap + contactAllowance,
-        `${JSON.stringify(params)} nut gap ${gap.value.metres} above ${expectedGap}`);
+      assert.ok(Math.abs(gap.value.metres - expectedGap) <= facetingAllowance + queryAllowance,
+        `${JSON.stringify(params)} nut gap ${gap.value.metres} vs ${expectedGap} +- ${facetingAllowance + queryAllowance}`);
       const grip = built.model.affordances.find(({ id }) => id === "string1" || id.endsWith(":string1"));
       assert.ok(grip?.surface?.type === "line", JSON.stringify(grip));
       const gripLength = grip.surface.points.reduce((length, { x, y, z }, index) => {
