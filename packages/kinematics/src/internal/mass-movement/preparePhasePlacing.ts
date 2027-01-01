@@ -76,6 +76,7 @@ export function preparePhasePlacing(
   const activeCurvesByPieces: Map<IAutoMovieResolvedPieces, IActivePieceCurves> = new Map();
   const activeCoordsByBody: Map<number, IActiveBodyCoords> = new Map();
   const bodyScratch: Map<number, IBodyScratch> = new Map();
+  let heldScratch: Map<number, IHeldScratch> | undefined;
   const frameValuesScratch: Float64Array = new Float64Array(7);
   const frameChangeScratch: Float64Array = new Float64Array(7);
 
@@ -352,117 +353,138 @@ export function preparePhasePlacing(
       } else {
         const wantedLinks: Int32Array | null | undefined = linksByBody?.get(body);
         const coordCount: number = rig.coordinates.length;
-        let values: Float64Array;
-        let rates: Float64Array | null;
-        if (own.holder < 0) {
-          const scratch: IBodyScratch = getBodyScratch(body, coordCount);
-          values = scratch.values;
-          values.set(own.still);
-          if (effectiveSpeeds) {
-            if (scratch.rates === null) scratch.rates = new Float64Array(coordCount);
-            else scratch.rates.fill(0);
-            rates = scratch.rates;
+        let borrowed: IHeldScratch | undefined;
+        // Keep the buffer private through holder recursion. The sweep returns
+        // its own frames and retains no reference to the coordinates.
+        try {
+          let values: Float64Array;
+          let rates: Float64Array | null;
+          if (own.holder < 0) {
+            const scratch: IBodyScratch = getBodyScratch(body, coordCount);
+            values = scratch.values;
+            values.set(own.still);
+            if (effectiveSpeeds) {
+              if (scratch.rates === null) scratch.rates = new Float64Array(coordCount);
+              else scratch.rates.fill(0);
+              rates = scratch.rates;
+            } else {
+              rates = null;
+            }
           } else {
-            rates = null;
+            const still = own.still;
+            if (!effectiveSpeeds && still.length === coordCount) {
+              heldScratch ??= new Map();
+              let slot = heldScratch.get(body);
+              if (!slot) {
+                slot = { values: new Float64Array(coordCount), busy: false };
+                heldScratch.set(body, slot);
+              }
+              if (!slot.busy && slot.values.length === coordCount) {
+                borrowed = slot;
+                slot.busy = true;
+                slot.values.set(still);
+              }
+            }
+            values = borrowed?.values ?? still.slice();
+            rates = effectiveSpeeds ? new Float64Array(coordCount) : null;
           }
-        } else {
-          values = own.still.slice();
-          rates = effectiveSpeeds ? new Float64Array(coordCount) : null;
-        }
-        getActiveCurves(body, own, wantedLinks).read(second, side, values, rates);
-        let root: IAutoMovieRigidTransform;
-        let velocity: Speed | null;
-        if (own.holder < 0) {
-          const fv: Float64Array = frameValuesScratch;
-          const fc: Float64Array | null = effectiveSpeeds ? frameChangeScratch : null;
-          AutoMovieGeometryCubicPieceOperations.readStagedCurve(own.place, second, side, fv, fc, 0);
-          AutoMovieGeometryCubicPieceOperations.readStagedCurve(own.attitude, second, side, fv, fc, 3);
-          const rx: number = fv[3]!;
-          const ry: number = fv[4]!;
-          const rz: number = fv[5]!;
-          const rw: number = fv[6]!;
-          const size: number = Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw);
-          root = {
-            position: { x: fv[0]!, y: fv[1]!, z: fv[2]! },
-            rotation:
-              size === 1
-                ? { x: rx, y: ry, z: rz, w: rw }
-                : { x: rx / size, y: ry / size, z: rz / size, w: rw / size },
-          };
-          if (fc !== null) {
-            const tx: number = fc[3]!;
-            const ty: number = fc[4]!;
-            const tz: number = fc[5]!;
-            const negW: number = -fc[6]!;
-            const scale: number = (2 * AutoMovieGeometryRotationOperations.RAD2DEG) / (size * size);
-            velocity = {
-              linear: { x: fc[0]!, y: fc[1]!, z: fc[2]! },
-              angular: {
-                x: (tx * rw + rx * negW - (ty * rz - tz * ry)) * scale,
-                y: (ty * rw + ry * negW - (tz * rx - tx * rz)) * scale,
-                z: (tz * rw + rz * negW - (tx * ry - ty * rx)) * scale,
-              },
+          getActiveCurves(body, own, wantedLinks).read(second, side, values, rates);
+          let root: IAutoMovieRigidTransform;
+          let velocity: Speed | null;
+          if (own.holder < 0) {
+            const fv: Float64Array = frameValuesScratch;
+            const fc: Float64Array | null = effectiveSpeeds ? frameChangeScratch : null;
+            AutoMovieGeometryCubicPieceOperations.readStagedCurve(own.place, second, side, fv, fc, 0);
+            AutoMovieGeometryCubicPieceOperations.readStagedCurve(own.attitude, second, side, fv, fc, 3);
+            const rx: number = fv[3]!;
+            const ry: number = fv[4]!;
+            const rz: number = fv[5]!;
+            const rw: number = fv[6]!;
+            const size: number = Math.sqrt(rx * rx + ry * ry + rz * rz + rw * rw);
+            root = {
+              position: { x: fv[0]!, y: fv[1]!, z: fv[2]! },
+              rotation:
+                size === 1
+                  ? { x: rx, y: ry, z: rz, w: rw }
+                  : { x: rx / size, y: ry / size, z: rz / size, w: rw / size },
             };
+            if (fc !== null) {
+              const tx: number = fc[3]!;
+              const ty: number = fc[4]!;
+              const tz: number = fc[5]!;
+              const negW: number = -fc[6]!;
+              const scale: number = (2 * AutoMovieGeometryRotationOperations.RAD2DEG) / (size * size);
+              velocity = {
+                linear: { x: fc[0]!, y: fc[1]!, z: fc[2]! },
+                angular: {
+                  x: (tx * rw + rx * negW - (ty * rz - tz * ry)) * scale,
+                  y: (ty * rw + ry * negW - (tz * rx - tx * rz)) * scale,
+                  z: (tz * rw + rz * negW - (tx * ry - ty * rx)) * scale,
+                },
+              };
+            } else {
+              velocity = null;
+            }
           } else {
-            velocity = null;
-          }
-        } else {
-          const { at: place, raw, size, change } = readCurveFrame(
-            own.place,
-            own.attitude,
-            second,
-            side,
-            effectiveSpeeds,
-          );
-          root = place;
-          velocity = change && readSpeed(change, raw, size);
-        }
-        const place: IAutoMovieRigidTransform = root;
-        const speed: Speed | null = velocity;
-        let failure: IAutoMovieStagingResult<Sweep> | null = null;
-        if (own.holder >= 0) {
-          const frames = staging.statements[own.holder]!.frames;
-          let placed = false;
-          for (let index = 0; index < 2 && index < frames.length; ++index) {
-            const held: IAutoMovieStagingResult<IRelationSide> =
-              takeRelationSide(staging, frames[index]!);
-            if (!held.success) {
-              failure = held;
-              break;
-            }
-            if (held.value.slides) {
-              placed = true;
-              continue;
-            }
-            if (held.value.body === body) continue;
-            placed = true;
-            if (held.value.body < 0) break;
-            holderBody = held.value.body;
-            holderResult = now(holderBody);
-            if (!holderResult.success) {
-              failure = holderResult;
-              break;
-            }
-            const link = readLinkFrame(holderResult.value.frames, held.value.link);
-            root = AutoMovieGeometryRigidTransform.prepareCompose(link)(place);
-            if (speed)
-              velocity = carriedSpeed(link, place.position, speed,
-                readLinkSpeed(holderResult.value.velocities, held.value.link));
-            break;
-          }
-          if (!placed && !failure)
-            failure = refuseMass(
-              producer,
-              "conflict",
-              own.holder,
-              "A relation to another body",
-              `Relation ${own.holder} joins ${id} to itself, so it cannot hold its root.`,
-              "Name a relation to the body that carries it, or -1 for the world.",
+            const { at: place, raw, size, change } = readCurveFrame(
+              own.place,
+              own.attitude,
+              second,
+              side,
+              effectiveSpeeds,
             );
+            root = place;
+            velocity = change && readSpeed(change, raw, size);
+          }
+          const place: IAutoMovieRigidTransform = root;
+          const speed: Speed | null = velocity;
+          let failure: IAutoMovieStagingResult<Sweep> | null = null;
+          if (own.holder >= 0) {
+            const frames = staging.statements[own.holder]!.frames;
+            let placed = false;
+            for (let index = 0; index < 2 && index < frames.length; ++index) {
+              const held: IAutoMovieStagingResult<IRelationSide> =
+                takeRelationSide(staging, frames[index]!);
+              if (!held.success) {
+                failure = held;
+                break;
+              }
+              if (held.value.slides) {
+                placed = true;
+                continue;
+              }
+              if (held.value.body === body) continue;
+              placed = true;
+              if (held.value.body < 0) break;
+              holderBody = held.value.body;
+              holderResult = now(holderBody);
+              if (!holderResult.success) {
+                failure = holderResult;
+                break;
+              }
+              const link = readLinkFrame(holderResult.value.frames, held.value.link);
+              root = AutoMovieGeometryRigidTransform.prepareCompose(link)(place);
+              if (speed)
+                velocity = carriedSpeed(link, place.position, speed,
+                  readLinkSpeed(holderResult.value.velocities, held.value.link));
+              break;
+            }
+            if (!placed && !failure)
+              failure = refuseMass(
+                producer,
+                "conflict",
+                own.holder,
+                "A relation to another body",
+                `Relation ${own.holder} joins ${id} to itself, so it cannot hold its root.`,
+                "Name a relation to the body that carries it, or -1 for the world.",
+              );
+          }
+          result = failure ?? runSweep(
+            body, second, side, root, values, velocity, rates, effectiveSpeeds, own, wantedLinks ?? null,
+          );
+        } finally {
+          if (borrowed) borrowed.busy = false;
         }
-        result = failure ?? runSweep(
-          body, second, side, root, values, velocity, rates, effectiveSpeeds, own, wantedLinks ?? null,
-        );
       }
 
       if (sideCache !== undefined && byBody === undefined) {
@@ -566,6 +588,11 @@ interface IActivePieceCurves {
     values: Float64Array,
     rates: Float64Array | null,
   ) => void;
+}
+
+interface IHeldScratch {
+  readonly values: Float64Array;
+  busy: boolean;
 }
 
 interface IBodyScratch {
