@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
+import { upperHypot3 } from "../clearance/upperHypot3";
 import type { IFinding } from "../findings/IFinding";
 import { answerWith } from "../findings/answerWith";
 import type { IImpactBody } from "./IImpactBody";
@@ -283,6 +284,15 @@ export function resolveImpact(
     if (lost >= 0 && (loosened < 0 ||
       held[lost]! < loosened))
       loosened = held[lost]!;
+    // Inside the disk a stationary solution must stick. Test stationarity
+    // independently below. Even tiny slip is possible on the rim.
+    const sole = !capped && residual.max <= STILL && count === 3 && !held.length && met.length === 1
+      ? contacts[0] : undefined;
+    const radius = sole?.wide && sole.values[1] > 0 && own[0]! > 0 && sole.friction > 0
+      ? sole.friction * own[0]! : 0;
+    // Overflow in the friction product cannot certify an interior solution.
+    const interior = radius > 0 && radius < Infinity &&
+      upperHypot3(own[1]!, own[2]!, 0) < AutoMovieGeometryMath.adjacentFloat64(radius, false);
     const finish = (): void => {
       // Large opposing impulses can cancel before the mass solve. Replaying
       // them one at a time through the inverse loses the small initial speed.
@@ -293,12 +303,8 @@ export function resolveImpact(
             speed += side.relative ?? side.speed;
             const body = prepared[side.body];
             if (!body) continue;
-            for (let at = 0; at < side.read.length; ++at) {
-              const term = side.read[at]! * body.change[at]!;
-              speed += term;
-              if (row % 3 !== 0 && Number.isFinite(term))
-                scales[row] = Math.max(scales[row]!, Math.abs(term));
-            }
+            for (let at = 0; at < side.read.length; ++at)
+              speed += side.read[at]! * body.change[at]!;
           }
           system.speeds[row] = speed;
         }
@@ -352,32 +358,21 @@ export function resolveImpact(
         const mobility: number = contact?.row === touch.row
           ? contacts[next++]!.normal
           : 0;
-        // A normal impulse on an offset contact can create tangential
-        // motion that friction cancels, even from zero initial slip.
-        // Measure the terms of the body change after opposing impulses
-        // cancel. A capped solve already used those terms above.
-        if (!capped && own[touch.row]! > 0)
-          for (let row = touch.row + 1; row <= touch.row + 2; ++row) {
-            if (Math.abs(system.speeds[row]!) <= STILL * scales[row]!) continue;
-            for (const side of system.rows[row]!) {
-              const body = prepared[side.body];
-              if (!body) continue;
-              for (let k = 0; k < side.read.length; ++k) {
-                const term = side.read[k]! * body.change[k]!;
-                if (Number.isFinite(term))
-                  scales[row] = Math.max(scales[row]!, Math.abs(term));
-              }
-            }
+        if (interior) {
+          const first = stickingScale(system, prepared, before, own, 1);
+          const second = stickingScale(system, prepared, before, own, 2);
+          if (first !== null && second !== null) {
+            scales[1] = Math.max(scales[1]!, first);
+            scales[2] = Math.max(scales[2]!, second);
           }
+        }
         touched[indices[touch.row]! / 3] = readImpactTouch(
           touch, system, -before[touch.row]!, mobility, own,
         );
       }
     };
     // Preserve group order once a touch needs the final body velocities.
-    if (capped || pending.length || met.some(({ row }) => own[row]! > 0 &&
-      (Math.abs(system.speeds[row + 1]!) > STILL * scales[row + 1]! ||
-       Math.abs(system.speeds[row + 2]!) > STILL * scales[row + 2]!))) pending.push(finish);
+    if (capped || pending.length || interior) pending.push(finish);
     else finish();
   }
   // Work and final velocities accumulate in the original row order.
@@ -447,4 +442,53 @@ function impactOrigin({ touches, joins, pushes }: AutoMoviePhysicsImpact.IProps)
   }
   const share: number = 1 / count;
   return AutoMovieGeometryVector3.create(x * share, y * share, z * share);
+}
+
+/**
+ * Check the tangent equation both in the three contact rows and after
+ * solving the bodies. Only the latter terms may scale the reported slip.
+ * For n dot-product terms each sees at most n roundings. The usual
+ * gamma(n) <= n * EPSILON bound multiplies a sum at most n times the
+ * largest magnitude. Keep the original scale when either check fails.
+ */
+function stickingScale(
+  system: IImpactSystem,
+  prepared: readonly (IImpactBody | null)[],
+  before: Float64Array,
+  impulses: Float64Array,
+  row: number,
+): number | null {
+  let projected = before[row]!;
+  let largest = Math.abs(projected);
+  for (let k = 0; k < 3; ++k) {
+    const term = system.inverse[3 * row + k]! * impulses[k]!;
+    // A product outside binary64 cannot participate in cancellation.
+    if (AutoMovieGeometryMath.overflowsBinary64(term)) return null;
+    largest = Math.max(largest, Math.abs(term));
+    projected += term;
+  }
+  const bound = 4 * 4 * Number.EPSILON * largest;
+  if (Math.abs(projected) > bound || Math.abs(system.speeds[row]!) > bound) return null;
+  let actual = 0;
+  let scale = 0;
+  let count = 0;
+  for (const side of system.rows[row]!) {
+    const initial = side.relative ?? side.speed;
+    actual += initial;
+    scale = Math.max(scale, Math.abs(initial));
+    ++count;
+    const body = prepared[side.body];
+    if (!body) continue;
+    for (let k = 0; k < side.read.length; ++k) {
+      const term = side.read[k]! * body.change[k]!;
+      // Reject an overflowing velocity contribution before summation.
+      if (AutoMovieGeometryMath.overflowsBinary64(term)) return null;
+      scale = Math.max(scale, Math.abs(term));
+      actual += term;
+      ++count;
+    }
+  }
+  const tolerance = Math.min(STILL, count * count * Number.EPSILON) * scale;
+  return Math.abs(actual) <= tolerance && Math.abs(system.speeds[row]!) <= tolerance
+    ? scale : null;
 }
