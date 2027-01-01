@@ -223,16 +223,19 @@ describe("Loose motion event controls", (): void => {
     const { events, pieces, end } = simulate(props);
     const place: IAutoMovieStagedCurve = pieces[0]!.place!;
     const left = sample(place, second, "left");
+    const right = sample(place, second, "right");
     const after: number = place.times.indexOf(second);
     assert.ok(after > 0, "the impulse starts a piece at its second");
     const width: number = place.times[after + 1]! - place.times[after]!;
     near(left.rate[0]!, 0, 1e-12, "rate before the impulse");
     near(place.coefficients[12 * after]!, left.value[0]!, 1e-12, "position continuous at the impulse");
+    near(right.rate[0]!, size, 1e-9,
+      `right rate ${right.rate[0]} coeffs ${JSON.stringify(Array.from(place.coefficients.slice(12 * (after - 1), 12 * after + 12)))}`);
     near(
       AutoMovieGeometryCubicPieceOperations.cubicRate(place.coefficients, 12 * after, width),
       size,
       1e-9,
-      "rate after the impulse",
+      "rate at the end of the impulse piece",
     );
     near(end[0]!.speeds[0]!, size, 1e-3, "final speed");
     near(end[0]!.places[0]!, size * (0.2 - second), 2e-3, "displacement after the impulse");
