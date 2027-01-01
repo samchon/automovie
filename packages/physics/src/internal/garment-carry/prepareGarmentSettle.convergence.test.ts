@@ -173,6 +173,43 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
     assert.equal(copies, 3);
   });
 
+  test.each([false, true])("particle planes replay a moving support and undo against a fresh settle held=%s", (held) => {
+    const skin = makeGrid(6, 1 / 16, 0);
+    const cloth = makeGrid(2, 1 / 64, 1 / 64);
+    const sheet = AutoMovieGeometryMeshFollow.prepareSheet(skin.indices, skin.positions.length / 3);
+    const gap = 1 / 128;
+    function bind() {
+      const support = prepareGarmentTouch(sheet, skin.positions);
+      const { settle } = prepareGarmentSettle({
+        fabric, chart: cloth.positions, indices: cloth.indices, stretch: 0.05,
+        flat: cloth.indices.map((p) => ({ x: cloth.positions[3 * p]!, y: cloth.positions[3 * p + 1]! })),
+        held: held ? [0, 2] : [], ties: [], under: [{ touch: support, gap, solid: true }],
+      });
+      const wall = skin.positions.slice();
+      return (height: number, stretch: number) => {
+        for (let k = 2; k < wall.length; k += 3) wall[k] = height;
+        support.pose(wall);
+        const positions = cloth.positions.map((v, k) => k === 12 ? v + stretch : v);
+        const residual = settle(positions);
+        // Every particle lies over the interior of this horizontal plane.
+        // Read the returned coordinates, including both held corners.
+        let penetration = 0;
+        for (let k = 2; k < positions.length; k += 3)
+          penetration = Math.max(penetration, gap + fabric.thickness + height - positions[k]!);
+        assert.ok(Number.isFinite(residual) && residual >= penetration, JSON.stringify({ height, stretch, residual, penetration }));
+        return { positions, residual };
+      };
+    }
+    const run = bind();
+    const first = run(0, 0);
+    for (const [height, stretch] of [[1 / 64, 0], [1 / 64, 1 / 256], [1 / 64, 0], [0, 1 / 256], [0, 0]] as const) {
+      const result = run(height, stretch);
+      assert.deepEqual(result, bind()(height, stretch));
+      if (height > 0) assert.ok(result.positions[2]! > first.positions[2]!);
+      if (height === 0 && stretch === 0) assert.deepEqual(result, first);
+    }
+  });
+
   test("a projected cloth does not accelerate away from its plane after reaching rest", (): void => {
     const failures: number[][] = [];
     const body = makeGrid(6, 1 / 16, 0);

@@ -245,6 +245,62 @@ describe("Closed-form cubic followLoose and stationary span skipping", (): void 
     if (totals) assert.equal(observe(stationary), 0);
   }
 
+  test.each([3, 5])("lag terminal reads keep the incoming knot and both phases for %i points", (count) => {
+    const end = 1 / 60;
+    const rest = Float64Array.from(Array.from({ length: count }, (_, k) => [0, -k / (count - 1), 0]).flat());
+    const props = makeProps([[0, 1], [0], [0]], { rest });
+    const body = props.bodies[0]!;
+    const plain = { ...props, interval: { start: 0, end } };
+    const expected = AutoMoviePhysicsLooseFollowing.follow(plain);
+    assert.ok(expected.success);
+    // Position is continuous at the cut. Only the left rate is one.
+    const place: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, end, 10),
+      coefficients: Float64Array.of(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        end, -4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    };
+    const input = { ...plain, bodies: [{ ...body, pieces: { ...body.pieces!, place } }] };
+    const integration = [1, 1, count - 1, 1, count - 1, 1, count - 1];
+    const storage = [2, ...Array<number>(count).fill(1)];
+    const stop = new Error("stop at carrier storage");
+    let live = 0;
+    function observe(reject: boolean) {
+      const charges: number[] = [];
+      let peak = 0;
+      const answer = AutoMoviePhysicsLooseFollowing.follow(input, {
+        debit(resource, n = 1) {
+          assert.equal(resource, "operations");
+          charges.push(n);
+          if (reject && charges.length === integration.length + 1) throw stop;
+        },
+        reserve(bytes) {
+          live += bytes;
+          peak = Math.max(peak, live);
+          return () => {
+            live -= bytes;
+            assert.ok(live >= 0);
+          };
+        },
+      });
+      assert.equal(live, 0);
+      assert.equal(peak, (18 + 14 + 7 * count) * 8);
+      assert.deepEqual(answer, expected);
+      assert.deepEqual(answer, AutoMoviePhysicsLooseFollowing.follow(input));
+      const blocks = answer.value.loose.flat();
+      assert.equal(blocks.length, 1);
+      assert.equal(blocks[0]!.places.length, 3 * count);
+      assert.equal(blocks[0]!.speeds.length, 3 * count);
+      assert.deepEqual(charges.slice(0, integration.length), integration);
+      assert.deepEqual(charges.slice(integration.length), storage);
+      assert.equal(charges.reduce((sum, n) => sum + n, 0), (count === 3 ? 10 : 16) + 2 + count);
+      return answer;
+    }
+    const first = observe(false);
+    assert.throws(() => observe(true), (error) => error === stop);
+    assert.equal(live, 0);
+    assert.deepEqual(observe(false), first);
+  });
+
   test("lag storage accounts for both frame reads, local points and every copied knot on replay", () => {
     const stationary = makeProps([[0], [0], [0]]);
     const interval = { start: 0, end: 1 / 60 };

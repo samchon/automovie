@@ -139,6 +139,46 @@ describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void =
     }
   });
 
+  test.each([false, true])("preserved measurement keeps a single mixed edge against the certified interior entering=%s", (entering) => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: ["a", "b"].map((id) => ({ parent: -1, line: null, solids: [sphere(id, 1 / 8)] })),
+    });
+    assert.ok(prepared.success);
+    const ball = { centre: { x: 0, y: 0, z: 0 }, radius: 0 };
+    const slack = 0.01;
+    const time = 1 / 8;
+    // The distance increases by half a metre per second in forward
+    // time. Supply four times that travel to stress both adjacent leaves.
+    const at = (t: number) => 1 + ((entering ? 1 - t : t) - 3 / 8) / 2;
+    const proved = AutoMoviePhysicsClearanceProof.prepare()(prepared.value)({
+      pairs: [{ type: "measured", a: 0, b: 1, gap: 1, ballA: ball, ballB: ball,
+        read: (places) => Math.abs(places[7]! - places[0]!) }],
+      domain: [{ from: 0, to: 1 }], until: "each", preserveLeaves: true,
+      resolution: Float64Array.of(time), slack, most: 256,
+      place(t, out) {
+        out.set([0, 0, 0, 0, 0, 0, 1, at(t[0]!), 0, 0, 0, 0, 0, 1]);
+      },
+      vary(from, to, out) {
+        out.fill(0);
+        out[3] = 2 * (to[0]! - from[0]!);
+      },
+    });
+    assert.ok(proved.success);
+    const { spans } = proved.value[0]!;
+    assert.equal(spans.length, 2, JSON.stringify(spans));
+    const edge = spans[entering ? 0 : 1]!;
+    const inside = spans[entering ? 1 : 0]!;
+    assert.equal(inside.below, true);
+    assert.equal(entering ? inside.to[0] : inside.from[0], entering ? 1 : 0);
+    assert.equal(spans[0]!.to[0], spans[1]!.from[0]);
+    assert.ok(!edge.below && edge.cause === "unresolved" && Number.isFinite(edge.least));
+    assert.ok(edge.to[0]! - edge.from[0]! <= time);
+    assert.equal(edge.missed.from === null, entering);
+    assert.equal(edge.missed.to === null, !entering);
+    assert.equal(at(edge.from[0]!) < 1 - slack, !entering);
+    assert.equal(at(edge.to[0]!) < 1 - slack, entering);
+  });
+
   test("a deeper search retains its parent certificate but never promotes a point at the pose cap", () => {
     const prepared = AutoMoviePhysicsClearancePreparing.prepare({
       links: ["a", "b"].map((id) => ({ parent: -1, line: null, solids: [sphere(id, 1 / 8)] })),
