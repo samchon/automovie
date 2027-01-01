@@ -366,9 +366,9 @@ export function prepareFilmSurfaceGraphics(
         setActive(null);
         return;
       }
-      emptyAt.delete(entryId);
       const layerResult = fetchLayer(entryId, seconds);
       if (!layerResult.success || layerResult.value === null) {
+        // A refused seek leaves the last successful empty placement reusable.
         setActive(null);
         return;
       }
@@ -382,6 +382,7 @@ export function prepareFilmSurfaceGraphics(
         setActive(null);
         return;
       }
+      emptyAt.delete(entryId);
 
       // Ids may contain delimiters. A mounted key belongs to one retained
       // entry and its ordered choices of graphic tracks.

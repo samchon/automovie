@@ -68,12 +68,17 @@ export function addOarSide(
 
   bodyPorts[`j_${names.sweep}`] = mkPort(facingFrame(pivot, side > 0 ? "-y" : "+y", "+z"), "support");
   uses[names.sweep] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
-    base: mkPort(identityFrame(), "both"),
-    dipPivot: mkPort(facingFrame([0, 0, 0], side > 0 ? "+z" : "-z", side > 0 ? "+x" : "-x"), "support"),
+    base: mkPort(identityFrame(), "support"),
+    sweep: mkPort(facingFrame([0, 0, 0], side > 0 ? "-y" : "+y", "+z"), "base"),
+    // Tilt the entire shaft at rest, then lift about the signed transverse axis.
+    dipPivot: mkPort(AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [
+      { axis: "z", degrees: down },
+      { axis: "x", degrees: side * 90 },
+    ]), "support"),
   }));
   joins[names.sweep] = AutoMovieArchetypePart.hinge(
     AutoMovieArchetypePart.ref("body", `j_${names.sweep}`),
-    AutoMovieArchetypePart.ref(names.sweep, "base"),
+    AutoMovieArchetypePart.ref(names.sweep, "sweep"),
     [neg(size.oarSweep), size.oarSweep],
     { home: 0 },
   );
@@ -96,13 +101,13 @@ export function addOarSide(
   const loomLen = diff(sum(root, size.oarInboard), size.gripLength);
   const loomStart = diff(size.gripLength, size.oarInboard);
   uses[names.dip] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
-    base: mkPort(identityFrame(), "base"),
-    featherPivot: mkPort(AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "z", degrees: down }]), "support"),
-    loomPort: mkPort(AutoMovieArchetypeLocalFrame.turns([prod(side, sum(loomStart, half(loomLen))), 0, 0], [{ axis: "z", degrees: down }]), "support"),
-    gripPort: mkPort(AutoMovieArchetypeLocalFrame.turns([prod(side, sum(neg(size.oarInboard), half(size.gripLength))), 0, 0], [{ axis: "z", degrees: down }]), "support"),
+    base: mkPort(facingFrame([0, 0, 0], side > 0 ? "+z" : "-z", "+x"), "base"),
+    featherPivot: mkPort(facingFrame([0, 0, 0], side > 0 ? "+x" : "-x", "+z"), "support"),
+    loomPort: mkPort(facingFrame([prod(side, sum(loomStart, half(loomLen))), 0, 0], "+x", "+z"), "support"),
+    gripPort: mkPort(facingFrame([prod(side, sum(neg(size.oarInboard), half(size.gripLength))), 0, 0], "+x", "+z"), "support"),
   }, {
     [names.grip]: AutoMovieArchetypeContact.grip({
-      frame: AutoMovieArchetypeLocalFrame.turns([prod(side, diff(half(size.gripLength), size.oarInboard)), 0, 0], [{ axis: "z", degrees: down }]),
+      frame: identityFrame([prod(side, diff(half(size.gripLength), size.oarInboard)), 0, 0]),
       length: size.gripLength,
       radius: half(size.gripDiameter),
     }),
@@ -125,7 +130,7 @@ export function addOarSide(
 
   // Feather hinge turning the blade about the oar shaft.
   uses[names.feather] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
-    base: mkPort(identityFrame(), "base"),
+    base: mkPort(facingFrame([0, 0, 0], side > 0 ? "+x" : "-x", "+z"), "base"),
     bladePort: mkPort(identityFrame([prod(side, diff(outboard, half(size.bladeLength))), 0, 0]), "support"),
   }, {
     [names.tip]: AutoMovieArchetypeContact.pad({

@@ -459,13 +459,22 @@ export function prepareGltfBatch(
         tracks.map(({ binding }) => binding),
       ),
     }, { prepareTrack, packTrack: (props) => packTrack(props, evaluation.joined) });
-    errors.push(...(result.warnings ?? []));
     const stopped = interruption();
-    if (stopped) return stop(stopped);
+    const warnings = result.warnings ?? [];
+    if (stopped) {
+      errors.push(...warnings);
+      return stop(stopped);
+    }
     if (!result.success) {
-      errors.push(...result.errors);
+      // Sample exhaustion leads the capture's findings. A reader fault
+      // follows the observations that preceded it.
+      const cause = result.errors[0];
+      if (cause?.kind === "capacity" && cause.path === "limits.samples")
+        errors.push(...result.errors, ...warnings);
+      else errors.push(...warnings, ...result.errors);
       return false;
     }
+    errors.push(...warnings);
     const { takes } = result.value;
     const entryIndex: Map<string, number> = new Map();
     for (let i: number = 0; i < entryIds.length; ++i)

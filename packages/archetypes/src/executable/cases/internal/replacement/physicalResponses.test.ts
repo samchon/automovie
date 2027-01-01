@@ -15,7 +15,10 @@ import { AutoMovieArchetypeCrowdBarrier } from "../../../../templates/architectu
 import { AutoMovieArchetypeWindowCovering } from "../../../../templates/architecture/AutoMovieArchetypeWindowCovering";
 import { AutoMovieArchetypeDrumKit } from "../../../../templates/music/AutoMovieArchetypeDrumKit";
 import { AutoMovieArchetypeUprightPiano } from "../../../../templates/music/AutoMovieArchetypeUprightPiano";
+import { AutoMovieArchetypeWoodworkingTool } from "../../../../templates/props/tool/AutoMovieArchetypeWoodworkingTool";
 import { AutoMovieArchetypeKendoTare } from "../../../../templates/sport/equipment/AutoMovieArchetypeKendoTare";
+import { AutoMovieArchetypeRacket } from "../../../../templates/sport/equipment/AutoMovieArchetypeRacket";
+import { AutoMovieArchetypeSurfboard } from "../../../../templates/sport/equipment/AutoMovieArchetypeSurfboard";
 import { AutoMovieArchetypeTarget } from "../../../../templates/sport/field/AutoMovieArchetypeTarget";
 import { AutoMovieArchetypeAircraft } from "../../../../templates/vehicles/AutoMovieArchetypeAircraft";
 import { AutoMovieArchetypeBoat } from "../../../../templates/vehicles/AutoMovieArchetypeBoat";
@@ -211,4 +214,28 @@ for (const [name, build] of [
   test(`${name} carries positive material mass without a prescribed total`, () => {
     const result = product(build());
     assert.ok(Number.isFinite(result.weight!.mass) && result.weight!.mass > 0);
+  });
+
+test("Surfboard only publishes rider stances at supplied offsets", () => {
+  const bare = product(AutoMovieArchetypeSurfboard.part({ fins: "thruster" }));
+  assert.ok(!bare.sites!.some(({ id }) => id === "frontStance" || id === "rearStance"));
+  const fitted = product(AutoMovieArchetypeSurfboard.part({ fins: "thruster", frontFoot: 0.36, rearFoot: 0.29 }));
+  for (const [name, z] of [["frontStance", -0.36], ["rearStance", 0.29]] as const)
+    assertNear(fitted.sites!.find(({ id }) => id === name)!.frame.translation.z, z, name);
+});
+
+test("Racket publishes the grip, face, throat and sweet spot at their contact frames", () => {
+  const racket = product(AutoMovieArchetypeRacket.part({ kind: "tennis" }));
+  for (const name of ["grip", "face", "throat", "sweetSpot"]) {
+    const { x, y, z } = racket.sites!.find(({ id }) => id === name)!.frame.translation;
+    assertTriple(racket.ports![name]!.xyz, [x, y, z], name);
+  }
+});
+
+for (const leaves of [0, 65])
+  test(`WoodworkingTool refuses a tape with ${leaves} leaves`, () => {
+    const tape = AutoMovieArchetypeWoodworkingTool.part({ kind: "measuringTape", leaves });
+    const result = readPartProducts(compiler, tape);
+    assert.ok(result.errors.some(({ kind, path, value }) =>
+      kind === "range" && path.endsWith(".leaves") && value === leaves));
   });

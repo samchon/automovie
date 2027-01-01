@@ -285,7 +285,7 @@ export const PROP_VARIANTS = [
   ["AC36:FishingRod", "FishingRod", "part", "model=NJX602MLFS", () =>
     expectProduct(AutoMovieArchetypeFishingRod.part({ model: "NJX602MLFS" }), { sites: ["grip", "tip"] })],
   ["AC36:GardenTool", "GardenTool", "part", "kind=handTrowel", () =>
-    expectProduct(AutoMovieArchetypeGardenTool.part({ kind: "handTrowel" }), { sites: ["blade", "grip"] })],
+    expectProduct(AutoMovieArchetypeGardenTool.part({ kind: "handTrowel" }), { sites: ["scoopBlade", "grip"] })],
   ["AC36:Hammer", "Hammer", "part", "peen=ball", () =>
     expectProduct(AutoMovieArchetypeHammer.part({ peen: "ball" }), { sites: ["face", "grip"] })],
   ["AC36:PackingTools", "PackingTools", "part", "kind=boxCutter", () =>

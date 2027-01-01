@@ -120,3 +120,30 @@ test("Helicopter moves the paired pedals oppositely and raises both collectives"
     }
   });
 });
+
+for (const id of ["mainRotor", "tailRotor", "cyclicPitch", "cyclicRoll", "leftCollective", "rightCollective",
+  "leftPedal", "rightPedal", "leftFrontDoor", "rightFrontDoor", "leftRearDoor", "rightRearDoor"])
+  test(`Helicopter publishes ${id} at numeric zero without commands`, () => {
+    const neutral = read(AutoMovieArchetypeHelicopter.part());
+    assert.ok(Object.hasOwn(neutral.controls!, id), id);
+    assert.equal(neutral.controls![id], 0, id);
+  });
+
+for (const sign of [-1, 1])
+  test(`Helicopter cyclic response has the expected sense for sign ${sign}`, () => {
+    const helicopter = AutoMovieArchetypeHelicopter.part();
+    const pitch = { cyclicPitch: sign * 10 };
+    const roll = { cyclicRoll: sign * 10 };
+    for (const state of [pitch, roll]) {
+      const moved = readPartProducts(compiler, helicopter, state);
+      assert.deepEqual(moved.errors, []);
+      for (const [id, value] of Object.entries(state)) assert.equal(moved.controls![id], value);
+    }
+    readObjects({ helicopter }, ({ site }) => {
+      for (const [id, side] of [["leftCyclicGrip", 1], ["rightCyclicGrip", -1]] as const) {
+        const [, y, z] = site("helicopter", id).at;
+        assert.ok(sign * (site("helicopter", id, pitch).at[2] - z) > 0);
+        assert.ok(side * sign * (site("helicopter", id, roll).at[1] - y) < 0);
+      }
+    });
+  });

@@ -80,6 +80,7 @@ export function declareCrowdBarrierPart(params: AutoMovieArchetypeCrowdBarrier.I
     "rail-bottom": { frame: place([mul([-0.5, track]), bottomRail, midZ], [1, 0, 0], [0, 1, 0]), accepts: "support" },
     pickets: { frame: place([0, bottomRail, midZ]), accepts: "support" },
     rail: { frame: railSite.frame, accepts: "support" },
+    top: { frame: place([0, height, midZ]), accepts: "support" },
   };
   const uses: Record<string, IAutoMoviePartUse> = {
     "rail-top": AutoMovieArchetypePart.use(rodLeaf(track, radius, color, ROD_DRAWING)),
@@ -136,6 +137,7 @@ export function declareCrowdBarrierPart(params: AutoMovieArchetypeCrowdBarrier.I
     ports: {
       base: AutoMovieArchetypePart.ref("frame", "base"),
       rail: AutoMovieArchetypePart.ref("frame", "rail"),
+      top: AutoMovieArchetypePart.ref("frame", "top"),
     },
     sites: { rail: AutoMovieArchetypePart.ref("frame", "rail") },
     rig: {

@@ -120,7 +120,7 @@ export const EQUIPMENT_VARIANTS = [
   ["AC35:Snowboard", "Snowboard", "part", "goofy=true", () =>
     expectProduct(AutoMovieArchetypeSnowboard.part({ goofy: true }), { sites: ["frontBinding", "rearBinding"] })],
   ["AC35:Surfboard", "Surfboard", "part", "fins=thruster", () =>
-    expectProduct(AutoMovieArchetypeSurfboard.part({ fins: "thruster" }), { sites: ["frontFoot"] })],
+    expectProduct(AutoMovieArchetypeSurfboard.part({ fins: "thruster" }), { sites: ["top", "rail", "leftRail", "rightRail"] })],
   ["AC35:VaultingPole", "VaultingPole", "part", "series=235", () =>
     expectProduct(AutoMovieArchetypeVaultingPole.part({ series: "235" }), { sites: ["tip", "topGrip"] })],
   ["AC35:WaterPoloBall", "WaterPoloBall", "part", "game=men", () =>

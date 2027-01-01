@@ -6,6 +6,8 @@ import type {
   IAutoMovieStagedInstant,
 } from "@automovie/interface";
 
+import { beforeCut } from "./beforeCut";
+
 /**
  * The instants of a motion: those that the staging declares, and behind them each other
  * moment that a frame of a relation reads. One that the motion does not reach has no second.
@@ -21,8 +23,10 @@ export class InstantList {
     private readonly schedule: IAutoMovieResolvedSchedule,
     private readonly interval: IAutoMovieMotionInterval,
   ) {
-    for (const { statement, address, from } of staging.statements)
-      if (statement.type === "instant" && from >= 0) this.add(from, address);
+    for (const one of staging.statements) {
+      if (one.statement.type !== "instant" || one.from < 0) continue;
+      this.add(one.from, one.address, !beforeCut(one, schedule.seconds, schedule.seconds[one.from]!));
+    }
   }
 
   /** The frame with the numbers of these instants in place of those of its moments. */
@@ -42,12 +46,16 @@ export class InstantList {
   private add(
     moment: number,
     statement: IAutoMovieStagedInstant["statement"],
+    cancelled = false,
   ): number {
     const second: number = this.schedule.seconds[moment]!;
     const { start, end } = this.interval;
-    const number: number = this.instants.push({ statement, second: second >= start && second <= end ? second : null }) -
-      1;
-    if (!this.numbers.has(moment)) this.numbers.set(moment, number);
+    const reached = !cancelled && second >= start && second <= end;
+    const number = this.instants.push({ statement, second: reached ? second : null }) - 1;
+    // A group can cancel one name of a shared clock while another name still occurs.
+    const prior = this.numbers.get(moment);
+    if (prior === undefined || (reached && this.instants[prior]!.second === null))
+      this.numbers.set(moment, number);
     return number;
   }
 }

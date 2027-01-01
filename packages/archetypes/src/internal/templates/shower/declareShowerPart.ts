@@ -329,6 +329,8 @@ export function declareShowerPart(bands: typeof AutoMovieArchetypeShower.BANDS, 
             specimen: {
               limits: {
                 interior: reqShower("interior"),
+                threshold: reqShower("threshold"),
+                seatGap: AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeShower.Dimension>("m", 0, "interior", "The seat must have positive length inside the shower.", { open: "maximum" }),
                 seat: reqShower("seat"),
                 seatDepth: reqShower("seatDepth"),
                 control: reqShower("control"),

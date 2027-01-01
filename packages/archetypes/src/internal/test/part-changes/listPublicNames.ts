@@ -10,7 +10,8 @@ type Entry =
  * The names that a part publishes under one map, whichever of its choices hold.
  *
  * An entry that names every copy of a use gives one name per copy, where the use states its
- * copies as numbers. The copies that only the draw decides are left out.
+ * copies as numbers. When the draw decides a nested course count, paired sites
+ * provide the public suffixes to request alongside the statically named ports.
  */
 export function listPublicNames(
   source: IAutoMoviePart,
@@ -48,17 +49,6 @@ export function listPublicNames(
       }
       const use = part.uses[ref.use];
       if (use === undefined) continue;
-      // A course can publish the same member as both a site and a port. Use
-      // resolved site suffixes when the declaration alone has no copy keys.
-      const paired = field === "ports" ? row.sites?.[name] : undefined;
-      if (paired && "each" in paired && paired.each === "copy" &&
-          paired.use === ref.use && paired.name === ref.name) {
-        const resolved = sites.filter((id) => id.startsWith(name) && id.length > name.length);
-        if (resolved.length && !use.course && !use.copies) {
-          for (const id of resolved) names.add(id);
-          continue;
-        }
-      }
       const { copies, course } = use;
       const count: unknown = course?.count;
       const first: unknown = course?.first ?? 0;
@@ -69,9 +59,18 @@ export function listPublicNames(
           ? Array.from({ length: count }, (_, i) => first + i)
           : []);
       for (const key of keys) names.add(`${name}${String(key)}`);
-      if (keys.length === 0 && use.part.type !== "reference")
-        for (const inner of listPublicNames(use.part, field))
+      if (keys.length === 0 && use.part.type !== "reference") {
+        const paired = field === "ports" ? row.sites?.[name] : undefined;
+        const resolved = paired && "each" in paired && paired.each === "copy" &&
+          paired.use === ref.use && paired.name === ref.name
+          ? sites.filter((id) => id.startsWith(name) && /^\d+$/.test(id.slice(name.length)))
+          : [];
+        for (const id of resolved) names.add(id);
+        for (const inner of listPublicNames(use.part, field)) {
+          if (resolved.length && inner === ref.name) continue;
           if (inner.startsWith(ref.name)) names.add(`${name}${inner.slice(ref.name.length)}`);
+        }
+      }
     }
   }
   return [...names];

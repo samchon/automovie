@@ -2,7 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieStaging } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 
-import type { ISceneRecipe } from "../catalog/stage";
+import { type ISceneRecipe, START } from "../catalog/stage";
 import { collectMotion, type Take } from "./collectMotion";
 import { declare } from "./declare";
 import type { IPreparedMotion } from "./IPreparedMotion";
@@ -12,10 +12,14 @@ import { motionChecks } from "./motionChecks";
 export function compileMotion(
   compiler: AutoMovieCompiler, staging: IAutoMovieStaging, take: Take,
   counts?: Parameters<typeof motionChecks>[1],
+  clockOrigin?: string,
 ): Pick<IPreparedMotion, "motion" | "checks"> | null {
   const compiled = take(compiler.staging.compile({ staging }));
   if (compiled === null) return null;
-  return { motion: AutoMovieKinematicsMotionPlaying.whole(compiled), checks: motionChecks(compiled.report, counts) };
+  return {
+    motion: AutoMovieKinematicsMotionPlaying.whole(compiled),
+    checks: motionChecks(compiled.report, counts, clockOrigin),
+  };
 }
 
 /**
@@ -35,7 +39,7 @@ export function prepareMotion(id: string, recipe: ISceneRecipe): ReturnType<type
     const result = collectMotion((take, findings): IPreparedMotion | null => {
       const { declarations, staging } = declare(id, recipe);
       take(compiler.replace(declarations));
-      const compiled = compileMotion(compiler, staging, take, checkCounts);
+      const compiled = compileMotion(compiler, staging, take, checkCounts, START.id);
       if (compiled === null) return null;
       const drawings = new Map<string, IPreparedMotion.IDrawing>();
       for (const { id } of recipe.actors) {

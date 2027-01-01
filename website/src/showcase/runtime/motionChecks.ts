@@ -20,13 +20,16 @@ function opponent(entry: IAutoMovieStagingOpponent): string {
 export function motionChecks(
   report: Pick<IAutoMovieStagingReport, "statements" | "limits" | "pairs">,
   counts?: { passed: number; failed: number; unverified: number },
+  clockOrigin?: string,
 ): string[] {
   const checks: string[] = [];
   function record(source: string | IAutoMovieStagingAddress, answer: IAutoMovieStagingAnswer, wish = false): void {
     const state = AutoMovieKinematicsStagingPlaying.judge(answer, wish);
     if (state === null) return;
-    // Count each answer once, even if it needs no text or has several witnesses.
-    if (counts !== undefined) ++counts[state];
+    // The clock origin injected by declare() cannot by itself qualify an empty recipe for export.
+    const origin = typeof source !== "string" && source.path.length === 1 &&
+      source.path[0] === clockOrigin && source.passes.length === 0;
+    if (counts !== undefined && !(origin && state === "passed")) ++counts[state];
     if (state === "passed" && !answer.hidden?.length) return;
     const { interval, part, outcome, worst } = answer;
     const address = [

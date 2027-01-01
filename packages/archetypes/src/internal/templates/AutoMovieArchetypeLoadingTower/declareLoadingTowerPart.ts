@@ -143,7 +143,7 @@ export function declareLoadingTowerPart(params: AutoMovieArchetypeLoadingTower.I
         uses: {
           mount: AutoMovieArchetypePart.use(
             AutoMovieArchetypePart.frame({
-              axle: { frame: place([0, 0, 0], [1, 0, 0], [0, 1, 0]), accepts: "base" },
+              axle: { frame: place([0, 0, 0], [1, 0, 0], [0, 1, 0]), accepts: "both" },
               hub: { frame: place([mul([out, sum([wheelHalf, mul([0.5, hubReach])])]), 0, 0], [1, 0, 0], [0, 1, 0]), accepts: "support" },
             }),
           ),

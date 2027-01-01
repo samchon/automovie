@@ -254,11 +254,11 @@ function buildAirframe(
     const center: Pt = [half(sum(lo[0], hi[0])), half(sum(lo[1], hi[1])), half(sum(lo[2], hi[2]))];
     addLeaf(onFrame, name, idFrame(center), leafOf({ type: "box", width: diff(hi[0], lo[0]), height: diff(hi[1], lo[1]), depth: diff(hi[2], lo[2]) }, m), dKey);
   };
-  const addJoint = (onFrame: string, name: string, kind: "hinge" | "slide", frame: Frame, range: readonly [E, E] | "endless", drive?: "follower"): void => {
+  const addJoint = (onFrame: string, name: string, kind: "hinge" | "slide", frame: Frame, range: readonly [E, E] | "endless", drive?: "follower", base: Frame = idFrame()): void => {
     framePorts[onFrame] ??= { base: port(idFrame(), "base") };
     const fp = framePorts[onFrame];
     fp[`j_${name}`] = port(frame, "support");
-    framePorts[name] ??= { base: port(idFrame(), "base") };
+    framePorts[name] ??= { base: port(base, "base") };
     frameSites[name] ??= {};
     const from = AutoMovieArchetypePart.ref(onFrame, `j_${name}`);
     const to = AutoMovieArchetypePart.ref(name, "base");
@@ -267,6 +267,15 @@ function buildAirframe(
       : AutoMovieArchetypePart.slide(from, to, range as Exclude<typeof range, "endless">, { home: 0, ...(drive ? { drive } : {}) });
     controls[name] = { joint: name };
   };
+  // These children use airframe coordinates relative to their pivot at rest.
+  // Match the axis on both ports so only the commanded motion rotates them.
+  const addAirframeJoint = (
+    name: string,
+    kind: "hinge" | "slide",
+    frame: Frame,
+    range: readonly [E, E] | "endless",
+    drive?: "follower",
+  ): void => addJoint("body", name, kind, frame, range, drive, { ...frame, xyz: [0, 0, 0] });
   const addPort = (onFrame: string, id: string, frame: Frame): IAutoMoviePartRef => {
     framePorts[onFrame] ??= { base: port(idFrame(), "base") };
     const fp = framePorts[onFrame];
@@ -347,7 +356,7 @@ function buildAirframe(
     const doorName = `${side}Door`;
     channels.push(AutoMovieArchetypeCoupling.release(`${doorName}Release`));
     const dAt: Pt = [prod(sign, halfW), half(sum(low, high)), diff(front, leaf.play)];
-    addJoint("body", doorName, "hinge", fFrame(dAt, sign === 1 ? "-y" : "+y", "-z"), [0, door.swing]);
+    addAirframeJoint(doorName, "hinge", fFrame(dAt, sign === 1 ? "-y" : "+y", "-z"), [0, door.swing]);
     const midZ = diff(half(sum(rear, front)), dAt[2]);
     const dx = prod(sign, neg(half(skin)));
     addLeaf(doorName, `${doorName}Leaf`, idFrame([dx, diff(half(sum(low, leaf.play, waist)), dAt[1]), midZ]), leafOf({ type: "box", width: skin, height: diff(diff(waist, low), leaf.play), depth: diff(door.width, prod(2, leaf.play)) }, bodyM(5)));
@@ -383,12 +392,12 @@ function buildAirframe(
 
     // Flap & aileron.
     const fOrigin: Pt = [0, wingY, sum(trail, prod(flap.chord, chord))];
-    addJoint("body", `${side}Flap`, "hinge", fFrame(fOrigin, "-x", "-z"), [0, flap.turn], "follower");
+    addAirframeJoint(`${side}Flap`, "hinge", fFrame(fOrigin, "-x", "-z"), [0, flap.turn], "follower");
     trailingBox(`${side}Flap`, `${side}FlapBlade`, sign, halfSpan, chord, flap, trail, wingY, thick, fOrigin);
     addPort(`${side}Flap`, `${side}FlapEdge`, idFrame([prod(0.5, sign, sum(flap.from, flap.to), halfSpan), 0, diff(trail, fOrigin[2])]));
 
     const aOrigin: Pt = [0, wingY, sum(trail, prod(aileron.chord, chord))];
-    addJoint("body", `${side}Aileron`, "hinge", fFrame(aOrigin, side === "left" ? "+x" : "-x", "-z"), [neg(aileron.turn), aileron.turn], "follower");
+    addAirframeJoint(`${side}Aileron`, "hinge", fFrame(aOrigin, side === "left" ? "+x" : "-x", "-z"), [neg(aileron.turn), aileron.turn], "follower");
     trailingBox(`${side}Aileron`, `${side}AileronBlade`, sign, halfSpan, chord, aileron, trail, wingY, thick, aOrigin);
     addPort(`${side}Aileron`, `${side}AileronEdge`, idFrame([prod(0.5, sign, sum(aileron.from, aileron.to), halfSpan), 0, diff(trail, aOrigin[2])]));
   }
@@ -396,7 +405,7 @@ function buildAirframe(
   // Pedals.
   for (const [foot, way] of [["left", "+z"], ["right", "-z"]] as const) {
     const pName = `${foot}Pedal`;
-    addJoint("body", pName, "slide", fFrame([0, floor, sum(front, pedals.ahead)], way), [neg(pedals.travel), pedals.travel], foot === "left" ? undefined : "follower");
+    addAirframeJoint(pName, "slide", fFrame([0, floor, sum(front, pedals.ahead)], way), [neg(pedals.travel), pedals.travel], foot === "left" ? undefined : "follower");
     for (const [side, sSign] of SIDES) {
       const px = sum(prod(sSign, seat.across), prod(0.5, foot === "left" ? 1 : -1, pedals.apart));
       addLeaf(pName, `${side}Seat${foot}Pad`, idFrame([px, half(pedal.height), half(pedal.thickness)]), leafOf({ type: "box", width: pedal.width, height: pedal.height, depth: pedal.thickness }, ctrlM(0.5)));
@@ -405,7 +414,7 @@ function buildAirframe(
   }
 
   // Propeller.
-  addJoint("body", "propeller", "hinge", fFrame(hub, "+z"), "endless");
+  addAirframeJoint("propeller", "hinge", fFrame(hub, "+z"), "endless");
   addLeaf("propeller", "spinner", idFrame(), leafOf({ type: "sphere", radius: ratio.spinnerRadius }, heft("aluminium", paint.spinner, 4)));
   addLeaf("propeller", "blades", idFrame(), leafOf({ type: "box", width: ratio.bladeChord, height: propeller.diameter, depth: ratio.bladeThickness }, heft("aluminium", paint.blades, 16)));
   addPort("propeller", "propellerTip", idFrame([0, half(propeller.diameter), 0]));
@@ -417,21 +426,21 @@ function buildAirframe(
   addLeaf("throttle", "throttleKnobBall", idFrame(), leafOf({ type: "sphere", radius: half(knob.diameter) }, ctrlM(0.05)));
   addSite("throttle", "throttleKnob", AutoMovieArchetypeContact.round({ frame: fFrame([0, neg(half(knob.diameter)), 0], "-y"), radius: half(knob.diameter) }));
 
-  addJoint("body", "flapLever", "hinge", fFrame([neg(knob.across), shelf, face], "-x", "-z"), [0, knob.turn]);
-  addLeaf("flapLever", "flapStem", idFrame([0, 0, neg(half(knob.reach))]), strutOf([0, 0, 0], [0, 0, neg(knob.reach)], half(knob.stem), heft("steel", paint.controls, 0.1)));
+  addAirframeJoint("flapLever", "hinge", fFrame([neg(knob.across), shelf, face], "-x", "-z"), [0, knob.turn]);
+  addLeaf("flapLever", "flapStem", idFrame(), strutOf([0, 0, 0], [0, 0, neg(knob.reach)], half(knob.stem), heft("steel", paint.controls, 0.1)));
   addLeaf("flapLever", "flapKnobBall", idFrame([0, 0, neg(knob.reach)]), leafOf({ type: "sphere", radius: half(knob.diameter) }, ctrlM(0.05)));
   addSite("flapLever", "flapKnob", AutoMovieArchetypeContact.round({ frame: fFrame([0, 0, neg(sum(knob.reach, half(knob.diameter)))], "-z"), radius: half(knob.diameter) }));
 
   // Elevator & rudder.
   const elevAt: Pt = [0, tailTop, sum(tail, prod(elevator.chord, plane))];
-  addJoint("body", "elevator", "hinge", fFrame(elevAt, "+x", "-z"), [neg(elevator.down), elevator.up], "follower");
+  addAirframeJoint("elevator", "hinge", fFrame(elevAt, "+x", "-z"), [neg(elevator.down), elevator.up], "follower");
   for (const [side, sign] of SIDES) {
     trailingBox("elevator", `elevator_${side}`, sign, planeHalf, plane, elevator, tail, tailTop, planeThick, elevAt);
   }
   addPort("elevator", "elevatorEdge", idFrame([0, 0, diff(tail, elevAt[2])]));
 
   const rudAt: Pt = [0, rudderFoot, sum(tail, rudderChord)];
-  addJoint("body", "rudder", "hinge", fFrame(rudAt, "-y", "-z"), [neg(rudder.turn), rudder.turn], "follower");
+  addAirframeJoint("rudder", "hinge", fFrame(rudAt, "-y", "-z"), [neg(rudder.turn), rudder.turn], "follower");
   addLeaf("rudder", "rudderBlade", idFrame([0, half(diff(height, rudderFoot)), neg(half(rudderChord))]), leafOf({ type: "box", width: half(ratio.finThickness), height: diff(height, rudderFoot), depth: rudderChord }, bodyM(5)));
   addPort("rudder", "rudderEdge", idFrame([0, 0, neg(rudderChord)]));
 
