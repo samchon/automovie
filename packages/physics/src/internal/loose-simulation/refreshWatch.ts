@@ -26,7 +26,11 @@ export function refreshWatch(
   const edges: number[] = [];
   const cornerGaps: number[] | undefined = known.cornerGaps ? [] : undefined;
   const edgeGaps: number[] | undefined = known.edgeGaps ? [] : undefined;
-  visitMeshPairs(one, span, places, known.slack, undefined, { corners, edges, cornerGaps, edgeGaps }, stale);
+  // An isolated matter needs only its snapshot renewed. It has no
+  // partner trees to refit or pairs to add to the retained lists.
+  const active = stale.map((renew, matter) => renew && (span.searchCache.asks?.[matter] ?? true));
+  if (active.includes(true))
+    visitMeshPairs(one, span, places, known.slack, undefined, { corners, edges, cornerGaps, edgeGaps }, active);
 
   work?.debit("traversed", 2 * places.byteLength);
   const snapshot: Float64Array = known.places.slice();
