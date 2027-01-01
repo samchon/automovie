@@ -22,14 +22,6 @@ describe("prepareMeshSelfContact first witness through local edits and refits", 
   test("keeps literal pair ordinals, the first crossing and the census through edits, refits and undo", (): void => {
     const mesh: IAutoMovieMesh = pairs();
     const rest: number[] = Array.from(mesh.positions);
-    const knownPairs: ReadonlySet<string> = new Set(
-      Array.from({ length: 8 }, (_, i) => `${2 * i}:${2 * i + 1}`),
-    );
-    const keyOf = (crossing: { readonly triangle: number; readonly other: number }): string => {
-      const low: number = Math.min(crossing.triangle, crossing.other);
-      const high: number = Math.max(crossing.triangle, crossing.other);
-      return `${low}:${high}`;
-    };
     // First-hit and census readers are separate instances; the first-hit reader is called
     // directly on each new pose without any prior census on that pose.
     const firstReader = prepareMeshSelfContact(mesh);
