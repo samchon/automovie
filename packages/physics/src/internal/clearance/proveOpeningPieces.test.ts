@@ -79,6 +79,66 @@ function crossingBounds(
 }
 
 describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void => {
+  test.each([false, true])("preserved measurement leaves distinguish shrinking and stalled travel below=%s", (below) => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: ["a", "b"].map((id) => ({ parent: -1, line: null, solids: [sphere(id, 1 / 8)] })),
+    });
+    assert.ok(prepared.success);
+    const ask = AutoMoviePhysicsClearanceProof.prepare()(prepared.value);
+    const ball = { centre: { x: 0, y: 0, z: 0 }, radius: 0 };
+    const distance = 1 + (below ? -1 : 1) / 16;
+    for (const reverse of [false, true]) {
+      function measure(shrinks: boolean, most: number) {
+        const poses = new Set<number>();
+        const answer = ask({
+          pairs: [{ type: "measured", a: reverse ? 1 : 0, b: reverse ? 0 : 1,
+            gap: 1, ballA: ball, ballB: ball, read: (places) => Math.abs(places[7]! - places[0]!) }],
+          domain: [{ from: 0, to: 1 }], until: "each", preserveLeaves: true,
+          resolution: Float64Array.of(1), slack: 1 / 64, most,
+          place(at, out) {
+            assert.ok(!poses.has(at[0]!));
+            poses.add(at[0]!);
+            out.set([0, 0, 0, 0, 0, 0, 1, distance, 0, 0, 0, 0, 0, 1]);
+          },
+          vary(from, to, out) {
+            out.fill(0);
+            out[3] = shrinks ? (to[0]! - from[0]!) / 4 : 1 / 4;
+          },
+        });
+        assert.ok(answer.success);
+        assert.ok(poses.size <= most);
+        return { row: answer.value[0]!, poses };
+      }
+      // The root's travel/2 exceeds the actual 1/16 margin. Repeated
+      // endpoint agreement alone proves neither side of the interval.
+      const full = measure(true, 64);
+      assert.ok(full.poses.has(0.5));
+      assert.equal(full.row.type, below ? "below" : "clear");
+      if (below) {
+        assert.equal(full.row.spans.length, 1);
+        const [span] = full.row.spans;
+        assert.equal(span!.below, true);
+        assert.deepEqual([span!.from[0], span!.to[0]], [0, 1]);
+        assert.ok(span!.ceiling! >= distance && span!.ceiling! < 1);
+      } else {
+        assert.deepEqual(full.row.spans, []);
+        assert.ok(full.row.least >= 1 - 1 / 64 && full.row.least <= distance);
+      }
+      for (const { row, poses } of [measure(false, 8), measure(true, 2)]) {
+        assert.ok(row.spans.length > 0);
+        assert.equal(row.spans[0]!.from[0], 0);
+        assert.equal(row.spans.at(-1)!.to[0], 1);
+        for (const [i, span] of row.spans.entries()) {
+          if (i) assert.equal(span.from[0], row.spans[i - 1]!.to[0]);
+          assert.ok(!span.below);
+          assert.equal(span.worst !== null, below);
+          assert.ok(span.cause === "budget" || span.cause === "unresolved");
+          if (poses.size === 2) assert.equal(span.cause, "budget");
+        }
+      }
+    }
+  });
+
   test("a deeper search retains its parent certificate but never promotes a point at the pose cap", () => {
     const prepared = AutoMoviePhysicsClearancePreparing.prepare({
       links: ["a", "b"].map((id) => ({ parent: -1, line: null, solids: [sphere(id, 1 / 8)] })),
