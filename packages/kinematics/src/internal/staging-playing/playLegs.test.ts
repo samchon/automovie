@@ -27,7 +27,6 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
-import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createDrive } from "../test/trial/createDrive";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
@@ -182,10 +181,12 @@ const stickStage = (options: {
   const drive = createDrive([]);
   const place = { position: { x: 3, y: 4.8 - gap, z: 0 }, rotation: TRIAL_ORIGIN.rotation };
   const whole = spanOf(atMoment("begin"), atMoment("end"));
-  const drives = {
-    ...drive.statements[3]!,
+  const path = drive.statements[3];
+  assert.ok(path?.type === "path");
+  const drives: IAutoMovieStagingStatement = {
+    ...path,
     course: {
-      type: "points" as const, frame: onBody("cart"), in: TRIAL_WORLD, attitude: { type: "free" as const },
+      type: "points", frame: onBody("cart"), in: TRIAL_WORLD, attitude: { type: "free" },
       points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0, y: 0, z: pathLength } }],
     },
   };
@@ -214,7 +215,7 @@ const stickStage = (options: {
         a: { bodies: ["stand"] }, b: { bodies: ["stone"] }, law: { type: "stick" as const },
       }] : []),
       ...(earlyDecision ? [{
-        type: "choice" as const, id: "earlyChoice", at: atMoment("early"),
+        type: "choice", id: "earlyChoice", at: atMoment("early"),
         groups: [{
           id: "go",
           when: {
@@ -223,7 +224,7 @@ const stickStage = (options: {
           },
           statements: [goalOnPlace("moves", atMoment("early", 1), onBody("marker"), { x: 11, y: 0, z: 0 })],
         }],
-      }] : []),
+      } satisfies IAutoMovieStagingStatement] : []),
     ],
   };
 };

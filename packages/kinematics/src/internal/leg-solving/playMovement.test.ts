@@ -271,6 +271,7 @@ test("overlapping root corrections crossing a resume are clipped and folded once
     const readY = (pieces: readonly IAutoMovieResolvedPieces[], second: number, side: "left" | "right") => {
       const pose = valueOf(readPose({ passes: timed.passes, staging: timed.staging, pieces, bodies: [cart], second, side }));
       const body = pose.bodies[0]!;
+      assert.ok(body.velocity !== null);
       return { value: body.root.position.y, rate: body.velocity.linear.y };
     };
     const active = (one: ReturnType<typeof correction>, second: number, side: "left" | "right"): boolean =>

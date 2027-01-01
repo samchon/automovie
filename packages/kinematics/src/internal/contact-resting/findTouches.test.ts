@@ -760,7 +760,7 @@ describe("findTouches positive stick impacts", (): void => {
     assert.equal(fresh.touch.second, 0.5);
     assert.equal(fresh.remains.unit, "m/s");
     assert.equal(fresh.remains.value, 2);
-    assert.ok(fresh.remains.value !== 5, "the event speed is not the point velocity");
+    assert.notEqual(fresh.remains.value, 5, "the event speed is not the point velocity");
     assert.equal(result.open.length, 0);
     assert.ok(result.next !== null);
     assert.equal(result.next.touches.length, 1);

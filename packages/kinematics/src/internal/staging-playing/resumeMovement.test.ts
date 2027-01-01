@@ -172,7 +172,7 @@ describe("A body that goes on when something is decided", (): void => {
         }),
         { type: "release", id: "falls", during: spanOf(atMoment("free"), atMoment("back")), body: "block" },
         ...(later ? [{
-          type: "choice" as const, id: "decides", at: atMoment("half"),
+          type: "choice", id: "decides", at: atMoment("half"),
           groups: [{
             id: "go",
             when: {
@@ -181,7 +181,7 @@ describe("A body that goes on when something is decided", (): void => {
             },
             statements: [goalOnPlace("stops", atMoment("half", 1), onBody("block"), { x: 4, y: 2, z: 0 })],
           }],
-        }] : []),
+        } satisfies IAutoMovieStagingStatement] : []),
       ],
     });
     const played = playInLegs(stageOf(true));
@@ -217,7 +217,7 @@ describe("A body that goes on when something is decided", (): void => {
           hold: { x: { type: "open" }, z: { type: "open" } },
         }),
         ...(later ? [{
-          type: "choice" as const, id: "decides", at: atMoment("half"),
+          type: "choice", id: "decides", at: atMoment("half"),
           groups: [{
             id: "go",
             when: {
@@ -226,7 +226,7 @@ describe("A body that goes on when something is decided", (): void => {
             },
             statements: [goalOnPlace("stops", atMoment("half", 1), onBody("block"), { x: 1, y: 0.1, z: 0 })],
           }],
-        }] : []),
+        } satisfies IAutoMovieStagingStatement] : []),
       ],
     });
     const played = playInLegs(stageOf(true));

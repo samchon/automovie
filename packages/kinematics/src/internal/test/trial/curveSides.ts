@@ -305,7 +305,7 @@ export function assertSameBits(
           : Array.from(readCurveSide(curve, second, side).values)),
         ...(piece.place === null ? [] : [Array.from(readCurveSide(piece.place, second, side).rates)]),
         ...(piece.attitude === null ? [] : [Array.from(readCurveSide(piece.attitude, second, side).rates)]),
-        ...piece.coordinates.map((curve, coordinate) => curve === null
+        ...piece.coordinates.map((curve) => curve === null
           ? [0]
           : Array.from(readCurveSide(curve, second, side).rates)),
       ];
