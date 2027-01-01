@@ -322,33 +322,43 @@ export function createJobQueue(
       }
       return new Promise((resolve, reject) => {
         let settled: boolean = false;
-        const detach = (): void => {
+        // Claim this caller before detaching. Removing a listener or releasing
+        // the last caller can synchronously abort the cohort again.
+        function settle(outcome:
+          | { answer: Awaited<typeof sharedWork>; refused?: true }
+          | { error: unknown },
+        ): void {
+          if (settled) return;
+          settled = true;
+          let cleanup: { error: unknown } | undefined;
           for (const signal of [callerSignal, cohort.controller.signal]) {
             try { signal.removeEventListener("abort", onAbort); }
-            catch (error) { reject(error); }
+            catch (error) { cleanup ??= { error }; }
           }
           try {
             detachCaller();
           } catch (error) {
-            reject(error);
+            cleanup ??= { error };
           }
-        };
+          // Preserve a failed operation, including a mapped budget refusal.
+          // Otherwise the first cleanup failure supersedes delivery or abort.
+          if ("error" in outcome) reject(outcome.error);
+          else if (cleanup && !outcome.refused) reject(cleanup.error);
+          else resolve(outcome.answer);
+        }
         function onAbort(): void {
           if (settled) return;
-          settled = true;
-          detach();
           void sharedWork.catch(() => undefined);
-          resolve(failure("stale", sessionSignal.aborted ? "The session closed." :
-            generation.aborted ? "The entry changed while the job was running." : "The request was aborted."));
+          settle({ answer: failure("stale", sessionSignal.aborted ? "The session closed." :
+            generation.aborted ? "The entry changed while the job was running." : "The request was aborted.") });
         }
         try {
           callerSignal.addEventListener("abort", onAbort, { once: true });
+          if (settled) return;
           cohort.controller.signal.addEventListener("abort", onAbort, { once: true });
         } catch (error) {
-          settled = true;
-          reject(error);
           void sharedWork.catch(() => undefined);
-          detach();
+          settle({ error });
           return;
         }
         void (async (): Promise<void> => {
@@ -365,15 +375,11 @@ export function createJobQueue(
               onAbort();
               return;
             }
-            settled = true;
-            detach();
-            resolve(answer);
+            settle({ answer });
           } catch (error: unknown) {
             if (settled) return;
-            settled = true;
-            if (error instanceof TrialExhausted) resolve(failure("result", error.message));
-            else reject(error);
-            detach();
+            if (error instanceof TrialExhausted) settle({ answer: failure("result", error.message), refused: true });
+            else settle({ error });
           }
         })();
       });
@@ -666,18 +672,20 @@ export function createJobQueue(
       }
       if (failure) throw failure.error;
     }
-    const work: ReturnType<AutoMovieCompiler["runJob"]> = rawWork.then(
-      (answer) => {
-        finishMember();
-        return answer;
-      },
-      (cause: unknown) => {
+    async function completeMember(): ReturnType<AutoMovieCompiler["runJob"]> {
+      let answer: Awaited<typeof rawWork>;
+      try {
+        answer = await rawWork;
+      } catch (cause) {
         try { finishMember(); } catch {
           // The original rejection identifies the work that failed.
         }
         throw cause;
-      },
-    );
+      }
+      finishMember();
+      return answer;
+    }
+    const work = completeMember();
     cohort.verdicts.set(verify, { work, demand });
     queue.set(address, {
       work,
