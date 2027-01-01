@@ -47,12 +47,35 @@ describe("inspectMetaballMesh", () => {
     assert.equal(simple, 0);
 
     // Nonpositive volume: every face wound inward.
-    assert.equal(inspectMetaballMesh(mesh(validPositions, [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0])),
+    simple = 0;
+    assert.equal(inspectMetaballMesh(mesh(validPositions, [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0]), () => ++simple),
       "The enclosed volume is not positive and representable.");
+    assert.equal(simple, 0);
     // Unrepresentable volume: the same closed tetrahedron scaled until its volume overflows.
+    simple = 0;
     const huge: number[] = validPositions.map((value) => value * 1e200);
-    assert.equal(inspectMetaballMesh(mesh(huge, validIndices)),
+    assert.equal(inspectMetaballMesh(mesh(huge, validIndices), () => ++simple),
       "The enclosed volume is not positive and representable.");
+    assert.equal(simple, 0);
+    // Combined fault: an open tetrahedron retaining only the non-origin face also overflows,
+    // but incidence is refused first.
+    simple = 0;
+    assert.equal(inspectMetaballMesh(mesh(huge, [1, 2, 3]), () => ++simple),
+      "Welding collapses a face or breaks two-face edge incidence.");
+    assert.equal(simple, 0);
+    // A welded but ineligible mesh succeeds without calling onSimple.
+    const duplicatePositions: number[] = [...validPositions, 0, 0, 0];
+    const duplicateIndices: number[] = [4, 2, 1, 0, 1, 3, 1, 2, 3, 2, 4, 3];
+    simple = 0;
+    assert.equal(inspectMetaballMesh(mesh(duplicatePositions, duplicateIndices), () => ++simple), null);
+    assert.equal(simple, 0);
+    // Unrelated exceptions are not converted into mesh refusals.
+    assert.throws(() => inspectMetaballMesh({
+      get positions(): number[] {
+        throw new Error("unrelated reader failure");
+      },
+      indices: validIndices, normals: null, uvs: null, skin: null,
+    }), /unrelated reader failure/);
 
     // Split fan or inconsistent winding: one face wound against its neighbours keeps positive volume.
     simple = 0;

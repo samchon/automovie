@@ -8,10 +8,19 @@ import type { IWeldMeshCornersResult } from "../mesh-topology/IWeldMeshCornersRe
 import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
 import { signedMeshVolume } from "./signedMeshVolume";
 
-export function inspectMeshTopology(
+export interface IInspectMeshTopologyOutcome {
+  readonly topology: IAutoMovieMeshTopology;
+  readonly volumeOverflow: boolean;
+}
+
+/**
+ * Measure incidence and signed volume separately so a caller can report an
+ * incidence fault before an unrepresentable volume.
+ */
+export function inspectMeshTopologyOutcome(
   mesh: IAutoMovieMesh,
   welded?: IWeldMeshCornersResult,
-): IAutoMovieMeshTopology {
+): IInspectMeshTopologyOutcome {
   const p: ArrayLike<number> = mesh.positions;
   let largest: number = 0;
   for (let i: number = 0; i < p.length; ++i) {
@@ -100,16 +109,28 @@ export function inspectMeshTopology(
     else if (count > 2) nonManifoldEdges += 1;
   }
   const volume: number = signedMeshVolume(p, indices, largest);
-  // Detects overflow of this code's own exact rounding, not an invalid input.
-  if (overflowsBinary64(volume))
-    throw new Error("mesh topology signed volume overflows");
+  const volumeOverflow: boolean = overflowsBinary64(volume);
   return {
-    triangles: indices.length / 3,
-    degenerate: degenerateTriangles.length,
-    degenerateTriangles,
-    boundaryEdges,
-    nonManifoldEdges,
-    watertight: edgeCount > 0 && boundaryEdges === 0 && nonManifoldEdges === 0,
-    volume,
+    topology: {
+      triangles: indices.length / 3,
+      degenerate: degenerateTriangles.length,
+      degenerateTriangles,
+      boundaryEdges,
+      nonManifoldEdges,
+      watertight: edgeCount > 0 && boundaryEdges === 0 && nonManifoldEdges === 0,
+      volume,
+    },
+    volumeOverflow,
   };
+}
+
+export function inspectMeshTopology(
+  mesh: IAutoMovieMesh,
+  welded?: IWeldMeshCornersResult,
+): IAutoMovieMeshTopology {
+  const outcome: IInspectMeshTopologyOutcome = inspectMeshTopologyOutcome(mesh, welded);
+  // Detects overflow of this code's own exact rounding, not an invalid input.
+  if (outcome.volumeOverflow)
+    throw new Error("mesh topology signed volume overflows");
+  return outcome.topology;
 }

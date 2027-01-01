@@ -51,9 +51,14 @@ describe("buildMeshQueryHierarchy", () => {
     // Y split: same x extent as Y extent would tie X, so make Y strictly wider.
     const byY = buildMeshQueryHierarchy(Array.from({ length: 13 }, (_, i) => at(i, i % 2, i, 0)));
     assert.deepEqual(ids(byY), [[0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10, 11, 12]]);
-    // Z split.
-    const byZ = buildMeshQueryHierarchy(Array.from({ length: 13 }, (_, i) => at(i, 0, 0, i)));
-    assert.deepEqual(ids(byZ), [[0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10, 11, 12]]);
+    // Z split with reversed Z input: stable X sorting (all X equal) would keep input order,
+    // so only a real Z split yields descending ordinals.
+    const byZ = buildMeshQueryHierarchy(Array.from({ length: 13 }, (_, i) => at(i, 0, 0, 12 - i)));
+    assert.deepEqual(ids(byZ), [[12, 11, 10, 9, 8, 7], [6, 5, 4, 3, 2, 1, 0]]);
+    // Permuted Z with distinct X/Y offsets still splits on the widest Z extent.
+    const permutedZ = [7, 2, 12, 0, 9, 4, 1, 11, 6, 3, 10, 5, 8];
+    const byPermutedZ = buildMeshQueryHierarchy(permutedZ.map((z, i) => at(i, 0, 0, z)));
+    assert.deepEqual(ids(byPermutedZ), [[3, 6, 1, 9, 5, 11], [8, 0, 12, 4, 10, 7, 2]]);
     // X before Y tie: equal X and Y spans split on X, so input order follows X.
     const tied = Array.from({ length: 13 }, (_, i) => at(i, i, 12 - i, 0));
     const onTie = buildMeshQueryHierarchy(tied.slice());

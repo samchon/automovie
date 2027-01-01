@@ -73,13 +73,27 @@ describe("checkFormExpectation", (): void => {
     assert.throws(() => checkFormExpectation(withBroken, { pairs: [{ ...pair, other: "ghost" }] }), /needs a contact distance/);
     assert.throws(() => checkFormExpectation(withBroken, { pairs: [{ ...pair, other: "ghost" }], contact: 0.01 }), /names no part "ghost"/);
     assert.throws(() => checkFormExpectation(withBroken, { pairs: [pair], contact: 0.01 }), /form part "broken"/);
+    // The placement fault still wins while the contact distance is also negative.
+    assert.throws(() => checkFormExpectation(withBroken, { pairs: [pair], contact: -0.01 }), /form part "broken"/);
     assert.throws(() => checkFormExpectation(TWO, { pairs: [pair], contact: -0.01 }), /nonnegative contact distance/);
     const empty: IAutoMovieModelPart = {
       ...part("empty", 0),
       geometry: { type: "mesh", mesh: { positions: [], normals: null, uvs: null, indices: [], skin: null } },
     };
-    assert.throws(() => checkFormExpectation(model([part("left", -2), empty]), {
+    const withEmpty = model([part("left", -2), empty]);
+    const emptyPair = { part: "left", other: "empty", relation: "apart" as const };
+    // The negative distance wins while the mesh is empty and has no triangle.
+    assert.throws(() => checkFormExpectation(withEmpty, { pairs: [emptyPair], contact: -0.01 }), /nonnegative contact distance/);
+    assert.throws(() => checkFormExpectation(withEmpty, { pairs: [emptyPair], contact: 0.01 }), /has no triangle/);
+    // Edits and rebuilds change the first competing error in the same order, then recover.
+    const repairedBroken: IAutoMovieModelPart = { ...part("broken", 0) };
+    const repaired = model([part("left", -2), part("right", 2), repairedBroken]);
+    assert.throws(() => checkFormExpectation(repaired, { pairs: [pair], contact: -0.01 }), /nonnegative contact distance/);
+    const recovered = checkFormExpectation(repaired, { pairs: [{ ...pair, relation: "apart" }], contact: 0.01 });
+    assert.deepEqual(recovered.findings, []);
+    const recoveredEmpty = model([part("left", -2), part("empty", 0)]);
+    assert.deepEqual(checkFormExpectation(recoveredEmpty, {
       pairs: [{ part: "left", other: "empty", relation: "apart" }], contact: 0.01,
-    }), /has no triangle/);
+    }).findings, []);
   });
 });

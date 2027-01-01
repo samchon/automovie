@@ -2,7 +2,6 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { incircleSolidChart } from "../solid-chart-mesh/incircleSolidChart";
 import { triangulatePlanarGraph } from "./triangulatePlanarGraph";
 
 const ringOf = (start: number, count: number): [number, number][] =>
@@ -14,6 +13,30 @@ const doubled = (points: readonly AutoMovieVector2Tuple[], corners: readonly [nu
   return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 };
 
+
+/** Independent circumcentre of a triangle from its perpendicular-bisector intersection. */
+const circumcentre = (a: AutoMovieVector2Tuple, b: AutoMovieVector2Tuple, c: AutoMovieVector2Tuple): [number, number] => {
+  const d: number = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
+  const a2: number = a[0] * a[0] + a[1] * a[1];
+  const b2: number = b[0] * b[0] + b[1] * b[1];
+  const c2: number = c[0] * c[0] + c[1] * c[1];
+  return [
+    (a2 * (b[1] - c[1]) + b2 * (c[1] - a[1]) + c2 * (a[1] - b[1])) / d,
+    (a2 * (c[0] - b[0]) + b2 * (a[0] - c[0]) + c2 * (b[0] - a[0])) / d,
+  ];
+};
+const squaredDistance = (a: AutoMovieVector2Tuple, b: readonly [number, number]): number =>
+  (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]);
+const outsideOrOnCircumcircle = (
+  a: AutoMovieVector2Tuple,
+  b: AutoMovieVector2Tuple,
+  c: AutoMovieVector2Tuple,
+  d: AutoMovieVector2Tuple,
+): boolean => {
+  const centre = circumcentre(a, b, c);
+  const radius2 = squaredDistance(a, centre);
+  return squaredDistance(d, centre) >= radius2 - 1e-12 * (radius2 + squaredDistance(d, centre) + 1);
+};
 describe("triangulatePlanarGraph", (): void => {
   test("makes a fan of points on one circle, whichever way the ring runs", (): void => {
     const points: AutoMovieVector2Tuple[] = [[5, 0], [4, 3], [3, 4], [0, 5], [-3, 4], [-5, 0]];
@@ -50,7 +73,7 @@ describe("triangulatePlanarGraph", (): void => {
       const [a, b] = edge.split(":").map(Number) as [number, number];
       const other: number | undefined = across.get(`${b}:${a}`);
       if (other === undefined || edge === "4:5" || edge === "5:4") continue;
-      assert.ok(incircleSolidChart(points[a]!, points[b]!, points[tip]!, points[other]!) <= 0, edge);
+      assert.ok(outsideOrOnCircumcircle(points[a]!, points[b]!, points[tip]!, points[other]!), edge);
     }
   });
 
@@ -87,19 +110,23 @@ describe("triangulatePlanarGraph", (): void => {
         }
         return false;
       });
-    // The valid diagonal 0-2 keeps vertex 3 outside the circumcircle of (0,1,2); diagonal 1-3 keeps 0 inside (1,2,3).
-    assert.ok(incircleSolidChart(points[0]!, points[1]!, points[2]!, points[3]!) <= 0);
-    assert.ok(incircleSolidChart(points[1]!, points[2]!, points[3]!, points[0]!) > 0);
+    // Independent circumcentre squared distances: diagonal 0-2 keeps vertex 3 outside (0,1,2)'s circle,
+    // while diagonal 1-3 would keep vertex 0 inside (1,2,3)'s circle.
+    assert.ok(outsideOrOnCircumcircle(points[0]!, points[1]!, points[2]!, points[3]!));
+    assert.ok(!outsideOrOnCircumcircle(points[1]!, points[2]!, points[3]!, points[0]!));
     assert.ok(hasEdge(0, 2) && !hasEdge(1, 3));
-    // Every internal edge of the output has its opposite vertex on or outside the circumcircle.
+    // The chosen diagonal is shared twice with opposite orientations, and every internal edge
+    // has its opposite vertex on or outside its independently derived circumcircle.
     const across: Map<string, number> = new Map(
       triangles.flatMap((corners) => corners.map((v, k): [string, number] => [`${v}:${corners[(k + 1) % 3]}`, corners[(k + 2) % 3]!])),
     );
+    assert.ok(across.has("0:2") && across.has("2:0"));
+    assert.ok(!across.has("1:3") && !across.has("3:1"));
     for (const [edge, tip] of across) {
       const [a, b] = edge.split(":").map(Number) as [number, number];
       const other: number | undefined = across.get(`${b}:${a}`);
       if (other === undefined) continue;
-      assert.ok(incircleSolidChart(points[a]!, points[b]!, points[tip]!, points[other]!) <= 0, edge);
+      assert.ok(outsideOrOnCircumcircle(points[a]!, points[b]!, points[tip]!, points[other]!), edge);
     }
   });
 

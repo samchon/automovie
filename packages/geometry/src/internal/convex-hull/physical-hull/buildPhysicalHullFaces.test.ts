@@ -109,6 +109,17 @@ describe("buildPhysicalHullFaces", () => {
       ];
       const hull = buildPhysicalHullFaces(points);
       assert.equal(hull.faces.length, expectedFaces, `s=${s}`);
+      const diagonal: number = 1 / Math.sqrt(3);
+      const expectedPlanes: (readonly [number, number, number, number])[] = [
+        [-1, 0, 0, 0],
+        [0, -1, 0, 0],
+        [0, 0, -1, 0],
+        [diagonal, diagonal, diagonal, diagonal],
+      ];
+      if (expectedFaces === 5) expectedPlanes.push([-diagonal, -diagonal, -diagonal, -s * diagonal]);
+      assertPlaneSetClose(canonicalPlanes(hull.faces), canonicalPlanes(
+        expectedPlanes.map(([x, y, z, offset]) => ({ normal: { x, y, z }, offset })),
+      ), 1e-12);
       // Outward supporting planes: counter-clockwise from outside, unit normals, every input contained.
       for (const face of hull.faces) {
         assert.ok(counterClockwise(face));
@@ -118,9 +129,16 @@ describe("buildPhysicalHullFaces", () => {
             face.normal.x * p.x + face.normal.y * p.y + face.normal.z * p.z - face.offset;
           assert.ok(signed <= hull.tolerance);
         }
+        // Every loop vertex is one of the input points and lies on this face's plane.
+        assert.ok(face.loop.length >= 3);
+        for (const corner of face.loop) {
+          assert.ok(points.some((p) => p.x === corner.x && p.y === corner.y && p.z === corner.z));
+          const incidence: number = Math.abs(
+            face.normal.x * corner.x + face.normal.y * corner.y + face.normal.z * corner.z - face.offset,
+          );
+          assert.ok(incidence <= 1e-12, `loop incidence ${incidence}`);
+        }
       }
-      // Every face owns at least three distinct vertices.
-      for (const face of hull.faces) assert.ok(face.loop.length >= 3);
       assert.ok(hull.buried <= hull.tolerance);
     }
   });

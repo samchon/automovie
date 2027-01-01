@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
+import { castRayHierarchy } from "./castRayHierarchy";
 import { refitRayHierarchyBoxes } from "./refitRayHierarchyBoxes";
 
 // Eight triangles in a row along x: triangle t spans (t,0,0), (t+0.5,0,0),
@@ -141,7 +142,7 @@ describe("refitRayHierarchyBoxes", (): void => {
       for (let k = 0; k < 3; ++k) movedFlags[t * 3 + k] = 1;
     let dirtyReads: number = 0;
     let wholeReads: number = 0;
-    const count = (box: Float64Array, moved: Uint8Array | undefined): number => {
+    const count = (box: Float64Array, moved: Uint8Array | undefined, corners?: Float64Array): number => {
       let reads: number = 0;
       const proxy: number[] = new Proxy(posed, {
         get(target: number[], key: string | symbol, receiver: unknown): unknown {
@@ -149,16 +150,48 @@ describe("refitRayHierarchyBoxes", (): void => {
           return Reflect.get(target, key, receiver);
         },
       });
-      refitRayHierarchyBoxes(tree, proxy, indices, undefined, box, undefined, 3, moved);
+      refitRayHierarchyBoxes(tree, proxy, indices, undefined, box, corners, 3, moved);
       return reads;
     };
     // Start from the rest boxes; the dirty repair updates only the moved cluster and its ancestors.
     const dirtyBox: Float64Array = new Float64Array(wholeBox);
-    dirtyReads = count(dirtyBox, movedFlags);
+    const dirtyCorners: Float64Array = new Float64Array(9 * faces);
+    // Seed the dirty buffers with the rest pose so untouched leaves keep their corners.
+    refitRayHierarchyBoxes(tree, row, indices, undefined, dirtyBox, dirtyCorners, 3);
+    dirtyReads = count(dirtyBox, movedFlags, dirtyCorners);
     const fresh: Float64Array = new Float64Array(6 * tree.leftChild.length);
-    wholeReads = count(fresh, undefined);
+    const freshCorners: Float64Array = new Float64Array(9 * faces);
+    wholeReads = count(fresh, undefined, freshCorners);
     // The full refit reads every corner; the local repair reads only the dirty cluster's leaves.
     assert.deepEqual([...dirtyBox], [...fresh]);
+    // Derived dirty-leaf cost: each dirty leaf rescans 9 coordinates per face it owns.
+    let dirtyLeafFaces: number = 0;
+    for (let node: number = 0; node < tree.leftChild.length; ++node) {
+      if (tree.leftChild[node] !== -1) continue;
+      const start: number = tree.first[node]!;
+      const end: number = start + tree.span[node]!;
+      let dirty: boolean = false;
+      for (let i: number = start; i < end; ++i) {
+        const face: number = tree.order[i]!;
+        if (movedFlags[3 * face] === 1) dirty = true;
+      }
+      if (dirty) dirtyLeafFaces += end - start;
+    }
+    assert.ok(dirtyLeafFaces > 0 && dirtyLeafFaces < faces);
+    assert.equal(dirtyReads, 9 * dirtyLeafFaces, `dirty reads ${dirtyReads} vs derived ${9 * dirtyLeafFaces}`);
     assert.ok(dirtyReads < wholeReads / 4, `dirty ${dirtyReads} vs whole ${wholeReads}`);
+    // Consumer results of the dirty-refitted tree equal a freshly rebuilt tree under this degrading edit.
+    const rebuilt: IRayHierarchy = buildRayHierarchy(posed, indices);
+    const dirtyTree: IRayHierarchy = { ...tree, box: dirtyBox, corner: dirtyCorners };
+    const dirtyCaster = castRayHierarchy(dirtyTree);
+    const rebuiltCaster = castRayHierarchy(rebuilt);
+    for (const t of [0, 7, 39, 40, 43, 47, 48, 100, 127]) {
+      const origin: readonly number[] = [t + 0.25, 0.5, 2];
+      const direction: readonly number[] = [0, 0, -1];
+      assert.deepEqual(dirtyCaster.nearestHit(origin, direction, 4), rebuiltCaster.nearestHit(origin, direction, 4),
+        `nearest ray ${t}`);
+      assert.equal(dirtyCaster.blocked(origin, direction, 4), rebuiltCaster.blocked(origin, direction, 4),
+        `blocked ray ${t}`);
+    }
   });
 });

@@ -112,6 +112,9 @@ describe("AutoMovieGeometryMotionKeys", (): void => {
     assert.ok(keys.length <= 5, `expected at most 5 keys, got ${keys.length}`);
     assert.ok(keys.length < 17, "must not retain all 17 samples");
     assert.deepEqual([keys[0]!.pose, keys.at(-1)!.pose], [0, 16]);
+    // Exact endpoint value ownership: the first and last keys carry the law values at 0 and 16.
+    assert.equal(keys[0]!.value, law(0));
+    assert.equal(keys.at(-1)!.value, law(16));
     for (let i = 1; i < keys.length; ++i) {
       const a = keys[i - 1]!;
       const b = keys[i]!;

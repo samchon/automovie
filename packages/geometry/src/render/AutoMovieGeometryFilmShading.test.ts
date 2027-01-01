@@ -275,6 +275,27 @@ test("a cube of linear density gives irradiance pi(1 + 2z/3) and the half slice 
       return { ...axes, radiance, backFaces: new Uint8Array(size * size) };
     });
   const errors: number[] = [];
+  // Independent error budget, derived before checking the outputs:
+  // - Integration: exact cell solid angles with midpoint samples integrate band 0..2
+  //   exactly (quadratic), leaving only binary64 rounding ~1e-13 of the result.
+  // - Storage: Float32 radiance samples quantize by at most half an ULP (<= 2^-23 here).
+  //   The triangle inequality bounds the sum of absolute SH irradiance weights by
+  //   4*pi*(pi*c0^2 + 3*(2pi/3)*c1^2 + 5*(pi/4)*c2^2) using exact basis maxima.
+  // - Basis constants: the published decimal constants differ from exact normalized
+  //   constants by at most maxRelative; the irradiance weight is bilinear in them.
+  const c0: number = Math.sqrt(1 / (4 * Math.PI));
+  const c1: number = Math.sqrt(3 / (4 * Math.PI));
+  const c2: number = Math.sqrt(15 / (4 * Math.PI));
+  const c3: number = Math.sqrt(5 / (16 * Math.PI));
+  const c4: number = Math.sqrt(15 / (16 * Math.PI));
+  const published: readonly number[] = [0.282095, 0.488603, 0.488603, 0.488603, 1.092548, 1.092548, 0.315392, 1.092548, 0.546274];
+  const exactBasis: readonly number[] = [c0, c1, c1, c1, c2, c2, c3, c2, c4];
+  const maxRelative: number = Math.max(...published.map((value, i) => Math.abs(value / exactBasis[i]! - 1)));
+  const sumAbsWeightBound: number = 4 * Math.PI * (
+    Math.PI * c0 * c0 + 3 * (2 * Math.PI / 3) * c1 * c1 + 5 * (Math.PI / 4) * c2 * c2
+  );
+  const storageError: number = sumAbsWeightBound * 2 ** -23;
+  const integrationError: number = 1e-13;
   for (const size of [4, 8]) {
     const probe = api.projectAutoMovieIrradianceProbe({ size, faces: linearCube(size) });
     assert.equal(probe.valid, true);
@@ -282,10 +303,18 @@ test("a cube of linear density gives irradiance pi(1 + 2z/3) and the half slice 
     const half = api.autoMovieIrradianceOf(probe, { x: Math.sqrt(3) / 2, y: 0, z: 0.5 });
     const expectedZ: number = Math.PI * (1 + 2 / 3);
     const expectedHalf: number = Math.PI * (1 + 2 * 0.5 / 3);
+    const basisErrorZ: number = 2 * maxRelative * expectedZ;
+    const basisErrorHalf: number = 2 * maxRelative * expectedHalf;
     for (const channel of [0, 1, 2]) {
       errors.push(Math.abs(alongZ[channel]! - expectedZ), Math.abs(half[channel]! - expectedHalf));
-      assert.ok(Math.abs(alongZ[channel]! - expectedZ) <= 2e-3, `size ${size} z ${alongZ[channel]}`);
-      assert.ok(Math.abs(half[channel]! - expectedHalf) <= 2e-3, `size ${size} half ${half[channel]}`);
+      assert.ok(
+        Math.abs(alongZ[channel]! - expectedZ) <= integrationError + storageError + basisErrorZ,
+        `size ${size} z ${alongZ[channel]} budget ${integrationError + storageError + basisErrorZ}`,
+      );
+      assert.ok(
+        Math.abs(half[channel]! - expectedHalf) <= integrationError + storageError + basisErrorHalf,
+        `size ${size} half ${half[channel]} budget ${integrationError + storageError + basisErrorHalf}`,
+      );
     }
   }
   // Control: a constant cube misses the linear-density irradiance.
@@ -298,10 +327,23 @@ test("a cube of linear density gives irradiance pi(1 + 2z/3) and the half slice 
   for (const size of [0, -1, 1.5, Number.NaN]) {
     assert.throws(() => api.projectAutoMovieIrradianceProbe({ size, faces: uniformCube(1, 1, 1, 1) }), /positive safe integer/);
   }
+  // Zero spacing returns black before reading the normal.
+  let normalReads: number = 0;
+  const unreadNormal = {
+    get x(): number { ++normalReads; return 0; },
+    get y(): number { ++normalReads; return 0; },
+    get z(): number { ++normalReads; return 1; },
+  };
   assert.deepEqual(api.sampleAutoMovieIrradianceVolume({
     volume: { min: origin, spacing: 0, counts: { x: 1, y: 1, z: 1 }, probes: [constant] },
     point: origin,
-    normal: { x: 0, y: 0, z: 1 },
+    normal: unreadNormal,
+  }), [0, 0, 0]);
+  assert.equal(normalReads, 0);
+  // A zero normal on a valid volume returns black separately.
+  const validVolume = { min: origin, spacing: 1, counts: { x: 1, y: 1, z: 1 }, probes: [constant] };
+  assert.deepEqual(api.sampleAutoMovieIrradianceVolume({
+    volume: validVolume, point: origin, normal: { x: 0, y: 0, z: 0 },
   }), [0, 0, 0]);
   assert.equal(errors.length, 12);
 });

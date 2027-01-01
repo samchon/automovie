@@ -18,6 +18,33 @@ test("interpolates twist ranges by barycentric weights at a sample centre and ma
     assert.deepEqual(twistRoom(samples, sample.x, sample.y).range, sample.range);
 });
 
+test("interpolates analytic reachable-direction slopes and matches finite differences", (): void => {
+  const centre = twistRoom(samples, 0, 0);
+  // Triangle area 400; barycentric gradients at the centre are
+  // (bx,by) = (-0.05,-0.025), (0.05,-0.025), (0,0.05).
+  assert.ok(Math.abs(centre.byX.least - 0.5) <= 1e-12 && Math.abs(centre.byX.most - 0.5) <= 1e-12);
+  assert.ok(Math.abs(centre.byY.least - 0.75) <= 1e-12 && Math.abs(centre.byY.most - 0.75) <= 1e-12);
+  const step: number = 1e-5;
+  for (const [x, y] of [[0, 0], [3, -2], [-4, 1]] as const) {
+    const at = twistRoom(samples, x, y);
+    const dx = twistRoom(samples, x + step, y).range;
+    const dy = twistRoom(samples, x, y + step).range;
+    for (const key of ["least", "most"] as const) {
+      assert.ok(Math.abs((dx[key] - at.range[key]) / step - at.byX[key]) <= 1e-3,
+        `dx ${key} at ${x},${y}`);
+      assert.ok(Math.abs((dy[key] - at.range[key]) / step - at.byY[key]) <= 1e-3,
+        `dy ${key} at ${x},${y}`);
+    }
+  }
+  const edge = twistRoom(samples, 0, -10);
+  assert.ok(Math.abs(edge.byX.least - 0.5) <= 1e-12 && Math.abs(edge.byX.most - 0.5) <= 1e-12);
+  // On the edge the slopes are those of the triangle that is listed first.
+  assert.ok(Math.abs(edge.byY.least - 0.75) <= 1e-12 && Math.abs(edge.byY.most - 0.75) <= 1e-12);
+  const outside = twistRoom(samples, 30, -10);
+  assert.ok(Math.abs(outside.byX.least) <= 1e-12 && Math.abs(outside.byX.most) <= 1e-12);
+  assert.ok(Math.abs(outside.byY.least) <= 1e-12 && Math.abs(outside.byY.most) <= 1e-12);
+});
+
 test("keeps the nearest sample range beyond the samples and clamps without jumps", () => {
   const edge = twistRoom(samples, 0, -10);
   assert.deepEqual(edge.range, { least: -15, most: 25 });

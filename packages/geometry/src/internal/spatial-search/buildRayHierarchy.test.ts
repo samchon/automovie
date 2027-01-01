@@ -112,6 +112,26 @@ describe("buildRayHierarchy", () => {
       visit(0);
       assert.deepEqual(seen.slice().sort((a, b) => a - b), Array.from({ length: faces }, (_, i) => i));
     }
+    // A clustered distribution distinguishes the 12-bucket SAH split from a median split:
+    // six coincident faces at x=0 and two faces at x=10 and x=12 split 6/2, not 4/4.
+    const positions: number[] = [];
+    for (let t = 0; t < 8; ++t) {
+      const x: number = t < 6 ? 0 : 10 + 2 * (t - 6);
+      positions.push(x, 0, 0, x + 1, 0, 0, x, 1, 0);
+    }
+    const indices: number[] = Array.from({ length: 24 }, (_, i: number): number => i);
+    const clustered: IRayHierarchy = buildRayHierarchy(positions, indices);
+    const spans: number[] = [];
+    const collect = (node: number): void => {
+      if (clustered.leftChild[node] === -1) {
+        spans.push(clustered.span[node]!);
+        return;
+      }
+      collect(clustered.leftChild[node]!);
+      collect(clustered.rightChild[node]!);
+    };
+    collect(0);
+    assert.deepEqual(spans.slice().sort((a, b) => a - b), [2, 6], `clustered spans ${spans}`);
   });
 
   test("bounds centroids of coordinates whose sum overflows by their largest magnitude", () => {

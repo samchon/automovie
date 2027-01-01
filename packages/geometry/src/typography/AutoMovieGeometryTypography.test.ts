@@ -720,11 +720,47 @@ describe("AutoMovieGeometryTypography", (): void => {
       );
       assert.equal(below.length - 1, 2, `below threshold at ${scale}`);
       assert.equal(above.length - 1, 3, `above threshold at ${scale}`);
-      // Displacing the middle control point breaks the straight chord bound.
+      // Measure midpoint errors from the returned chords; every chord stays within tolerance.
+      const midpointError = (points: readonly AutoMovieVector2Tuple[], p0: readonly number[], p1: readonly number[], p2: readonly number[]): number => {
+        const steps: number = points.length - 1;
+        let worst: number = 0;
+        for (let i: number = 0; i < steps; ++i) {
+          const low: number = i / steps;
+          const high: number = (i + 1) / steps;
+          const mid: number = (low + high) / 2;
+          const u: number = 1 - mid;
+          const curve: AutoMovieVector2Tuple = [
+            u * u * p0[0]! + 2 * mid * u * p1[0]! + mid * mid * p2[0]!,
+            u * u * p0[1]! + 2 * mid * u * p1[1]! + mid * mid * p2[1]!,
+          ];
+          const chord: AutoMovieVector2Tuple = [
+            (points[i]![0] + points[i + 1]![0]) / 2,
+            (points[i]![1] + points[i + 1]![1]) / 2,
+          ];
+          worst = Math.max(worst, Math.hypot(curve[0] - chord[0], curve[1] - chord[1]));
+        }
+        return worst;
+      };
+      for (const [points, p1] of [
+        [below, [scale, (bend * 0.99) / 2]],
+        [above, [scale, (bend * 1.01) / 2]],
+      ] as const) {
+        const error: number = midpointError(points, [0, 0], p1, [2 * scale, 0]);
+        assert.ok(error <= tolerance * (1 + 1e-9), `midpoint error ${error} over ${tolerance}`);
+      }
+      // Displacing the middle control point breaks the straight chord bound: the curve
+      // midpoint departs from the single straight chord by bend/4 = 4 * tolerance.
       const displaced = AutoMovieGeometryTypography.flattenQuadratic(
         [0, 0], [scale, bend / 2], [2 * scale, 0], tolerance,
       );
       assert.ok(displaced.length - 1 >= 2, `displaced middle at ${scale}`);
+      const displacedMid: AutoMovieVector2Tuple = [
+        displaced[0]![0] / 2 + displaced.at(-1)![0] / 2,
+        displaced[0]![1] / 2 + displaced.at(-1)![1] / 2,
+      ];
+      const actualMid: AutoMovieVector2Tuple = [scale, bend / 4];
+      const singleChordError: number = Math.hypot(actualMid[0] - displacedMid[0], actualMid[1] - displacedMid[1]);
+      assert.ok(singleChordError > tolerance, `single chord error ${singleChordError} vs ${tolerance}`);
     }
   });
 });

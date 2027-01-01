@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
   IAutoMovieFormCheck,
+  IAutoMovieFormExpectation,
   IAutoMovieFormCheckPairFinding,
   IAutoMovieMesh,
   IAutoMovieModel,
@@ -79,49 +80,60 @@ describe("pairs", (): void => {
     const placed = placeForm(NESTED);
     const contact: number = 0.5;
     const exhaustive = measureModelContacts(NESTED, { contact });
-    const at = (a: string, b: string) => {
-      const forward = exhaustive.find((row) => row.part === a && row.other === b);
-      if (forward !== undefined) return forward;
-      const backward = exhaustive.find((row) => row.part === b && row.other === a);
-      assert.ok(backward !== undefined, `missing exhaustive pair ${a}/${b}`);
-      return {
-        ...backward,
-        part: a,
-        other: b,
-        inside: backward.otherInside,
-        otherInside: backward.inside,
-      };
-    };
-    assert.deepEqual(pairs(placed, [], contact), []);
     const ids: string[] = NESTED.parts.map((part) => part.id);
-    const dense = ids.flatMap((part, i) => ids.slice(i + 1).map((other) => ({ part, other, relation: "touching" as const })));
-    const denseFindings = pairFindings(pairs(placed, dense, contact));
-    // Every pair whose relation is not touching is a finding; every measured record matches the exhaustive entry.
-    for (const finding of denseFindings) {
-      const expected = at(finding.expected.part, finding.expected.other);
-      assert.deepEqual(
-        [finding.measured.part, finding.measured.other, finding.measured.gap, finding.measured.relation],
-        [expected.part, expected.other, expected.gap, expected.relation],
-      );
-      assert.deepEqual([finding.field, finding.subject], ["pairs", "form"]);
-    }
-    assert.equal(
-      denseFindings.length,
-      dense.filter((request) => at(request.part, request.other).relation !== "touching").length,
-    );
-    const matching = dense.filter((request) => at(request.part, request.other).relation === "touching");
-    if (matching.length > 0) assert.deepEqual(pairs(placed, matching, contact), []);
-    // Repeated and reversed requests keep request order and share the measured record.
-    const repeated = [
-      { part: "inner", other: "outer", relation: "apart" as const },
-      { part: "outer", other: "inner", relation: "apart" as const },
-      { part: "side", other: "far", relation: "touching" as const },
-    ];
-    const repeatedFindings = pairFindings(pairs(placed, repeated, contact));
-    assert.equal(repeatedFindings.length, repeated.length);
-    assert.equal(repeatedFindings[0]!.measured, repeatedFindings[1]!.measured);
-    assert.equal(repeatedFindings[0]!.measured.relation, "contained");
+    const rowFor = (a: string, b: string) => {
+      const first: string = ids.indexOf(a) < ids.indexOf(b) ? a : b;
+      const second: string = first === a ? b : a;
+      const row = exhaustive.find((candidate) => candidate.part === first && candidate.other === second);
+      assert.ok(row !== undefined, `missing exhaustive pair ${first}/${second}`);
+      return row;
+    };
+    const expectedFindings = (requests: readonly IAutoMovieFormExpectation.IPair[]) =>
+      requests.flatMap((request) => {
+        const measured = rowFor(request.part, request.other);
+        return measured.relation !== request.relation ||
+          (request.gap !== undefined &&
+            (measured.gap < request.gap.min || measured.gap > request.gap.max))
+          ? [{ field: "pairs", subject: "form", expected: request, measured }]
+          : [];
+      });
+    assert.deepEqual(pairs(placed, [], contact), []);
+    const dense = ids.flatMap((part, i) =>
+      ids.slice(i + 1).map((other) => ({ part, other, relation: "touching" as const })));
+    // The exhaustive report is projected from the original request array, preserving multiplicity and order;
+    // the complete finding objects (including both shares) must match.
+    assert.deepEqual(pairs(placed, dense, contact), expectedFindings(dense));
+    // A nonempty matching control: NESTED outer contains inner.
+    const matching: IAutoMovieFormExpectation.IPair = { part: "outer", other: "inner", relation: "contained" };
+    assert.equal(rowFor("outer", "inner").relation, "contained");
+    assert.deepEqual(pairs(placed, [matching], contact), []);
+    // A single sparse request and reversed duplicates compare directly, keeping declaration orientation.
+    const reversed: IAutoMovieFormExpectation.IPair = { part: "inner", other: "outer", relation: "apart" };
+    const single = pairs(placed, [reversed], contact);
+    assert.deepEqual(single, expectedFindings([reversed]));
+    const inner = single[0]!;
+    assert.equal(inner.field, "pairs");
+    if (inner.field !== "pairs") return;
+    assert.equal(inner.measured.part, "outer");
+    assert.equal(inner.measured.other, "inner");
+    assert.deepEqual(inner.measured, rowFor("outer", "inner"));
+    const reversedFindings = pairs(placed, [
+      { part: "outer", other: "inner", relation: "apart" },
+      reversed,
+      reversed,
+    ], contact);
+    assert.deepEqual(reversedFindings, expectedFindings([
+      { part: "outer", other: "inner", relation: "apart" },
+      reversed,
+      reversed,
+    ]));
+    assert.equal(reversedFindings.length, 3);
+    assert.equal(reversedFindings[1]!.measured, reversedFindings[0]!.measured);
     // Two cubes [20, 21]^3 and [30, 31]^3 are separated in every axis, so their nearest corners lie 9 sqrt(3) apart.
-    assert.ok(Math.abs(repeatedFindings[2]!.measured.gap - 9 * Math.sqrt(3)) <= 1e-12, `side/far gap ${repeatedFindings[2]!.measured.gap}`);
+    const far: IAutoMovieFormExpectation.IPair = { part: "side", other: "far", relation: "touching" };
+    const farFinding = pairs(placed, [far], contact)[0]!;
+    assert.equal(farFinding.field, "pairs");
+    if (farFinding.field !== "pairs") return;
+    assert.ok(Math.abs(farFinding.measured.gap - 9 * Math.sqrt(3)) <= 1e-12, `side/far gap ${farFinding.measured.gap}`);
   });
 });

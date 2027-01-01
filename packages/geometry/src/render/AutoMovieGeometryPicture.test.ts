@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { inflateSync } from "node:zlib";
+import { deflateSync, inflateSync } from "node:zlib";
 import { describe, test } from "vitest";
 
 import { AutoMovieGeometryPicture } from "./AutoMovieGeometryPicture";
@@ -109,16 +109,19 @@ describe("AutoMovieGeometryPicture", (): void => {
         if (type === "IHDR") {
           width = data.readUInt32BE(0);
           height = data.readUInt32BE(4);
-          assert.equal(data[8], 8);
+          assert.equal(data[8], 8, "bit depth");
           channels = colorType.indexOf(data[9]!) + 1;
-          assert.ok(channels >= 1 && channels <= 4);
-          assert.equal(data[12], 0);
+          assert.ok(channels >= 1 && channels <= 4, "color type");
+          assert.equal(data[10], 0, "compression");
+          assert.equal(data[11], 0, "filter");
+          assert.equal(data[12], 0, "interlace");
         } else if (type === "IDAT") idat.push(...data);
         at += 12 + length;
       }
       const inflated: Buffer = inflateSync(Uint8Array.from(idat));
-      const pixels: number[] = [];
       const stride: number = width * channels;
+      assert.equal(inflated.length, height * (stride + 1), "exact inflated length");
+      const pixels: number[] = [];
       for (let row = 0; row < height; ++row) {
         assert.equal(inflated[row * (stride + 1)], 0, "filter type");
         for (let k = 0; k < stride; ++k) pixels.push(inflated[row * (stride + 1) + 1 + k]!);
@@ -127,9 +130,10 @@ describe("AutoMovieGeometryPicture", (): void => {
     };
     for (const channels of [1, 2, 3, 4] as const) {
       const pixels: Uint8Array = Uint8Array.from({ length: 4 * channels }, (_, i) => i + 1);
+      const expectedPixels: number[] = Array.from(pixels);
       const base64: string = AutoMovieGeometryPicture.encodeAutoMoviePng({ width: 2, height: 2, channels, pixels });
       const decoded = decode(base64);
-      assert.deepEqual([decoded.width, decoded.height, decoded.channels, decoded.pixels], [2, 2, channels, Array.from(pixels)]);
+      assert.deepEqual([decoded.width, decoded.height, decoded.channels, decoded.pixels], [2, 2, channels, expectedPixels]);
       // Widths 1 through 8 preserve their literal pixels at the same channel count.
       for (let width = 1; width <= 8; ++width) {
         const rowPixels: Uint8Array = Uint8Array.from({ length: width * channels }, (_, i) => (i * 37 + 11) & 0xff);
@@ -146,21 +150,25 @@ describe("AutoMovieGeometryPicture", (): void => {
     const idatAt: number = badChecksum.indexOf(Buffer.from("IDAT", "ascii"));
     badChecksum[idatAt + 4 + badChecksum.readUInt32BE(idatAt - 4) + 3] ^= 0x01;
     assert.throws(() => decode(badChecksum.toString("base64")), /CRC/);
-    // Corrupt a pixel with repaired PNG CRC and zlib Adler-32: decoding still differs from the literal pixels.
-    const badPixel: Buffer = Buffer.from(rawGood);
-    const idatLength: number = badPixel.readUInt32BE(idatAt - 4);
-    const originalIdat: Buffer = badPixel.subarray(idatAt + 4, idatAt + 4 + idatLength);
+    // Corrupt one inflated pixel and independently re-encode the IDAT chunk with deflateSync,
+    // so valid compression changes cannot break the control.
+    const idatLength: number = rawGood.readUInt32BE(idatAt - 4);
+    const originalIdat: Buffer = rawGood.subarray(idatAt + 4, idatAt + 4 + idatLength);
     const inflatedOriginal: Buffer = inflateSync(originalIdat);
-    badPixel[idatAt + 4 + 8] ^= 0x01;
+    assert.equal(inflatedOriginal.length, 2 * (2 * 3 + 1));
     const inflatedBad: Buffer = Buffer.from(inflatedOriginal);
     inflatedBad[1] ^= 0x01;
-    let s1: number = 1, s2: number = 0;
-    for (const byte of inflatedBad) {
-      s1 = (s1 + byte) % 65521;
-      s2 = (s2 + s1) % 65521;
-    }
-    badPixel.writeUInt32BE(((s2 << 16) | s1) >>> 0, idatAt + 4 + idatLength - 4);
-    badPixel.writeUInt32BE(crc32(badPixel.subarray(idatAt, idatAt + 4 + idatLength)), idatAt + 4 + idatLength);
+    const compressedBad: Buffer = deflateSync(inflatedBad);
+    const badChunk: Buffer = Buffer.alloc(12 + compressedBad.length);
+    badChunk.writeUInt32BE(compressedBad.length, 0);
+    badChunk.write("IDAT", 4, "ascii");
+    compressedBad.copy(badChunk, 8);
+    badChunk.writeUInt32BE(crc32(badChunk.subarray(4, 8 + compressedBad.length)), 8 + compressedBad.length);
+    const badPixel: Buffer = Buffer.concat([
+      rawGood.subarray(0, idatAt - 4),
+      badChunk,
+      rawGood.subarray(idatAt + 4 + idatLength + 4),
+    ]);
     const decodedBad = decode(badPixel.toString("base64"));
     assert.notDeepEqual(decodedBad.pixels, [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120]);
     // Refusal reasons for finite invalid dimensions, channels and buffer lengths.

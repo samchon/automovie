@@ -18,6 +18,8 @@ export function searchIllinoisRoot(
   tolerance: number,
   iterations: number,
 ): IAutoMovieRootSearch {
+  if (!(tolerance >= 0) || !Number.isFinite(tolerance))
+    throw new Error("A bracketed root needs a finite nonnegative tolerance");
   /** A reading that is near enough counts as the root itself. */
   function met(value: number): number {
     return Math.abs(value) <= tolerance ? 0 : value;

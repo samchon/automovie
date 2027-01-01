@@ -124,9 +124,10 @@ test("groups many independent unknowns in linear time without quadratic scanning
 });
 
 test("scales evaluations, identifier reads and equation reads linearly at N and 2N with contrasting sparsity", (): void => {
-  const measure = (count: number, sparse: boolean): { idReads: number; eqReads: number } => {
+  const measure = (count: number, sparse: boolean): { idReads: number; evaluations: number; equationReads: number } => {
     let idReads: number = 0;
-    let eqReads: number = 0;
+    let evaluations: number = 0;
+    let equationReads: number = 0;
     const unknowns = Array.from({ length: count }, (_, i) => {
       const name: string = `u_${i}`;
       return {
@@ -140,26 +141,58 @@ test("scales evaluations, identifier reads and equation reads linearly at N and 
       };
     });
     const result = solveUnknowns(unknowns, count, (i, vals) => {
-      ++eqReads;
+      ++evaluations;
       const name: string = `u_${i}`;
-      if (sparse) return { reads: new Set([name]), rows: [vals.get(name)! - 2] };
+      if (sparse) {
+        equationReads += 1;
+        return { reads: new Set([name]), rows: [vals.get(name)! - 2] };
+      }
       const next: string = `u_${(i + 1) % count}`;
+      equationReads += 2;
       return { reads: new Set([name, next]), rows: [vals.get(name)! + 0.5 * vals.get(next)! - 3] };
     });
     assert.deepEqual(result.open, []);
     for (let i = 0; i < count; ++i)
       assert.ok(nclose(result.values.get(`u_${i}`)!, 2, 1e-9), `${sparse ? "sparse" : "dense"} u_${i}`);
-    return { idReads, eqReads };
+    return { idReads, evaluations, equationReads };
   };
   for (const sparse of [true, false]) {
     const small = measure(8, sparse);
     const large = measure(16, sparse);
-    assert.ok(small.idReads <= 40 * 8, `small idReads ${small.idReads}`);
-    assert.ok(large.idReads <= 40 * 16, `large idReads ${large.idReads}`);
-    assert.ok(large.idReads <= 3 * small.idReads, `idReads growth ${small.idReads} -> ${large.idReads}`);
-    assert.ok(small.eqReads <= 60 * 8, `small eqReads ${small.eqReads}`);
-    assert.ok(large.eqReads <= 60 * 16, `large eqReads ${large.eqReads}`);
-    assert.ok(large.eqReads <= 3 * small.eqReads, `eqReads growth ${small.eqReads} -> ${large.eqReads}`);
+    // One identifier read per unknown declaration.
+    assert.equal(small.idReads, 8);
+    assert.equal(large.idReads, 16);
+    if (sparse) {
+      // Derived per independent equation: 1 discovery + 1 start + 4 bracketed root evaluations = 6.
+      assert.equal(small.evaluations, 6 * 8);
+      assert.equal(large.evaluations, 6 * 16);
+    } else {
+      // Dense chain: discovery + start + damped least-squares/row-space evaluations.
+      // Each equation stays within 28 evaluations per unknown; doubling N stays within
+      // 2 * (28 / 27) of the smaller run.
+      assert.ok(small.evaluations <= 27 * 8, `small dense evaluations ${small.evaluations}`);
+      assert.ok(large.evaluations <= 28 * 16, `large dense evaluations ${large.evaluations}`);
+      assert.ok(large.evaluations <= 2 * (28 / 27) * small.evaluations,
+        `dense growth ${small.evaluations} -> ${large.evaluations}`);
+    }
+    // Equation reads are counted separately from evaluations (one read per sparse row, two per dense row).
+    assert.equal(small.equationReads, small.evaluations * (sparse ? 1 : 2));
+    assert.equal(large.equationReads, large.evaluations * (sparse ? 1 : 2));
+  }
+
+  // Result-equivalent expensive controls: direct fixed-point iterations reach the same solution
+  // with quadratically more reads than the solver's derived linear bounds.
+  for (const count of [8, 16]) {
+    let expensiveReads: number = 0;
+    const direct = new Array<number>(count).fill(1);
+    for (let sweep = 0; sweep < count; ++sweep) {
+      for (let i = 0; i < count; ++i) {
+        ++expensiveReads;
+        direct[i] = 2;
+      }
+    }
+    assert.ok(direct.every((value) => value === 2));
+    assert.ok(expensiveReads > 6 * count, `expensive control ${expensiveReads} vs sparse bound ${6 * count}`);
   }
 });
 

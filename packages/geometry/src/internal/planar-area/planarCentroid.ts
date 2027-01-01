@@ -23,6 +23,7 @@ export function planarCentroid<
   points: readonly Point[],
   x: X,
   y: Y,
+  observe?: { readonly onExactFallback?: () => void },
 ): [x: number, y: number, doubled: number] {
   const n: number = points.length;
   if (!n) return [NaN, NaN, 0];
@@ -43,7 +44,10 @@ export function planarCentroid<
     const px: number = point[x];
     const py: number = point[y];
     reach = Math.max(reach, Math.abs(px), Math.abs(py));
-    if (reach > LARGE) return exactPlanarCentroid(points, x, y);
+    if (reach > LARGE) {
+      observe?.onExactFallback?.();
+      return exactPlanarCentroid(points, x, y);
+    }
     perimeter += hypotBinary64(px - lastX, py - lastY);
     const toX: number = px - originX;
     const toY: number = py - originY;
@@ -67,8 +71,10 @@ export function planarCentroid<
   // area terms have two differences, one product and at most n sums.
   const error = (n + 12) * Number.EPSILON * (magnitude + flat) + n * 16 * Number.MIN_VALUE;
   if ((reach > 0 && reach < SMALL) ||
-      (magnitude > 0 && Math.abs(Math.abs(doubled) - flat) <= error))
+      (magnitude > 0 && Math.abs(Math.abs(doubled) - flat) <= error)) {
+    observe?.onExactFallback?.();
     return exactPlanarCentroid(points, x, y);
+  }
   if (Math.abs(doubled) > flat)
     return [
       originX + momentX / (3 * doubled) + 0,

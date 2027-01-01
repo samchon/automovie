@@ -5,6 +5,16 @@ import { powBinary64 } from "../../binary64/binary64Operations";
 import { linearColorToSrgbHex } from "./linearColorToSrgbHex";
 import { srgbHexToLinearColor } from "./srgbHexToLinearColor";
 
+const nextUp = (value: number): number => {
+  if (value === 0) return Number.MIN_VALUE;
+  const buffer = new ArrayBuffer(8);
+  const f64 = new Float64Array(buffer);
+  const u64 = new BigUint64Array(buffer);
+  f64[0] = value;
+  u64[0] += value > 0 ? 1n : -1n;
+  return f64[0]!;
+};
+
 describe("srgbHexToLinearColor", (): void => {
   test("decodes IEC 61966-2-1 linear channels across the 0.04045 knee and normalizes mixed-case hex", (): void => {
     // Byte 10 -> 10/255 = 0.039215686 <= 0.04045 -> linear = (10 / 255) / 12.92;
@@ -39,8 +49,12 @@ describe("srgbHexToLinearColor", (): void => {
     const low = srgbHexToLinearColor("#0a0a0a");
     const high = srgbHexToLinearColor("#0b0b0b");
     assert.ok(Object.is(low.r, 0.003035269835488375), `${low.r}`);
-    // The power branch matches the independent decimal value within four binary64 ulps.
-    assert.ok(Math.abs(high.r - 0.0033465357638991585) <= 4 * Number.EPSILON * 0.0033465357638991585, `${high.r}`);
+    // Exact decimal power of the binary64 base (11/255 + 0.055) / 1.055 rounded to nearest,
+    // 0.003346535763899160115..., is 0.00334653576389916. Four actual binary64 ULPs
+    // cover the implementation's power rounding (observed 2 ULPs) and literal rounding.
+    const exact = 0.00334653576389916;
+    const ulp = Math.abs(nextUp(high.r) - high.r);
+    assert.ok(Math.abs(high.r - exact) <= 4 * ulp, `${high.r} vs ${exact} (${Math.abs(high.r - exact) / ulp} ulps)`);
     assert.ok(low.r < high.r);
   });
 

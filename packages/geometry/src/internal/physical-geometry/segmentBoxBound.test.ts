@@ -70,16 +70,19 @@ describe("segmentBoxBound", () => {
         const a = { x: shift + 3 * scale, y: shift - 4 * scale, z: shift + 0.5 * scale };
         const b = { x: shift + 7 * scale, y: shift + 6 * scale, z: shift + 0.5 * scale };
         const lower: number = segmentBoxBound({ min: boxMin, max: boxMax }, a, b);
-        // Independent lower bound: both segment endpoints are at least the box clearance away.
+        // Independent exact closest distance: the segment is the scale/translate image of
+        // (3,-4,0.5) -> (7,6,0.5) against [0,1]^3. For t in [0,0.4] the distance squared is
+        // (2+4t)^2 + (4-10t)^2, minimized at t=8/29 with distance 18/sqrt(29).
+        const exact: number = (18 / Math.sqrt(29)) * scale;
+        assert.ok(lower <= exact * (1 + 1e-12), `bound ${lower} exceeds exact ${exact}`);
+        // The midpoint is only an upper estimate (clearance 4*scale); a wrong 3.5*scale bound would pass it.
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
         const clearance = (p: { x: number; y: number; z: number }): number => Math.hypot(
           Math.max(boxMin.x - p.x, 0, p.x - boxMax.x),
           Math.max(boxMin.y - p.y, 0, p.y - boxMax.y),
           Math.max(boxMin.z - p.z, 0, p.z - boxMax.z),
         );
-        assert.ok(lower <= Math.max(clearance(a), clearance(b)) + 1e-9 * scale, `bound ${lower}`);
-        // A point on the segment at its middle has its own independent distance.
-        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
-        assert.ok(lower <= clearance(mid) + 1e-9 * scale, `bound ${lower} vs mid ${clearance(mid)}`);
+        assert.ok(clearance(mid) > exact, `midpoint clearance ${clearance(mid)} vs exact ${exact}`);
       }
   });
 });

@@ -18,6 +18,13 @@ test("straight spans use metres and outgoing tangents at corners", () => {
     points: [a, b, c], join: "straight", tilt: [90, 0, 0],
   });
   assert.ok(path && nclose(path.length, 4, 0));
+  // Route distance control: a 3-4-5 turn followed by a 12 m rise is 5 + 12 = 17 m.
+  const route: IAutoMovieGeometryPath | null = AutoMovieGeometrySpatialPath.prepare({
+    points: [{ x: 0, y: 0, z: 0 }, { x: 3, y: 4, z: 0 }, { x: 3, y: 4, z: 12 }], join: "straight",
+  });
+  assert.ok(route && nclose(route.length, 17, 1e-12), `route length ${route?.length}`);
+  assert.deepEqual(route.at(5).position, { x: 3, y: 4, z: 0 });
+  assert.deepEqual(route.at(17).position, { x: 3, y: 4, z: 12 });
   assert.ok(nclose(Q.rotateVector(path.at(0).rotation, up).x, -1, 1e-6));
   assert.ok(nclose(Q.rotateVector(path.at(1).rotation, b).x, 1, 1e-6));
   assert.ok(nclose(path.at(2).position.x, 1, 1e-6));

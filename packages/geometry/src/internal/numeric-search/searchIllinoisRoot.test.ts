@@ -105,7 +105,7 @@ describe("searchIllinoisRoot", () => {
     }
   });
 
-  test("reports the root and its termination independently, including invalid finite tolerances", () => {
+  test("reports the root and its termination independently, refusing outside the admitted tolerance domain", () => {
     const evaluated: number[] = [];
     const found = searchIllinoisRoot(
       (x: number): number => {
@@ -120,17 +120,35 @@ describe("searchIllinoisRoot", () => {
     assert.equal(found.success, true);
     if (found.success) {
       assert.ok(Math.abs(found.value - Math.SQRT2) <= 1e-12);
-      assert.ok(Math.abs(evaluated.at(-1)! - found.value) <= 1e-12, "success ends at the returned root");
+      // Success ends at the first evaluated argument whose residual meets the tolerance.
+      let firstMet: number = -1;
+      for (let i = 0; i < evaluated.length; ++i)
+        if (Math.abs(evaluated[i]! * evaluated[i]! - 2) <= 1e-12) {
+          firstMet = i;
+          break;
+        }
+      assert.ok(firstMet >= 0);
+      assert.equal(evaluated[firstMet], found.value);
+      for (let i = 0; i < firstMet; ++i)
+        assert.ok(Math.abs(evaluated[i]! * evaluated[i]! - 2) > 1e-12, `earlier residual at ${evaluated[i]}`);
     }
-    // Invalid finite tolerance cannot certify a residual stop; the search ends at its iteration limit.
-    for (const tolerance of [-1, Number.NaN]) {
-      const invalid = searchIllinoisRoot((x: number): number => x * x - 2, 0, 2, tolerance, 3);
-      assert.equal(invalid.success, false);
-      if (!invalid.success) {
-        assert.equal(invalid.value.type, "limit");
-        assert.equal(invalid.errors[0]!.kind, "coverage");
-      }
+    // Admitted domain: finite nonnegative tolerance. Invalid values are refused, not
+    // conflated with a three-step iteration-limit exhaustion of a valid tolerance.
+    for (const tolerance of [-1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      assert.throws(
+        () => searchIllinoisRoot((x: number): number => x * x - 2, 0, 2, tolerance, 3),
+        /finite nonnegative tolerance/,
+      );
     }
+    // Valid positive tolerance can exhaust its iteration limit with the same three steps.
+    const exhausted = searchIllinoisRoot((x: number): number => x * x - 2, 0, 2, 1e-12, 3);
+    assert.equal(exhausted.success, false);
+    if (!exhausted.success) {
+      assert.equal(exhausted.value.type, "limit");
+      assert.equal(exhausted.errors[0]!.kind, "coverage");
+    }
+    // Zero tolerance admits exact roots only.
+    assert.deepEqual(searchIllinoisRoot((x: number): number => x - 1, 0, 2, 0, 10), { success: true, value: 1 });
     // Reversed bracket and endpoint root keep distinct causes.
     const reversed = searchIllinoisRoot((x: number): number => x * x - 2, 2, 0, 1e-12, 100);
     assert.equal(reversed.success, true);
