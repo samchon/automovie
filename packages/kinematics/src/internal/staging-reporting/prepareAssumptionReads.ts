@@ -42,14 +42,16 @@ export function prepareAssumptionReads(
     hasComfort(body: number): boolean {
       const { rig } = staging.bodies[body]!;
       // The unnamed comfort query needs just one joint with a comfort law.
-      return comforts[body] ??= rig.coordinates.some((_, coordinate) =>
+      comforts[body] ??= rig.coordinates.some((_, coordinate) =>
         Boolean(coordinateFreedomOf(rig, coordinate)?.comfort),
       );
+      return comforts[body]!;
     },
     bearingEnds(body: number): readonly number[] {
-      return ends[body] ??= [...new Set(staging.bodies[body]!.rig.carriers.flatMap(
+      ends[body] ??= [...new Set(staging.bodies[body]!.rig.carriers.flatMap(
         (carrier) => [...carrier.ends],
       ))].sort((a, b) => a - b);
+      return ends[body]!;
     },
     statesRoot(body: number, at: number): boolean {
       return contains((bearings ??= indexBearings()).roots.get(body), at);

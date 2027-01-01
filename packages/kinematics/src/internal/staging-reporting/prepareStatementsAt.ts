@@ -10,11 +10,13 @@ export function prepareStatementsAt(
   { schedule, staging }: Pick<IMeasureContext, "schedule" | "staging">,
 ): ((second: number) => readonly IStatementTime[]) & ReturnType<typeof prepareAssumptionReads> {
   let ordered: readonly IStatementTime[] | undefined;
-  const inStartOrder = (): readonly IStatementTime[] =>
+  const inStartOrder = (): readonly IStatementTime[] => {
     ordered ??= staging.statements.flatMap((resolved, number) => {
       const interval: IAutoMovieMotionInterval | null = statementInterval(resolved, schedule);
       return interval === null ? [] : [{ number, resolved, interval }];
     }).sort((a, b) => a.interval.start - b.interval.start);
+    return ordered;
+  };
   let read: ((at: number) => readonly IStatementTime[]) | undefined;
   let previous: number | undefined;
   let active: readonly IStatementTime[] = [];
