@@ -18,12 +18,14 @@ import { viewPieces } from "./viewPieces";
  * @param laid The motion before its corrections, or `null` when nobody knows it.
  * @param weigh Weighs the links of each rig for whoever asks beside these measures.
  * @param statementAt Occurrence lookup shared across readings of the same staging.
+ * @param holderAt Reuse the occurrence already resolved for an active load.
  */
 export function createContext(
   { staging, schedule, motion, tracks = [] }: Pick<IMeasureContext, "staging" | "schedule" | "motion"> & Partial<Pick<IMeasureContext, "tracks">>,
   laid: IMeasureContext["laid"],
   weigh: NonNullable<IMeasureContext["weigh"]> = prepareWeights(),
   statementAt: IMeasureContext["statementAt"] = prepareStatementNumbers(staging),
+  holderAt?: (relation: number) => number,
 ): IMeasureContext {
   // A coordinate trace reads its own curves without walking the placements
   // of other bodies or collecting the forces acting on them.
@@ -43,13 +45,13 @@ export function createContext(
     schedule,
     motion,
     get pieces() {
-      pieces ??= viewPieces(staging, motion, statementAt);
+      pieces ??= viewPieces(staging, motion, statementAt, holderAt);
       return pieces;
     },
     tracks,
     laid,
     statementAt,
-    relationAt: prepareRelationAt(motion, statementAt),
+    relationAt: prepareRelationAt(motion, statementAt, holderAt),
     get influences() {
       influences ??= listInfluences(staging, schedule);
       return influences;

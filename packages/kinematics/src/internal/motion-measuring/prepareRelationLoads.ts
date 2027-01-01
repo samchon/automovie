@@ -66,13 +66,23 @@ function indexedReader(props: AutoMovieKinematicsLoadReading.IPrepareProps): Aut
     }
     return low < count && compare(statements[order[low]!]!.address, address) === 0 ? order[low]! : -1;
   };
+  // Bearing measurements read a held placement through its relation too.
+  // A carrier may be visited before its own turn in the load array.
+  const holderAt = (relation: number): number => {
+    if (slots[relation] !== 0) return slots[relation]! - 1;
+    const number = statementAt(motion.relations[relation]!.statement);
+    const resolved = staging.statements[number];
+    if (resolved?.statement.type === "relation" && resolved.frames.length >= 2)
+      slots[relation] = number + 1;
+    return number;
+  };
   return {
     index,
     over: (query) => findLoadOver({ ...props, ...query }),
     read(second, side) {
       if (!motion.relations.some(({ interval }) => holdsAt(interval, second, side)))
         return motion.relations.map(() => null);
-      const context = createContext(props, null, undefined, statementAt);
+      const context = createContext(props, null, undefined, statementAt, holderAt);
       return activeReader(props, "instant", { context }, slots).read(second, side);
     },
   };
