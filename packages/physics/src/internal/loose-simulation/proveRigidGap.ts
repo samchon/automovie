@@ -35,6 +35,8 @@ const PROBES: number = 31;
  * From a contact, traverse in time order away from that endpoint. Until the
  * first possible separation a compressed pair may stay compressed. From then
  * on every interval must exclude a return deeper than the passage threshold.
+ *
+ * @param borrow Supply scratch for sequential proofs in the same pair traversal.
  */
 export function proveRigidGap(
   one: ILooseCase,
@@ -46,6 +48,7 @@ export function proveRigidGap(
   depth: number,
   budget?: { left: number },
   order: "forward" | "backward" | "apart" = "apart",
+  borrow?: (width: number) => Float64Array,
 ): boolean {
   const { links, solids, rigids, movers, carriers, shifts } = one;
   if (!links || end <= start) return false;
@@ -55,7 +58,7 @@ export function proveRigidGap(
   // Only the two time ends and the cubic coefficients persist between probes.
   const moving: number = solids[meet.b]!.rigid < 0 ? 1 : 2;
   const width: number = size + 2 * STATE + 15 + 9 + 2 + 28 * moving;
-  const release = one.work?.reserve(width * Float64Array.BYTES_PER_ELEMENT);
+  const release = borrow ? undefined : one.work?.reserve(width * Float64Array.BYTES_PER_ELEMENT);
   let separated: boolean = order === "apart";
   let remaining = PROBES;
   let poses: Float64Array;
@@ -67,7 +70,7 @@ export function proveRigidGap(
   let left: Surface | null;
   let right: Surface | null;
   try {
-    const scratch = new Float64Array(width);
+    const scratch = borrow ? borrow(width) : new Float64Array(width);
     poses = scratch.subarray(0, size);
     rows = scratch.subarray(size, size + 28);
     state = scratch.subarray(size, size + STATE);
@@ -78,7 +81,7 @@ export function proveRigidGap(
     times = scratch.subarray(at + 24, at + 26);
     times[0] = start;
     times[1] = end;
-    pieces = scratch.subarray(at + 26);
+    pieces = scratch.subarray(at + 26, width);
     left = surface(meet.a);
     right = surface(meet.b);
     return !!left && !!right && clear(start, end, 0);

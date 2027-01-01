@@ -37,30 +37,53 @@ export function findRigidCrossing(
   const long: number = upperDiv(upperSum(end, -start), 3);
   let answered: Set<ILooseMeet> | undefined;
   let worst: { a: number; b: number; way: number } | null = null;
-  for (const { meet, gap, reading, lower, upper } of gaps) {
-    if (meet.rule.kind === "passes") continue;
-    one.work?.debit("operations");
-    const { a, b } = meet;
-    const i: number = solids[a].rigid, j: number = solids[b].rigid;
-    const depth: number = Math.min(distance, lowerSum(solids[a].inner, solids[b].inner));
-    const free: number = lowerSum(lower ?? reading.near, depth);
-    const relative: number = controls(STATE * i, STATE * j);
-    const travel: number = upperSum(relative, upperSum(
-      surfaces[i], surfaces[j < 0 ? rigids.length + carriers[b] : j],
-    ));
-    if (travel < Infinity && travel <= free) continue;
-    if (hits.length) answered ??= new Set(hits.map((hit) => hit.meet));
-    const response: boolean = answered?.has(meet) ?? false;
-    if (response && travel < Infinity && travel <= -(upper ?? reading.far)) continue;
-    // From a contact, look for separation followed by a deep return. For
-    // a new endpoint response look backwards for a missed earlier passage.
-    const order = !response ? "apart" : gap <= 0 ? "forward" : "backward";
-    if (travel < Infinity && proveRigidGap(one, meet, before, after, start, end, depth, budget, order)) continue;
-    // An overflowing ratio cannot exclude the pair.
-    const way: number = free > 0 && travel / free < Number.MAX_VALUE ? upperDiv(travel, free) : Infinity;
-    if (!worst || way > worst.way) worst = { a, b, way };
+  let scratch: Float64Array | undefined;
+  let release: (() => void) | undefined;
+  try {
+    for (const { meet, gap, reading, lower, upper } of gaps) {
+      if (meet.rule.kind === "passes") continue;
+      one.work?.debit("operations");
+      const { a, b } = meet;
+      const i: number = solids[a].rigid, j: number = solids[b].rigid;
+      const depth: number = Math.min(distance, lowerSum(solids[a].inner, solids[b].inner));
+      const free: number = lowerSum(lower ?? reading.near, depth);
+      const relative: number = controls(STATE * i, STATE * j);
+      const travel: number = upperSum(relative, upperSum(
+        surfaces[i], surfaces[j < 0 ? rigids.length + carriers[b] : j],
+      ));
+      if (travel < Infinity && travel <= free) continue;
+      if (hits.length) answered ??= new Set(hits.map((hit) => hit.meet));
+      const response: boolean = answered?.has(meet) ?? false;
+      if (response && travel < Infinity && travel <= -(upper ?? reading.far)) continue;
+      // From a contact, look for separation followed by a deep return. For
+      // a new endpoint response look backwards for a missed earlier passage.
+      const order = !response ? "apart" : gap <= 0 ? "forward" : "backward";
+      if (travel < Infinity && proveRigidGap(one, meet, before, after, start, end, depth, budget, order, borrow)) continue;
+      // An overflowing ratio cannot exclude the pair.
+      const way: number = free > 0 && travel / free < Number.MAX_VALUE ? upperDiv(travel, free) : Infinity;
+      if (!worst || way > worst.way) worst = { a, b, way };
+    }
+    return worst;
+  } finally {
+    retire();
   }
-  return worst;
+
+  function retire(): void {
+    const previous = release;
+    release = undefined;
+    previous?.();
+  }
+
+  // The poses occupy seven numbers per link even though only two links
+  // are read. Grow once if a second moving body needs another cubic.
+  function borrow(width: number): Float64Array {
+    if (scratch && scratch.length >= width) return scratch;
+    retire();
+    scratch = undefined;
+    release = one.work?.reserve(width * Float64Array.BYTES_PER_ELEMENT);
+    scratch = new Float64Array(width);
+    return scratch;
+  }
 
   function controls(p: number, q: number): number {
     function component(axis: number, sign: number, control: number): number {
