@@ -823,6 +823,8 @@ export function evaluateEnvironmentAxisChanges(
         names = rig.publishedPoints;
         // Only older rigs lack the allocation made when the anchors were published.
         if (names === undefined) {
+          const source = bodyById.get(frame.body)?.rig;
+          if (source?.type !== "reference" || source.target !== "environment") continue;
           const layout = baseLayoutOf(frame.body);
           const published = layout && anchors(layout);
           if (!published) continue;
@@ -830,7 +832,7 @@ export function evaluateEnvironmentAxisChanges(
             links: rig.links.map(({ id }) => id),
             published: [...published.keys()],
             points: rig.sites?.filter(({ surface }) => surface.type === "point").map(({ id }) => id) ?? [],
-          });
+          }, frame.body, source.id, source.scope);
         }
         rigNames.set(frame.body, names);
       }
@@ -1334,7 +1336,7 @@ export namespace evaluateEnvironmentAxisChanges {
       readonly links: readonly string[];
       readonly published: readonly string[];
       readonly points: readonly string[];
-    }) => Readonly<Record<string, string>>;
+    }, body: string, environment: string, scope?: readonly IAutoMovieCompilerOwner[]) => Readonly<Record<string, string>>;
     readonly collisionWorld: (layout: IAutoMovieCompiledEnvironment) => IAutoMovieEnvironmentCollisionWorld | null;
     readonly routes?: readonly IRouteCheck[];
   }

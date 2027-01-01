@@ -71,10 +71,10 @@ export function installStaging(
   type LegacyPoints = evaluateEnvironmentAxisChanges.IProps["legacyPoints"];
   const installLegacyPoints = () => {
     const name = "stagingCompilation.legacyPoints";
-    const read = records.record<
+    const allocate = records.record<
       Parameters<LegacyPoints>[0], ReturnType<LegacyPoints>, never, never
     >({
-      name,
+      name: "stagingCompilation.legacyPointAllocation",
       frozen: true,
       settled: true,
       compute: (_context, { links, published, points }) => {
@@ -85,9 +85,20 @@ export function installStaging(
         return { success: true, value: names };
       },
     });
-    // Reversing several layout edits can restore an earlier allocation.
+    // Share the allocation by content. Only the occurrence that requested it
+    // owns its undo history, even when another entry uses the same table.
+    interface IUse {
+      readonly owner: string;
+      readonly input: Parameters<LegacyPoints>[0];
+    }
+    const read = records.record<IUse, ReturnType<LegacyPoints>, never, never>({
+      name,
+      frozen: true,
+      settled: true,
+      compute: (context, { input }) => allocate(context, input),
+    });
     const query = database.store.queries.get(name);
-    if (query) query.keepAlternatives = true;
+    if (query) query.historyOwner = (input) => (input as IUse).owner;
     return read;
   };
   let legacyPoints: ReturnType<typeof installLegacyPoints> | undefined;
@@ -168,7 +179,7 @@ export function installStaging(
         : { success: false, value: watered.value, errors, ...beside };
     },
     (context, staging, asked) => resolveStagedReport(context, staging, asked, () => openPartModelQueries(registry)),
-    (context, staging, motionValue, continuesState, timed, replacements) => {
+    (context, staging, motionValue, continuesState, timed, replacements, scope) => {
       const env = activeRequest?.environment;
       if (!env) return undefined;
       // Axis changes and control limits use the same detached declaration
@@ -189,7 +200,13 @@ export function installStaging(
         readEnvironment,
         compileEnvironment: (decl) => env.compile(decl),
         anchors: (layout) => env.anchors(layout).value,
-        legacyPoints: (input) => (legacyPoints ??= installLegacyPoints())(context, input).value,
+        legacyPoints: (input, body, environment, owners) => (legacyPoints ??= installLegacyPoints())(context, {
+          owner: JSON.stringify([
+            database.seen(context).view, scopedDeclarationKey(staging.id, scope ?? []),
+            body, scopedDeclarationKey(environment, owners ?? []),
+          ]),
+          input,
+        }).value,
         collisionWorld: (layout) => env.collisionWorld(layout).value,
       }, context.work?.());
       const updatedMotion: IAutoMovieStagedMotion =

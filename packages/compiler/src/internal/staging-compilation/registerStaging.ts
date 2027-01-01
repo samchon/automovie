@@ -81,6 +81,7 @@ export function registerStaging(
     continues: IAutoMovieStagedState | null | undefined,
     timed: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "schedule">,
     replacements?: readonly IAutoMovieStagedMotion.IReplacement[],
+    scope?: readonly IAutoMovieCompilerOwner[],
   ) => {
     readonly motion: IAutoMovieStagedMotion;
     readonly findings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
@@ -492,7 +493,10 @@ export function registerStaging(
           if (!(hasSets || hasInherited || stagingForAxes.bodies.some(
             ({ rig }) => rig.type === "reference" && rig.target === "environment",
           ))) return { value, axes: undefined };
-          const axes = resolveEnvironmentAxes(context, stagingForAxes, value.motion, continues, timed, replacements);
+          const axes = resolveEnvironmentAxes(
+            context, stagingForAxes, value.motion, continues, timed, replacements,
+            "id" in request ? request.scope : undefined,
+          );
           if (!axes) return { value, axes: undefined };
           let next = value;
           if (axes.motion !== value.motion) {

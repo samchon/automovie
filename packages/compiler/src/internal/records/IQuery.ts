@@ -17,8 +17,8 @@ export interface IQuery {
   readonly frozen: boolean;
   readonly settled: boolean;
   readonly shareable: boolean;
-  /** Keep alternative invariant leaves while a live computation uses this family. */
-  keepAlternatives?: true;
+  /** Session-unique occurrence owning alternate allocations across edits. */
+  historyOwner?: (input: unknown) => string;
   readonly installation?: string;
   readonly key?: (input: unknown) => unknown;
   readonly identity?: ((input: unknown) => string) & {
