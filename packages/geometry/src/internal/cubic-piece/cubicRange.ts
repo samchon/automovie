@@ -53,6 +53,17 @@ export function cubicRange(
 
   const length: number = to - from;
   if (length > 0 && order < 2) {
+    // An overflowing span can turn zero products into NaN. On a tie keep the first signed zero.
+    if (
+      d3 === 0 &&
+      d2 === 0 &&
+      d1 === 0 &&
+      length < Infinity &&
+      typeof from === "number" &&
+      typeof to === "number" &&
+      typeof d0 === "number"
+    )
+      return { least, leastAt, greatest, greatestAt };
     const a = 3 * d3 * length * length;
     const b = (2 * d2 + 6 * d3 * from) * length;
     const c = (3 * d3 * from + 2 * d2) * from + d1;
