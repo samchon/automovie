@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { appendFindings, findingLines, sameContent } from "../../findings.ts";
+import { AutoMovieRenderCapture } from "../../capture/AutoMovieRenderCapture";
+import { sameContent } from "./sameContent";
+
+const { appendFindings, findingLines } = AutoMovieRenderCapture;
 
 const base = { path: "width", reason: "Too small", value: 0, source: { value: 1 } };
 const rows = (values: readonly unknown[]) =>

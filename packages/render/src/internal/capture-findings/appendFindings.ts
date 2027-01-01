@@ -1,4 +1,4 @@
-import { sameContent } from "./sameContent.ts";
+import { sameContent } from "./sameContent";
 
 /** Keep the first label and original object of each finding, errors before warnings. */
 export function appendFindings<Finding>(

@@ -150,25 +150,23 @@ export function createLimitedWorker(
     const message: Partial<WorkerResponse> | undefined = worker.deserialize(
       data,
     ) as Partial<WorkerResponse> | undefined;
-    const type: WorkerResponse["type"] | undefined = message?.__vitest_worker_response__ &&
-      message.type;
     if (
       run === undefined ||
-      (type !== "testfileFinished" &&
-      type !== "started")
+      !message?.__vitest_worker_response__ ||
+      (message.type !== "testfileFinished" && message.type !== "started")
     ) {
       events.emit("message", data);
       return;
     }
-    if (type === "started") {
+    if (message.type === "started") {
       // Vitest has seen the first process start and knows of no other.
-      if (message!.error !== undefined) onError(message!.error);
+      if (message.error !== undefined) onError(message.error);
       else playNext();
       return;
     }
     clearTimeout(timer);
     fileStart = undefined;
-    if (message!.error !== undefined) errors.push(message!.error);
+    if (message.error !== undefined) errors.push(message.error);
     playNext();
   }
 

@@ -6,7 +6,6 @@ export * from "./bundle/nodeTarget.ts";
 export * from "./bundle/packedEntryErrors.ts";
 export * from "./bundle/publishedBrowserModules.ts";
 export * from "./bundle/workspaceModules.ts";
-export * from "./findings.ts";
 export * from "./lint/index.ts";
 export * from "./sdk/checkSdk.ts";
 export * from "./sdk/installedConsumerErrors.ts";

@@ -24,6 +24,8 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import * as appendFindingsModule from "../internal/capture-findings/appendFindings";
+import * as findingLinesModule from "../internal/capture-findings/findingLines";
 import { assertCaptureClock } from "../internal/capture-host/assertCaptureClock";
 import * as compareRoundsModule from "../internal/capture-host/compareRounds";
 import * as compareWorldRootsModule from "../internal/capture-host/compareWorldRoots";
@@ -45,6 +47,29 @@ import * as runVideoModule from "../internal/capture-host/runVideo";
 
 /** Plan, record and compare captures. */
 export namespace AutoMovieRenderCapture {
+  /** Keep the first label and original object of each finding, errors before warnings. */
+  export function appendFindings<Finding>(
+    previous: readonly { readonly label: string; readonly finding: Finding }[],
+    label: string,
+    result: {
+      readonly success: boolean;
+      readonly errors?: readonly Finding[];
+      readonly warnings?: readonly Finding[];
+    },
+  ): { readonly label: string; readonly finding: Finding }[] {
+    return appendFindingsModule.appendFindings(previous, label, result);
+  }
+
+  /** Distinguish capture findings that share a label, path and reason in input order. */
+  export function findingLines(
+    faults: readonly {
+      readonly label: string;
+      readonly finding: { readonly path: string; readonly reason: string };
+    }[],
+  ): string[] {
+    return findingLinesModule.findingLines(faults);
+  }
+
   /**
    * Compare current and earlier stills on comparison sheets.
    *

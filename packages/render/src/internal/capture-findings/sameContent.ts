@@ -1,4 +1,4 @@
-import { plain } from "./plain.ts";
+import { plain } from "./plain";
 
 /** Compare lists and plain records by content and other objects by identity. */
 export function sameContent(left: unknown, right: unknown): boolean {

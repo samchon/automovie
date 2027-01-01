@@ -1,5 +1,5 @@
-import { appendFindings } from "@automovie/config";
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
+import { AutoMovieRenderCapture } from "@automovie/render";
 
 import type { IEnvironmentCaptureFault } from "./IEnvironmentCaptureFault";
 
@@ -17,7 +17,9 @@ export function noteFaults<Value, Finding extends IAutoMovieError, Fallback>(
   result: IAutoMovieResult<Value, Finding, Fallback>,
   faults: IEnvironmentCaptureFault[],
 ): NonNullable<Value | Fallback> | null {
-  const next = appendFindings<IAutoMovieError>(faults, label, result);
+  const next = AutoMovieRenderCapture.appendFindings<IAutoMovieError>(
+    faults, label, result,
+  );
   for (let i = faults.length; i < next.length; ++i) faults.push(next[i]!);
   const value: Value | Fallback = result.value;
   return value ?? null;
