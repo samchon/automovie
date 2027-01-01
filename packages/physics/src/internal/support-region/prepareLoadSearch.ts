@@ -314,11 +314,10 @@ export function prepareLoadSearch(
   }
 
   /** Whether one basic force runs out before another as the entering one grows. */
-  function precedes(row: number, other: number): boolean {
+  function precedes(row: number, other: number, gap: number): boolean {
+    if (Math.abs(gap) > ROUNDING) return gap < 0;
     const trRow: number = trade[row]!;
     const trOther: number = trade[other]!;
-    const gap: number = shares[row]! / trRow - shares[other]! / trOther;
-    if (Math.abs(gap) > ROUNDING) return gap < 0;
     const rowOff: number = row * ROWS;
     const otherOff: number = other * ROWS;
     for (let i: number = 0; i < ROWS; ++i) {
@@ -335,7 +334,7 @@ export function prepareLoadSearch(
    * @returns False where the forces would be too parallel to be told apart, and
    *   the basis stays as it is.
    */
-  function exchange(leaving: number): boolean {
+  function exchange(leaving: number, leavingRatio?: number): boolean {
     // The factor reads the basis and writes only the trial factors.
     // A rejected exchange must leave the next trial all four old entries.
     const old0: number = basis[leaving]!;
@@ -365,7 +364,7 @@ export function prepareLoadSearch(
     piv = trialPiv;
     trialPiv = tmpP;
     const pivot: number = trade[leaving]!;
-    const leaveShare: number = shares[leaving]! / pivot;
+    const leaveShare: number = leavingRatio ?? shares[leaving]! / pivot;
     shares[leaving] = leaveShare;
     const leaveOff: number = leaving * ROWS;
     const lo0: number = order[leaveOff]! / pivot;
@@ -461,17 +460,25 @@ export function prepareLoadSearch(
       if (!closed) {
         weigh();
         let leaving: number = -1;
+        let leavingRatio: number | undefined;
         for (let row: number = 0; row < ROWS; ++row)
-          if (
-            trade[row]! > SUPPORT_RESOLUTION &&
-            (leaving < 0 || precedes(row, leaving))
-          )
-            leaving = row;
+          if (trade[row]! > SUPPORT_RESOLUTION) {
+            if (leaving < 0) {
+              leaving = row;
+              continue;
+            }
+            const candidate: number = shares[row]! / trade[row]!;
+            leavingRatio ??= shares[leaving]! / trade[leaving]!;
+            if (precedes(row, leaving, candidate - leavingRatio)) {
+              leaving = row;
+              leavingRatio = candidate;
+            }
+          }
         if (leaving < 0) {
           // Contacts that squeeze without moving the place gain nothing but rounding.
           closed = excess <= maxExcessOpen;
         } else {
-          if (exchange(leaving)) continue;
+          if (exchange(leaving, leavingRatio)) continue;
           // A failed pivot leaves the current basis and its excess intact.
           closed = true;
         }
