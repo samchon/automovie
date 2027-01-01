@@ -61,9 +61,10 @@ export function provePairs<Pair extends Pick<AutoMoviePhysicsClearanceProof.IPai
               sample.at[0]! >= props.interval.start && sample.at[0]! < props.interval.end &&
               (sample.gapUpperBound < gap ||
                 (sample.gapUpperBound === gap && sample.gapUpperBoundExclusive === true))));
-        // Physics compares against the padded gap. A complete lower bound
-        // can prove the actual request even when a pose misses that padding.
-        if (!retain && answer.least >= gap && (type === "clear" || spans.length > 0))
+        // Refine the minimum over padded misses until the requested final
+        // slack. Only then can the physical gap alone discharge those spans.
+        if (!retain && answer.least >= gap &&
+          (type === "clear" || (turn === slacks.length - 1 && spans.length > 0)))
           least = Math.min(least, answer.least);
         else if (retain || turn === slacks.length - 1)
           rest.push({ pair, answer, interval, isSpent: placed >= most });
