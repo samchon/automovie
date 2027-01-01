@@ -1,5 +1,7 @@
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -90,12 +92,12 @@ test("Car exposes rearDoorAxle, buttonPress, seatHeight, wiper follower and slid
   assert.ok(hatchRead.controls !== null && "wiper" in hatchRead.controls, "wiper control");
   assert.ok(hatchRead.couplings?.some((c) =>
     c.type === "sum" &&
-    c.terms.some(({ coordinate, factor }) => coordinate.of === "passengerWiper" && factor === 1) &&
-    c.terms.some(({ coordinate, factor }) => coordinate.of === "wiper" && factor === -1),
+    c.terms.some(({ coordinate, factor }) => coordinate.of === "drawn:passengerWiper" && factor === 1) &&
+    c.terms.some(({ coordinate, factor }) => coordinate.of === "drawn:wiper" && factor === -1),
   ), "passengerWiper follows wiper");
   assert.ok(
     hatchRead.couplings?.some((c) =>
-      "follower" in c && (c.follower.of === "frontLeftWheel" || c.follower.of === "frontRightWheel"),
+      "follower" in c && (c.follower.of === "drawn:frontLeftWheel" || c.follower.of === "drawn:frontRightWheel"),
     ),
     "Ackermann steering couplings",
   );
@@ -103,7 +105,7 @@ test("Car exposes rearDoorAxle, buttonPress, seatHeight, wiper follower and slid
   assert.ok((hatchRead.dimensions?.seatHeight ?? 0) <= 0.405, "seatHeight upper SAE J1100 bound");
 
   const van = read(AutoMovieArchetypeCar.part({ kind: "van", model: "transitL1" }));
-  const sliding = van.couplings?.find((c) => c.type === "table" && c.follower.of === "slidingDoorOut");
+  const sliding = van.couplings?.find((c) => c.type === "table" && c.follower.of === "drawn:slidingDoorOut");
   assert.ok(sliding !== undefined, "slidingDoorOut coupling on van");
   assert.ok(sliding && "rows" in sliding && sliding.rows.length === 3, "slidingDoorOut uses 3-row table");
 });
@@ -235,6 +237,55 @@ test("key grip turns in place and start button face travels on the button", () =
     assert.deepEqual(site("button", "startButtonFace", { startButton: 0 }), face);
   });
 });
+
+test("Car drawn wiper coordinates identify the public leader and passenger follower", () => {
+  const car = AutoMovieArchetypeCar.part();
+  const row = read(car).couplings?.find(({ id }) => id === "drawn:passengerWiperFollows");
+  assert.ok(row?.type === "sum");
+  assert.deepEqual(row.terms.map(({ coordinate, factor }) => [coordinate.of, factor]),
+    [["drawn:passengerWiper", 1], ["drawn:wiper", -1]]);
+  readPart(car, (fixture) => {
+    for (const angle of [0, 44, 88])
+      assert.equal(fixture.follows("passengerWiper", "wiper", angle), angle);
+  });
+});
+
+for (const [kind, control] of [["sedan", "bonnet"], ["sedan", "boot"], ["hatchback", "boot"]] as const)
+  test(`Car ${kind} ${control} catch gates both endpoints on closure and release`, () => {
+    const car = AutoMovieArchetypeCar.part({ kind });
+    const release = control + "Release";
+    const row = read(car).couplings?.find(({ id }) => id === "drawn:" + control + "Catch");
+    assert.ok(row?.type === "sum");
+    assert.equal(row.at, undefined);
+    assert.deepEqual(row.range, { least: 0, most: 0 });
+    assert.deepEqual(row.while?.map(({ coordinate, range }) => [coordinate.of, range.least, range.most]), [
+      ["drawn:" + control, 0, 0],
+      ["drawn:" + release, 0, 0],
+    ]);
+    const fixture = openPartFixture({ thing: car });
+    try {
+      const reader = requireArchetypeFixture(
+        fixture.compiler.parts.prepare("thing", { ports: [], controls: [control, release] }),
+      );
+      try {
+        const closed = { [control]: 0, [release]: 0 };
+        const released = { [control]: 0, [release]: 1 };
+        const raised = { [control]: 20, [release]: 1 };
+        const open = { [control]: 20, [release]: 0 };
+        for (const [before, after] of [
+          [closed, closed], [closed, raised], [released, open], [open, closed],
+        ] as const) {
+          const pose = requireArchetypeFixture(reader.pose(after, before));
+          assert.equal(pose.values[control], after[control]);
+          assert.equal(pose.values[release], after[release]);
+        }
+      } finally {
+        reader.close();
+      }
+    } finally {
+      fixture.close();
+    }
+  });
 
 for (const [kind, control] of [["sedan", "bonnet"], ["sedan", "boot"], ["hatchback", "boot"]] as const)
   test(`Car ${kind} opens the released ${control} and moves its grip`, () => {
