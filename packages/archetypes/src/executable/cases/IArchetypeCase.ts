@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieModelDeclaration,
   IAutoMovieModelPublication,
   IAutoMoviePart,
   IAutoMoviePartModel,
@@ -20,7 +19,7 @@ export namespace IArchetypeCase {
   /** What both cases state. */
   export interface IBase {
     /** Calls the family's own producer with the inputs the facts are stated for. */
-    create: () => IAutoMovieModelDeclaration | IAutoMoviePartModel | IAutoMoviePart;
+    create: () => IAutoMoviePartModel | IAutoMoviePart;
 
     /**
      * Joint values the facts are read at, by joint id: degrees for a turn,

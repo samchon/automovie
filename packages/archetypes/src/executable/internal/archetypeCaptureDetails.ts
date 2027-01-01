@@ -1,7 +1,6 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartUse } from "@automovie/interface";
+import type { IAutoMoviePartUse } from "@automovie/interface";
 
 import type { IArchetypeCase } from "../cases/IArchetypeCase";
-import type { IArchetypeFamily } from "../cases/internal/IArchetypeFamily";
 import { EQUID_INPUTS } from "../cases/internal/EQUID_INPUTS";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeDog } from "../../templates/animals/AutoMovieArchetypeDog";
@@ -14,7 +13,7 @@ import { landCaptureDetails } from "./landCaptureDetails";
 type DetailOptions = Pick<IAutoMoviePartUse, "detail">;
 
 interface ISpecimen {
-  readonly create: (options: DetailOptions) => IAutoMovieModelDeclaration | IAutoMoviePartUse;
+  readonly create: (options: DetailOptions) => IAutoMoviePartUse;
   readonly state?: IArchetypeCase.IBase["state"];
 }
 
@@ -24,9 +23,7 @@ interface ISpecimen {
  * Only public two-layer templates supply specimens; the retired legacy model
  * declarations are no longer consulted.
  */
-export function archetypeCaptureDetails(
-  _families: Readonly<Record<string, IArchetypeFamily>> = {},
-): Readonly<Record<string, ISpecimen>> {
+export function archetypeCaptureDetails(): Readonly<Record<string, ISpecimen>> {
   const withSeed = (
     part: Parameters<typeof AutoMovieArchetypePart.use>[0],
     options: DetailOptions,
@@ -43,7 +40,7 @@ export function archetypeCaptureDetails(
   });
 
   return {
-    ...landCaptureDetails({}),
+    ...landCaptureDetails(),
     ...fittingCaptureDetails(),
     AutoMovieArchetypePackLoad: {
       create: (options) => withSeed(

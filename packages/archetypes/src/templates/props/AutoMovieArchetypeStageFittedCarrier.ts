@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { STAGE_FITTED_CARRIER_COLORS } from "../../internal/templates/props-equipment/stage-prop-geometry/STAGE_FITTED_CARRIER_COLORS";
-import { STAGE_FITTED_CARRIER_REFERENCE } from "../../internal/templates/props-equipment/stage-prop-geometry/STAGE_FITTED_CARRIER_REFERENCE";
+import { STAGE_FITTED_CARRIER_COLORS } from "../../internal/templates/stageFittedCarrier/STAGE_FITTED_CARRIER_COLORS";
+import { STAGE_FITTED_CARRIER_REFERENCE } from "../../internal/templates/stageFittedCarrier/STAGE_FITTED_CARRIER_REFERENCE";
 import { declareStageFittedCarrierPart } from "../../internal/templates/stageFittedCarrier/declareStageFittedCarrierPart";
 
 /** A carrier fitted to the padded two-handed sword. */

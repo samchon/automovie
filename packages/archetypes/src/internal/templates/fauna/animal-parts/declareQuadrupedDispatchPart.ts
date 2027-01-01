@@ -1,20 +1,17 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { MULE_RECIPE_MEASURES } from "../quadruped-anatomy/MULE_RECIPE_MEASURES";
-import { QUADRUPED_KINDS } from "../quadruped-anatomy/QUADRUPED_KINDS";
+import { AutoMovieArchetypeCamel } from "../../../../templates/animals/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeCat } from "../../../../templates/animals/AutoMovieArchetypeCat";
+import { AutoMovieArchetypeDeer } from "../../../../templates/animals/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypeDog } from "../../../../templates/animals/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeDonkey } from "../../../../templates/animals/AutoMovieArchetypeDonkey";
+import { AutoMovieArchetypeHorse } from "../../../../templates/animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeMule } from "../../../../templates/animals/AutoMovieArchetypeMule";
+import { AutoMovieArchetypeOx } from "../../../../templates/animals/AutoMovieArchetypeOx";
+import { AutoMovieArchetypePony } from "../../../../templates/animals/AutoMovieArchetypePony";
 import type { AutoMovieArchetypeQuadruped } from "../../../../templates/animals/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeHorse } from "../support/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypePony } from "../support/AutoMovieArchetypePony";
-import { declareCamelPart } from "./declareCamelPart";
-import { declareCatPart } from "./declareCatPart";
-import { declareDeerPart } from "./declareDeerPart";
-import { declareDogPart } from "./declareDogPart";
-import { declareEquidPart } from "./declareEquidPart";
-import { declareOxPart } from "./declareOxPart";
+import { QUADRUPED_KINDS } from "../quadruped-anatomy/QUADRUPED_KINDS";
 import { unregisteredAnimalPart } from "./unregisteredAnimalPart";
-
-const DONKEY_REFERENCE = { withersHeight: 1.1262, girth: 1.212, mass: 151.4 } as const;
-const MULE_REFERENCE = MULE_RECIPE_MEASURES.female;
 
 /** A four-legged animal of the kind its author names, by that kind's own declaration. */
 export function declareQuadrupedDispatchPart(
@@ -27,19 +24,19 @@ export function declareQuadrupedDispatchPart(
     case "pony":
       return AutoMovieArchetypePony.part(params);
     case "donkey":
-      return declareEquidPart({ ...params, earLength: params.earLength ?? 0.28 }, DONKEY_REFERENCE);
+      return AutoMovieArchetypeDonkey.part(params);
     case "mule":
-      return declareEquidPart({ ...params, earLength: params.earLength ?? 0.24 }, MULE_REFERENCE);
+      return AutoMovieArchetypeMule.part(params);
     case "dog":
-      return declareDogPart(params);
+      return AutoMovieArchetypeDog.part(params);
     case "cat":
-      return declareCatPart(params);
+      return AutoMovieArchetypeCat.part(params);
     case "ox":
-      return declareOxPart(params);
+      return AutoMovieArchetypeOx.part(params);
     case "camel":
-      return declareCamelPart(params);
+      return AutoMovieArchetypeCamel.part(params);
     case "deer":
-      return declareDeerPart(params);
+      return AutoMovieArchetypeDeer.part(params);
   }
   return unregisteredAnimalPart("quadruped", "kind", kind, QUADRUPED_KINDS);
 }

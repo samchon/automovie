@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieModelDeclaration,
   IAutoMovieModelReader,
   IAutoMoviePart,
   IAutoMoviePartModel,
@@ -29,8 +28,7 @@ export function checkArchetypeCase(
   one: IArchetypeCase,
   compiler: Pick<AutoMovieCompiler, "model"> = archetypeFamilyCompiler,
 ): string[] {
-  const declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel =
-    declaredCase(one.create());
+  const declaration: IAutoMoviePartModel = declaredCase(one.create());
   const built = compiler.model.compile(declaration);
   const publication =
     one.faults === undefined ? requireArchetypeFixture(built) : built.value;
@@ -82,7 +80,7 @@ function compareFaults(
     readonly reason: string;
     readonly segments: readonly (string | number)[];
   }[],
-  declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel,
+  declaration: IAutoMoviePartModel,
 ): string[] {
   if (found.length === 0) return ["the model names no fault"];
   if (expected === true) return [];
@@ -107,7 +105,7 @@ function compareFaults(
 
 /** The ids of the declared entries a finding's path runs through. */
 function listPassedIds(
-  declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel,
+  declaration: IAutoMoviePartModel,
   segments: readonly (string | number)[],
 ): string[] {
   const ids: string[] = [];
@@ -175,8 +173,8 @@ function requestedTables(
 }
 
 function declaredCase(
-  built: IAutoMovieModelDeclaration | IAutoMoviePartModel | IAutoMoviePart,
-): IAutoMovieModelDeclaration | IAutoMoviePartModel {
+  built: IAutoMoviePartModel | IAutoMoviePart,
+): IAutoMoviePartModel {
   if (
     typeof built === "object" &&
     built !== null &&

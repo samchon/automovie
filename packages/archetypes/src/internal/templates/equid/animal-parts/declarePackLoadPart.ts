@@ -1,7 +1,6 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { declareLoadBoxPart } from "../part-templates/declareLoadBoxPart";
-import { declareLoadMountPart } from "../part-templates/declareLoadMountPart";
+import { AutoMovieArchetypeLoadMount } from "../../../../templates/animals/AutoMovieArchetypeLoadMount";
 import type { PartMeasure } from "./PartMeasure";
 
 /**
@@ -25,12 +24,12 @@ export function declarePackLoadPart(input: {
   const leftKg = input.leftKg === undefined ? 12 : input.leftKg;
   const rightKg = input.rightKg === undefined ? 12 : input.rightKg;
 
-  return declareLoadMountPart({
+  return AutoMovieArchetypeLoadMount.part({
     halfSpan: input.halfSpan ?? 0.28,
     padLength: input.padLength ?? length,
     ...(leftKg !== null
       ? {
-          leftLoad: declareLoadBoxPart({
+          leftLoad: AutoMovieArchetypeLoadMount.loadBox({
             length,
             height,
             thickness,
@@ -42,7 +41,7 @@ export function declarePackLoadPart(input: {
       : {}),
     ...(rightKg !== null
       ? {
-          rightLoad: declareLoadBoxPart({
+          rightLoad: AutoMovieArchetypeLoadMount.loadBox({
             length,
             height,
             thickness,

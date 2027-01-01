@@ -1,13 +1,12 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBarbell } from "../../../../templates/gym/AutoMovieArchetypeBarbell";
-import { declareLoadedBarPart } from "./declareLoadedBarPart";
+import { AutoMovieArchetypeSleeve } from "../../../../templates/gym/AutoMovieArchetypeSleeve";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { BARBELL_BANDS } from "../load-models/BARBELL_BANDS";
 import { BARBELL_RULE } from "../load-models/BARBELL_RULE";
 import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
-import { barSleeves } from "./barSleeves";
 
 /** What the shaft between the sleeves weighs: solid steel of its size, rounded. */
 const SHAFT_KG: Readonly<Record<AutoMovieArchetypeBarbell.Kind, number>> = {
@@ -34,22 +33,28 @@ export function declareBarbellPart(
     hand = 0.1,
   } = input;
   const colors = { ...LOAD_COLORS.barbell, ...input.colors };
-  return declareLoadedBarPart({
+  const sleeveParams = {
+    color: colors.sleeves,
+    length: MEASURE.times(0.5, MEASURE.less(length, between)),
+    diameter: sleeve,
+    collarWidth: shoulder,
+    kg: MEASURE.times(0.5, MEASURE.less(massKg, shaftKg)),
+  };
+  const side = (plates: AutoMovieArchetypeSleeve.ILoading["leftPlates"]) =>
+    AutoMovieArchetypeSleeve.part({
+      ...sleeveParams,
+      fitSpec: input.fitSpec,
+      clearance: input.clearance,
+      plates,
+    });
+  return AutoMovieArchetypeSleeve.bar({
     color: colors.shaft,
     between,
     shaftDiameter: diameter,
     grip,
     hand,
     shaftKg,
-    ...barSleeves(
-      {
-        color: colors.sleeves,
-        length: MEASURE.times(0.5, MEASURE.less(length, between)),
-        diameter: sleeve,
-        collarWidth: shoulder,
-        kg: MEASURE.times(0.5, MEASURE.less(massKg, shaftKg)),
-      },
-      input,
-    ),
+    leftSleeve: side(input.leftPlates),
+    rightSleeve: side(input.rightPlates),
   });
 }

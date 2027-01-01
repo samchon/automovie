@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieModelDeclaration,
   IAutoMovieModelReader,
   IAutoMoviePart,
   IAutoMoviePartModel,
@@ -19,8 +18,8 @@ import { requireArchetypeFixture } from "./requireArchetypeFixture";
  * `options`, so callers that only read `model`, `affordance`, `site` or `extent`
  * do not eagerly prepare unused `gap`/`span` tables.
  */
-export function prepareArchetype<Id extends string = string, Dimension extends string = string>(
-  declaration: IAutoMovieModelDeclaration<Id, Dimension> | IAutoMoviePartModel | IAutoMoviePart,
+export function prepareArchetype<Id extends string = string>(
+  declaration: IAutoMoviePartModel | IAutoMoviePart,
   options?: {
     readonly tables?: IAutoMovieModelReader.IPreparation["tables"];
     readonly sites?: readonly string[];

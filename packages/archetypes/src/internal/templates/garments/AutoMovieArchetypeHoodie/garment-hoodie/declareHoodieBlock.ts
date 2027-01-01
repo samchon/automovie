@@ -2,8 +2,7 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGarmentPiece } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import type { AutoMovieArchetypeHoodie } from "../../../../../templates/garments/AutoMovieArchetypeHoodie";
-import type { AutoMovieArchetypeShirt } from "../../../../../templates/garments/AutoMovieArchetypeShirt";
-import { declareShirtBlock } from "../../AutoMovieArchetypeShirt/garment-shirt/declareShirtBlock";
+import { AutoMovieArchetypeShirt } from "../../../../../templates/garments/AutoMovieArchetypeShirt";
 import { declareHoodie } from "./declareHoodie";
 
 export function declareHoodieBlock(
@@ -11,5 +10,5 @@ export function declareHoodieBlock(
   options?: AutoMovieArchetypeShirt.IBlockOptions,
 ): AutoMovieArchetypeGarmentPiece.IBlock {
   const [cut, style] = declareHoodie(params, options?.attachedWaist);
-  return declareShirtBlock(cut, options, style);
+  return AutoMovieArchetypeShirt.block(cut, options, style);
 }
