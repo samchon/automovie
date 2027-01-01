@@ -36,23 +36,27 @@ export function tellMissed(props: {
     place: Omit<IPlace, "answers">,
     answers: readonly IAutoMovieStagingAnswer[],
   ): void => {
-    const missed: readonly IAutoMovieStagingAnswer[] = answers.filter(
-      ({ outcome }) => outcome.type !== "met" && (place.isDemand || outcome.type !== "untested"),
-    );
-    if (missed.length === 0) return;
     const name: string = JSON.stringify([place.segments, place.subject]);
     if (!places.has(name)) places.set(name, { ...place, answers: [] });
-    places.get(name)!.answers.push(...missed);
+    places.get(name)!.answers.push(...answers);
   };
-  const bodyIndex: Map<string, number> = new Map();
-  for (let index: number = 0; index < staging.bodies.length; ++index) {
-    const id: string = staging.bodies[index]!.id;
-    if (!bodyIndex.has(id)) bodyIndex.set(id, index);
-  }
-  const bodyNumber = (id: string): number => bodyIndex.get(id) ?? -1;
+  const missed = ({ outcome }: IAutoMovieStagingAnswer, demand: boolean): boolean =>
+    outcome.type !== "met" && (demand || outcome.type !== "untested");
+  let bodyIndex: Map<string, number> | undefined;
+  const bodyNumber = (id: string): number => {
+    if (!bodyIndex) {
+      bodyIndex = new Map();
+      for (const [index, body] of staging.bodies.entries())
+        if (!bodyIndex.has(body.id)) bodyIndex.set(body.id, index);
+    }
+    return bodyIndex.get(id) ?? -1;
+  };
 
   staging.statements.forEach(({ statement, address }, number) => {
     const isDemand: boolean = (statement.type === "goal" || statement.type === "condition") && statement.required === true;
+    const row = report.statements[number];
+    const answers = row?.answers.filter((answer) => missed(answer, isDemand));
+    if (!answers?.length) return;
     const at: readonly (string | number)[] = AutoMovieKinematicsFindingPlacing.locateStatement(
       staging.staging.statements,
       address,
@@ -61,13 +65,14 @@ export function tellMissed(props: {
       {
         segments: isDemand ? [...at, "required"] : at,
         isDemand,
-        isWish: report.statements[number]?.wish === true,
+        isWish: row?.wish === true,
         subject: `The ${statement.type} ${address.path.join("/")}`,
       },
-      report.statements[number]?.answers ?? [],
+      answers,
     );
   });
-  for (const { limit, answer } of report.limits)
+  for (const { limit, answer } of report.limits) {
+    if (!missed(answer, false)) continue;
     gather(
       {
         segments: ["bodies", bodyNumber(limit.body)],
@@ -77,7 +82,9 @@ export function tellMissed(props: {
       },
       [answer],
     );
-  for (const { a, b, answer } of report.pairs)
+  }
+  for (const { a, b, answer } of report.pairs) {
+    if (!missed(answer, false)) continue;
     gather(
       {
         segments: ["bodies", bodyNumber(a)],
@@ -87,6 +94,7 @@ export function tellMissed(props: {
       },
       [answer],
     );
+  }
   const roundFindings: readonly IFinding[] = report.rounds.map((round) => {
     const [first] = round.bodies;
     const body: number = first === undefined ? -1 : bodyNumber(first);

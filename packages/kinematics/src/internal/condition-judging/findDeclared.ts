@@ -56,10 +56,11 @@ export function findDeclared(
     if (statement.type === "cycle") {
       const fields = new Map<string, Lookup>();
       return (address, at, cycles) => {
-        const { field, lists } = listsOfPass(statement, address.passes[cycles]);
+        const pass = address.passes[cycles];
+        const field = listsOfPass.fieldOf(pass);
         let find = fields.get(field);
         if (!find) {
-          find = index(lists);
+          find = index(listsOfPass(statement, pass).lists);
           fields.set(field, find);
         }
         return find(address, at, cycles + 1);

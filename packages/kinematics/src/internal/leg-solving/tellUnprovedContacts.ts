@@ -12,10 +12,11 @@ export function tellUnprovedContacts(
   for (const { asked, parts } of requirements) {
     if (asked?.statement === undefined || !parts) continue;
     const { address } = staging.statements[asked.statement]!;
-    const segments = locateStatement(staging.staging.statements, address);
+    let segments: ReturnType<typeof locateStatement> | undefined;
     let pending: [start: number, end: number] | undefined;
     const report = (interval: readonly [number, number]): void => {
       const [start, end] = interval;
+      segments ??= locateStatement(staging.staging.statements, address);
       passes.tell(stagingFinding({
         kind: "undecided",
         severity: "warning",

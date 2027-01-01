@@ -236,12 +236,10 @@ export function layKeys(
     },
   );
   // The base was made here, so no place in it is one of the author.
-  const here: readonly (string | number)[] = locateStatement(
-    staging.staging.statements,
-    address,
-  );
-  findingsOf(laid).forEach((finding) =>
-    passes.tell({ ...finding, segments: here }),
-  );
+  const findings = findingsOf(laid);
+  if (findings.length > 0) {
+    const here = locateStatement(staging.staging.statements, address);
+    for (const finding of findings) passes.tell({ ...finding, segments: here });
+  }
   return { success: true, value: laid.value[0]! };
 }

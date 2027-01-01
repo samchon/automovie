@@ -14,15 +14,22 @@ export function listsOfPass(
   { members }: Pick<IAutoMovieStagingCycle, "members">,
   pass: number | undefined,
 ): { readonly field: IField; readonly lists: readonly (readonly IAutoMovieStagingStatement[])[] } {
-  const field: IField = pass === BESIDE_PASSES.before
-    ? "before"
-    : pass === BESIDE_PASSES.after
-      ? "after"
-      : "statements";
+  const field = listsOfPass.fieldOf(pass);
   return {
     field,
     lists: members.map((member): readonly IAutoMovieStagingStatement[] => member[field] ?? []),
   };
+}
+
+export namespace listsOfPass {
+  /** All numbered passes share the same member lists. */
+  export function fieldOf(pass: number | undefined): IField {
+    return pass === BESIDE_PASSES.before
+      ? "before"
+      : pass === BESIDE_PASSES.after
+        ? "after"
+        : "statements";
+  }
 }
 
 /** The field of a member in which a statement stands. */
