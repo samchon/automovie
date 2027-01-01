@@ -202,13 +202,18 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         if (initial && findings[index]!.done)
           return { index, first: initial, last: initial };
         const enough: number = travels.of(index);
-        // Only a censored lower bound may need a wider search after
-        // the travel is known. A measured value is never censored.
-        const first: IClearanceEnd = initial === undefined ||
-          (pair.type !== "measured" && initial.far === Infinity &&
-            initial.near >= 0 && initial.near < enough)
-          ? read(index, start, enough)
-          : initial;
+        // A cutoff at the origin gives only a lower bound. Read the
+        // other end before widening that search: together the two
+        // endpoint cones may already certify the entire span.
+        const censored = initial && pair.type !== "measured" && initial.far === Infinity &&
+          initial.near >= 0 && initial.near < enough;
+        if (censored && shapes === undefined && enough < Infinity) {
+          const last = read(index, end, enough);
+          const low = lowerSum(lowerSum(lowerHalf(initial.near), lowerHalf(last.near)), -upperHalf(enough));
+          if (last.near < Infinity && low >= 0) return { index, first: initial, last };
+          return { index, first: read(index, start, enough), last };
+        }
+        const first: IClearanceEnd = initial === undefined || censored ? read(index, start, enough) : initial;
         if (end === start || stopAtFirst(index, first)) return { index, first, last: first };
         if (enough === 0 && pair.type !== "measured") {
           const breach = first.breach;
