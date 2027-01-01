@@ -10,24 +10,19 @@ import { carryMotion } from "../test/carryMotion";
 import { cutSections } from "./cutSections";
 import { momentWithin } from "./momentWithin";
 
-class CountingOrderBodies extends Int32Array<ArrayBuffer> {
+class CountingOrderBodies extends Int32Array {
   static includesCalls: number = 0;
   static iteratorReads: number = 0;
 
   public constructor(values: number | ArrayLike<number>) {
-    super((typeof values === "number" ? values : Array.from(values)) as number);
+    const source: ArrayLike<number> =
+      typeof values === "number" ? new Int32Array(values) : values;
+    super(source);
   }
 
   public override includes(searchElement: number, fromIndex?: number): boolean {
     ++CountingOrderBodies.includesCalls;
     return super.includes(searchElement, fromIndex);
-  }
-
-  public override filter(
-    predicate: (value: number, index: number, array: this) => unknown,
-    thisArg?: unknown,
-  ): Int32Array<ArrayBuffer> {
-    return new CountingOrderBodies(super.filter(predicate, thisArg));
   }
 
   public override [Symbol.iterator](): IterableIterator<number> {
