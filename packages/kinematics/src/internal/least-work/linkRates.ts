@@ -43,7 +43,7 @@ export function linkRates(
   const offsetLen: number = vectorLength(position);
   let result: IFrameRates = offsetLen === 0
     ? rates
-    : shiftRates(rates, Float64Array.of(offsetLen, 0, 0, 0, 0));
+    : shiftRates(rates, offsetLen);
   let swing1: number = 0;
   let swing2: number = 0;
   let swing3: number = 0;
