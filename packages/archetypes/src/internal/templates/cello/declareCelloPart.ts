@@ -297,13 +297,13 @@ function declareSeatedCello(params: AutoMovieArchetypeCello.ICelloPartParams): I
     const atNut: Point = [mul(0.65 * sh, spacing), nutY, sum(bellyZ, boardT, mul(0.05, bridgeHeight), strR)];
     addStrut("frame", id, strR, atBridge, atNut, STEEL, 7850);
     const mid: Point = [half(sum(atBridge[0], atNut[0])), half(sum(atBridge[1], atNut[1])), half(sum(atBridge[2], atNut[2]))];
-    addSite("frame", id, AutoMovieArchetypeContact.grip({ frame: AutoMovieArchetypeLocalFrame.facing(mid, [0, 0, 1], [0, 1, 0]), length: scaleLen, radius: strR, material: "steel" }));
     const wayX: Measure = sub(atNut[0], atBridge[0]);
     const wayY: Measure = sub(atNut[1], atBridge[1]);
     const wayZ: Measure = sub(atNut[2], atBridge[2]);
     const wayLen: Measure = AutoMovieArchetypeMeasure.sqrt(sum(mul(wayX, wayX), mul(wayY, wayY), mul(wayZ, wayZ)));
     const along: Point = [AutoMovieArchetypeMeasure.ratio(wayX, wayLen), AutoMovieArchetypeMeasure.ratio(wayY, wayLen), AutoMovieArchetypeMeasure.ratio(wayZ, wayLen)];
     const out: Point = [0, AutoMovieArchetypeMeasure.ratio(sub(0, wayZ), wayLen), AutoMovieArchetypeMeasure.ratio(wayY, wayLen)];
+    addSite("frame", id, AutoMovieArchetypeContact.grip({ frame: AutoMovieArchetypeLocalFrame.facing(mid, out, along), length: wayLen, radius: strR, material: "steel" }));
     const fBow: Measure = AutoMovieArchetypeMeasure.ratio(sub(bowY, atBridge[1]), wayY);
     const atBow: Point = [sum(atBridge[0], mul(fBow, wayX)), sum(atBridge[1], mul(fBow, wayY)), sum(atBridge[2], mul(fBow, wayZ))];
     addSite("frame", `${id}Bow`, AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing(atBow, out, along), material: "steel" }));

@@ -1,13 +1,16 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieError } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPartFixture } from "../../internal/test/archetypes/IPartFixture";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeDraw } from "../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeFinish } from "../../primitives/shapes/AutoMovieArchetypeFinish";
 import { AutoMovieArchetypeTable } from "./AutoMovieArchetypeTable";
 
 const INCH = 0.0254;
@@ -162,32 +165,74 @@ test("exposes table fit constraints and omits the catalogue choice for specimen"
 test("reports leg overhang, leg overlap and pedestal collision at the exact pairs", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const reasons = (params: Parameters<typeof AutoMovieArchetypeTable.part>[0]): string[] => {
-      compiler.parts.replace([
+    const inspect = (params: Parameters<typeof AutoMovieArchetypeTable.part>[0]) => {
+      requireArchetypeFixture(compiler.parts.replace([
         AutoMovieArchetypePart.model("thing", AutoMovieArchetypePart.use(AutoMovieArchetypeTable.part(params))),
-      ]);
-      const result = compiler.model.compile({ target: "part-model", id: "thing" });
-      const found: string[] = [];
-      if (!result.success) found.push(...result.errors.map(({ reason }) => reason));
-      for (const warning of result.warnings ?? []) found.push(warning.reason);
-      if (result.value !== null) {
-        const relations = compiler.model.product(
-          { target: "part-model", id: "thing" },
-          { type: "relations" },
-        );
-        if (!relations.success) found.push(...relations.errors.map(({ reason }) => reason));
-        for (const warning of relations.warnings ?? []) found.push(warning.reason);
-      }
-      return found;
+      ]));
+      const compiled = compiler.model.compile({ target: "part-model", id: "thing" });
+      const compileErrors: readonly IAutoMovieError[] = compiled.success ? [] : compiled.errors;
+      const compileWarnings = compiled.warnings ?? [];
+      const relations = compiler.model.product(
+        { target: "part-model", id: "thing" },
+        { type: "relations" },
+      );
+      const relationErrors: readonly IAutoMovieError[] = relations.success ? [] : relations.errors;
+      const relationWarnings = relations.warnings ?? [];
+      return { compileErrors, compileWarnings, relationErrors, relationWarnings };
     };
-    const overhang = reasons({ kind: "dining", leg: 0.12, mass: 34 });
-    assert.ok(overhang.some((reason) => reason.includes(" over the edge of a face of top")), JSON.stringify(overhang));
-    const overlap = reasons({ kind: "dining", length: 0.12, mass: 34 });
-    assert.ok(overlap.some((reason) => reason.includes(" into leg-")), JSON.stringify(overlap));
-    const pedestals = reasons({ kind: "altar", pedestalWidth: 1, mass: 145 });
-    assert.ok(pedestals.some((reason) => reason.includes(" into pedestal-right")), JSON.stringify(pedestals));
-    assert.deepEqual(reasons({ kind: "dining", mass: 34 }), []);
+    const overhang = inspect({ kind: "dining", leg: 0.12, mass: 34 });
+    assert.deepEqual(overhang.compileErrors, []);
+    assert.deepEqual(overhang.compileWarnings, []);
+    assert.deepEqual(overhang.relationWarnings, []);
+    assert.equal(overhang.relationErrors.length, 4, JSON.stringify(overhang.relationErrors));
+    for (const leg of ["leg-frontLeft", "leg-frontRight", "leg-rearLeft", "leg-rearRight"]) {
+      const matches = overhang.relationErrors.filter(({ reason }) => reason.startsWith(leg + " "));
+      assert.equal(matches.length, 1, JSON.stringify(overhang.relationErrors));
+      assert.ok(matches[0]!.reason.includes("over the edge of a face of top"), matches[0]!.reason);
+      assert.ok(matches[0]!.reason.includes("0.01 m"), matches[0]!.reason);
+    }
+    const overlap = inspect({ kind: "dining", length: 0.12, mass: 34 });
+    assert.deepEqual(overlap.compileErrors, []);
+    assert.deepEqual(overlap.compileWarnings, []);
+    assert.deepEqual(overlap.relationWarnings, []);
+    assert.equal(overlap.relationErrors.length, 2, JSON.stringify(overlap.relationErrors));
+    const pairs = overlap.relationErrors.map(({ reason }) => reason);
+    const overlapOf = (left: string, right: string): number => {
+      const reason = pairs.find((text) => text.startsWith(left + " enters ") && text.includes(" into " + right));
+      assert.ok(reason, JSON.stringify(pairs));
+      const metres = /enters ([0-9.]+) m/.exec(reason);
+      assert.ok(metres, reason);
+      return Number(metres[1]);
+    };
+    for (const [left, right] of [["leg-frontLeft", "leg-frontRight"], ["leg-rearLeft", "leg-rearRight"]] as const) {
+      const reported = overlapOf(left, right);
+      assert.ok(reported > 0.029 && reported <= 0.03, `${left} ${reported}`);
+    }
+    const pedestals = inspect({ kind: "altar", pedestalWidth: 1, mass: 145 });
+    assert.deepEqual(pedestals.compileErrors, []);
+    assert.deepEqual(pedestals.compileWarnings, []);
+    assert.deepEqual(pedestals.relationWarnings, []);
+    assert.ok(pedestals.relationErrors.length > 0);
+    for (const { reason } of pedestals.relationErrors) {
+      assert.ok(reason.startsWith("pedestal-left"), reason);
+      assert.ok(reason.includes(" into pedestal-right"), reason);
+    }
+    const valid = inspect({ kind: "altar", mass: 145 });
+    assert.deepEqual(valid, { compileErrors: [], compileWarnings: [], relationErrors: [], relationWarnings: [] });
   } finally {
     compiler.close();
   }
+});
+
+test("replaces leg drawings by canonical key and per-leg key", () => {
+  const shared = AutoMovieArchetypeFinish.eased({ edge: 0.002 });
+  const own = AutoMovieArchetypeFinish.eased({ edge: 0.003 });
+  const part = AutoMovieArchetypeTable.part({ kind: "dining", mass: 34, drawings: { leg: shared, "leg-frontLeft": own } });
+  const drawingOf = (id: string) => {
+    const leaf = part.uses[id]?.part;
+    assert.ok(leaf && "drawing" in leaf);
+    return leaf.drawing;
+  };
+  assert.equal(drawingOf("leg-frontLeft"), own);
+  for (const id of ["leg-frontRight", "leg-rearLeft", "leg-rearRight"]) assert.equal(drawingOf(id), shared);
 });

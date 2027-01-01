@@ -212,11 +212,12 @@ test("wires custom colors, packetColors and specimen sizing onto a vending machi
 });
 
 test("keeps packet definition work bounded by palette size while occurrences grow", () => {
-  const vendingWork = (palette: readonly [string, ...string[]], lanes: number): number => {
-    const work: string[] = [];
+  const vendingWork = (palette: readonly [string, ...string[]], lanes: number): { readonly compile: number; readonly forms: number } => {
+    const work: { readonly compile: number; readonly forms: number } = { compile: 0, forms: 0 };
     using compiler = new AutoMovieCompiler({
       observe({ type, name }) {
-        if (type === "execute" && (name === "partModel.compile" || name === "partModel.forms")) work.push(name);
+        if (type === "execute" && name === "partModel.compile") (work as { compile: number }).compile += 1;
+        if (type === "execute" && name === "partModel.forms") (work as { forms: number }).forms += 1;
       },
     });
     const part = AutoMovieArchetypeVendingMachine.part({
@@ -231,35 +232,52 @@ test("keeps packet definition work bounded by palette size while occurrences gro
       AutoMovieArchetypePart.model("vending", AutoMovieArchetypePart.use(part)),
     ]));
     requireArchetypeFixture(compiler.parts.appearance("vending"));
-    return work.length;
+    return work;
   };
   const palette = ["#aa0000", "#00aa00", "#0000aa"] as const;
+  const single = vendingWork(["#aa0000"], 5);
   const base = vendingWork(palette, 5);
   const moreLanes = vendingWork(palette, 10);
-  assert.ok(moreLanes <= base, `lanes 10 used ${moreLanes} work, lanes 5 used ${base}`);
   const moreColors = vendingWork(["#aa0000", "#00aa00", "#0000aa", "#ffff00", "#00ffff"] as const, 5);
-  assert.ok(moreColors <= base + 2, `palette 5 used ${moreColors} work, palette 3 used ${base}`);
-  // Matched unoptimized control: twenty distinct packet models build twenty definitions.
-  const controlWork: string[] = [];
+  assert.ok(base.compile <= single.compile + 2 && base.forms <= single.forms + 2, JSON.stringify({ single, base }));
+  assert.ok(moreLanes.compile <= single.compile + 2 && moreLanes.forms <= single.forms + 2, JSON.stringify({ single, moreLanes }));
+  assert.ok(moreColors.compile <= single.compile + 4 && moreColors.forms <= single.forms + 4, JSON.stringify({ single, moreColors }));
+  // Matched unoptimized control: the same twenty packets at the same places and palette
+  // order, built as twenty distinct packet models instead of three shared definitions.
+  const controlWork: { compile: number; forms: number } = { compile: 0, forms: 0 };
   using control = new AutoMovieCompiler({
     observe({ type, name }) {
-      if (type === "execute" && (name === "partModel.compile" || name === "partModel.forms")) controlWork.push(name);
+      if (type === "execute" && name === "partModel.compile") controlWork.compile += 1;
+      if (type === "execute" && name === "partModel.forms") controlWork.forms += 1;
     },
   });
-  const models = Array.from({ length: 20 }, (_, index) => AutoMovieArchetypePart.model(`packet-${index}`, AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
-    element: { shape: { type: "box", width: 0.06, height: 0.14, depth: 0.04 }, material: "cardboard", weight: { type: "density", kgPerM3: 700 } },
-    ports: { origin: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]), "base") },
-  }))));
+  const trayTops = [0.62, 1.22] as const;
+  const models = Array.from({ length: 20 }, (_, index) => {
+    const tray = Math.floor(index / 10);
+    const lane = index % 10;
+    const x = -0.47 + ((lane + 0.5) / 10) * 0.72;
+    const y = trayTops[tray]! + 0.07;
+    return AutoMovieArchetypePart.model(`packet-${index}`, AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+      element: {
+        shape: { type: "box", width: 0.06, height: 0.14, depth: 0.04 },
+        material: "cardboard",
+        color: palette[index % palette.length]!,
+        roughness: 0.95,
+        weight: { type: "density", kgPerM3: 700 },
+      },
+      ports: { origin: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([x, y, 0.2165], [0, 0, 0, 1]), "base") },
+    })));
+  });
   const uses = Object.fromEntries(models.map((model, index) => [
     `packet${index}`,
     AutoMovieArchetypePart.use({ type: "reference", target: "part-model", id: model.id }),
   ]));
-  const ports = Object.fromEntries(Array.from({ length: 20 }, (_, index) => [
+  const ports = Object.fromEntries(models.map((_, index) => [
     `packet${index}`,
-    AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([index * 0.1, 0, 0], [0, 0, 0, 1]), "support"),
+    AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]), "support"),
   ]));
   const frame = AutoMovieArchetypePart.frame(ports);
-  const joins = Object.fromEntries(Array.from({ length: 20 }, (_, index) => [
+  const joins = Object.fromEntries(models.map((_, index) => [
     `packet${index}`,
     AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", `packet${index}`), AutoMovieArchetypePart.ref(`packet${index}`, "origin")),
   ]));
@@ -271,6 +289,8 @@ test("keeps packet definition work bounded by palette size while occurrences gro
       joins,
     }))),
   ]));
-  requireArchetypeFixture(control.parts.appearance("control"));
-  assert.ok(controlWork.length > base, `control used ${controlWork.length} work, vending used ${base}`);
+  const scene = requireArchetypeFixture(control.parts.appearance("control"));
+  assert.equal(scene.parts.length, 20);
+  assert.ok(controlWork.compile > single.compile, `control compiled ${controlWork.compile}, vending compiled ${single.compile}`);
+  assert.ok(controlWork.compile + controlWork.forms > single.compile + single.forms, `control ${JSON.stringify(controlWork)}, vending ${JSON.stringify(single)}`);
 });

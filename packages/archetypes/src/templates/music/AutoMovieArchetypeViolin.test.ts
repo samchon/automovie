@@ -1,11 +1,16 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { buildPart } from "../../internal/test/archetypes/buildPart";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { assertTurnsAlone } from "../../internal/test/parts/assertTurnsAlone";
 import { readObjects } from "../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
 
 const PEGS: readonly string[] = [1, 2, 3, 4].map((n) => `string${n}Peg`);
@@ -48,6 +53,9 @@ test("stops a string of the violin part an octave up at half its length for eith
         "it faces out of the belly",
         1e-5,
       );
+      assertTriple(site("right", "string1").at, octave, "first string grip center");
+      assertTriple(site("right", "string1").along, [0.99690775, -0.07391446, -0.026675666], "first string grip along", 1e-5);
+      assertTriple(site("right", "string1").out, [0.073940772, 0.997262635, 0], "first string grip out", 1e-5);
       // The board covers 0.826 of the string, and the bow crosses half way along the rest.
       const [bow] = site("right", "string1Bow").at;
       assertTriple([bow, 0, 0], [-0.189 + 0.087 * 0.327, 0, 0], "bow");
@@ -90,5 +98,35 @@ test("violin carries a hollow rib and two sound-hole openings on the belly alone
     assert.equal(leaf.element.shape.holes?.length ?? 0, count, key);
     assert.equal(typeof leaf.element.shape.depth, "number", key);
     assert.ok(Math.abs((leaf.element.shape.depth as number) - factor * depth) < 1e-9, key);
+  }
+});
+
+test("raises the nut with the string clearance and keeps the board gap on both sizes", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const [params, rib, bridgeHeight, fingerboard] of [
+      [{}, 0.03, 0.033, 0.0245],
+      [{ size: "1/2" as const }, 0.028, 0.03, 0.021],
+    ] as const) {
+      const built = buildPart(compiler, AutoMovieArchetypeViolin.part(params));
+      const ids = (name: string) => built.model.parts
+        .filter(({ id }) => id === name || id.endsWith(":" + name))
+        .map(({ id }) => id);
+      const reader = requireArchetypeFixture(compiler.model.prepare(
+        { target: "part-model", id: "thing" },
+        { tables: ["extent"], sites: [] },
+      ));
+      const nut = archetypeExtent(reader, "y", ids("nut"));
+      const string = archetypeExtent(reader, "y", ids("string1"));
+      const board = archetypeExtent(reader, "y", ids("fingerboard"));
+      const bodyTop = rib / (1 - 2 * 0.105);
+      const boardT = 0.29 * fingerboard;
+      const nutTop = bodyTop + boardT + 0.05 * bridgeHeight;
+      assert.ok(Math.abs(nut.high - nutTop) < 1e-9, `${JSON.stringify(params)} nut top ${nut.high} vs ${nutTop}`);
+      assert.ok(Math.abs(string.low - nut.high) < 2e-6, `${JSON.stringify(params)} string underside ${string.low} vs nut ${nut.high}`);
+      assert.ok(string.low - board.high >= 0.0005 - 1e-12, `${JSON.stringify(params)} board gap ${string.low - board.high}`);
+    }
+  } finally {
+    compiler.close();
   }
 });

@@ -37,6 +37,9 @@ test("draws the endpin of the cello part in and leaves its strings", () =>
     // On the open string halfway between bridge center [0.018, 0.655, 0.15096] and nut-face center
     // [0.0117, 1.345, 0.07446]: x = 0.01485, y = 1, z = 0.11271.
     const octave = [0.01485, 1, 0.11271] as const;
+    assertTriple(site("cello", "string1").at, octave, "first string center");
+    assertTriple(site("cello", "string1").along, [-0.009074457, 0.993869133, -0.110189839], "first string along");
+    assertTriple(site("cello", "string1").out, [0, 0.110194376, 0.993910056], "first string out");
     assertTriple(site("cello", "string1Stop12").at, octave, "octave");
     assertTriple(site("cello", "string1Stop12", drawn).at, octave, "octave with the pin in");
     assertTriple(site("cello", "string4Bow").at, [-0.017497826, 0.71, 0.144862174], "bow on the string line");
