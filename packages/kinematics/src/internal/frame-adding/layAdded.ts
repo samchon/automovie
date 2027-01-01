@@ -10,6 +10,7 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { ADDITION_SHARE } from "../motion-addition/ADDITION_SHARE";
 import { addLaws } from "../motion-addition/addLaws";
+import { sameValue } from "../motion-measuring/sameValue";
 import { readsForce } from "../target-solving/readsForce";
 import type { IAddedLayer } from "./IAddedLayer";
 import { findFollowed } from "./findFollowed";
@@ -54,13 +55,27 @@ export function layAdded(
     bodies.has(body),
   );
   const { tolerance } = staging.staging;
+  const followsCoordinates = statements.length > 0 && statements.every(({ statement }) =>
+    statement.type === "addition" && statement.follows?.measure.type === "coordinate");
+  // Resolving a lock again allocates a new clock and new occurrences. A
+  // coordinate measure reads the stated curves before the lock applies.
+  // Keep the occurrence numbers too, since the traces refer to them.
+  const sameCoordinates = (prior: IAddedLayer): boolean => {
+    if (!followsCoordinates || !prior.sources || prior.findings.length ||
+      prior.follows.length !== numbers.length ||
+      !prior.follows.every(({ addition }, index) => addition === numbers[index]) ||
+      !sameValue(prior.seconds, seconds) || !sameValue(prior.statements, statements) ||
+      !sameValue(prior.sources, staging.bodies)) return false;
+    const read = findFollowed(timed, numbers);
+    return prior.measured?.length === read.size && prior.measured.every(({ body }) => read.has(body));
+  };
   const isSameLayer: boolean = before !== null &&
-    before.seconds === seconds &&
     before.tolerance === tolerance &&
     before.requestedSecond === timed.passes.requestedSecond &&
     before.below.length === below.length &&
     before.statements.length === statements.length &&
-    before.statements.every((one, index) => one === statements[index]);
+    ((before.seconds === seconds && before.statements.every((one, index) => one === statements[index])) ||
+      sameCoordinates(before));
   // The first masses bring the forces that a measure waits for.
   const waits: boolean = masses.length > 0 && numbers.some((number) => {
     const { statement } = staging.statements[number]!;
@@ -128,6 +143,7 @@ export function layAdded(
     ),
   );
   return {
+    ...(followsCoordinates && { sources: staging.bodies }),
     statements,
     seconds,
     ...(timed.passes.requestedSecond === undefined ? {} : { requestedSecond: timed.passes.requestedSecond }),

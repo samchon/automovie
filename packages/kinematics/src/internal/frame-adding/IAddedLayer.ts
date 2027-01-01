@@ -1,5 +1,6 @@
 import type {
   IAutoMovieResolvedPieces,
+  IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
@@ -11,6 +12,9 @@ import type { IFollowedMeasure } from "./IFollowedMeasure";
 
 /** What the additions and the draws of the manners lay over the stated movement. */
 export interface IAddedLayer {
+  /** Admitted bodies for a layer following only stated coordinates across a new clock allocation. */
+  readonly sources?: IAutoMovieResolvedStaging["bodies"];
+
   /** The point where a followed measure had to read its original law. */
   readonly requestedSecond?: number;
   /** Precision of the movement that produced this layer. Absent on an empty initial layer. */
