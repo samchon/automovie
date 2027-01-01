@@ -29,5 +29,11 @@ export namespace IContactMotion {
     readonly angular: IAutoMovieVector3;
   }
 
-  export type Read = (second: number, side: AutoMovieCompilerSide) => ISample | null;
+  /** Only the internal fixed-frame reader can omit the velocity calculation. */
+  export const displacement = Symbol();
+  export type ReadPose = (second: number, side: AutoMovieCompilerSide) => IAutoMovieRigidTransform | null;
+  export interface Read {
+    (second: number, side: AutoMovieCompilerSide): ISample | null;
+    readonly [displacement]?: ReadPose;
+  }
 }

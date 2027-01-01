@@ -12,7 +12,7 @@ import type {
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import { directionsBetween } from "../frame-moving/directionsBetween";
 import { frameFromDirections } from "../frame-moving/frameFromDirections";
-import type { IContactMotion } from "./IContactMotion";
+import { IContactMotion } from "./IContactMotion";
 import type { IMovingContact } from "./IMovingContact";
 import type { ISitePlace } from "./ISitePlace";
 import { outlineContactArea } from "./outlineContactArea";
@@ -111,7 +111,11 @@ function displacement(
   second: number,
   side: AutoMovieCompilerSide,
 ): IAutoMovieRigidTransform | null {
-  if (transport) return prepareContactTransport(transport, interval)(second, side)?.at ?? null;
+  if (transport) {
+    const read = prepareContactTransport(transport, interval);
+    const pose = read[IContactMotion.displacement];
+    return pose ? pose(second, side) : read(second, side)?.at ?? null;
+  }
   const values: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
   if (place) AutoMovieGeometryCubicPieceOperations.readStagedCurve(place, second, side, values, undefined, 0);
   if (attitude)

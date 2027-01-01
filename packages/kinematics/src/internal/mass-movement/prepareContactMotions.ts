@@ -1,7 +1,7 @@
-import type { AutoMovieCompilerSide } from "@automovie/interface";
+import type { AutoMovieCompilerSide, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { prepareWeights } from "../tree-sweep/prepareWeights";
-import type { IContactMotion } from "./IContactMotion";
+import { IContactMotion } from "./IContactMotion";
 import type { IMovingContact } from "./IMovingContact";
 import type { ISurfaceShapes } from "./ISurfaceShapes";
 import { prepareSurfaceShapes } from "./prepareSurfaceShapes";
@@ -41,17 +41,33 @@ export function prepareContactMotions(
     const read = reader(motion.transport, motion.interval);
     // Pressure refinements revisit the fitted knots. Keep only those samples
     // for this binding, never the full sweeps or the growing set of probes.
-    const knots: Partial<Record<AutoMovieCompilerSide, Map<number | "-0", IContactMotion.ISample>>> = {};
+    type Sample = IContactMotion.ISample | { readonly at: IAutoMovieRigidTransform };
+    const knots: Partial<Record<AutoMovieCompilerSide, Map<number | "-0", Sample>>> = {};
     const prepared: IContactMotion.Read = (second, side) => {
       const key = Object.is(second, -0) ? "-0" : second;
       const known = knots[side]?.get(key);
-      if (known) return copySample(known);
+      // Carry upgrades a pose only after the rated read succeeds.
+      if (known && "linear" in known) return copySample(known);
       const sample = read(second, side);
       if (!sample) unavailable(motion, second, side);
       else if (motion.place && hasKnot(motion.place.times, second))
         (knots[side] ??= new Map()).set(key, copySample(sample));
       return sample;
     };
+    const pose = motion.transport.prepared ? undefined : read[IContactMotion.displacement];
+    if (pose) {
+      const displacement: IContactMotion.ReadPose = (second, side) => {
+        const key = Object.is(second, -0) ? "-0" : second;
+        const known = knots[side]?.get(key);
+        if (known) return copyPose(known.at);
+        const at = pose(second, side);
+        if (!at) unavailable(motion, second, side);
+        else if (motion.place && hasKnot(motion.place.times, second))
+          (knots[side] ??= new Map()).set(key, { at: copyPose(at) });
+        return at;
+      };
+      Object.defineProperty(prepared, IContactMotion.displacement, { value: displacement });
+    }
     const transport = { ...motion.transport };
     Object.defineProperty(transport, "prepared", { value: prepared, enumerable: false });
     const copy = { ...motion, transport };
@@ -90,8 +106,12 @@ function hasKnot(times: Float64Array, second: number): boolean {
 /** Neither the first caller nor a later one owns any part of the stored sample. */
 function copySample({ at, linear, angular }: IContactMotion.ISample): IContactMotion.ISample {
   return {
-    at: { position: { ...at.position }, rotation: { ...at.rotation } },
+    at: copyPose(at),
     linear: { ...linear },
     angular: { ...angular },
   };
+}
+
+function copyPose(at: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
+  return { position: { ...at.position }, rotation: { ...at.rotation } };
 }
