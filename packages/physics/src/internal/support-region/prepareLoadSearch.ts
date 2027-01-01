@@ -233,6 +233,12 @@ export function prepareLoadSearch(
           value = len;
           mode = 1;
           aux = len;
+        } else if (nx === 0 && ny === 1 && nz === 0 && dy - along === 0) {
+          // The horizontal components can change only in the sign of zero.
+          const side: number = Math.sqrt(dx * dx + dz * dz);
+          value = cosine * along + sine * side;
+          mode = 3;
+          aux = side;
         } else {
           // A winning cone side needs this same tangential direction.
           dx -= along * nx;
@@ -270,6 +276,12 @@ export function prepareLoadSearch(
         force[1] = bestDy / bestAux;
         force[2] = bestDz / bestAux;
       } else {
+        if (bestMode === 3) {
+          // Restore the winning tangent with the original signed zeros.
+          bestDx -= bestAlong * bestNx;
+          bestDy -= bestAlong * bestNy;
+          bestDz -= bestAlong * bestNz;
+        }
         const { tangent, cosine, sine } = bearings[bestIdx]!;
         const share: number = bestAux > 0 ? sine / bestAux : 0;
         const rest: number = bestAux > 0 ? 0 : sine;
