@@ -78,6 +78,11 @@ export function findMeeting(
   const pending: IFlightTouch[] = [];
   let minimum = to;
   if (leaves && last.gap >= 0) return last;
+  // A closing root at the left endpoint needs no later penetration.
+  // A retained contact must first separate, and a rebound is outgoing.
+  if (!leaves && given.ball !== null && held === null && from < to &&
+      last.lower === 0 && last.upper === 0 && closes(last))
+    return last;
   const isConvexSolid: boolean =
     other.solid.kind === "box" ||
     other.solid.kind === "sphere" ||

@@ -267,9 +267,9 @@ function walk(
     touch: IFlightTouch,
     own: Float64Array,
     either: boolean,
+    leave: number = readLeave(touch, own),
   ): boolean => {
     const { second, normal: [nx, ny, nz] } = touch;
-    const leave: number = readLeave(touch, own);
     const { outside } = current;
     let ax = gravity.x, ay = gravity.y, az = gravity.z;
     if (outside) {
@@ -323,14 +323,19 @@ function walk(
       passed.add(solid);
       continue;
     }
+    // A resolved inward speed at an exact initial contact must reach
+    // the impact solve before support can remove its normal momentum.
+    const speed = ball !== null && keeps && response !== null && response !== "sticks" &&
+      read.lower === 0 && read.upper === 0 ? readLeave(read, state) : undefined;
+    if (speed !== undefined && speed < -still) continue;
     // A ball that lies still on a surface, or moves along it, is borne by it.
     if (
       ball !== null && support < 0 && keeps && response !== null && response !== "sticks"
       && (read.lower ?? read.gap) >= -distance && (read.upper ?? read.gap) <= distance
-      && settles(read, state, true)
+      && settles(read, state, true, speed)
     )
       [support, stood] = [solid, read];
-    else held.set(solid, read.gap);
+    else if (speed === undefined || speed <= still) held.set(solid, read.gap);
   }
 
   while (now < end) {
