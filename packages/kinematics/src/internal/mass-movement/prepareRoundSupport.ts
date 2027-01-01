@@ -17,43 +17,14 @@ export function prepareRoundSupport(
   tolerance: number,
   witnesses: boolean,
 ): (load: Load) => ILoadRegion {
-  const corners: ReturnType<typeof listRoundContacts> = listRoundContacts(
-    contacts,
-  );
-  const props: AutoMoviePhysicsBalance.ISupportRegionProps = { contacts: corners, tolerance };
-  const read = witnesses
-    ? AutoMoviePhysicsBalance.prepareSupportRegion(props)
-    : AutoMoviePhysicsBalance.prepareSupportOutline(props);
-  let last: AutoMoviePhysicsBalance.ISupportOutline | AutoMoviePhysicsBalance.IUnbalancedSupport | undefined;
-  let x: number;
-  let y: number;
-  let z: number;
-  let turn: number;
+  const { corners, read } = preparePrism(contacts, tolerance, witnesses);
   return ({ force, twist, height }: Load): ILoadRegion => {
-    let region: ReturnType<typeof read>;
-    if (
-      last && Object.is(turn, twist) && Object.is(x, force.x) &&
-      Object.is(y, force.y) && Object.is(z, force.z)
-    ) region = last;
-    else {
-      region = read(force, twist);
-      if (!witnesses) {
-        x = force.x;
-        y = force.y;
-        z = force.z;
-        turn = twist;
-        last = region;
-      }
-    }
+    const region = read(force, twist);
     if (!region.success) return { bears: false, sides: [], corners: [] };
     const least: number = witnesses ? LOADED * AutoMovieGeometryVector3.length(force) : 0;
     return {
       bears: true,
-      sides: region.edges.map(({ normal, offset }) => ({
-        x: normal.x,
-        z: normal.z,
-        most: offset - normal.y * height,
-      })),
+      sides: projectSides(region, height),
       corners: region.corners.map(({ point, forces }: Corner) => {
         const rise: number = (height - point.y) / force.y;
         const bearers: number[] = [];
@@ -72,6 +43,79 @@ export function prepareRoundSupport(
       }),
     };
   };
+}
+
+export namespace prepareRoundSupport {
+  /** Cut only the half-planes when the caller constructs its own level corners. */
+  export function sides(
+    contacts: IBearingQuestion["contacts"],
+    tolerance: number,
+  ): (load: Load) => Pick<ILoadRegion, "bears" | "sides"> {
+    const { read } = preparePrism(contacts, tolerance, false);
+    return ({ force, twist, height }: Load) => {
+      const region = read(force, twist);
+      return region.success
+        ? { bears: true, sides: projectSides(region, height) }
+        : { bears: false, sides: [] };
+    };
+  }
+}
+
+function projectSides(
+  region: AutoMoviePhysicsBalance.ISupportOutline,
+  height: number,
+): ILoadRegion["sides"] {
+  return region.edges.map(({ normal, offset }) => ({
+    x: normal.x,
+    z: normal.z,
+    most: offset - normal.y * height,
+  }));
+}
+
+interface IPrism {
+  readonly corners: ReturnType<typeof listRoundContacts>;
+  readonly read: (
+    force: IAutoMovieVector3,
+    twist: number,
+  ) => AutoMoviePhysicsBalance.ISupportOutline | AutoMoviePhysicsBalance.IUnbalancedSupport;
+}
+
+function preparePrism(
+  contacts: IBearingQuestion["contacts"],
+  tolerance: number,
+  witnesses: boolean,
+): IPrism {
+  const corners: ReturnType<typeof listRoundContacts> = listRoundContacts(
+    contacts,
+  );
+  const props: AutoMoviePhysicsBalance.ISupportRegionProps = { contacts: corners, tolerance };
+  const read = witnesses
+    ? AutoMoviePhysicsBalance.prepareSupportRegion(props)
+    : AutoMoviePhysicsBalance.prepareSupportOutline(props);
+  let last: AutoMoviePhysicsBalance.ISupportOutline | AutoMoviePhysicsBalance.IUnbalancedSupport | undefined;
+  let x: number;
+  let y: number;
+  let z: number;
+  let turn: number;
+  function at(force: IAutoMovieVector3, twist: number): ReturnType<typeof read> {
+    let region: ReturnType<typeof read>;
+    if (
+      last && Object.is(turn, twist) && Object.is(x, force.x) &&
+      Object.is(y, force.y) && Object.is(z, force.z)
+    ) region = last;
+    else {
+      region = read(force, twist);
+      if (!witnesses) {
+        x = force.x;
+        y = force.y;
+        z = force.z;
+        turn = twist;
+        last = region;
+      }
+    }
+    return region;
+  }
+  return { corners, read: at };
 }
 
 type Load = Pick<IBearingQuestion, "force" | "twist" | "height">;

@@ -27,6 +27,7 @@ import { followMassLeads } from "./followMassLeads";
 import { joinMass } from "./joinMass";
 import { listCurveKnots } from "./listCurveKnots";
 import { listPressureCuts } from "./listPressureCuts";
+import type { measureMassSupport } from "./measureMassSupport";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { nearestOf } from "./nearestOf";
 import { outlineMassRegion } from "./outlineMassRegion";
@@ -166,14 +167,16 @@ export function leanMass(
   // Compare after rotation and ray expansion, including all force limits.
   let lastRound: {
     readonly contacts: IBearingQuestion["contacts"];
-    readonly read: ReturnType<typeof prepareRoundSupport>;
+    readonly read: ReturnType<typeof prepareRoundSupport.sides>;
   } | undefined;
-  function round(question: IBearingQuestion) {
-    const { contacts } = question;
-    if (!lastRound || !sameSupportContacts(lastRound.contacts, contacts))
-      lastRound = { contacts, read: prepareRoundSupport(contacts, world.tolerance, false) };
-    return lastRound.read(question);
-  }
+  const round: measureMassSupport.IRoundSides = {
+    read(question: IBearingQuestion) {
+      const { contacts } = question;
+      if (!lastRound || !sameSupportContacts(lastRound.contacts, contacts))
+        lastRound = { contacts, read: prepareRoundSupport.sides(contacts, world.tolerance) };
+      return lastRound.read(question);
+    },
+  };
   // A new pressure partition changes neither the vertical track nor the
   // angular momentum curve. Reuse only their original, unmerged cuts.
   const speeds: number[] = [];

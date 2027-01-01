@@ -35,34 +35,33 @@ export function outlineMassRegion(
   burdens: readonly IMassBurden[],
   habit: boolean,
   { frame, gravity, fall, tolerance, close, search, work }: IMassWorld,
-  round?: Parameters<typeof measureMassSupport>[3],
+  round?: Parameters<typeof measureMassSupport>[3] | measureMassSupport.IRoundSides,
   pressure: ReturnType<typeof readPressure> = readPressure(stretch, second, side, centre, burdens, frame),
 ): ILevelRegion | null {
   const { mass } = stretch.source;
   const { own, force, moment, fixed, contacts } = pressure;
   work?.debit("operations", contacts.reduce((sum, { corners }) => sum + corners.length, 1));
-  const { value } = measureMassSupport(
-    {
-      mass,
-      gravity,
-      centre: own,
-      acceleration: frame.leave(change),
-      turning: frame.leave(turning),
-      force,
-      moment,
-      contacts: habit
-        ? contacts.map((contact) => ({
-            ...contact,
-            corners: contact.habit ?? contact.corners,
-          }))
-        : contacts,
-      tolerance,
-      loads: false,
-    },
-    search,
-    false,
-    round,
-  );
+  const props: Parameters<typeof measureMassSupport.edges>[0] = {
+    mass,
+    gravity,
+    centre: own,
+    acceleration: frame.leave(change),
+    turning: frame.leave(turning),
+    force,
+    moment,
+    contacts: habit
+      ? contacts.map((contact) => ({
+          ...contact,
+          corners: contact.habit ?? contact.corners,
+        }))
+      : contacts,
+    tolerance,
+    loads: false,
+  };
+  // A supplied reader can expose its corner reads through getters.
+  const { value } = typeof round === "function"
+    ? measureMassSupport(props, search, false, round)
+    : measureMassSupport.edges(props, search, round);
   if (!value?.edges.length) return null;
   // The load moves by less than the mass, because what is fixed stays.
   const load: number = mass * (fall + change.y) - frame.enter(force).y;
