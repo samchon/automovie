@@ -3,11 +3,28 @@ import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
+import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
+import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeVacuumCleaner } from "./AutoMovieArchetypeVacuumCleaner";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
+
+test("vacuum cleaner turns on a lateral axle and carries the grip with its wand", () => {
+  const { mass, ...sizes } = AutoMovieArchetypeVacuumCleaner.REFERENCE;
+  const cleaner = AutoMovieArchetypeVacuumCleaner.part({ ...sizes, kg: mass });
+  readObjects({ cleaner }, ({ port, site, weigh }) => {
+    assertNear(weigh("cleaner").mass, 5, "authored mass");
+    const axle = port("cleaner", "joint:wheelSpin").out;
+    assertTriple(axle, [1, 0, 0], "axle");
+    assert.ok(Math.atan2(Math.hypot(axle[1], axle[2]), axle[0]) * 180 / Math.PI <= 1e-6);
+    assertTriple(site("cleaner", "grip").out, [0, 1, 0], "parked grip");
+    const angle = 70 * Math.PI / 180;
+    assertTriple(site("cleaner", "grip", { neckHinge: 70 }).out,
+      [0, Math.cos(angle), Math.sin(angle)], "leaning grip");
+  });
+});
 
 test("vacuum cleaner stands on its head and wheels at its reference size and mass", () => {
   const product = readPartProducts(compiler, AutoMovieArchetypeVacuumCleaner.part());

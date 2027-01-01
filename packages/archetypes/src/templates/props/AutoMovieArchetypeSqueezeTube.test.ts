@@ -8,6 +8,28 @@ import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeSqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
 
+test("maker tubes accept each authored measurement independently and reject zero", () => {
+  readObjects({
+    widthOnly: AutoMovieArchetypeSqueezeTube.part({ model: "alltub40", width: 0.032 }),
+    lengthOnly: AutoMovieArchetypeSqueezeTube.part({ model: "alltub40", length: 0.12 }),
+  }, ({ extent, site }) => {
+    for (const [id, width, cap] of [
+      ["widthOnly", 0.032, 0.1225],
+      ["lengthOnly", 0.04, 0.1125],
+    ] as const) {
+      const { min, max } = extent(id);
+      assert.ok(Math.abs(max.x - min.x - width) <= 3e-4, id);
+      assertNear(site(id, "capGrip").at[2], cap, id);
+    }
+  });
+  for (const key of ["width", "length"] as const) {
+    const part = AutoMovieArchetypeSqueezeTube.part({ model: "alltub40", [key]: 0 });
+    const result = AutoMovieGeometryModel.assemblePart({ id: "tube", root: { part } });
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ path }) => path.endsWith(`.${key}`)), key);
+  }
+});
+
 test("keeps the measured indentation law on the barrel alone", () => {
   const squeeze = {
     type: "squeeze", area: 0.0002, greatest: 0.009, source: "indentation test",

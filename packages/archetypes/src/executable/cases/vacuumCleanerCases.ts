@@ -3,20 +3,29 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { jointEnd } from "./internal/jointEnd";
 import { padPromises } from "./internal/padPromises";
 import { travelEndState } from "./internal/travelEndState";
 import { asPartCase } from "./internal/asPartCase";
 
-const R = AutoMovieArchetypeVacuumCleaner.REFERENCE;
+const { mass, ...sizes } = AutoMovieArchetypeVacuumCleaner.REFERENCE;
+const R = { ...sizes, kg: mass };
 
 /** What a cleaner needs of an upright vacuum. */
 export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
   "vacuum-cleaner-parked": {
     create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R }), { seed: 1 }),
     promises: [
-      RESTING_PROMISE, MASS_PROMISE, facingPromise("grip", "y", 0), facingPromise("floorHead", "y", 180), facingPromise("wheelSpin", "x", 0),
-      { name: "the wheels stand on the floor", read: { type: "extent", parts: ["wheelLeft", "wheelRight"], along: "y", end: "min" }, equals: 0 },
-      { name: "the wheels turn clear of the head", read: { type: "gap", from: ["wheelLeft", "wheelRight"], to: ["floorHead"] }, least: 0.002 },
+      RESTING_PROMISE, MASS_PROMISE, facingPromise("grip", "y", 0), facingPromise("floorHead", "y", 180),
+      ...(["x", "y", "z"] as const).map((along) => ({
+        name: `the wheel centers share the lateral axle (${along})`,
+        read: { type: "distance" as const, from: { parts: ["rightWheel"] }, to: { parts: ["leftWheel"] }, along },
+        equals: along === "x" ? 0.336 : 0,
+        within: 1e-9,
+      })),
+      { name: "the cleaner weighs the authored five kilograms", read: { type: "mass" }, equals: 5 },
+      { name: "the wheels stand on the floor", read: { type: "extent", parts: ["leftWheel", "rightWheel"], along: "y", end: "min" }, equals: 0 },
+      { name: "the wheels turn clear of the head", read: { type: "gap", from: ["leftWheel", "rightWheel"], to: ["floorHead"] }, least: 0.002 },
       { name: "the canister hangs over the head", read: { type: "gap", from: ["canister"], to: ["floorHead", "neckLeft", "neckRight"] }, least: 0.01 },
       {
         name: "the trigger waits its travel below the bar",
@@ -36,11 +45,15 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vacuum-cleaner-leaning-and-triggered": {
     create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R }), { seed: 1 }),
-    state: travelEndState({ neckHinge: "travel", powerTrigger: "travel", wheelSpin: "travel" }),
+    state: (reader) => ({
+      neckHinge: jointEnd(reader, "neckHinge", "travel"),
+      powerTrigger: jointEnd(reader, "powerTrigger", "travel"),
+      wheelSpin: 360,
+    }),
     promises: [
       RESTING_PROMISE, facingPromise("grip", "y", 70),
       { name: "the leaned canister clears the head", read: { type: "gap", from: ["canister", "canisterMount"], to: ["floorHead", "neckLeft", "neckRight"] }, least: 0.01 },
-      { name: "the leaned handle stays above the floor", read: { type: "extent", parts: ["handle"], along: "y", end: "min" }, least: 0.1 },
+      { name: "the leaned handle stays above the floor", read: { type: "extent", parts: ["uprightFront", "uprightBack", "crossTop", "crossCrown"], along: "y", end: "min" }, least: 0.1 },
     ],
   },
   "vacuum-cleaner-head-narrower-than-its-edges": {
@@ -52,7 +65,7 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
     state: travelEndState("neckHinge"),
     promises: [
       RESTING_PROMISE, facingPromise("grip", "y", 40),
-      { name: "the wheels stand off the head by the stated room", read: { type: "gap", from: ["wheelLeft"], to: ["floorHead"] }, equals: 0.3 * R.wheelWidth, within: 1e-6 },
+      { name: "the wheels stand off the head by the stated room", read: { type: "gap", from: ["leftWheel"], to: ["floorHead"] }, equals: 0.3 * R.wheelWidth, within: 1e-6 },
     ],
   },
   "vacuum-cleaner-neck-off-the-head": {

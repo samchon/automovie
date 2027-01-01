@@ -83,7 +83,10 @@ function toolPart(): IAutoMoviePartLeaf {
       shape: { type: "box", width: 0.2, height: 0.04, depth: 0.04 },
       material: "oak", weight: { type: "measured", kg: 1 },
     },
-    ports: { pin: TOOL_MOUNT },
+    ports: {
+      pin: TOOL_MOUNT,
+      tip: { frame: { xyz: [0.1, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "support" },
+    },
     sites: {
       grip: AutoMovieArchetypeContact.of({ frame: TOOL_FRAME, shape: { type: "grip", length: 0.1, radius: 0.01 } }),
       edge: AutoMovieArchetypeContact.of({ frame: TOOL_FRAME, shape: { type: "edge", length: 0.05 } }),
@@ -142,7 +145,7 @@ test("held tool fitting takes follows and locks under its draw option", () => {
         part, at: AutoMovieArchetypePart.ref("handle", "pin"), demand: { mount: "pin" },
         joint: { type: "hinge", range: [0, 90] },
         locks: { axis: "guard", moving: "on", fixed: "off" },
-        publish: { ports: { tip: "edge" } },
+        publish: { ports: { tip: "tip" } },
       },
     },
   });
