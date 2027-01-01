@@ -216,9 +216,11 @@ describe("provePlaced", (): void => {
     // Surface distance rises from 0 to 1/16 at halfway and returns to zero.
     const { placed } = place([ball("a", 1 / 16), ball("b", 1 / 16)],
       (t) => 1 / 8 + Math.min(t, 1 - t) / 8, 1 / 8, { breaks: Float64Array.of(0.5) });
-    for (const gaps of [[1 / 32, 1 / 16], [1 / 16, 1 / 32]]) {
+    // The last two orders put the crossings strictly inside dyadic leaves.
+    for (const gaps of [[1 / 32, 1 / 16], [1 / 16, 1 / 32], [0.04, 0.06], [0.06, 0.04]]) {
       const pairs = gaps.map((gap) => pairOf({ gap, slack: 1 / 64 }));
       const results = provePlaced(placed, pairs, { start: 0, end: 1 }, 0.001);
+      assert.deepEqual(results.map(({ pair }) => pair), pairs);
       for (const [i, gap] of gaps.entries()) {
         const { breaches, open } = results[i]!;
         const edge = 8 * (gap - 1 / 64);

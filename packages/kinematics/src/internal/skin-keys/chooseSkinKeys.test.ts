@@ -45,7 +45,15 @@ function compare(
   },
 ) {
   let solves: number = 0;
-  const counted: Skin = { ...skin, solve: (posed) => (++solves, skin.solve(posed)) };
+  const bends: number[] = [];
+  const counted: Skin = {
+    ...skin,
+    solve: (posed) => {
+      ++solves;
+      bends.push(posed.values[0]!);
+      return skin.solve(posed);
+    },
+  };
   const answer = AutoMovieKinematicsSkinKeys.choose({
     motion, body: 0, model, prepared: { ...prepared, skins: [counted] }, interval: motion.interval,
   });
@@ -96,7 +104,10 @@ function compare(
     assert.equal(warnings[0]!.kind, "undecided");
     assert.deepEqual(warnings[0]!.segments, ["model", "parts", skin.part]);
   }
-  const result = { ...worst, between, control, solves, keys: keys.length, pictures: all.length };
+  const result = {
+    ...worst, between, control, solves, keys: keys.length, pictures: all.length,
+    fallback: warnings[0]?.value ?? 0, distinctBends: new Set(bends).size, bends,
+  };
   assert.ok(moved > limit, "the rest surface alone would fail");
   assert.ok(worst.miss <= 1 && between.miss <= 1, JSON.stringify(result));
   return result;

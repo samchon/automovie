@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryImplicitSkinning,
+  AutoMovieGeometryMotionKeys,
   AutoMovieGeometrySkinKeys,
 } from "@automovie/geometry";
 import type {
@@ -150,6 +151,7 @@ describe("AutoMovieKinematicsSkinKeys", (): void => {
       const pictures: Set<unknown> = new Set();
       const plays = (given.length > 0 ? given : [{}]).map(({ shift: own = shift, ...rest }) => {
         const poses: Set<unknown> = new Set();
+        const calls: number[] = [];
         const skin: AutoMovieGeometrySkinKeys.ISkin = {
           ...tube,
           signals: (posed) => {
@@ -158,11 +160,12 @@ describe("AutoMovieKinematicsSkinKeys", (): void => {
           },
           solve: (posed) => {
             poses.add(posed);
+            calls.push(posed.values[0]!);
             return shiftedBy(own(posed.values[0]!));
           },
           ...rest,
         };
-        return { poses, skin };
+        return { poses, skin, calls };
       });
       const answer = AutoMovieKinematicsSkinKeys.choose({
         motion, body: 0, model, prepared: { ...preparation, skins: plays.map(({ skin }) => skin) }, interval,
@@ -171,9 +174,38 @@ describe("AutoMovieKinematicsSkinKeys", (): void => {
       const told = answer.warnings ?? [];
       assert.ok(told.every(({ kind, severity }) => kind === "undecided" && severity === "warning"));
       const counts: readonly number[] = plays.map(({ poses }) => [...pictures].filter((posed) => poses.has(posed)).length);
-      return { told, counts, solved: counts[0]!, tracks: answer.value, keys: answer.value[0]!.keys };
+      return { told, counts, calls: plays.map(({ calls }) => calls), solved: counts[0]!, tracks: answer.value, keys: answer.value[0]!.keys };
     };
     const slide = (bend: number): number => bend / 1000;
+
+    // Replay Geometry's selector on the authored moving interval alone.
+    // Both rigs turn by the same angle. Only vertex zero moves, and the
+    // tube is two metres high. Count fractional solves as work too.
+    function checkSelection(
+      calls: readonly number[],
+      steps: number,
+      bend: (pose: number) => number,
+      shift: (degrees: number) => number,
+    ): number {
+      const guides = Array.from({ length: steps + 1 }, (_, pose) => {
+        const angle = bend(pose) * Math.PI / 180;
+        return Float64Array.of(angle, angle);
+      });
+      const selected = new Set<number>();
+      AutoMovieGeometryMotionKeys.select<AutoMovieGeometrySkinKeys.ISurface>(
+        guides,
+        (pose) => {
+          selected.add(pose);
+          return shiftedBy(shift(bend(pose)));
+        },
+        AutoMovieGeometrySkinKeys.prepareMiss(new Int32Array(), 1, Float64Array.of(2 / 350)),
+        1, guides.map(() => new Float64Array(0)), () => Infinity,
+      );
+      const pending = guides.flatMap((_, pose) => selected.has(pose) ? [] : [pose]);
+      // Selection comes first, then every remaining picture in order.
+      assert.deepEqual(calls, [...selected, ...pending].map(bend));
+      return [...selected].filter(Number.isInteger).length;
+    }
 
     test("ends each hold at the jump and gives the outgoing key its own hold", (): void => {
       const { keys } = play([0, 1, 2], [20, 0, 0, 0, 60, 0, 0, 0], slide);
@@ -190,10 +222,14 @@ describe("AutoMovieKinematicsSkinKeys", (): void => {
     test("none over a held body, and those behind it once it moves", (): void => {
       assert.deepEqual(play([0, 0.5, 1], [60, 0, 0, 0, 60, 0, 0, 0], slide).told, []);
       // 30 steps at rest, then 30 on a cubic that sets out without a jump of its rate.
-      const { told, solved } = play([0, 1, 2], [0, 0, 0, 0, 0, 0, 0, 60], slide);
+      const { told, solved, calls } = play([0, 1, 2], [0, 0, 0, 0, 0, 0, 0, 60], slide);
       assert.equal(told.length, 1);
-      // All solved pictures at rest share one pose, and the last picture is no inner one.
-      assert.equal(told[0]!.value, 29 - (solved - 2));
+      assert.equal(solved, 31);
+      const selected = checkSelection(calls[0]!, 30, (pose) => {
+        const t = (30 + pose) / 30 - 1;
+        return 60 * t * t * t;
+      }, slide);
+      assert.equal(told[0]!.value, 29 - (selected - 2));
       assert.match(told[0]!.reason, /^Between 1\.\d/);
     });
 
@@ -211,10 +247,32 @@ describe("AutoMovieKinematicsSkinKeys", (): void => {
         [steady, (at: number): number => Math.sin(Math.PI * at / 30) ** 3 / 50],
         [reversing, slide],
       ] as const) {
-        const { told, solved } = play([0, 2], bend, shift);
-        assert.equal(told.length, solved < 61 ? 1 : 0);
-        assert.equal(told[0]?.value ?? 0, 61 - solved);
+        const { told, solved, calls } = play([0, 2], bend, shift);
+        assert.equal(solved, 61);
+        const selected = checkSelection(calls[0]!, 60, (pose) => {
+          const t = pose / 30;
+          return (bend[2]! * t + bend[1]!) * t;
+        }, shift);
+        assert.equal(told.length, selected < 61 ? 1 : 0);
+        assert.equal(told[0]?.value ?? 0, 61 - selected);
       }
+    });
+
+    test("a retraced bend shares exact inputs across a corner only for declared dependencies", () => {
+      // Four steps per leg, all times and bends exactly representable.
+      const times = [0, 1 / 8, 1 / 4];
+      const path = [0, 128, 0, 0, 16, -128, 0, 0];
+      const opaque = { prepared: undefined, depends: undefined };
+      const forward = play(times.slice(0, 2), path.slice(0, 4), slide, opaque);
+      const backward = play(times.slice(1), path.slice(4), slide, opaque);
+      const separate = [...forward.calls[0]!, ...backward.calls[0]!];
+      const unknown = play(times, path, slide, opaque);
+      assert.deepEqual(unknown.calls[0], separate);
+      const known = play(times, path, slide);
+      assert.deepEqual(known.calls[0], [...new Set(separate)]);
+      assert.ok(known.calls[0]!.length < separate.length);
+      assert.deepEqual(known.keys, unknown.keys);
+      assert.deepEqual(known.told, unknown.told);
     });
 
     test("those around an excursion that no picture shows", (): void => {
@@ -258,11 +316,14 @@ describe("AutoMovieKinematicsSkinKeys", (): void => {
       // No line over two pictures of 2 degrees stays near the square: its middle lies 40 mm off.
       const square = { part: "square", shift: (bend: number): number => (bend / 10) ** 2 };
       for (const skins of [[{}, square], [square, {}]]) {
-        const { told, counts } = play([0, 2], [0, 60, 0, 0], slide, ...skins);
+        const { told, counts, calls } = play([0, 2], [0, 60, 0, 0], slide, ...skins);
         const at: number = skins.indexOf(square);
-        assert.equal(counts[at], 61);
+        assert.deepEqual(counts, [61, 61]);
+        const bend = (pose: number) => 60 * (pose / 30);
+        assert.equal(checkSelection(calls[at]!, 60, bend, square.shift), 61);
+        const selected = checkSelection(calls[1 - at]!, 60, bend, slide);
         assert.deepEqual(told.map(({ segments, value }) => [segments, value]), [
-          [["model", "parts", "tube"], 61 - counts[1 - at]!],
+          [["model", "parts", "tube"], 61 - selected],
         ]);
       }
     });

@@ -459,6 +459,19 @@ test.each([
   assert.deepEqual(fixed.omitted, met ? [split] : undefined);
   assert.deepEqual(fixed.knots.map(({ second }) => second), met ? [0, 1] : [0, split, 1]);
   assert.equal(searched > 0, !met);
+  // A union can also name this former worst second as the instant of
+  // a handover. Even the level interpolant must give it a solved knot.
+  const cut = timed.staging.moments.findIndex(({ statement }) => statement?.path.at(-1) === "decision");
+  assert.ok(cut >= 0);
+  assert.equal(timed.schedule.seconds[cut], split);
+  for (const at of [split, split + Number.EPSILON]) {
+    const handed = acceptStaged(solveSpan({ ...timed, cut }, below, {
+      ...prior, span: { ...span, worst: 0, seconds: Float64Array.of(0, at, 1) },
+      between: [], knots: [knots[0]!, knots[2]!], halved: [], under: [], findings: [], spared: [at],
+    }, []));
+    assert.deepEqual(handed.omitted ?? [], []);
+    assert.deepEqual(handed.knots.map(({ second }) => second), [0, at, 1]);
+  }
   const pose = sample(fixed)(split, "right");
   const tip = acceptStaged(placeFramesIn({ ...timed, pose, frames, relations: [] }))[0]!.at.position;
   assert.ok(tip.z >= 0.5 - TRIAL_SETTING.tolerance.distance, String(tip.z));

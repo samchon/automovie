@@ -72,6 +72,7 @@ function play(stage: IAutoMovieStaging, name: string, joints: readonly string[],
         const { body, axes } = observe(props.staging);
         const pose = result.value.pose.bodies.find((one) => one.body === body);
         if (pose) record({ solve, unit, body, second: props.second, side: props.side, masses: props.masses,
+          root: pose.root, velocity: pose.velocity,
           values: axes.map(({ index }) => [pose.values[index], pose.rates?.[index]]), stopped: result.value.stopped });
       }
       return result;
@@ -89,8 +90,10 @@ function play(stage: IAutoMovieStaging, name: string, joints: readonly string[],
       const knots = props.knots.map(({ second, before, after }) => {
         const a = after.bodies.find((one) => one.body === body);
         const b = before?.bodies.find((one) => one.body === body);
-        return [second, axes.map(({ index }) =>
-          [a?.values[index], a?.rates?.[index], b?.values[index], b?.rates?.[index]])];
+        return { second, body, before: b && { root: b.root, velocity: b.velocity },
+          after: a && { root: a.root, velocity: a.velocity },
+          values: axes.map(({ index }) =>
+            [a?.values[index], a?.rates?.[index], b?.values[index], b?.rates?.[index]]) };
       });
       const result = passes.joinPoses(props);
       const correction = sample(result.value);
@@ -223,7 +226,13 @@ test("played glass keeps rightHolds and joins leftElbow.roll across the transfer
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, seam, side, value, new Float64Array(1));
     return { value: value[0]!, seconds, coefficients };
   });
-  const detail = JSON.stringify({ glass, palm, grip, distance, seam, sides, traces });
+  const transfer = [second, 2.36].flatMap((time) => (["left", "right"] as const).map((side) => {
+    const [held, hand] = hold.at(time, side);
+    const rest = relation("rightRests").at(time, side)[1]!;
+    return { time, side, held, hand, rest, error: AutoMovieGeometryVector3.distance(held!, hand!),
+      offset: AutoMovieGeometryVector3.distance(hand!, rest) };
+  }));
+  const detail = JSON.stringify({ glass, palm, grip, distance, seam, sides, transfer, traces });
   const jump = Math.abs(sides[0]!.value - sides[1]!.value);
   expect.soft(jump, detail).toBeLessThanOrEqual(2 ** -30 * Math.max(1, Math.abs(sides[1]!.value)));
   expect.soft(Math.abs(distance - Math.hypot(0.035, 0.02)), detail).toBeLessThanOrEqual(0.005);
@@ -242,11 +251,15 @@ test.each(["base", "bare"] as const)("played leftForeAfter advances one stride a
   const landings = ["leftForeStands", "leftForeAfter"].map((id) => {
     const contact = relation(id);
     const [target, landed] = contact.at(contact.start);
-    const middle = contact.at((contact.start + contact.end) / 2)[1]!;
     const middleSecond = (contact.start + contact.end) / 2;
+    const [middleTarget, middle] = contact.at(middleSecond);
+    assert.ok(middle && middleTarget);
+    const landing = (["left", "right"] as const).filter((side) => side === "right" || contact.start > 0).map((side) => ({
+      second: contact.start, side, frames: contact.at(contact.start, side), root: root(contact.start, side),
+    }));
     const holders = [contact.start, middleSecond].map((second) =>
       at(second).map(({ holder, interval }) => ({ second, holder, interval })));
-    return { start: contact.start, target, landed, middle, holders,
+    return { start: contact.start, target, landed, middle, middleTarget, middleSecond, landing, holders,
       reachError: landed!.z - target!.z, drift: middle.z - landed!.z };
   });
   const stride = landings[1]!.middle.z - landings[0]!.middle.z;

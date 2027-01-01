@@ -171,6 +171,36 @@ test("touching padded leaves share one renewal without crossing a clear hole", (
   assert.deepEqual(domains, [[{ from: 0, to: 1 }], [{ from: 0, to: 0.5 }], [{ from: 0.75, to: 1 }]]);
 });
 
+test("a padded minimum above the physical gap renews only until final slack or a stopped proof", () => {
+  for (const cause of ["unresolved", "unsupported", "budget"] as const) {
+    const asks: number[] = [];
+    const least = GAP + 1e-6;
+    const result = provePairs({
+      ...props, place: () => {}, vary: () => {}, bend: () => {},
+      ask: ({ slack, blockedGap }) => {
+        assert.equal(blockedGap, GAP);
+        asks.push(slack);
+        return { success: true, value: [{
+          pair: 0, type: "undecided", least, reason: cause,
+          spans: [{
+            from: Float64Array.of(0), to: Float64Array.of(1), least,
+            missed: { from: null, to: null }, worst: null, cause,
+          }],
+        }] };
+      },
+    });
+    if (cause === "unresolved") {
+      assert.deepEqual(asks, props.slacks);
+      assert.equal(result.least, least);
+      assert.deepEqual(result.rest, []);
+    } else {
+      assert.deepEqual(asks, [props.slacks[0]]);
+      assert.equal(result.least, Infinity);
+      assert.deepEqual(result.rest.map(({ answer }) => answer.spans[0]!.cause), [cause]);
+    }
+  }
+});
+
 test("an answer that names no span is asked again over its whole time, and an untested pair is not", (): void => {
   for (const [type, asked] of [["undecided", 2], ["untested", 1]] as const) {
     const domains: Asked["domain"][] = [];
