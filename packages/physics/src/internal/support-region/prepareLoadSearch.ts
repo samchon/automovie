@@ -184,9 +184,9 @@ export function prepareLoadSearch(
     for (let index: number = 0; index < bearingCount; ++index) {
       const bearing: IBearing = bearings[index]!;
       const { arm, normal, cosine, sine } = bearing;
-      const dx: number = my * arm.z - mz * arm.y - x;
-      const dy: number = mz * arm.x - mx * arm.z - y;
-      const dz: number = mx * arm.y - my * arm.x - z;
+      let dx: number = my * arm.z - mz * arm.y - x;
+      let dy: number = mz * arm.x - mx * arm.z - y;
+      let dz: number = mx * arm.y - my * arm.x - z;
       const nx: number = normal.x;
       const ny: number = normal.y;
       const nz: number = normal.z;
@@ -235,10 +235,11 @@ export function prepareLoadSearch(
           mode = 1;
           aux = len;
         } else {
-          const sx: number = dx - along * nx;
-          const sy: number = dy - along * ny;
-          const sz: number = dz - along * nz;
-          const side: number = Math.sqrt(sx * sx + sy * sy + sz * sz);
+          // A winning cone side needs this same tangential direction.
+          dx -= along * nx;
+          dy -= along * ny;
+          dz -= along * nz;
+          const side: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
           value = cosine * along + sine * side;
           mode = 2;
           aux = side;
@@ -271,14 +272,11 @@ export function prepareLoadSearch(
         force[2] = bestDz / bestAux;
       } else {
         const { tangent, cosine, sine } = bearings[bestIdx]!;
-        const sx: number = bestDx - bestAlong * bestNx;
-        const sy: number = bestDy - bestAlong * bestNy;
-        const sz: number = bestDz - bestAlong * bestNz;
         const share: number = bestAux > 0 ? sine / bestAux : 0;
         const rest: number = bestAux > 0 ? 0 : sine;
-        force[0] = cosine * bestNx + share * sx + rest * tangent.x;
-        force[1] = cosine * bestNy + share * sy + rest * tangent.y;
-        force[2] = cosine * bestNz + share * sz + rest * tangent.z;
+        force[0] = cosine * bestNx + share * bestDx + rest * tangent.x;
+        force[1] = cosine * bestNy + share * bestDy + rest * tangent.y;
+        force[2] = cosine * bestNz + share * bestDz + rest * tangent.z;
       }
     }
     return best;
@@ -438,8 +436,6 @@ export function prepareLoadSearch(
       const w3: number = owners[3]! < 0 ? missing : toX * p3x + toZ * p3z;
       const value: number = w0 * s0 + w1 * s1 + w2 * s2 + w3 * s3;
       const held: number = s0 + s1 + s2 + s3;
-      const x: number = s0 * p0x + s1 * p1x + s2 * p2x + s3 * p3x;
-      const z: number = s0 * p0z + s1 * p1z + s2 * p2z + s3 * p3z;
       const c0: number = w0 / lu[0]!;
       const c1: number = (w1 - lu[1]! * c0) / lu[5]!;
       const c2: number = (w2 - lu[2]! * c0 - lu[6]! * c1) / lu[10]!;
@@ -465,73 +461,50 @@ export function prepareLoadSearch(
         ? excess * Math.max(1, held) <= stopLimit
         : -value <= ROUNDING * stopLimit ||
           excess <= Math.max(ROUNDING, -SUPPORT_RESOLUTION * value);
-      if (entering < 0 || left === 0 || enough)
-        return {
-          value,
-          open: false,
-          x,
-          z,
-          held,
-          excess,
-          moment: { x: mmx, y: mmy, z: mmz },
-          force: { x: forceX, y: forceY, z: forceZ },
-        };
-      weigh();
-      let leaving: number = -1;
-      for (let row: number = 0; row < ROWS; ++row)
-        if (
-          trade[row]! > SUPPORT_RESOLUTION &&
-          (leaving < 0 || precedes(row, leaving))
-        )
-          leaving = row;
-      if (leaving < 0) {
-        // Contacts that squeeze without moving the place gain nothing but rounding.
-        if (excess <= maxExcessOpen)
-          return {
-            value,
-            open: false,
-            x,
-            z,
-            held,
-            excess,
-            moment: { x: mmx, y: mmy, z: mmz },
-            force: { x: forceX, y: forceY, z: forceZ },
-          };
-        const openX: number =
-          place[0]! -
+      let closed: boolean = entering < 0 || left === 0 || enough;
+      if (!closed) {
+        weigh();
+        let leaving: number = -1;
+        for (let row: number = 0; row < ROWS; ++row)
+          if (
+            trade[row]! > SUPPORT_RESOLUTION &&
+            (leaving < 0 || precedes(row, leaving))
+          )
+            leaving = row;
+        if (leaving < 0) {
+          // Contacts that squeeze without moving the place gain nothing but rounding.
+          closed = excess <= maxExcessOpen;
+        } else {
+          if (exchange(leaving)) continue;
+          // A failed pivot leaves the current basis and its excess intact.
+          closed = true;
+        }
+      }
+      // Only the final basis contributes a place to the answer.
+      const x: number = closed
+        ? s0 * p0x + s1 * p1x + s2 * p2x + s3 * p3x
+        : place[0]! -
           trade[0]! * p0x -
           trade[1]! * p1x -
           trade[2]! * p2x -
           trade[3]! * p3x;
-        const openZ: number =
-          place[1]! -
+      const z: number = closed
+        ? s0 * p0z + s1 * p1z + s2 * p2z + s3 * p3z
+        : place[1]! -
           trade[0]! * p0z -
           trade[1]! * p1z -
           trade[2]! * p2z -
           trade[3]! * p3z;
-        return {
-          value,
-          open: true,
-          x: openX,
-          z: openZ,
-          held,
-          excess,
-          moment: { x: mmx, y: mmy, z: mmz },
-          force: { x: forceX, y: forceY, z: forceZ },
-        };
-      }
-      // The excess then says what the plane leaves unproven.
-      if (!exchange(leaving))
-        return {
-          value,
-          open: false,
-          x,
-          z,
-          held,
-          excess,
-          moment: { x: mmx, y: mmy, z: mmz },
-          force: { x: forceX, y: forceY, z: forceZ },
-        };
+      return {
+        value,
+        open: !closed,
+        x,
+        z,
+        held,
+        excess,
+        moment: { x: mmx, y: mmy, z: mmz },
+        force: { x: forceX, y: forceY, z: forceZ },
+      };
     }
   }
 
