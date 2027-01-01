@@ -1,3 +1,5 @@
+import type { IAutoMovieCompilerRequest } from "@automovie/interface";
+
 import type { IDeclarationRows } from "../records/inputs/IDeclarationRows";
 import { readEnvironmentRig } from "../rig-reading/readEnvironmentRig";
 import { OPTION } from "./OPTION";
@@ -26,6 +28,13 @@ const SPACE: IDeclarationRows = {
   },
 };
 
+interface IEnvironmentBinding {
+  rig: (
+    request: IAutoMovieCompilerRequest,
+    key: Parameters<typeof readEnvironmentRig>[1],
+  ) => ReturnType<typeof readEnvironmentRig>;
+}
+
 export const ENVIRONMENT_KINDS = {
   environment: {
     durability: 1,
@@ -38,6 +47,8 @@ export const ENVIRONMENT_KINDS = {
       links: null,
       lightSets: { type: "light-set" },
     },
-    bind: (open) => ({ rig: (request, key) => readEnvironmentRig(request, key, open) }),
+    bind: (open): IEnvironmentBinding => ({
+      rig: (request, key) => readEnvironmentRig(request, key, open),
+    }),
   },
 } satisfies Partial<RegisteredKinds>;
