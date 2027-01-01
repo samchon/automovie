@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -113,7 +114,7 @@ test("raises the nut with the string clearance and keeps the board gap on both s
         .map(({ id }) => id);
       const reader = requireArchetypeFixture(compiler.model.prepare(
         { target: "part-model", id: "thing" },
-        { tables: ["extent"], sites: [] },
+        { tables: ["extent", "gap"], sites: [] },
       ));
       const nut = archetypeExtent(reader, "y", ids("nut"));
       const string = archetypeExtent(reader, "y", ids("string1"));
@@ -124,7 +125,7 @@ test("raises the nut with the string clearance and keeps the board gap on both s
       const scaleX = fingerboard === 0.0245 ? 0.327 : 0.287;
       const bridgeSpacingX = fingerboard === 0.0245 ? 0.034 : 0.028;
       const strRX = (0.07 * bridgeSpacingX) / 6;
-      const endReach = strRX * Math.abs(-scaleX / Math.hypot(scaleX, 0.05 * bridgeHeight));
+      const endReach = strRX * Math.abs(-scaleX / AutoMovieGeometryMath.hypot(scaleX, 0.05 * bridgeHeight));
       assert.ok(Math.abs(nutX.low - neckX) < 1e-9, `nut starts at neck ${nutX.low} vs ${neckX}`);
       assert.ok(stringX.high >= nutX.low - 1e-9 && stringX.high - nutX.low <= endReach + 1e-9,
         `string end ${stringX.high} vs nut ${nutX.low} (reach ${endReach})`);
@@ -134,6 +135,25 @@ test("raises the nut with the string clearance and keeps the board gap on both s
       assert.ok(Math.abs(nut.high - nutTop) < 1e-9, `${JSON.stringify(params)} nut top ${nut.high} vs ${nutTop}`);
       assert.ok(Math.abs(string.low - nut.high) < 2e-6, `${JSON.stringify(params)} string underside ${string.low} vs nut ${nut.high}`);
       assert.ok(string.low - board.high >= 0.0005, `${JSON.stringify(params)} board gap ${string.low - board.high}`);
+      const nutSpacingX = fingerboard === 0.0245 ? 0.0165 : 0.0135;
+      const rise = bridgeHeight * 0.95 - 0.29 * fingerboard;
+      const lateral = 0.5 * (bridgeSpacingX - nutSpacingX);
+      const expectedLength = AutoMovieGeometryMath.hypot(scaleX, rise, lateral);
+      // An end section perpendicular to the string leaves r*|u_y| before the nut corner.
+      const expectedGap = strRX * Math.abs(-rise / expectedLength);
+      const contactAllowance = 2e-6;
+      const gap = reader.read({ type: "gap", state: {}, from: ids("string1"), to: ids("nut") });
+      assert.ok(gap.success, JSON.stringify(gap));
+      assert.ok(Math.abs(gap.value.metres - expectedGap) <= contactAllowance,
+        `${JSON.stringify(params)} nut gap ${gap.value.metres} vs ${expectedGap}`);
+      const grip = built.model.affordances.find(({ id }) => id === "string1" || id.endsWith(":string1"));
+      assert.ok(grip?.surface?.type === "line", JSON.stringify(grip));
+      const gripLength = grip.surface.points.reduce((length, { x, y, z }, index) => {
+        const before = grip.surface!.type === "line" ? grip.surface!.points[index - 1] : undefined;
+        return before === undefined ? 0 : length + AutoMovieGeometryMath.hypot(x - before.x, y - before.y, z - before.z);
+      }, 0);
+      assert.ok(Math.abs(gripLength - expectedLength) < 1e-9,
+        `${JSON.stringify(params)} grip length ${gripLength} vs ${expectedLength}`);
     }
   } finally {
     compiler.close();
