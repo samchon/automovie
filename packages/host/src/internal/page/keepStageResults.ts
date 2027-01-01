@@ -80,6 +80,7 @@ function stageAddress(
   const key = ["stage-v2", stage, program, process.versions.v8, input];
   if (!trial) return digest(AutoMovieGeometryPlainContentOperations.writePlainBytes(key)).toString("hex");
   const live = new Set<() => void>();
+  let address: string | undefined;
   const failures: unknown[] = [];
   try {
     const bytes = AutoMovieGeometryPlainContentOperations.writePlainBytes(key, (size: number) => {
@@ -90,21 +91,20 @@ function stageAddress(
       live.add(drop);
       return drop;
     });
-    return digest(bytes, trial).toString("hex");
+    address = digest(bytes, trial).toString("hex");
   } catch (error) {
     failures.push(error);
-    throw error;
-  } finally {
-    for (const release of live)
-      try {
-        release();
-      } catch (error) {
-        failures.push(error);
-      }
-    if (failures.length > 1)
-      throw new AggregateError(failures, "Stage addressing failed.", { cause: failures[0] });
-    if (failures.length) throw failures[0];
   }
+  for (const release of live)
+    try {
+      release();
+    } catch (error) {
+      failures.push(error);
+    }
+  if (failures.length > 1)
+    throw new AggregateError(failures, "Stage addressing failed.", { cause: failures[0] });
+  if (failures.length) throw failures[0];
+  return address!;
 }
 
 /** Allow a tag and two 64-bit fields per value in addition to raw data.
@@ -160,6 +160,7 @@ function read<O>(
     throw error;
   }
   let drop: (() => void) | undefined;
+  let result: { readonly value: O } | undefined;
   const failures: unknown[] = [];
   try {
     const { size } = fstatSync(descriptor);
@@ -179,34 +180,33 @@ function read<O>(
     if (offset !== size || !digest(bytes, trial, file).equals(entry.subarray(0, DIGEST))) {
       trial?.dispatch("fallbacks");
       process.stderr.write(`The stored stage ${stage} at ${file} is damaged and is computed again.\n`);
-      return undefined;
+    } else {
+      const now: Date = new Date();
+      try {
+        futimesSync(descriptor, now, now);
+      } catch (error) {
+        // Never renew a replacement by path on a read-only Windows handle.
+        if (!isReadOnlyError(error) && readErrorCode(error) !== "ENOENT") throw error;
+      }
+      trial?.debit("traversed", bytes.length);
+      trial?.checkpoint?.("archive stage decode");
+      const reader: Deserializer = new Deserializer(bytes);
+      reader.readHeader();
+      result = { value: reader.readValue() as O };
     }
-    const now: Date = new Date();
-    try {
-      futimesSync(descriptor, now, now);
-    } catch (error) {
-      // Never renew a replacement by path on a read-only Windows handle.
-      if (!isReadOnlyError(error) && readErrorCode(error) !== "ENOENT") throw error;
-    }
-    trial?.debit("traversed", bytes.length);
-    trial?.checkpoint?.("archive stage decode");
-    const reader: Deserializer = new Deserializer(bytes);
-    reader.readHeader();
-    return { value: reader.readValue() as O };
   } catch (error) {
     failures.push(error);
-    throw error;
-  } finally {
-    for (const release of [() => closeSync(descriptor), drop])
-      try {
-        release?.();
-      } catch (error) {
-        failures.push(error);
-      }
-    if (failures.length > 1)
-      throw new AggregateError(failures, "Stage read failed.", { cause: failures[0] });
-    if (failures.length) throw failures[0];
   }
+  for (const release of [() => closeSync(descriptor), drop])
+    try {
+      release?.();
+    } catch (error) {
+      failures.push(error);
+    }
+  if (failures.length > 1)
+    throw new AggregateError(failures, "Stage read failed.", { cause: failures[0] });
+  if (failures.length) throw failures[0];
+  return result;
 }
 
 /** The file takes its name only when it is whole. */
@@ -237,18 +237,23 @@ function write(file: string, bytes: Buffer, trial?: IAutoMovieCompilerJobRequest
         if (["EEXIST", "ENOTEMPTY", "EPERM", "EACCES"].includes(readErrorCode(error) ?? "")) return false;
         throw error;
       }
-      renameSync(staged, file);
-      return true;
     } finally {
-      if (acquired) {
-        unlinkSync(path.join(lock, ticket));
-        try {
-          rmdirSync(lock);
-        } catch (error) {
-          if (!["ENOENT", "ENOTEMPTY", "EEXIST"].includes(readErrorCode(error) ?? "")) throw error;
-        }
-      } else rmSync(pending, { recursive: true, force: true });
+      if (!acquired) rmSync(pending, { recursive: true, force: true });
     }
+    const failures: unknown[] = [];
+    try {
+      renameSync(staged, file);
+    } catch (error) {
+      failures.push(error);
+    }
+    unlinkSync(path.join(lock, ticket));
+    try {
+      rmdirSync(lock);
+    } catch (error) {
+      if (!["ENOENT", "ENOTEMPTY", "EEXIST"].includes(readErrorCode(error) ?? "")) throw error;
+    }
+    if (failures.length) throw failures[0];
+    return true;
   } finally {
     rmSync(staged, { force: true });
   }

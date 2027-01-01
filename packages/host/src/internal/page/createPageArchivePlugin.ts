@@ -631,32 +631,33 @@ export function createPageArchivePlugin(
     const failures: unknown[] = [];
     try {
       signal.throwIfAborted();
-      if (res.destroyed) return;
-      trial = resolved ? options?.beginTrial?.() : undefined;
-      if (!trials || !trial) return await prepareBody(req, res, resolved, producer, length);
-      drop = trial.reserve(length, "admission");
-      // UTF-16 decode and the serialized-size estimate of the parsed input
-      // stay owned through the last consumer, including a queued delivery.
-      releaseBody = trial.reserve(3 * length);
-      await trials.run(trial, prepareBody, req, res, resolved, producer, length);
+      if (!res.destroyed) {
+        trial = resolved ? options?.beginTrial?.() : undefined;
+        if (!trials || !trial) await prepareBody(req, res, resolved, producer, length);
+        else {
+          drop = trial.reserve(length, "admission");
+          // UTF-16 decode and the serialized-size estimate of the parsed input
+          // stay owned through the last consumer, including a queued delivery.
+          releaseBody = trial.reserve(3 * length);
+          await trials.run(trial, prepareBody, req, res, resolved, producer, length);
+        }
+      }
     } catch (cause) {
       failures.push(cause);
-      throw cause;
-    } finally {
-      // Process RSS includes earlier requests. A failed sample must not
-      // strand the server's admission or hide the original failure.
-      for (const finish of [
-        releaseBody, drop, () => trial?.sample("rss", process.resourceUsage().maxRSS * 1024), release,
-      ])
-        try {
-          finish?.();
-        } catch (cause) {
-          failures.push(cause);
-        }
-      if (failures.length > 1)
-        throw new AggregateError(failures, "Archive request failed.", { cause: failures[0] });
-      if (failures.length) throw failures[0];
     }
+    // Process RSS includes earlier requests. A failed sample must not
+    // strand the server's admission or hide the original failure.
+    for (const finish of [
+      releaseBody, drop, () => trial?.sample("rss", process.resourceUsage().maxRSS * 1024), release,
+    ])
+      try {
+        finish?.();
+      } catch (cause) {
+        failures.push(cause);
+      }
+    if (failures.length > 1)
+      throw new AggregateError(failures, "Archive request failed.", { cause: failures[0] });
+    if (failures.length) throw failures[0];
   }
 
   async function prepareBody(

@@ -66,18 +66,16 @@ export async function runPageArchiveChild(
       meter.checkpoint?.("archive input");
     } catch (error) {
       errors.push(error);
-      throw error;
-    } finally {
-      chunks.length = 0;
-      for (const release of releases)
-        try {
-          release();
-        } catch (cause) {
-          errors.push(cause);
-        }
-      if (errors.length === 1) throw errors[0];
-      if (errors.length) throw new AggregateError(errors, "Archive input release failed.", { cause: errors[0] });
     }
+    chunks.length = 0;
+    for (const release of releases)
+      try {
+        release();
+      } catch (cause) {
+        errors.push(cause);
+      }
+    if (errors.length === 1) throw errors[0];
+    if (errors.length) throw new AggregateError(errors, "Archive input release failed.", { cause: errors[0] });
     return trial;
   }
   function account(): { usage?: IAutoMovieCompilerJobRequest.IUsage } {

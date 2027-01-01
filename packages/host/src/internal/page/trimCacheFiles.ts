@@ -4,7 +4,7 @@ import { readErrorCode } from "../file/readErrorCode";
 export async function trimCacheFiles(
   files: { readonly file: string; readonly size: number; readonly at: number }[],
   limit: number,
-  remove: (file: string) => Promise<void | boolean>,
+  remove: (file: string) => Promise<void> | Promise<boolean | undefined>,
 ): Promise<number> {
   let sum: number = files.reduce((total, { size }): number => total + size, 0);
   if (sum <= limit) return sum;

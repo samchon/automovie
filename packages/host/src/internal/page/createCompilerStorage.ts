@@ -150,6 +150,7 @@ async function readObject(
     if (readErrorCode(error) === "ENOENT") return null;
     throw error;
   }
+  let result: IAutoMovieCompilerStorage.IReadResult | undefined;
   const failures: unknown[] = [];
   let dropHead: (() => void) | undefined;
   let dropBytes: (() => void) | undefined;
@@ -197,26 +198,25 @@ async function readObject(
       }
     }
     signal?.throwIfAborted();
-    return { generation, size, bytes };
+    result = { generation, size, bytes };
   } catch (cause) {
     failures.push(cause);
-    throw cause;
-  } finally {
+  }
+  try {
+    await handle.close();
+  } catch (cause) {
+    failures.push(cause);
+  }
+  for (const release of [dropHead, dropBytes])
     try {
-      await handle.close();
+      release?.();
     } catch (cause) {
       failures.push(cause);
     }
-    for (const release of [dropHead, dropBytes])
-      try {
-        release?.();
-      } catch (cause) {
-        failures.push(cause);
-      }
-    if (failures.length > 1)
-      throw new AggregateError(failures, "Compiler storage read failed.", { cause: failures[0] });
-    if (failures.length) throw failures[0];
-  }
+  if (failures.length > 1)
+    throw new AggregateError(failures, "Compiler storage read failed.", { cause: failures[0] });
+  if (failures.length) throw failures[0];
+  return result!;
 }
 
 /** A short read advances only by the bytes the filesystem supplied. */

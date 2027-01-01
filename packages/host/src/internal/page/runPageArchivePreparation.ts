@@ -68,6 +68,7 @@ async function run(
     traversed: Math.max(0, Math.floor((usage.limits.traversed - usage.spent.traversed) / 2)),
   });
   let finished = false;
+  let result: IPageArchiveOutcome | undefined;
   const failures: unknown[] = [];
   function finish(value: unknown): void {
     if (finished) return;
@@ -75,22 +76,23 @@ async function run(
     child.finish(value);
   }
   try {
-    return await execute(props, bundle, {
+    result = await execute(props, bundle, {
       limits: child.limits,
       mode: child.mode ?? (props.trial.checkpoint ? "bounded" : "observe"),
       finish,
     });
   } catch (cause) {
     failures.push(cause);
-    throw cause;
-  } finally {
-    try {
-      finish(undefined);
-    } catch (error) {
-      if (!failures.length) throw error;
-      throw new AggregateError([...failures, error], "Child settlement failed.", { cause: failures[0] });
-    }
   }
+  try {
+    finish(undefined);
+  } catch (error) {
+    failures.push(error);
+  }
+  if (failures.length > 1)
+    throw new AggregateError(failures, "Child settlement failed.", { cause: failures[0] });
+  if (failures.length) throw failures[0];
+  return result!;
 }
 
 async function execute(
@@ -116,6 +118,7 @@ async function execute(
   const trial = props.trial;
   if (!trial) return communicate(props, childArgs, JSON.stringify(request));
   const output: (() => void)[] = [];
+  let result: IPageArchiveOutcome | undefined;
   const failures: unknown[] = [];
   try {
     // A bounded child holds the pipe chunks, joined copy, decoded text
@@ -135,22 +138,22 @@ async function execute(
       throw new Error("The measured archive input changed during encoding.");
     trial.debit("traversed", size);
     trial.checkpoint?.("archive preparation");
-    if (props.signal?.aborted) return abortedPageArchivePreparation();
-    return await communicate(props, childArgs, input, account, output);
+    result = props.signal?.aborted
+      ? abortedPageArchivePreparation()
+      : await communicate(props, childArgs, input, account, output);
   } catch (cause) {
     failures.push(cause);
-    throw cause;
-  } finally {
-    for (const release of output)
-      try {
-        release();
-      } catch (error) {
-        failures.push(error);
-      }
-    if (failures.length === 1) throw failures[0];
-    if (failures.length > 1)
-      throw new AggregateError(failures, "Archive pipe release failed.", { cause: failures[0] });
   }
+  for (const release of output)
+    try {
+      release();
+    } catch (error) {
+      failures.push(error);
+    }
+  if (failures.length === 1) throw failures[0];
+  if (failures.length > 1)
+    throw new AggregateError(failures, "Archive pipe release failed.", { cause: failures[0] });
+  return result!;
 }
 
 async function communicate(

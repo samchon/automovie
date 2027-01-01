@@ -34,7 +34,7 @@ export async function runResolvedArchive(
     return result;
   }
   let release: (() => void) | undefined;
-  try {
+  const prepare = async (): ReturnType<IAutoMovieCompilerJobRequest["run"]> => {
     trial?.debit("operations");
     const report: IPageArchiveOutcome = await runPageArchivePreparation({
       ...request,
@@ -86,19 +86,22 @@ export async function runResolvedArchive(
     } finally {
       await file.close().catch((error: unknown) => { failures.push(error); });
     }
+  };
+  let result: Awaited<ReturnType<IAutoMovieCompilerJobRequest["run"]>> | undefined;
+  try {
+    result = await prepare();
   } catch (error) {
     failures.unshift(error);
-    throw error;
-  } finally {
-    await rm(output, { force: true }).catch((error: unknown) => { failures.push(error); });
-    try {
-      release?.();
-    } catch (error) {
-      failures.push(error);
-    }
-    if (failures.length && refusal) failures.unshift(refusal);
-    if (failures.length > 1)
-      throw new AggregateError(failures, "Resolved archive settlement failed.", { cause: failures[0] });
-    if (failures.length) throw failures[0];
   }
+  await rm(output, { force: true }).catch((error: unknown) => { failures.push(error); });
+  try {
+    release?.();
+  } catch (error) {
+    failures.push(error);
+  }
+  if (failures.length && refusal) failures.unshift(refusal);
+  if (failures.length > 1)
+    throw new AggregateError(failures, "Resolved archive settlement failed.", { cause: failures[0] });
+  if (failures.length) throw failures[0];
+  return result!;
 }
