@@ -29,6 +29,16 @@ test("shaving razor selects another model and reports faulty sizes", () => {
   assert.ok(faulty.errors.length > 0, "negative width reports a finding");
 });
 
+test("shaving razor reserves the measured model mass for the stock cartridge", () => {
+  const build = { bladeField: 0.6 };
+  const custom = AutoMovieArchetypeShavingRazor.part({ build });
+  assert.equal(custom.totalKg, undefined);
+  const weighed = readPartProducts(compiler, AutoMovieArchetypeShavingRazor.part({ build, kg: 0.042 }));
+  assert.deepEqual(weighed.errors, []);
+  assert.ok(weighed.weight);
+  assertNear(weighed.weight.mass, 0.042, "measured custom razor");
+});
+
 test("shaving razor wires pivot to a real hinge and forwards supplied handle grip", () => {
   const razor = AutoMovieArchetypeShavingRazor.part({ pivot: 35 });
   assert.ok(razor.controls && "joint" in razor.controls.pivot!);

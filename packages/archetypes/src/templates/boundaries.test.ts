@@ -380,6 +380,25 @@ test("public and internal layers are runtime-acyclic including barrels", () => {
   assert.deepEqual(result.runtimeCycles, []);
 });
 
+test("cart dispatch distinguishes a type reference from a runtime return through the public barrel", () => {
+  const cart = "templates/vehicles/Cart.ts";
+  const dispatch = "internal/templates/transport/dispatch.ts";
+  const hand = "internal/templates/hand.ts";
+  const barrel = "templates/vehicles/index.ts";
+  const cycle = [hand, barrel, cart, dispatch, hand].join(" -> ");
+  const graph = (clause: string) => inspect(new Map([
+    [hand, clause],
+    [barrel, 'export { Cart } from "./Cart";'],
+    [cart, 'import { dispatch } from "../../internal/templates/transport/dispatch";'],
+    [dispatch, 'import { hand } from "../hand";'],
+  ]));
+  const types = graph('import type { Cart } from "../../templates/vehicles";');
+  assert.deepEqual(types.runtimeCycles, []);
+  assert.deepEqual(types.typeCycles, [cycle]);
+  const values = graph('import { Cart } from "../../templates/vehicles";');
+  assert.deepEqual(values.runtimeCycles, [cycle]);
+});
+
 test("type-inclusive cycles are reported separately from runtime cycles", () => {
   const result = inspect(diskFiles(SRC), { reachability: false });
   assert.deepEqual(result.runtimeCycles, []);

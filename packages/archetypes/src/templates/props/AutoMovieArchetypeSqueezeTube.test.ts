@@ -2,6 +2,7 @@ import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
@@ -42,6 +43,24 @@ test("turns a tube's cap on its nozzle through two turns", () => {
     assert.ok(site("tube", "face").at[2] > 0.105 && site("tube", "face").at[2] < 0.12);
   });
 });
+
+test("tube lengths follow the maker unless the author supplies measurements", () =>
+  readObjects(
+    {
+      stock: AutoMovieArchetypeSqueezeTube.part(),
+      wide: AutoMovieArchetypeSqueezeTube.part({ model: "alltub40" }),
+      custom: AutoMovieArchetypeSqueezeTube.part({ model: "alltub40", width: 0.032, length: 0.12 }),
+    },
+    ({ extent, site }) => {
+      // Alltub lists 75–160 mm for 25 mm tubes and 60–200 mm for 40 mm tubes.
+      // The cap centre is 7.5 mm behind the end of the closed tube.
+      assertNear(site("stock", "capGrip").at[2], 0.11, "25 mm tube");
+      assertNear(site("wide", "capGrip").at[2], 0.1225, "40 mm tube");
+      assertNear(site("custom", "capGrip").at[2], 0.1125, "120 mm tube");
+      const { min, max } = extent("custom");
+      assert.ok(Math.abs(max.x - min.x - 0.032) <= 3e-4, "32 mm barrel");
+    },
+  ));
 
 test("takes the diameter of each maker's tube", () =>
   readObjects(

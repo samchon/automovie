@@ -137,7 +137,7 @@ test("common builder skirt divides the waist between front and back charts", () 
   const q = { waist: 0.19, hip: 0.24, centre: 0.07, depth: 0.09 };
   const skirt = AutoMovieArchetypeSkirtBlock.block({
     frontLeft: q, frontRight: q, backLeft: q, backRight: q, length: 0.5,
-    hipDrop: 0.17, inclination: 6, flare: 1.1, lowAngle: 0,
+    hipDrop: 0.17, inclination: 6, flare: 1.1, lowAngle: 0, density: 0.2,
     allowances: { seam: 0, hem: 0, waist: 0 },
   });
   for (const panel of ["front", "back"])
@@ -173,8 +173,10 @@ test("common builder wheel mounts the supplied tyre and hub with optional road c
   const axle = AutoMovieArchetypeWheelAssembly.compose({ wheel, hub });
   assert.equal(axle.uses.wheel!.part, wheel);
   assert.equal(axle.uses.hub!.part, hub);
-  assert.deepEqual(axle.bands!.road!.radius, { use: "wheel", name: "mark" });
-  assert.deepEqual(axle.bands!.road!.axis, { use: "hub", name: "spin" });
+  const road = axle.bands?.road;
+  assert.ok(road && "radius" in road && "axis" in road);
+  assert.deepEqual(road.radius, { use: "wheel", name: "mark" });
+  assert.deepEqual(road.axis, { use: "hub", name: "spin" });
   assert.equal(AutoMovieArchetypeWheelAssembly.compose({ wheel, hub, band: null }).bands, undefined);
 });
 
