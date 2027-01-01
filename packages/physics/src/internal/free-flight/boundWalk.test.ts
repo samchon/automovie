@@ -1322,6 +1322,16 @@ describe("boundWalk", (): void => {
     const outgoing = parts[index]!.way;
     const exact = { place: 0, turn: 0, speed: 0, turning: 0, energy: 0 };
     const window = boundCrossing(given, parts.slice(0, index), parts.slice(index), parts[0]!.way.start, exact, []);
+    // A micrometre of incoming uncertainty reaches past the few clock
+    // ticks in the final arc. The earlier law must cover that window.
+    const drift = { ...exact, place: 1e-6 };
+    const requested: number[] = [];
+    assert.equal(boundCrossing(given, parts.slice(0, index), parts.slice(index), incoming.start, drift, [],
+      (from) => requested.push(from)), null);
+    assert.equal(requested.length, 1);
+    assert.ok(requested[0]! < incoming.start && requested[0]! > parts[0]!.way.start);
+    const extended = boundCrossing(given, parts.slice(0, index), parts.slice(index), parts[0]!.way.start, drift, []);
+    assert.ok(extended && extended.until > outgoing.start);
     const before = joint.released(incoming, incoming.end, exact);
     const after = joint.released(outgoing, outgoing.start, exact);
     const detail = JSON.stringify({ bound: String(bound), before, after, window: window?.until ?? null,
