@@ -1,6 +1,8 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import type {
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieEnvironment,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentFurnishing,
@@ -362,10 +364,12 @@ test("a retained bridge reader selects one opening at the boundary and restores 
     assert.deepEqual(display, fresh.environment.display(expected));
     assert.ok(display.success);
     for (const path of [west, east]) {
-      const placement = result.value.placements.find((row) => JSON.stringify(row.path) === JSON.stringify(path));
+      const placement: IAutoMovieEnvironment.IPlacement | undefined =
+        result.value.placements.find((row) => JSON.stringify(row.path) === JSON.stringify(path));
       assert.ok(placement);
       const sites: readonly IAutoMovieModelPlace[] | null | undefined =
-        display.value.find((row) => row.placement === placement.id)?.model.affordances;
+        display.value.find((row: IAutoMovieCompilerEnvironment.IDraw): boolean =>
+          row.placement === placement.id)?.model.affordances;
       assert.ok(sites);
       const hinge: IAutoMovieModelPlace | undefined = sites.find((site) => site.id === "swing");
       assert.ok(hinge && "kind" in hinge && hinge.kind === "hinge");

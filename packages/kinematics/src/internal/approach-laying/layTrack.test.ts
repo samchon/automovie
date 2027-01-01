@@ -185,7 +185,7 @@ test("the glass elbow approach meets its slow opposing rate without a jump at ei
   }, new Set(), []);
   assert.ok(curve);
   for (const bend of [0.42434192022139505, 1.935658079778605]) {
-    const knots = [...curve.times].filter((t) => Math.abs(t - bend) < 1e-9);
+    const knots: readonly number[] = [...curve.times].filter((t) => Math.abs(t - bend) < 1e-9);
     assert.equal(knots.length, 1);
     const [left, incoming] = readTerm(curve, knots[0]!, "left");
     const [right, outgoing] = readTerm(curve, knots[0]!, "right");

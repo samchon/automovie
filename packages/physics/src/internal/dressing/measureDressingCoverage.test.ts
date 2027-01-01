@@ -14,11 +14,11 @@ import type {
 import { AutoMoviePhysicsGarment } from "../../garment/AutoMoviePhysicsGarment";
 import { expectTypeOf, test } from "vitest";
 
-import { bindDressingFit as publicBindDressingFit } from "../../garment/bindDressingFit";
-import { coverDressing as publicCoverDressing } from "../../garment/coverDressing";
-import { installGarmentWear as publicInstallGarmentWear } from "../../garment/installGarmentWear";
-import { placeDressingLayers as publicPlaceDressingLayers } from "../../garment/placeDressingLayers";
-import { prepareDressingCoverage as publicPrepareDressingCoverage } from "../../garment/prepareDressingCoverage";
+import * as publicBindDressingFit from "../../garment/bindDressingFit";
+import * as publicCoverDressing from "../../garment/coverDressing";
+import * as publicInstallGarmentWear from "../../garment/installGarmentWear";
+import * as publicPlaceDressingLayers from "../../garment/placeDressingLayers";
+import * as publicPrepareDressingCoverage from "../../garment/prepareDressingCoverage";
 import { AutoMoviePhysicsDressing } from "../../index";
 import type { UpdateDressing } from "./UpdateDressing";
 import { bindDressingFit } from "./bindDressingFit";
@@ -34,11 +34,11 @@ test("the public Dressing namespace forwards all five callable implementations",
   expectTypeOf<AutoMoviePhysicsDressing.UpdateDressing>().toEqualTypeOf<UpdateDressing>();
   expectTypeOf(AutoMoviePhysicsDressing).toMatchTypeOf<typeof expected>();
   expectTypeOf(expected).toMatchTypeOf<typeof AutoMoviePhysicsDressing>();
-  assert.equal(AutoMoviePhysicsDressing.bindDressingFit, publicBindDressingFit);
-  assert.equal(AutoMoviePhysicsDressing.coverDressing, publicCoverDressing);
-  assert.equal(AutoMoviePhysicsDressing.installGarmentWear, publicInstallGarmentWear);
-  assert.equal(AutoMoviePhysicsDressing.placeDressingLayers, publicPlaceDressingLayers);
-  assert.equal(AutoMoviePhysicsDressing.prepareDressingCoverage, publicPrepareDressingCoverage);
+  assert.equal(AutoMoviePhysicsDressing.bindDressingFit, publicBindDressingFit.bindDressingFit);
+  assert.equal(AutoMoviePhysicsDressing.coverDressing, publicCoverDressing.coverDressing);
+  assert.equal(AutoMoviePhysicsDressing.installGarmentWear, publicInstallGarmentWear.installGarmentWear);
+  assert.equal(AutoMoviePhysicsDressing.placeDressingLayers, publicPlaceDressingLayers.placeDressingLayers);
+  assert.equal(AutoMoviePhysicsDressing.prepareDressingCoverage, publicPrepareDressingCoverage.prepareDressingCoverage);
   const registered: string[] = [];
   const install = AutoMoviePhysicsDressing.installGarmentWear({
     register(definition) {

@@ -1,3 +1,4 @@
+import type { IAutoMovieStagingReport } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
@@ -45,9 +46,11 @@ test.each([false, true])("staging resolves the published ground and patch separa
       } });
       assert.ok(report.success, JSON.stringify(report.success ? [] : report.errors));
       for (const role of roles) {
-        const rows: typeof report.value.statements = report.value.statements.filter(({ statement }) => statement.path.at(-1) === role);
-        assert.equal(rows.length, 1);
-        assert.deepEqual(rows[0]!.answers.map(({ part, outcome }) => [part, outcome.type]),
+        const matching: IAutoMovieStagingReport["statements"] = report.value.statements.filter(
+          ({ statement }) => statement.path.at(-1) === role,
+        );
+        assert.equal(matching.length, 1);
+        assert.deepEqual(matching[0]!.answers.map(({ part, outcome }) => [part, outcome.type]),
           [["x", "met"], ["y", "met"], ["z", "met"]]);
       }
       return report;

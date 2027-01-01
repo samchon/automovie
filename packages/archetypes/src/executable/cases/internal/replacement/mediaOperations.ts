@@ -1,10 +1,10 @@
-import { AutoMovieArchetypeCushion as Cushion } from "../../../../primitives/media/AutoMovieArchetypeCushion";
-import { AutoMovieArchetypeFilling as Filling } from "../../../../primitives/media/AutoMovieArchetypeFilling";
-import { AutoMovieArchetypeLamp as Lamp } from "../../../../primitives/media/AutoMovieArchetypeLamp";
-import { AutoMovieArchetypeNet as Net } from "../../../../primitives/media/AutoMovieArchetypeNet";
-import { AutoMovieArchetypePull as Pull } from "../../../../primitives/media/AutoMovieArchetypePull";
-import { AutoMovieArchetypeSheet as Sheet } from "../../../../primitives/media/AutoMovieArchetypeSheet";
-import { AutoMovieArchetypeStream as Stream } from "../../../../primitives/media/AutoMovieArchetypeStream";
+import { AutoMovieArchetypeCushion } from "../../../../primitives/media/AutoMovieArchetypeCushion";
+import { AutoMovieArchetypeFilling } from "../../../../primitives/media/AutoMovieArchetypeFilling";
+import { AutoMovieArchetypeLamp } from "../../../../primitives/media/AutoMovieArchetypeLamp";
+import { AutoMovieArchetypeNet } from "../../../../primitives/media/AutoMovieArchetypeNet";
+import { AutoMovieArchetypePull } from "../../../../primitives/media/AutoMovieArchetypePull";
+import { AutoMovieArchetypeSheet } from "../../../../primitives/media/AutoMovieArchetypeSheet";
+import { AutoMovieArchetypeStream } from "../../../../primitives/media/AutoMovieArchetypeStream";
 import { expectProduct } from "./expectProduct";
 
 const matter = { material: "fabric", color: "#808080", roughness: 0.5, weight: { type: "measured", kg: 0.2 } } as const;
@@ -16,19 +16,19 @@ function port(y: number) {
 
 export const MEDIA_OPERATIONS = [
   ["AC12:Sheet.part", "Sheet", "part", "default", () => {
-    expectProduct(Sheet.part({ matter, outline, thickness: 0.002, fabric: { bending: 0.001 }, along: "x", open: 0.4, source: "fixture", pins: { left: [-0.3, 0.2], right: [0.3, 0.2] } }), { ports: ["left", "right"], kg: 0.2 });
+    expectProduct(AutoMovieArchetypeSheet.part({ matter, outline, thickness: 0.002, fabric: { bending: 0.001 }, along: "x", open: 0.4, source: "fixture", pins: { left: [-0.3, 0.2], right: [0.3, 0.2] } }), { ports: ["left", "right"], kg: 0.2 });
   }],
   ["AC12:Net.part", "Net", "part", "weave=true", () => {
-    expectProduct(Net.part({ weave: true, matter, outline, twine: 0.002, backing: 0.003, families: [{ along: { x: 0, y: 1 }, pitch: 0.1 }, { along: { x: 1, y: 0 }, pitch: 0.1 }] }), { ports: ["base"], kg: 0.2 });
+    expectProduct(AutoMovieArchetypeNet.part({ weave: true, matter, outline, twine: 0.002, backing: 0.003, families: [{ along: { x: 0, y: 1 }, pitch: 0.1 }, { along: { x: 1, y: 0 }, pitch: 0.1 }] }), { ports: ["base"], kg: 0.2 });
   }],
   ["AC12:Cushion.part", "Cushion", "part", "default", () => {
-    expectProduct(Cushion.part({
+    expectProduct(AutoMovieArchetypeCushion.part({
       matter: { ...matter, material: "foam" }, width: 0.5, height: 0.1, depth: 0.4, round: 0.2,
       yields: { type: "squeeze", area: 0.03, readings: [{ load: 50, depth: 0.02 }, { load: 120, depth: 0.05 }], greatest: 0.08, source: "fixture" },
     }), { kg: 0.2 });
   }],
   ["AC12:Lamp.part", "Lamp", "part", "default", () => {
-    expectProduct(Lamp.part({
+    expectProduct(AutoMovieArchetypeLamp.part({
       body: {
         type: "leaf", element: {
           shape: { type: "box", width: 0.1, height: 0.05, depth: 0.1 },
@@ -41,12 +41,12 @@ export const MEDIA_OPERATIONS = [
     }), { kg: 0.2, ports: ["top"] });
   }],
   ["AC12:Filling.part", "Filling", "part", "default", () => {
-    expectProduct(Filling.part({ room: { type: "box", width: 0.1, height: 0.2, depth: 0.1 }, level: { share: 0.5 }, density: 1000, look }), { ports: ["base"] });
+    expectProduct(AutoMovieArchetypeFilling.part({ room: { type: "box", width: 0.1, height: 0.2, depth: 0.1 }, level: { share: 0.5 }, density: 1000, look }), { ports: ["base"] });
   }],
   ["AC12:Stream.part", "Stream", "part", "default", () => {
-    expectProduct(Stream.part({ flow: 0.0001, speed: 1.5, falls: 0.4, look }), { ports: ["base"] });
+    expectProduct(AutoMovieArchetypeStream.part({ flow: 0.0001, speed: 1.5, falls: 0.4, look }), { ports: ["base"] });
   }],
   ["AC12:Pull.part", "Pull", "part", "default", () => {
-    expectProduct(Pull.part({ matter: { material: "wood", weight: { type: "density", kgPerM3: 1 } }, length: 0.2, radius: 0.005, stand: 0.03 }), { sites: ["grip"] });
+    expectProduct(AutoMovieArchetypePull.part({ matter: { material: "wood", weight: { type: "density", kgPerM3: 1 } }, length: 0.2, radius: 0.005, stand: 0.03 }), { sites: ["grip"] });
   }],
 ] as const;

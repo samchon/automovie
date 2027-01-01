@@ -11,7 +11,7 @@ import { boxMeshSheet } from "./boxMeshSheet";
 import { findMeshPlace } from "./findMeshPlace";
 import { frameMeshFace } from "./frameMeshFace";
 import { measureMeshFace } from "./measureMeshFace";
-import { prepareMeshFollow as prepareBinding } from "./prepareMeshFollow";
+import * as prepareMeshFollowModule from "./prepareMeshFollow";
 import { prepareMeshReach } from "./prepareMeshReach";
 import { prepareMeshSheet } from "./prepareMeshSheet";
 import { spreadMeshSheet } from "./spreadMeshSheet";
@@ -178,7 +178,7 @@ it("the package exports all eight sheet operations and follows a literal triangl
   for (const name of names) assert.equal(api[name], Mesh[name]);
   assert.deepEqual(names.map((name) => api[name]), [
     boxMeshSheet, findMeshPlace, frameMeshFace, Mesh.local, measureMeshFace,
-    prepareBinding, prepareMeshSheet, spreadMeshSheet,
+    prepareMeshFollowModule.prepareMeshFollow, prepareMeshSheet, spreadMeshSheet,
   ]);
   const positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
   const indices = [0, 1, 2];

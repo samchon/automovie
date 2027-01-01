@@ -57,7 +57,7 @@ test("independent public operations, entry graph, mirrors and clauses reconcile 
         const face = "src/skinning/boxMeshFace.ts#boxMeshFace";
         const mesh = requireBranch("AutoMovieGeometryMeshFollow", [
           ...["box", "find", "frame", "local", "measure", "prepare", "prepareSheet", "spread"]
-            .map((method) => "src/skinning/AutoMovieGeometryMeshFollow.ts#" + method),
+            .map((method) => `src/skinning/mesh-follow/${method}.ts#${method}`),
           face,
         ]);
         assert.equal(mesh.aliases?.get("box.face"), face);

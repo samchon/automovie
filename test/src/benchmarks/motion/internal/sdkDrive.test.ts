@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMovieModelProducts } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -32,7 +33,7 @@ test("the sedan publishes named road bands on the drawn assembly's turning links
   assert.ok(bands.success);
   assert.deepEqual(Object.keys(bands.value).sort(), SPINS.map((name) => name + "Road"));
   for (const spin of SPINS) {
-    const band = bands.value[spin + "Road"]!;
+    const band: IAutoMovieModelProducts.IRollingBand = bands.value[spin + "Road"]!;
     assert.equal(band.link, "drawn:" + spin);
     assert.equal(band.joint, "drawn:" + spin);
     assert.ok(Math.abs(band.radius - 0.316) <= 1e-12, spin);

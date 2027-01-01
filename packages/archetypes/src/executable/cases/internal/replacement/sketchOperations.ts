@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch as Sketch } from "../../../../primitives/shapes/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../../../../primitives/shapes/AutoMovieArchetypeSketch";
 import assert from "node:assert/strict";
 
 const outline = [
@@ -29,30 +29,30 @@ const sweep = {
 
 export const SKETCH_OPERATIONS = [
   ["AC12:Sketch.section", "Sketch", "section", "default", () => {
-    assert.deepEqual(Sketch.section(2, outline), { station: 2, outline });
+    assert.deepEqual(AutoMovieArchetypeSketch.section(2, outline), { station: 2, outline });
   }],
   ["AC12:Sketch.loft", "Sketch", "loft", "default", () => {
-    assert.deepEqual(Sketch.loft(sections), { type: "loft", name: "profile", axis: { type: "level", origin: null }, loops: [{ name: "outer", sections }] });
+    assert.deepEqual(AutoMovieArchetypeSketch.loft(sections), { type: "loft", name: "profile", axis: { type: "level", origin: null }, loops: [{ name: "outer", sections }] });
   }],
   ["AC12:Sketch.mesh", "Sketch", "mesh", "default", () => {
-    assert.deepEqual(Sketch.mesh(mesh), { type: "mesh", mesh });
+    assert.deepEqual(AutoMovieArchetypeSketch.mesh(mesh), { type: "mesh", mesh });
   }],
   ["AC12:Sketch.group", "Sketch", "group", "default", () => {
-    assert.deepEqual(Sketch.group([body]), { type: "group", bodies: [body] });
+    assert.deepEqual(AutoMovieArchetypeSketch.group([body]), { type: "group", bodies: [body] });
   }],
   ["AC12:Sketch.bevel", "Sketch", "bevel", "default", () => {
-    assert.deepEqual(Sketch.bevel({ ...size, inset: 0.04 }), { type: "bevel", ...size, inset: 0.04 });
+    assert.deepEqual(AutoMovieArchetypeSketch.bevel({ ...size, inset: 0.04 }), { type: "bevel", ...size, inset: 0.04 });
   }],
   ["AC12:Sketch.padded", "Sketch", "padded", "along=x", () => {
-    assert.deepEqual(Sketch.padded({ ...size, along: "x", round: 0.02, corner: 0.01 }), { type: "padded", ...size, along: "x", round: 0.02, corner: 0.01 });
+    assert.deepEqual(AutoMovieArchetypeSketch.padded({ ...size, along: "x", round: 0.02, corner: 0.01 }), { type: "padded", ...size, along: "x", round: 0.02, corner: 0.01 });
   }],
   ["AC12:Sketch.revolve", "Sketch", "revolve", "default", () => {
-    assert.deepEqual(Sketch.revolve(profile, { from: 0, to: 90 }), { type: "revolve", profile, arc: { from: 0, to: 90 } });
+    assert.deepEqual(AutoMovieArchetypeSketch.revolve(profile, { from: 0, to: 90 }), { type: "revolve", profile, arc: { from: 0, to: 90 } });
   }],
   ["AC12:Sketch.sweep", "Sketch", "sweep", "default", () => {
-    assert.deepEqual(Sketch.sweep(sweep), { type: "sweep", sweep });
+    assert.deepEqual(AutoMovieArchetypeSketch.sweep(sweep), { type: "sweep", sweep });
   }],
   ["AC12:Sketch.tube", "Sketch", "tube", "default", () => {
-    assert.deepEqual(Sketch.tube(tube), { type: "tube", ...tube });
+    assert.deepEqual(AutoMovieArchetypeSketch.tube(tube), { type: "tube", ...tube });
   }],
 ] as const;
