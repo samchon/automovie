@@ -55,6 +55,10 @@ export namespace ViewReach {
         THREE.MathUtils.degToRad(angles.azimuth),
       )
       .add(target);
+    // At the pole the default +Y up vector is parallel to the view; use a stable in-plane up
+    // vector there and restore the ordinary up vector when leaving the pole.
+    camera.up.set(0, Math.abs(angles.elevation) >= 89.999999 ? 0 : 1,
+      Math.abs(angles.elevation) >= 89.999999 ? -1 : 0);
     camera.lookAt(target);
   }
 

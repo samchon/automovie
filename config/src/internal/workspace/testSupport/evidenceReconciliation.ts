@@ -232,6 +232,7 @@ export function reconcileEvidence(
   const allExpectedOwners: Set<string> = new Set();
   const allEntryOwners: Set<string> = new Set();
   const allFolderOwners: Set<string> = new Set();
+  const inactiveOwners: Set<string> = new Set();
   const claimResults: {
     claimName: string;
     expected: string[];
@@ -246,7 +247,7 @@ export function reconcileEvidence(
     if ((claimConfig as { disabled?: boolean }).disabled === true) {
       inactiveClaims.push(claimName);
       for (const operation of independentOperations(home, claimConfig.files ?? []))
-        allFolderOwners.add(operation.address);
+        inactiveOwners.add(operation.address);
       continue;
     }
     const patterns = claimConfig.files ?? [];
@@ -440,12 +441,20 @@ export function reconcileEvidence(
       if (!expectedPairs.has(pair)) unknownAnswers.push(`${claimName}: checker answer for unexpected ${pair}`);
     }
     if (obligations.length === 0) edgeProblems.push(`${claimName}: no obligation`);
+    const obligationCounts = new Map<number, number>();
+    for (const obligation of obligations)
+      obligationCounts.set(obligation.reference, (obligationCounts.get(obligation.reference) ?? 0) + 1);
+    for (const [referenceIndex, count] of obligationCounts)
+      if (count !== 1) edgeProblems.push(`${claimName}: obligation count ${count} for reference ${referenceIndex}`);
+    for (let referenceIndex = 0; referenceIndex < claim.references.length; ++referenceIndex)
+      if (!obligationCounts.has(referenceIndex))
+        edgeProblems.push(`${claimName}: reference ${referenceIndex} has no obligation`);
     for (const obligation of obligations) {
       if (!obligation.active || !obligation.complete)
         edgeProblems.push(`${claimName}: obligation active=${obligation.active} complete=${obligation.complete}`);
-      const reference = claim.references[obligation.reference] ?? claim.references[0];
+      const reference = claim.references[obligation.reference];
       if (reference === undefined) {
-        edgeProblems.push(`${claimName}: obligation reference ${obligation.reference} is missing`);
+        edgeProblems.push(`${claimName}: obligation reference ${obligation.reference} is invalid`);
         continue;
       }
       const expectedUnitPairs = new Set<string>();
@@ -494,7 +503,7 @@ export function reconcileEvidence(
     (claim.files ?? []).filter((pattern) => pattern.startsWith("!")).map((pattern) => pattern.slice(1)));
   if (hasActiveClaims) {
     for (const owner of publicEntry.operations) {
-      if (allFolderOwners.has(owner)) continue;
+      if (allFolderOwners.has(owner) || inactiveOwners.has(owner)) continue;
       const file = owner.slice("src/".length, owner.indexOf("#"));
       if (negativePatterns.some((pattern) => matches([pattern], file)))
         sanctionedEntryExclusions.push(owner);

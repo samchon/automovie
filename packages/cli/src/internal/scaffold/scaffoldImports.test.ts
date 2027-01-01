@@ -72,10 +72,8 @@ function loadPackages(api: API, files: Record<string, string>): IPackages {
       sources.set(specifier, full);
     }
   }
-  const skippedTooling = new Set(["typescript", "ttsc", "@ttsc/lint", "@wrtnlabs/evidence", "@nestia/e2e"]);
   for (const name of declared) {
-    if (name.startsWith("@automovie/") || name === "automovie" || name.startsWith("@types/") ||
-        skippedTooling.has(name)) continue;
+    if (name.startsWith("@automovie/") || name === "automovie" || name.startsWith("@types/")) continue;
     const manifestFile: string | null = installedManifest(name);
     if (manifestFile === null) continue;
     const manifest = readJson<{
@@ -122,6 +120,9 @@ function loadPackages(api: API, files: Record<string, string>): IPackages {
       }
     }
   }
+  const unresolvedThirdParty: string[] = [...declared].filter((name) =>
+    !name.startsWith("@automovie/") && name !== "automovie" && !name.startsWith("@types/") &&
+    !sources.has(name));
   const snapshot = api.createSnapshot({
     createPrograms: [{
       rootFiles: [...sources.values()],
@@ -157,6 +158,8 @@ function loadPackages(api: API, files: Record<string, string>): IPackages {
       }
       exports.set(specifier, map);
     }
+    for (const name of unresolvedThirdParty)
+      if (!exports.has(name)) exports.set(name, new Map());
     return { entries, exports, declared };
   } finally {
     snapshot.dispose();
@@ -223,13 +226,15 @@ function relativeExports(
           for (const element of clause.elements) {
             const sourceName: string = (element.propertyName ?? element.name).text;
             const exportedName: string = element.name.text;
+            const typeOnly: boolean = statement.isTypeOnly || element.isTypeOnly;
+            const narrow = (found: IExport): IExport => typeOnly ? { value: false, type: found.type } : found;
             if (target !== null) {
               const found = target.get(sourceName);
               assert.ok(found !== undefined, `${name} re-exports ${sourceName}`);
-              map.set(exportedName, found);
+              map.set(exportedName, narrow(found));
             } else {
               const found = declared.get(sourceName);
-              if (found !== undefined) map.set(exportedName, found);
+              if (found !== undefined) map.set(exportedName, narrow(found));
             }
           }
         } else if (target !== null && statement.exportClause === undefined) {
@@ -444,6 +449,19 @@ test("every generated scaffold import names a published export without an alias"
       assert.deepEqual(check('export { missing as alias } from "./helper";\n'), [
         "src/control.ts: re-export source missing missing from ./helper",
       ]);
+      const barrelFiles: Record<string, string> = {
+        ...localFiles,
+        "src/shape.ts": "export class Shape { x: number = 1; }\n",
+        "src/typeBarrel.ts": 'export type { Shape } from "./shape";\n',
+        "src/valueBarrel.ts": 'export { Shape } from "./shape";\n',
+      };
+      const checkBarrel = (text: string): string[] =>
+        sourceErrors(api, barrelFiles, "src/control.ts", text, packages, new Map());
+      assert.deepEqual(checkBarrel('import { Shape } from "./valueBarrel";\n'), []);
+      assert.deepEqual(checkBarrel('import { Shape } from "./typeBarrel";\n'), [
+        "src/control.ts: type-only export Shape imported as value from ./typeBarrel",
+      ]);
+      assert.deepEqual(checkBarrel('import type { Shape } from "./typeBarrel";\n'), []);
       assert.deepEqual(check('import { AutoMovieCliLint } from "automovie";\n'), []);
       assert.deepEqual(check('import { AutoMovieCliLint } from "automovie/src/index";\n'), [
         "src/control.ts: automovie/src/index is not a published package entry",
@@ -469,6 +487,12 @@ test("every generated scaffold import names a published export without an alias"
         assert.deepEqual(check('import { run } from "@automovie/host/executable";\n'), []);
         assert.deepEqual(check('import { run } from "@automovie/host/not-exported";\n'), [
           "src/control.ts: @automovie/host/not-exported is not a published package entry",
+        ]);
+        assert.deepEqual(check('import { Missing } from "typescript";\n'), [
+          "src/control.ts: missing public export Missing from typescript",
+        ]);
+        assert.deepEqual(check('import { Missing } from "@wrtnlabs/evidence";\n'), [
+          "src/control.ts: missing public export Missing from @wrtnlabs/evidence",
         ]);
       } else {
         assert.deepEqual(check('import { useState } from "react";\n'), [
