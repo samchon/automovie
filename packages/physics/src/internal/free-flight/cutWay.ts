@@ -115,9 +115,21 @@ export function cutWay(
       // Normalising a vector within e of q costs at most pi e radians of rotation.
       const bend = pace.twist / 2 + pace.turning * pace.turning / 4;
       if (pace.twist > 0) {
-        if (bend < Infinity && error < Infinity)
-          fit = Math.max(fit, seconds * (Math.sqrt(Math.PI * bend / (4 * angle)) + Math.PI * error / (8 * angle)));
-        else uncertain?.();
+        if (bend < Infinity && error < Infinity) {
+          const angular = seconds * (Math.sqrt(Math.PI * bend / (4 * angle)) + Math.PI * error / (8 * angle));
+          // At most two radians keeps the same quaternion hemisphere.
+          // Hermite's fourth derivative remainder is M h^4 / 384.
+          // Use 4 in place of pi for the rotation after normalization.
+          let fits = false;
+          if (angular > 1 && fit <= 1 && turn <= 2 && error === 0 && way.attitudeFourth) {
+            const fourth = way.attitudeFourth(from, to);
+            const h = upperSum(to, -from);
+            const square = upperProduct(h, h);
+            const change = upperProduct(fourth, upperProduct(square, square));
+            fits = fourth < Infinity && change < Infinity && change <= 64 * angle && change < 384;
+          }
+          if (!fits) fit = Math.max(fit, angular);
+        } else uncertain?.();
       }
     }
     const count: number = Math.ceil(

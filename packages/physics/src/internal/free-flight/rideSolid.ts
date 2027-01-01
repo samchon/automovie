@@ -78,6 +78,12 @@ export function rideSolid(
   const fixed = standsWithin(solid.attitude, start, end);
   const marks = listFrameSeconds(fixed ? solid.place : solid, start, end);
   const offset = upperProduct(upperHypot3(lever.x, lever.y, lever.z), 1 + SPARE);
+  let saved: { from: number; to: number; spin: ReturnType<typeof boundAttitude> } | undefined;
+  function bounds(from: number, to: number): ReturnType<typeof boundAttitude> {
+    if (!saved || saved.from !== from || saved.to !== to)
+      saved = { from, to, spin: boundAttitude(solid.attitude, from, to) };
+    return saved.spin;
+  }
   return {
     start,
     end,
@@ -89,13 +95,27 @@ export function rideSolid(
       // With a,b,c bounding |q'|, |q''|, |q'''| divided by |q|,
       // |w''| <= 2(c + 3ab + 2a³). Three derivatives of the offset
       // add 3|w||w'| + |w|³, giving 2c + 18ab + 24a³ in total.
-      const spin = boundAttitude(solid.attitude, from, to);
+      const spin = bounds(from, to);
       if (!(spin.shortest > 0 && spin.shortest < Infinity)) return Infinity;
       const a = upperDiv(spin.speed, spin.shortest);
       const b = upperDiv(spin.acceleration, spin.shortest);
       const c = upperDiv(upperProduct(6, spin.cubic), spin.shortest);
       return upperProduct(offset, upperSum(2 * c, upperProduct(a,
         upperSum(upperProduct(18, b), upperProduct(24, upperProduct(a, a))))));
+    },
+    attitudeFourth(from, to) {
+      const spin = bounds(from, to);
+      if (!(spin.shortest > 0 && spin.shortest < Infinity)) return Infinity;
+      const a = upperDiv(spin.speed, spin.shortest);
+      const b = upperDiv(spin.acceleration, spin.shortest);
+      const c = upperDiv(upperProduct(6, spin.cubic), spin.shortest);
+      // For u=q/|q|, u'=Im(q' q^-1)u. Differentiate three times,
+      // using (q^-1)'=-q^-1 q' q^-1 and q''''=0 between knots.
+      const square = upperProduct(a, a);
+      return upperSum(
+        upperSum(upperProduct(8, upperProduct(a, c)), upperProduct(6, upperProduct(b, b))),
+        upperProduct(square, upperSum(upperProduct(36, b), upperProduct(24, square))),
+      );
     },
     carry: (from, to, reach) => boundSolidStep(solid, from, to, upperSum(reach, offset)),
     // Its place rests in the axes of the solid.
