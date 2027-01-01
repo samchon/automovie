@@ -354,7 +354,9 @@ function buildAirframe(
 
     // Door with release channel.
     const doorName = `${side}Door`;
-    channels.push(AutoMovieArchetypeCoupling.release(`${doorName}Release`));
+    const release = AutoMovieArchetypeCoupling.release(`${doorName}Release`);
+    channels.push(release);
+    controls[release.id] = { channel: release.id };
     const dAt: Pt = [prod(sign, halfW), half(sum(low, high)), diff(front, leaf.play)];
     addAirframeJoint(doorName, "hinge", fFrame(dAt, sign === 1 ? "-y" : "+y", "-z"), [0, door.swing]);
     const midZ = diff(half(sum(rear, front)), dAt[2]);

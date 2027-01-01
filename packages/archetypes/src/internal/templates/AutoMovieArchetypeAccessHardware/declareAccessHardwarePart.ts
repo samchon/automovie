@@ -355,6 +355,11 @@ function declareKeypad(params: AutoMovieArchetypeAccessHardware.IKeypadPartParam
     const y: M = mul([row, keyPitch]);
     const faceZ: M = sum([plateDepth, keyD]);
     const capSite = `${name}Face`;
+    const face = AutoMovieArchetypeContact.pad({
+      width: keySize,
+      depth: keySize,
+      frame: place([0, 0, mul([0.5, keyD])], [0, 0, 1], [1, 0, 0]),
+    });
     const capColor = name === "enterKey" ? colors.enter : colors.key;
     framePorts[name] = { frame: place([x, y, faceZ], [0, 0, -1], [1, 0, 0]), accepts: "support" };
     uses[name] = AutoMovieArchetypePart.use(
@@ -367,14 +372,9 @@ function declareKeypad(params: AutoMovieArchetypeAccessHardware.IKeypadPartParam
         },
         ports: {
           press: { frame: place([0, 0, mul([0.5, keyD])], [0, 0, -1], [1, 0, 0]), accepts: "base" },
+          [capSite]: { frame: face.frame, accepts: "support" },
         },
-        sites: {
-          [capSite]: AutoMovieArchetypeContact.pad({
-            width: keySize,
-            depth: keySize,
-            frame: place([0, 0, mul([0.5, keyD])], [0, 0, 1], [1, 0, 0]),
-          }),
-        },
+        sites: { [capSite]: face },
         drawing: params.drawings?.[`${name}-cap`] ?? keyDrawing,
       }),
     );
@@ -430,6 +430,10 @@ function declareDoorbell(params: AutoMovieArchetypeAccessHardware.IDoorbellPartP
       frame: place([0, 0, 0], [0, 0, -1], [1, 0, 0]),
     }),
   };
+  const buttonFace = AutoMovieArchetypeContact.round({
+    radius,
+    frame: place([0, mul([0.5, buttonDepth]), 0], [0, 1, 0], [1, 0, 0]),
+  });
   const buttonLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "cylinder", radius, height: buttonDepth },
@@ -439,13 +443,9 @@ function declareDoorbell(params: AutoMovieArchetypeAccessHardware.IDoorbellPartP
     },
     ports: {
       press: { frame: place([0, mul([0.5, buttonDepth]), 0], [0, -1, 0], [1, 0, 0]), accepts: "base" },
+      buttonFace: { frame: buttonFace.frame, accepts: "support" },
     },
-    sites: {
-      buttonFace: AutoMovieArchetypeContact.round({
-        radius,
-        frame: place([0, mul([0.5, buttonDepth]), 0], [0, 1, 0], [1, 0, 0]),
-      }),
-    },
+    sites: { buttonFace },
     drawing: params.drawings?.["button-cap"] ?? AutoMovieArchetypeFinish.turned({
       meridian: [[1, 0], [1, 0.85], [0.9, 1], [0, 1]],
     }),
