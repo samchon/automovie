@@ -206,12 +206,14 @@ describe("nested assembly work", (): void => {
     assert.equal(editedMaterial.baseColor.hex, "#cc2222");
     assert.equal(baseMaterial.baseColor.hex, "#808080");
     assert.deepEqual(edited.value.scene.parts.map((p) => p.id), base.value.scene.parts.map((p) => p.id));
+    const errorsOf = (made: typeof base): readonly unknown[] =>
+      made.success ? [] : made.errors;
     assert.deepEqual(edited.value.model.masses, base.value.model.masses);
-    assert.deepEqual(edited.errors, base.errors);
+    assert.deepEqual(errorsOf(edited), errorsOf(base));
     // Undo restores the original material and all geometry/mass/validation.
     assert.deepEqual(signature(undone), signature(base));
     assert.deepEqual(undone.value.model.masses, base.value.model.masses);
-    assert.deepEqual(undone.errors, base.errors);
+    assert.deepEqual(errorsOf(undone), errorsOf(base));
   });
 
   test("reports nested sibling faults in child-label order with exact segments and source locations", (): void => {
