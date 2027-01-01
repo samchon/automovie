@@ -12,6 +12,7 @@ import { test } from "vitest";
 
 import { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
+import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { acceptStaged } from "../test/acceptStaged";
@@ -295,6 +296,54 @@ test("a second look reads each contact once for all bodies that stand", (): void
   const kept: readonly IFindings[] = found.filter((one: IFindings, i: number): boolean => one === checked.answers.supports[i]);
   assert.deepEqual([kept.length, kept.every(stands)], [count, true]);
   assert.equal(visits, count);
+});
+
+test("editing either of two independent translations to 1.30 m rechecks only its support", () => {
+  const input = checkInput(2, [seat, { ...seat, id: "other", b: onBody("load1", "face") }]);
+  // Both loads pass through the middle of the floor at 1.5 s. The floor
+  // bears them from 1 to 2 s, within 0.163 m of its centre on either path.
+  const travel = (a: number, b: number): AutoMovieKinematicsBaseChecking.IProps => ({
+    ...input,
+    pieces: input.pieces.map((one) => {
+      if (one.body === 0) return one;
+      const distance = one.body === 1 ? a : b;
+      const y = one.place!.coefficients[4]!;
+      const z = one.place!.coefficients[8]!;
+      return { ...one, place: lineCurve("place", 0, 4, [-3 * distance / 8, y, z], [5 * distance / 8, y, z]) };
+    }),
+  });
+  const final = travel(1.3, 1.3);
+  const read = (last: AutoMovieKinematicsBaseChecking.ILast | null) => {
+    const props = { ...final, last };
+    let operations = 0;
+    let live = 0;
+    const result = readSupports(props, keepAnswers(props), prepareHeldReads(props), {
+      debit(resource, count = 1) { if (resource === "operations") operations += count; },
+      reserve(bytes) {
+        live += bytes;
+        return () => { live -= bytes; };
+      },
+    });
+    assert.equal(live, 0);
+    const answers = acceptStaged(result);
+    return { result, operations, groups: answers.filter(({ asked }) => asked?.name.startsWith("1/")) };
+  };
+  const cold = read(null);
+  assert.deepEqual(cold.groups.map(({ asked }) => asked!.name), ["1/1", "1/2"]);
+  assert.ok(cold.groups.every(stands));
+  const work = [travel(1.25, 1.3), travel(1.3, 1.25)].map((previous, changed) => {
+    const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check(previous));
+    const warm = read({ ...previous, checked });
+    assert.deepEqual(warm.result, cold.result);
+    for (const [index, answer] of warm.groups.entries()) {
+      const prior = checked.answers.supports.find(({ asked }) => asked?.name === answer.asked!.name);
+      assert.ok(prior);
+      assert.equal(answer === prior, index !== changed, answer.asked!.name);
+    }
+    assert.ok(warm.operations > 0);
+    return warm.operations;
+  });
+  assert.equal(work[0]! + work[1]!, cold.operations);
 });
 
 test("a balance is read again only where the bodies or their contacts move otherwise", (): void => {

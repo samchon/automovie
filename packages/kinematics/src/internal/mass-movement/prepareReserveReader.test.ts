@@ -61,16 +61,22 @@ function readAll(props: IAsked): readonly IRead[] {
 /** Search for misses by more than 0.1 mm, with or without the proofs, and note where the reserve is read. */
 function search({ parts, read, within }: IReserveReader, proves: boolean, finest?: number) {
   const probes: number[] = [];
+  const proofs: (readonly [number, number, boolean | null])[] = [];
+  const bound: IReserveReader["within"] = proves && within ? (span) => {
+    const result = within(span);
+    proofs.push([span.start, span.end, result]);
+    return result;
+  } : undefined;
   const result: IFaults = searchFaults({
     parts, side: "right",
-    ...(proves && within && { within }),
+    ...(bound && { within: bound }),
     ...(finest !== undefined && { finest }),
     read: (second, side) => {
       probes.push(second);
       return weighRows(second, [sizeRow("", "m", acceptStaged(read(second, side, false)), [0, Infinity], 1e-4)]);
     },
   });
-  return { probes, result };
+  return { probes, proofs, result };
 }
 
 function leastOf(props: IAsked): number {
@@ -291,6 +297,8 @@ describe("The support of a movement at single seconds", (): void => {
       const fast = search(acceptStaged(prepareReserveReader(ask)), true);
       assert.deepEqual(fast.result, full.result);
       assert.equal(fast.result.faults.length, 0);
+      assert.deepEqual(full.proofs, []);
+      assert.deepEqual(fast.proofs, [[0, 1, true]]);
       worked += fast.probes.length;
       ordinary += full.probes.length;
     }
@@ -335,7 +343,9 @@ describe("The support of a movement at single seconds", (): void => {
       };
       const plain = search(prepare(asked), false);
       assert.deepEqual([plain.probes.length, plain.result.faults], [3, []]);
-      const { result } = search(prepare(asked), true, 1e-3);
+      const { result, probes, proofs } = search(prepare(asked), true, 1e-3);
+      assert.deepEqual(proofs[0], [0, end, false]);
+      assert.ok(probes.length > plain.probes.length);
       // One lies on each side of the middle, which holds. Both end there, so they are told as one.
       assert.ok(result.parts);
       const misses: readonly IFault[] = result.parts[0]!.faults;

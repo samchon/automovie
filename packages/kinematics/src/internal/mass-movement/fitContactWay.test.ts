@@ -59,6 +59,27 @@ test("a copied contact keeps its frame law without retaining the surface readers
   assert.equal(bodies[0]!.gaps, unused);
 });
 
+test("an unsafe contact cubic keeps a normalizable chord and reports the unresolved turn", () => {
+  const { staging, schedule } = relateBodies({ bodies: [{ rig: BLOCK }], relations: [], end: 1 });
+  // x + w = 1 + 8t(1 - t), so the original quaternion never vanishes.
+  // Normalization removes the radial rates at both ends. The remaining
+  // x'(0) = -4 and w'(1) = 4 make both Hermite components zero at 1/2.
+  const attitude = {
+    ...PIECES.attitude!,
+    coefficients: Float64Array.of(0, -4, 23, -18, 0, 0, 0, 0, 0, 0, 0, 0, 1, 12, -31, 18),
+  };
+  const fitted = fitContactWay("test", {
+    staging, schedule, phase: 0, pieces: [{ ...PIECES, attitude }],
+    tolerance: { ...staging.staging.tolerance, time: 1 },
+  }, SPAN, 0, acceptStaged(takeRelationSide(staging, LINKED)));
+  const motion = acceptStaged(fitted);
+  assert.ok(motion?.attitude);
+  assert.deepEqual(Array.from(motion.attitude.times), [0, 1]);
+  assert.deepEqual(evaluateStagedCurve(motion.attitude, 0.25), [0.25, 0, 0, 0.75]);
+  assert.deepEqual(evaluateStagedCurve(motion.attitude, 0.5), [0.5, 0, 0, 0.5]);
+  assert.deepEqual(fitted.warnings?.map(({ kind, value }) => [kind, value]), [["undecided", 0.5]]);
+});
+
 test("a fitted contact keeps both velocities at a reversal and follows an edited second piece", () => {
   const { staging, schedule } = relateBodies({ bodies: [{ rig: BLOCK }], relations: [], end: 1 });
   const target = acceptStaged(takeRelationSide(staging, LINKED));

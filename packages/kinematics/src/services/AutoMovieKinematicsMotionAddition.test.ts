@@ -341,6 +341,12 @@ describe("Laws over a chain of hinges", (): void => {
     assert.ok(miss(curve, expected, every(0, 4, 3000)) <= ERROR * (1 + 1e-6));
     const unmeasured = layAdditions(asked);
     assert.deepEqual(warned(unmeasured.answer), ["missing"]);
+    const missing = layAdditions({ ...asked, additions: [scaled, { ...scaled, id: "later" }] });
+    assert.equal(missing.answer.success, true);
+    assert.deepEqual(missing.answer.warnings?.map(({ kind, severity, segments }) => [kind, severity, segments]), [
+      ["missing", "warning", ["statements", 2, "follows"]],
+      ["missing", "warning", ["statements", 3, "follows"]],
+    ]);
     assert.deepEqual(unmeasured.curveOf(0), layAdditions({ ...asked, additions: [{ ...scaled, follows: undefined }] }).curveOf(0));
   });
 
