@@ -3,10 +3,9 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeBarbell } from "../../../../templates/gym/AutoMovieArchetypeBarbell";
 import { AutoMovieArchetypeSleeve } from "../../../../templates/gym/AutoMovieArchetypeSleeve";
 import { MEASURE } from "../authored-measures/MEASURE";
-import { publishedSize } from "../authored-measures/publishedSize";
 import { BARBELL_BANDS } from "../load-models/BARBELL_BANDS";
+import { BARBELL_COLORS } from "../load-models/BARBELL_COLORS";
 import { BARBELL_RULE } from "../load-models/BARBELL_RULE";
-import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
 
 /** What the shaft between the sleeves weighs: solid steel of its size, rounded. */
 const SHAFT_KG: Readonly<Record<AutoMovieArchetypeBarbell.Kind, number>> = {
@@ -19,8 +18,8 @@ export function declareBarbellPart(
   input: AutoMovieArchetypeBarbell.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeBarbell.Kind = input.kind ?? "mens";
-  const rule = (dimension: "length" | "diameter" | "mass"): ReturnType<typeof publishedSize> =>
-    publishedSize(BARBELL_BANDS[kind][dimension]!);
+  const rule = (dimension: "length" | "diameter" | "mass"): number =>
+    BARBELL_BANDS[kind][dimension]!.value;
   const {
     length = rule("length"),
     diameter = rule("diameter"),
@@ -32,7 +31,7 @@ export function declareBarbellPart(
     grip = 0.6,
     hand = 0.1,
   } = input;
-  const colors = { ...LOAD_COLORS.barbell, ...input.colors };
+  const colors = { ...BARBELL_COLORS, ...input.colors };
   const sleeveParams = {
     color: colors.sleeves,
     length: MEASURE.times(0.5, MEASURE.less(length, between)),

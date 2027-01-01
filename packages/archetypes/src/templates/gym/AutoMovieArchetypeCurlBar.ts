@@ -4,14 +4,14 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { PartMeasure } from "../../internal/templates/gym/animal-parts/PartMeasure";
+import type { PartMeasure } from "../../internal/templates/gym-apparatus/animal-parts/PartMeasure";
 
-import { declareCurlBarPart } from "../../internal/templates/gym/gym-parts/declareCurlBarPart";
-import type { BarSleeveAffordance } from "../../internal/templates/gym/strength-equipment/BarSleeveAffordance";
-import type { BarSleeveDimension } from "../../internal/templates/gym/strength-equipment/BarSleeveDimension";
-import { CURL_BAR_UNITS } from "../../internal/templates/gym/strength-equipment/CURL_BAR_UNITS";
-import type { IBarSleeveParams } from "../../internal/templates/gym/strength-equipment/IBarSleeveParams";
-import { STRENGTH_COLORS } from "../../internal/templates/gym/strength-equipment/STRENGTH_COLORS";
+import { declareCurlBarPart } from "../../internal/templates/gym-apparatus/gym-parts/declareCurlBarPart";
+import type { BarSleeveAffordance } from "../../internal/templates/gym-apparatus/strength-equipment/BarSleeveAffordance";
+import type { BarSleeveDimension } from "../../internal/templates/gym-apparatus/strength-equipment/BarSleeveDimension";
+import { CURL_BAR_UNITS } from "../../internal/templates/gym-apparatus/strength-equipment/CURL_BAR_UNITS";
+import type { IBarSleeveParams } from "../../internal/templates/gym-apparatus/strength-equipment/IBarSleeveParams";
+import { STRENGTH_COLORS } from "../../internal/templates/gym-apparatus/strength-equipment/STRENGTH_COLORS";
 
 import type { AutoMovieArchetypeSleeve } from "./AutoMovieArchetypeSleeve";
 
