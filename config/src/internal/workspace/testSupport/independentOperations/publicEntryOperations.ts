@@ -33,11 +33,6 @@ function isCallableProxy(node: ts.Node | undefined): boolean {
 }
 
 
-function operationAddresses(text: string, file: string, api: API): string[] {
-  return operationsOf(api, file, text).map((symbol) => `src/${file}#${symbol}`);
-}
-
-
 /** Read the public source entry declared by a package manifest. */
 function publicEntry(home: string): string {
   const manifestFile = path.join(home, "package.json");
@@ -69,6 +64,9 @@ export function publicEntryOperations(home: string): IPublicEntry {
   const api: API = new API({ cwd: process.cwd() });
   const problems: string[] = [];
   const cache: Map<string, Map<string, IExposure>> = new Map();
+  // A type-only edge may carry interface signatures but never a runtime alias.
+  const contracts = new Set<string>();
+  const isContract = (address: string): boolean => contracts.has(address);
   try {
     const entryFile = publicEntry(home).replace(/^src\//u, "");
     function exposuresOf(file: string, seen: Set<string> = new Set()): Map<string, IExposure> {
@@ -80,11 +78,6 @@ export function publicEntryOperations(home: string): IPublicEntry {
       }
       seen.add(file);
       const text = fs.readFileSync(path.join(home, "src", file), "utf8");
-      const allOps = operationAddresses(text, file, api);
-      const matchOps = (name: string): string[] => allOps.filter((address) => {
-        const symbol = address.slice(address.indexOf("#") + 1);
-        return symbol === name || symbol.startsWith(`${name}.`);
-      });
       const retained = api.createSourceFile(file, text);
       const imports = new Map<string, { specifier: string; name: string }>();
       for (const item of retained.sourceFile.statements) {
@@ -135,6 +128,21 @@ export function publicEntryOperations(home: string): IPublicEntry {
         exported.set(name, { ...exposure, name });
       };
       try {
+        const byName = new Map<string, string[]>();
+        const matchOps = (name: string): string[] => byName.get(name) ?? [];
+        const address = (symbol: string): string => `src/${file}#${symbol}`;
+        const values = new Set<string>();
+        for (const symbol of operationsOf(retained.sourceFile.statements, (member, fromInterface) => {
+          if (fromInterface) contracts.add(address(member));
+          else values.add(address(member));
+        })) {
+          const name = symbol.split(".", 1)[0]!;
+          const list = matchOps(name);
+          list.push(address(symbol));
+          byName.set(name, list);
+        }
+        for (const value of values)
+          if (contracts.delete(value)) problems.push(`Ambiguous interface and runtime operation: ${value}`);
         for (const statement of retained.sourceFile.statements) {
           const exportedDeclaration = isExported(statement);
           const statementName = textOf((statement as { name?: ts.Node }).name);
@@ -152,8 +160,10 @@ export function publicEntryOperations(home: string): IPublicEntry {
             local.set(statementName, exposure);
             if (exportedDeclaration) addExposure(statementName, exposure);
           } else if (ts.isInterfaceDeclaration(statement) && statementName !== null) {
+            // The merged namespace already includes all signatures in this file.
+            if (local.get(statementName)?.kind === "namespace") continue;
             const exposure = makeExposure(statementName, "interface", false, true,
-              matchOps(statementName));
+              matchOps(statementName).filter(isContract));
             local.set(statementName, exposure);
             if (exportedDeclaration) addExposure(statementName, exposure);
           } else if (ts.isTypeAliasDeclaration(statement) && statementName !== null) {
@@ -211,8 +221,8 @@ export function publicEntryOperations(home: string): IPublicEntry {
               : exposuresOf(target, new Set(seen));
             const clause = statement.exportClause;
             const forwarded = (entry: IExposure, typeOnly: boolean): IExposure =>
-              typeOnly && entry.value
-                ? { ...entry, value: false, type: true, operations: [], aliases: new Map() }
+              typeOnly
+                ? { ...entry, value: false, type: true, operations: entry.operations.filter(isContract), aliases: new Map() }
                 : entry;
             if (clause !== undefined && ts.isNamedExports(clause)) {
               for (const element of clause.elements) {
@@ -248,7 +258,8 @@ export function publicEntryOperations(home: string): IPublicEntry {
                     aliases.set(parent + "." + member, owner);
               addExposure(name, {
                 name, file, kind: "namespace-export", value: !statement.isTypeOnly, type: true, aliases,
-                operations: statement.isTypeOnly ? [] : [...source.values()].flatMap((exposure) => exposure.operations),
+                operations: [...source.values()].flatMap((child) =>
+                  statement.isTypeOnly ? child.operations.filter(isContract) : child.operations),
               });
             }
           }

@@ -569,6 +569,56 @@ test("an inactive claim requires no answers and keeps an empty active population
   });
 });
 
+test("type-only forwarding keeps merged interface contracts without publishing value aliases", async () => {
+  await withWorkspace(async (root) => {
+    await prepare(root);
+    write(root, "src/bounds.ts", "export function bound() { return 1; }");
+    const contract = "export interface Shapes { read(): number; readonly pose: (t: number) => number; }";
+    const members = `export namespace Shapes {
+      export interface Prepared { range(): number; }
+      export function operation() { return 2; }
+      export const compute = () => 3;
+      export const alias = bound;
+    }`;
+    const expected = ["Prepared.range", "pose", "read"].map((name) => "src/shapes.ts#Shapes." + name);
+    for (const body of [contract + members, members + contract]) {
+      write(root, "src/shapes.ts", 'import { bound } from "./bounds";\n' + body);
+      for (const [form, name] of [
+        ['export type * from "./shapes";', "Shapes"],
+        ['export type * as API from "./shapes";', "API"],
+        ['export type { Shapes as API } from "./shapes";', "API"],
+        ['export { type Shapes as API } from "./shapes";', "API"],
+      ] as const) {
+        write(root, "src/intermediate.ts", form);
+        write(root, "src/index.ts", `export { ${name} as Contract } from "./intermediate";
+          export { Shapes as Live } from "./shapes";`);
+        const entry = publicEntryOperations(root);
+        assert.deepEqual(entry.problems, []);
+        const typed = entry.exposures.find((item) => item.name === "Contract");
+        const live = entry.exposures.find((item) => item.name === "Live");
+        assert.ok(typed?.type && !typed.value && live?.value);
+        assert.deepEqual([...typed.operations].sort(), expected);
+        assert.equal(typed.aliases?.size, 0);
+        assert.equal(live.aliases?.get("alias"), "src/bounds.ts#bound");
+        assert.deepEqual([...live.operations].sort(), [...expected, "src/bounds.ts#bound",
+          "src/shapes.ts#Shapes.compute", "src/shapes.ts#Shapes.operation"].sort());
+      }
+    }
+    write(root, "src/index.ts", 'export type * from "./shapes";');
+    write(root, "src/shapes.ts", "export namespace Shapes { export interface Prepared { range(): number; } }");
+    assert.deepEqual(publicEntryOperations(root).operations, ["src/shapes.ts#Shapes.Prepared.range"]);
+    write(root, "src/shapes.ts", "export namespace Shapes { export namespace Prepared { export function range() {} } }");
+    assert.deepEqual(publicEntryOperations(root).operations, []);
+    const collision = "export namespace Shapes { export function read() { return 2; } }";
+    for (const body of [contract + collision, collision + contract]) {
+      write(root, "src/shapes.ts", body);
+      const conflicted = publicEntryOperations(root);
+      assert.deepEqual(conflicted.problems, ["Ambiguous interface and runtime operation: src/shapes.ts#Shapes.read"]);
+      assert.deepEqual(conflicted.operations, ["src/shapes.ts#Shapes.pose"]);
+    }
+  });
+});
+
 test("a type-only forwarding path never supplies a runtime operation through a surviving alias", async () => {
   await withWorkspace(async (root) => {
     await prepare(root);

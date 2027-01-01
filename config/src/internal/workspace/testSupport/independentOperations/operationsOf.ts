@@ -1,5 +1,4 @@
 import * as ts from "typescript/ast";
-import type { API, RetainedSourceFile } from "typescript/sync";
 
 const K = ts.SyntaxKind;
 
@@ -30,11 +29,13 @@ function isCallableInitializer(node: ts.Node | undefined): boolean {
 
 
 /** Independently list public operations from one source file. */
-export function operationsOf(api: API, file: string, text: string): string[] {
-  const retained: RetainedSourceFile = api.createSourceFile(file, text);
+export function operationsOf(source: readonly ts.Node[], observe?: (symbol: string, fromInterface: boolean) => void): string[] {
   const out: string[] = [];
-  const add = (segments: readonly string[]): void => {
-    if (segments.every((segment) => segment.length > 0)) out.push(segments.join("."));
+  const add = (segments: readonly string[], fromInterface = false): void => {
+    if (!segments.every((segment) => segment.length > 0)) return;
+    const symbol = segments.join(".");
+    out.push(symbol);
+    observe?.(symbol, fromInterface);
   };
   const visit = (statements: readonly ts.Node[], context: readonly string[]): void => {
     const localCallables: Set<string> = new Set();
@@ -78,7 +79,7 @@ export function operationsOf(api: API, file: string, text: string): string[] {
           if (member.kind === K.MethodSignature ||
               (member.kind === K.PropertySignature && isFunctionType((member as { type?: ts.Node }).type))) {
             const memberName = textOf((member as { name?: ts.Node }).name);
-            if (memberName !== null) add([...context, name, memberName]);
+            if (memberName !== null) add([...context, name, memberName], true);
           }
         }
       } else if (ts.isClassDeclaration(statement)) {
@@ -109,11 +110,7 @@ export function operationsOf(api: API, file: string, text: string): string[] {
       }
     }
   };
-  try {
-    visit(retained.sourceFile.statements, []);
-  } finally {
-    retained.dispose();
-  }
+  visit(source, []);
   return out;
 }
 

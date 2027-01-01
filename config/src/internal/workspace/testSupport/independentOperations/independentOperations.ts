@@ -10,10 +10,15 @@ import type { IOperation } from "./IOperation.ts";
 export function independentOperations(home: string, patterns: readonly string[]): IOperation[] {
   const api: API = new API({ cwd: process.cwd() });
   try {
-    return selectedFiles(home, patterns).flatMap((file) =>
-      operationsOf(api, file, fs.readFileSync(path.join(home, "src", file), "utf8"))
-        .map((symbol): IOperation => ({ address: `src/${file}#${symbol}`, file: `src/${file}`, symbol })),
-    );
+    return selectedFiles(home, patterns).flatMap((file) => {
+      const retained = api.createSourceFile(file, fs.readFileSync(path.join(home, "src", file), "utf8"));
+      try {
+        return operationsOf(retained.sourceFile.statements)
+          .map((symbol): IOperation => ({ address: `src/${file}#${symbol}`, file: `src/${file}`, symbol }));
+      } finally {
+        retained.dispose();
+      }
+    });
   } finally {
     api.close();
   }

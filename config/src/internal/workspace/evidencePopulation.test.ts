@@ -72,6 +72,26 @@ test("independent public operations, entry graph, mirrors and clauses reconcile 
         return branch;
       }
       if (name === "geometry") {
+        // The package exposes these callable contracts through type-only barrels.
+        for (const [folder, symbol, members] of [
+          ["geometry/construction", "IAutoMoviePeriodicCubic", ["IPrepared.at", "IPrepared.range"]],
+          ["geometry/loft", "IAutoMovieViewAxis", ["IAxis.at", "IAxis.jet", "IAxis.marks"]],
+          ["geometry/surface", "IAutoMovieBicubicAtlasPlan64", ["IResult.norm", "IResult.cross"]],
+          ["geometry/surface", "IAutoMovieBicubicAtlasRegistry64", ["IResult.comparePhase"]],
+          ["model", "IAutoMovieGeometryLineCourse", ["IContact.at", "IContact.tangent"]],
+          ["model", "IAutoMovieGeometryModelSweep", [
+            "pieces", "pose", "tell", "IMotion.at", "IPose.joint", "IPose.shapes", "IPose.cores",
+          ]],
+          ["model", "IAutoMovieGeometryPartPoseReader", [
+            "pose", "linkFrame", "linkFrameResult", "solids", "webs", "driveInertia",
+          ]],
+        ] as const) {
+          const exposure = entry.exposures.find((item) => item.name === symbol);
+          assert.ok(exposure?.type && !exposure.value, symbol);
+          const addresses = members.map((member) => `src/${folder}/${symbol}.ts#${symbol}.${member}`);
+          assert.deepEqual([...exposure.operations].sort(), addresses.sort(), symbol);
+          methods.push(...addresses);
+        }
         const face = "src/skinning/boxMeshFace.ts#boxMeshFace";
         const mesh = requireBranch("AutoMovieGeometryMeshFollow", [
           ...["box", "find", "frame", "local", "measure", "prepare", "prepareSheet", "spread"]
