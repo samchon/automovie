@@ -811,8 +811,10 @@ export function assemblePartModel(
             ...(contact && { contact }),
           }
         : null,
-      affordances: scenePlaces(affordances, joints, linkFramesMap, (name, joint) =>
-        setOwnProperty(sceneJointIds ??= {}, name, joint)),
+      affordances: scenePlaces(affordances, joints, linkFramesMap, (name, joint) => {
+        sceneJointIds ??= {};
+        setOwnProperty(sceneJointIds, name, joint);
+      }),
       asset: null,
       ...(lights.length > 0 ? { lights } : {}),
       ...(rootTree.outputs.length > 0 ? { outputs: rootTree.outputs } : {}),

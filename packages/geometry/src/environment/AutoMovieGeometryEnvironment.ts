@@ -44,7 +44,7 @@ import { resolveEnvironmentCoupling } from "../internal/environment-runtime/reso
 import * as resolveSpaceStationsModule from "../internal/environment-runtime/resolveSpaceStations";
 import * as roomOfPointModule from "../internal/environment-runtime/roomOfPoint";
 import type * as joinedGraph from "../internal/environment-runtime/IJoinedRouteGraph";
-import { routeJoinedSpaces as routeJoined } from "../internal/environment-runtime/routeJoinedSpaces";
+import * as routeJoinedSpacesModule from "../internal/environment-runtime/routeJoinedSpaces";
 import * as bindPartSpaceQuantitiesModule from "../internal/part-model/bindPartSpaceQuantities";
 import * as expandPartSpaceRepeatModule from "../internal/part-model/expandPartSpaceRepeat";
 import * as prepareReplacementPathsModule from "../internal/part-model/prepareReplacementPaths";
@@ -538,8 +538,10 @@ export namespace AutoMovieGeometryEnvironment {
   export type IJoinedRouteGraph = joinedGraph.IJoinedRouteGraph;
 
   /** Route through an indexed graph, including its active inter-space links. */
-  export function routeJoinedSpaces(props: Parameters<typeof routeJoined>[0]): ReturnType<typeof routeJoined> {
-    return routeJoined(props);
+  export function routeJoinedSpaces(
+    props: Parameters<typeof routeJoinedSpacesModule.routeJoinedSpaces>[0],
+  ): ReturnType<typeof routeJoinedSpacesModule.routeJoinedSpaces> {
+    return routeJoinedSpacesModule.routeJoinedSpaces(props);
   }
 
   /** Prepared qualified adjacency and instant queries. */

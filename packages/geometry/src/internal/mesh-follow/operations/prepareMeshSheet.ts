@@ -41,7 +41,8 @@ export function prepareMeshSheet(
     const b: number = indices[from + (i + 2) % 3]!;
     if (sides.get(key(Math.min(a, b), Math.max(a, b))) === 1) {
       free[i] = 1;
-      rim[a] = rim[b] = 1;
+      rim[a] = 1;
+      rim[b] = 1;
     }
   }
   return {

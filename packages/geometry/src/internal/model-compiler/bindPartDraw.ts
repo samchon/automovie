@@ -16,8 +16,11 @@ export function bindPartDraw(
   inherited: number | undefined, bound: boolean, issues: ModelIssues,
   append: (path: readonly string[], draw: IModelDraw) => void,
 ) {
-  const draw = use.draw ?? (use.part.type === "assembly" ? use.part.draw : undefined);
-  const bindings = !use.draw && use.part.type === "assembly" ? use.part.bindings : undefined;
+  // A local draw replaces both the assembly draw and its bindings.
+  const own = use.draw;
+  const assembly = !own && use.part.type === "assembly" ? use.part : undefined;
+  const draw = own ?? assembly?.draw;
+  const bindings = assembly?.bindings;
   const stated: number | undefined = copy?.seed ?? use.seed ?? draw?.seed;
   if (!draw && !use.bindings && !use.values && !copy?.values && !copy?.choices &&
       use.part.type !== "assembly" && use.part.type !== "reference")
@@ -48,7 +51,7 @@ export function bindPartDraw(
         ...(draw.choices && Object.keys(choices).length && {
           choices: applyChoiceOverrides(draw.choices, choices),
         }),
-      }, undefined, "axis"), use.draw ? [...at, "draw"] : [...at, "part", "draw"])
+      }, undefined, "axis"), own ? [...at, "draw"] : [...at, "part", "draw"])
     : undefined;
   if (selected) append(path, selected);
   const values: Record<string, number> = selected || bindings || use.bindings || use.values || copy?.values || draw?.fixed

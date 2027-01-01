@@ -103,17 +103,21 @@ export function prepareJoinedEnvironmentLinks(props: {
     else spellings.add(raw);
     row.set(id, raw);
   }
-  for (const { occurrenceId, graph } of props.spaces) {
-    for (const portal of graph.portals) register(occurrenceId, portal.id);
-    for (const link of graph.links) {
+  const spaces = props.spaces.map(({ occurrenceId, frame, graph }) => {
+    const { portals, links } = graph;
+    for (const portal of portals) register(occurrenceId, portal.id);
+    for (const link of links) {
       register(occurrenceId, link.from);
       register(occurrenceId, link.to);
     }
-  }
-  for (const link of props.links) {
-    register(link.fromOccurrence, link.fromPortal);
-    register(link.toOccurrence, link.toPortal);
-  }
+    return { occurrenceId, frame, portals, links };
+  });
+  const declarations = props.links.map((spec) => {
+    const { fromOccurrence, fromPortal, toOccurrence, toPortal } = spec;
+    register(fromOccurrence, fromPortal);
+    register(toOccurrence, toPortal);
+    return { spec, fromOccurrence, fromPortal, toOccurrence, toPortal };
+  });
   // Every legacy key contains a slash. Escape only in this disjoint
   // namespace, including literal percent signs, with no Unicode conversion.
   function escapePart(value: string): string {
@@ -128,10 +132,10 @@ export function prepareJoinedEnvironmentLinks(props: {
   }
 
   // 1. Qualify and transform each space occurrence's portals and internal links ONCE.
-  for (const space of props.spaces) {
+  for (const space of spaces) {
     const composeFrame = space.frame ? prepareCompose(space.frame) : null;
     const mapPoint = space.frame ? preparePoint(space.frame) : null;
-    for (const portal of space.graph.portals) {
+    for (const portal of space.portals) {
       const qid: string = endpoint(space.occurrenceId, portal.id);
       const mapped: IAutoMovieEnvironmentRouteGraph.IPortal = {
         ...portal,
@@ -142,7 +146,7 @@ export function prepareJoinedEnvironmentLinks(props: {
       basePortals.push(mapped);
       basePortalById.set(qid, mapped);
     }
-    for (const link of space.graph.links) {
+    for (const link of space.links) {
       const fromId: string = endpoint(space.occurrenceId, link.from);
       const toId: string = endpoint(space.occurrenceId, link.to);
       const mapped: IAutoMovieEnvironmentRouteGraph.ILink = {
@@ -182,9 +186,9 @@ export function prepareJoinedEnvironmentLinks(props: {
   }
 
   // 2. Pre-resolve declared inter-space link endpoints and static clearances ONCE in declaration order.
-  for (const spec of props.links) {
-    const fromId: string = endpoint(spec.fromOccurrence, spec.fromPortal);
-    const toId: string = endpoint(spec.toOccurrence, spec.toPortal);
+  for (const { spec, fromOccurrence, fromPortal: from, toOccurrence, toPortal: to } of declarations) {
+    const fromId: string = endpoint(fromOccurrence, from);
+    const toId: string = endpoint(toOccurrence, to);
     const fromPortal = basePortalById.get(fromId);
     const toPortal = basePortalById.get(toId);
     const portalWidth: number | undefined =

@@ -16,7 +16,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { transformMassProperties as placeMass } from "../internal/physical-inertia/transformMassProperties";
+import * as transformMassPropertiesModule from "../internal/physical-inertia/transformMassProperties";
 import * as holdsChoiceModule from "../internal/family/holdsChoice";
 import { prepareCompiledPart } from "../internal/model-compiler/prepareCompiledPart";
 import { readPartCarrier } from "../internal/model-compiler/readPartCarrier";
@@ -77,7 +77,7 @@ export namespace AutoMovieGeometryModel {
     properties: IAutoMovieCompiledModel.IMassProperties,
     shift: IAutoMovieRigidTransform,
   ): IAutoMovieCompiledModel.IMassProperties {
-    return placeMass(properties, shift);
+    return transformMassPropertiesModule.transformMassProperties(properties, shift);
   }
 
   /** Read a mount from the carrier provider of this request, if the provider has one. */

@@ -10,7 +10,7 @@ import { PLAIN_KINDS } from "./PLAIN_KINDS";
  */
 export function decodePlainContent(
   bytes: Uint8Array,
-  allocate?: (byteLength: number) => void | ((buffer: ArrayBufferLike) => void),
+  allocate?: ((byteLength: number) => void) | ((byteLength: number) => (buffer: ArrayBufferLike) => void),
 ): unknown {
   const view: DataView = new DataView(
     bytes.buffer,
