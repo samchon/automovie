@@ -39,10 +39,13 @@ export class GarmentCoverageMask {
         const kept: ICorner[] = [];
         const removed: ICorner[] = [];
         let negative: boolean = false;
-        let before: bigint = side(plane, polygon[polygon.length - 1]!.point);
-        for (const corner of polygon) {
+        const last = polygon.length - 1;
+        const closing = side(plane, polygon[last]!.point);
+        let before: bigint = closing;
+        for (let i = 0; i <= last; ++i) {
+          const corner = polygon[i]!;
           const { point, incoming } = corner;
-          const after: bigint = side(plane, point);
+          const after: bigint = i === last ? closing : side(plane, point);
           if ((before < 0n && after > 0n) || (before > 0n && after < 0n)) {
             const crossing: Point = intersection(incoming, plane);
             kept.push({
@@ -156,20 +159,32 @@ interface ICorner {
   readonly incoming: Point;
 }
 
+// Original corners and their opposite edges share the three unit
+// vectors. Their exact dot products are single coordinate reads.
+const X: Point = [1n, 0n, 0n];
+const Y: Point = [0n, 1n, 0n];
+const Z: Point = [0n, 0n, 1n];
 const WHOLE: readonly Polygon[] = [
   [
-    { point: [1n, 0n, 0n], incoming: [0n, 1n, 0n] },
-    { point: [0n, 1n, 0n], incoming: [0n, 0n, 1n] },
-    { point: [0n, 0n, 1n], incoming: [1n, 0n, 0n] },
+    { point: X, incoming: Y },
+    { point: Y, incoming: Z },
+    { point: Z, incoming: X },
   ],
 ];
 
 function side(plane: Point, point: Point): bigint {
+  if (point === X) return plane[0];
+  if (point === Y) return plane[1];
+  if (point === Z) return plane[2];
   return plane[0] * point[0] + plane[1] * point[1] + plane[2] * point[2];
 }
 
 /** Strictly opposite signs on the edge guarantee a finite crossing. */
 function intersection(a: Point, b: Point): Point {
+  // A cut of an original edge only needs the two other coefficients.
+  if (a === X) return b[1] > b[2] ? [0n, -b[2], b[1]] : [0n, b[2], -b[1]];
+  if (a === Y) return b[2] > b[0] ? [b[2], 0n, -b[0]] : [-b[2], 0n, b[0]];
+  if (a === Z) return b[0] > b[1] ? [-b[1], b[0], 0n] : [b[1], -b[0], 0n];
   const x: bigint = a[1] * b[2] - a[2] * b[1];
   const y: bigint = a[2] * b[0] - a[0] * b[2];
   const z: bigint = a[0] * b[1] - a[1] * b[0];
