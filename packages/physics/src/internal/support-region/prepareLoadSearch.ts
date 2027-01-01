@@ -429,7 +429,7 @@ export function prepareLoadSearch(
       const w1: number = owners[1]! < 0 ? missing : toX * p1x + toZ * p1z;
       const w2: number = owners[2]! < 0 ? missing : toX * p2x + toZ * p2z;
       const w3: number = owners[3]! < 0 ? missing : toX * p3x + toZ * p3z;
-      const value: number = w0 * s0 + w1 * s1 + w2 * s2 + w3 * s3;
+      const value: number = isReach ? 0 : w0 * s0 + w1 * s1 + w2 * s2 + w3 * s3;
       const held: number = s0 + s1 + s2 + s3;
       const c0: number = w0 / lu[0]!;
       const c1: number = (w1 - lu[1]! * c0) / lu[5]!;
@@ -499,7 +499,7 @@ export function prepareLoadSearch(
           trade[2]! * p2z -
           trade[3]! * p3z;
       return {
-        value,
+        value: isReach ? w0 * s0 + w1 * s1 + w2 * s2 + w3 * s3 : value,
         open: !closed,
         x,
         z,
