@@ -79,7 +79,7 @@ describe("A contact at a second that nobody states", (): void => {
     const moving = {
       type: "held" as const,
       value: { keys: [
-        { at: atMoment("begin"), value: 0 }, { at: atMoment("end"), value: 1 },
+        { at: atMoment("begin"), value: 0, rate: 0.25 }, { at: atMoment("end"), value: 1, rate: 0.25 },
       ] },
     };
     const movingAnswer = ask(
@@ -106,9 +106,9 @@ describe("A contact at a second that nobody states", (): void => {
     const split = {
       type: "held" as const,
       value: { keys: [
-        { at: atMoment("begin"), value: 0 },
-        { at: atMoment("half"), value: 0.5 },
-        { at: atMoment("end"), value: 1 },
+        { at: atMoment("begin"), value: 0, rate: 0.25 },
+        { at: atMoment("half"), value: 0.5, rate: 0.25 },
+        { at: atMoment("end"), value: 1, rate: 0.25 },
       ] },
     };
     const splitAnswer = ask(
@@ -117,6 +117,37 @@ describe("A contact at a second that nobody states", (): void => {
     );
     assert.ok(splitAnswer.success && splitAnswer.value !== null);
     assert.ok(Math.abs(splitAnswer.value.bound.least - movingAnswer.value.bound.least) <= 1e-9);
+
+    // Without rates the endpoints stand still. A midpoint has the mean
+    // slope of the adjacent chords, so the first half is a different cubic.
+    for (const middle of [false, true]) {
+      const x = { type: "held" as const, value: { keys: [
+        { at: atMoment("begin"), value: 0 },
+        ...(middle ? [{ at: atMoment("half"), value: 0.5 }] : []),
+        { at: atMoment("end"), value: 1 },
+      ] } };
+      ask([statements[0]!, { ...goal, aim: { ...goal.aim, hold: { ...goal.aim.hold, x } } }], (answer, cartAt) => {
+        assert.ok(answer.success && answer.value !== null);
+        const distance = (second: number) => {
+          const u = second / (middle ? 2 : 4);
+          const offset = middle ? u * u * (1 - u / 2) : u * u * (3 - 2 * u);
+          return AutoMovieGeometryMath.hypot(1 - offset, cartAt(second));
+        };
+        let low = 0;
+        let high = 2;
+        assert.ok(3 * high >= distance(high));
+        for (let i = 0; i < 60; ++i) {
+          const mid = (low + high) / 2;
+          if (3 * mid < distance(mid)) low = mid;
+          else high = mid;
+        }
+        const least = answer.value.bound.least;
+        assert.ok(least > 0.05 && least <= 2);
+        near(3 * least, distance(least), 0.01, "moving keyed way with inferred rates");
+        assert.ok(Math.abs(least - high) <= 1e-2);
+        assert.ok(3 * (least - 0.05) < distance(least - 0.05));
+      });
+    }
 
     const slow = chases(0.1);
     const slowGoal = slow[1]!;

@@ -19,6 +19,10 @@ import { playRounds } from "../test/trial/playRounds";
 // which correction, join or joint stop changed a planted frame.
 function play(stage: IAutoMovieStaging, name: string, joints: readonly string[], probes: readonly number[]) {
   const history: unknown[] = [];
+  const contacts: unknown[] = [];
+  const solves = new Map<string, unknown>();
+  const joins = new Map<string, unknown>();
+  const checks: number[] = [];
   const calls = { solve: 0, join: 0, fold: 0, check: 0 };
   const ids = new WeakMap<object, number>();
   let next = 0;
@@ -27,8 +31,9 @@ function play(stage: IAutoMovieStaging, name: string, joints: readonly string[],
     return ids.get(one)!;
   };
   // Copy before the next pass can reuse buffers. JSON alone loses infinite scores.
-  const record = (row: unknown) => history.push(JSON.parse(JSON.stringify(row, (_, value) =>
-    typeof value === "number" && !Number.isFinite(value) ? String(value) : value)));
+  const snapshot = (row: unknown): unknown => JSON.parse(JSON.stringify(row, (_, value) =>
+    typeof value === "number" && !Number.isFinite(value) ? String(value) : value));
+  const record = (row: unknown) => history.push(snapshot(row));
   const read = (curve: IAutoMovieStagedCurve, second: number) =>
     (["left", "right"] as const).map((side) => {
       const { piece, seconds } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
@@ -71,6 +76,10 @@ function play(stage: IAutoMovieStaging, name: string, joints: readonly string[],
       if (probes.some((t) => Math.abs(t - props.second) < 0.15)) {
         const { body, axes } = observe(props.staging);
         const pose = result.value.pose.bodies.find((one) => one.body === body);
+        const key = `${props.second}/${props.side}`;
+        if (pose && probes.includes(props.second) && !solves.has(key))
+          solves.set(key, snapshot({ solve, unit, body, second: props.second, side: props.side,
+            root: pose.root, values: axes.map(({ index }) => pose.values[index]) }));
         if (pose) record({ solve, unit, body, second: props.second, side: props.side, masses: props.masses,
           root: pose.root, velocity: pose.velocity,
           values: axes.map(({ index }) => [pose.values[index], pose.rates?.[index]]), stopped: result.value.stopped });
@@ -79,6 +88,11 @@ function play(stage: IAutoMovieStaging, name: string, joints: readonly string[],
     },
     placeContacts(unit, props) {
       const result = passes.placeContacts(unit, props);
+      for (const { statement, values, at, moved, by } of result.value) {
+        const address = props.staging.statements[statement]!.address;
+        if (address.path.some((part) => part === "leftForeStands" || part === "leftForeAfter" || part === "rightHolds"))
+          contacts.push(snapshot({ unit, statement, address, values: [...values], at, moved, by }));
+      }
       record({ unit, contacts: result.value.map(({ statement, values, at, moved, by }) =>
         ({ statement, address: props.staging.statements[statement]!.address, values: [...values], at, moved, by })) });
       return result;
@@ -97,6 +111,14 @@ function play(stage: IAutoMovieStaging, name: string, joints: readonly string[],
       });
       const result = passes.joinPoses(props);
       const correction = sample(result.value);
+      for (const row of correction) {
+        const key = `${row.body}/${row.second}`;
+        if (joins.has(key)) continue;
+        joins.set(key, snapshot({ join, body: row.body, second: row.second, holder: row.holder,
+          interval: row.interval, row: row.row, below: below.filter((one) =>
+            one.body === row.body && one.second === row.second).map((one) => one.row),
+          values: row.values.map((axis) => Array.isArray(axis) ? axis.map((side) => side.value) : axis) }));
+      }
       if (correction.length) record({ join, body, knots, below, correction });
       return result;
     },
@@ -119,6 +141,7 @@ function play(stage: IAutoMovieStaging, name: string, joints: readonly string[],
       const result = passes.checkBase(unit, props);
       if (result.success) {
         const { answers, untested } = result.value;
+        checks.push(id(result.value));
         const origins = (["requirements", "supports", "clearances"] as const).flatMap((kind) =>
           answers[kind].flatMap((answer) => {
             if (!answer.violations.length && !answer.untested.length) return [];
@@ -160,7 +183,8 @@ function play(stage: IAutoMovieStaging, name: string, joints: readonly string[],
     stated: sample(movement.stated), carried: sample(made?.carried.pieces ?? []), beforeKeep: sample(made?.kept.given ?? []),
     afterKeep: sample(made?.kept.pieces ?? []), corrections: sample(movement.corrections) });
   return {
-    relation, traces: { name, body, axes, friction, calls, history }, axes,
+    relation, traces: { name, body, axes, calls, selected: id(checked), checks, contacts,
+      solves: [...solves.values()], joins: [...joins.values()], friction, history }, axes,
     root: (second: number, side: "left" | "right" = "right") =>
       acceptStaged(frameMotion(timed, pieces, [linkFrame(body, 0)], second, side))[0]!.at.position,
     at: (second: number) => pieces.filter(covers(second)), ways: playedWays,

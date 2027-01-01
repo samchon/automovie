@@ -145,6 +145,32 @@ describe("The rig of an environment", (): void => {
     assert.deepEqual(inspect(true), first);
   });
 
+  test("a riding link edit reallocates only the colliding published point and undo restores it", () => {
+    const build = (riding: boolean) => AutoMovieKinematicsRigMaking.environment("yard", {
+      key: "yard", anchored: [], movable: [],
+    }, [
+      { path: ["yard"], frame: still },
+      { path: ["yard#contact"], frame: still },
+      { path: ["other"], frame: still },
+    ], [], riding ? [{ path: ["yard"], parentPath: null, restOffset: still }] : []);
+    const fixed = build(false);
+    const moving = build(true);
+    const empty = AutoMovieKinematicsRigMaking.environment("yard", {
+      key: "yard", anchored: [], movable: [],
+    }, [], [], []);
+    assert.deepEqual(empty.publishedPoints, {});
+    assert.deepEqual(fixed.publishedPoints, { yard: "yard", "yard#contact": "yard#contact", other: "other" });
+    assert.deepEqual(moving.publishedPoints, {
+      "yard#contact#contact": "yard", "yard#contact": "yard#contact", other: "other",
+    });
+    for (const rig of [fixed, moving]) {
+      const points = rig.sites!.filter(({ surface }) => surface.type === "point");
+      assert.deepEqual(points.map(({ id }) => id), Object.keys(rig.publishedPoints!));
+      assert.ok(points.every(({ id }) => !rig.links.some((link) => link.id === id)));
+    }
+    assert.deepEqual(build(false).publishedPoints, fixed.publishedPoints);
+  });
+
   test("selects ground and patch independently of the collision solid id", () => {
     const id = JSON.stringify(["yard/lawn", "yard", "lawn", "ground"]);
     const result = declare([{ ...lawn, surface: "ground" }, { ...lawn, surface: "patch" }], false, false, false, id);

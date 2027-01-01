@@ -429,6 +429,18 @@ describe("The layer of the additions", (): void => {
     assert.equal(layAdded(timedLocked, stated, locked), locked);
     const editedLock = time([sways, lock("held", "half", "end")]);
     assert.equal(layAdded(editedLock, stated, locked), locked);
+    const reordered = time([lock("held", "half", "end"), sways]);
+    const shifted = layAdded(reordered, stated, locked);
+    assert.notEqual(shifted, locked);
+    assert.equal(shifted.follows[0]!.addition, NEXT + 1);
+    assert.deepEqual(shifted, layAdded(reordered, stated, null));
+    const changed = time([{ ...sways, follows: {
+      measure: { type: "coordinate", coordinate: { body: "mast", of: "low", axis: "turn" } },
+      factors: [{ at: 0, factor: 0 }, { at: 80, factor: 1 }],
+    } }, lock("held", "half", "end")]);
+    const rescaled = layAdded(changed, stated, locked);
+    assert.notEqual(rescaled, locked);
+    assert.deepEqual(rescaled, layAdded(changed, stated, null));
     const edited = state(80, 20);
     const again = layAdded(editedLock, edited, locked);
     assert.notEqual(again.follows[0], locked.follows[0]);
