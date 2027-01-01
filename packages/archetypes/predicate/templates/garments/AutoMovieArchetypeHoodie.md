@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`block` delegates to `src/internal/templates/garments/AutoMovieArchetypeHoodie/garment-hoodie/declareHoodie.ts#declareHoodie` for the hoodie cut and style and composes the public `AutoMovieArchetypeShirt.block` template without top-level reads across the module boundary. Authored hood, pocket, cord, zip, symbolic `Formula` dimensions (`torso`, `frontDrop`, `stations`, sleeve measures), fabric, density and measure fields map to garment figure, piece, seam, closure, site and limit declarations without local geometry, fit, clearance or mass evaluation. Geometry and Physics evaluate the cut and findings.
+`block` delegates to `src/internal/templates/garment-compositions/AutoMovieArchetypeHoodie/garment-hoodie/declareHoodieBlock.ts#declareHoodieBlock`. It passes the attached waist option to `declareHoodie` and forwards the resulting cut, options and style to `AutoMovieArchetypeShirt.block`. The style declares the hood, drawstrings, pocket and front closure.
 
 - satisfied: true
 
@@ -10,6 +10,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`draft` delegates to `declareHoodie` and composes the public `AutoMovieArchetypeShirt.draft` template with the authored location and parameters. Symbolic `Formula` inputs including `stations` and zip slider rest position become figure nodes (`station.<i>`, `zip.rest`) and coordinate references in one `IAutoMovieGarmentDeclaration` without local solving, sampling, tolerances, repairs or mass checks. Geometry and Physics own cutting, fit and findings.
+`draft` delegates to `src/internal/templates/garment-compositions/AutoMovieArchetypeHoodie/garment-hoodie/declareHoodieDraft.ts#declareHoodieDraft`. It passes the location and the cut and style from `declareHoodie` to `AutoMovieArchetypeShirt.draft`. The draft preserves symbolic station and zipper measurements for Geometry and Physics to evaluate during cutting and fitting.
 
 - satisfied: true
