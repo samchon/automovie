@@ -188,11 +188,19 @@ test("direct coverage compares every posed corner and invalidates a changed pane
 });
 
 test.each([false, true])("drawn clearance follows rounded lower membership with equal count %s", (swap) => {
+  checkDrawnMembership(swap, 1);
+});
+
+test.each([false, true])("negative drawn heights round into the margin with equal count %s", (swap) => {
+  checkDrawnMembership(swap, -1);
+});
+
+function checkDrawnMembership(swap: boolean, sign: number): void {
   // The ulp above one is 2^-23 in binary32. The half-ulp tie rounds to one.
   const gap = 2 ** -22;
   const margin = gap + 2 ** -27;
-  const upper = swap ? 1 + 2 ** -24 : 1;
-  const heights = swap ? [upper + margin, 1 - gap, upper] : [1 - gap - 2 ** -26, upper];
+  const upper = sign * (swap ? 1 + 2 ** -24 : 1);
+  const heights = swap ? [upper + sign * margin, sign * (1 - gap), upper] : [sign * (1 - gap - 2 ** -26), upper];
   const indices = [0, 1, 2];
   const cut: IAutoMovieGarmentCut = {
     name: "patch", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [],
@@ -219,8 +227,8 @@ test.each([false, true])("drawn clearance follows rounded lower membership with 
   // Parallel congruent triangles have exactly their absolute Z difference as distance.
   const lower = heights.slice(0, -1);
   const members = (z: number, rows: number[]) => rows.filter((h) => Math.abs(h - z) <= margin);
-  assert.deepEqual(members(upper, lower), swap ? [upper + margin] : []);
-  assert.deepEqual(members(Math.fround(upper), lower.map(Math.fround)), [1 - gap]);
+  assert.deepEqual(members(upper, lower), swap ? [upper + sign * margin] : []);
+  assert.deepEqual(members(Math.fround(upper), lower.map(Math.fround)), [sign * (1 - gap)]);
   const calls: number[][] = [];
   const solver: IAutoMovieGarmentSolver = {
     ...AutoMoviePhysicsGarment,
@@ -239,7 +247,7 @@ test.each([false, true])("drawn clearance follows rounded lower membership with 
     undefined, undefined, solver).value;
   const bound = bind();
   const observations = [];
-  for (const shift of [0, -1, 0]) {
+  for (const shift of [0, -sign, 0]) {
     const skin = Array.from(wearer.positions, (v, i) => i % 3 === 2 ? v + shift : v);
     const run = (fit: IAutoMovieGarmentStretchFit) => {
       calls.length = 0;
@@ -258,11 +266,11 @@ test.each([false, true])("drawn clearance follows rounded lower membership with 
   const covered = AutoMoviePhysicsDressing.coverDressing({
     neutral: wearer, declared, placed, coverage: undefined, vertices: undefined,
   }, solver);
-  assert.deepEqual(observations[0]!.calls, [...(swap ? [[upper, upper + margin]] : []), [1, 1 - gap]]);
+  assert.deepEqual(observations[0]!.calls, [...(swap ? [[upper, upper + sign * margin]] : []), [sign, sign * (1 - gap)]]);
   assert.deepEqual(observations[0]!.report.findings, ["sheet" + lower.length + ": rounded overlap"]);
   assert.equal(covered.success, false);
   assert.equal(covered.value.layers, placed);
-});
+}
 
 
 test("coverage prepares only a requested panel, once, and refits it on every draw", (): void => {

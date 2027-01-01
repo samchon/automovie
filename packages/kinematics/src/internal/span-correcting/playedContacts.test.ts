@@ -37,7 +37,8 @@ function play(stage: IAutoMovieStaging, name: string, joints: readonly string[],
       const rate = new Float64Array(curve.width);
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, value, rate);
       const offset = 4 * curve.width * piece;
-      return { side, seconds, value: [...value], rate: [...rate],
+      return { side, seconds, piece, start: curve.times[piece], end: curve.times[piece + 1],
+        value: [...value], rate: [...rate],
         cubic: Array.from(curve.coefficients.slice(offset, offset + 4 * curve.width)) };
     });
   const observe = (staging: ITimed["staging"]) => {
@@ -51,6 +52,7 @@ function play(stage: IAutoMovieStaging, name: string, joints: readonly string[],
       if (one.body !== body && one.body !== glass) return [];
       return probes.filter((t) => one.interval.start <= t && t <= one.interval.end).map((second) => ({
         row: id(one), body: one.body, second, interval: one.interval, holder: one.holder,
+        holderAddress: staging.statements[one.holder]?.address ?? null,
         local: one.place && read(one.place, second),
         turn: one.attitude && read(one.attitude, second),
         values: one.body === glass ? [] : axes.map(({ index }) => {
@@ -241,7 +243,11 @@ test.each(["base", "bare"] as const)("played leftForeAfter advances one stride a
     const contact = relation(id);
     const [target, landed] = contact.at(contact.start);
     const middle = contact.at((contact.start + contact.end) / 2)[1]!;
-    return { start: contact.start, target, landed, middle };
+    const middleSecond = (contact.start + contact.end) / 2;
+    const holders = [contact.start, middleSecond].map((second) =>
+      at(second).map(({ holder, interval }) => ({ second, holder, interval })));
+    return { start: contact.start, target, landed, middle, holders,
+      reachError: landed!.z - target!.z, drift: middle.z - landed!.z };
   });
   const stride = landings[1]!.middle.z - landings[0]!.middle.z;
   expect.soft(Math.abs(stride - 1.356), JSON.stringify({ variant, landings, stride, traces })).toBeLessThanOrEqual(0.01);

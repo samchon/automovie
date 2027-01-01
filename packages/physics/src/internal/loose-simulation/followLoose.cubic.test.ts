@@ -176,18 +176,21 @@ describe("Closed-form cubic followLoose and stationary span skipping", (): void 
     checkLagWork(false);
   });
 
-  function checkLagWork(totals: boolean): void {
-    const stationary = makeProps([[0], [0], [0]]);
-    const interval = { start: 0, end: 1 / 60 };
-    const moving = { ...makeProps([[0, 1], [0], [0]]), interval };
-    const across = (y: number): IProps => ({
+  function across(y: number, stationary: IProps, interval: IProps["interval"]): IProps {
+    return {
       ...stationary, interval,
       led: [{
         body: 9, link: 0, material: null,
         solid: { kind: "sphere", id: "ball", material: "stone", radius: 0.1, transform: { position: zero, rotation: { ...zero, w: 1 } } },
         move: { place: curve("place", [[-0.3, 36], [y], [0]]), attitude: curve("attitude", [[0], [0], [0], [1]]) },
       }],
-    });
+    };
+  }
+
+  function checkLagWork(totals: boolean): void {
+    const stationary = makeProps([[0], [0], [0]]);
+    const interval = { start: 0, end: 1 / 60 };
+    const moving = { ...makeProps([[0, 1], [0], [0]]), interval };
     // One carrier frame, its seven values and rates, and seven error rows for five points.
     const errorBytes: number = (18 + 14 + 7 * 5) * 8;
     const stopped = new Error("stop in a clearance probe");
@@ -224,8 +227,8 @@ describe("Closed-form cubic followLoose and stationary span skipping", (): void 
       assert.equal(observe(moving), 1 + 3 * (1 + 4));
       assert.deepEqual(charges, [1, 1, 4, 1, 4, 1, 4]);
     }
-    const clear: number = observe(across(2));
-    const crossing = across(-0.5);
+    const clear: number = observe(across(2, stationary, interval));
+    const crossing = across(-0.5, stationary, interval);
     const crossed = observe(crossing);
     assert.ok(crossed > clear);
     const prefix = charges.slice();
@@ -237,10 +240,61 @@ describe("Closed-form cubic followLoose and stationary span skipping", (): void 
     assert.equal(observe(crossing), crossed);
     assert.deepEqual(charges, prefix);
     assert.equal(peak, firstPeak);
-    assert.equal(observe(across(2)), clear);
+    assert.equal(observe(across(2, stationary, interval)), clear);
     assert.equal(firstPeak, errorBytes + 3 * 5 * 8);
     if (totals) assert.equal(observe(stationary), 0);
   }
+
+  test("lag storage accounts for both frame reads, local points and every copied knot on replay", () => {
+    const stationary = makeProps([[0], [0], [0]]);
+    const interval = { start: 0, end: 1 / 60 };
+    const moving = { ...makeProps([[0, 1], [0], [0]]), interval };
+    const crossing = across(-0.5, stationary, interval);
+    const stopped = new Error("stop at first copied knot");
+    let live = 0;
+    function trace(input: IProps, reject = -1) {
+      const events: [string, number][] = [];
+      const answer = AutoMoviePhysicsLooseFollowing.follow(input, {
+        debit(resource, count = 1) {
+          events.push([resource, count]);
+          if (events.length === reject) throw stopped;
+        },
+        reserve(bytes) {
+          live += bytes;
+          return () => {
+            live -= bytes;
+            assert.ok(live >= 0);
+          };
+        },
+      });
+      assert.equal(live, 0);
+      assert.deepEqual(answer, AutoMoviePhysicsLooseFollowing.follow(input));
+      return { events, blocks: answer.value.loose.flat() };
+    }
+    for (const input of [stationary, moving]) {
+      const { events, blocks } = trace(input);
+      assert.equal(blocks.length, 1);
+      assert.equal(blocks[0]!.places.length, 3 * 5);
+      const integration = input === moving ? [1, 1, 4, 1, 4, 1, 4] : [];
+      assert.deepEqual(events, [...integration, 2, 1, 1, 1, 1, 1].map((n) => ["operations", n]));
+    }
+    const first = trace(crossing);
+    const copies: [string, number][] = [];
+    for (const block of first.blocks) {
+      const width = 3 * block.points;
+      const knots = block.places.length / width;
+      assert.equal(block.speeds.length, knots * width);
+      // Read and write both position and velocity at every non-aliased knot.
+      if (knots > 1)
+        for (let i = 0; i < knots; ++i)
+          copies.push(["operations", 1], ["traversed", 2 * 2 * width * Float32Array.BYTES_PER_ELEMENT]);
+    }
+    assert.ok(copies.length > 0);
+    assert.deepEqual(first.events.slice(-copies.length), copies);
+    assert.throws(() => trace(crossing, first.events.length - copies.length + 2), (error) => error === stopped);
+    assert.equal(live, 0);
+    assert.deepEqual(trace(crossing), first);
+  });
 
   test("skips a stationary 5-second span in one step without 60 Hz polling", (): void => {
     const result = AutoMoviePhysicsLooseFollowing.follow(makeProps([[0], [0], [0]]));

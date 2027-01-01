@@ -59,9 +59,11 @@ describe("step records", () => {
       hookTimeout: 4000,
     } as ConstructorParameters<typeof StepRunner>[0]);
     const errors = [{ name: "AssertionError", message: "first" }, { name: "Error", message: "second" }];
+    const file = { ...task.file, meta: { ...task.file.meta } };
     async function run(id: string, name: string, hang = false): Promise<void> {
-      const item: RunnerTestCase = { ...task, id, name, context: task.context, mode: "run", result: undefined };
+      const item: RunnerTestCase = { ...task, file, meta: {}, id, name, context: task.context, mode: "run", result: undefined };
       await runner.onBeforeRunTask(item);
+      assert.deepEqual(Reflect.get(item.meta, "unitAttempt"), { attempt: stops.length + 1, worker: process.pid });
       if (item.mode === "skip") {
         assert.deepEqual(item.result?.errors, errors);
         assert.deepEqual(readLastStep("steps.jsonl", path.basename(task.file.filepath)), written.at(-2));
@@ -84,7 +86,8 @@ describe("step records", () => {
     }
     try {
       for (const attempt of [1, 2]) {
-        runner.onCollectStart(task.file);
+        runner.onCollectStart(file);
+        assert.deepEqual(Reflect.get(file.meta, "unitAttempt"), { attempt, worker: process.pid });
         await runner.onBeforeRunSuite(task.suite!);
         await run("prior", "prior");
         await run("blocked", "blocked", attempt === 1);
