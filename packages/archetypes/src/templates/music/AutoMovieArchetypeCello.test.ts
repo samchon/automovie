@@ -39,7 +39,7 @@ test("draws the endpin of the cello part in and leaves its strings", () =>
     const octave = [0.01485, 1, 0.11271] as const;
     assertTriple(site("cello", "string1Stop12").at, octave, "octave");
     assertTriple(site("cello", "string1Stop12", drawn).at, octave, "octave with the pin in");
-    assertTriple([0, site("cello", "string4Bow").at[1], 0], [0, 0.71, 0], "bow");
+    assertTriple(site("cello", "string4Bow").at, [-0.017497826, 0.71, 0.144862174], "bow on the string line");
   }));
 
 test("turns each peg of the cello part alone", () =>

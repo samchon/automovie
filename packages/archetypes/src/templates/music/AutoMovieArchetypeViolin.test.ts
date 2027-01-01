@@ -28,9 +28,9 @@ test("stops a string of the violin part an octave up at half its length for eith
     { right: AutoMovieArchetypeViolin.part(), left: AutoMovieArchetypeViolin.part({ handed: "left" }), quarter: AutoMovieArchetypeViolin.part({ size: "1/4" }) },
     ({ site }) => {
       // The string leaves the bridge at x = -0.189, 71.37135 mm high and 17 mm aside, and ends on
-      // the nut face at x = 0.138, 45.47635 mm high and 8.25 mm aside. Halfway: x = -0.0255,
-      // y = (0.07137135 + 0.04547635)/2 = 0.05842385, z = (0.017 + 0.00825)/2 = 0.012625.
-      const octave = [-0.0255, 0.05842385, 0.012625] as const;
+      // the nut face at x = 0.138, 47.12635 mm high (0.05 bridge height above the board) and
+      // 8.25 mm aside. Halfway: x = -0.0255, y = 0.05924885, z = 0.012625.
+      const octave = [-0.0255, 0.05924885, 0.012625] as const;
       assertTriple(site("right", "string1Stop12").at, octave, "right first string");
       assertTriple(site("left", "string4Stop12").at, octave, "left fourth string");
       const mirrored = [octave[0], octave[1], -octave[2]] as const;
@@ -38,19 +38,20 @@ test("stops a string of the violin part an octave up at half its length for eith
       assertTriple(site("left", "string1Stop12").at, mirrored, "left first string");
       assertTriple(
         site("right", "string1Stop12").along,
-        [0.996524698, -0.078914395, -0.026665416],
+        [0.99690775, -0.07391446, -0.026675666],
         "it runs along the string toward the nut",
         1e-5,
       );
       assertTriple(
         site("right", "string1Stop12").out,
-        [0.078942465, 0.996879174, 0],
+        [0.073940772, 0.997262635, 0],
         "it faces out of the belly",
         1e-5,
       );
       // The board covers 0.826 of the string, and the bow crosses half way along the rest.
       const [bow] = site("right", "string1Bow").at;
       assertTriple([bow, 0, 0], [-0.189 + 0.087 * 0.327, 0, 0], "bow");
+      assertTriple(site("right", "string1Bow").at, [-0.160551, 0.069262035, 0.01623875], "bow on the string line");
       const [stop] = site("quarter", "string1Stop12").at;
       assertTriple([stop, 0, 0], [0.106 - 0.267 / 2, 0, 0], "octave of a quarter size");
     },

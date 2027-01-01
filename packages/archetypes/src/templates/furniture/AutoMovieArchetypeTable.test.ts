@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -156,4 +157,33 @@ test("exposes table fit constraints and omits the catalogue choice for specimen"
   const mismatchedPupil = AutoMovieArchetypeTable.part({ kind: "pupilDesk", size: "height29", height: 0.6 });
   assert.equal(mismatchedPupil.draw?.choices?.size?.value, "height29");
   assert.equal(mismatchedPupil.draw?.fixed?.height, 0.6);
+});
+
+test("reports leg overhang, leg overlap and pedestal collision at the exact pairs", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const reasons = (params: Parameters<typeof AutoMovieArchetypeTable.part>[0]) => {
+      compiler.parts.replace([
+        AutoMovieArchetypePart.model("thing", AutoMovieArchetypePart.use(AutoMovieArchetypeTable.part(params))),
+      ]);
+      const result = compiler.model.compile({ target: "part-model", id: "thing" });
+      if (!result.value) return (result.errors ?? []).map(({ reason }) => reason);
+      const relations = compiler.model.product(result.value, { type: "relations" });
+      return [
+        ...(result.success ? [] : result.errors),
+        ...(result.warnings ?? []),
+        ...(relations.success ? [] : relations.errors),
+        ...(relations.warnings ?? []),
+      ].map(({ reason }) => reason);
+    };
+    const overhang = reasons({ kind: "dining", leg: 0.12, mass: 34 });
+    assert.ok(overhang.some((reason) => reason.includes(" over the edge of a face of top")), JSON.stringify(overhang));
+    const overlap = reasons({ kind: "dining", length: 0.12, mass: 34 });
+    assert.ok(overlap.some((reason) => reason.includes(" into leg-")), JSON.stringify(overlap));
+    const pedestals = reasons({ kind: "altar", pedestalWidth: 1, mass: 145 });
+    assert.ok(pedestals.some((reason) => reason.includes(" into pedestal-right")), JSON.stringify(pedestals));
+    assert.deepEqual(reasons({ kind: "dining", mass: 34 }), []);
+  } finally {
+    compiler.close();
+  }
 });

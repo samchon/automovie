@@ -150,7 +150,9 @@ function holds(
   };
 }
 
-const LEGS: readonly (readonly string[])[] = [["leg"]];
+const LEGS: readonly (readonly string[])[] = [
+  ["leg-frontLeft"], ["leg-frontRight"], ["leg-rearLeft"], ["leg-rearRight"],
+];
 
 /** The facts that make each kind of table right beyond what every model keeps. */
 export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -247,9 +249,18 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "length"),
       spanPromise("y", "height"),
       spanPromise("z", "depth"),
-      partReaches("leg", "x", "max", 0.935),
-      partReaches("leg", "z", "max", 0.385),
-      partReaches("leg", "y", "max", 0.67),
+      partReaches("leg-frontLeft", "x", "max", 0.935),
+      partReaches("leg-frontLeft", "z", "max", 0.385),
+      partReaches("leg-frontLeft", "y", "max", 0.67),
+      partReaches("leg-frontRight", "x", "min", -0.935),
+      partReaches("leg-frontRight", "z", "max", 0.385),
+      partReaches("leg-frontRight", "y", "max", 0.67),
+      partReaches("leg-rearLeft", "x", "max", 0.935),
+      partReaches("leg-rearLeft", "z", "min", -0.385),
+      partReaches("leg-rearLeft", "y", "max", 0.67),
+      partReaches("leg-rearRight", "x", "min", -0.935),
+      partReaches("leg-rearRight", "z", "min", -0.385),
+      partReaches("leg-rearRight", "y", "max", 0.67),
       // Half the slab under its face, 0.25 m in from the front corner.
       ...placedAt("frontLeftGrip", { x: 0.98, y: 0.685, z: 0.2 }),
       MASS_PROMISE,

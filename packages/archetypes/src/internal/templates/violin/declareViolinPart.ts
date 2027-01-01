@@ -10,6 +10,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -213,7 +214,7 @@ export function declareViolinPart(params: AutoMovieArchetypeViolin.IPartParams =
     const id = `string${i + 1}`;
     const sh = shares[i]!;
     const side = i < 2 ? 1 : -1;
-    const atNut: Point = [neck, AutoMovieArchetypeMeasure.sum([bodyTop, boardT, strR]), AutoMovieArchetypeMeasure.product([sh * high, nutSpacing])];
+    const atNut: Point = [neck, AutoMovieArchetypeMeasure.sum([bodyTop, boardT, AutoMovieArchetypeMeasure.product([0.05, bridgeHeight]), strR]), AutoMovieArchetypeMeasure.product([sh * high, nutSpacing])];
     const atBridge: Point = [bridgeX, AutoMovieArchetypeMeasure.sum([bodyTop, bridgeHeight, strR]), AutoMovieArchetypeMeasure.product([sh * high, bridgeSpacing])];
     addStrut("frame", bodyPorts, id, strR, atBridge, atNut, STEEL, 7850);
     const mid: Point = [
@@ -222,7 +223,6 @@ export function declareViolinPart(params: AutoMovieArchetypeViolin.IPartParams =
       AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([atBridge[2], atNut[2]])]),
     ];
     addSite(id, AutoMovieArchetypeContact.grip({ frame: AutoMovieArchetypeLocalFrame.facing(mid, [0, 1, 0], [1, 0, 0]), length: scale, radius: strR, material: "steel" }));
-    addSite(`${id}Bow`, AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([bowX, AutoMovieArchetypeMeasure.sum([bodyTop, bridgeHeight]), AutoMovieArchetypeMeasure.product([sh * high, bridgeSpacing])], [0, 1, 0], [1, 0, 0]), material: "steel" }));
     const wayX: Measure = AutoMovieArchetypeMeasure.difference(atNut[0], atBridge[0]);
     const wayY: Measure = AutoMovieArchetypeMeasure.difference(atNut[1], atBridge[1]);
     const wayZ: Measure = AutoMovieArchetypeMeasure.difference(atNut[2], atBridge[2]);
@@ -241,6 +241,13 @@ export function declareViolinPart(params: AutoMovieArchetypeViolin.IPartParams =
       AutoMovieArchetypeMeasure.ratio(wayX, wayLen),
       0,
     ];
+    const fBow: Measure = AutoMovieArchetypeMeasure.ratio(AutoMovieArchetypeMeasure.difference(bowX, atBridge[0]), wayX);
+    const atBow: Point = [
+      AutoMovieArchetypeMeasure.sum([atBridge[0], AutoMovieArchetypeMeasure.product([fBow, wayX])]),
+      AutoMovieArchetypeMeasure.sum([atBridge[1], AutoMovieArchetypeMeasure.product([fBow, wayY])]),
+      AutoMovieArchetypeMeasure.sum([atBridge[2], AutoMovieArchetypeMeasure.product([fBow, wayZ])]),
+    ];
+    addSite(`${id}Bow`, AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing(atBow, out, along), material: "steel" }));
     for (let s = 1; s <= b.stops; s++) {
       const f = AutoMovieArchetypeMeasure.power(2, -s / 12);
       const at: Point = [
@@ -262,7 +269,20 @@ export function declareViolinPart(params: AutoMovieArchetypeViolin.IPartParams =
   }
 
   uses.frame = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts, bodySites));
+  const violinFixed: Partial<Record<AutoMovieArchetypeViolin.Dimension, number>> = {};
+  for (const [key, value] of Object.entries({ bodyLength, upperBout, waist, lowerBout, scale, neck, neckThickness, fingerboard, nutSpacing, bridgeSpacing, bridgeHeight, rib, mass: kg })) {
+    if (typeof value === "number") violinFixed[key as AutoMovieArchetypeViolin.Dimension] = value;
+  }
+  const violinUnits: Record<AutoMovieArchetypeViolin.Dimension, "m" | "kg"> = {
+    bodyLength: "m", bridgeHeight: "m", bridgeSpacing: "m", fingerboard: "m", lowerBout: "m",
+    mass: "kg", neck: "m", neckThickness: "m", nutSpacing: "m", rib: "m", scale: "m", upperBout: "m", waist: "m",
+  };
   return AutoMovieArchetypePart.assemble({
+    draw: AutoMovieArchetypeDraw.draw<AutoMovieArchetypeViolin.Dimension>({
+      family: "violin",
+      units: violinUnits,
+      fixed: violinFixed,
+    }),
     base: "frame",
     uses,
     joins,

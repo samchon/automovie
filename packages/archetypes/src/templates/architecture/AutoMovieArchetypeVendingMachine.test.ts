@@ -8,6 +8,8 @@ import { buildPart } from "../../internal/test/archetypes/buildPart";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeLocalFrame } from "../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
 
 const FRONT = 0.4065;
@@ -134,7 +136,7 @@ test("cycles the packet palette across compiled lanes and scales occurrences wit
         goods: { columns: lanes, width: 0.06, height: 0.14, depth: 0.04 },
       },
     });
-    for (const [levels, lanes] of [[2, 5], [4, 5], [2, 0], [0, 5]] as const) {
+    for (const [levels, lanes] of [[2, 5], [2, 10], [4, 5], [1, 5], [2, 0], [0, 5]] as const) {
       const result = buildPart(compiler, make(levels, lanes));
       assert.deepEqual(result.told, []);
       const packets = result.model.parts.filter(({ id }) => id.includes("packets"));
@@ -153,13 +155,11 @@ test("cycles the packet palette across compiled lanes and scales occurrences wit
       assert.ok(part, `tray${tray}lane${lane}`);
       const material = result.model.materials.find(({ id }) => id === part.material);
       assert.ok(material, part.material ?? "no material");
-      return JSON.stringify(material.baseColor);
+      return material.baseColor.hex ?? "";
     };
-    const lanes = [1, 2, 3, 4, 5].map((lane) => colourOf(1, lane));
-    assert.equal(lanes[0], lanes[3]);
-    assert.equal(lanes[1], lanes[4]);
-    assert.equal(new Set([lanes[0], lanes[1], lanes[2]]).size, 3);
-    for (let lane = 1; lane <= 5; ++lane) assert.equal(colourOf(2, lane), colourOf(1, lane));
+    const expected = ["#aa0000", "#00aa00", "#0000aa", "#aa0000", "#00aa00"];
+    for (let lane = 1; lane <= 5; ++lane) assert.equal(colourOf(1, lane), expected[lane - 1]);
+    for (let lane = 1; lane <= 5; ++lane) assert.equal(colourOf(2, lane), expected[lane - 1]);
   } finally {
     compiler.close();
   }
@@ -209,4 +209,68 @@ test("wires custom colors, packetColors and specimen sizing onto a vending machi
   const laneGroups = cycled.groups?.[1]?.each?.groups?.[0]?.each?.groups;
   assert.equal(laneGroups?.length, 3);
   assert.ok(laneGroups?.every((g) => g.enabled !== undefined));
+});
+
+test("keeps packet definition work bounded by palette size while occurrences grow", () => {
+  const vendingWork = (palette: readonly string[], lanes: number): number => {
+    const work: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute" && (name === "partModel.compile" || name === "partModel.forms")) work.push(name);
+      },
+    });
+    const part = AutoMovieArchetypeVendingMachine.part({
+      width: 1,
+      packetColors: palette,
+      build: {
+        trays: { ...AutoMovieArchetypeVendingMachine.BUILD.trays, count: 2 },
+        goods: { columns: lanes, width: 0.06, height: 0.14, depth: 0.04 },
+      },
+    });
+    requireArchetypeFixture(compiler.parts.replace([
+      AutoMovieArchetypePart.model("vending", AutoMovieArchetypePart.use(part)),
+    ]));
+    requireArchetypeFixture(compiler.parts.appearance("vending"));
+    return work.length;
+  };
+  const palette = ["#aa0000", "#00aa00", "#0000aa"];
+  const base = vendingWork(palette, 5);
+  const moreLanes = vendingWork(palette, 10);
+  assert.ok(moreLanes <= base, `lanes 10 used ${moreLanes} work, lanes 5 used ${base}`);
+  const moreColors = vendingWork(["#aa0000", "#00aa00", "#0000aa", "#ffff00", "#00ffff"], 5);
+  assert.ok(moreColors <= base + 2, `palette 5 used ${moreColors} work, palette 3 used ${base}`);
+  // Matched unoptimized control: twenty distinct packet models build twenty definitions.
+  const controlWork: string[] = [];
+  using control = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute" && (name === "partModel.compile" || name === "partModel.forms")) controlWork.push(name);
+    },
+  });
+  const models = Array.from({ length: 20 }, (_, index) => AutoMovieArchetypePart.model(`packet-${index}`, AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+    element: { shape: { type: "box", width: 0.06, height: 0.14, depth: 0.04 }, material: "cardboard", weight: { type: "density", kgPerM3: 700 } },
+    ports: { origin: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]), "base") },
+  }))));
+  const uses = Object.fromEntries(models.map((model, index) => [
+    `packet${index}`,
+    AutoMovieArchetypePart.use({ type: "reference", target: "part-model", id: model.id }),
+  ]));
+  const ports = Object.fromEntries(Array.from({ length: 20 }, (_, index) => [
+    `packet${index}`,
+    AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([index * 0.1, 0, 0], [0, 0, 0, 1]), "support"),
+  ]));
+  const frame = AutoMovieArchetypePart.frame(ports);
+  const joins = Object.fromEntries(Array.from({ length: 20 }, (_, index) => [
+    `packet${index}`,
+    AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", `packet${index}`), AutoMovieArchetypePart.ref(`packet${index}`, "origin")),
+  ]));
+  requireArchetypeFixture(control.parts.replace([
+    ...models,
+    AutoMovieArchetypePart.model("control", AutoMovieArchetypePart.use(AutoMovieArchetypePart.assemble({
+      base: "frame",
+      uses: { frame: AutoMovieArchetypePart.use(frame), ...uses },
+      joins,
+    }))),
+  ]));
+  requireArchetypeFixture(control.parts.appearance("control"));
+  assert.ok(controlWork.length > base, `control used ${controlWork.length} work, vending used ${base}`);
 });

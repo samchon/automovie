@@ -135,34 +135,35 @@ export function declareTablePart(params: AutoMovieArchetypeTable.IPartParams = {
   };
 
   addBlock("top", [negX, under, negZ], [x, height, z], 3);
+  const legIds = ["leg-frontLeft", "leg-frontRight", "leg-rearLeft", "leg-rearRight"] as const;
   if (support === "legs") {
     const radius = AutoMovieArchetypeMeasure.product([0.5, merged.leg]);
     const cx = AutoMovieArchetypeMeasure.difference(x, merged.legInset);
     const cz = AutoMovieArchetypeMeasure.difference(z, merged.legInset);
-    const legDrawing = drawings?.["body-leg"];
-    uses["leg"] = AutoMovieArchetypePart.repeat(
-      AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
-        element: {
-          ...oak,
-          shape: { type: "tube", stations: [{ y: 0, outer: radius, inner: 0 }, { y: under, outer: radius, inner: 0 }] },
-          weight: { type: "allocated", share: 0.25 },
-        },
-        ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
-        ...(legDrawing === undefined ? {} : { drawing: legDrawing }),
-      })),
-      [{ key: "frontLeft" }, { key: "frontRight" }, { key: "rearLeft" }, { key: "rearRight" }],
-    );
+    const legLeaf = AutoMovieArchetypePart.leaf({
+      element: {
+        ...oak,
+        shape: { type: "tube", stations: [{ y: 0, outer: radius, inner: 0 }, { y: under, outer: radius, inner: 0 }] },
+        weight: { type: "allocated", share: 0.25 },
+      },
+      ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
+    });
     for (const [copy, sx, sz] of [
       ["frontLeft", cx, cz],
       ["frontRight", AutoMovieArchetypeMeasure.product([-1, cx]), cz],
       ["rearLeft", cx, AutoMovieArchetypeMeasure.product([-1, cz])],
       ["rearRight", AutoMovieArchetypeMeasure.product([-1, cx]), AutoMovieArchetypeMeasure.product([-1, cz])],
     ] as const) {
+      const legId = `leg-${copy}`;
+      const legDrawing = drawings?.[legId] ?? drawings?.["leg"];
+      uses[legId] = AutoMovieArchetypePart.use(
+        legDrawing === undefined ? legLeaf : { ...legLeaf, drawing: legDrawing },
+      );
       const mount = `solid-leg-${copy}`;
       bodyPorts[mount] = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([sx, 0, sz], [0, 0, 0, 1]), "support");
-      joins[`body-leg-${copy}`] = AutoMovieArchetypePart.fixed(
+      joins[`leg-${copy}`] = AutoMovieArchetypePart.fixed(
         AutoMovieArchetypePart.ref("body", mount),
-        AutoMovieArchetypePart.ref("leg", "origin", copy),
+        AutoMovieArchetypePart.ref(legId, "origin"),
       );
     }
   } else if (support === "pedestals") {
@@ -379,8 +380,8 @@ export function declareTablePart(params: AutoMovieArchetypeTable.IPartParams = {
     sites,
     relations: support === "legs"
       ? [
-          { type: "on", things: ["leg"], of: "top" },
-          { type: "apart", things: ["leg"], from: ["leg"] },
+          { type: "on", things: [...legIds], of: "top" },
+          { type: "apart", things: [...legIds], from: [...legIds] },
         ]
       : support === "pedestals"
         ? [

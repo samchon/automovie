@@ -228,8 +228,7 @@ export function declareElevatorLift(
   params: Omit<AutoMovieArchetypeElevator.IPartParams, "id" | "detail"> = {},
   seed?: number,
 ): AutoMovieArchetypeElevator.ILift {
-  const liftParams = params.door === undefined ? { ...params, door: ELEVATOR_REFERENCE.door } : params;
-  const car = declareElevatorPart(liftParams, seed, false, false, false);
+  const car = declareElevatorPart(params, seed, false, false);
   const sharedDraw = car.draw;
   const frontLeafIds = layoutElevatorLeaves(params.leaves).map(({ id }) => id);
   const behind = mirrorElevatorLeaves(params.leaves);

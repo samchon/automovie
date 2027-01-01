@@ -68,3 +68,16 @@ test("Elevator panel declares floor button group and clearance constraints", () 
   assert.equal(paneled.groups?.[0]?.count.value, 5);
   assert.ok(paneled.draw?.constraints && paneled.draw.constraints.length >= 3);
 });
+test("draws an omitted door from the published band while keeping an explicit 1.0 m door", () => {
+  const stock = AutoMovieArchetypeElevator.part();
+  const doorBand = stock.draw?.bands?.door;
+  assert.ok(doorBand && "minimum" in doorBand && "maximum" in doorBand, "missing door band");
+  assert.equal(doorBand.minimum, 1.049);
+  assert.equal(doorBand.maximum, 1.065);
+  assert.equal(stock.draw?.fixed?.door, undefined);
+  const explicit = AutoMovieArchetypeElevator.part({ door: 1.0 });
+  assert.equal(explicit.draw?.fixed?.door, 1.0);
+  const lifted = AutoMovieArchetypeElevator.lift();
+  assert.ok(lifted.car.draw?.bands?.door, "lift car lost the door band");
+  assert.equal(lifted.car.draw?.fixed?.door, undefined);
+});

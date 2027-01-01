@@ -101,6 +101,11 @@ function declareFlute(params: AutoMovieArchetypeWindInstrument.IPartParams<"flut
   const b = params.build?.flute;
   const keyOverrides = b?.keys;
   const padTShare = b?.pad?.thickness ?? 0.25;
+  const padDepthShare = b?.pad?.depth ?? 0.26;
+  const padRimShare = b?.pad?.rim ?? 0.06;
+  const postsOverShare = b?.posts?.over ?? 0.12;
+  const thumbAtShare = b?.thumb?.at ?? 0.095;
+  const thumbWidthShare = b?.thumb?.width ?? 0.7;
   const lipAt = b?.lip?.at ?? 0.3;
   const lipWidth = b?.lip?.width ?? 1.2;
   const lipHeight = b?.lip?.height ?? 0.15;
@@ -129,8 +134,8 @@ function declareFlute(params: AutoMovieArchetypeWindInstrument.IPartParams<"flut
   const topY = wide(0.5 * 1.12 + 0.5);
   const padT = wide(padTShare);
   const reach = 0.6;
-  const drop = wide(0.12 - 0.06);
-  const holeDepth = wide(0.26);
+  const drop = wide(postsOverShare - padRimShare);
+  const holeDepth = wide(padDepthShare);
   const middle = mulM(reach, keyD);
 
   const uses: Record<string, IAutoMoviePartUse> = {};
@@ -171,9 +176,9 @@ function declareFlute(params: AutoMovieArchetypeWindInstrument.IPartParams<"flut
     const radius = sqrtM(sumM(mulM(edge, edge), mulM(drop, drop)));
     return sumM(atanM(divM(drop, edge)), asinM(divM(height, radius)));
   })();
-  const thumbWidth = mulM(0.7, keyD);
+  const thumbWidth = mulM(thumbWidthShare, keyD);
   const thumbTurn = (() => {
-    const edge = mulM((reach + 0.5) * 0.7, keyD);
+    const edge = mulM((reach + 0.5) * thumbWidthShare, keyD);
     const height = subM(keyTravel, drop);
     const radius = sqrtM(sumM(mulM(edge, edge), mulM(drop, drop)));
     return sumM(atanM(divM(drop, edge)), asinM(divM(height, radius)));
@@ -227,19 +232,21 @@ function declareFlute(params: AutoMovieArchetypeWindInstrument.IPartParams<"flut
     const share = (keyOverrides as Readonly<Record<string, number | undefined>> | undefined)?.[kName] ?? defaultShare;
     const at: readonly [Measure, Measure, Measure] = [
       along(share),
-      sumM(topY, wide(0.12)),
+      sumM(topY, wide(postsOverShare)),
       mulM(-reach, keyD),
     ];
     addKey(kName, at, [0, 1, 0], [-1, 0, 0], [0, 0, 1], mulM(0.5, keyD), middle, fingerTurn, covers);
   }
   addKey(
     "leftThumbKey",
-    [along(0.095), subM(axisY, mulM(0.42, keyD)), mulM(-0.62, diameter)],
+    [along(thumbAtShare), subM(axisY, mulM(reach * thumbWidthShare, keyD)), mulM(-0.62, diameter)],
     [0, 0, -1], [-1, 0, 0], [0, 1, 0],
     mulM(0.5, thumbWidth), mulM(reach, thumbWidth), thumbTurn, true,
   );
-  addSite("body", "leftKeyRow", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([along(0.06), sumM(topY, wide(0.12), padT), 0], [0, 1, 0], [1, 0, 0]), width: sumM(along(0.14), keyD), depth: keyD, material: "steel" }));
-  addSite("body", "rightKeyRow", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([along(-0.21), sumM(topY, wide(0.12), padT), 0], [0, 1, 0], [1, 0, 0]), width: sumM(along(0.14), keyD), depth: keyD, material: "steel" }));
+  const leftRowShare = (keyOverrides as Readonly<Record<string, number | undefined>> | undefined)?.leftKey2 ?? 0.06;
+  const rightRowShare = (keyOverrides as Readonly<Record<string, number | undefined>> | undefined)?.rightKey2 ?? -0.21;
+  addSite("body", "leftKeyRow", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([along(leftRowShare), sumM(topY, wide(postsOverShare), padT), 0], [0, 1, 0], [1, 0, 0]), width: sumM(along(0.14), keyD), depth: keyD, material: "steel" }));
+  addSite("body", "rightKeyRow", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([along(rightRowShare), sumM(topY, wide(postsOverShare), padT), 0], [0, 1, 0], [1, 0, 0]), width: sumM(along(0.14), keyD), depth: keyD, material: "steel" }));
 
   const fluteFixed: Partial<Record<"diameter" | "keyDiameter" | "keyTravel", number>> = {};
   if (typeof diameter === "number") fluteFixed.diameter = diameter;
@@ -273,6 +280,8 @@ function declareFlute(params: AutoMovieArchetypeWindInstrument.IPartParams<"flut
     relations: [
       { type: "apart", things: rows, from: rows },
       { type: "apart", things: ["leftThumbKeyPad"], from: ["leftThumbKeyPad", ...rows] },
+      { type: "apart", things: rows, from: ["headRing", "footRing", "crown", "lipPlate"] },
+      { type: "apart", things: ["leftThumbKeyPad"], from: ["headRing", "footRing", "crown", "lipPlate"] },
     ],
     ...(kg === undefined ? {} : { totalKg: kg }),
   });
@@ -500,6 +509,7 @@ function declareSaxophone(params: AutoMovieArchetypeWindInstrument.IPartParams<"
     base: "frame", uses, joins, ports, sites, controls,
     relations: [
       { type: "apart", things: padIds, from: padIds },
+      { type: "apart", things: padIds, from: ["body", "bell"] },
     ],
     ...(kg === undefined ? {} : { totalKg: kg }),
   });
