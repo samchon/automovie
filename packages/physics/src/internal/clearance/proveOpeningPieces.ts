@@ -165,44 +165,8 @@ export function proveOpeningPieces(
           minimumLowerBound = Math.min(minimumLowerBound, answer.least);
           continue;
         }
-        if (type === "untested") {
-          if (spans.length === 0) {
-            undecided.push({ start, end, pair: pair.index, reason: "unsupported" });
-            continue;
-          }
-          for (let s: number = 0; s < spans.length; ++s) {
-            const { from: begin, to: finish, worst, least } = spans[s]!;
-            const spanStart: number = begin[0]!;
-            const spanEnd: number = finish[0]!;
-            if (least === -Infinity) {
-              let through = spanEnd;
-              let previous = -Infinity;
-              for (;;) {
-                const leaf = spans[s]!;
-                for (const sample of [leaf.missed.from, leaf.worst, leaf.missed.to]) {
-                  if (sample === null || !belowGap(sample)) continue;
-                  const at = sample.at[0]!;
-                  if (at === previous) continue;
-                  blocked.push({
-                    start: at, end: at, pair: pair.index, worst: sample, gapUpperBound: sample.gapUpperBound,
-                  });
-                  previous = at;
-                }
-                const next = spans[s + 1];
-                if (next?.least !== -Infinity || next.from[0] !== through) break;
-                through = next.to[0]!;
-                ++s;
-              }
-              undecided.push({ start: spanStart, end: through, pair: pair.index, reason: "unsupported" });
-              continue;
-            }
-            if (worst !== null && belowGap(worst))
-              blocked.push({
-                start: spanStart, end: spanEnd, pair: pair.index, worst, gapUpperBound: worst.gapUpperBound,
-              });
-            else
-              undecided.push({ start: spanStart, end: spanEnd, pair: pair.index, reason: "unsupported" });
-          }
+        if (type === "untested" && spans.length === 0) {
+          undecided.push({ start, end, pair: pair.index, reason: "unsupported" });
           continue;
         }
         const fallbackReason: AutoMoviePhysicsClearanceProof.OpeningUndecidedReason =
@@ -219,19 +183,24 @@ export function proveOpeningPieces(
         // complement. A later pass may resolve the entire interval itself.
         let cursor: number = start;
         for (let s: number = 0; s < spans.length; ++s) {
-          const { from: begin, to: finish, worst, least } = spans[s]!;
+          const span = spans[s]!;
+          const { from: begin, to: finish, worst, least } = span;
           const spanStart: number = begin[0]!;
           const spanEnd: number = finish[0]!;
           if (spanStart > cursor)
             minimumLowerBound = Math.min(minimumLowerBound, outside);
           cursor = spanEnd;
+          const spanCause: AutoMoviePhysicsClearanceProof.OpeningUndecidedReason =
+            span.cause ?? (least === -Infinity
+              ? (type === "untested" ? "unsupported" : (isSpent ? "budget" : "unresolved"))
+              : "unresolved");
           // A witness alone answers the aggregate question. It cannot
           // exclude any positive duration of a span left without a bound.
           if (least === -Infinity) {
             let through = spanEnd;
             let previous = -Infinity;
             // Keep the observed poses before combining adjacent unknown
-            // brackets. Two neighboring leaves share one endpoint.
+            // brackets of the same cause. Two neighboring leaves share one endpoint.
             for (;;) {
               const leaf = spans[s]!;
               for (const sample of [leaf.missed.from, leaf.worst, leaf.missed.to]) {
@@ -244,7 +213,8 @@ export function proveOpeningPieces(
                 previous = at;
               }
               const next = spans[s + 1];
-              if (next?.least !== -Infinity || next.from[0] !== through) break;
+              if (next?.least !== -Infinity || next.from[0] !== through ||
+                (next.cause ?? spanCause) !== spanCause) break;
               through = next.to[0]!;
               ++s;
             }
@@ -253,7 +223,7 @@ export function proveOpeningPieces(
               start: spanStart,
               end: through,
               pair: pair.index,
-              reason: isSpent ? "budget" : "unresolved",
+              reason: spanCause,
             });
             continue;
           }
@@ -265,12 +235,12 @@ export function proveOpeningPieces(
               worst,
               gapUpperBound: worst.gapUpperBound,
             });
-          } else if (isLastTurn) {
+          } else if (spanCause === "unsupported" || spanCause === "budget" || isLastTurn) {
             undecided.push({
               start: spanStart,
               end: spanEnd,
               pair: pair.index,
-              reason: fallbackReason,
+              reason: spanCause === "unresolved" ? fallbackReason : spanCause,
             });
           } else {
             enqueue(pair, spanStart, spanEnd);

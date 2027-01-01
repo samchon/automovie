@@ -235,14 +235,13 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
         if (finding.done) continue;
         finding.admitted = true;
         finding.least = -Infinity;
-        finding.spans.push({
+        finding.spans.push(markCause({
           from: box.from,
           to: box.to,
           least: -Infinity,
           worst: null,
           missed: UNREAD,
-        });
-        finding.done = true;
+        }, "unsupported"));
       }
       continue;
     }
@@ -297,14 +296,23 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       const finding: IClearanceFinding = findings[index]!;
       if (finding.done) continue;
       if (unknown) finding.least = -Infinity;
-      finding.spans.push({
+      finding.spans.push(markCause({
         from,
         to,
         least: -Infinity,
         worst: witness(index, from, to),
         missed: UNREAD,
-      });
+      }, unknown ? "budget" : "unresolved"));
     }
+  }
+
+  function markCause(
+    span: AutoMoviePhysicsClearanceProof.ISpan,
+    cause: AutoMoviePhysicsClearanceProof.ISpan["cause"],
+  ): AutoMoviePhysicsClearanceProof.ISpan {
+    if (cause !== undefined)
+      Object.defineProperty(span, "cause", { value: cause, enumerable: false, configurable: true });
+    return span;
   }
 
   function witness(
@@ -327,14 +335,31 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     if (travel < 0) {
       rooms[index] = 0;
       finding.unbound = true;
-      finding.done = true;
+      finding.admitted = true;
+      finding.least = -Infinity;
+      finding.spans.push(markCause({
+        from: box.from,
+        to: box.to,
+        least: -Infinity,
+        worst: null,
+        missed: UNREAD,
+      }, "unsupported"));
       return true;
     }
     if (travel === Infinity) {
       rooms[index] = 0;
       finding.unbound ||= fine;
-      finding.done = finding.unbound;
-      return fine;
+      if (!fine) return false;
+      finding.admitted = true;
+      finding.least = -Infinity;
+      finding.spans.push(markCause({
+        from: box.from,
+        to: box.to,
+        least: -Infinity,
+        worst: null,
+        missed: UNREAD,
+      }, "unsupported"));
+      return true;
     }
     const basePair = pairs[index]!;
     let activePair = basePair;
@@ -361,14 +386,13 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       rooms[index] = 0;
       finding.admitted = true;
       finding.least = -Infinity;
-      finding.spans.push({
+      finding.spans.push(markCause({
         from,
         to,
         least: -Infinity,
         worst: null,
         missed: UNREAD,
-      });
-      finding.done = true;
+      }, "unresolved"));
       return true;
     }
     let { breach } = reading;
@@ -405,13 +429,13 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
           finding.deepest = Math.min(finding.deepest, excess);
           const deepest = deeperBreach(worst[index] ?? null, breach);
           if (deepest === breach)
-            finding.spans.push({
+            finding.spans.push(markCause({
               from: near.at,
               to: near.at,
               least: lowerSum(there.near, nearPair.gap),
               worst: breach,
               missed: UNREAD,
-            });
+            }, "unresolved"));
           worst[index] = deepest;
           breach = null;
         }
@@ -449,7 +473,10 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     }
     finding.least = Math.min(finding.least, low);
     if (low >= -slack) return true;
-    finding.spans.push({ from, to, least: lowerSum(low, pairs[index]!.gap), worst: witness(index, from, to) ?? breach, missed: UNREAD });
+    finding.spans.push(markCause({
+      from, to, least: lowerSum(low, pairs[index]!.gap),
+      worst: witness(index, from, to) ?? breach, missed: UNREAD,
+    }, "unresolved"));
     return true;
   }
 

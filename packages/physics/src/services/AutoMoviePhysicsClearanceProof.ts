@@ -279,6 +279,9 @@ export namespace AutoMoviePhysicsClearanceProof {
     /** Proven least distance over this part, metres. Negative infinity if unknown. */
     readonly least: number;
 
+    /** Why this part stayed unproved: unavailable motion bound, finite refinement, or pose budget. */
+    readonly cause?: "unsupported" | "unresolved" | "budget";
+
     /**
      * The deepest breach that was read, or `null` when none was found. As far as the poses last
      * and the solids tell, the deepest one there is lies within the slack of it: over the whole

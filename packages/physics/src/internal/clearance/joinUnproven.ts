@@ -22,17 +22,26 @@ export function joinUnproven(
     if (
       before === undefined ||
       before.to[0] !== span.from[0] ||
-      (separateUnfinished && (before.least === -Infinity || span.least === -Infinity))
+      (separateUnfinished && (before.least === -Infinity || span.least === -Infinity)) ||
+      before.cause !== span.cause
     )
       joined.push(span);
-    else
-      joined[joined.length - 1] = {
+    else {
+      const merged: AutoMoviePhysicsClearanceProof.ISpan = {
         from: before.from,
         to: span.to,
         least: Math.min(before.least, span.least),
         worst: deeperBreach(before.worst, span.worst),
         missed: { from: before.missed.from, to: span.missed.to },
       };
+      if (before.cause !== undefined)
+        Object.defineProperty(merged, "cause", {
+          value: before.cause,
+          enumerable: false,
+          configurable: true,
+        });
+      joined[joined.length - 1] = merged;
+    }
   }
   return joined;
 }

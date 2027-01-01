@@ -165,13 +165,13 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       if (stopAtFirst(index, first)) continue;
       finding.admitted = true;
       finding.least = -Infinity;
-      finding.spans.push({
+      finding.spans.push(markCause({
         from: start.at,
         to: lastAt,
         least: -Infinity,
         worst: breach,
         missed: { from: breach, to: null },
-      });
+      }, "budget"));
     }
     return false;
   }
@@ -311,8 +311,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
               worst: until === "first"
                 ? open.first.breach ?? open.last.breach
                 : deeperBreach(open.first.breach, open.last.breach),
-            });
-            finding.done = true;
+            }, "unsupported");
           }
           continue;
         }
@@ -389,7 +388,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         leave(finding, span, {
           ...open,
           worst: until === "first" ? open.last.breach : deeperBreach(open.first.breach, open.last.breach),
-        });
+        }, "budget");
         if (until === "first" && open.last.breach !== null) finding.done = true;
       }
     }
@@ -401,16 +400,26 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     finding: IClearanceFinding,
     span: ISpan,
     { first, last, worst }: IClearanceOpen & Pick<AutoMoviePhysicsClearanceProof.ISpan, "worst">,
+    cause: AutoMoviePhysicsClearanceProof.ISpan["cause"],
   ): void {
     finding.admitted = true;
     finding.least = -Infinity;
-    finding.spans.push({
+    finding.spans.push(markCause({
       from: span.from.at,
       to: span.to.at,
       least: -Infinity,
       worst,
       missed: { from: first.breach, to: last.breach },
-    });
+    }, cause));
+  }
+
+  function markCause(
+    span: AutoMoviePhysicsClearanceProof.ISpan,
+    cause: AutoMoviePhysicsClearanceProof.ISpan["cause"],
+  ): AutoMoviePhysicsClearanceProof.ISpan {
+    if (cause !== undefined)
+      Object.defineProperty(span, "cause", { value: cause, enumerable: false, configurable: true });
+    return span;
   }
 
   /**
@@ -497,18 +506,25 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     if (finding.done) return true;
     if (stopAtFirst(index, first)) return true;
     const travel: number = travels.of(index);
-    const unprovenWorst: AutoMoviePhysicsClearanceProof.ISpan["worst"] = until === "first"
-      ? open.first.breach ?? open.last.breach
-      : deeperBreach(open.first.breach, open.last.breach);
     if (travel < 0) {
       finding.unbound = true;
-      leave(finding, span, { ...open, worst: unprovenWorst });
+      leave(finding, span, {
+        ...open,
+        worst: until === "first"
+          ? open.first.breach ?? open.last.breach
+          : deeperBreach(open.first.breach, open.last.breach),
+      }, "unsupported");
       return true;
     }
     if (travel === Infinity) {
       if (!fine) return false;
       finding.unbound = true;
-      leave(finding, span, { ...open, worst: unprovenWorst });
+      leave(finding, span, {
+        ...open,
+        worst: until === "first"
+          ? open.first.breach ?? open.last.breach
+          : deeperBreach(open.first.breach, open.last.breach),
+      }, "unsupported");
       return true;
     }
     // A distance can overflow, and an infinite one bounds nothing between the ends.
@@ -516,8 +532,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       AutoMovieGeometryMath.overflowsBinary64(first.near) ||
       AutoMovieGeometryMath.overflowsBinary64(second.near)
     ) {
-      leave(finding, span, { ...open, worst: deeperBreach(first.breach, second.breach) });
-      finding.done = true;
+      leave(finding, span, { ...open, worst: deeperBreach(first.breach, second.breach) }, "unresolved");
       return true;
     }
     // With no relative travel either endpoint bounds the whole span.
@@ -552,13 +567,13 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       (fine ||
       below)))
       return false;
-    const part: AutoMoviePhysicsClearanceProof.ISpan = {
+    const part: AutoMoviePhysicsClearanceProof.ISpan = markCause({
       from: span.from.at,
       to: span.to.at,
       least: lowerSum(low, pairs[index]!.gap),
       worst: deeperBreach(first.breach, second.breach),
       missed: { from: first.breach, to: second.breach },
-    };
+    }, "unresolved");
     finding.spans.push(part);
     // No breach is less deep than one of its places, so one known well enough here stays so.
     if (until === "each" && finding === findings[index] &&
