@@ -312,8 +312,8 @@ test("mutations are classified and keep complete ordered diagnostics and identit
       {
         name: "changed clause anchor",
         codes: [
-          ...Array(10).fill("target-missing-member"),
-          ...Array(10).fill("graph-checklist-missing"),
+          ...new Array(10).fill("target-missing-member"),
+          ...new Array(10).fill("graph-checklist-missing"),
         ],
         clause: "# Clauses\n\n## Ownership and need\n\n## Calculation, accuracy and efficiency\n\n## Reuse and preparation\n",
         check: (c) => c.unknownAnswers,

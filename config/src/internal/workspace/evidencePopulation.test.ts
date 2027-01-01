@@ -72,12 +72,12 @@ test("independent public operations, entry graph, mirrors and clauses reconcile 
 function workflowProblems(workflow: string): string[] {
   const problems: string[] = [];
   const lines = workflow.split(/\r?\n/u);
-  const jobStart = lines.findIndex((line) => /^  evidence:\s*$/u.test(line));
+  const jobStart = lines.findIndex((line) => /^ {2}evidence:\s*$/u.test(line));
   if (jobStart === -1) return ["evidence job is missing"];
   const jobLines: string[] = [];
   for (let index = jobStart + 1; index < lines.length; ++index) {
     const line = lines[index]!;
-    if (/^  [A-Za-z0-9_-]+:\s*$/u.test(line)) break;
+    if (/^ {2}[A-Za-z0-9_-]+:\s*$/u.test(line)) break;
     jobLines.push(line);
   }
   for (const line of jobLines) {

@@ -1,8 +1,8 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerModel } from "@automovie/compiler";
 import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieStagingCondition,
-  IAutoMovieStagingMeasure, IAutoMovieStagingStatement,
+  IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieStaging, IAutoMovieStagingBody,
+  IAutoMovieStagingCondition, IAutoMovieStagingMeasure, IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsMomentTimes,

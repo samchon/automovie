@@ -71,7 +71,10 @@ describe("numeric comparison helpers", (): void => {
     assert.equal(throwsError(() => { throw new Error("bad shape 7"); }, ["missing"]), false);
     assert.equal(throwsError(() => undefined, "bad"), false);
     assert.equal(throwsError(() => Promise.resolve(), "bad"), false);
-    assert.equal(throwsError(() => { throw "bad"; }, "bad"), false);
+    assert.equal(throwsError(() => {
+      const nonError: unknown = "bad";
+      throw nonError as unknown as Error;
+    }, "bad"), false);
   });
 });
 
