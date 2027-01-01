@@ -6,7 +6,6 @@ import { test } from "vitest";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { buildPart } from "../../internal/test/archetypes/buildPart";
-import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
