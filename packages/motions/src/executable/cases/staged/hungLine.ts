@@ -1,4 +1,13 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { AutoMovieArchetypeLocalFrame, AutoMovieArchetypePart } from "@automovie/archetypes";
+import type {
+  IAutoMoviePartAxis,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartModel,
+  IAutoMoviePartPort,
+  IAutoMoviePartSurface,
+  IAutoMoviePartUse,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { here } from "../../../internal/test/here";
@@ -21,19 +30,91 @@ export function hungLine({ id, matter, begins, stretches }: hungLine.ILine): IPl
   const { radius }: softMatter.ICord = softMatter.CORDS[matter];
   const stops: readonly string[] = [begins, ...stretches.map(({ to }) => to)];
   const knot = (stop: string): string => `${stop} knot`;
-  const declaration: IAutoMovieModelDeclaration = {
-    type: "model", location: here(), id, name: "line between its stops", draw: { family: "line", units: {} },
-    parts: stops.map((stop) => ({ id: knot(stop), drawn: true, ...LOOK, shape: { type: "sphere", radius } })),
-    // At rest they lie nearer than any stretch is long, and not at one place.
-    connections: stops.map((stop, index) => ({ parent: { part: null, offset: { y: -0.01 * index } }, child: { part: knot(stop) } })),
-    joints: stops.flatMap((stop) => ([["x", AXES.left], ["y", AXES.up], ["z", AXES.ahead]] as const).map(([axis, along], index, axes) => ({
-      id: `${stop} ${axis}`, kind: "slider" as const, at: { part: null, facing: { out: axis === "y" ? AXES.ahead : AXES.up, along } },
-      travel: REACH, reverse: REACH, carries: index === axes.length - 1 ? [knot(stop)] : [], rides: index === 0 ? null : `${stop} ${axes[index - 1]![0]}`,
-    }))),
-    sites: stops.map((stop) => ({ id: stop, at: { part: knot(stop) }, surface: { type: "point" as const } })),
-    lines: stretches.map(({ to, length }, index) => ({ id: `${to} stretch`, ...LOOK, from: { part: knot(stops[index]!) }, to: { part: knot(to) }, radius, ...(length === undefined ? {} : { length }) })),
-    physics: null,
-  };
+  const at = (point: IAutoMovieVector3): IAutoMoviePartSurface["frame"] =>
+    AutoMovieArchetypeLocalFrame.turns([point.x, point.y, point.z], []);
+  const origin = at({ x: 0, y: 0, z: 0 });
+  const site = (frame: IAutoMoviePartSurface["frame"]): IAutoMoviePartSurface => ({
+    frame,
+    surface: { type: "point" },
+  });
+  const uses: Record<string, IAutoMoviePartUse> = {};
+  const joins: Record<string, IAutoMoviePartAxis> = {};
+  const controls: Record<string, { readonly joint: string }> = {};
+  const sites: Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>> = {};
+  const rootPorts: Record<string, IAutoMoviePartPort> = {};
+  const axes = [["x", AXES.left, AXES.up], ["y", AXES.up, AXES.ahead], ["z", AXES.ahead, AXES.up]] as const;
+  for (const [index, stop] of stops.entries()) {
+    const xKey = `${stop} x`;
+    const yKey = `${stop} y`;
+    const zKey = `${stop} z`;
+    rootPorts[xKey] = {
+      frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], axes[0]![1], axes[0]![2]),
+      accepts: "support",
+    };
+    const xFrame = `${stop} x frame`;
+    const yFrame = `${stop} y frame`;
+    uses[xFrame] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+      xIn: { frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], axes[0]![1], axes[0]![2]), accepts: "base" },
+      yOut: { frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], axes[1]![1], axes[1]![2]), accepts: "support" },
+    }));
+    uses[yFrame] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+      yIn: { frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], axes[1]![1], axes[1]![2]), accepts: "base" },
+      zOut: { frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], axes[2]![1], axes[2]![2]), accepts: "support" },
+    }));
+    uses[knot(stop)] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+      element: {
+        shape: { type: "sphere", radius },
+        ...LOOK,
+        weight: { type: "drawing" },
+      } as IAutoMoviePartLeaf["element"],
+      // At rest the knots lie nearer than any stretch is long, and not at one place.
+      ports: {
+        anchor: { frame: origin, accepts: "both" },
+        zIn: { frame: AutoMovieArchetypeLocalFrame.facing([0, 0.01 * index, 0], axes[2]![1], axes[2]![2]), accepts: "base" },
+      },
+      sites: { [stop]: site(origin) },
+    }));
+    joins[xKey] = AutoMovieArchetypePart.slide(
+      AutoMovieArchetypePart.ref("root", xKey),
+      AutoMovieArchetypePart.ref(xFrame, "xIn"),
+      [-REACH, REACH],
+    );
+    joins[yKey] = AutoMovieArchetypePart.slide(
+      AutoMovieArchetypePart.ref(xFrame, "yOut"),
+      AutoMovieArchetypePart.ref(yFrame, "yIn"),
+      [-REACH, REACH],
+    );
+    joins[zKey] = AutoMovieArchetypePart.slide(
+      AutoMovieArchetypePart.ref(yFrame, "zOut"),
+      AutoMovieArchetypePart.ref(knot(stop), "zIn"),
+      [-REACH, REACH],
+    );
+    controls[xKey] = { joint: xKey };
+    controls[yKey] = { joint: yKey };
+    controls[zKey] = { joint: zKey };
+    sites[stop] = AutoMovieArchetypePart.ref(knot(stop), stop);
+  }
+  const lines = Object.fromEntries(stretches.map(({ to, length }, index) => [
+    `${to} stretch`,
+    {
+      ...LOOK,
+      radius,
+      ...(length === undefined ? {} : { length }),
+      from: { at: AutoMovieArchetypePart.ref(knot(stops[index]!), "anchor") },
+      to: { at: AutoMovieArchetypePart.ref(knot(to), "anchor") },
+    },
+  ]));
+  const declaration: IAutoMoviePartModel = AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(AutoMovieArchetypePart.assemble({
+    base: "root",
+    uses: {
+      root: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(rootPorts)),
+      ...uses,
+    },
+    joins,
+    controls,
+    sites,
+    lines,
+  })), here());
   return placeModel({ declaration, at: ORIGIN, fixed: true });
 }
 export namespace hungLine {

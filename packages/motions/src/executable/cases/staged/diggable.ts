@@ -1,5 +1,13 @@
+import { AutoMovieArchetypeLocalFrame, AutoMovieArchetypePart } from "@automovie/archetypes";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieModelDeclaration, IAutoMovieStagingLayer } from "@automovie/interface";
+import type {
+  IAutoMoviePartFixed,
+  IAutoMoviePartModel,
+  IAutoMoviePartPort,
+  IAutoMoviePartSurface,
+  IAutoMoviePartUse,
+  IAutoMovieStagingLayer,
+} from "@automovie/interface";
 
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
@@ -15,21 +23,55 @@ const REACH: number = 1.5;
  */
 export function diggable({ at, half, depth, by, heap, fills = [] }: diggable.IPlace): IPlacedModel {
   const box = (id: string, [low, high]: readonly [number, number], [near, far]: readonly [number, number], top: number) => ({
-    part: { id, color: "#4a3527", shape: { type: "box" as const, width: high - low, height: depth, depth: far - near } },
-    connection: { parent: { part: null, offset: { x: (low + high) / 2, y: top, z: (near + far) / 2 } }, child: { part: id, align: { y: "max" as const } } },
+    id,
+    width: high - low,
+    height: depth,
+    depth: far - near,
+    center: { x: (low + high) / 2, y: top - depth / 2, z: (near + far) / 2 },
   });
   const boxes = [
     box("bottom", [-REACH, REACH], [-REACH, REACH], -depth),
     box("left", [half.x, REACH], [-REACH, REACH], 0), box("right", [-REACH, -half.x], [-REACH, REACH], 0),
     box("far", [-half.x, half.x], [half.z, REACH], 0), box("near", [-half.x, half.x], [-REACH, -half.z], 0),
   ];
+  const identity = (x: number, y: number, z: number): IAutoMoviePartSurface["frame"] =>
+    AutoMovieArchetypeLocalFrame.turns([x, y, z], []);
   const surface = { type: "rectangle", width: 2 * half.x, depth: 2 * half.z } as const;
-  const declaration: IAutoMovieModelDeclaration = {
-    type: "model", location: here(), id: "earth", name: "ground with loose earth", draw: { family: "ground", units: {} },
-    parts: boxes.map(({ part }) => part), connections: boxes.map(({ connection }) => connection),
-    sites: [{ id: "hole", at: { part: null, offset: { y: -depth } }, surface }, { id: "level", at: { part: null }, surface }],
-    physics: null,
+  const rootPorts: Record<string, IAutoMoviePartPort> = Object.fromEntries(boxes.map((b) => [
+    b.id,
+    { frame: identity(b.center.x, b.center.y, b.center.z), accepts: "support" as const },
+  ]));
+  const rootSites: Record<string, IAutoMoviePartSurface> = {
+    hole: { frame: identity(0, -depth, 0), surface },
+    level: { frame: identity(0, 0, 0), surface },
   };
+  const uses: Record<string, IAutoMoviePartUse> = {
+    root: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(rootPorts, rootSites)),
+    ...Object.fromEntries(boxes.map((b) => [
+      b.id,
+      AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+        element: {
+          shape: { type: "box", width: b.width, height: b.height, depth: b.depth },
+          color: "#4a3527",
+          weight: { type: "density", kgPerM3: 500 },
+        },
+        ports: { origin: { frame: identity(0, 0, 0), accepts: "base" } },
+      })),
+    ])),
+  };
+  const joins: Record<string, IAutoMoviePartFixed> = Object.fromEntries(boxes.map((b) => [
+    b.id,
+    AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", b.id), AutoMovieArchetypePart.ref(b.id, "origin")),
+  ]));
+  const declaration: IAutoMoviePartModel = AutoMovieArchetypePart.model("earth", AutoMovieArchetypePart.use(AutoMovieArchetypePart.assemble({
+    base: "root",
+    uses,
+    joins,
+    sites: {
+      hole: AutoMovieArchetypePart.ref("root", "hole"),
+      level: AutoMovieArchetypePart.ref("root", "level"),
+    },
+  })), here());
   const { body, ...model } = placeModel({ declaration, at: { ...at, y: 0 }, fixed: true });
   // The slope of its rim lies below the ground beside the hole.
   const radius: number = AutoMovieGeometryMath.hypot(half.x, half.z) + depth / AutoMovieGeometryMath.tan((LAID.earth.repose * Math.PI) / 180);

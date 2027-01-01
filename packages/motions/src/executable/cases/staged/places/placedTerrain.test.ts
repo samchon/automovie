@@ -448,9 +448,12 @@ describe("the trees of a wood, each its own", (): void => {
     assert.ok(planting !== undefined);
     return new Map(
       planting.species.map(({ id, model }) => {
-        assert.ok(!("part" in model) && model.type === "model");
+        assert.ok("part" in model);
         const { height, dbh } = requireFixture(
-          environmentCompiler.model.product(model, { type: "dimensions" }),
+          environmentCompiler.model.product(
+            AutoMovieArchetypePart.model(id, model),
+            { type: "dimensions" },
+          ),
         );
         return [id, { height: height!, dbh: dbh! }];
       }),

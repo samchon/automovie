@@ -2,6 +2,7 @@ import {
   AutoMovieArchetypeCableCar,
   AutoMovieArchetypeElevator,
   AutoMovieArchetypeHammock,
+  AutoMovieArchetypePart,
   AutoMovieArchetypePogoStick,
   AutoMovieArchetypeRailCarriage,
   AutoMovieArchetypeRoundabout,
@@ -10,7 +11,7 @@ import {
   AutoMovieArchetypeWallClock,
 } from "@automovie/archetypes";
 import { AutoMovieEnvironmentLift } from "@automovie/environments";
-import type { IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingBound, IAutoMovieStagingKeys, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMoviePartModel, IAutoMovieStagingBound, IAutoMovieStagingKeys, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { at } from "../../../internal/statement/at";
@@ -66,12 +67,13 @@ function landingsFollow(): IStagedCase {
       });
       const [cab, fill] = [cars[0]?.model, landings?.[0]?.doors?.fill];
       assure(
-        cab !== undefined && !("part" in cab) && cab.type === "model" &&
-        fill?.type === "model" && !("part" in fill.model) && fill.model.type === "model",
+        cab !== undefined && "part" in cab &&
+        fill?.type === "model" && "part" in fill.model,
         "The lift declares its car and the doors of its first landing.",
       );
-      const leaves: IAutoMovieModelDeclaration = fill.model;
-      const car: IPlacedModel = placed(cab);
+      const carModel = AutoMovieArchetypePart.model("car", cab);
+      const leaves = AutoMovieArchetypePart.model("doors", fill.model);
+      const car: IPlacedModel = placed(carModel);
       const doors = Object.entries(stops).map(([id, height]) => {
         const { body, ...model } = placeModel({
           declaration: leaves, at: { x: 0, y: height, z: gap }, fixed: true,
@@ -88,7 +90,10 @@ function landingsFollow(): IStagedCase {
         const start = thing.body.start!;
         return {
           type: "carried", frame,
-          from: { type: "offset", from: start.in, by: start.place, shift: start.shift },
+          from: {
+            type: "offset", from: start.in, by: start.place,
+            ...(start.shift === undefined ? {} : { shift: start.shift }),
+          },
           to: onPart(thing.body.id),
         };
       };
@@ -124,11 +129,11 @@ function landingsFollow(): IStagedCase {
   };
 }
 
-function placed(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel, y: number = 0): IPlacedModel {
+function placed(declaration: IAutoMoviePartModel, y: number = 0): IPlacedModel {
   return placeModel({ declaration, at: { x: 0, y, z: 0 } });
 }
 
-function standing(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel): IPlacedModel {
+function standing(declaration: IAutoMoviePartModel): IPlacedModel {
   return placeModel({ declaration, at: ORIGIN, fixed: true });
 }
 

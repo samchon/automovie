@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBall, AutoMovieArchetypeCoin, AutoMovieArchetypeDiscus, AutoMovieArchetypeProjectile, AutoMovieArchetypeVase } from "@automovie/archetypes";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingAttitudeKeyed, IAutoMovieStagingBody } from "@automovie/interface";
+import type { IAutoMoviePartModel, IAutoMovieStagingAttitudeKeyed, IAutoMovieStagingBody } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -28,7 +28,7 @@ export function flungCases(): readonly IStagedCase[] {
   return [...Object.entries(FLIGHTS).map(([name, row]) => movedCase(`flung-${name}`, [row])), breaks()];
 }
 
-function make(declaration: () => IAutoMovieModelDeclaration | IAutoMoviePartModel, y: number): movedCase.IRow["make"] {
+function make(declaration: () => IAutoMoviePartModel, y: number): movedCase.IRow["make"] {
   return () => placeModel({ declaration: declaration(), at: { x: 0, y, z: 0 } });
 }
 

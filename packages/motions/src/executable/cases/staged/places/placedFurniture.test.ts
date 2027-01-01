@@ -11,7 +11,7 @@ import type {
   IAutoMovieCompiledEnvironment,
   IAutoMovieEnvironmentFurnishing,
   IAutoMovieEnvironmentRoomSpaceSize,
-  IAutoMovieModelDeclaration,
+  IAutoMoviePartModel,
   IAutoMoviePropPlacement,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -45,16 +45,14 @@ function box(environment: IAutoMovieCompiledEnvironment, role: string): IBox {
   assert.ok(bounds, role);
   return bounds;
 }
-function cube(id: string, width = 0.2, height = 0.2, depth = 0.2): IAutoMovieModelDeclaration {
-  return {
-    type: "model",
-    id,
-    name: id,
-    draw: { family: "box", units: {} },
-    parts: [{ id: "body", shape: { type: "box", width, height, depth } }],
-    stands: true,
-    physics: null,
-  };
+function cube(id: string, width = 0.2, height = 0.2, depth = 0.2): IAutoMoviePartModel {
+  return AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+    element: {
+      shape: { type: "box", width, height, depth },
+      weight: { type: "density", kgPerM3: 500 },
+    },
+    ports: {},
+  })));
 }
 
 describe("placed furniture", () => {
