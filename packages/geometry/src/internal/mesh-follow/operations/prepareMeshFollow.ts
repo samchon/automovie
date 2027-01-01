@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../../binary64/binary64Operations/hypotBinary64";
+import { upperSum } from "../../binary64/directedOperations/upperSum";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { dot } from "../../vectors/tuple3/dot";
 import type { IMeshBind } from "../IMeshBind";
@@ -30,6 +31,9 @@ import { prepareMeshSheet } from "./prepareMeshSheet";
  * The remaining points lie in the cells of a sparse lattice. Each corner of a cell follows
  * the face of the skin nearest to it with its offset from there, and a point
  * takes the mean of the corners of its cell by its place in it. Nearby layers follow one field without a step.
+ * With a seed error budget in metres, retain that mean only when its distance
+ * from the posed anchor in the output precision is bounded by the budget.
+ * Zero requests direct binding. Omission requests the lattice field itself.
  *
  * A cell in a narrow gap reaches skin on both sides of it, which
  * part in a pose. A point therefore takes a corner's nearest skin only where
@@ -64,6 +68,7 @@ export function prepareMeshFollow(
     points: ArrayLike<number>,
     anchors?: Uint32Array,
     held?: readonly number[],
+    maxSeedError?: number,
   ) => IAutoMovieResult<MeshFollow, IAutoMovieGeometryError, null>,
   IAutoMovieGeometryError,
   null
@@ -101,12 +106,19 @@ export function prepareMeshFollow(
     points: ArrayLike<number>,
     anchors?: Uint32Array,
     held?: readonly number[],
+    maxSeedError?: number,
   ): IAutoMovieResult<MeshFollow, IAutoMovieGeometryError, null> {
     if (anchors)
       for (const [i, face] of anchors.entries())
         if (face >= sheet.ordinals.length)
           return refuseGeometry("mesh", "The anchor must name a retained face.", { path: `anchors[${i}]`, value: face });
+    if (maxSeedError !== undefined && !(maxSeedError >= 0 && maxSeedError < Infinity))
+      return refuseGeometry("mesh", "The seed error must be finite and nonnegative.",
+        { path: "maxSeedError", value: maxSeedError });
     const fixed = held?.length ? new Set(held) : undefined;
+    const check = maxSeedError !== undefined && maxSeedError > 0
+      ? { limit: maxSeedError, direct: new Uint32Array(points.length / 3) }
+      : undefined;
     const corners: IMeshBind[] = [];
     /** Of each corner, the place of its face among those that carry any. */
     const carriers: number[] = [];
@@ -137,27 +149,33 @@ export function prepareMeshFollow(
       // Held points must follow their stated carrier, even across a hinge.
       // If binary64 cannot distinguish consecutive lattice indices or store
       // both corner coordinates, use the same direct attachment instead.
-      const scaled = fixed?.has(i / 3)
+      const scaled = maxSeedError === 0 || fixed?.has(i / 3)
         ? undefined
         : point.map((value) => value / spacing);
       const cell = scaled?.map(Math.floor);
-      if (!scaled || !cell || cell.some((index) =>
+      const directOnly = !scaled || !cell || cell.some((index) =>
         Math.abs(index) > Number.MAX_SAFE_INTEGER ||
         Math.abs(index * spacing) === Infinity ||
         Math.abs((index + 1) * spacing) === Infinity
-      )) {
+      );
+      if (directOnly || check) {
         const rows = rowsOf(own.face);
         const bound = bindMeshPoint(positions, point, rows, own.shares);
         if (!bound)
           return refuseGeometry("mesh", `The skin below the ${subject} has no area.`,
             { path: "skin.positions", value: rows[0] });
-        places[8 * i / 3] = corners.length;
-        weights[8 * i / 3] = 1;
+        if (directOnly) {
+          places[8 * i / 3] = corners.length;
+          weights[8 * i / 3] = 1;
+        } else if (check) {
+          // One-based so zero skips points already carried directly.
+          check.direct[i / 3] = corners.length + 1;
+        }
         corners.push(bound);
         if (!order.has(own.face)) order.set(own.face, order.size);
         carriers.push(order.get(own.face)!);
-        continue;
       }
+      if (directOnly) continue;
       const home: Vector = placeOf(own);
       let search: ReturnType<typeof prepareMeshReach> | undefined;
       let around: readonly number[] | undefined;
@@ -224,6 +242,7 @@ export function prepareMeshFollow(
           out,
           sheet,
           positions,
+          check,
           report,
         ),
     };
@@ -303,6 +322,7 @@ function followMesh(
   out: Float32Array | Float64Array,
   sheet: IMeshSheet,
   rest: ArrayLike<number>,
+  check: { readonly limit: number; readonly direct: Uint32Array } | undefined,
   report?: (face: number) => void,
 ): void {
   const posed: Float64Array = new Float64Array(3 * corners.length);
@@ -327,13 +347,28 @@ function followMesh(
       posed[3 * i + axis] = place;
     }
   }
-  for (let i: number = 0; 8 * i < places.length; ++i)
+  for (let i: number = 0; 8 * i < places.length; ++i) {
     for (let axis: number = 0; axis < 3; ++axis) {
       let place: number = 0;
       for (let k: number = 8 * i; k < 8 * i + 8; ++k)
         if (weights[k] !== 0) place += weights[k]! * posed[3 * places[k]! + axis]!;
       out[3 * i + axis] = place;
     }
+    if (!check || !check.direct[i]) continue;
+    const start = 3 * (check.direct[i]! - 1);
+    // The outward-rounded sum of absolute differences bounds Euclidean
+    // displacement even at a fold. Compare what each path would store.
+    let bound = 0;
+    for (let axis = 0; axis < 3; ++axis) {
+      const value = posed[start + axis]!;
+      const anchor = out.BYTES_PER_ELEMENT === 4 ? Math.fround(value) : value;
+      const seed = out[3 * i + axis]!;
+      const gap = seed >= anchor ? upperSum(seed, -anchor) : upperSum(anchor, -seed);
+      bound = upperSum(bound, gap);
+    }
+    if (!(bound <= check.limit))
+      for (let axis = 0; axis < 3; ++axis) out[3 * i + axis] = posed[start + axis]!;
+  }
 }
 
 type Frame = readonly [Vector, Vector, Vector];
