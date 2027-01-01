@@ -43,6 +43,12 @@ describe("Times in which a contact slides", (): void => {
     assert.deepEqual(find((second) => 0.01 * AutoMovieGeometryMath.sin(10 * Math.PI * second), [0, 0.5, 1, 1.5, 2]), []);
   });
 
+  test("a slow nonzero end keeps the threshold bracket instead of the knot", (): void => {
+    const runs = find((second) => Math.max(0.0005, 0.01 * (1 - second)), [0, 1]);
+    assert.equal(runs.length, 1);
+    assert.ok(runs[0]!.to < 0.95, `run ends at ${runs[0]!.to}`);
+  });
+
   test("an instant has none, and a slip that nobody can read has no answer", (): void => {
     assert.deepEqual(find(() => 1, [1, 1]), []);
     assert.equal(findSlipRuns(() => null, [0, 2], TOLERANCE), null);

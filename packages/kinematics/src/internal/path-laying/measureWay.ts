@@ -10,7 +10,6 @@ import type {
   IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
-import { collinearPivot } from "../path-timing/collinearPivot";
 import type { IWayMetres } from "./IWayMetres";
 
 /**
@@ -82,17 +81,21 @@ export function measureWay(
     const roundingMm: number = ((OPERATIONS * Number.EPSILON) / 2) * 1000 * terms;
 
     let length: number;
-    let line: ReturnType<typeof collinearPivot>;
+    let line: ReturnType<typeof nearlyCollinear>;
     let root: ReturnType<typeof rootOfSpeed>;
     if (AutoMovieGeometryMath.overflowsBinary64(4000 * terms)) length = Infinity;
     else if (linear) length = Math.hypot(ones[0], ones[1], ones[2]);
     else if (moving === 1) length = travelAlong(along);
     // Slopes on one line are one polynomial speed along it, summed between its reversals.
-    else if ((line = collinearPivot([ones, twos, threes])) !== null)
+    else if ((line = nearlyCollinear([ones, twos, threes])) !== null) {
       length =
         (AutoMovieGeometryMath.hypot(line.carrier[0]!, line.carrier[1]!, line.carrier[2]!) /
           Math.abs(line.carrier[line.axis]!)) *
         travelAlong([ones[line.axis]!, twos[line.axis]!, threes[line.axis]!]);
+      // The direction is collinear only within rounding; the projection differs from the
+      // length by at most this share, which the bound carries.
+      differenceMm += 128 * Number.EPSILON * 1000 * Math.max(1, length);
+    }
     // A speed whose square is exactly the square of a quadratic is that quadratic.
     else if ((root = rootOfSpeed(ones, twos, threes)) !== null)
       length = travelAlong([root[0], root[1] / 2, root[2] / 3]);
@@ -125,6 +128,39 @@ export function measureWay(
     differenceMm += roundingMm + (Number.EPSILON / 2) * 1000 * metres[piece + 1]!;
   }
   return { metres, difference: differenceMm / 1000 };
+}
+
+/** Share of the products by which collinearity may differ through rounding. */
+const COLLINEAR_ROUNDING = 32 * Number.EPSILON;
+
+/**
+ * The vector and axis that carry a set of parallel vectors, allowing the rounding of the products.
+ *
+ * Used for length only; the exact timing predicate in `lineTurns` keeps its exact test.
+ */
+function nearlyCollinear(
+  vectors: readonly (readonly number[])[],
+): { readonly carrier: readonly number[]; readonly axis: number } | null {
+  let carrier: readonly number[] | undefined;
+  let axis: number = 0;
+  let largest: number = 0;
+  for (const vector of vectors)
+    for (let c: number = 0; c < vector.length; ++c)
+      if (Math.abs(vector[c]!) > largest) {
+        largest = Math.abs(vector[c]!);
+        carrier = vector;
+        axis = c;
+      }
+  if (carrier === undefined || largest === 0) return null;
+  for (const vector of vectors)
+    for (let c: number = 0; c < vector.length; ++c) {
+      const product: number = vector[c]! * carrier[axis]!;
+      const other: number = vector[axis]! * carrier[c]!;
+      if (!(Math.abs(product) < Infinity && Math.abs(other) < Infinity)) return null;
+      const scale: number = Math.max(Math.abs(product), Math.abs(other));
+      if (Math.abs(product - other) > COLLINEAR_ROUNDING * scale) return null;
+    }
+  return { carrier, axis };
 }
 
 /**

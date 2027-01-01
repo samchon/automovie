@@ -18,7 +18,7 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
 import { findPieces } from "../pose-joining/findPieces";
-import { rootSections } from "../root-carrying/rootSections";
+import { worldHeldRoots } from "../root-carrying/worldHeldRoots";
 import { sourcesOfSection } from "../root-carrying/sourcesOfSection";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISwing } from "./ISwing";
@@ -97,12 +97,20 @@ export function joinSpan(
   };
   let previousBase: readonly IAutoMovieResolvedPieces[] | undefined;
   let lookup: ReturnType<typeof findPieces.reader> | undefined;
-  let heldSections: ReturnType<typeof rootSections> | undefined;
+  let heldRoots: ReturnType<typeof worldHeldRoots> | undefined;
   const relationHeld = (body: number, second: number): boolean => {
-    heldSections ??= rootSections(timed, true);
-    return heldSections.some((section) =>
-      section.body === body && typeof section.by === "number" && section.holder === -1 &&
-      section.interval.start <= second && second <= section.interval.end);
+    heldRoots ??= worldHeldRoots(timed);
+    const list = heldRoots.get(body);
+    if (list === undefined || list.length === 0) return false;
+    let [low, high] = [0, list.length - 1];
+    while (low <= high) {
+      const middle = (low + high) >>> 1;
+      const interval = list[middle]!;
+      if (second < interval.start) high = middle - 1;
+      else if (second > interval.end) low = middle + 1;
+      else return true;
+    }
+    return false;
   };
   const joinPart = (
     base: readonly IAutoMovieResolvedPieces[],
@@ -123,16 +131,26 @@ export function joinSpan(
       if (unknown.root) {
         if (between === "clear") return false;
         if (relationHeld(body, second)) return true;
+        const knot = knots[at(second, false)];
+        if (knot?.second !== second || !knot.before) return false;
         if (!lookup || previousBase !== base) {
           previousBase = base;
           lookup = findPieces.reader(base);
         }
-        const part = lookup(body, second, landing ? "right" : "left");
-        if (!part?.place) return false;
-        const [left, right] = [new Float64Array(3), new Float64Array(3)];
-        AutoMovieGeometryCubicPieceOperations.readStagedCurve(part.place, second, "left", left);
-        AutoMovieGeometryCubicPieceOperations.readStagedCurve(part.place, second, "right", right);
-        return left.some((value, index) => !Object.is(value, right[index]));
+        const leftPart = lookup(body, second, "left");
+        const rightPart = lookup(body, second, "right");
+        if (!leftPart?.place || !leftPart.attitude || !rightPart?.place || !rightPart.attitude) return false;
+        const [lp, rp, la, ra, lv, rv, lw, rw] = [
+          new Float64Array(3), new Float64Array(3), new Float64Array(4), new Float64Array(4),
+          new Float64Array(3), new Float64Array(3), new Float64Array(4), new Float64Array(4),
+        ];
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(leftPart.place, second, "left", lp, lv);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(rightPart.place, second, "right", rp, rv);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(leftPart.attitude, second, "left", la, lw);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(rightPart.attitude, second, "right", ra, rw);
+        const differs = (a: Float64Array, b: Float64Array): boolean =>
+          a.some((value, index) => value !== b[index]! && !(Number.isNaN(value) && Number.isNaN(b[index]!)));
+        return differs(lp, rp) || differs(la, ra) || differs(lv, rv) || differs(lw, rw);
       }
       if (between === "clear") return false;
       const knot = knots[at(second, false)];

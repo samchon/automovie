@@ -124,7 +124,9 @@ export function turnAlong(
     }
     let last: number = first;
     while (last + 1 < stands.length && !stands[last + 1]) ++last;
-    const steep: readonly (readonly [number, number])[] = findSteep(way, first, last, least);
+    const steep: readonly (readonly [number, number])[] = up
+      ? []
+      : findSteep(way, first, last, least);
     const [from, to]: readonly [number, number] = [
       way.times[first]!,
       way.times[last + 1]!,
@@ -221,7 +223,12 @@ export function turnAlong(
         nearer,
         Q.rotateVector(former, upward),
       );
-      return V.normalize(V.addScaled(turned, ahead, -V.dot(turned, ahead)));
+      const projected: IAutoMovieVector3 = V.addScaled(turned, ahead, -V.dot(turned, ahead));
+      if (V.length(projected) > ALONG) return V.normalize(projected);
+      const across: IAutoMovieVector3 | undefined = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }]
+        .map((one) => V.cross(one, ahead))
+        .find((one) => V.length(one) > ALONG);
+      return V.normalize(across ?? { x: 1, y: 0, z: 0 });
     };
     const carried = steep.map(([from, to]) => {
       const middle: number = middleOf(from, to);
@@ -268,6 +275,13 @@ export function turnAlong(
         const side: Bounds | null = up
           ? sideBounds(ahead, from, to)
           : boundDirection([terms[0]!, terms[2]!], low, high);
+        if (up && side === null) {
+          const first = head(from, middle).ahead;
+          const last = head(to, middle).ahead;
+          const carried = carryUpright(first, last, from, to, nearestUp(first), null);
+          const axis = carried.bounds(ahead, from, to);
+          return boundTurn([ahead, axis, multiplyBounds(axis, ahead)]);
+        }
         return side && boundTurn([ahead, side, multiplyBounds(ahead, side)]);
       },
     };

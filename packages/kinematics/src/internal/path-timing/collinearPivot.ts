@@ -21,11 +21,8 @@ export function collinearPivot(
   for (const vector of vectors)
     for (let c: number = 0; c < vector.length; ++c) {
       const product: number = vector[c]! * carrier[axis]!;
-      const other: number = vector[axis]! * carrier[c]!;
       // Two products that overflow compare equal and prove nothing.
-      if (!(Math.abs(product) < Infinity && Math.abs(other) < Infinity)) return null;
-      const scale: number = Math.max(Math.abs(product), Math.abs(other));
-      if (Math.abs(product - other) > 8 * Number.EPSILON * scale) return null;
+      if (!(product === vector[axis]! * carrier[c]! && Math.abs(product) < Infinity)) return null;
     }
   return { carrier, axis };
 }

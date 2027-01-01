@@ -64,23 +64,6 @@ export function planSpans(
   const ended: IAutoMovieStagingReportRound[] = [];
   let grown: boolean = false;
   for (const span of spans) {
-    if (span.violations.length > 0 && span.violations.every((index) => {
-      const violation = violations[index]!;
-      const of = violation.of;
-      if (of.type !== "limit" || of.field !== "speed") return false;
-      return works.some((work) => work.unreachable?.some((one) =>
-        !one.ambiguous && one.start <= violation.worst && violation.worst <= one.end &&
-        ids[one.body] === of.body && one.part === of.part));
-    })) {
-      ended.push({
-        work: "refinement",
-        bodies: Array.from(new Set(span.unknowns.map(({ body }) => ids[body]!))),
-        interval: span.violated,
-        rounds: 0,
-        remains: violations[span.violations[0]!]!.remains,
-      });
-      continue;
-    }
     let held: ISpanWork | undefined = works.find((work) => coversSpan(work.span, span));
     if (!held && !mayGrow) {
       // The fade outside the miss can change with the measured curve. When

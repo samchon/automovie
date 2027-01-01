@@ -28,7 +28,12 @@ export function standAtStart(
   if (props.staging.bodies[tip.body]!.start === null)
     return { success: true, value: null };
   const body = placeLinks(
-    { ...props, pieces: [], lookup: undefined, placements: undefined },
+    {
+      ...props,
+      pieces: props.pieces.filter((one) => one.body !== tip.body),
+      lookup: undefined,
+      placements: undefined,
+    },
     tip.body,
     [tip.link],
     second,

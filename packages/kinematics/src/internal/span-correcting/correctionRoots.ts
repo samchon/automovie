@@ -5,7 +5,7 @@ import type {
 
 import { placedByDeclarations } from "../least-work/placedByDeclarations";
 import type { ITimed } from "../leg-solving/ITimed";
-import { rootSections } from "../root-carrying/rootSections";
+import { worldHeldRoots } from "../root-carrying/worldHeldRoots";
 
 /**
  * Joining adjacent corrections gives their joints a common time. A freedom
@@ -20,7 +20,9 @@ export function correctionRoots(
   const { staging, schedule } = timed;
   type Sections = Map<number | null, IAutoMovieMotionInterval[]>;
   const held = new Map<number, Sections>();
-  const relationHeld = new Map<number, IAutoMovieMotionInterval[]>();
+  const worldHeld: Map<number, readonly IAutoMovieMotionInterval[]> = unknowns.some((one) => one.root)
+    ? worldHeldRoots(timed as ITimed)
+    : new Map();
   const allowed = new Map(unknowns.map((one) => [one.body, one]));
   const add = (body: number, axis: number | null, time: IAutoMovieMotionInterval): void => {
     const one = allowed.get(body);
@@ -34,16 +36,8 @@ export function correctionRoots(
   for (const { body, root } of unknowns)
     if (root && staging.bodies[body]!.fixed) add(body, null, { start: -Infinity, end: Infinity });
   placedByDeclarations({ staging, schedule }, add, new Set(allowed.keys()));
-  if (unknowns.some((one) => one.root))
-    for (const section of rootSections(timed as ITimed, true))
-      if (typeof section.by === "number" && section.holder === -1 && allowed.get(section.body)?.root) {
-        const list = relationHeld.get(section.body);
-        if (list) list.push(section.interval);
-        else relationHeld.set(section.body, [section.interval]);
-      }
   for (const own of held.values())
     for (const list of own.values()) list.sort((a, b) => a.start - b.start);
-  for (const list of relationHeld.values()) list.sort((a, b) => a.start - b.start);
   return {
     /** A held offset can continue only through a wholly free stretch. */
     open: (
@@ -86,9 +80,9 @@ export function correctionRoots(
       axis: number | null = null,
     ): readonly IAutoMovieMotionInterval[] => {
       const list = held.get(body)?.get(axis) ?? [];
-      const relations = axis === null ? relationHeld.get(body) ?? [] : [];
+      const relations = axis === null ? worldHeld.get(body) ?? [] : [];
       if (list.length === 0 && relations.length === 0) return [within];
-      const blocked = [...list, ...relations].sort((a, b) => a.start - b.start);
+      const blocked = mergeIntervals(list, relations);
       const free: IAutoMovieMotionInterval[] = [];
       let start = within.start;
       for (const time of blocked) {
@@ -102,4 +96,25 @@ export function correctionRoots(
       return free;
     },
   };
+}
+
+/** Merge two interval lists that each stand in rising order. */
+function mergeIntervals(
+  first: readonly IAutoMovieMotionInterval[],
+  second: readonly IAutoMovieMotionInterval[],
+): readonly IAutoMovieMotionInterval[] {
+  const merged: IAutoMovieMotionInterval[] = [];
+  let [i, j] = [0, 0];
+  while (i < first.length || j < second.length) {
+    const a = first[i];
+    const b = second[j];
+    if (b === undefined || (a !== undefined && a.start <= b.start)) {
+      merged.push(a!);
+      ++i;
+    } else {
+      merged.push(b);
+      ++j;
+    }
+  }
+  return merged;
 }
