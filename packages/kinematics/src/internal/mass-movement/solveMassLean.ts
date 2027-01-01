@@ -220,16 +220,34 @@ function readShort(
     if (u === 0) return { place: start, rate };
     const flow = u === piece.seconds ? end : shortFlow(piece, u);
     return {
-      place: AutoMovieGeometryVector3.add(
-        start,
-        AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(flow.place, start, flow.rise), rate, flow.span),
-      ),
-      rate: AutoMovieGeometryVector3.add(
-        rate,
-        AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(flow.rate, start, flow.gain), rate, flow.rise),
-      ),
+      place: addShortChange(start, flow.place, start, flow.rise, rate, flow.span),
+      rate: addShortChange(rate, flow.rate, start, flow.gain, rate, flow.rise),
     };
   };
+}
+
+/** Keep both scaled additions in vector order before adding the initial value. */
+function addShortChange(
+  base: IAutoMovieVector3,
+  forcing: IAutoMovieVector3,
+  start: IAutoMovieVector3,
+  startScale: number,
+  rate: IAutoMovieVector3,
+  rateScale: number,
+): IAutoMovieVector3 {
+  const sx = start.x * startScale;
+  const sy = start.y * startScale;
+  const sz = start.z * startScale;
+  const x = forcing.x + sx;
+  const y = forcing.y + sy;
+  const z = forcing.z + sz;
+  const rx = rate.x * rateScale;
+  const ry = rate.y * rateScale;
+  const rz = rate.z * rateScale;
+  const dx = x + rx;
+  const dy = y + ry;
+  const dz = z + rz;
+  return { x: base.x + dx, y: base.y + dy, z: base.z + dz };
 }
 
 /** The movement over a load that is neither left nor come to: the load and its bend by `2 / w^2`. */
