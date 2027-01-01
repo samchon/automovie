@@ -2399,14 +2399,14 @@ describe("What a staging wants to have reported", (): void => {
         },
       });
       const base = marketDecl();
-      const ask = (second: number, x: number, renamed = false) => {
+      const ask = (second: number, x: number, renamed = false, id = "legacy-edit") => {
         const environment: IAutoMovieEnvironmentDeclaration = {
           ...base,
           entries: base.entries.map((entry) => entry.type === "place" && entry.id === "lamp"
             ? { ...entry, id: renamed ? "lantern" : "lamp", place: { offset: { x, y: 0, z: 0 } } }
             : entry),
         };
-        const stage = makeMarketStaging("legacy-edit", second, [
+        const stage = makeMarketStaging(id, second, [
           switchAt("wrecked"),
           {
             type: "relation", id: "attached",
@@ -2458,6 +2458,15 @@ describe("What a staging wants to have reported", (): void => {
         [["ground"], original.map((id) => id === "lamp" ? "lantern" : id)],
       ]);
       assert.ok(legacy.mock.calls.length >= 4);
+      // The second staging shares the current allocation but owns no
+      // earlier foundation layout. Retiring the first must release that one.
+      names.length = 0;
+      for (const second of [1, 2, 3, 4]) ask(second, 5, false, "other");
+      assert.deepEqual(names, ["execute", "reuse", "reuse", "reuse"]);
+      assert.equal(rebuild.mock.calls.length, 4);
+      ask(5, 6, false, "other");
+      assert.equal(rebuild.mock.calls.length, 5);
+      assert.deepEqual(rebuild.mock.calls[4], rebuild.mock.calls[1]);
     });
 
     test("checks a selected relation's frame against the layout on the right of the cut", () => {

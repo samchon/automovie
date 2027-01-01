@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryEnvironment,
   AutoMovieGeometryModel,
   AutoMovieGeometryRigidTransform,
   type IAutoMovieGeometryPartCompiled,
@@ -91,6 +92,7 @@ describe("createPartPlay per-body reader narrowing (C-I)", (): void => {
   });
 
   test.each([8, 16])("prepares only the requested riding branch among %i nested places", (count) => {
+    using compose = vi.spyOn(AutoMovieGeometryEnvironment, "poseRidingPlaces");
     const rotation = { x: 0, y: 0, z: 0, w: 1 };
     const visits = Array<number>(count).fill(0);
     const ridingPlaces = Array.from({ length: count }, (_, i): ICreatePartPlayProps.IRidingPlace => ({
@@ -117,6 +119,7 @@ describe("createPartPlay per-body reader narrowing (C-I)", (): void => {
     });
     try {
       assert.equal(play.world("deck3", -1).success, false);
+      assert.equal(compose.mock.calls.length, 0);
       const preparation = visits.reduce((sum, n) => sum + n, 0);
       const first = play.world("deck3", 1);
       assert.ok(first.success);
@@ -128,10 +131,25 @@ describe("createPartPlay per-body reader narrowing (C-I)", (): void => {
       const again = play.world("deck3", 0);
       assert.ok(again.success);
       assert.deepEqual(again.value.frame, first.value.frame);
+      assert.notEqual(again.value.frame.xyz, first.value.frame.xyz);
+      assert.notEqual(again.value.frame.xyzw, first.value.frame.xyzw);
+      Reflect.set(first.value.frame.xyz, 0, -20);
+      Reflect.set(first.value.frame.xyzw, 3, -1);
+      for (const side of ["left", "right"] as const) {
+        const sought = play.world("deck3", 0.75, side);
+        assert.ok(sought.success);
+        assert.deepEqual(sought.value.frame, { xyz: [4, 0, 0], xyzw: [0, 0, 0, 1] });
+        assert.deepEqual(sought.value.metresPerSecond, [0, 0, 0]);
+        assert.deepEqual(sought.value.radiansPerSecond, [0, 0, 0]);
+      }
+      assert.equal(play.world("deck3", 2).success, false);
+      assert.equal(compose.mock.calls.length, 1);
       assert.ok(visits.reduce((sum, n) => sum + n, 0) < cold);
       const leaf = play.world("deck" + (count - 1), 0.5);
       assert.ok(leaf.success);
       assert.deepEqual(leaf.value.frame.xyz, [count, 0, 0]);
+      assert.deepEqual(play.world("deck" + (count - 1), 0), leaf);
+      assert.equal(compose.mock.calls.length, 2);
     } finally {
       play.close();
     }
