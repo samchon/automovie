@@ -1,6 +1,5 @@
-import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
-import type { AutoMovieArchetypeShirt } from "../../../../../templates/garments/AutoMovieArchetypeShirt";
-import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
+import { AutoMovieArchetypeGarmentSeam } from "../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import type { AutoMovieArchetypeShirt } from "../../../templates/garments/AutoMovieArchetypeShirt";
 import { neckReach } from "./neckReach";
 
 const SIDES = ["left", "right"] as const;
@@ -17,7 +16,7 @@ export function fitCollarPart({
   front,
   back,
   down,
-}: AutoMovieArchetypeShirt.IFitCollarOptions): Required<Pick<IGarmentPart, "figures" | "unknowns" | "solve" | "seams">> {
+}: AutoMovieArchetypeShirt.IFitCollarOptions): Required<Pick<AutoMovieArchetypeShirt.IAddition, "figures" | "unknowns" | "solve" | "seams">> {
   // Each stretch of the neckline with the run of the collar and those of the body, from the front's edge on.
   const stretches = (side: "left" | "right"): readonly IStretch[] => [
     {

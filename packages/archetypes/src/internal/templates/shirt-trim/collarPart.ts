@@ -7,13 +7,10 @@ import type {
 
 import { AutoMovieArchetypeGarmentClosure } from "../../../primitives/garment/AutoMovieArchetypeGarmentClosure";
 import type { AutoMovieArchetypeShirt } from "../../../templates/garments/AutoMovieArchetypeShirt";
-import { GARMENT_STAND } from "../garments/AutoMovieArchetypeShirt/garment-pattern/GARMENT_STAND";
-import type { IGarmentPart } from "../garments/AutoMovieArchetypeShirt/garment-pattern/IGarmentPart";
-import { garmentLimits } from "../garments/AutoMovieArchetypeShirt/garment-pattern/garmentLimits";
-import { neckReach } from "../garments/AutoMovieArchetypeShirt/garment-shirt/neckReach";
-import { SIMON_COLLAR } from "../garments/AutoMovieArchetypeShirt/garment-shirt/SIMON_COLLAR";
-import { shirtLeaf } from "../garments/AutoMovieArchetypeShirt/garment-shirt/shirtLeaf";
-import { shirtStand } from "../garments/AutoMovieArchetypeShirt/garment-shirt/shirtStand";
+import { neckReach } from "./neckReach";
+import { SIMON_COLLAR } from "./SIMON_COLLAR";
+import { shirtLeaf } from "./shirtLeaf";
+import { shirtStand } from "./shirtStand";
 
 const SIDES = ["left", "right"] as const;
 
@@ -32,7 +29,9 @@ export function collarPart({
   body,
   collar,
   lap,
-}: AutoMovieArchetypeShirt.ICollarOptions): IGarmentPart {
+}: AutoMovieArchetypeShirt.ICollarOptions): AutoMovieArchetypeShirt.IAddition {
+  // Start the band ten centimetres behind the neck before sewing.
+  const collarBack = -0.1;
   const { standHeight, leafWidth, spacing } = collar;
   const shape: AutoMovieArchetypeShirt.ILeaf = { ...SIMON_COLLAR, ...collar.leaf };
   const plies: number = body.plies?.collar ?? PLIES;
@@ -43,7 +42,7 @@ export function collarPart({
     translation: {
       x: 0,
       y: { at: above, plus: { "collar.width": 1, "back.shoulderRise": 1 } },
-      z: GARMENT_STAND.collar.back,
+      z: collarBack,
     },
     around: "neck" as const,
   });
@@ -133,10 +132,8 @@ export function collarPart({
     ],
     solids: mount.solids,
     limits: [
-      ...garmentLimits("collar", { standHeight, leafWidth }, ["standHeight", "leafWidth"], {
-        above: 0,
-        reason: "a collar stands up and turns down",
-      }),
+      { path: "collar.standHeight", value: standHeight, above: 0, reason: "a collar stands up and turns down" },
+      { path: "collar.leafWidth", value: leafWidth, above: 0, reason: "a collar stands up and turns down" },
       ...(spacing === undefined ? [] : [
         { path: "collar.spacing", value: spacing, above: 0, reason: "a measure is positive" },
       ]),
