@@ -382,7 +382,8 @@ test("two-shot pair placement follows both cut-side lenses and independent inspe
   };
   const source = { start: exactSeconds(0), end: exactSeconds(2), events: [] };
   const edit: ReturnType<typeof layoutEdit> = layoutEdit(sequence, new Map([["wide", source], ["close", source]]));
-  assert.ok(edit.success);
+  if (!edit.success || edit.value === null) assert.fail("edit layout failed");
+  const editValue = edit.value;
   function binding(id: string, focalLength: number, adjustments: IBinding["shot"]["adjustments"] = []): IBinding {
     return {
       scene: { target: "scene", id: "yard", scope: [] },
@@ -420,7 +421,7 @@ test("two-shot pair placement follows both cut-side lenses and independent inspe
       placement: (_req: unknown, key: Parameters<typeof placeCamera>[0]) => ({ success: true, value: placeCamera(key) }),
     } as unknown as ReturnType<typeof filmQueries>;
     return prepareProduction(request, queries, {
-      edit: edit.value, sequence,
+      edit: editValue, sequence,
       bindings: new Map([
         ["wide", binding("shot-wide", 50)],
         ["close", binding("shot-close", closeFocal, closeAdjustments)],

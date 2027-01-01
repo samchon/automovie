@@ -39,7 +39,7 @@ export function prepareRecoveryLocalContinuation(
       );
   }
   const expectedSides: Map<number, { heightMm: number; side: "below" | "above" }> = new Map();
-  for (const [i, level] of (bundle.levels ?? []).entries()) {
+  for (const level of bundle.levels ?? []) {
     if (Object.is(level.beforeMm, level.afterMm) ||
       expectedSides.has(level.beforeMm) || expectedSides.has(level.afterMm))
       throw new Error("Open continuation level addresses must be unique");

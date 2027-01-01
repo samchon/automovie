@@ -275,7 +275,7 @@ describe("locatePhotoCamera with a known orientation", (): void => {
   test("reprojects weighted poses and validation sites independently", (): void => {
     const input: AutoMovieRecoveryPhotoCalibration.ILocation = standing();
     const base: AutoMovieRecoveryPhotoCalibration.ISeed = requireRecoveryValue(AutoMovieRecoveryPhotoCalibration.locate(input));
-    function project(pose: AutoMovieRecoveryPhotoCalibration.ISeed["pose"], site: AutoMovieVector3Tuple): [number, number] {
+    function project(pose: AutoMovieRecoveryPhotoCalibration.ISeed["pose"], site: Readonly<AutoMovieVector3Tuple>): [number, number] {
       const camera: number[] = [0, 1, 2].map((row: number): number =>
         pose.rotation[3 * row]! * site[0] + pose.rotation[3 * row + 1]! * site[1] +
         pose.rotation[3 * row + 2]! * site[2] + pose.translation[row]!);

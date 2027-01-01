@@ -358,11 +358,12 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
   test("maps missing-corner rejected indices back to original anchors", (): void => {
     const views = sequence(null);
     const original = views[1]!;
-    const shifted = original.anchors.map((corner, at) =>
+    const shifted: IRecoveryPhotoCorner[] = original.anchors.map((corner: IRecoveryPhotoCorner, at: number): IRecoveryPhotoCorner =>
       at === 3 ? { ...corner, pixel: [corner.pixel[0] + 70, corner.pixel[1]] } : corner);
+    const outOfFrame: IRecoveryPhotoCorner = { site: [9, 9], pixel: [-100, -100] };
     views[1] = {
       ...original,
-      anchors: [{ site: [9, 9], pixel: [-100, -100] }, ...shifted],
+      anchors: [outOfFrame, ...shifted],
     };
     const result = calibrate(views);
     assert.equal(result.success, false);

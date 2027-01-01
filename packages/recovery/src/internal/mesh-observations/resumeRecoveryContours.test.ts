@@ -153,6 +153,7 @@ describe("resumeRecoveryContours", (): void => {
       savedSections: [failedFirst, saved],
     }, { curveFormat: "bezier" });
     assert.equal(recovered.type, "partial");
+    if (recovered.success) assert.fail("expected a partial failure");
     assert.deepEqual(recovered.errors.map(({ path }) => path), ["$input.savedSections[0]"]);
     assert.equal(recovered.value?.fits.length, single.value?.fits.length);
     assert.equal(reads, singleReads, "the failed plane must not be cut again for the valid retry");
