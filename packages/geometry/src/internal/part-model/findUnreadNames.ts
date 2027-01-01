@@ -705,7 +705,10 @@ export function findUnreadNames(
     if (use.values !== undefined) {
       for (const [name, val] of Object.entries(use.values)) {
         if (val === undefined || ownMap.has(name)) continue;
-        const nodeId: number = addSizeNode(name, [...at, "values", name], true);
+        // A replacement draw can remove the target's units table. Its
+        // overridden default still forwards reads to the occurrence, just
+        // as it does in the draw loop, but is not a second unused input.
+        const nodeId: number = addSizeNode(name, [...at, "values", name], !occurrence.givenNames?.has(name));
         ownMap.set(name, nodeId);
       }
     }
