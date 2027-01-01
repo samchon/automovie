@@ -4,11 +4,9 @@ import type {
   IAutoMoviePartBand,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeWheelModule } from "../../../../templates/vehicles/AutoMovieArchetypeWheelModule";
-import { declareTyrePart } from "./declareTyrePart";
-import { declareWheelHubPart } from "./declareWheelHubPart";
-import { asPartUse } from "./asPartUse";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeWheelModule } from "../../../templates/vehicles/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypeRunningWheel } from "../../../templates/vehicles/AutoMovieArchetypeRunningWheel";
 
 /**
  * Compose a rotating wheel module by permanently mounting a wheel onto a rotating hub flange.
@@ -18,12 +16,12 @@ export function declareWheelModulePart(
 ): IAutoMoviePartAssembly {
   const hubUse =
     params.hub !== undefined
-      ? asPartUse(params.hub)
-      : AutoMovieArchetypePart.use(declareWheelHubPart());
+      ? ("part" in params.hub ? params.hub : AutoMovieArchetypePart.use(params.hub))
+      : AutoMovieArchetypePart.use(AutoMovieArchetypeRunningWheel.hub());
   const baseWheelUse =
     params.wheel !== undefined
-      ? asPartUse(params.wheel)
-      : AutoMovieArchetypePart.use(declareTyrePart());
+      ? ("part" in params.wheel ? params.wheel : AutoMovieArchetypePart.use(params.wheel))
+      : AutoMovieArchetypePart.use(AutoMovieArchetypeRunningWheel.tyre());
   const wheelUse =
     params.wheelDetail !== undefined
       ? { ...baseWheelUse, detail: params.wheelDetail }

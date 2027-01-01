@@ -60,3 +60,4 @@ export * from "./AutoMovieArchetypeWashbasin";
 export * from "./AutoMovieArchetypeWashingMachine";
 export * from "./AutoMovieArchetypeWindow";
 export * from "./AutoMovieArchetypeWindowCovering";
+export * from "./AutoMovieArchetypePanelLeaf";

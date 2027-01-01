@@ -1,8 +1,8 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarmentDraft } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentDraft";
-import type { AutoMovieArchetypeTrousers } from "../../../../../templates/garments/AutoMovieArchetypeTrousers";
-import { declareTrousers } from "./declareTrousers";
+import { AutoMovieArchetypeGarmentDraft } from "../../../primitives/garment/AutoMovieArchetypeGarmentDraft";
+import type { AutoMovieArchetypeTrousers } from "../../../templates/garments/AutoMovieArchetypeTrousers";
+import { AutoMovieArchetypeTrousersBlock } from "../../../templates/garments/AutoMovieArchetypeTrousersBlock";
 
 export function declareTrousersDraft(
   location: IAutoMovieCompilerLocation | undefined,
@@ -13,6 +13,6 @@ export function declareTrousersDraft(
     density: params.density,
     fabric: params.fabric,
     spacing: params.spacing,
-    parts: [declareTrousers(params)],
+    parts: [AutoMovieArchetypeTrousersBlock.block(params)],
   });
 }

@@ -3,16 +3,16 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeWheelModule } from "../../../../templates/vehicles/AutoMovieArchetypeWheelModule";
-import { declareSpokedRingPart } from "./declareSpokedRingPart";
-import { sum } from "../authored-measures/sum";
-import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import { zeroOffset } from "../vehicle-structures/zeroOffset";
-import { PART_FRAMES } from "./PART_FRAMES";
-import { asPartUse } from "./asPartUse";
-import { EASED_ROD } from "./mechanism/EASED_ROD";
-import { partPort } from "./partPort";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeWheelModule } from "../../../templates/vehicles/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypeRunningWheel } from "../../../templates/vehicles/AutoMovieArchetypeRunningWheel";
+import { sum } from "../transport/authored-measures/sum";
+import { sidesAlike } from "../transport/contact-surfaces/sidesAlike";
+import { zeroOffset } from "../transport/vehicle-structures/zeroOffset";
+import { PART_FRAMES } from "../transport/part-templates/PART_FRAMES";
+import { asPartUse } from "../transport/part-templates/asPartUse";
+import { EASED_ROD } from "../transport/part-templates/mechanism/EASED_ROD";
+import { partPort } from "../transport/part-templates/partPort";
 
 /**
  * Declare a bounded steering helm reusing spoked-ring geometry with zero rolling bands.
@@ -27,7 +27,7 @@ export function declareHelmPart(
   const wheelUse =
     params.wheel !== undefined
       ? asPartUse(params.wheel)
-      : AutoMovieArchetypePart.use(declareSpokedRingPart());
+      : AutoMovieArchetypePart.use(AutoMovieArchetypeRunningWheel.spokedRing());
 
   const column: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {

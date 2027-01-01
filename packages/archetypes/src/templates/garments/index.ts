@@ -9,3 +9,6 @@ export * from "./AutoMovieArchetypeSkirt";
 export * from "./AutoMovieArchetypeSock";
 export * from "./AutoMovieArchetypeTrousers";
 export * from "./AutoMovieArchetypeUnderwear";
+export * from "./AutoMovieArchetypeUnderwearBlock";
+export * from "./AutoMovieArchetypeTrousersBlock";
+export * from "./AutoMovieArchetypeSkirtBlock";

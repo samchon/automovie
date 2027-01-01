@@ -3,7 +3,7 @@ import type { IAutoMovieCompilerLocation, IAutoMovieDressing, IAutoMovieGarmentC
 import { UNDERWEAR_BLOCKS } from "../../internal/templates/garments/AutoMovieArchetypeUnderwear/underwear/UNDERWEAR_BLOCKS";
 import { UNDERWEAR_COVERAGE } from "../../internal/templates/garments/AutoMovieArchetypeUnderwear/underwear/UNDERWEAR_COVERAGE";
 import { UNDERWEAR_CUTS } from "../../internal/templates/garments/AutoMovieArchetypeUnderwear/underwear/UNDERWEAR_CUTS";
-import { declareUnderwear } from "../../internal/templates/garments/AutoMovieArchetypeUnderwear/underwear/declareUnderwear";
+import { declareUnderwear } from "../../internal/templates/garment-drafts/declareUnderwear";
 import { underwearPanels } from "../../internal/templates/garments/AutoMovieArchetypeUnderwear/underwear/underwearPanels";
 
 /** Opaque knitted garments next to the skin: a bra, briefs and boxer briefs. */

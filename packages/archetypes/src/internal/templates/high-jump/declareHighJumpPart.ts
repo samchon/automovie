@@ -6,7 +6,7 @@ import type {
   IAutoMoviePartPort,
 } from "@automovie/interface";
 
-import { declareCrossbarPart } from "./declareCrossbarPart";
+import { AutoMovieArchetypeJumpCrossbar } from "../../../templates/sport/equipment/AutoMovieArchetypeJumpCrossbar";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
@@ -415,7 +415,7 @@ export function declareHighJumpPart(input: {
     ports.bar = { frame: barFrame, accepts: "both" };
     sites.bar = AutoMovieArchetypeContact.point({ frame: barFrame });
   } else {
-    const crossbar = declareCrossbarPart({
+    const crossbar = AutoMovieArchetypeJumpCrossbar.part({
       kind,
       length: input.length,
       diameter,

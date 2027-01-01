@@ -5,7 +5,7 @@ import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoM
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import type { AutoMovieArchetypePanel } from "../../../templates/architecture/AutoMovieArchetypePanel";
-import { declarePanelLeaf } from "./declarePanelLeaf";
+import { AutoMovieArchetypePanelLeaf } from "../../../templates/architecture/AutoMovieArchetypePanelLeaf";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 
@@ -36,11 +36,11 @@ export function declarePanelDoubleSwing(input: AutoMovieArchetypePanel.IDoubleSw
   );
   const leftPart =
     input.leftLeaf === undefined
-      ? declarePanelLeaf({ width: halfWidth, height: leafHeight, thickness, hingeSide: "left" })
+      ? AutoMovieArchetypePanelLeaf.part({ width: halfWidth, height: leafHeight, thickness, hingeSide: "left" })
       : input.leftLeaf;
   const rightPart =
     input.rightLeaf === undefined
-      ? declarePanelLeaf({ width: halfWidth, height: leafHeight, thickness, hingeSide: "right" })
+      ? AutoMovieArchetypePanelLeaf.part({ width: halfWidth, height: leafHeight, thickness, hingeSide: "right" })
       : input.rightLeaf;
   const leftUse = "part" in leftPart ? leftPart : AutoMovieArchetypePart.use(leftPart);
   const rightUse = "part" in rightPart ? rightPart : AutoMovieArchetypePart.use(rightPart);

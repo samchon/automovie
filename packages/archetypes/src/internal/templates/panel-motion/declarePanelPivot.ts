@@ -4,7 +4,7 @@ import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import type { AutoMovieArchetypePanel } from "../../../templates/architecture/AutoMovieArchetypePanel";
-import { declarePanelLeaf } from "./declarePanelLeaf";
+import { AutoMovieArchetypePanelLeaf } from "../../../templates/architecture/AutoMovieArchetypePanelLeaf";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 
@@ -37,7 +37,7 @@ export function declarePanelPivot(input: AutoMovieArchetypePanel.IPivotParams = 
         : AutoMovieArchetypePart.use(input.frame);
   const leafPart =
     input.leaf === undefined
-      ? declarePanelLeaf({
+      ? AutoMovieArchetypePanelLeaf.part({
           width: openingWidth,
           height: openingHeight,
           thickness,

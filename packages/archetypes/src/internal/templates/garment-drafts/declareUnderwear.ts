@@ -1,13 +1,13 @@
-import { AutoMovieArchetypeGarmentDraft } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentDraft";
+import { AutoMovieArchetypeGarmentDraft } from "../../../primitives/garment/AutoMovieArchetypeGarmentDraft";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieHumanUnderwear,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDressing } from "../../../../../primitives/garment/AutoMovieArchetypeDressing";
-import type { AutoMovieArchetypeUnderwear } from "../../../../../templates/garments/AutoMovieArchetypeUnderwear";
-import { UNDERWEAR_COVERAGE } from "./UNDERWEAR_COVERAGE";
-import { underwearPanels } from "./underwearPanels";
+import { AutoMovieArchetypeDressing } from "../../../primitives/garment/AutoMovieArchetypeDressing";
+import type { AutoMovieArchetypeUnderwear } from "../../../templates/garments/AutoMovieArchetypeUnderwear";
+import { UNDERWEAR_COVERAGE } from "../garments/AutoMovieArchetypeUnderwear/underwear/UNDERWEAR_COVERAGE";
+import { AutoMovieArchetypeUnderwearBlock } from "../../../templates/garments/AutoMovieArchetypeUnderwearBlock";
 
 /**
  * A fitted sports set on the skin: the chosen lower and upper garment in one
@@ -34,7 +34,7 @@ export function declareUnderwear(
               density,
               fabric,
               spacing,
-              parts: [underwearPanels(name, draft)],
+              parts: [AutoMovieArchetypeUnderwearBlock.block(name, draft)],
             }),
             ...support,
             ...uses?.[name],

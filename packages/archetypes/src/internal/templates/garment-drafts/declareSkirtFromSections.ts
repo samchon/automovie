@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeGarmentDraft } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentDraft";
+import { AutoMovieArchetypeGarmentDraft } from "../../../primitives/garment/AutoMovieArchetypeGarmentDraft";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieGarmentDeclaration,
@@ -6,11 +6,11 @@ import type {
   IAutoMovieGarmentSection,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSkirt } from "../../../../../templates/garments/AutoMovieArchetypeSkirt";
-import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
-import { sectionArc } from "../garment-pattern/sectionArc";
-import { sectionLimits } from "../garment-pattern/sectionLimits";
-import { declareSkirt } from "./declareSkirt";
+import type { AutoMovieArchetypeSkirt } from "../../../templates/garments/AutoMovieArchetypeSkirt";
+import { GARMENT_QUARTERS } from "../garments/AutoMovieArchetypeSkirt/garment-pattern/GARMENT_QUARTERS";
+import { sectionArc } from "../garments/AutoMovieArchetypeSkirt/garment-pattern/sectionArc";
+import { sectionLimits } from "../garments/AutoMovieArchetypeSkirt/garment-pattern/sectionLimits";
+import { AutoMovieArchetypeSkirtBlock } from "../../../templates/garments/AutoMovieArchetypeSkirtBlock";
 
 type Formula = IAutoMovieGarmentDeclaration.Formula;
 type Figure = IAutoMovieGarmentDeclaration.IFigure;
@@ -97,7 +97,7 @@ export function declareSkirtFromSections(
       ),
     ],
   );
-  const skirt = declareSkirt({ ...style, hipDrop, ...quarters });
+  const skirt = AutoMovieArchetypeSkirtBlock.block({ ...style, hipDrop, ...quarters });
   const limits: readonly IAutoMovieGarmentLimit[] = [
     ...sectionLimits("waist", waist),
     ...sectionLimits("hip", hip),

@@ -1,15 +1,15 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeWheelModule } from "../../../../templates/vehicles/AutoMovieArchetypeWheelModule";
-import { declareWheelModulePart } from "./declareWheelModulePart";
-import { AutoMovieArchetypeRunner } from "../../../../templates/mechanisms/AutoMovieArchetypeRunner";
-import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
-import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import { zeroOffset } from "../vehicle-structures/zeroOffset";
-import { PART_FRAMES } from "./PART_FRAMES";
-import { partPort } from "./partPort";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeWheelModule } from "../../../templates/vehicles/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypeWheelAssembly } from "../../../templates/vehicles/AutoMovieArchetypeWheelAssembly";
+import { AutoMovieArchetypeRunner } from "../../../templates/mechanisms/AutoMovieArchetypeRunner";
+import { scaled } from "../transport/authored-measures/scaled";
+import { sum } from "../transport/authored-measures/sum";
+import { sidesAlike } from "../transport/contact-surfaces/sidesAlike";
+import { zeroOffset } from "../transport/vehicle-structures/zeroOffset";
+import { PART_FRAMES } from "../transport/part-templates/PART_FRAMES";
+import { partPort } from "../transport/part-templates/partPort";
 
 /** The opposed wheel mounts on a steerable or fixed beam. */
 export function runnerAxle(params: AutoMovieArchetypeWheelModule.IPairedAxleParams = {}): IAutoMoviePartAssembly {
@@ -60,7 +60,7 @@ export function runnerAxle(params: AutoMovieArchetypeWheelModule.IPairedAxlePara
     }),
   });
   const wheel = (side: "left" | "right") => ({
-    part: params[side] ?? declareWheelModulePart(),
+    part: params[side] ?? AutoMovieArchetypeWheelAssembly.compose(),
     at: AutoMovieArchetypePart.ref(side + "Knuckle", "axle"),
     joinName: side + "Mount",
     demand: { mount: "base", ports: { mark: {} }, controls: { spin: { unit: "degrees" as const } } },

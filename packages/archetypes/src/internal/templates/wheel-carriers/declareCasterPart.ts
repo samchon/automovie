@@ -3,16 +3,16 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeWheelModule } from "../../../../templates/vehicles/AutoMovieArchetypeWheelModule";
-import { declareTyrePart } from "./declareTyrePart";
-import { difference } from "../authored-measures/difference";
-import { scaled } from "../authored-measures/scaled";
-import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
-import { PART_FRAMES } from "./PART_FRAMES";
-import { asPartUse } from "./asPartUse";
-import { partPort } from "./partPort";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeWheelModule } from "../../../templates/vehicles/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypeRunningWheel } from "../../../templates/vehicles/AutoMovieArchetypeRunningWheel";
+import { difference } from "../transport/authored-measures/difference";
+import { scaled } from "../transport/authored-measures/scaled";
+import { sidesAlike } from "../transport/contact-surfaces/sidesAlike";
+import { JOINERY_DRESSES } from "../transport/detail-forms/JOINERY_DRESSES";
+import { PART_FRAMES } from "../transport/part-templates/PART_FRAMES";
+import { asPartUse } from "../transport/part-templates/asPartUse";
+import { partPort } from "../transport/part-templates/partPort";
 
 /**
  * Declare an independent swivel-and-roll caster preserving both coordinates through optional braking.
@@ -31,7 +31,7 @@ export function declareCasterPart(
     params.wheel !== undefined
       ? asPartUse(params.wheel)
       : AutoMovieArchetypePart.use(
-          declareTyrePart({
+          AutoMovieArchetypeRunningWheel.tyre({
             radius: wheelRadius,
             width: wheelWidth,
             boreRadius: 0.008,
