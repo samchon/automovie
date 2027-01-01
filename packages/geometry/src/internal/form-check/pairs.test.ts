@@ -129,6 +129,23 @@ describe("pairs", (): void => {
     ]));
     assert.equal(reversedFindings.length, 3);
     assert.equal(reversedFindings[1]!.measured, reversedFindings[0]!.measured);
+    // Deliberately unsorted interleaving: a reversed duplicate is separated by another key.
+    const interleaved: IAutoMovieFormExpectation.IPair[] = [
+      { part: "inner", other: "outer", relation: "apart" },
+      { part: "side", other: "far", relation: "touching" },
+      { part: "outer", other: "inner", relation: "apart" },
+      { part: "outer", other: "inner", relation: "contained" },
+      { part: "inner", other: "outer", relation: "apart" },
+    ];
+    const interleavedFindings = pairs(placed, interleaved, contact);
+    assert.deepEqual(interleavedFindings, expectedFindings(interleaved));
+    assert.deepEqual(interleavedFindings.map((finding) => {
+      if (finding.field !== "pairs") throw new Error("expected pair finding");
+      return finding.expected;
+    }), [interleaved[0], interleaved[1], interleaved[2], interleaved[4]]);
+    assert.equal(interleavedFindings[0]!.field === "pairs" && interleavedFindings[2]!.field === "pairs"
+      ? interleavedFindings[0]!.measured === interleavedFindings[2]!.measured
+      : false, true);
     // Two cubes [20, 21]^3 and [30, 31]^3 are separated in every axis, so their nearest corners lie 9 sqrt(3) apart.
     const far: IAutoMovieFormExpectation.IPair = { part: "side", other: "far", relation: "touching" };
     const farFinding = pairs(placed, [far], contact)[0]!;

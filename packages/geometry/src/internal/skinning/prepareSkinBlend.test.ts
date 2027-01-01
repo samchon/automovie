@@ -4,7 +4,7 @@ import { test } from "vitest";
 
 import type { IJointTransform } from "./IJointTransform";
 import { prepareSkinBlend } from "./prepareSkinBlend";
-import { prepareSkinMeshInto } from "./prepareSkinMeshInto";
+import { AutoMovieGeometrySkinning } from "../../skinning/AutoMovieGeometrySkinning";
 
 /** A joint that turns by a rotation and then shifts, as a unit dual quaternion `r + (t / 2) r`. */
 function joint(rotation: IAutoMovieQuaternion, translation: IAutoMovieVector3): IJointTransform {
@@ -66,11 +66,15 @@ test("sparse morph deformation after a weight edit matches a fresh full calculat
     joint({ x: 0, y: 0, z: 0, w: 1 }, { x: 0, y: 0, z: 0 }),
   ];
   const positions: number[] = Array.from({ length: 6 }, (_, v): number[] => [v, v + 1, v + 2]).flat();
-  const denseDeltas: number[] = new Array<number>(positions.length).fill(0);
-  denseDeltas[3 * 1 + 1] = 0.25;
-  denseDeltas[3 * 4 + 1] = -0.5;
-  denseDeltas[3 * 4 + 2] = 0.125;
-  const sparseTarget = { name: "sparse", indices: [1, 4], positions: [0, 0.25, 0, 0, -0.5, 0.125], normals: null };
+  const denseA: number[] = new Array<number>(positions.length).fill(0);
+  denseA[3 * 1 + 1] = 0.25;
+  denseA[3 * 4 + 1] = -0.5;
+  denseA[3 * 4 + 2] = 0.125;
+  const denseB: number[] = new Array<number>(positions.length).fill(0);
+  denseB[3 * 1 + 2] = 0.25;
+  denseB[3 * 2 + 0] = 0.5;
+  const sparseA = { name: "A", indices: [1, 4], positions: [0, 0.25, 0, 0, -0.5, 0.125], normals: null };
+  const sparseB = { name: "B", indices: [1, 2], positions: [0, 0, 0.25, 0.5, 0, 0], normals: null };
   for (const encoding of ["dense", "sparse"] as const) {
     const mesh: IAutoMovieMesh = {
       positions,
@@ -80,11 +84,9 @@ test("sparse morph deformation after a weight edit matches a fresh full calculat
         boneIndices: Array.from({ length: 6 }, (_, v): number[] => [v % 2, (v + 1) % 2]).flat(),
         weights: Array.from({ length: 6 }, (): number[] => [0.25, 0.75]).flat(),
       },
-      targets: [
-        encoding === "dense"
-          ? { name: "sparse", positions: denseDeltas, normals: null }
-          : sparseTarget,
-      ],
+      targets: encoding === "dense"
+        ? [{ name: "A", positions: denseA, normals: null }, { name: "B", positions: denseB, normals: null }]
+        : [sparseA, sparseB],
     };
     const evaluate = prepareSkinBlend(mesh, [], undefined, () => identity)([]);
     const freshFull = (weights: readonly number[]): Float64Array => {
@@ -93,47 +95,58 @@ test("sparse morph deformation after a weight edit matches a fresh full calculat
       reader(undefined, undefined, out, weights);
       return out;
     };
+    const analytic = (weights: readonly [number, number]): Float64Array => {
+      const out = Float64Array.from(positions);
+      out[3 * 1 + 1] += weights[0] * 0.25;
+      out[3 * 1 + 2] += weights[1] * 0.25;
+      out[3 * 2 + 0] += weights[1] * 0.5;
+      out[3 * 4 + 1] += weights[0] * -0.5;
+      out[3 * 4 + 2] += weights[0] * 0.125;
+      return out;
+    };
     const fullA = new Float64Array(positions.length);
-    evaluate(undefined, undefined, fullA, [0.5]);
-    assert.deepEqual(fullA, freshFull([0.5]), "initial full read");
-    // Identity transforms: output is rest plus weighted deltas, checked analytically.
-    assert.equal(fullA[3 * 1 + 1], positions[3 * 1 + 1]! + 0.5 * 0.25, "analytic vertex 1 y");
-    assert.equal(fullA[3 * 4 + 1], positions[3 * 4 + 1]! + 0.5 * -0.5, "analytic vertex 4 y");
-    assert.equal(fullA[3 * 4 + 2], positions[3 * 4 + 2]! + 0.5 * 0.125, "analytic vertex 4 z");
+    evaluate(undefined, undefined, fullA, [0.5, -0.25]);
+    assert.deepEqual(fullA, freshFull([0.5, -0.25]), "initial full read");
+    assert.deepEqual(fullA, analytic([0.5, -0.25]), "analytic initial coordinates");
     const subset = Int32Array.of(1, 4);
     const sparseOut = new Float64Array(positions.length);
     sparseOut.fill(42);
-    evaluate(subset, undefined, sparseOut, [-1]);
-    const expected = freshFull([-1]);
+    evaluate(subset, undefined, sparseOut, [-1, 0.75]);
+    const expected = analytic([-1, 0.75]);
+    assert.deepEqual(expected, freshFull([-1, 0.75]), "fresh full matches analytic");
     for (let v = 0; v < 6; ++v)
       for (let k = 0; k < 3; ++k) {
         const at = 3 * v + k;
         if (v === 1 || v === 4) assert.ok(Object.is(sparseOut[at], expected[at]), `sparse vertex ${v} axis ${k}`);
         else assert.equal(sparseOut[at], 42, `untouched vertex ${v} axis ${k}`);
       }
-    // Zero-weight transitions return rest, then the full delta.
-    evaluate(undefined, undefined, sparseOut, [0]);
+    // Vertex 2 is changed by target B but unselected; an immediate full read at the same weights restores it.
+    assert.equal(sparseOut[3 * 2 + 0], 42, "changed unselected vertex remains sentinel");
+    evaluate(undefined, undefined, sparseOut, [-1, 0.75]);
+    assert.deepEqual(sparseOut, expected, "full read immediately after subset");
+    assert.equal(sparseOut[3 * 2 + 0], 2 + 0.75 * 0.5);
+    // Zero-weight transitions return rest, then individual target deltas.
+    evaluate(undefined, undefined, sparseOut, [0, 0]);
     assert.deepEqual(sparseOut, Float64Array.from(positions), "zero weight");
-    evaluate(undefined, undefined, sparseOut, [1]);
-    assert.equal(sparseOut[3 * 1 + 1], positions[3 * 1 + 1]! + 0.25);
-    assert.equal(sparseOut[3 * 4 + 1], positions[3 * 4 + 1]! - 0.5);
+    evaluate(undefined, undefined, sparseOut, [0, 1]);
+    assert.equal(sparseOut[3 * 1 + 1], positions[3 * 1 + 1]!);
+    assert.equal(sparseOut[3 * 1 + 2], positions[3 * 1 + 2]! + 0.25);
+    assert.equal(sparseOut[3 * 2 + 0], positions[3 * 2 + 0]! + 0.5);
     // An empty read leaves the output untouched, and a failed read throws without writing.
     sparseOut.fill(7);
-    evaluate(Int32Array.of(), undefined, sparseOut, [0.5]);
+    evaluate(Int32Array.of(), undefined, sparseOut, [0.5, -0.25]);
     assert.ok(sparseOut.every((value) => value === 7), "empty read");
     const sentinel = new Float64Array(positions.length).fill(9);
     assert.throws(() => {
       const failing = prepareSkinBlend(mesh, [], undefined, undefined)([]);
-      failing(undefined, undefined, sentinel, [0.5]);
+      failing(undefined, undefined, sentinel, [0.5, -0.25]);
     }, /missing from the rest bones/);
     assert.ok(sentinel.every((value) => value === 9), "failed read");
-    // The next full read restores every component, and undo matches the first full read.
-    evaluate(undefined, undefined, sparseOut, [-1]);
-    for (let at = 0; at < positions.length; ++at)
-      assert.ok(Object.is(sparseOut[at], expected[at]), `restored full at ${at}`);
+    // Full restoration and undo match the fresh calculations.
+    evaluate(undefined, undefined, sparseOut, [-1, 0.75]);
+    assert.deepEqual(sparseOut, expected, "restored full");
     evaluate(undefined, undefined, sparseOut, [0.5, -0.25]);
-    for (let at = 0; at < positions.length; ++at)
-      assert.ok(Object.is(sparseOut[at], fullA[at]), `undo at ${at}`);
+    assert.deepEqual(sparseOut, fullA, "undo");
   }
 });
 
@@ -181,20 +194,25 @@ test("a vertex whose dual quaternions cancel follows its joint with the greatest
 test("the public skin writer restores full and sparse morph deformation under identity bones", (): void => {
   const rest = [
     { bone: "a", localRotation: { x: 0, y: 0, z: 0, w: 1 }, worldPosition: { x: 0, y: 0, z: 0 }, worldRotation: { x: 0, y: 0, z: 0, w: 1 } },
+    { bone: "b", localRotation: { x: 0, y: 0, z: 0, w: 1 }, worldPosition: { x: 0, y: 0, z: 0 }, worldRotation: { x: 0, y: 0, z: 0, w: 1 } },
   ];
   const mesh: IAutoMovieMesh = {
     positions: [0, 0, 0, 1, 1, 1],
     normals: null, uvs: null, indices: null,
-    skin: { influences: 1, joints: ["a"], boneIndices: [0, 0], weights: [1, 1] },
+    skin: { influences: 2, joints: ["a", "b"], boneIndices: [0, 1, 0, 1], weights: [0.5, 0.5, 0.5, 0.5] },
     targets: [{ name: "lift", indices: [1], positions: [0, 0.5, 0], normals: null }],
   };
-  const write = prepareSkinMeshInto(mesh, rest);
+  const write = AutoMovieGeometrySkinning.prepareSkinMeshInto(mesh, rest);
   const out = new Float64Array(6);
   write(rest, out, [1]);
   assert.deepEqual([...out], [0, 0, 0, 1, 1.5, 1]);
   out.fill(42);
   write(rest, out, [1], Int32Array.of(1));
   assert.deepEqual([...out], [42, 42, 42, 1, 1.5, 1]);
+  // Failure and recovery on the same public writer: a missing posed bone throws before writing.
+  const sentinel = new Float64Array(6).fill(9);
+  assert.throws(() => write(rest.slice(0, 1), sentinel, [1]), /missing from the rest bones|missing/u);
+  assert.ok(sentinel.every((value) => value === 9), "public writer failure leaves output untouched");
   write(rest, out, [0]);
   assert.deepEqual([...out], [0, 0, 0, 1, 1, 1]);
 });

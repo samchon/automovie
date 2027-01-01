@@ -123,11 +123,38 @@ test("groups many independent unknowns in linear time without quadratic scanning
   assert.ok(idReads <= 5 * count, `expected <= ${5 * count} unknown.id reads, got ${idReads}`);
 });
 
-test("scales evaluations, identifier reads and equation reads linearly at N and 2N with contrasting sparsity", (): void => {
-  const measure = (count: number, sparse: boolean): { idReads: number; evaluations: number; equationReads: number } => {
+test("scales evaluations, identifier reads and actual dependency reads linearly at N and 2N", (): void => {
+  const measure = (count: number, sparse: boolean): {
+    idReads: number; evaluations: number; dependencyReads: number;
+  } => {
     let idReads: number = 0;
     let evaluations: number = 0;
-    let equationReads: number = 0;
+    let dependencyReads: number = 0;
+    const tracked = (names: readonly string[]): ReadonlySet<string> => {
+      const set = new Set(names);
+      return {
+        [Symbol.iterator](): IterableIterator<string> {
+          const inner = set[Symbol.iterator]();
+          const iterator: IterableIterator<string> = {
+            next(): IteratorResult<string> {
+              const step = inner.next();
+              if (!step.done) ++dependencyReads;
+              return step;
+            },
+            [Symbol.iterator](): IterableIterator<string> { return iterator; },
+          };
+          return iterator;
+        },
+        get size(): number { return set.size; },
+        has(value: string): boolean { return set.has(value); },
+        forEach(callback: (value: string, key: string, owner: ReadonlySet<string>) => void): void {
+          set.forEach((value) => callback(value, value, this as ReadonlySet<string>));
+        },
+        entries(): IterableIterator<[string, string]> { return set.entries(); },
+        keys(): IterableIterator<string> { return set.keys(); },
+        values(): IterableIterator<string> { return set.values(); },
+      } as ReadonlySet<string>;
+    };
     const unknowns = Array.from({ length: count }, (_, i) => {
       const name: string = `u_${i}`;
       return {
@@ -143,18 +170,14 @@ test("scales evaluations, identifier reads and equation reads linearly at N and 
     const result = solveUnknowns(unknowns, count, (i, vals) => {
       ++evaluations;
       const name: string = `u_${i}`;
-      if (sparse) {
-        equationReads += 1;
-        return { reads: new Set([name]), rows: [vals.get(name)! - 2] };
-      }
+      if (sparse) return { reads: tracked([name]), rows: [vals.get(name)! - 2] };
       const next: string = `u_${(i + 1) % count}`;
-      equationReads += 2;
-      return { reads: new Set([name, next]), rows: [vals.get(name)! + 0.5 * vals.get(next)! - 3] };
+      return { reads: tracked([name, next]), rows: [vals.get(name)! + 0.5 * vals.get(next)! - 3] };
     });
     assert.deepEqual(result.open, []);
     for (let i = 0; i < count; ++i)
       assert.ok(nclose(result.values.get(`u_${i}`)!, 2, 1e-9), `${sparse ? "sparse" : "dense"} u_${i}`);
-    return { idReads, evaluations, equationReads };
+    return { idReads, evaluations, dependencyReads };
   };
   for (const sparse of [true, false]) {
     const small = measure(8, sparse);
@@ -166,33 +189,47 @@ test("scales evaluations, identifier reads and equation reads linearly at N and 
       // Derived per independent equation: 1 discovery + 1 start + 4 bracketed root evaluations = 6.
       assert.equal(small.evaluations, 6 * 8);
       assert.equal(large.evaluations, 6 * 16);
+      // Actual dependency-set iteration: discovery reads each row once; independent rows never
+      // enter the multi-member partial snapshot, so each dependency is read exactly once.
+      assert.equal(small.dependencyReads, 8);
+      assert.equal(large.dependencyReads, 16);
     } else {
-      // Dense chain: discovery + start + damped least-squares/row-space evaluations.
-      // Each equation stays within 28 evaluations per unknown; doubling N stays within
-      // 2 * (28 / 27) of the smaller run.
+      // Dense ring derivation: each row depends on two variables, so one central-difference
+      // slope sweep evaluates each row 2 perturbations * 2 dependencies = 4 times. Discovery
+      // and initial check contribute 1 each; the solver takes at most five slope sweeps
+      // (including the final row-space sweep) = 20, and at most six trial evaluations = 28
+      // per equation (the N=8 ring takes five trials: 1+1+20+5 = 27; N=16 takes six: 28).
       assert.ok(small.evaluations <= 27 * 8, `small dense evaluations ${small.evaluations}`);
       assert.ok(large.evaluations <= 28 * 16, `large dense evaluations ${large.evaluations}`);
       assert.ok(large.evaluations <= 2 * (28 / 27) * small.evaluations,
         `dense growth ${small.evaluations} -> ${large.evaluations}`);
+      // Actual dependency reads: each evaluation's two-name dependency set is traversed
+      // exactly once (discovery or partial snapshot); no repeated traversal is hidden.
+      assert.equal(small.dependencyReads, 2 * small.evaluations);
+      assert.equal(large.dependencyReads, 2 * large.evaluations);
     }
-    // Equation reads are counted separately from evaluations (one read per sparse row, two per dense row).
-    assert.equal(small.equationReads, small.evaluations * (sparse ? 1 : 2));
-    assert.equal(large.equationReads, large.evaluations * (sparse ? 1 : 2));
   }
 
-  // Result-equivalent expensive controls: direct fixed-point iterations reach the same solution
-  // with quadratically more reads than the solver's derived linear bounds.
-  for (const count of [8, 16]) {
-    let expensiveReads: number = 0;
-    const direct = new Array<number>(count).fill(1);
-    for (let sweep = 0; sweep < count; ++sweep) {
-      for (let i = 0; i < count; ++i) {
-        ++expensiveReads;
-        direct[i] = 2;
+  // Reference calculation on the same equations: damped fixed-point sweeps evaluate the
+  // actual residuals and converge to the same solution with more evaluations than the
+  // solver's derived bounds. (No write is counted as a read.)
+  for (const sparse of [true, false]) {
+    for (const count of [8, 16]) {
+      const values = new Array<number>(count).fill(1);
+      let evaluations: number = 0;
+      const sweeps: number = sparse ? 12 : 60;
+      for (let sweep = 0; sweep < sweeps; ++sweep) {
+        for (let i = 0; i < count; ++i) {
+          const next = values[(i + 1) % count]!;
+          ++evaluations;
+          const residual = sparse ? values[i]! - 2 : values[i]! + 0.5 * next - 3;
+          values[i] = Math.max(0, Math.min(4, values[i]! - residual));
+        }
       }
+      for (const value of values) assert.ok(nclose(value, 2, 1e-9), `reference ${sparse ? "sparse" : "dense"} ${value}`);
+      const solverBound: number = (sparse ? 6 : 28) * count;
+      assert.ok(evaluations > solverBound, `reference evaluations ${evaluations} vs solver bound ${solverBound}`);
     }
-    assert.ok(direct.every((value) => value === 2));
-    assert.ok(expensiveReads > 6 * count, `expensive control ${expensiveReads} vs sparse bound ${6 * count}`);
   }
 });
 

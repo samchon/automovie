@@ -232,8 +232,22 @@ import { validatePartYield } from "./validatePartYield";
  * keep their link identities. Each physical mass contribution is transformed once and
  * aggregated via the parallel-axis theorem.
  */
+export interface IAssemblePartModelObserver {
+  /** One materialized child row copied into its parent table. */
+  onRowCopy?(): void;
+  /** One line finalized through the line index. */
+  onLineIndex?(): void;
+  /** The lazy look part/material index is built. */
+  onLookIndex?(): void;
+  /** The local joint index is built for guides or locally declared bands. */
+  onGuideIndex?(): void;
+  /** Aimed assembly frames compute their local link frames. */
+  onAimedFrame?(): void;
+}
+
 export function assemblePartModel(
   input: IAutoMovieGeometryPartInput,
+  observer?: IAssemblePartModelObserver,
 ): IAutoMovieResult<
   IAutoMovieGeometryPartCompiled,
   IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
@@ -612,8 +626,9 @@ export function assemblePartModel(
       parts.map((part) => [part.id, part.transform ?? identity()]),
     );
     const spans: IAutoMovieCompiledModel.ILine[] = rootTree.lines.map(
-      (lineSpec: IPartLineSpec): IAutoMovieCompiledModel.ILine =>
-        finalizePartLine(
+      (lineSpec: IPartLineSpec): IAutoMovieCompiledModel.ILine => {
+        observer?.onLineIndex?.();
+        return finalizePartLine(
           lineSpec,
           rootTree.rootLink,
           linkFramesMap,
@@ -653,7 +668,8 @@ export function assemblePartModel(
             });
             return finalId;
           },
-        ),
+        );
+      },
     );
 
     const lights: IAutoMovieModel.ILight[] = rootTree.lights.map(
@@ -4183,7 +4199,10 @@ export function assemblePartModel(
           targetPort.link === targetChild.subtree.rootLink
             ? compose(targetPlaced.rootToMount, targetPort.frame)
             : targetPort.frame;
-        preCopyLinkFrames ??= computeLocalLinkFrames(tree);
+        if (preCopyLinkFrames === undefined) {
+          observer?.onAimedFrame?.();
+          preCopyLinkFrames = computeLocalLinkFrames(tree);
+        }
         const linkRest: IAutoMovieTransform =
           preCopyLinkFrames.get(targetLink) ?? identity();
         return compose(linkRest, portInLink).translation;
@@ -5101,6 +5120,7 @@ export function assemblePartModel(
                   },
                 ]
               : [];
+            observer?.onRowCopy?.();
             tree.parts.push({
               id: seg.partId,
               name: seg.partId,
@@ -5141,6 +5161,7 @@ export function assemblePartModel(
                     }));
             if (p.geometry.type === "mesh" && p.geometry.mesh.targets?.length)
               targeted.push(tree.parts.length);
+            observer?.onRowCopy?.();
             tree.parts.push({
               ...p,
               id: newId,
@@ -6794,7 +6815,10 @@ export function assemblePartModel(
       const dedicatedLookMaterials: Map<string, string> = new Map();
       const emissionRests: Map<string, number> = new Map();
       const partIndex = (id: string): number => {
-        partIndexById ??= new Map(tree.parts.map((part, index) => [part.id, index]));
+        if (partIndexById === undefined) {
+          observer?.onLookIndex?.();
+          partIndexById = new Map(tree.parts.map((part, index) => [part.id, index]));
+        }
         return partIndexById.get(id)!;
       };
       const ensureDedicatedLookMaterial = (partId: string): string => {
@@ -7514,6 +7538,7 @@ export function assemblePartModel(
       const localJoints: Map<string, IAutoMovieModelProducts.IJoint> = new Map();
       const localHomes: Map<string, number> = new Map();
       if (needsLocalJointIndex) {
+        observer?.onGuideIndex?.();
         for (const [linkId, node] of tree.links) {
           localLinkParents.set(linkId, node.parent);
           if (node.joint) {

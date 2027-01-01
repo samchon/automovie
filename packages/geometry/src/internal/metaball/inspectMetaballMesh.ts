@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
-import { inspectMeshTopologyOutcome } from "../mesh-inspection/inspectMeshTopology";
+import { inspectMeshTopologyOutcome } from "../mesh-inspection/inspectMeshTopologyOutcome";
 import { measureMeshPieces } from "../mesh-inspection/measureMeshPieces";
 import type { IWeldMeshCornersResult } from "../mesh-topology/IWeldMeshCornersResult";
 import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";

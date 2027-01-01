@@ -1,6 +1,9 @@
+import type { IAutoMovieResolvedRig, IAutoMovieRigJointBall } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { createRigOfJoint } from "../test/createRigOfJoint";
+import { roomOf } from "./roomOf";
 import { twistRoom } from "./twistRoom";
 
 const samples = [
@@ -54,4 +57,23 @@ test("keeps the nearest sample range beyond the samples and clamps without jumps
   assert.deepEqual(twistRoom(samples, 1e9, -1e9).range, twistRoom(samples, 10, -10).range);
   // Repeated calls are deterministic.
   assert.deepEqual(twistRoom(samples, 3, -2), twistRoom(samples, 3, -2));
+});
+
+test("a posed rig room uses the twist range and reachable-direction slopes", (): void => {
+  const freedom = { range: { least: -170, most: 170 }, rest: 0 };
+  const motion: IAutoMovieRigJointBall = {
+    type: "ball", axis: { x: 0, y: -1, z: 0 }, side: { x: 1, y: 0, z: 0 }, x: freedom, y: freedom, twist: freedom,
+    twistBySwing: samples.map(({ x, y, range }) => ({ x, y, range })),
+  };
+  const rig: IAutoMovieResolvedRig = createRigOfJoint(motion,
+    (["swing-x", "swing-y", "twist"] as const).map((kind) => ({ motion: kind, least: -170, most: 170 })));
+  for (const [x, y] of [[0, 0], [0, -10], [3, -2], [30, -10]] as const) {
+    const room = roomOf(rig, 2, [x, y, 0]);
+    const direct = twistRoom(samples, x, y);
+    assert.deepEqual([room.least, room.most], [direct.range.least, direct.range.most]);
+    assert.deepEqual(room.slopes, [
+      { coordinate: 0, least: direct.byX.least, most: direct.byX.most },
+      { coordinate: 1, least: direct.byY.least, most: direct.byY.most },
+    ]);
+  }
 });

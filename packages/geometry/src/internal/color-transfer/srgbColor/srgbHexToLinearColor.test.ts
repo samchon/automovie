@@ -49,9 +49,12 @@ describe("srgbHexToLinearColor", (): void => {
     const low = srgbHexToLinearColor("#0a0a0a");
     const high = srgbHexToLinearColor("#0b0b0b");
     assert.ok(Object.is(low.r, 0.003035269835488375), `${low.r}`);
-    // Exact decimal power of the binary64 base (11/255 + 0.055) / 1.055 rounded to nearest,
-    // 0.003346535763899160115..., is 0.00334653576389916. Four actual binary64 ULPs
-    // cover the implementation's power rounding (observed 2 ULPs) and literal rounding.
+    // Exact decimal power of the binary64 base (11/255 + 0.055) / 1.055 is
+    // 0.003346535763899160115..., whose nearest binary64 is 0.00334653576389916.
+    // Independent four-ULP budget: the two binary64 base operations (division and
+    // addition/division) round by at most 1 ULP in x (amplified by exponent 2.4 to
+    // 2.4 ULP), fdlibm e_pow is designed within 1 ULP, and the decimal literal adds
+    // at most 0.5 ULP; 2.4 + 1 + 0.5 < 4.
     const exact = 0.00334653576389916;
     const ulp = Math.abs(nextUp(high.r) - high.r);
     assert.ok(Math.abs(high.r - exact) <= 4 * ulp, `${high.r} vs ${exact} (${Math.abs(high.r - exact) / ulp} ulps)`);

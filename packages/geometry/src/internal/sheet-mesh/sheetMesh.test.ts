@@ -545,4 +545,31 @@ describe("AutoMovieGeometrySheetMeshOperations", (): void => {
       [1, 0, 1],
     );
   });
+
+  test("preserves the 0.125 m grid with 81 points and 128 oriented triangles", (): void => {
+    const cell: number = 0.125;
+    const square: readonly IAutoMovieVector3[] = [
+      { x: 0, y: 0, z: 0 },
+      { x: 1, y: 0, z: 0 },
+      { x: 1, y: 0, z: 1 },
+      { x: 0, y: 0, z: 1 },
+    ];
+    const mesh = AutoMovieGeometrySheetMeshOperations.sheetMesh({ outline: square }, cell);
+    assert.equal(mesh.points.length, 81);
+    assert.equal(mesh.triangles.length, 128 * 3);
+    let area: number = 0;
+    for (let i = 0; i < mesh.triangles.length; i += 3) {
+      const a = mesh.points[mesh.triangles[i]!]!;
+      const b = mesh.points[mesh.triangles[i + 1]!]!;
+      const c = mesh.points[mesh.triangles[i + 2]!]!;
+      for (const [p, q] of [[a, b], [b, c], [c, a]] as const) {
+        const length = Math.hypot(p.x - q.x, p.z - q.z);
+        assert.ok(length <= cell * Math.SQRT2 * (1 + 1e-12), `edge ${length}`);
+      }
+      const cross = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+      assert.ok(cross > 0, `oriented face ${cross}`);
+      area += cross / 2;
+    }
+    assert.ok(Math.abs(area - 1) <= 1e-12, `area ${area}`);
+  });
 });

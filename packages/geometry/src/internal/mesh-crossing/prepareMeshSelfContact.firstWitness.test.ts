@@ -38,31 +38,38 @@ describe("prepareMeshSelfContact first witness through local edits and refits", 
       prepareMeshSelfContact({ ...mesh, positions: Array.from(pose) })(pose, undefined, true);
     const freshCensus = (pose: readonly number[]) =>
       prepareMeshSelfContact({ ...mesh, positions: Array.from(pose) })(pose);
-    const check = (pose: readonly number[], activePairs: number, label: string): void => {
+    const crossing = (pair: number) => ({
+      triangle: 2 * pair,
+      other: 2 * pair + 1,
+      coplanar: false,
+    });
+    const allPairs = Array.from({ length: 8 }, (_, pair) => crossing(pair));
+    const pairsExcept = (omitted: number) => allPairs.filter((_, pair) => pair !== omitted);
+    const check = (
+      pose: readonly number[],
+      expectedFirst: ReturnType<typeof crossing>,
+      expectedCensus: ReturnType<typeof crossing>[],
+      label: string,
+    ): void => {
       const first = firstReader(pose, undefined, true);
-      assert.deepEqual(first, freshFirst(pose), `${label} first`);
-      assert.equal(first.crossings.length, 1, `${label} first count`);
-      const firstCrossing = first.crossings[0]!;
-      assert.ok(knownPairs.has(keyOf(firstCrossing)), `${label} unknown first pair ${keyOf(firstCrossing)}`);
+      assert.deepEqual(first, freshFirst(pose), `${label} first reader parity`);
+      assert.deepEqual(first.crossings, [expectedFirst], `${label} literal first crossing`);
       const census = censusReader(pose);
-      assert.deepEqual(census, freshCensus(pose), `${label} census`);
-      assert.equal(census.crossings.length, activePairs, `${label} active crossing count`);
-      const seen: Set<string> = new Set();
-      for (const crossing of census.crossings) {
-        const key: string = keyOf(crossing);
-        assert.ok(knownPairs.has(key), `${label} unknown pair ${key}`);
-        seen.add(key);
-      }
-      assert.equal(seen.size, activePairs, `${label} distinct pairs`);
-      assert.ok(seen.has(keyOf(firstCrossing)), `${label} first belongs to census`);
+      assert.deepEqual(census, freshCensus(pose), `${label} census reader parity`);
+      assert.deepEqual(census.crossings, expectedCensus, `${label} literal ordered census`);
+      for (const record of census.crossings) assert.equal(record.coplanar, false);
       assert.deepEqual(mesh.positions, rest, `${label} rest welds preserved`);
     };
-    check(rest, 8, "rest");
-    // Lift only the first pair's upright triangle by +2 in z (not x or y), removing its crossing.
+    check(rest, crossing(6), allPairs, "rest");
+    // Lift only the first pair's upright triangle by +2 in z (not x or y), removing pair 0.
     const lifted: number[] = rest.slice();
     for (const vertex of [3, 4, 5]) lifted[3 * vertex + 2] = lifted[3 * vertex + 2]! + 2;
-    check(lifted, 7, "one pair lifted in z");
-    // Rotate the second pair's upright triangle about its own centre in x/z.
+    check(lifted, crossing(6), pairsExcept(0), "pair zero lifted in z");
+    // Lift pair 6 (triangles 12/13) in z only: the first witness moves to pair 7 and pair 6 is omitted.
+    const lifted6: number[] = rest.slice();
+    for (const vertex of [39, 40, 41]) lifted6[3 * vertex + 2] = lifted6[3 * vertex + 2]! + 2;
+    check(lifted6, crossing(7), pairsExcept(6), "pair six lifted in z");
+    // Rotate pair 1's upright triangle about its own centre in x/z: all eight pairs still cross.
     const turned: number[] = rest.slice();
     for (let k = 9; k < 12; ++k) {
       const x: number = turned[3 * k]! - 4.5;
@@ -70,13 +77,8 @@ describe("prepareMeshSelfContact first witness through local edits and refits", 
       turned[3 * k] = 4.5 + x * Math.SQRT1_2 - z * Math.SQRT1_2;
       turned[3 * k + 2] = x * Math.SQRT1_2 + z * Math.SQRT1_2;
     }
-    const turnedFirst = firstReader(turned, undefined, true);
-    const turnedCensus = censusReader(turned);
-    assert.deepEqual(turnedFirst, freshFirst(turned), "one pair turned first");
-    assert.deepEqual(turnedCensus, freshCensus(turned), "one pair turned census");
-    assert.ok(turnedCensus.crossings.length >= 7 && turnedCensus.crossings.length <= 8);
-    assert.ok(turnedCensus.crossings.some((c) => keyOf(c) === keyOf(turnedFirst.crossings[0]!)));
-    check(rest, 8, "undo");
-    check(lifted, 7, "redo");
+    check(turned, crossing(6), allPairs, "pair one turned");
+    check(rest, crossing(6), allPairs, "undo");
+    check(lifted, crossing(6), pairsExcept(0), "redo");
   });
 });

@@ -180,18 +180,31 @@ describe("refitRayHierarchyBoxes", (): void => {
     assert.ok(dirtyLeafFaces > 0 && dirtyLeafFaces < faces);
     assert.equal(dirtyReads, 9 * dirtyLeafFaces, `dirty reads ${dirtyReads} vs derived ${9 * dirtyLeafFaces}`);
     assert.ok(dirtyReads < wholeReads / 4, `dirty ${dirtyReads} vs whole ${wholeReads}`);
+    // The dirty repair leaves every fresh posed corner identical to the full refit.
+    assert.deepEqual([...dirtyCorners], [...freshCorners], "fresh posed corners");
     // Consumer results of the dirty-refitted tree equal a freshly rebuilt tree under this degrading edit.
     const rebuilt: IRayHierarchy = buildRayHierarchy(posed, indices);
     const dirtyTree: IRayHierarchy = { ...tree, box: dirtyBox, corner: dirtyCorners };
     const dirtyCaster = castRayHierarchy(dirtyTree);
     const rebuiltCaster = castRayHierarchy(rebuilt);
+    const restCaster = castRayHierarchy(tree);
+    const direction: readonly number[] = [0, 0, -1];
+    const offsets: readonly (readonly [number, number])[] = [
+      [0.25, 0.5], [0.1, 0.1], [0.4, 0.9], [-0.2, 0.5],
+      [0.75, 0.5], [0.5, 1.2], [0.8, 0.2], [0.3, 0.7],
+    ];
+    let switched: boolean = false;
     for (const t of [0, 7, 39, 40, 43, 47, 48, 100, 127]) {
-      const origin: readonly number[] = [t + 0.25, 0.5, 2];
-      const direction: readonly number[] = [0, 0, -1];
-      assert.deepEqual(dirtyCaster.nearestHit(origin, direction, 4), rebuiltCaster.nearestHit(origin, direction, 4),
-        `nearest ray ${t}`);
-      assert.equal(dirtyCaster.blocked(origin, direction, 4), rebuiltCaster.blocked(origin, direction, 4),
-        `blocked ray ${t}`);
+      for (const [dx, dy] of offsets) {
+        const origin: readonly number[] = [t + dx, dy, 2];
+        assert.deepEqual(dirtyCaster.nearestHit(origin, direction, 4), rebuiltCaster.nearestHit(origin, direction, 4),
+          `nearest ray ${t}+${dx},${dy}`);
+        assert.equal(dirtyCaster.blocked(origin, direction, 4), rebuiltCaster.blocked(origin, direction, 4),
+          `blocked ray ${t}+${dx},${dy}`);
+        if (dirtyCaster.blocked(origin, direction, 4) !== restCaster.blocked(origin, direction, 4))
+          switched = true;
+      }
     }
+    assert.ok(switched, "an off-centre ray changes hit status after the edit");
   });
 });

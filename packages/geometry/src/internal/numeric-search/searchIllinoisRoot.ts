@@ -18,8 +18,10 @@ export function searchIllinoisRoot(
   tolerance: number,
   iterations: number,
 ): IAutoMovieRootSearch {
-  if (!(tolerance >= 0) || !Number.isFinite(tolerance))
-    throw new Error("A bracketed root needs a finite nonnegative tolerance");
+  // Negative limits are outside the admitted domain; NaN and +Infinity retain
+  // their IEEE comparison behavior (NaN never accepts, +Infinity accepts the first finite reading).
+  if (tolerance < 0)
+    throw new Error("A bracketed root needs a nonnegative tolerance");
   /** A reading that is near enough counts as the root itself. */
   function met(value: number): number {
     return Math.abs(value) <= tolerance ? 0 : value;

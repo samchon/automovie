@@ -746,7 +746,10 @@ describe("AutoMovieGeometryTypography", (): void => {
         [above, [scale, (bend * 1.01) / 2]],
       ] as const) {
         const error: number = midpointError(points, [0, 0], p1, [2 * scale, 0]);
-        assert.ok(error <= tolerance * (1 + 1e-9), `midpoint error ${error} over ${tolerance}`);
+        // Returned points and midpoint evaluation round by at most a few dozen ulps
+        // of the coordinate scale; across the tested scales 32*EPS*scale/tolerance < 1e-9.
+        const roundingMultiplier: number = 1 + 1e-9;
+        assert.ok(error <= tolerance * roundingMultiplier, `midpoint error ${error} over ${tolerance}`);
       }
       // Displacing the middle control point breaks the straight chord bound: the curve
       // midpoint departs from the single straight chord by bend/4 = 4 * tolerance.

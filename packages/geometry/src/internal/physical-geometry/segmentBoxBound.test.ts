@@ -74,7 +74,10 @@ describe("segmentBoxBound", () => {
         // (3,-4,0.5) -> (7,6,0.5) against [0,1]^3. For t in [0,0.4] the distance squared is
         // (2+4t)^2 + (4-10t)^2, minimized at t=8/29 with distance 18/sqrt(29).
         const exact: number = (18 / Math.sqrt(29)) * scale;
-        assert.ok(lower <= exact * (1 + 1e-12), `bound ${lower} exceeds exact ${exact}`);
+        // Conservative rounding of 18/sqrt(29): division, sqrt and multiplication are
+        // three binary64 operations, each within half an ULP of the true value.
+        const exactRounding: number = 4 * Number.EPSILON * exact;
+        assert.ok(lower <= exact + exactRounding, `bound ${lower} exceeds exact ${exact} + ${exactRounding}`);
         // The midpoint is only an upper estimate (clearance 4*scale); a wrong 3.5*scale bound would pass it.
         const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
         const clearance = (p: { x: number; y: number; z: number }): number => Math.hypot(

@@ -185,7 +185,8 @@ test("spectral draws keep the declared mean direction, normal plane, spread and 
     const length: number = Math.hypot(wave.vector.x, wave.vector.y, wave.vector.z);
     const hy: number = wave.vector.y / length;
     const hz: number = wave.vector.z / length;
-    assert.ok(Math.abs(hy) <= 1e-12, "normal plane");
+    assert.ok(Math.abs(wave.vector.y) <= 1e-12, "absolute normal plane");
+    assert.ok(Math.abs(hy) <= 1e-12, "normalized normal plane");
     assert.ok(hz >= Math.cos(angle) - 1e-12, "spread cone");
     assert.ok(wave.frequency >= lowest && wave.frequency <= highest, "frequency band");
     assert.ok(Math.abs(length - wave.frequency) <= 1e-12 * wave.frequency, "wavevector magnitude is wavenumber");

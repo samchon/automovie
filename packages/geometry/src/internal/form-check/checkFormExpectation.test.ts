@@ -95,5 +95,14 @@ describe("checkFormExpectation", (): void => {
     assert.deepEqual(checkFormExpectation(recoveredEmpty, {
       pairs: [{ part: "left", other: "empty", relation: "apart" }], contact: 0.01,
     }).findings, []);
+    // Persistent model edit and recovery: the same model object switches competing faults and recovers.
+    const persistent = model([part("left", -2), part("right", 2), broken]);
+    assert.throws(() => checkFormExpectation(persistent, { pairs: [pair], contact: 0.01 }), /form part "broken"/);
+    assert.throws(() => checkFormExpectation(persistent, { pairs: [pair], contact: -0.01 }), /form part "broken"/);
+    persistent.parts[2] = { ...part("broken", 0) };
+    assert.throws(() => checkFormExpectation(persistent, { pairs: [pair], contact: -0.01 }), /nonnegative contact distance/);
+    assert.deepEqual(checkFormExpectation(persistent, { pairs: [pair], contact: 0.01 }).findings, []);
+    persistent.parts[2] = broken;
+    assert.throws(() => checkFormExpectation(persistent, { pairs: [pair], contact: 0.01 }), /form part "broken"/);
   });
 });

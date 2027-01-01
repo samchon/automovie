@@ -129,17 +129,32 @@ describe("searchIllinoisRoot", () => {
         }
       assert.ok(firstMet >= 0);
       assert.equal(evaluated[firstMet], found.value);
+      assert.equal(firstMet, evaluated.length - 1, "success ends at the first qualifying evaluation");
       for (let i = 0; i < firstMet; ++i)
         assert.ok(Math.abs(evaluated[i]! * evaluated[i]! - 2) > 1e-12, `earlier residual at ${evaluated[i]}`);
     }
-    // Admitted domain: finite nonnegative tolerance. Invalid values are refused, not
-    // conflated with a three-step iteration-limit exhaustion of a valid tolerance.
-    for (const tolerance of [-1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
-      assert.throws(
-        () => searchIllinoisRoot((x: number): number => x * x - 2, 0, 2, tolerance, 3),
-        /finite nonnegative tolerance/,
-      );
-    }
+    // Admitted domain: negative limits are refused by a direct comparison; NaN keeps
+    // its IEEE behavior and +Infinity accepts the first finite reading.
+    assert.throws(
+      () => searchIllinoisRoot((x: number): number => x * x - 2, 0, 2, -1, 3),
+      /nonnegative tolerance/,
+    );
+    const nanLimit = searchIllinoisRoot((x: number): number => x * x - 2, 0, 2, Number.NaN, 3);
+    assert.equal(nanLimit.success, false);
+    if (!nanLimit.success) assert.equal(nanLimit.value.type, "limit");
+    const infiniteAsked: number[] = [];
+    const infinite = searchIllinoisRoot(
+      (x: number): number => {
+        infiniteAsked.push(x);
+        return x * x - 2;
+      },
+      0,
+      2,
+      Number.POSITIVE_INFINITY,
+      10,
+    );
+    assert.deepEqual(infinite, { success: true, value: 0 });
+    assert.deepEqual(infiniteAsked, [0], "infinite limit does not read the second end");
     // Valid positive tolerance can exhaust its iteration limit with the same three steps.
     const exhausted = searchIllinoisRoot((x: number): number => x * x - 2, 0, 2, 1e-12, 3);
     assert.equal(exhausted.success, false);
