@@ -1,7 +1,6 @@
 import type { AutoMovieArchetypeGarmentClosure } from "../../../primitives/garment/AutoMovieArchetypeGarmentClosure";
 import { GARMENT_FASTENERS } from "./GARMENT_FASTENERS";
-import { declareHardware } from "./declareHardware";
-import { declarePairs } from "./declarePairs";
+import { AutoMovieArchetypeGarmentFastening } from "../../../primitives/garment/AutoMovieArchetypeGarmentFastening";
 
 /** ESTIMATE for the default slider's dimensions, mass and finish. */
 export function declareZipper({
@@ -10,12 +9,12 @@ export function declareZipper({
   at,
   body = GARMENT_FASTENERS.slider,
 }: AutoMovieArchetypeGarmentClosure.IZipper): AutoMovieArchetypeGarmentClosure.IPart {
-  const pairs: AutoMovieArchetypeGarmentClosure.IPart = declarePairs({ id, pairs: teeth });
+  const pairs: AutoMovieArchetypeGarmentClosure.IPart = AutoMovieArchetypeGarmentFastening.lacing({ id, pairs: teeth });
   // Keep the compiler's count limit even when there is no track for a slider.
   if (!teeth.length) return pairs;
   return {
     ...pairs,
-    ...declareHardware({
+    ...AutoMovieArchetypeGarmentFastening.hardware({
       site: {
         type: "ledge",
         id,

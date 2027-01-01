@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGarmentSeam } from "../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
-import { joinPorts } from "./joinPorts";
+import { AutoMovieArchetypeSeamJoin } from "../../../primitives/garment/AutoMovieArchetypeSeamJoin";
 import { runOf } from "./runOf";
 
 /**
@@ -34,7 +34,7 @@ export function sewPart(params: AutoMovieArchetypeGarmentSeam.ISew): AutoMovieAr
     }),
   });
   // Callers list the second edges in correspondence order. A port follows its own chart.
-  return joinPorts({
+  return AutoMovieArchetypeSeamJoin.join({
     id,
     a: port(a, runs),
     b: port(b, [...others].reverse()),

@@ -1,8 +1,8 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGarmentPiece } from "../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
-import { declareDart } from "./declareDart";
-import { declarePanel } from "./declarePanel";
+import { AutoMovieArchetypeGarmentDart } from "../../../primitives/garment/AutoMovieArchetypeGarmentDart";
+import { AutoMovieArchetypeGarmentChart } from "../../../primitives/garment/AutoMovieArchetypeGarmentChart";
 import { garmentLimits } from "./garmentLimits";
 import { share } from "./share";
 
@@ -57,8 +57,8 @@ export function declareTrapezoid(block: AutoMovieArchetypeGarmentPiece.ITrapezoi
     ],
   };
   const part = dart === undefined
-    ? declarePanel(piece)
-    : declareDart({
+    ? AutoMovieArchetypeGarmentChart.panel(piece)
+    : AutoMovieArchetypeGarmentDart.dart({
         piece,
         run: "waist",
         at: share(width, 0.5),

@@ -5,7 +5,7 @@ import { AutoMovieArchetypeGarmentClosure } from "../../../primitives/garment/Au
 import { AutoMovieArchetypeGarmentSeam } from "../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import { garmentCount } from "./garmentCount";
 import { garmentLimits } from "./garmentLimits";
-import { declareStrip } from "./declareStrip";
+import { AutoMovieArchetypeGarmentBand } from "../../../primitives/garment/AutoMovieArchetypeGarmentBand";
 
 /** Repeated courses around a named ring with optional tie or button closure. */
 export function declareWrap(params: AutoMovieArchetypeGarmentPiece.IWrap): AutoMovieArchetypeGarmentPiece.IBlock {
@@ -28,7 +28,7 @@ export function declareWrap(params: AutoMovieArchetypeGarmentPiece.IWrap): AutoM
   const inset: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { [lap]: 0.5 } };
   const bands = garmentCount(`${id}.courses`, courses, 1);
   const panel = `${id}.{i}`;
-  const band = declareStrip({
+  const band = AutoMovieArchetypeGarmentBand.strip({
     ...cloth,
     id: panel,
     width: length,

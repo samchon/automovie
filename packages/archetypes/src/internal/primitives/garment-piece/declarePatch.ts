@@ -6,7 +6,7 @@ import type {
 import type { AutoMovieArchetypeGarmentPiece } from "../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import { garmentCount } from "./garmentCount";
 import { garmentLimits } from "./garmentLimits";
-import { declarePanel } from "./declarePanel";
+import { AutoMovieArchetypeGarmentChart } from "../../../primitives/garment/AutoMovieArchetypeGarmentChart";
 
 /** Radial cuts and rotations use the compiler's point constructions. */
 export function declarePatch({
@@ -198,7 +198,7 @@ export function declarePatch({
     }
   }
   return {
-    ...declarePanel({ ...piece, points, runs }),
+    ...AutoMovieArchetypeGarmentChart.panel({ ...piece, points, runs }),
     figures,
     ...(groups.length && { groups }),
     limits,

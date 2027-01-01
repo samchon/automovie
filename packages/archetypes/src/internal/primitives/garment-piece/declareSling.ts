@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeGarmentPiece } from "../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
-import { declarePanel } from "./declarePanel";
-import { declareStrap } from "./declareStrap";
+import { AutoMovieArchetypeGarmentChart } from "../../../primitives/garment/AutoMovieArchetypeGarmentChart";
+import { AutoMovieArchetypeGarmentStrap } from "../../../primitives/garment/AutoMovieArchetypeGarmentStrap";
 
 /** A sheet panel with shoulder straps and named sites. */
 export function declareSling({
@@ -8,8 +8,8 @@ export function declareSling({
   straps,
   sites,
 }: AutoMovieArchetypeGarmentPiece.ISling): AutoMovieArchetypeGarmentPiece.IBlock {
-  const sheet: AutoMovieArchetypeGarmentPiece.IBlock = declarePanel(panel);
-  const bands: AutoMovieArchetypeGarmentPiece.IBlock[] = straps.map((strap) => declareStrap(strap));
+  const sheet: AutoMovieArchetypeGarmentPiece.IBlock = AutoMovieArchetypeGarmentChart.panel(panel);
+  const bands: AutoMovieArchetypeGarmentPiece.IBlock[] = straps.map((strap) => AutoMovieArchetypeGarmentStrap.strap(strap));
   const ports: Record<string, AutoMovieArchetypeGarmentPiece.IPort> = { ...sheet.ports };
   for (const band of bands)
     for (const [key, port] of Object.entries(band.ports))

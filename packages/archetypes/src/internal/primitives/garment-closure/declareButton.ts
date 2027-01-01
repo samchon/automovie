@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeGarmentClosure } from "../../../primitives/garment/AutoMovieArchetypeGarmentClosure";
 import { GARMENT_FASTENERS } from "./GARMENT_FASTENERS";
-import { declareHardware } from "./declareHardware";
+import { AutoMovieArchetypeGarmentFastening } from "../../../primitives/garment/AutoMovieArchetypeGarmentFastening";
 
 /** ESTIMATE for the default button's dimensions, density and finish. */
 export function declareButton({
@@ -9,7 +9,7 @@ export function declareButton({
   ...pair
 }: AutoMovieArchetypeGarmentClosure.IButton): AutoMovieArchetypeGarmentClosure.IPart {
   return {
-    ...declareHardware({
+    ...AutoMovieArchetypeGarmentFastening.hardware({
       site: { type: "ledge", id: pair.id, at },
       body,
     }),

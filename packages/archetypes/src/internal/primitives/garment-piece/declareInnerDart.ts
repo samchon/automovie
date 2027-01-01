@@ -1,12 +1,12 @@
 import type { AutoMovieArchetypeGarmentPiece } from "../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
-import { declarePanel } from "./declarePanel";
+import { AutoMovieArchetypeGarmentChart } from "../../../primitives/garment/AutoMovieArchetypeGarmentChart";
 
 /** Add a double-pointed dart inside a piece. */
 export function declareInnerDart({
   piece,
   ...innerDart
 }: AutoMovieArchetypeGarmentPiece.IInnerDart): AutoMovieArchetypeGarmentPiece.IBlock {
-  return declarePanel({
+  return AutoMovieArchetypeGarmentChart.panel({
     ...piece,
     innerDarts: [...(piece.innerDarts ?? []), innerDart],
   });
