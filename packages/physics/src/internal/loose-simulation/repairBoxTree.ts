@@ -44,12 +44,17 @@ export function repairBoxTree(
   }
   function divide(node: number, from: number, to: number): void {
     const leaf: boolean = firsts[node]! >= 0;
-    storage?.work.debit("operations", 1 + (to - from) * (leaf ? 1 : 4));
-    lasts[node] = order.subarray(from, to).reduce((last, box) => Math.max(last, box), -1);
-    if (leaf) return;
+    storage?.work.debit("operations", leaf ? 1 + to - from : 2 + 3 * (to - from));
+    if (leaf) {
+      let last = -1;
+      for (let i = from; i < to; ++i) last = Math.max(last, order[i]!);
+      lasts[node] = last;
+      return;
+    }
     const half: number = splitBoxRange(order, boxes, from, to, storage);
     divide(node + 1, from, half);
     divide(nexts[node + 1]!, half, to);
+    lasts[node] = Math.max(lasts[node + 1]!, lasts[nexts[node + 1]!]!);
   }
   /** Area of the box around the boxes of two nodes. */
   function joined(one: number, other: number): number {

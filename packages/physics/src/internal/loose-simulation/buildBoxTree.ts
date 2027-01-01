@@ -26,17 +26,21 @@ export function buildBoxTree(boxes: Float64Array, storage?: ILooseWorkspace): IB
   function split(from: number, to: number): void {
     const node: number = nexts.length;
     const leaf: boolean = to - from <= LEAF;
-    storage?.work.debit("operations", 1 + (to - from) * (leaf ? 1 : 4));
+    // One scan at a leaf, or three axis scans and one child maximum.
+    storage?.work.debit("operations", leaf ? 1 + to - from : 2 + 3 * (to - from));
     nexts.push(node + 1);
     firsts.push(leaf ? from : -1);
     counts.push(leaf ? to - from : 0);
-    lasts.push(
-      order.subarray(from, to).reduce((last, box) => Math.max(last, box), -1),
-    );
-    if (leaf) return;
+    if (leaf) {
+      let last = -1;
+      for (let i = from; i < to; ++i) last = Math.max(last, order[i]!);
+      lasts[node] = last;
+      return;
+    }
     const half: number = splitBoxRange(order, boxes, from, to, storage);
     split(from, half);
     split(half, to);
+    lasts[node] = Math.max(lasts[node + 1]!, lasts[nexts[node + 1]!]!);
     nexts[node] = nexts.length;
   }
   if (count > 0) split(0, count);

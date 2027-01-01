@@ -176,13 +176,15 @@ function fitStanding(
     let left = 0;
     let right = 0;
     for (let k = 0; k < 3; ++k) {
-      if (!(Math.abs(u[k]) * step <= still && Math.abs(v[k]) * step <= still &&
-          Math.abs(a[k] - b[k]) <= still)) return undefined;
+      const speed = Math.abs(u[k]);
+      const quiet = speed * step <= still &&
+        (shared || (Math.abs(v[k]) * step <= still && Math.abs(a[k] - b[k]) <= still));
+      if (!quiet) return undefined;
       rounded[i + k] = b[k];
       const value = rounded[i + k];
       if (Math.abs(value) === Infinity) return undefined;
-      left += Math.abs(value - a[k]) + third * Math.abs(u[k]);
-      right += Math.abs(value - b[k]) + third * Math.abs(v[k]);
+      left += Math.abs(value - a[k]) + third * speed;
+      if (!shared) right += Math.abs(value - b[k]) + third * Math.abs(v[k]);
     }
     error = Math.max(error, Math.max(left, right) * (1 + SPARE));
     if (!(error <= most)) return undefined;
