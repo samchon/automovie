@@ -446,7 +446,8 @@ function impactOrigin({ touches, joins, pushes }: AutoMoviePhysicsImpact.IProps)
 
 /**
  * Check the tangent equation both in the three contact rows and after
- * solving the bodies. Only the latter terms may scale the reported slip.
+ * solving the bodies. At the contact origin the body solve can already
+ * have cancelled all tangential terms before the velocity is read.
  * For n dot-product terms each sees at most n roundings. The usual
  * gamma(n) <= n * EPSILON bound multiplies a sum at most n times the
  * largest magnitude. Keep the original scale when either check fails.
@@ -488,7 +489,9 @@ function stickingScale(
       ++count;
     }
   }
-  const tolerance = Math.min(STILL, count * count * Number.EPSILON) * scale;
+  // Both evaluations have the same physical units. Bound cancellation
+  // inside the solve by the contact row, and at readout by its own terms.
+  const tolerance = Math.max(bound, Math.min(STILL, count * count * Number.EPSILON) * scale);
   return Math.abs(actual) <= tolerance && Math.abs(system.speeds[row]!) <= tolerance
-    ? scale : null;
+    ? Math.max(scale, largest) : null;
 }
