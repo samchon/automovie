@@ -52,6 +52,11 @@ function prepareCut(
   const square: bigint = dot(direction, direction);
   const lower: bigint = grid.values[9]! * grid.values[9]! * square;
   const upper: bigint = grid.values[10]! * grid.values[10]! * square;
+  // Adjacent panels often use the same grid. Keep only the last nonzero
+  // radicand and its bounds, so a zero cut leaves them available.
+  let lastSquare = 0n;
+  let lastFloor = 0n;
+  let lastCeil = 0n;
 
   return function project(cloth: Grid): IProjection | null {
     // Use precisely the common exponent of this pair. A finer global grid
@@ -130,8 +135,13 @@ function prepareCut(
     const possible = planes.slice();
     let uncertain = false;
     function clip(square: bigint, sign: bigint): void {
-      const floor = AutoMovieGeometryBinary64Operations.integerSqrt(square);
-      const ceil = floor * floor === square ? floor : floor + 1n;
+      if (square !== 0n && square !== lastSquare) {
+        lastFloor = AutoMovieGeometryBinary64Operations.integerSqrt(square);
+        lastCeil = lastFloor * lastFloor === square ? lastFloor : lastFloor + 1n;
+        lastSquare = square;
+      }
+      const floor = square === 0n ? 0n : lastFloor;
+      const ceil = square === 0n ? 0n : lastCeil;
       uncertain ||= floor !== ceil;
       function side(bound: bigint): Point {
         const base = bound * sum;
@@ -141,8 +151,11 @@ function prepareCut(
           sign * (distances[2] - base),
         ];
       }
-      planes.push(side(sign > 0n ? ceil : floor));
-      possible.push(side(sign > 0n ? floor : ceil));
+      const inner = side(sign > 0n ? ceil : floor);
+      planes.push(inner);
+      possible.push(floor === ceil
+        ? [inner[0], inner[1], inner[2]]
+        : side(sign > 0n ? floor : ceil));
     }
     if (below) clip(low, 1n);
     if (above) clip(high, -1n);
