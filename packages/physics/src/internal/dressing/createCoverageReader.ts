@@ -61,7 +61,7 @@ export function createCoverageReader(
   );
   let ready: boolean = false;
   const requested = regions.filter(({ eligible }) => eligible.length);
-  // Keep the topology only for panels a valid coverage request reaches.
+  // Keep the initial split only until a valid refit carries that topology.
   const baseHierarchies: (IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined)[] = [];
 
   // Keep one immutable refit per reached layer. A direct coverage proof
@@ -228,7 +228,9 @@ export function createCoverageReader(
         return empty;
       }
       const buf = buffers[layer]!;
-      let base: IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined = baseHierarchies[layer];
+      const previous = last[layer];
+      let base: IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined =
+        previous?.root ?? baseHierarchies[layer];
       let first: number[][] | undefined;
       if (base === undefined) {
         base = buildBaseHierarchy(layers[layer]!.positions, triangles, undefined, work);
@@ -244,7 +246,6 @@ export function createCoverageReader(
         }
         baseHierarchies[layer] = base;
       }
-      const previous = last[layer];
       let corners = first;
       if (previous) {
         // Read each corner once. A changed suffix and the unchanged prefix
@@ -268,12 +269,15 @@ export function createCoverageReader(
       const hierarchy: IAutoMovieMeshQueryHierarchy<IClothFace> =
         AutoMovieGeometryMeshQueryHierarchyOperations.refitMeshQueryHierarchy(
           base,
-          (entry): IClothFace => {
+          (entry: IBaseClothFace | IClothFace): IClothFace => {
             const { ordinal } = entry;
             if (first) return { ...entry, cloth: first[ordinal / 3]! };
             const index = ordinal / 3;
             snapshot[index] ??= triangle(buf, triangles, ordinal, work);
             const cloth: number[] = snapshot[index]!;
+            // Only nine Object.is matches keep this array. Its previous
+            // box and exact grid depend on no other face or skin pose.
+            if ("cloth" in entry && entry.cloth === cloth) return entry;
             // A drawn coordinate can overflow on conversion to Float32.
             for (let k: number = 0; k < 9; ++k)
               if (Math.abs(cloth[k]!) === Infinity) invalid = true;
@@ -291,6 +295,7 @@ export function createCoverageReader(
         const version = {};
         versions[layer] = version;
         last[layer] = { corners: snapshot, root: hierarchy, version };
+        baseHierarchies[layer] = undefined;
       }
       const result = invalid ? null : hierarchy;
       prepared.set(layer, result);
