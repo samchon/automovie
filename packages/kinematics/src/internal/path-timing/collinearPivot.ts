@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 /**
  * The vector and its axis that carry a set of parallel vectors, or `null` when two of them
  * do not lie on one line. Each vector is a multiple of the carrier by its value on that axis
@@ -18,11 +20,37 @@ export function collinearPivot(
         axis = c;
       }
   if (carrier === undefined) return null;
+  let underflow: boolean = false;
   for (const vector of vectors)
     for (let c: number = 0; c < vector.length; ++c) {
-      const product: number = vector[c]! * carrier[axis]!;
-      // Two products that overflow compare equal and prove nothing.
-      if (!(product === vector[axis]! * carrier[c]! && Math.abs(product) < Infinity)) return null;
+      const left: number = vector[c]!;
+      const right: number = vector[axis]!;
+      const product: number = left * carrier[axis]!;
+      const other: number = right * carrier[c]!;
+      // Products that overflow compare equal and prove nothing.
+      if (
+        AutoMovieGeometryMath.overflowsBinary64(product) ||
+        AutoMovieGeometryMath.overflowsBinary64(other)
+      ) return null;
+      if (product !== other) return null;
+      if (
+        (left !== 0 && carrier[axis] !== 0 && product === 0) ||
+        (right !== 0 && carrier[c] !== 0 && other === 0)
+      ) underflow = true;
+    }
+  if (!underflow) return { carrier, axis };
+  const { exponent } = AutoMovieGeometryMath.decomposeFiniteBinary64(largest);
+  const scale: number = AutoMovieGeometryMath.pow(2, -(exponent + 52));
+  if (AutoMovieGeometryMath.overflowsBinary64(scale) || scale === 0) return null;
+  for (const vector of vectors)
+    for (let c: number = 0; c < vector.length; ++c) {
+      const product: number = (vector[c]! * scale) * (carrier[axis]! * scale);
+      const other: number = (vector[axis]! * scale) * (carrier[c]! * scale);
+      if (
+        AutoMovieGeometryMath.overflowsBinary64(product) ||
+        AutoMovieGeometryMath.overflowsBinary64(other)
+      ) return null;
+      if (product !== other) return null;
     }
   return { carrier, axis };
 }

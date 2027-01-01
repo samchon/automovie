@@ -175,16 +175,24 @@ function nearLine(
     for (let c: number = 0; c < vector.length; ++c) {
       const product: number = vector[c]! * pivot;
       const other: number = vector[axis]! * carrier[c]!;
-      if (!(Math.abs(product) < Infinity && Math.abs(other) < Infinity)) return null;
-      if (tiny(product) || tiny(other)) return null;
+      if (AutoMovieGeometryMath.overflowsBinary64(product) ||
+        AutoMovieGeometryMath.overflowsBinary64(other)) return null;
+      if (
+        (vector[c] !== 0 && pivot !== 0 && product === 0) ||
+        (vector[axis] !== 0 && carrier[c] !== 0 && other === 0)
+      ) return null;
+      if (tiny(product) || tiny(other) || tiny(pivot)) return null;
       const difference: number = product - other;
-      if (tiny(difference)) return null;
+      if (AutoMovieGeometryMath.overflowsBinary64(difference) || tiny(difference)) return null;
       const residual: number = difference / Math.abs(pivot);
-      if (tiny(residual)) return null;
+      if (AutoMovieGeometryMath.overflowsBinary64(residual)) return null;
+      if ((difference !== 0 && residual === 0) || tiny(residual)) return null;
       residuals.push(residual);
       scale += (Math.abs(product) + Math.abs(other)) / Math.abs(pivot);
+      if (AutoMovieGeometryMath.overflowsBinary64(scale)) return null;
     }
     error += weight * AutoMovieGeometryMath.norm(residuals);
+    if (AutoMovieGeometryMath.overflowsBinary64(error)) return null;
   }
   return {
     carrier,
@@ -216,16 +224,52 @@ function rootOfSpeed(
   two: Readonly<AutoMovieVector3Tuple>,
   three: Readonly<AutoMovieVector3Tuple>,
 ): Readonly<AutoMovieVector3Tuple> | null {
-  const dot = (a: Readonly<AutoMovieVector3Tuple>, b: Readonly<AutoMovieVector3Tuple>): number =>
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const q0: number = dot(one, one);
-  const q1: number = 4 * dot(one, two);
-  const q2: number = 4 * dot(two, two) + 6 * dot(one, three);
-  const q3: number = 12 * dot(two, three);
-  const q4: number = 9 * dot(three, three);
+  const dot = (
+    a: Readonly<AutoMovieVector3Tuple>,
+    b: Readonly<AutoMovieVector3Tuple>,
+  ): number | null => {
+    let sum: number = 0;
+    for (let c: number = 0; c < 3; ++c) {
+      const product: number = a[c]! * b[c]!;
+      if (AutoMovieGeometryMath.overflowsBinary64(product)) return null;
+      if ((a[c] !== 0 && b[c] !== 0 && product === 0) || tiny(product)) return null;
+      sum += product;
+      if (AutoMovieGeometryMath.overflowsBinary64(sum) || tiny(sum)) return null;
+    }
+    return sum;
+  };
+  const d0 = dot(one, one);
+  const d1 = dot(one, two);
+  const d2 = dot(two, two);
+  const d3 = dot(one, three);
+  const d4 = dot(two, three);
+  const d5 = dot(three, three);
+  if (d0 === null || d1 === null || d2 === null || d3 === null || d4 === null || d5 === null)
+    return null;
+  const q0: number = d0;
+  const q1: number = 4 * d1;
+  const q2a: number = 4 * d2;
+  const q2b: number = 6 * d3;
+  const q3: number = 12 * d4;
+  const q4: number = 9 * d5;
+  if (
+    AutoMovieGeometryMath.overflowsBinary64(q1) ||
+    AutoMovieGeometryMath.overflowsBinary64(q2a) ||
+    AutoMovieGeometryMath.overflowsBinary64(q2b) ||
+    AutoMovieGeometryMath.overflowsBinary64(q3) ||
+    AutoMovieGeometryMath.overflowsBinary64(q4) ||
+    tiny(q1) || tiny(q2a) || tiny(q2b) || tiny(q3) || tiny(q4)
+  ) return null;
+  const q2: number = q2a + q2b;
+  if (AutoMovieGeometryMath.overflowsBinary64(q2) || tiny(q2)) return null;
   const a: number = Math.sqrt(q0);
   const b: number = a > 0 ? q1 / (2 * a) : Math.sqrt(q2);
   const c: number = a > 0 ? (q2 - b * b) / (2 * a) : b > 0 ? q3 / (2 * b) : Math.sqrt(q4);
+  if (
+    AutoMovieGeometryMath.overflowsBinary64(b) ||
+    AutoMovieGeometryMath.overflowsBinary64(c) ||
+    tiny(b) || tiny(c)
+  ) return null;
   return a * a === q0 && 2 * a * b === q1 && b * b + 2 * a * c === q2 &&
     2 * b * c === q3 && c * c === q4 && q4 < Infinity
     ? [a, b, c]

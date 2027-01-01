@@ -220,11 +220,56 @@ export function findSlipRuns(
     runs.push({ from, to, first, last, way });
     run = null;
   };
+  const stopped = (slip: IAutoMovieVector3): boolean =>
+    AutoMovieGeometryVector3.length(slip) === 0;
+  const final: number = knots.at(-1)!;
+  const readAfter = (at: number): IAutoMovieVector3 | null => {
+    let left: number = 0;
+    let right: number = knots.length - 1;
+    while (left < right) {
+      const middle: number = (left + right + 1) >>> 1;
+      if (knots[middle]! <= at) left = middle;
+      else right = middle - 1;
+    }
+    const piece: number = Math.min(left, knots.length - 2);
+    return slip({ start: knots[piece]!, end: knots[piece + 1]! }, at);
+  };
+  const restsAfter = (second: number): boolean => {
+    const reach: number = Math.min(time, final - second);
+    if (!(reach > 0)) return false;
+    const middle = readAfter(second + reach / 2);
+    const end = readAfter(second + reach);
+    return middle !== null && stopped(middle) && end !== null && stopped(end);
+  };
+  const movingBefore = (sample: ISample, limit: number): boolean => {
+    const probe: number = Math.max(sample.stretch.start, sample.second - limit);
+    if (!(probe < sample.second)) return false;
+    const before = slip(sample.stretch, probe);
+    return before !== null && !stopped(before);
+  };
   let before: ISample | null = null;
+  let pending: number | null = null;
   for (const [index, sample] of samples.entries()) {
     const isFast: boolean = AutoMovieGeometryVector3.length(sample.slip) > still;
     const last: ISample | null = before;
     before = sample;
+    if (run && pending !== null) {
+      if (isFast) {
+        close(pending, pending);
+        pending = null;
+      } else {
+        const next = samples[index + 1];
+        if (
+          sample.second === sample.stretch.end && next !== undefined &&
+          stopped(sample.slip) && stopped(next.slip) &&
+          restsAfter(sample.second) && movingBefore(sample, time)
+        ) {
+          close(pending, sample.second);
+          pending = null;
+        }
+        continue;
+      }
+    }
     if (run && last) {
       const turns: boolean = isFast && AutoMovieGeometryVector3.dot(last.slip, sample.slip) < 0;
       if (isFast && !turns) {
@@ -269,30 +314,22 @@ export function findSlipRuns(
       const next = samples[index + 1];
       const reverses = next && AutoMovieGeometryVector3.length(next.slip) > still &&
         AutoMovieGeometryVector3.dot(next.slip, ref) < 0;
-      const stopped = (slip: IAutoMovieVector3): boolean =>
-        AutoMovieGeometryVector3.length(slip) === 0;
       let atKnot = sample.second === sample.stretch.end && sample.second - high.second <= time;
       if (!atKnot && sample.second === sample.stretch.end && next !== undefined &&
         stopped(sample.slip) && stopped(next.slip)) {
-        const final: number = samples.at(-1)?.stretch.end ?? sample.second;
-        const reach: number = Math.min(time, final - sample.second);
-        const readAfter = (at: number): IAutoMovieVector3 | null => {
-          for (let afterIndex = samples.length - 1; afterIndex > index; --afterIndex) {
-            const stretch = samples[afterIndex]!.stretch;
-            if (at >= stretch.start && at <= stretch.end) return slip(stretch, at);
-          }
-          return null;
-        };
-        const middle = reach > 0 ? readAfter(sample.second + reach / 2) : null;
-        const end = reach > 0 ? readAfter(sample.second + reach) : null;
-        if (reach > 0 && middle !== null && stopped(middle) && end !== null && stopped(end)) {
-          const gap: number = sample.second - high.second;
-          const probe: number = sample.second - Math.min(time, gap / 2);
-          const before = probe < sample.second ? slip(sample.stretch, probe) : null;
-          atKnot = before !== null && !stopped(before);
-        }
+        const gap: number = sample.second - high.second;
+        if (restsAfter(sample.second) && movingBefore(sample, Math.min(time, gap / 2)))
+          atKnot = true;
       }
-      close(low.second, reverses || atKnot ? sample.second : low.second);
+      if (atKnot || reverses) {
+        close(low.second, sample.second);
+        continue;
+      }
+      if (sample.second === sample.stretch.end && next !== undefined) {
+        pending = low.second;
+        continue;
+      }
+      close(low.second, low.second);
       continue;
     }
     if (!isFast) continue;
@@ -310,7 +347,10 @@ export function findSlipRuns(
     const from = last && previous?.to === last.second ? last.second : first.second;
     run = { from, first: first.second, parts: first === sample ? [sample] : [first, sample] };
   }
-  if (run) close(before!.second);
+  if (run) {
+    const end: number = pending ?? before!.second;
+    close(end, end);
+  }
 
   // The slip rises from 0 and falls to it, and there its speed is that of a rest. A run begins where that is a knot.
   const sliding = runs.filter(({ way }) => way > 2 * distance);

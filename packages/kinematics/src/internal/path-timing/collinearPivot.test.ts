@@ -19,4 +19,10 @@ describe("collinearPivot", () => {
     assert.equal(collinearPivot([[0, 0, 0], [0, 0, 0]]), null);
     assert.equal(collinearPivot([[1e200, 1e200, 0]]), null);
   });
+
+  test("does not mistake underflowing perpendicular tiny vectors for one line", () => {
+    assert.equal(collinearPivot([[1e-170, 0, 0], [0, 1e-170, 0]]), null);
+    const vectors = [[1e-170, 2e-170, 0], [2e-170, 4e-170, 0]];
+    assert.deepEqual(collinearPivot(vectors), { carrier: vectors[1], axis: 1 });
+  });
 });

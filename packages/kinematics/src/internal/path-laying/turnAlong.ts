@@ -308,8 +308,8 @@ export function turnAlong(
       const dotTerms: number[] = [0, 0, 0];
       for (const [component, axis] of directions.entries())
         for (const [order, coefficient] of (terms[component] ?? []).entries())
-          dotTerms[order] = (dotTerms[order] ?? 0) + axis * coefficient;
-      return sign * boundPolynomial(dotTerms, low, high).least >= 0;
+          dotTerms[order] = (dotTerms[order] ?? 0) + sign * axis * coefficient;
+      return boundPolynomial(dotTerms, low, high).least >= 0;
     }
 
     /** Sizes of the level axis across the way and across an up direction that changes along it. */

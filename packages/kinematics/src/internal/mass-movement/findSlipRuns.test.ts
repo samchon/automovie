@@ -84,16 +84,67 @@ describe("Times in which a contact slides", (): void => {
     assert.equal(runs[1]!.to, 2);
   });
 
+  test("a bounded renewed hump finds its two threshold crossings and the later resumption", (): void => {
+    const speed = (second: number): number => {
+      if (second <= 1) return 0.01 * (1 - second);
+      const u: number = second - 1;
+      const gap: number = u - 0.125;
+      return 200 * u * gap * gap;
+    };
+    const runs = findSlipRuns(
+      (_, second) => ({ x: speed(second), y: 0, z: 0 }),
+      [0, 1, 2],
+      TOLERANCE,
+      (stretch) => stretch.end <= 1 ? 0 : 1200,
+    );
+    assert.ok(runs !== null);
+    assert.equal(runs.length, 3);
+    const [start, end, later]: readonly [number, number, number] = [
+      1.0001604114451362,
+      1.120444067323269,
+      1.1293955212315949,
+    ];
+    assert.ok(Math.abs(runs[0]!.to - 0.95) <= TOLERANCE.time + 1e-9, `first run ends at ${runs[0]!.to}`);
+    assert.ok(Math.abs(runs[1]!.from - start) <= TOLERANCE.time + 1e-9, `hump starts at ${runs[1]!.from}`);
+    assert.ok(Math.abs(runs[1]!.to - end) <= TOLERANCE.time + 1e-9, `hump ends at ${runs[1]!.to}`);
+    assert.ok(Math.abs(runs[2]!.from - later) <= TOLERANCE.time + 1e-9, `later run starts at ${runs[2]!.from}`);
+    assert.equal(runs[2]!.to, 2);
+  });
+
   test("a stop at a knot gives the same timing across equivalent knot partitions", (): void => {
     const speed = (second: number): number =>
       Math.max(0, 0.01 * (1 - second), 0.1 * (second - 1.5));
-    for (const knots of [[0, 1, 2], [0, 1, 1.25, 2]] as const) {
+    for (const knots of [[0, 1, 2], [0, 1, 1.25, 2], [0, 0.97, 1, 2]] as const) {
       const runs = find(speed, knots);
       assert.equal(runs.length, 2);
       assert.equal(runs[0]!.to, 1);
       assert.ok(Math.abs(runs[1]!.from - 1.505) <= TOLERANCE.time + 1e-9, `run starts at ${runs[1]!.from}`);
       assert.equal(runs[1]!.to, 2);
     }
+  });
+
+  test("probes crossing short rest pieces keep visits linear in the number of stops", (): void => {
+    const tolerance = { distance: 0.001, angle: 0.1, time: 1e-5 };
+    const run = (cycles: number) => {
+      const knots: number[] = [0];
+      for (let cycle = 0; cycle < cycles; ++cycle) {
+        const base = 0.5 * cycle;
+        knots.push(base + 0.25, base + 0.250005, base + 0.5);
+      }
+      let calls = 0;
+      const runs = findSlipRuns((_, second) => {
+        ++calls;
+        const phase = second - 0.5 * Math.floor(second / 0.5);
+        return { x: phase < 0.25 ? 0.05 * (1 - phase / 0.25) : 0, y: 0, z: 0 };
+      }, knots, tolerance)!;
+      assert.equal(runs.length, cycles);
+      for (const [cycle, one] of runs.entries())
+        assert.equal(one.to, 0.5 * cycle + 0.25);
+      return calls;
+    };
+    const eight = run(8);
+    const sixteen = run(16);
+    assert.ok(sixteen <= 2.5 * eight, `${eight} reads for 8 stops and ${sixteen} for 16`);
   });
 
   test("an instant has none, and a slip that nobody can read has no answer", (): void => {

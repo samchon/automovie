@@ -47,8 +47,17 @@ describe("Turning along an aligned up direction", () => {
         };
       },
       bounds: (): Bounds => {
-        const rate = 1e-8;
-        return [1, rate, AutoMovieGeometryMath.pow(rate, 2), AutoMovieGeometryMath.pow(rate, 3), AutoMovieGeometryMath.pow(rate, 4)];
+        // Over [0,width] the derivatives of (1,t,0)/sqrt(1+t^2) are at most 1, 1+2t,
+        // 3+6t and 9+24t before width scaling.
+        const t = width;
+        const w2 = width * width;
+        return [
+          1,
+          width,
+          w2 * (1 + 2 * t),
+          w2 * width * 4,
+          w2 * w2 * 16,
+        ];
       },
     };
     const findings: StagedFinding[] = [];
@@ -117,8 +126,42 @@ describe("Turning along an aligned up direction", () => {
     const short = run(1e-5);
     const long = run(1);
     assert.ok(short.knots > 2, `short interval was not refined: ${short.knots}`);
+    for (const [label, one] of [["short", short], ["long", long]] as const)
+      assert.ok(
+        one.findings.some((finding) => finding.kind === "range" && finding.expected.includes("attitudes")),
+        `${label} interval lacks the attitude range finding`,
+      );
     assert.deepEqual(short.findings.map((one) => one.kind), long.findings.map((one) => one.kind));
     assert.equal(short.knots, long.knots);
+  });
+
+  test("rejects a signed negative-domain interval and certifies a positive varying control", (): void => {
+    const up: IUpright = {
+      read: () => ({ direction: { x: -1, y: 0, z: 0 }, change: { x: 0, y: 0, z: 0 } }),
+      bounds: (): Bounds => [1, 0, 0, 0, 0],
+    };
+    const run = (coefficients: readonly number[], backward: boolean) => {
+      const findings: StagedFinding[] = [];
+      const turned = acceptStaged(turnAlong(
+        wayOf([0, 1], coefficients),
+        attitude,
+        start,
+        { backward: () => backward, up },
+        0.1,
+        findings,
+      ));
+      return { findings, turned };
+    };
+    const range = (findings: readonly StagedFinding[]): boolean =>
+      findings.some((finding) => finding.kind === "range" && finding.expected.includes("attitudes"));
+    const negativeForward = run([0, 1, 0, 0, 0, 0, 0, 0, 0, -1e-8, 1e-8, 0], true);
+    const negativeBackward = run([0, -1, 0, 0, 0, 0, 0, 0, 0, 1e-8, -1e-8, 0], false);
+    assert.ok(range(negativeForward.findings), "backward negative-domain interval was certified");
+    assert.ok(range(negativeBackward.findings), "forward negative-domain interval was certified");
+    const positiveForward = run([0, -1, 0, 0, 0, 0, 0, 0, 0, 1e-8, 0.5e-8, 0], false);
+    const positiveBackward = run([0, 1, 0, 0, 0, 0, 0, 0, 0, -1e-8, -0.5e-8, 0], true);
+    assert.ok(!range(positiveForward.findings), "positive-domain forward control failed");
+    assert.ok(!range(positiveBackward.findings), "positive-domain backward control failed");
   });
 
   test("reports an undecided near-antipodal heading without a carried bound", (): void => {
@@ -142,12 +185,47 @@ describe("Turning along an aligned up direction", () => {
     const forward = run([0, 1e-4, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0], false);
     const backward = run([0, -1e-4, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], true);
     for (const { findings, knots } of [forward, backward]) {
-      assert.ok(findings.some((one) => one.kind === "range"), "near-antipodal heading lacks a range finding");
+      assert.ok(
+        findings.some((finding) => finding.kind === "range" && finding.expected.includes("attitudes")),
+        "near-antipodal heading lacks the attitude range finding",
+      );
       assert.ok(knots > 2, `near-antipodal heading was not subdivided: ${knots}`);
     }
     assert.deepEqual(forward.findings.map((one) => one.kind), backward.findings.map((one) => one.kind));
     assert.equal(forward.knots, backward.knots);
-    assert.deepEqual(evaluateStagedCurve(forward.turned, 0, 0), evaluateStagedCurve(backward.turned, 0, 0));
+    const upright: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+    const left: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryVector3.cross(upright, ahead),
+    );
+    const expected = AutoMovieGeometryMath.quaternionFromBasis(left, upright, ahead);
+    const expectedValues: readonly number[] = [expected.x, expected.y, expected.z, expected.w];
+    const rounding: number = 64 * Number.EPSILON;
+    for (const turned of [forward.turned, backward.turned]) {
+      const pieces: number = turned.times.length - 1;
+      for (let piece: number = 0; piece < pieces; ++piece) {
+        for (let component: number = 0; component < 4; ++component) {
+          const offset: number = 16 * piece + 4 * component;
+          assert.ok(
+            Math.abs(turned.coefficients[offset]! - expectedValues[component]!) <= rounding,
+            `piece ${piece} component ${component} is ${turned.coefficients[offset]!}`,
+          );
+          for (let order: number = 1; order < 4; ++order)
+            assert.ok(
+              Math.abs(turned.coefficients[offset + order]!) <= rounding,
+              `piece ${piece} component ${component} order ${order} is ${turned.coefficients[offset + order]!}`,
+            );
+        }
+      }
+      for (let index: number = 0; index < 17; ++index) {
+        const at: number = index / 16;
+        const value: readonly number[] = evaluateStagedCurve(turned, at, 0);
+        for (let component: number = 0; component < 4; ++component)
+          assert.ok(
+            Math.abs(value[component]! - expectedValues[component]!) <= rounding,
+            `sample ${at} component ${component} is ${value[component]!}`,
+          );
+      }
+    }
   });
 
   test("certifies terminal and paired simple rests in both forward and backward representations", (): void => {

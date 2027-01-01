@@ -60,6 +60,20 @@ describe("measureWay", () => {
     assert.ok(Math.abs(metres[1]! - exact) <= tolerance, `${metres[1]!} differs from ${exact}`);
   });
 
+  test("falls back when tiny perpendicular slopes underflow the shortcuts", () => {
+    // x = 1e-170 t and y = 1e-170 t^2: the true length is 1e-170 int_0^1 sqrt(1 + 4t^2) dt.
+    const curve = pieceOf(
+      0, 1e-170, 0, 0,
+      0, 0, 1e-170, 0,
+      0, 0, 0, 0,
+    );
+    const tolerance = 1e-180;
+    const { metres, difference } = measureWay(curve, tolerance);
+    assert.ok(difference <= tolerance, `the bound ${difference} m exceeds ${tolerance} m`);
+    const exact = 1.4789428575445975e-170;
+    assert.ok(Math.abs(metres[1]! - exact) <= tolerance, `${metres[1]!} differs from ${exact}`);
+  });
+
   test("sums a speed that is exactly a square without quadrature", () => {
     // x = 3s - s^3 and y = 3s^2 have the speed 3 + 3s^2, whose sum over a second is 4.
     const curve = pieceOf(
