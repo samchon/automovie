@@ -29,7 +29,23 @@ export function prepareLevelFrame(up: IAutoMovieVector3): ILevelFrame {
       y: AutoMovieGeometryVector3.dot(up, vector),
       z: AutoMovieGeometryVector3.dot(z, vector),
     }),
-    leave: (vector) =>
-      AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.scale(x, vector.x), up, vector.y), z, vector.z),
+    leave: (vector) => {
+      const vx = vector.x;
+      const xx = x.x * vx;
+      const xy = x.y * vx;
+      const xz = x.z * vx;
+      const vy = vector.y;
+      const yx = up.x * vy;
+      const yy = up.y * vy;
+      const yz = up.z * vy;
+      const sumX = xx + yx;
+      const sumY = xy + yy;
+      const sumZ = xz + yz;
+      const vz = vector.z;
+      const zx = z.x * vz;
+      const zy = z.y * vz;
+      const zz = z.z * vz;
+      return { x: sumX + zx, y: sumY + zy, z: sumZ + zz };
+    },
   };
 }
