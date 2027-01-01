@@ -7,7 +7,7 @@ import { test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
 import { placeConsumers, placeLedger, placeSources } from "./placeLedger.ts";
-import { commonArchetypeCalls } from "./testSupport/commonArchetypeCalls.ts";
+import { commonArchetypeCalls, initialCommonCalls, mountAndShirtCalls } from "./testSupport/commonArchetypeCalls.ts";
 
 interface IIdentity {
   module: string;
@@ -387,9 +387,15 @@ test("the 43 omitted modules and 16 changed calls reconcile separately with publ
       .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts") && path.basename(file) !== "index.ts")
       .map((file) => folder + "/" + file.replaceAll("\\", "/")));
   const additions = new Set(commonArchetypeCalls.map((call) => call.module));
-  assert.equal(additions.size, 16);
-  assert.equal(new Set(commonArchetypeCalls.map((call) => call.owner)).size, 19);
-  assert.equal(publicFiles.length, 574);
+  assert.equal(new Set(initialCommonCalls.map((call) => call.module)).size, 16);
+  assert.equal(new Set(initialCommonCalls.map((call) => call.owner)).size, 19);
+  const later = new Set(mountAndShirtCalls.map((call) => call.module));
+  assert.equal(later.size, 4);
+  assert.equal(new Set(mountAndShirtCalls.map((call) => call.owner)).size, 9);
+  assert.equal(additions.size, 20);
+  assert.equal(commonArchetypeCalls.length, 28);
+  assert.equal(publicFiles.filter((file) => !later.has(file)).length, 574);
+  assert.equal(publicFiles.length, 578);
   assert.deepEqual(publicFiles.filter((file) => additions.has(file)).sort(), [...additions].sort());
   for (const { module, exportName, owner, original } of commonArchetypeCalls) {
     assert.ok(!recorded.has(module), module);

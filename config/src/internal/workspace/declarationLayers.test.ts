@@ -14,9 +14,15 @@ const layers = {
   templates: ["internal/templates", "primitives", "templates", "interface"],
 };
 
-/** Bind the same source folders in the checkout and in isolated fault cases. */
 type CommonCall = Pick<(typeof commonArchetypeCalls)[number], "caller" | "owner" | "original">;
 
+// All three breeds already have a public provider. They add no inventory rows.
+const breedCalls = ["Horse", "Pony", "Foal"].map((breed) => ({
+  caller: "internal/templates/equid-breeds/declare" + breed + "Part.ts",
+  owner: "templates/animals/AutoMovieArchetypeEquid.ts#AutoMovieArchetypeEquid.part",
+}));
+
+/** Bind the same source folders in the checkout and in isolated fault cases. */
 function inspect(
   member: "archetypes" | "environments",
   files?: Record<string, string>,
@@ -43,7 +49,8 @@ function inspect(
       assert.ok(project);
       const src = root + "/src";
       const folders = files ? Object.keys(files).map((file) => file.split("/")[0]!) : readdirSync(src);
-      return violations(project, src, new Set(folders.filter((name) => Object.hasOwn(layers, name))), calls);
+      const reused = member === "archetypes" && !files ? breedCalls : [];
+      return violations(project, src, new Set(folders.filter((name) => Object.hasOwn(layers, name))), calls, reused);
     } finally {
       snapshot.dispose();
     }
@@ -53,14 +60,21 @@ function inspect(
 }
 
 /** Follow the binding selected from each barrel, including a value named by a type query. */
-function violations(project: Project, src: string, unchecked: Set<string>, calls: readonly CommonCall[]): string[] {
+function violations(
+  project: Project,
+  src: string,
+  unchecked: Set<string>,
+  calls: readonly CommonCall[],
+  reused: readonly Pick<CommonCall, "caller" | "owner">[],
+): string[] {
   const checker = project.checker;
   const errors: string[] = [];
   const visited = new Set<number>();
   const delegates = new Set<number>();
   const implementations = new Map<number, number>();
   const operations = new Map<string, number>();
-  const callers = new Map(calls.map(({ caller }) => [caller, new Set<number>()] as const));
+  const required = [...calls, ...reused];
+  const callers = new Map(required.map(({ caller }) => [caller, new Set<number>()] as const));
   const internalCalls: { id: number; path: string }[] = [];
   const active = new Map<number, number>();
   const chain: string[] = [];
@@ -207,7 +221,7 @@ function violations(project: Project, src: string, unchecked: Set<string>, calls
     if (!source || !/^(primitives|templates)\//u.test(relative(source.fileName))) return;
     if (target.flags & (SymbolFlags.Module | SymbolFlags.Class)) {
       for (const child of checker.getExportsOfModule(target)) {
-        if (calls.length && child.flags & SymbolFlags.Function)
+        if (required.length && child.flags & SymbolFlags.Function)
           operations.set(relative(source.fileName) + "#" + target.name + "." + child.name, child.id);
         start(child);
       }
@@ -227,11 +241,14 @@ function violations(project: Project, src: string, unchecked: Set<string>, calls
   }
   for (const call of internalCalls)
     if (delegates.has(call.id)) errors.push("Private builder dependency: " + call.path);
-  for (const { caller, owner, original } of calls) {
+  for (const { caller, owner } of required) {
+    const operation = operations.get(owner);
+    if (operation === undefined || !callers.get(caller)?.has(operation))
+      errors.push("Missing public call: " + caller + " -> " + owner);
+  }
+  for (const { owner, original } of calls) {
     const added = operations.get(owner);
     const previous = operations.get(original);
-    if (added === undefined || !callers.get(caller)?.has(added))
-      errors.push("Missing public call: " + caller + " -> " + owner);
     if (added === undefined || previous === undefined || !implementations.has(added) ||
       implementations.get(added) !== implementations.get(previous))
       errors.push("Different implementation: " + owner + " and " + original);

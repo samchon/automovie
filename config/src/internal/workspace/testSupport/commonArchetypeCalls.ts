@@ -1,5 +1,5 @@
 /** Public operations introduced after the migration inventory, with one consumer each. */
-const calls = [
+const initial = [
   ["primitives/physics", "ContactSurface", "of", "Contact.of", "contact/declareContactGrip"],
   ["primitives/garment", "GarmentChart", "panel", "GarmentPiece.panel", "garment-piece/declareStrip"],
   ["primitives/garment", "GarmentBand", "strip", "GarmentPiece.strip", "garment-piece/declareStrap"],
@@ -21,7 +21,19 @@ const calls = [
   ["templates/props", "TabletopCard", "part", "TabletopSocialProps.part", "card-deck/declareDeckOfCardsPart"],
 ] as const;
 
-export const commonArchetypeCalls = calls.map(([folder, name, method, original, caller]) => {
+const mountsAndShirts = [
+  ["templates/animals", "AnimalTack", "equipment", "QuadrupedEquipment.part", "animal-mounts/attachQuadrupedEquipment"],
+  ["templates/animals", "AnimalTack", "lead", "QuadrupedLead.part", "animal-mounts/attachQuadrupedLead"],
+  ["templates/animals", "AnimalTack", "halter", "Halter.part", "animal-mounts/attachHalter"],
+  ["templates/animals", "AnimalTack", "hobble", "Hobble.part", "animal-mounts/attachHobble"],
+  ["templates/animals", "AnimalTack", "packLoad", "PackLoad.part", "animal-mounts/attachPackLoad"],
+  ["templates/animals", "LoadCarrier", "part", "LoadMount.part", "animal-mounts/attachLoadMount"],
+  ["templates/garments", "ShirtDraft", "draft", "Shirt.draft", "shirt-block/declareShirtBlock"],
+  ["templates/garments", "ShirtTrim", "cuffs", "Shirt.cuffs", "garments/AutoMovieArchetypeShirt/garment-shirt/shirtStyle"],
+  ["templates/garments", "ShirtTrim", "collar", "Shirt.collar", "garments/AutoMovieArchetypeShirt/garment-shirt/shirtStyle"],
+] as const;
+
+function describeCall([folder, name, method, original, caller]: typeof initial[number] | typeof mountsAndShirts[number]) {
   const layer = folder.split("/")[0]!;
   const exportName = "AutoMovieArchetype" + name;
   const module = folder + "/" + exportName + ".ts";
@@ -33,4 +45,8 @@ export const commonArchetypeCalls = calls.map(([folder, name, method, original, 
     original: folder + "/" + sibling + ".ts#" + sibling + "." + operation,
     caller: "internal/" + layer + "/" + caller + ".ts",
   };
-});
+}
+
+export const initialCommonCalls = initial.map(describeCall);
+export const mountAndShirtCalls = mountsAndShirts.map(describeCall);
+export const commonArchetypeCalls = [...initialCommonCalls, ...mountAndShirtCalls];
