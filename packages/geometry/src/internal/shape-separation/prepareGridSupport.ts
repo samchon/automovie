@@ -51,7 +51,16 @@ export function prepareGridSupport(points: readonly Point[]): (way: Point) => Po
       build(0, count);
     }
     if (right.length) visit(0, 0, count);
-    else for (let p = 0; p < count; ++p) consider(p);
+    else if (y === 0n && z === 0n && (x === 1n || x === -1n)) {
+      const positive = x === 1n;
+      for (let p = 0; p < count; ++p) {
+        const v = points[p]![0];
+        if (value === undefined || (positive ? v > value : v < value)) {
+          best = p;
+          value = v;
+        }
+      }
+    } else for (let p = 0; p < count; ++p) consider(p);
     return points[best]!;
 
     function consider(at: number): void {
