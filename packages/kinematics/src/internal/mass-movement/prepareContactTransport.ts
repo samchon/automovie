@@ -36,10 +36,34 @@ export function prepareContactTransport(
   const producer = "AutoMovieKinematicsContactReading.read";
   // A supplied placement can refuse a speed request even when its pose exists.
   // Our own sweep always supplies velocities on a successful rated fixed link.
-  const fixed = law.frame.type === "fixed" && !("placingAt" in law) && !("placingAt" in given);
+  const initial = law.frame;
+  const fixed = initial.type === "fixed" && !("placingAt" in law) && !("placingAt" in given);
+  const body = fixed ? initial.body : -1;
+  const link = fixed ? initial.link : -1;
+  const { staging, pieces } = source.placingAt ? source : law;
+  const byBody = source.placingAt ? undefined : source.lookup?.().byBody;
+  // Only the fixed frame reads this sweep. Holders still need their own links.
+  const links =
+    Number.isInteger(body) && body >= 0 && body < staging.bodies.length &&
+    Number.isInteger(link) && link >= 0 && link <= 0x7fffffff &&
+    staging.bodies[body]?.rig.links[link] !== undefined
+      ? new Map([[body, Int32Array.of(link)]])
+      : undefined;
   const placing = source.placingAt ?? preparePhasePlacing(
-    producer, law.staging, law.pieces, !fixed, undefined, undefined, undefined, source.lookup?.().byBody,
+    producer, staging, pieces, !fixed, links, undefined, undefined, byBody,
   );
+  let full: ReturnType<typeof preparePhasePlacing> | undefined;
+  function placement(frame: IContactMotion.ITransport["frame"]) {
+    // A changed target must never see a partial sweep cached for the original link.
+    if (!links || (
+      frame === initial && frame.type === "fixed" && frame.body === body && frame.link === link
+    ))
+      return placing;
+    full ??= preparePhasePlacing(
+      producer, staging, pieces, !fixed, undefined, undefined, undefined, byBody,
+    );
+    return full;
+  }
   const back = law.turns ? AutoMovieGeometryQuaternion.inverse(law.from.rotation) : null;
   function shift(at: IAutoMovieRigidTransform) {
     const rotation = back ? AutoMovieGeometryQuaternion.multiply(at.rotation, back) : AutoMovieGeometryQuaternion.identity();
@@ -47,8 +71,9 @@ export function prepareContactTransport(
     return { at: { position: AutoMovieGeometryVector3.subtract(at.position, arm), rotation }, arm };
   }
   const read: IContactMotion.Read = (second, side) => {
+    const frame = law.frame;
     const placed = placeRelationSide(
-      producer, source, law.frame, placing(interval, second, true, side).now, second, side,
+      producer, source, frame, placement(frame)(interval, second, true, side).now, second, side,
     );
     if (!placed.success) return null;
     const { at, velocity } = placed.value;
@@ -63,8 +88,9 @@ export function prepareContactTransport(
   };
   if (fixed) {
     const pose: IContactMotion.ReadPose = (second, side) => {
+      const frame = law.frame;
       const placed = placeRelationSide(
-        producer, source, law.frame, placing(interval, second, false, side).now, second, side,
+        producer, source, frame, placement(frame)(interval, second, false, side).now, second, side,
       );
       return placed.success ? shift(placed.value.at).at : null;
     };
