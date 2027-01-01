@@ -38,11 +38,17 @@ export function declareSqueezeTubePart(
     params.width === undefined && params.length === undefined &&
     params.capLength === undefined && params.capDiameter === undefined;
   const kg = params.kg ?? (original ? reference.mass : undefined);
+  const widthLimit = authoredLimit<string>("m", "The tube has a positive barrel diameter.");
+  const lengthLimit = authoredLimit<string>("m", "The capped tube has a positive length.");
   const models = Object.fromEntries(Object.entries(published.MODELS).map(([name, row]) => {
     const band = published.LENGTHS[name as keyof typeof published.LENGTHS];
     return [name, {
       ...(params.width === undefined && { figures: { width: row.width } }),
       ...(params.length === undefined && band && { laws: { length: bandMiddle(band) } }),
+      limits: {
+        ...(params.width !== undefined && { width: widthLimit }),
+        ...(params.length !== undefined && { length: lengthLimit }),
+      },
     }] as const;
   }));
   const matter: IObjectPart.Matter = params.matter ?? "plastic";
