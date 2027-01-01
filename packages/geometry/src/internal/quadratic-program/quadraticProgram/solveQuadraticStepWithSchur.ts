@@ -1,5 +1,7 @@
 import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
 import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
+import { SAFE_OPERAND_BOUND } from "../SAFE_OPERAND_BOUND";
+import { SPLIT_FACTOR } from "../SPLIT_FACTOR";
 import { addCompensatedProduct } from "../addCompensatedProduct";
 import type { IQuadraticStepSchur } from "./IQuadraticStepSchur";
 import type { IQuadraticStepWorkspace } from "./IQuadraticStepWorkspace";
@@ -95,10 +97,37 @@ export function solveQuadraticStepWithSchur(
   const { x, z, s }: IAutoMovieQuadraticState = direction;
   for (let column: number = 0; column < n; column++)
     x[column] = variable[column]! + tau * constant[column]!;
+  // The paired predictor and the in-place corrector can share one
+  // split of this step's tau across the bounded row products.
+  const bounded: boolean =
+    (precomputed !== undefined || affine === direction) &&
+    typeof m === "number" &&
+    m > 1 &&
+    Math.abs(tau) <= SAFE_OPERAND_BOUND;
+  let tauHigh: number = 0;
+  let tauLow: number = 0;
+  if (bounded) {
+    const splitTau: number = SPLIT_FACTOR * tau;
+    tauHigh = splitTau - (splitTau - tau);
+    tauLow = tau - tauHigh;
+  }
   for (let row: number = 0; row < m; row++) {
     sum[0] = variable[n + row]!;
     sum[1] = 0;
-    addCompensatedProduct(sum, 0, tau, constant[n + row]!);
+    const c: number = constant[n + row]!;
+    if (bounded && typeof c === "number" && Math.abs(c) <= SAFE_OPERAND_BOUND) {
+      const splitC: number = SPLIT_FACTOR * c;
+      const cHigh: number = splitC - (splitC - c);
+      const cLow: number = c - cHigh;
+      const product: number = tau * c;
+      const productError: number =
+        tauLow * cLow - (product - tauHigh * cHigh - tauLow * cHigh - tauHigh * cLow);
+      const high: number = sum[0]!;
+      const whole: number = high + product;
+      const virtual: number = whole - high;
+      sum[0] = whole;
+      sum[1] += high - (whole - virtual) + (product - virtual) + productError;
+    } else addCompensatedProduct(sum, 0, tau, c);
     const zRow: number = sum[0]! + sum[1]!;
     z[row] = zRow;
     if (row >= equalities)
