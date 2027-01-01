@@ -1,5 +1,4 @@
 import { CAMERA_STAND_CHOICES } from "../../internal/templates/camera-stand/stand-forms/CAMERA_STAND_CHOICES";
-import { CAMERA_STAND_LAYOUT } from "../../internal/templates/camera-stand/stand-forms/CAMERA_STAND_LAYOUT";
 import { CAMERA_STAND_REFERENCE } from "../../internal/templates/camera-stand/stand-forms/CAMERA_STAND_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
@@ -187,8 +186,6 @@ export namespace AutoMovieArchetypeCameraStand {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { tripod: {}, ringLightStand: {} };
-
-  const layout = CAMERA_STAND_LAYOUT;
 
   /** One layout of each kind; its sizes are estimates. */
   export const REFERENCE = CAMERA_STAND_REFERENCE;

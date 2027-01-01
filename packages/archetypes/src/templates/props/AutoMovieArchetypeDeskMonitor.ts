@@ -1,5 +1,4 @@
 import { DESK_MONITOR_CHOICES } from "../../internal/templates/desk-monitor/device-forms/DESK_MONITOR_CHOICES";
-import { DESK_MONITOR_LAYOUT } from "../../internal/templates/desk-monitor/device-forms/DESK_MONITOR_LAYOUT";
 import { DESK_MONITOR_REFERENCE } from "../../internal/templates/desk-monitor/device-forms/DESK_MONITOR_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
@@ -221,8 +220,6 @@ export namespace AutoMovieArchetypeDeskMonitor {
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { single: {}, dualStand: {} };
-
-  const layout = DESK_MONITOR_LAYOUT;
 
   /** One layout of each kind; its sizes are estimates. */
   export const REFERENCE = DESK_MONITOR_REFERENCE;

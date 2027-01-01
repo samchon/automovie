@@ -1,4 +1,3 @@
-import { LACROSSE_CROSSE_SOURCE } from "../../../internal/templates/sport-equipment/LACROSSE_CROSSE_SOURCE";
 import { LACROSSE_CROSSE_BANDS } from "../../../internal/templates/sport-equipment/LACROSSE_CROSSE_BANDS";
 import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartYield } from "@automovie/interface";
 
@@ -22,7 +21,6 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
     length: 1, head: 0.254, width: 0.15, depth: 0.025, rim: 0.007, string: 0.0015,
     pocketDepth: 0.045, ballDiameter: 0.0637, mass: 0.28, laces: 12,
   };
-  const source = LACROSSE_CROSSE_SOURCE;
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = LACROSSE_CROSSE_BANDS;
   export interface IMesh {
     readonly fabric: Extract<IAutoMoviePartYield, { readonly type: "sheet" }>["fabric"];
