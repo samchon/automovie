@@ -3,6 +3,15 @@
   "version": "0.5.1",
   "description": "Declarations of motion outcomes and the actions composed from them, for people, animals, props and other entities, which the AutoMovie compiler solves",
   "main": "src/index.ts",
+  "exports": {
+    ".": {
+      "automovie-build": "./lib/index.d.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json",
+    "./AGENTS.md": "./AGENTS.md",
+    "./.agents/skills/*.md": "./.agents/skills/*.md"
+  },
   "files": [
     "AGENTS.md",
     ".agents/skills/**/*.md",

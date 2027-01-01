@@ -3,24 +3,14 @@
   "compilerOptions": {
     "noEmit": true,
     "rootDir": "..",
-    "outDir": "lib",
-    "allowImportingTsExtensions": true,
-    "rewriteRelativeImportExtensions": true,
     "resolveJsonModule": false,
-    "jsx": "react-jsx",
-    "paths": {
-      "typescript/ast": ["./node_modules/typescript/dist/ast/index"],
-      "typescript/fs": ["./node_modules/typescript/dist/api/fs"],
-      "typescript/sync": ["./node_modules/typescript/dist/api/sync/api"]
-    },
-    "types": ["*"]
+    "jsx": "react-jsx"
   },
   "include": [
     "src",
     "vitest.config.ts",
     "../packages/*/rolldown.config.ts",
     "../packages/*/src",
-    "../config/rolldown.config.ts",
     "../config/vitest.config.ts",
     "../config/src",
     "../scripts/*.ts",

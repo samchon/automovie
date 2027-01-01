@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { dialogueInput } from "../../test-inputs.ts";
+import { dialogueInput } from "./index.ts";
 
 test("keeps the dialogue digest input in the one WAVE allocation, independent of the source samples", () => {
   for (const count of [0, 8, 16]) {

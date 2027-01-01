@@ -68,6 +68,7 @@
   "exports": {
     ".": {
       "automovie-core": "./src/core/index.ts",
+      "automovie-build": "./lib/index.d.ts",
       "default": "./src/index.ts"
     }
   }

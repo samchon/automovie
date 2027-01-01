@@ -1,1 +1,3 @@
-export { default } from "../../config/rolldown.config.ts";
+import { createRolldownConfig } from "@automovie/config/rolldown";
+
+export default createRolldownConfig();

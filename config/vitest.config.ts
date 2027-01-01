@@ -1,3 +1,3 @@
-import { UNIT_CONFIG } from "./src/internal/ledger/UNIT_CONFIG.ts";
+import { createVitestConfig } from "./src/vitest/createVitestConfig.ts";
 
-export default UNIT_CONFIG;
+export default createVitestConfig();

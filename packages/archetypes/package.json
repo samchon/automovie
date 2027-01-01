@@ -6,6 +6,15 @@
     "node": ">=22.23.2"
   },
   "main": "src/index.ts",
+  "exports": {
+    ".": {
+      "automovie-build": "./lib/index.d.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json",
+    "./AGENTS.md": "./AGENTS.md",
+    "./.agents/skills/*.md": "./.agents/skills/*.md"
+  },
   "scripts": {
     "test": "vitest run",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c",

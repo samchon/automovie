@@ -3,6 +3,15 @@
   "version": "0.5.1",
   "description": "Declarations of places, such as rooms, openings, ground and routes, which the AutoMovie compiler builds around the things that a caller supplies",
   "main": "src/index.ts",
+  "exports": {
+    ".": {
+      "automovie-build": "./lib/index.d.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json",
+    "./AGENTS.md": "./AGENTS.md",
+    "./.agents/skills/*.md": "./.agents/skills/*.md"
+  },
   "files": [
     "AGENTS.md",
     ".agents/skills/**/*.md",

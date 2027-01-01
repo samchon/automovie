@@ -4,7 +4,7 @@ import { test } from "vitest";
 import {
   atMoment, createBarrierStaging, createCartRig, createLimbWalker, createRidingBarrier,
   createRowRig, stageLimbWalk,
-} from "../../test-inputs.ts";
+} from "./index.ts";
 
 test("visits each hinge name and each wheel once and keeps forks before rolling hubs", () => {
   for (const size of [8, 16]) {

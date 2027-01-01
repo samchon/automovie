@@ -3,6 +3,13 @@
   "version": "0.5.1",
   "description": "Motion queries, movement laws, path timing and motion audits",
   "main": "src/index.ts",
+  "exports": {
+    ".": {
+      "automovie-build": "./lib/index.d.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
   "sideEffects": false,
   "scripts": {
     "test": "vitest run",

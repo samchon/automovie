@@ -3,6 +3,13 @@
   "version": "0.5.1",
   "description": "Film queries, rational frame timing, camera placement and take admission",
   "main": "src/index.ts",
+  "exports": {
+    ".": {
+      "automovie-build": "./lib/index.d.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "test": "vitest run",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c",

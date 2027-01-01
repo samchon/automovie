@@ -1,3 +1,6 @@
 {
-  "extends": ["./tsconfig.json", "../../config/tsconfig.package-build.json"]
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": ["automovie-build"]
+  }
 }

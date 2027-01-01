@@ -3,6 +3,13 @@
   "version": "0.5.1",
   "description": "Scaffold a coding-agent-first AutoMovie production repository.",
   "main": "src/index.ts",
+  "exports": {
+    ".": {
+      "automovie-build": "./lib/index.d.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
   "types": "src/index.ts",
   "bin": {
     "automovie": "lib/bin.js"

@@ -96,9 +96,15 @@
     "vitest": "catalog:vite"
   },
   "exports": {
-    ".": "./src/index.ts",
+    ".": {
+      "automovie-build": "./lib/index.d.ts",
+      "default": "./src/index.ts"
+    },
     "./package.json": "./package.json",
-    "./executable": "./src/commandLine/run.ts"
+    "./executable": {
+      "automovie-build": "./lib/commandLine/run.d.ts",
+      "default": "./src/commandLine/run.ts"
+    }
   },
   "dependencies": {
     "@automovie/compiler": "workspace:^",

@@ -1,4 +1,7 @@
 {
   "extends": "./tsconfig.boundaries.json",
+  "compilerOptions": {
+    "resolvePackageJsonExports": false
+  },
   "include": ["fixtures/boundaries/PrivateInputs.ts", "fixtures/boundaries/RenamedInputs.ts"]
 }

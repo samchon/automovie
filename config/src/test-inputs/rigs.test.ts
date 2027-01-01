@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import {
   createBarLink, createReachRig, facingInto, meetAt, origin, trialSetting, world,
-} from "../../test-inputs.ts";
+} from "./index.ts";
 
 test("builds a chain and its terminal site with one pass over the stated axes", () => {
   for (const size of [8, 16]) {

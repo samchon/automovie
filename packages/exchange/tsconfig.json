@@ -4,7 +4,13 @@
     "rootDir": "src",
     "outDir": "lib"
   },
-  "include": [
-    "src"
+  "include": ["src"],
+  "exclude": [
+    "src/executable",
+    "src/internal/test",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/**/*.test.mts",
+    "src/**/*.test.cts"
   ]
 }

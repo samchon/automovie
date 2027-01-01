@@ -3,6 +3,13 @@
   "version": "0.5.1",
   "description": "Run-time collision, continuous clearance, contact and simulation services for compiled shapes",
   "main": "src/index.ts",
+  "exports": {
+    ".": {
+      "automovie-build": "./lib/index.d.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
   "sideEffects": false,
   "scripts": {
     "test": "vitest run",

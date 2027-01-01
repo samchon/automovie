@@ -79,8 +79,14 @@
     "node": ">=22.23.2"
   },
   "exports": {
-    ".": "./src/index.ts",
-    "./photo": "./src/photo/index.ts",
+    ".": {
+      "automovie-build": "./lib/index.d.ts",
+      "default": "./src/index.ts"
+    },
+    "./photo": {
+      "automovie-build": "./lib/photo/index.d.ts",
+      "default": "./src/photo/index.ts"
+    },
     "./package.json": "./package.json"
   },
   "typesVersions": {
