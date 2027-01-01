@@ -133,10 +133,10 @@ export function declareIceHockeyStickPart(input: {
 
   const ports: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    mount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+    mount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
     bladeMount: AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.quaternion([0, half, 0], [Math.SQRT1_2, toe === 1 ? Math.SQRT1_2 : -Math.SQRT1_2, 0, 0]),
-      "base",
+      "support",
     ),
     grip: AutoMovieArchetypeLocalFrame.port(gripSite.frame, "support"),
     blade: AutoMovieArchetypeLocalFrame.port(bladeSite.frame, "support"),

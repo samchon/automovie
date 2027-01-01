@@ -90,7 +90,7 @@ export function declareLighterPart(
         frame: { type: "turns", xyz: [0, 0, 0], turns: [{ axis: "z", degrees: -90 }] },
       },
       axle: {
-        accepts: "support",
+        accepts: "base",
         frame: { type: "turns", xyz: [0, 0, 0], turns: [{ axis: "z", degrees: -90 }] },
       },
     },
@@ -108,7 +108,7 @@ export function declareLighterPart(
         frame: { type: "turns", xyz: [0, 0, 0], turns: [{ axis: "x", degrees: 180 }] },
       },
       button: {
-        accepts: "support",
+        accepts: "base",
         frame: { type: "turns", xyz: [0, 0, 0], turns: [{ axis: "x", degrees: 180 }] },
       },
     },

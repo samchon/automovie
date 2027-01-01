@@ -5,6 +5,7 @@ import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderScenePass } from "../../scene/viewer/AutoMovieRenderScenePass";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { FittedSunShadow } from "../environment-lighting/FittedSunShadow";
 import { buildLight } from "../environment-lighting/buildLight";
@@ -557,12 +558,40 @@ describe("bindStagedBody", (): void => {
     camB.position.set(0, 1, 4);
     camB.updateMatrixWorld(true);
 
+    // Observe the camera and shadow fit at the renderer boundary of each pass.
+    function draw(camera: THREE.Camera): number[][] {
+      const matrices: number[][] = [];
+      const renderer = {
+        shadowMap: { enabled: false, type: THREE.PCFShadowMap, needsUpdate: false },
+        outputColorSpace: THREE.SRGBColorSpace,
+        toneMapping: THREE.NoToneMapping,
+        toneMappingExposure: 1,
+        getCurrentViewport(out: THREE.Vector4): THREE.Vector4 {
+          return out.set(0, 0, 512, 512);
+        },
+        render(world: THREE.Scene, view: THREE.Camera): void {
+          assert.equal(world, scene);
+          assert.equal(view, camera);
+          fitted.updateMatrices(sun, view);
+          for (const part of fitted.views()) matrices.push(part.matrix.toArray());
+        },
+      } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+      AutoMovieRenderScenePass.render(renderer, scene, camera, null, "beauty");
+      assert.ok(matrices.length > 0);
+      return matrices;
+    }
     try {
+      const isolatedA = draw(camA);
+      const isolatedB = draw(camB);
+      assert.notDeepEqual(isolatedA, isolatedB);
       const release = keepShadows(scene);
       try {
         // View-independent spot shadow freezes autoUpdate; fitted sun retains shared extents but updates per camera.
         assert.equal(spot.shadow.autoUpdate, false);
         assert.ok(fitted.held !== null);
+        assert.deepEqual(draw(camB), isolatedB);
+        assert.deepEqual(draw(camA), isolatedA);
+        assert.deepEqual(draw(camB), isolatedB);
         fitted.updateMatrices(sun, camA);
         const viewA = fitted.views().map(({ matrix }) => matrix.toArray());
         fitted.updateMatrices(sun, camB);
@@ -576,6 +605,16 @@ describe("bindStagedBody", (): void => {
       }
       assert.equal(spot.shadow.autoUpdate, true);
       assert.equal(fitted.held, null);
+      sun.position.set(-4, 6, 2);
+      scene.updateMatrixWorld(true);
+      const changed = draw(camA);
+      assert.notDeepEqual(changed, isolatedA);
+      const releaseChanged = keepShadows(scene);
+      try {
+        assert.deepEqual(draw(camA), changed);
+      } finally {
+        releaseChanged();
+      }
     } finally {
       boxGeo.dispose();
       matA.dispose();

@@ -55,7 +55,7 @@ export function declareShrubPart(
 
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    crownMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, crownMidY, 0], []), accepts: "base" },
+    crownMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, crownMidY, 0], []), accepts: "support" },
   };
   const uses: Record<string, ReturnType<typeof AutoMovieArchetypePart.use>> = {
     crown: AutoMovieArchetypePart.use(crownLeaf),
@@ -86,7 +86,7 @@ export function declareShrubPart(
     const id = `stem${i}`;
     ports[`${id}Mount`] = {
       frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "y", degrees: angle }]),
-      accepts: "base",
+      accepts: "support",
     };
     ports[`${id}Heart`] = {
       frame: AutoMovieArchetypeLocalFrame.turns([x, height, z], []),

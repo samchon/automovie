@@ -87,7 +87,7 @@ function bindTreeInternal(
     readonly values: Readonly<Record<string, number>>;
     readonly units: Readonly<Record<string, string>>;
   },
-  expand = createPartGroupReader(),
+  expand = createPartGroupReader(models.visitGroup),
 ): IBoundPartTree {
   const errors: Finding[] = [];
   const warnings: Finding[] = [];
@@ -259,10 +259,9 @@ function bindTreeInternal(
     }
     if (copy === undefined && use.course !== undefined && use.copies === undefined)
       coursePaths.add(JSON.stringify([...path.slice(0, -1), partCourseSegment(path.at(-1)!, use.course)]));
-    const boundSlot: IAutoMoviePartSlot | undefined = bindSlot(use.slot, [...at, "slot"], {
-      values: extend(around.values, values),
-      units: extend(around.units, units),
-    });
+    const slotAt = [...at, "slot"];
+    const boundSlot = use.part.type === "reference" ? undefined :
+      bindSlot(use.slot, slotAt, around, { values, units });
     const effectiveScale: number | undefined = readScale(occurrence);
     const preserved = {
       ...(use.coats && { coats: use.coats }),
@@ -277,6 +276,7 @@ function bindTreeInternal(
       ...(use.location && { location: use.location }),
       ...(use.mirror && { mirror: use.mirror }),
       ...(use.share !== undefined && { share: use.share }),
+      ...(use.densityFrom !== undefined && { densityFrom: use.densityFrom }),
       ...(copy === undefined && use.course && { course: use.course }),
       ...(boundSlot !== undefined && { slot: boundSlot }),
     };
@@ -299,6 +299,12 @@ function bindTreeInternal(
             scale: effectiveScale,
           })
         : undefined;
+      let drawn: IBoundPartTree["drawn"] | null | undefined;
+      const slot = bindSlot(use.slot, slotAt, around, { values, units }, () => {
+        if (drawn === undefined && target && !outline?.cyclic && !refGiven?.given?.resolved)
+          drawn = models.drawn?.(part.id, refGiven?.given, scope) ?? null;
+        return drawn ?? undefined;
+      });
       references.set(JSON.stringify(path), {
         at: [...at, "part"],
         ...(iterations.length && { iterations: [...iterations] }),
@@ -346,7 +352,7 @@ function bindTreeInternal(
         : {};
       return {
         use: {
-          part, ...preserved, ...fallbackScale, ...(detail && { detail }),
+          part, ...preserved, ...(slot && { slot }), ...fallbackScale, ...(detail && { detail }),
           ...(Object.keys(choices).length > 0 && { choices }),
         },
         ...(refDropped && { dropped: refDropped }),
@@ -357,7 +363,14 @@ function bindTreeInternal(
     let dropped: IDroppedExports | undefined;
     if (part.type === "assembly") {
       const place = [...at, "part"];
-      const expanded = expand(part.draw ? withoutDraw(part) : part, (entry) => {
+      let assembly = part.draw || part.bindings ? withoutDraw(part) : part;
+      if (assembly.joins === null || assembly.joins === undefined) {
+        tell(errors, finding("missing", [...place, "joins"], null,
+          "An assembly join map", "The assembly does not state its joins.",
+          "Supply the joins, using an empty map for a single unjoined part."));
+        assembly = { ...assembly, joins: {} };
+      }
+      const expanded = expand(assembly, (entry) => {
         const placed = { ...entry, segments: [...place, ...entry.segments] };
         const name = entry.segments.at(-1);
         const range = entry.feasible;
@@ -411,8 +424,17 @@ function bindTreeInternal(
   function bindSlot(
     slot: IAutoMoviePartSlot | undefined,
     at: Path,
-    scope: { readonly values: Readonly<Record<string, number>>; readonly units: Readonly<Record<string, string>> },
+    scope: Pick<IAround, "values" | "units">,
+    local: Pick<IAround, "values" | "units">,
+    registered?: () => IBoundPartTree["drawn"] | undefined,
   ): IAutoMoviePartSlot | undefined {
+    if (slot?.prior) {
+      const prior = slot.prior.map((constraint, index) => ({
+        ...constraint,
+        demand: bindSlot(constraint, [...at, "prior", index], scope, local, registered)!.demand!,
+      }));
+      slot = { ...slot, prior };
+    }
     const maxSize = slot?.demand?.maxSize;
     if (maxSize === undefined) return slot;
     let changed: boolean = false;
@@ -426,10 +448,16 @@ function bindTreeInternal(
       }
       changed = true;
       const evaluated = AutoMovieGeometryModel.evaluatePartExpression(
-        raw,
-        scope.values,
-        scope.units,
-        "m",
+        raw, scope.values, scope.units, "m", (name) => {
+          const fill = registered?.();
+          const filled = fill && (Object.hasOwn(fill.dimensions, name) || Object.hasOwn(fill.provenance.units, name))
+            ? fill : undefined;
+          const values = filled?.dimensions ?? local.values;
+          const units = filled?.provenance.units ?? local.units;
+          const value = Object.hasOwn(values, name) ? values[name] : undefined;
+          const unit = Object.hasOwn(units, name) ? units[name] : undefined;
+          return value === undefined ? undefined : { value, ...(unit !== undefined && { unit }) };
+        },
       );
       if (evaluated.success) {
         boundMax[axis] = evaluated.value;
@@ -751,7 +779,7 @@ function bindTreeInternal(
     ): void => {
       for (const [name, value] of Object.entries(from ?? {})) {
         if (value === undefined) continue;
-        values[name] = value;
+        setOwnValue(values, name, value);
         if (place === null) places.delete(name);
         else places.set(name, [...place, name]);
       }
@@ -761,19 +789,27 @@ function bindTreeInternal(
     const own: Units = draw?.units ?? {};
     const theirs: Units = target && !draw ? partDraw(target)?.units ?? {} : {};
     state(draw?.fixed, [...drawAt, "fixed"]);
-    for (const [name, expression] of Object.entries(use.bindings ?? {})) {
-      const value = AutoMovieGeometryModel.evaluatePartExpression(
-        expression,
-        around.values,
-        around.units,
-        unitOf(own, name) ?? unitOf(theirs, name),
-      );
-      const place: Path = [...at, "bindings", name];
-      if (value.success) state({ [name]: value.value }, [...at, "bindings"]);
-      else
-        for (const error of value.errors)
-          tell(errors, { ...error, segments: [...place, ...error.segments] });
+    function bind(bindings: IAutoMoviePartUse["bindings"], path: Path, assembly: boolean): void {
+      for (const [name, expression] of Object.entries(bindings ?? {})) {
+        const unit = unitOf(own, name) ?? unitOf(theirs, name);
+        if (assembly && unit === undefined) {
+          tell(errors, finding("reference", [...path, name], name, "A declared assembly dimension",
+            `The assembly draw has no dimension named "${name}".`,
+            "Bind a dimension declared in the assembly draw's units."));
+          continue;
+        }
+        const value = AutoMovieGeometryModel.evaluatePartExpression(
+          expression, around.values, around.units, unit,
+        );
+        if (value.success) state({ [name]: value.value }, path);
+        else
+          for (const error of value.errors)
+            tell(errors, { ...error, segments: [...path, name, ...error.segments] });
+      }
     }
+    if (!given?.resolved && !use.draw && use.part?.type === "assembly")
+      bind(use.part.bindings, [...at, "part", "bindings"], true);
+    bind(use.bindings, [...at, "bindings"], false);
     state(use.values, [...at, "values"]);
     if (copy !== undefined) state(copy.value.values, [...copy.at, "values"]);
     // The occurrence that gives a size is not here, so a fault is told at the draw that reads it.
@@ -1405,6 +1441,7 @@ function bindTreeInternal(
         ...(use.location && { location: use.location }),
         ...(use.mirror && { mirror: use.mirror }),
         ...(use.share !== undefined && { share: use.share }),
+        ...(use.densityFrom !== undefined && { densityFrom: use.densityFrom }),
         ...(use.part.type !== "reference" && validContainerScale !== undefined && { scale: validContainerScale }),
         ...(use.course && { course: use.course }),
         copies: own,
@@ -1487,7 +1524,7 @@ function mayDropExports(use: IAutoMoviePartUse, expand: ReturnType<typeof create
   }
   if (part.type !== "assembly") return false;
   if (part.variants && part.variants.length > 0) return true;
-  for (const join of Object.values(part.joins))
+  for (const join of Object.values(part.joins ?? {}))
     if (join.when !== undefined) return true;
   if (part.ports)
     for (const port of Object.values(part.ports))
@@ -1554,7 +1591,7 @@ function extend<Value>(
   return Object.keys(own).length === 0 ? around : { ...around, ...own };
 }
 
-function withoutDraw({ draw: _draw, ...assembly }: IAutoMoviePartAssembly): IAutoMoviePartAssembly {
+function withoutDraw({ draw: _draw, bindings: _bindings, ...assembly }: IAutoMoviePartAssembly): IAutoMoviePartAssembly {
   return assembly;
 }
 

@@ -85,8 +85,8 @@ export function declareHammerPart(
   const suppliedHandle = params.handle !== undefined;
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    handleMount: { frame: identity, accepts: "base" },
-    headMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, headY, 0], []), accepts: "base" },
+    handleMount: { frame: identity, accepts: "support" },
+    headMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, headY, 0], []), accepts: "support" },
   };
   const uses: Record<string, IAutoMoviePartUse> = {
     handle: params.handle === undefined ? AutoMovieArchetypePart.use(handleLeaf) : useOfHandle(params.handle),
@@ -112,7 +112,7 @@ export function declareHammerPart(
     });
     ports.peenMount = {
       frame: AutoMovieArchetypeLocalFrame.turns([0, headY, AutoMovieArchetypeMeasure.difference(rearZ, ballRadius)], []),
-      accepts: "base",
+      accepts: "support",
     };
     uses.peen = AutoMovieArchetypePart.use(ballLeaf);
     joins.peen = AutoMovieArchetypePart.fixed(
@@ -139,7 +139,7 @@ export function declareHammerPart(
           ],
           [{ axis: "x", degrees: 20 }],
         ),
-        accepts: "base",
+        accepts: "support",
       };
       uses[`claw${key}`] = AutoMovieArchetypePart.use(prongLeaf);
       joins[`claw${key}`] = AutoMovieArchetypePart.fixed(
@@ -205,5 +205,5 @@ function useOfHandle(part: IAutoMoviePart | IAutoMoviePartUse): IAutoMoviePartUs
   const demand = { mount: "base", sites: { grip: { surface: "point" as const } } };
   if (!("part" in part)) return AutoMovieArchetypePart.use(part, { slot: { demand } });
   const { part: inner, ...rest } = part;
-  return AutoMovieArchetypePart.use(inner, { ...rest, slot: { ...(rest.slot ?? {}), demand } });
+  return AutoMovieArchetypePart.use(inner, { ...rest, slot: AutoMovieArchetypePart.slot(rest.slot, demand) });
 }

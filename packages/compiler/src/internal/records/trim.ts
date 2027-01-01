@@ -1,5 +1,4 @@
 import type { IAutoMovieCompilerExecution } from "../../session";
-import { withCleanup } from "../job/withCleanup";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
 import { exceedsCapacity } from "./exceedsCapacity";
@@ -27,22 +26,6 @@ export function trim(
 ): void {
   const { store, base, number, admitted, loose }: IRequest = request;
   const trial = store.activeTrial;
-  const events = withCleanup(trial, () =>
-    trimRequest(request, forestsOf, store, base, number, admitted, loose, trial));
-  // External observers run after the internal cleanup exemption has ended.
-  for (const event of events) store.observe?.(event);
-}
-
-function trimRequest(
-  request: IRequest,
-  forestsOf: (entry: string) => Iterable<IForest>,
-  store: IRequest["store"],
-  base: IRequest["base"],
-  number: number,
-  admitted: IRequest["admitted"],
-  loose: IRequest["loose"],
-  trial: IRequest["store"]["activeTrial"],
-): IAutoMovieCompilerExecution[] {
   const events: IAutoMovieCompilerExecution[] = request.evicted ?? [];
   const tell = (record: IRecord): void => {
     if (store.observe) events.push(workOf(record, "evict", base.revision));
@@ -65,7 +48,7 @@ function trimRequest(
   function dropLast(oversized: boolean): void {
     if (store.bytes <= store.capacity) return;
     if (!recent) {
-      releaseRecent = trial?.reserve(8 * admitted.size);
+      releaseRecent = trial?.reserve(8 * admitted.size, "cleanup");
       trial?.debit("operations", admitted.size);
       trial?.debit("traversed", 8 * admitted.size);
       recent = [...admitted];
@@ -87,15 +70,15 @@ function trimRequest(
     }
     drop(recent);
     if (store.bytes > store.capacity) {
-      const older: IRecord[] = [];
-      for (const record of store.records.values()) {
-        trial?.debit("dependencies");
-        if (!admitted.has(record) && record.answer) older.push(record);
-      }
-      trial?.debit("operations", older.length);
-      trial?.debit("traversed", 8 * older.length);
-      const release = trial?.reserve(8 * older.length);
+      const release = trial?.reserve(8 * store.records.size, "cleanup");
       try {
+        const older: IRecord[] = [];
+        for (const record of store.records.values()) {
+          trial?.debit("dependencies");
+          if (!admitted.has(record) && record.answer) older.push(record);
+        }
+        trial?.debit("operations", older.length);
+        trial?.debit("traversed", 8 * older.length);
         drop(older);
       } finally {
         release?.();
@@ -110,6 +93,6 @@ function trimRequest(
   } finally {
     releaseRecent?.();
   }
-  return events;
+  for (const event of events) store.observe?.(event);
 }
 

@@ -151,6 +151,29 @@ describe("Loose motion event controls", (): void => {
     }
   });
 
+  test("a two-newton-second jolt belongs to the outgoing side of a free two-kilogram root", () => {
+    const props = {
+      bodies: [free(0, 2)], start: [at(0, [0, 0, 0], [0, 0, 0])],
+      interval: { start: 0, end: 1.5 }, laws: [impulseLaw(2, 0.5)],
+    };
+    const whole = simulate(props);
+    const curve = whole.pieces[0]!.place!;
+    near(sample(curve, 0.5, "left").rate[0]!, 0, 1e-12, "incoming");
+    for (const t of [0.5, 0.625, 1, 1.5]) {
+      const { value, rate } = sample(curve, t, t === 1.5 ? "left" : "right");
+      near(value[0]!, t - 0.5, 1e-9, "integrated displacement");
+      near(2 * rate[0]!, 2, 1e-9, "momentum");
+      near(rate[0]! ** 2 + rate[1]! ** 2 + rate[2]! ** 2, 1, 1e-9, "kinetic energy");
+    }
+    for (const cut of [0.375, 0.5, 0.625]) {
+      const before = simulate({ ...props, interval: { start: 0, end: cut } });
+      const after = simulate({ ...props, start: before.end, interval: { start: cut, end: 1.5 } });
+      near(after.end[0]!.places[0]!, 1, 1e-9, "resumed displacement");
+      near(after.end[0]!.speeds[0]!, 1, 1e-9, "resumed speed");
+      assert.deepEqual([...before.events, ...after.events], whole.events);
+    }
+  });
+
   test("an unaffected contact group matches its isolated evolution", (): void => {
     const both = simulate({
       bodies: [free(0, 1), free(1, 5), free(2, 1), free(3, 5)],

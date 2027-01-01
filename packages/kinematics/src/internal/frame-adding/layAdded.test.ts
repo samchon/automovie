@@ -437,7 +437,9 @@ describe("The layer of the additions", (): void => {
     const release: IAutoMovieStagingStatement = {
       type: "release", id: "loose", during: whole, body: "flag", joints: ["low"],
     };
-    const released = layAdded(time([sways, release]), stated, null);
+    const timedRelease = time([sways, release]);
+    const released = layAdded(timedRelease, stated, null);
+    assert.equal(layAdded(timedRelease, stated, released), released);
     assert.deepEqual(released.follows, plain.follows);
     assert.deepEqual(released.pieces, plain.pieces);
     assert.equal(layAdded(time([sways, release]), stated, released), released);
@@ -492,6 +494,17 @@ describe("The layer of the additions", (): void => {
     const folded = foldedResult.value;
     assert.equal(layer.follows[0]!.values, values);
     near(readAt(values, 1.25), 12.5, 40 * angle / 5, "the measure without the correction");
+    const atQuarter = (body: number) => folded.find((piece) => piece.body === body &&
+      piece.interval.start <= 1.25 && piece.interval.end > 1.25)!.coordinates[0]!;
+    for (const side of ["left", "right"] as const) {
+      const mast = readCurveSide(atQuarter(0), 1.25, side);
+      const flag = readCurveSide(atQuarter(1), 1.25, side);
+      near(mast.values[0]!, 17.5, 1e-9, "mast plus correction");
+      near(mast.rates[0]!, 10, 1e-9, "constant correction leaves mast speed unchanged");
+      // At the sine peak only the derivative of the factor contributes.
+      near(flag.values[0]!, 1.5625, angle, "flag follows the uncorrected mast");
+      near(flag.rates[0]!, 1.25, angle, "flag rate at a wave peak");
+    }
     near(readAt(folded[0]!.coordinates[0], 1.25), 12.5 + 5 * Math.sin(2 * Math.PI * 1.25) * 12.5 / 40 + 5, 3 * angle, "the folded sum");
     assert.equal(layAdded(timed, stated, layer), layer);
     const edited = [{ ...knotted, coordinates: [lineCurve("scalar", 0, 4, [0], [20]), null] }, stated[1]!];

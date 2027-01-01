@@ -79,7 +79,24 @@ type Motion = keyof typeof MATRIX_MOTIONS;
 
 const performers = Object.keys(MATRIX_PERFORMERS) as Performer[];
 
-/** One representative for each garment mechanism and each motion mechanism. */
+const garments = Object.keys(MATRIX_GARMENTS) as Garment[];
+const motions = Object.keys(MATRIX_MOTIONS) as Motion[];
+const rotation = performers.flatMap((performer, row) =>
+  garments.map((garment, column) => ({ performer, garment, motion: motions[(row + column) % motions.length]! })));
+
+test("the rotation covers all three pairs and detects a removed fitting", () => {
+  const coverage = (rows: typeof rotation) => [
+    new Set(rows.map(({ performer, garment }) => performer + "/" + garment)).size,
+    new Set(rows.map(({ performer, motion }) => performer + "/" + motion)).size,
+    new Set(rows.map(({ garment, motion }) => garment + "/" + motion)).size,
+  ];
+  assert.equal(rotation.length, 20);
+  const full = [performers.length * garments.length, performers.length * motions.length, garments.length * motions.length];
+  assert.deepEqual(coverage(rotation), full);
+  assert.notDeepEqual(coverage(rotation.slice(1)), full);
+});
+
+/** Retain the additional examples alongside the complete rotation. */
 const PAIRS: readonly { readonly performer: Performer; readonly garment: Garment; readonly motion: Motion }[] = [
   { performer: "machine", garment: "bandage", motion: "brings" },
   { performer: "small", garment: "sock", motion: "holds" },
@@ -154,6 +171,8 @@ function checkPair({ performer, garment, motion }: (typeof PAIRS)[number]): void
 }
 
 describe("Unlike performers, garments and motions", (): void => {
+  test.each(rotation)("$performer $motion a $garment in the rotation", (pair): void => checkPair(pair));
+
   test.each(PAIRS)("$performer $motion a $garment", (pair): void => checkPair(pair));
 
   test("the same motion numbers work on another accepted body", (): void => {

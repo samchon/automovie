@@ -43,6 +43,29 @@ test.each([32, 64])("a tree of %i boxes is left alone while its neighbours stay 
   assert.equal(tree.accepted, undefined);
 });
 
+test.each([32, 64])("all queries of %i exchanged boxes match exhaustive contact and fresh order after undo", (size) => {
+  const initial = clusters(size);
+  const tree = buildBoxTree(row(initial));
+  for (const stride of [2, 1, 0, 2, 0]) {
+    const x = initial.slice();
+    if (stride)
+      for (let i = 0; i < size / 2; ++i) {
+        const a = stride === 1 ? size / 2 + i : 2 * i;
+        const b = size + stride * i;
+        [x[a], x[b]] = [x[b]!, x[a]!];
+      }
+    const boxes = row(x);
+    refitBoxTree(tree, boxes);
+    repairBoxTree(tree, boxes);
+    const fresh = buildBoxTree(boxes);
+    for (const left of x) for (const from of [0, size]) {
+      const query = Float64Array.of(left - 1, 0, 0, left + 2, 1, 1);
+      const expected = x.flatMap((v, i) => i >= from && v >= left - 2 && v <= left + 2 ? [i] : []);
+      assert.deepEqual(findBoxes(tree, boxes, query, 0, from), expected);
+      assert.deepEqual(findBoxes(fresh, boxes, query, 0, from), expected);
+    }
+  }
+});
 test.each([32, 64])("parting neighbours of %i boxes are divided again where they stand", (size): void => {
   const xs = clusters(size);
   const tree = buildBoxTree(row(xs));

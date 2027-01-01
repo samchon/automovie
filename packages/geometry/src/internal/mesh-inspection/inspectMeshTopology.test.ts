@@ -109,3 +109,20 @@ describe("inspectMeshTopology", () => {
     assert.ok(Math.abs(topology.volume - volume) <= 1e-12 * volume, `${topology.volume} instead of ${volume}`);
   });
 });
+
+test("translation and face order cannot reverse the signed unit tetrahedron", () => {
+  const faces = [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]];
+  for (const origin of [0, -(2 ** 28), 2 ** 28]) {
+    const points = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1].map((x) => x + origin);
+    for (const a of faces) for (const b of faces) for (const c of faces) {
+      if (a === b || a === c || b === c) continue;
+      const d = faces.find((f) => f !== a && f !== b && f !== c)!;
+      const order = [...a, ...b, ...c, ...d];
+      for (const reversed of [false, true]) {
+        const result = inspectMeshTopology(mesh(points, reversed ? [...order].reverse() : order));
+        assert.equal(result.watertight, true);
+        assert.equal(result.volume, reversed ? -1 / 6 : 1 / 6);
+      }
+    }
+  }
+});

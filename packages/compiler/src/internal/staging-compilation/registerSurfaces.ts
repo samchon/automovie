@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
   IAutoMovieResolvedRig,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsSurfacePreparing,
@@ -20,6 +21,7 @@ import type { borrowSurfaces } from "./borrowSurfaces";
  */
 export function registerSurfaces(
   records: IAutoMovieCompilerRecords,
+  currentDebit?: () => IAutoMovieWorkObserver["debit"] | undefined,
 ): (
   context: Source,
 ) => AutoMovieKinematicsStepPlaying.IPasses["prepareSurfaces"] {
@@ -113,8 +115,8 @@ export function registerSurfaces(
   });
   return (context) => (stage) => {
     const multiple = stage.bodies.length > 1;
-    const lines = readers(context, multiple, mappedLines);
-    const gaps = readers(context, multiple, canonicalGaps);
+    const lines = readers(context, multiple, mappedLines, currentDebit);
+    const gaps = readers(context, multiple, canonicalGaps, currentDebit);
     return {
       ...stage,
       bodies: stage.bodies.map((body) => ({
@@ -144,6 +146,7 @@ function readers<Value extends object>(
   context: Source,
   multiple: boolean,
   load: (current: IAutoMovieCompilerQueryContext, rig: IAutoMovieResolvedRig) => { readonly value: Value },
+  currentDebit?: () => IAutoMovieWorkObserver["debit"] | undefined,
 ): (body: { readonly rig: IAutoMovieResolvedRig }) => () => Value {
   let shared: Map<string, { rig: IAutoMovieResolvedRig; read: () => Value }> | undefined;
   return (body) => {
@@ -154,7 +157,7 @@ function readers<Value extends object>(
       const rig = body.rig;
       const digest = rig.digest;
       const known = digest ? shared?.get(digest) : undefined;
-      const next = known && equalValues(known.rig, rig)
+      const next = known && equalValues(known.rig, rig, false, currentDebit?.())
         ? known.read
         : askOnce(context, (current) => load(current, rig).value);
       const result = next();

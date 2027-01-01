@@ -7,6 +7,7 @@ export function partModelRecord(compiled: IAutoMovieGeometryPartCompiled): IMode
   const { model, scene, features, joints, solids, forms, contacts, moments, unweighed, statedRig } = compiled;
   return {
     model, scene, features, joints, solids, contacts, moments, unweighed: compiled.unknownMass ?? unweighed,
+    ...(compiled.sceneJointIds && { sceneJointIds: compiled.sceneJointIds }),
     ...(forms && { forms }),
     ...(statedRig && { statedRig }),
     substances: compiled.substances,

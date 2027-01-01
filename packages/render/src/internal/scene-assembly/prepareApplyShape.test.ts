@@ -2481,6 +2481,11 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       fresh.applyPose(bendTube());
       assertSameDrawing(drawnBy(live), drawnBy(fresh));
 
+      const bounds = piecesOf(live).map((piece) => {
+        piece.computeBoundingBox();
+        piece.computeBoundingSphere();
+        return { piece, box: piece.boundingBox, sphere: piece.boundingSphere };
+      });
       let edit: IAutoMovieRenderShapeDiagnostics | undefined;
       live.applyShape({
         rig: drawnRig,
@@ -2499,6 +2504,10 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       );
       assert.equal(live.shapeRevision, 1);
       assert.deepEqual(live.model.rig, drawnRig);
+      for (const { piece, box, sphere } of bounds) {
+        assert.equal(piece.boundingBox, box);
+        assert.equal(piece.boundingSphere, sphere);
+      }
       assert.notEqual(live.model.rig, drawnRig);
       // Taking another rig advances the revision: the earlier binding is stale and a fresh bind works.
       assert.deepEqual(bones.map((bone) => retained.carrier(bone)), [null, null]);

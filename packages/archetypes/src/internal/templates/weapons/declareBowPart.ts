@@ -318,8 +318,8 @@ export function declareBowPart(input: {
       ports: { track: portAt([0, 0.015, 0], "base") },
       sites: {
         triggerFace: {
-          frame: frameAt([0, -0.015, 0], Y_TO_NEG_Y),
-          surface: { type: "rectangle", width: 0.01, depth: 0.012 },
+          frame: frameAt([0, 0, 0.006], Y_TO_POS_Z),
+          surface: { type: "rectangle", width: 0.01, depth: 0.03 },
           material: "steel",
         },
       },

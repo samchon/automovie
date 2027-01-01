@@ -69,6 +69,8 @@ export interface IShotReader {
   read(
     second: number,
     side?: AutoMovieCompilerSide,
+    /** Records the exact station used, including a miss before the first push. */
+    placement?: { push?: ReturnType<IShotReader["pushAt"]> },
   ): IFilmResult<IAutoMovieFilmView, IAutoMovieFilmView | null>;
   /** The camera of `read`. What moves is read only when the camera follows it. */
   camera(

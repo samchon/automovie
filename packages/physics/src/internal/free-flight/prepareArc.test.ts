@@ -80,6 +80,25 @@ describe("prepareArc scalar playback parity", (): void => {
     close(out[11]!, rotRate.y + sway[1]);
     close(out[12]!, rotRate.z + sway[2]);
   });
+  test("rounded extrema enclose the adjacent vertex samples, both signs and shifted ends", () => {
+    for (const sign of [-1, 1]) for (const shift of [0, -1 / 64, 1 / 64]) {
+      const state = Float64Array.of(0, 0, 0, 0, 0, 0, 1, sign, 0, 0, 0, 0, 0);
+      const arc = prepareArc({ state, start: 0, end: 1, pull: [-3 * sign, 0, 0],
+        twist: [0, 0, 0], shift: [shift, 0, 0] });
+      const at = new Float64Array(STATE);
+      const bounds = new Float64Array(6);
+      for (const reach of [0, 1 / 8]) {
+        arc.bound!(0, 1, reach, bounds);
+        assert.ok(bounds.every(Number.isFinite));
+        for (const t of [0, 0.33333333333333326, 1 / 3, 0.33333333333333337, 1 - 2 ** -53, 1]) {
+          arc.read(t, at);
+          const x = 0 + t * (sign - 1.5 * sign * t) + t * t * (3 - 2 * t) * shift;
+          assert.ok(at[0] === x);
+          assert.ok(bounds[0]! <= x - reach && bounds[3]! >= x + reach);
+        }
+      }
+    }
+  });
 
   test("checks the whole flight interval against independent laws at two scales", (): void => {
     for (const scale of [1, 1e-3]) {

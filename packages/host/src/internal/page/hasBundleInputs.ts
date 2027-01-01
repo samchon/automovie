@@ -2,8 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { BUNDLE_INPUTS } from "./BUNDLE_INPUTS";
-import type { IKeptBundleRecord } from "./bundleState";
-import { validBundleRecord, verifyBundleState } from "./bundleState";
+import { bundleState } from "./bundleState";
 
 /**
  * Whether every file that a bundle was made from stands as `recordBundleInputs`
@@ -19,7 +18,7 @@ export function hasBundleInputs(folder: string): boolean {
   } catch {
     return false;
   }
-  if (!validBundleRecord(value) || !verifyBundleState(value)) return false;
+  if (!bundleState.validBundleRecord(folder, value) || !bundleState.verifyBundleState(value)) return false;
   try {
     return (
       fs.readFileSync(path.join(folder, "index.js"), "utf8") === value.script
@@ -27,19 +26,4 @@ export function hasBundleInputs(folder: string): boolean {
   } catch {
     return false;
   }
-}
-
-/** Read the verified record of a bundle folder, or null when it is absent or damaged. */
-export function readBundleInputsRecord(
-  folder: string,
-): IKeptBundleRecord | null {
-  let value: unknown;
-  try {
-    value = JSON.parse(
-      fs.readFileSync(path.join(folder, BUNDLE_INPUTS), "utf8"),
-    );
-  } catch {
-    return null;
-  }
-  return validBundleRecord(value) && verifyBundleState(value) ? value : null;
 }

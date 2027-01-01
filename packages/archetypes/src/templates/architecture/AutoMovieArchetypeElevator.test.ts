@@ -1,3 +1,7 @@
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
+import { readObjects } from "../../internal/test/parts/readObjects";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -80,4 +84,69 @@ test("draws an omitted door from the published band while keeping an explicit 1.
   const lifted = AutoMovieArchetypeElevator.lift();
   assert.ok(lifted.car.draw?.bands?.door, "lift car lost the door band");
   assert.equal(lifted.car.draw?.fixed?.door, undefined);
+});
+
+test("both entrance patches end at the sill and all fittings retain the same enclosing door input", () => {
+  const lift = AutoMovieArchetypeElevator.lift({ rear: true, door: { dimension: "opening" } });
+  assert.deepEqual(lift.car.bindings?.door, { dimension: "opening" });
+  for (const use of [lift.entrances.front.doors.model, lift.entrances.rear!.doors.model, lift.call.model]) {
+    assert.ok("part" in use && use.part.type === "assembly");
+    assert.deepEqual(use.part.bindings, lift.car.bindings);
+    assert.equal(use.part.draw?.fixed?.door, undefined);
+  }
+  for (const door of [1, 1.06]) {
+    const { car } = AutoMovieArchetypeElevator.lift({ rear: true, depth: 1.37, wall: 0.05, door });
+    assert.equal(car.draw?.fixed?.door, door);
+    const prepared = prepareArchetype(car);
+    readObjects({ car }, ({ site }) => {
+      for (const [name, sill, direction] of [["entrance", 0, 1], ["rearEntrance", -1.37, -1]] as const) {
+        const contact = site("car", name);
+        assert.ok(Math.abs(contact.at[2] - sill) < 1e-9);
+        assert.ok(Math.abs(contact.along[0] - direction) < 1e-9);
+        const surface = prepared.affordance(name).surface;
+        assert.ok(surface?.type === "patch");
+        const local = surface.outline.map((point) => point.z + (surface.frame?.position.z ?? 0));
+        assert.ok(Math.abs(Math.max(...local)) < 1e-9);
+        assert.ok(Math.abs(Math.min(...local) + 0.05) < 1e-9);
+        const xs = surface.outline.map((point) => point.x);
+        assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - door) < 1e-9);
+      }
+      assert.ok(Math.abs(site("car", "inside").at[2] + 0.685) < 1e-9);
+    });
+  }
+});
+
+test("seed 31 car and both landings resolve the same enclosing door and reject the same return", () => {
+  const compiler = new AutoMovieCompiler();
+  const inputs = { rear: true, door: { dimension: "opening" }, wall: { dimension: "skin" },
+    leaf: { dimension: "panel" }, aside: { dimension: "offset" } } as const;
+  const lift = AutoMovieArchetypeElevator.lift(inputs, 31);
+  const fixed = AutoMovieArchetypeElevator.lift({ rear: true, door: 1.06, wall: 0.05, leaf: 0.03, aside: 0.04 }, 31);
+  const parts = (value: typeof lift) => [value.car, ...[value.entrances.front, value.entrances.rear!].map(({ doors }) => {
+    assert.ok("part" in doors.model && doors.model.part.type === "assembly");
+    return doors.model.part;
+  })];
+  try {
+    const expected = parts(fixed);
+    for (const [index, part] of parts(lift).entries()) {
+      const wrap = (offset: number) => AutoMovieArchetypePart.assemble({
+        base: "fitting", uses: { fitting: AutoMovieArchetypePart.use(part) }, joins: {},
+        draw: { family: "shaft", units: { opening: "m", skin: "m", panel: "m", offset: "m" },
+          fixed: { opening: 1.06, skin: 0.05, panel: 0.03, offset } },
+        sites: { entrance: AutoMovieArchetypePart.ref("fitting", "entrance") },
+      });
+      const good = readPartProducts(compiler, wrap(0.04));
+      const numeric = readPartProducts(compiler, expected[index]!);
+      assert.deepEqual(good.errors, []);
+      assert.deepEqual(numeric.errors, []);
+      assert.deepEqual(good.bounds, numeric.bounds);
+      assert.deepEqual(good.sites![0]!.surface, numeric.sites!.find(({ id }) => id === "entrance")!.surface);
+      const bad = readPartProducts(compiler, wrap(0.5)).errors;
+      assert.ok(bad.some(({ reason }) => reason.includes("A front return stands on each side")));
+      assert.deepEqual(readPartProducts(compiler, wrap(0.5)).errors, bad);
+      assert.deepEqual(readPartProducts(compiler, wrap(0.04)).bounds, good.bounds);
+    }
+  } finally {
+    compiler.close();
+  }
 });

@@ -22,7 +22,7 @@ import { createBundleInputPlugin } from "./createBundleInputPlugin";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { createMotionCompiler } from "./createMotionCompiler";
 import { createPageArchiveTrimmer } from "./createPageArchiveTrimmer";
-import { keepBundledRecord } from "./keepBundledScript";
+import { keepBundledRecord } from "./keepBundledRecord";
 import { loadMotionArchive } from "./loadMotionArchive";
 import { publishMotionArchive } from "./publishMotionArchive";
 import { readPageArchiveLimit } from "./readPageArchiveLimit";
@@ -171,6 +171,7 @@ export function createMotionTrackPlugin(
               write: false,
               platform: "node",
               format: "cjs",
+              target: "es2022",
               metafile: true,
               logLevel: "silent",
               plugins: [
@@ -207,7 +208,9 @@ export function createMotionTrackPlugin(
           entry,
           bundle,
           held: archives,
+          watch: (file: string) => this.addWatchFile(file),
         });
+        if (closed) throw new Error("The motion server has closed");
         const key: string = publishMotionArchive(
           archives,
           addresses,
@@ -242,4 +245,4 @@ async function requestsPreparation(entry: string): Promise<boolean> {
 }
 
 /** The bundling options and source-position transform that decide a motion entry bundle. */
-const MOTION_BUNDLE_OPTIONS: string = "motion-node-cjs-es2022-positions-v1";
+const MOTION_BUNDLE_OPTIONS: string = "motion-node-cjs-es2022-positions-v2";

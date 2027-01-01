@@ -36,6 +36,97 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     };
   }
 
+  test.each([8, 16])("W46 integrated sweep releases pressure scratch across cancellation and undo for %i cells", (count) => {
+    const dt = 1 / 960;
+    const cells = Array.from({ length: count }, (_, i) => i);
+    const make = () => makeTriangleCase({
+      type: "volume", id: "foam", material: "linen", fixed: [],
+      rest: Float64Array.from(cells.flatMap((i) => {
+        const x = 4 * i;
+        return [x, 0, 0, x + 1, 0, 0, x, 1, 0, x, 0, 1];
+      })),
+      tetrahedra: Uint32Array.from({ length: 4 * count }, (_, k) => k),
+      density: 300, stiffness: 1000, contraction: 0.3, yields: 0.01,
+    });
+    const shared = make();
+    const run = (fixture: ReturnType<typeof make>, shear: number, observe: boolean, refuse = false) => {
+      const { one, span, state } = fixture;
+      const meshes = span.meshes!;
+      const shape = meshes.shape(dt);
+      const volume = shape.volumes[0]!;
+      const wear = state.swept!.wear.slice();
+      wear[1] = shear;
+      const before = { ...state, swept: { ...state.swept!, wear } };
+      const sizes: number[] = [];
+      const debits: [string, number][] = [];
+      let pivotRelease = -1;
+      let reads = 0, live = 0, peak = 0;
+      const slopes = new Proxy(volume.slopes, {
+        get(values, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(values, key, values);
+        },
+      });
+      const work: NonNullable<ILooseCase["work"]> = {
+        debit(resource, amount = 1) { debits.push([resource, amount]); },
+        reserve(bytes) {
+          const pivot = sizes.at(-2) === 8 * (count + 48) && sizes.at(-1) === 96 && bytes === 16;
+          if (refuse && pivot)
+            throw new Error("pressure pivot refused");
+          sizes.push(bytes);
+          live += bytes;
+          peak = Math.max(peak, live);
+          return () => {
+            if (pivot) {
+              assert.equal(pivotRelease, -1);
+              pivotRelease = sizes.length;
+            }
+            live -= bytes;
+          };
+        },
+      };
+      const budget = { left: 1e9 };
+      try {
+        const { step } = sweepMeshes(observe ? { ...one, work } : one,
+          observe ? { ...span, meshes: {
+            ...meshes, shape: () => ({ ...shape, volumes: [{ ...volume, slopes }] }),
+          } } : span, before, makeDummyStep(before, dt, dt), 0, null, budget, false);
+        if (observe) {
+          assert.equal(reads, 36 * count);
+          const total = (key: string) => debits.reduce(
+            (sum, [resource, amount]) => resource === key ? sum + amount : sum, 0,
+          );
+          // Both pins charged 45 operations and 832 traversal bytes per
+          // tetrahedron. The two-row solve removes 64 traversal bytes.
+          assert.equal(total("operations"), 45 * count);
+          assert.equal(total("traversed"), (832 - 64) * count);
+          const start = sizes.indexOf(8 * (count + 48));
+          assert.ok(start >= 0);
+          assert.deepEqual(sizes.slice(start, start + count + 2),
+            [8 * (count + 48), 96, 16, ...new Array<number>(count - 1).fill(96)]);
+          assert.ok(peak >= 8 * (count + 48) + count * 96 + 16);
+          assert.equal(pivotRelease, start + count + 2);
+          // Retaining the pivot increased the pinned sweep peaks by 16 bytes.
+          assert.ok(peak <= (count === 8 ? 4832 : 8288));
+        }
+        return { step, budget, sizes, debits, peak, reads };
+      } finally {
+        assert.equal(live, 0);
+        assert.equal(wear[1], shear);
+      }
+    };
+    const initial = run(shared, 0, true);
+    assert.throws(() => run(shared, 0.25, true, true), /pressure pivot refused/);
+    for (const shear of [0.25, 0]) {
+      const observed = run(shared, shear, true);
+      const plain = run(make(), shear, false);
+      assert.deepEqual(observed.step, plain.step);
+      assert.deepEqual(observed.budget, plain.budget);
+      assert.deepEqual(observed, run(make(), shear, true));
+      if (!shear) assert.deepEqual(observed, initial);
+    }
+  });
+
   function makeTriangleCase(volume?: IAutoMovieRigLooseVolume) {
     const rig: IAutoMovieResolvedRig = {
       rig: {
@@ -191,6 +282,12 @@ describe("sweepMeshes watch reuse and rebuild regression guard E", (): void => {
     assert.notEqual(rebuilt.watch, watch1, "relative motion beyond slack must rebuild watch");
     assert.deepEqual(rebuilt.step.state.places, fresh.step.state.places);
     assert.deepEqual(rebuilt.step.state.speeds, fresh.step.state.speeds);
+    for (const restored of [shiftedState, first.step.state]) {
+      const undo = sweepMeshes(one, span, restored, makeDummyStep(restored, 2 * dt, dt), dt, rebuilt.watch, { left: 1e9 }, false);
+      const cold = sweepMeshes(one, span, restored, makeDummyStep(restored, 2 * dt, dt), dt, null, { left: 1e9 }, false);
+      assert.deepEqual(undo.step.state.places, cold.step.state.places);
+      assert.deepEqual(undo.step.state.speeds, cold.step.state.speeds);
+    }
   });
 
   test("a step whose miss nobody reads goes to the same places without measuring it", (): void => {

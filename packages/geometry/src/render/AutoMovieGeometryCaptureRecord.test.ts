@@ -270,7 +270,7 @@ test("isFileName, ownedFiles, picks, retainedFrames, and worldRoot admit valid r
           point: { x: 1, y: 2, z: 3 },
           surface: {
             path: "prop/body",
-            topology: "mesh",
+            topology: `sha256:${"b".repeat(64)}`,
             corner: 0,
             barycentric: [0.5, 0.25, 0.25],
           },
@@ -281,6 +281,10 @@ test("isFileName, ownedFiles, picks, retainedFrames, and worldRoot admit valid r
     },
   ];
   assert.deepEqual(AutoMovieGeometryCaptureRecord.picks(validPick), validPick);
+  const hit = validPick[0]!.hits[0]!;
+  assert.equal(AutoMovieGeometryCaptureRecord.picks([{
+    ...validPick[0], hits: [{ ...hit, surface: { ...hit.surface, topology: "mesh" } }],
+  }]), null);
   assert.equal(AutoMovieGeometryCaptureRecord.picks([{ point: { u: "bad", v: 0 }, hits: [], skipped: [] }]), null);
   assert.equal(AutoMovieGeometryCaptureRecord.picks("not-an-array"), null);
 

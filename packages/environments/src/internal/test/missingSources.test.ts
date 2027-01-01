@@ -56,6 +56,12 @@ function inspect(owner: AutoMovieCompiler, { entries = [], space, seed }: ISubje
   assert.ok(drawings.value && layers.value && graph.value && instances.value, JSON.stringify(errors));
   const drawn = new Set(drawings.value.map(({ placement }) => placement));
   return {
+    compileErrors: errors,
+    inspections: [drawings, layers, graph, instances].map((answer) => ({
+      success: answer.success,
+      errors: answer.success ? [] : answer.errors,
+      warnings: answer.warnings ?? [],
+    })),
     errors: errors.map(({ kind, segments, value, reason, causes }) =>
       [kind, segments, value, reason, causes?.map((cause) => cause.kind) ?? null] as const),
     warnings: result.warnings ?? [],
@@ -306,6 +312,31 @@ test("Site.passage keeps the independent places when a house with an installed d
   }
 });
 
+test("unseeded plantings retain the neighbor and recover after supplying the seed", () => {
+  const parcel = plantedParcel(4);
+  const entries: IAutoMovieEnvironmentEntry[] = [neighbor, {
+    type: "place", id: "parcel", content: AutoMovieEnvironmentFeature.terrain(parcel),
+  }];
+  using owner = new AutoMovieCompiler();
+  using fresh = new AutoMovieCompiler();
+  const before = inspect(owner, { entries, seed: 1 });
+  assert.deepEqual(before.errors, []);
+  assert.equal(before.plants.length, 4);
+  const missingSeed = inspect(owner, { entries });
+  assert.deepEqual(missingSeed.compileErrors.map(({ producer, kind, value }) => [producer, kind, value]), [
+    ["environment.layout", "placement", parcel.plantings],
+  ]);
+  assert.deepEqual(missingSeed.errors.map(([, path, , reason]) => [path, reason]), [
+    [["entries", "parcel", "content", "plantings"], "Plantings require an environment seed"],
+  ]);
+  assert.deepEqual(missingSeed.plants, []);
+  const neighbors = (shot: Shot) => shot.placed.filter(({ path }) => path[0] === "neighbor");
+  assert.equal(neighbors(before).length, 1);
+  assert.deepEqual(neighbors(missingSeed), neighbors(before));
+  assert.deepEqual(inspect(fresh, { entries }), missingSeed);
+  assert.deepEqual(inspect(owner, { entries, seed: 1 }), before);
+});
+
 test("Feature.tree reports a missing model and plants the other species in its stead", () => {
   const make = (supply: Supply): ISubject => {
     const parcel = plantedParcel(12);
@@ -328,6 +359,7 @@ test("Feature.tree reports a missing model and plants the other species in its s
     const bad = inspect(owner, make(supply));
     assert.deepEqual(bad.errors,
       [noModel("entries", "parcel", "content", "plantings", "grove", "species", "stem")]);
+    assert.deepEqual(bad.compileErrors.map(({ producer }) => producer), ["environment.model"]);
     assert.deepEqual(bad.plants, Array(12).fill("sapling"));
     assert.deepEqual(bad.placed, before.placed);
     assert.deepEqual(inspect(fresh, make(supply)), bad);
@@ -452,6 +484,39 @@ for (const kind of ["Track", "Ride"] as const)
       for (const id of ["tail", name("dock")]) assert.ok(bad.placed.some(({ path }) => path[0] === id), id);
     });
   });
+
+test("Fixture.piece preserves null and undefined sources and keeps the adjacent desk", () => {
+  const make = (model: typeof box | null | undefined): ISubject => {
+    const props = { id: "shelf", model: box, relation: { type: "at", at: { x: -2, z: 0 } } } as const;
+    Reflect.set(props, "model", model);
+    const shelf = AutoMovieEnvironmentFixture.piece(props);
+    assert.ok(Object.hasOwn(shelf, "model"));
+    if (model === null || model === undefined) assert.equal(shelf.model, model);
+    else assert.deepEqual(shelf.model, { part: model });
+    return { entries: [{ type: "place", id: "unit", content: {
+      type: "furnishing", room: { type: "size", width: 10, depth: 6 },
+      pieces: [
+        AutoMovieEnvironmentFixture.piece({
+          id: "desk", model: box, relation: { type: "at", at: { x: 2, z: 0 } },
+        }),
+        shelf,
+      ],
+    } }] };
+  };
+  using owner = new AutoMovieCompiler();
+  const first = inspect(owner, make(box));
+  assert.deepEqual(first.errors, []);
+  assert.deepEqual(first.placed.map(({ path }) => path), [["unit", "desk"], ["unit", "shelf"]]);
+  for (const source of [null, undefined]) {
+    using fresh = new AutoMovieCompiler();
+    const bad = inspect(owner, make(source));
+    assert.deepEqual(bad.errors, [noModel("entries", "unit", "content", "pieces", "shelf")]);
+    assert.deepEqual(bad.compileErrors.map(({ producer }) => producer), ["environment.model"]);
+    assert.deepEqual(bad.placed, first.placed.slice(0, 1));
+    assert.deepEqual(inspect(fresh, make(source)), bad);
+    assert.deepEqual(inspect(owner, make(box)), first);
+  }
+});
 
 test("Room.plannedRoom reports a null model and omits only the unfilled optional slot", () => {
   const make = (state: "sound" | "null" | "omitted"): ISubject => {

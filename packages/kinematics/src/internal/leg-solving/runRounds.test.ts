@@ -62,6 +62,15 @@ function watch(script: (round: number) => IRound | null) {
 }
 
 describe("The rounds of one step", (): void => {
+  test("a renewed A to B to A keeps B and rejects the returning attempt", () => {
+    const a = { ...scored(TIPS, "momentum"), isRenewed: true };
+    const b = { ...scored([{ rank: 300, misses: [1] }], "momentum"), isRenewed: true };
+    const result = watch((index) => [a, b, a][index] ?? assert.fail("unexpected retry"));
+    assert.deepEqual(result.from, [null, "0", "1"]);
+    assert.equal(result.kept, "1");
+    assert.deepEqual(result.attempts, { selected: 2, rejected: 3, renewals: 2, reason: "worse" });
+  });
+
   test("charges the initial, renewed and rejected attempts before playing each", () => {
     const events: string[] = [];
     const first = { ...scored(TIPS, "momentum"), isRenewed: true };

@@ -159,12 +159,12 @@ export function fitPair(
           z: toSecond.z / secondLength,
         }
       : v.normalize(toSecond);
-  const rayNormal: IAutoMovieVector3 | null = normalOf(rays[0], rays[1]);
-  if (rayNormal === null) return null;
-  const inverseRayFrame: IAutoMovieQuaternion = input.gate.inverseRayFrame ??
-    AutoMovieGeometryQuaternion.inverse(
-      AutoMovieGeometryMath.quaternionFromBasis(rays[0], v.cross(rayNormal, rays[0]), rayNormal),
-    );
+  let inverseRayFrame = input.gate.inverseRayFrame;
+  if (!inverseRayFrame) {
+    const rayFrame = frame(rays[0], rays[1]);
+    if (!rayFrame) return null;
+    inverseRayFrame = AutoMovieGeometryQuaternion.inverse(rayFrame);
+  }
   const dirFrame: IAutoMovieQuaternion | null = frame(dirFirst, dirSecond);
   if (dirFrame === null) return null;
   const rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
@@ -173,17 +173,31 @@ export function fitPair(
       inverseRayFrame,
     ),
   );
-  const { near, far } = input.projection;
-  const depthFirst: number = -rays[0].z * firstLength;
-  const depthSecond: number = -rays[1].z * secondLength;
-  // Detects overflow of the depth products before clipping comparisons.
-  if (
-    Math.abs(depthFirst) === Infinity ||
-    Math.abs(depthSecond) === Infinity
-  )
-    return null;
-  return depthFirst >= near && depthFirst <= far &&
-    depthSecond >= near && depthSecond <= far
+  // Rounding the world position can change the angle between the two targets.
+  // Clip in the published pose, using the same transform as picture projection.
+  const inverse = AutoMovieGeometryQuaternion.inverse(rotation);
+  const { near, far, left, right, top, bottom } = input.projection;
+  const width = right - left;
+  const height = top - bottom;
+  if (!(near > 0 && width > 0 && width < Infinity && height > 0 && height < Infinity)) return null;
+  function fits(offset: IAutoMovieVector3, index: 0 | 1): boolean {
+    const ray = rays[index];
+    const local = AutoMovieGeometryQuaternion.rotateVector(inverse, offset);
+    const depth = -local.z;
+    if (!(ray.z < 0 && depth >= near && depth <= far && depth < Infinity)) return false;
+    // Direct gates can retain their rays while changing the clipping distance.
+    const picture = input.gate.picture;
+    const point = picture?.near === near ? picture.points[index] : undefined;
+    const x = point?.x ?? (ray.x * (near / -ray.z) - left) / width;
+    const y = point?.y ?? (top - ray.y * (near / -ray.z)) / height;
+    const scale = near / depth;
+    // Compare in normalised picture units at the existing pair-fit precision.
+    return (
+      Math.abs((local.x * scale - left) / width - x) <= 1e-9 &&
+      Math.abs((top - local.y * scale) / height - y) <= 1e-9
+    );
+  }
+  return fits(toFirst, 0) && fits(toSecond, 1)
     ? { position, rotation }
     : null;
 }

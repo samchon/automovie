@@ -85,19 +85,23 @@ function withWindKindCheck(
 
 /** Declare a flute, saxophone or trumpet as a composable part. */
 export function declareWindInstrumentPart(
-  params: AutoMovieArchetypeWindInstrument.IPartParams = { kind: "flute" },
+  params: AutoMovieArchetypeWindInstrument.IPartParams,
+  defaults: AutoMovieArchetypeWindInstrument.IColors,
 ): IAutoMoviePartAssembly {
   const assembly = (() => {
     switch (params.kind) {
-      case "flute": return declareFlute(params);
-      case "saxophone": return declareSaxophone(params);
-      case "trumpet": return declareTrumpet(params);
+      case "flute": return declareFlute(params, { ...defaults.flute, ...params.colors?.flute });
+      case "saxophone": return declareSaxophone(params, { ...defaults.saxophone, ...params.colors?.saxophone });
+      case "trumpet": return declareTrumpet(params, { ...defaults.trumpet, ...params.colors?.trumpet });
     }
   })();
   return withWindKindCheck(params, assembly);
 }
 
-function declareFlute(params: AutoMovieArchetypeWindInstrument.IPartParams<"flute">): IAutoMoviePartAssembly {
+function declareFlute(
+  params: AutoMovieArchetypeWindInstrument.IPartParams<"flute">,
+  colors: AutoMovieArchetypeWindInstrument.IColors["flute"],
+): IAutoMoviePartAssembly {
   const b = params.build?.flute;
   const keyOverrides = b?.keys;
   const padTShare = b?.pad?.thickness ?? 0.25;
@@ -116,7 +120,7 @@ function declareFlute(params: AutoMovieArchetypeWindInstrument.IPartParams<"flut
   const keyD: Measure = params.keyDiameter ?? 0.017;
   const keyTravel: Measure = params.keyTravel ?? 0.003;
   const overridden: boolean = Object.entries(params).some(([key, value]) =>
-    key !== "kind" && value !== undefined);
+    key !== "kind" && key !== "colors" && value !== undefined);
   const kg: number | undefined = params.kg ?? (overridden ? undefined : 0.4);
   const w = (d: number) => (kg === undefined ? { type: "density" as const, kgPerM3: d } : { type: "allocated" as const, density: d });
   const sumM = (first: Measure, second: Measure, ...rest: Measure[]): Measure => AutoMovieArchetypeMeasure.sum([first, second, ...rest]);
@@ -162,12 +166,12 @@ function declareFlute(params: AutoMovieArchetypeWindInstrument.IPartParams<"flut
     sites[key] = AutoMovieArchetypePart.ref(owner, key);
   };
 
-  addRod("body", "tube", STEEL, wide(0.5), wide(0.45), length, AutoMovieArchetypeLocalFrame.facing([0, axisY, 0], [1, 0, 0], [0, 1, 0]), 7412);
+  addRod("body", "tube", { ...STEEL, color: colors.tube }, wide(0.5), wide(0.45), length, AutoMovieArchetypeLocalFrame.facing([0, axisY, 0], [1, 0, 0], [0, 1, 0]), 7412);
   for (const [key, at] of [["headRing", 0.18], ["footRing", -0.33], ["crown", 0.48]] as const) {
-    addRod("body", key, STEEL, wide(0.56), wide(0.5), along(0.02), AutoMovieArchetypeLocalFrame.facing([along(at + 0.01), axisY, 0], [1, 0, 0], [0, 1, 0]), 7412);
+    addRod("body", key, { ...STEEL, color: colors.tube }, wide(0.56), wide(0.5), along(0.02), AutoMovieArchetypeLocalFrame.facing([along(at + 0.01), axisY, 0], [1, 0, 0], [0, 1, 0]), 7412);
   }
-  addRod("body", "lipPlate", STEEL, wide(0.5 * lipWidth), wide(0.5 * lipHole), wide(lipHeight), AutoMovieArchetypeLocalFrame.quaternion([along(lipAt), sumM(topY, wide(0.5 * lipHeight)), 0], [0, 0, 0, 1]), 7412);
-  addRod("body", "embouchureHole", RUBBER, wide(0.5 * lipHole), 0, wide(lipDepth), AutoMovieArchetypeLocalFrame.quaternion([along(lipAt), sumM(topY, wide(0.5 * lipDepth)), 0], [0, 0, 0, 1]), 1200);
+  addRod("body", "lipPlate", { ...STEEL, color: colors.tube }, wide(0.5 * lipWidth), wide(0.5 * lipHole), wide(lipHeight), AutoMovieArchetypeLocalFrame.quaternion([along(lipAt), sumM(topY, wide(0.5 * lipHeight)), 0], [0, 0, 0, 1]), 7412);
+  addRod("body", "embouchureHole", { ...RUBBER, color: colors.hole }, wide(0.5 * lipHole), 0, wide(lipDepth), AutoMovieArchetypeLocalFrame.quaternion([along(lipAt), sumM(topY, wide(0.5 * lipDepth)), 0], [0, 0, 0, 1]), 1200);
   addSite("body", "embouchure", AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing([along(lipAt), sumM(topY, wide(lipHeight)), 0], [0, 1, 0], [1, 0, 0]), radius: wide(0.5 * lipHole), material: "steel" }));
 
   const fingerTurn = (() => {
@@ -219,12 +223,12 @@ function declareFlute(params: AutoMovieArchetypeWindInstrument.IPartParams<"flut
     const contactAlong: readonly [Measure, Measure, Measure] = [-rodAlong[0], -rodAlong[1], -rodAlong[2]];
     const padCenter = opened(subM(mulM(0.5, padT), drop), keyMiddle);
     const face = opened(subM(padT, drop), keyMiddle);
-    addRod(hName, `${kName}Pad`, STEEL, keyRadius, 0, padT, AutoMovieArchetypeLocalFrame.facing(padCenter, normal, rodAlong), 7412);
+    addRod(hName, `${kName}Pad`, { ...STEEL, color: colors.key }, keyRadius, 0, padT, AutoMovieArchetypeLocalFrame.facing(padCenter, normal, rodAlong), 7412);
     addSite(hName, kName, AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing(face, normal, contactAlong), radius: keyRadius, material: "steel" }));
     padIds.push(`${kName}Pad`);
     if (covers) {
       const holeCenter = place(subM(0, sumM(drop, mulM(0.5, holeDepth))), keyMiddle);
-      addRod("body", `${kName}Hole`, RUBBER, mulM(0.42, keyD), 0, holeDepth, AutoMovieArchetypeLocalFrame.facing(holeCenter, rodOut, rodAcross), 1200);
+      addRod("body", `${kName}Hole`, { ...RUBBER, color: colors.hole }, mulM(0.42, keyD), 0, holeDepth, AutoMovieArchetypeLocalFrame.facing(holeCenter, rodOut, rodAcross), 1200);
     }
   };
 
@@ -303,7 +307,10 @@ const SAX_SIDE_KEYS: readonly (readonly [string, number, readonly [number, numbe
   ["rightLittleKey2", 0.365, [-1, 0], -1],
 ];
 
-function declareSaxophone(params: AutoMovieArchetypeWindInstrument.IPartParams<"saxophone">): IAutoMoviePartAssembly {
+function declareSaxophone(
+  params: AutoMovieArchetypeWindInstrument.IPartParams<"saxophone">,
+  colors: AutoMovieArchetypeWindInstrument.IColors["saxophone"],
+): IAutoMoviePartAssembly {
   const b = params.build?.saxophone;
   const neckBend = b?.neck?.bend ?? 0.3;
   const mouthpieceLen = b?.mouthpiece?.length ?? 0.5;
@@ -317,7 +324,7 @@ function declareSaxophone(params: AutoMovieArchetypeWindInstrument.IPartParams<"
   const keyD: Measure = params.keyDiameter ?? 0.03;
   const keyTravel: Measure = params.keyTravel ?? 0.007;
   const overridden: boolean = Object.entries(params).some(([key, value]) =>
-    key !== "kind" && value !== undefined);
+    key !== "kind" && key !== "colors" && value !== undefined);
   const kg: number | undefined = params.kg ?? (overridden ? undefined : 2.5);
   const w = (d: number) => (kg === undefined ? { type: "density" as const, kgPerM3: d } : { type: "allocated" as const, density: d });
   const sumM = (first: Measure, second: Measure, ...rest: Measure[]): Measure => AutoMovieArchetypeMeasure.sum([first, second, ...rest]);
@@ -383,13 +390,13 @@ function declareSaxophone(params: AutoMovieArchetypeWindInstrument.IPartParams<"
     sites[key] = AutoMovieArchetypePart.ref(owner, key);
   };
 
-  add("frame", "body", BRASS, { type: "tube", stations: [{ y: 0, outer: mulM(0.5, bodyDiameter), inner: mulM(0.46, bodyDiameter) }, { y: bodyLength, outer: mulM(0.5, neckDiameter), inner: mulM(0.46, neckDiameter) }] }, AutoMovieArchetypeLocalFrame.quaternion([0, bodyY, 0], [0, 0, 0, 1]), 2792);
-  add("frame", "bow", BRASS, { type: "torus", radius: bowRadius, tube: mulM(0.5, bodyDiameter), arc: { from: 0, to: 180 } }, AutoMovieArchetypeLocalFrame.facing([0, bodyY, 0], [-1, 0, 0], [0, 0, 1]), 423);
-  add("frame", "bell", BRASS, { type: "tube", stations: [{ y: 0, outer: mulM(0.5, bodyDiameter), inner: mulM(0.46, bodyDiameter) }, { y: mulM(0.6, bellLength), outer: mulM(0.5, bodyDiameter), inner: mulM(0.46, bodyDiameter) }, { y: bellLength, outer: mulM(0.5, bellDiameter), inner: mulM(0.46, bellDiameter) }] }, AutoMovieArchetypeLocalFrame.quaternion([0, bodyY, bellZ], [0, 0, 0, 1]), 2792);
-  add("frame", "neck", BRASS, { type: "tube", stations: [{ y: 0, outer: mulM(0.5, neckDiameter), inner: mulM(0.46, neckDiameter) }, { y: subM(neckLength, bend), outer: mulM(0.5, neckDiameter), inner: mulM(0.46, neckDiameter) }] }, AutoMovieArchetypeLocalFrame.facing([0, neckTop, mulM(-1, bend)], [0, 0, -1], [1, 0, 0]), 2792);
-  add("frame", "mouthpiece", PLASTIC, { type: "tube", stations: [{ y: 0, outer: mulM(0.6, neckDiameter), inner: 0 }, { y: mulM(mouthpieceLen, neckLength), outer: mulM(0.25, neckDiameter), inner: 0 }] }, AutoMovieArchetypeLocalFrame.facing([0, neckTop, mulM(-1, neckLength)], [0, 0, -1], [1, 0, 0]), 1200);
+  add("frame", "body", { ...BRASS, color: colors.body }, { type: "tube", stations: [{ y: 0, outer: mulM(0.5, bodyDiameter), inner: mulM(0.46, bodyDiameter) }, { y: bodyLength, outer: mulM(0.5, neckDiameter), inner: mulM(0.46, neckDiameter) }] }, AutoMovieArchetypeLocalFrame.quaternion([0, bodyY, 0], [0, 0, 0, 1]), 2792);
+  add("frame", "bow", { ...BRASS, color: colors.body }, { type: "torus", radius: bowRadius, tube: mulM(0.5, bodyDiameter), arc: { from: 0, to: 180 } }, AutoMovieArchetypeLocalFrame.facing([0, bodyY, 0], [-1, 0, 0], [0, 0, 1]), 423);
+  add("frame", "bell", { ...BRASS, color: colors.bell }, { type: "tube", stations: [{ y: 0, outer: mulM(0.5, bodyDiameter), inner: mulM(0.46, bodyDiameter) }, { y: mulM(0.6, bellLength), outer: mulM(0.5, bodyDiameter), inner: mulM(0.46, bodyDiameter) }, { y: bellLength, outer: mulM(0.5, bellDiameter), inner: mulM(0.46, bellDiameter) }] }, AutoMovieArchetypeLocalFrame.quaternion([0, bodyY, bellZ], [0, 0, 0, 1]), 2792);
+  add("frame", "neck", { ...BRASS, color: colors.body }, { type: "tube", stations: [{ y: 0, outer: mulM(0.5, neckDiameter), inner: mulM(0.46, neckDiameter) }, { y: subM(neckLength, bend), outer: mulM(0.5, neckDiameter), inner: mulM(0.46, neckDiameter) }] }, AutoMovieArchetypeLocalFrame.facing([0, neckTop, mulM(-1, bend)], [0, 0, -1], [1, 0, 0]), 2792);
+  add("frame", "mouthpiece", { ...PLASTIC, color: colors.mouthpiece }, { type: "tube", stations: [{ y: 0, outer: mulM(0.6, neckDiameter), inner: 0 }, { y: mulM(mouthpieceLen, neckLength), outer: mulM(0.25, neckDiameter), inner: 0 }] }, AutoMovieArchetypeLocalFrame.facing([0, neckTop, mulM(-1, neckLength)], [0, 0, -1], [1, 0, 0]), 1200);
   const ringZ = mulM(-1, sumM(mulM(0.5, sumM(mulM(0.4, bodyDiameter), mulM(0.6, neckDiameter))), mulM(0.4, neckDiameter)));
-  add("frame", "strapRing", BRASS, { type: "torus", radius: mulM(0.4, neckDiameter), tube: mulM(0.08, neckDiameter) }, AutoMovieArchetypeLocalFrame.facing([0, up(0.6), ringZ], [-1, 0, 0], [0, 1, 0]), 2792);
+  add("frame", "strapRing", { ...BRASS, color: colors.body }, { type: "torus", radius: mulM(0.4, neckDiameter), tube: mulM(0.08, neckDiameter) }, AutoMovieArchetypeLocalFrame.facing([0, up(0.6), ringZ], [-1, 0, 0], [0, 1, 0]), 2792);
 
   addSite("frame", "mouthpiece", AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([0, neckTop, mulM(-(1 + mouthpieceLen), neckLength)], [0, 0, -1], [1, 0, 0]), material: "plastic" }));
   addSite("frame", "neckStrapRing", AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([0, up(0.6), ringZ], [0, 0, -1], [1, 0, 0]), material: "steel" }));
@@ -431,12 +438,12 @@ function declareSaxophone(params: AutoMovieArchetypeWindInstrument.IPartParams<"
     ];
     const padCenter = opened(subM(mulM(0.5, padT), drop), middle);
     const face = opened(subM(padT, drop), middle);
-    add(hName, `${kName}Pad`, BRASS, { type: "tube", stations: [{ y: mulM(-0.5, padT), outer: mulM(0.5, keyD), inner: 0 }, { y: mulM(0.5, padT), outer: mulM(0.5, keyD), inner: 0 }] }, AutoMovieArchetypeLocalFrame.facing(padCenter, normal, rodAlong), 2792);
+    add(hName, `${kName}Pad`, { ...BRASS, color: colors.key }, { type: "tube", stations: [{ y: mulM(-0.5, padT), outer: mulM(0.5, keyD), inner: 0 }, { y: mulM(0.5, padT), outer: mulM(0.5, keyD), inner: 0 }] }, AutoMovieArchetypeLocalFrame.facing(padCenter, normal, rodAlong), 2792);
     addSite(hName, kName, AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing(face, normal, contactAlong), radius: mulM(0.5, keyD), material: "steel" }));
     padIds.push(`${kName}Pad`);
     if (withHole) {
       const holeCenter = place(subM(0, sumM(drop, mulM(0.5, holeDepth))), middle);
-      add("frame", `${kName}Hole`, BRASS, { type: "tube", stations: [{ y: mulM(-0.5, holeDepth), outer: mulM(0.42, keyD), inner: 0 }, { y: mulM(0.5, holeDepth), outer: mulM(0.42, keyD), inner: 0 }] }, AutoMovieArchetypeLocalFrame.facing(holeCenter, rodOut, rodAcross), 2792);
+      add("frame", `${kName}Hole`, { ...BRASS, color: colors.body }, { type: "tube", stations: [{ y: mulM(-0.5, holeDepth), outer: mulM(0.42, keyD), inner: 0 }, { y: mulM(0.5, holeDepth), outer: mulM(0.42, keyD), inner: 0 }] }, AutoMovieArchetypeLocalFrame.facing(holeCenter, rodOut, rodAcross), 2792);
     }
   };
 
@@ -515,7 +522,10 @@ function declareSaxophone(params: AutoMovieArchetypeWindInstrument.IPartParams<"
   });
 }
 
-function declareTrumpet(params: AutoMovieArchetypeWindInstrument.IPartParams<"trumpet">): IAutoMoviePartAssembly {
+function declareTrumpet(
+  params: AutoMovieArchetypeWindInstrument.IPartParams<"trumpet">,
+  colors: AutoMovieArchetypeWindInstrument.IColors["trumpet"],
+): IAutoMoviePartAssembly {
   const b = params.build?.trumpet;
   const bendShare = b?.bend ?? 2;
   const slideShare = b?.slide ?? 0.6;
@@ -533,7 +543,7 @@ function declareTrumpet(params: AutoMovieArchetypeWindInstrument.IPartParams<"tr
   const valveSp: Measure = params.valveSpacing ?? 0.027;
   const valveTr: Measure = params.valveTravel ?? 0.017;
   const overridden: boolean = Object.entries(params).some(([key, value]) =>
-    key !== "kind" && value !== undefined);
+    key !== "kind" && key !== "colors" && value !== undefined);
   const kg: number | undefined = params.kg ?? (overridden ? undefined : 1.1);
   const w = (d: number) => (kg === undefined ? { type: "density" as const, kgPerM3: d } : { type: "allocated" as const, density: d });
 
@@ -564,9 +574,9 @@ function declareTrumpet(params: AutoMovieArchetypeWindInstrument.IPartParams<"tr
     body: { ports: { base: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") }, sites: {} },
   };
   const ensure = (n: string) => (frames[n] ??= { ports: {}, sites: {} });
-  const add = (owner: string, key: string, shape: IAutoMoviePartLeaf["element"]["shape"], frame: ReturnType<typeof AutoMovieArchetypeLocalFrame.quaternion> | ReturnType<typeof AutoMovieArchetypeLocalFrame.facing>): void => {
+  const add = (owner: string, key: string, color: string, shape: IAutoMoviePartLeaf["element"]["shape"], frame: ReturnType<typeof AutoMovieArchetypeLocalFrame.quaternion> | ReturnType<typeof AutoMovieArchetypeLocalFrame.facing>): void => {
     uses[key] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
-      element: { ...BRASS, shape, weight: w(6370) },
+      element: { ...BRASS, color, shape, weight: w(6370) },
       ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
     }));
     ensure(owner).ports[`piece:${key}`] = AutoMovieArchetypeLocalFrame.port(frame, "support");
@@ -574,7 +584,7 @@ function declareTrumpet(params: AutoMovieArchetypeWindInstrument.IPartParams<"tr
   };
   const addRun = (owner: string, key: string, x: Measure, y: Measure, z0: Measure, z1: Measure, r: Measure = AutoMovieArchetypeMeasure.product([0.5, tubeD])): void => {
     const len = AutoMovieArchetypeMeasure.difference(z1, z0);
-    add(owner, key, { type: "tube", stations: [{ y: AutoMovieArchetypeMeasure.product([-0.5, len]), outer: r, inner: AutoMovieArchetypeMeasure.product([0.84, r]) }, { y: AutoMovieArchetypeMeasure.product([0.5, len]), outer: r, inner: AutoMovieArchetypeMeasure.product([0.84, r]) }] }, AutoMovieArchetypeLocalFrame.facing([x, y, AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([z0, z1])])], [0, 0, 1], [1, 0, 0]));
+    add(owner, key, colors.body, { type: "tube", stations: [{ y: AutoMovieArchetypeMeasure.product([-0.5, len]), outer: r, inner: AutoMovieArchetypeMeasure.product([0.84, r]) }, { y: AutoMovieArchetypeMeasure.product([0.5, len]), outer: r, inner: AutoMovieArchetypeMeasure.product([0.84, r]) }] }, AutoMovieArchetypeLocalFrame.facing([x, y, AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([z0, z1])])], [0, 0, 1], [1, 0, 0]));
   };
   const addSite = (owner: string, key: string, site: Site): void => {
     ensure(owner).ports[key] = AutoMovieArchetypeLocalFrame.port(site.frame, "support");
@@ -586,17 +596,17 @@ function declareTrumpet(params: AutoMovieArchetypeWindInstrument.IPartParams<"tr
   addRun("body", "leadPipe", rightX, upper, pipeStart, tuningZ);
   addRun("body", "leadReturn", rightX, lower, valveSp, tuningZ);
   addRun("body", "bellFeed", leftX, lower, rearZ, AutoMovieArchetypeMeasure.product([-1, valveSp]));
-  add("body", "bellBow", { type: "torus", radius: bend, tube: AutoMovieArchetypeMeasure.product([0.5, tubeD]), arc: { from: 0, to: 180 } }, AutoMovieArchetypeLocalFrame.facing([leftX, upper, rearZ], [-1, 0, 0], [0, -1, 0]));
+  add("body", "bellBow", colors.body, { type: "torus", radius: bend, tube: AutoMovieArchetypeMeasure.product([0.5, tubeD]), arc: { from: 0, to: 180 } }, AutoMovieArchetypeLocalFrame.facing([leftX, upper, rearZ], [-1, 0, 0], [0, -1, 0]));
   addRun("body", "bellTail", leftX, upper, rearZ, bellZ);
-  add("body", "bell", { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.5, tubeD]), inner: AutoMovieArchetypeMeasure.product([0.42, tubeD]) }, { y: bellLen, outer: AutoMovieArchetypeMeasure.product([0.5, bellD]), inner: AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([0.5, bellD]), AutoMovieArchetypeMeasure.product([0.08, tubeD])) }] }, AutoMovieArchetypeLocalFrame.facing([leftX, upper, bellZ], [0, 0, 1], [1, 0, 0]));
-  add("body", "mouthpiece", { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.6, tubeD]), inner: 0 }, { y: AutoMovieArchetypeMeasure.product([5, tubeD]), outer: AutoMovieArchetypeMeasure.product([1.15, tubeD]), inner: AutoMovieArchetypeMeasure.product([0.7, tubeD]) }] }, AutoMovieArchetypeLocalFrame.facing([rightX, upper, pipeStart], [0, 0, -1], [1, 0, 0]));
+  add("body", "bell", colors.bell, { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.5, tubeD]), inner: AutoMovieArchetypeMeasure.product([0.42, tubeD]) }, { y: bellLen, outer: AutoMovieArchetypeMeasure.product([0.5, bellD]), inner: AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([0.5, bellD]), AutoMovieArchetypeMeasure.product([0.08, tubeD])) }] }, AutoMovieArchetypeLocalFrame.facing([leftX, upper, bellZ], [0, 0, 1], [1, 0, 0]));
+  add("body", "mouthpiece", colors.mouthpiece, { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.6, tubeD]), inner: 0 }, { y: AutoMovieArchetypeMeasure.product([5, tubeD]), outer: AutoMovieArchetypeMeasure.product([1.15, tubeD]), inner: AutoMovieArchetypeMeasure.product([0.7, tubeD]) }] }, AutoMovieArchetypeLocalFrame.facing([rightX, upper, pipeStart], [0, 0, -1], [1, 0, 0]));
 
   const slideFrame = AutoMovieArchetypeLocalFrame.facing([rightX, midY, tuningZ], [0, 0, 1], [1, 0, 0]);
   ensure("body").ports["joint:tuningSlide"] = AutoMovieArchetypeLocalFrame.port(slideFrame, "support");
   ensure("tuningSlideCarrier").ports.root = AutoMovieArchetypeLocalFrame.port(slideFrame, "base");
   joins.tuningSlide = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("body", "joint:tuningSlide"), AutoMovieArchetypePart.ref("tuningSlideCarrier", "root"), [0, draught]);
   controls.tuningSlide = { joint: "tuningSlide" };
-  add("tuningSlideCarrier", "tuningSlide", { type: "torus", radius: bend, tube: AutoMovieArchetypeMeasure.product([0.5, tubeD]), arc: { from: 0, to: 180 } }, AutoMovieArchetypeLocalFrame.facing([rightX, upper, tuningZ], [1, 0, 0], [0, -1, 0]));
+  add("tuningSlideCarrier", "tuningSlide", colors.body, { type: "torus", radius: bend, tube: AutoMovieArchetypeMeasure.product([0.5, tubeD]), arc: { from: 0, to: 180 } }, AutoMovieArchetypeLocalFrame.facing([rightX, upper, tuningZ], [1, 0, 0], [0, -1, 0]));
   addRun("tuningSlideCarrier", "tuningLegUpper", rightX, upper, AutoMovieArchetypeMeasure.difference(tuningZ, draught), tuningZ, AutoMovieArchetypeMeasure.product([0.42, tubeD]));
   addRun("tuningSlideCarrier", "tuningLegLower", rightX, lower, AutoMovieArchetypeMeasure.difference(tuningZ, draught), tuningZ, AutoMovieArchetypeMeasure.product([0.42, tubeD]));
 
@@ -607,12 +617,12 @@ function declareTrumpet(params: AutoMovieArchetypeWindInstrument.IPartParams<"tr
     ensure(id).ports.root = AutoMovieArchetypeLocalFrame.port(vf, "base");
     joins[`${id}Slide`] = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("body", `joint:${id}Slide`), AutoMovieArchetypePart.ref(id, "root"), [0, valveTr]);
     controls[id] = { joint: `${id}Slide` };
-    add("body", `${id}Casing`, { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.5, valveD]), inner: AutoMovieArchetypeMeasure.product([0.42, valveD]) }, { y: valveH, outer: AutoMovieArchetypeMeasure.product([0.5, valveD]), inner: AutoMovieArchetypeMeasure.product([0.42, valveD]) }] }, AutoMovieArchetypeLocalFrame.quaternion([0, cap, vz], [0, 0, 0, 1]));
-    add("body", `${id}BottomCap`, { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.52, valveD]), inner: 0 }, { y: cap, outer: AutoMovieArchetypeMeasure.product([0.52, valveD]), inner: 0 }] }, AutoMovieArchetypeLocalFrame.quaternion([0, 0, vz], [0, 0, 0, 1]));
-    add("body", `${id}TopCap`, { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.52, valveD]), inner: AutoMovieArchetypeMeasure.product([0.2, valveD]) }, { y: cap, outer: AutoMovieArchetypeMeasure.product([0.52, valveD]), inner: AutoMovieArchetypeMeasure.product([0.2, valveD]) }] }, AutoMovieArchetypeLocalFrame.quaternion([0, casingTop, vz], [0, 0, 0, 1]));
-    add(id, `${id}Piston`, { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.4, valveD]), inner: 0 }, { y: AutoMovieArchetypeMeasure.difference(valveH, valveTr), outer: AutoMovieArchetypeMeasure.product([0.4, valveD]), inner: 0 }] }, AutoMovieArchetypeLocalFrame.quaternion([0, AutoMovieArchetypeMeasure.sum([cap, valveTr]), vz], [0, 0, 0, 1]));
-    add(id, `${id}Stem`, { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.15, valveD]), inner: 0 }, { y: AutoMovieArchetypeMeasure.sum([cap, valveTr]), outer: AutoMovieArchetypeMeasure.product([0.15, valveD]), inner: 0 }] }, AutoMovieArchetypeLocalFrame.quaternion([0, casingTop, vz], [0, 0, 0, 1]));
-    add(id, `${id}Button`, { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.45, valveD]), inner: 0 }, { y: buttonH, outer: AutoMovieArchetypeMeasure.product([0.45, valveD]), inner: 0 }] }, AutoMovieArchetypeLocalFrame.quaternion([0, buttonFoot, vz], [0, 0, 0, 1]));
+    add("body", `${id}Casing`, colors.body, { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.5, valveD]), inner: AutoMovieArchetypeMeasure.product([0.42, valveD]) }, { y: valveH, outer: AutoMovieArchetypeMeasure.product([0.5, valveD]), inner: AutoMovieArchetypeMeasure.product([0.42, valveD]) }] }, AutoMovieArchetypeLocalFrame.quaternion([0, cap, vz], [0, 0, 0, 1]));
+    add("body", `${id}BottomCap`, colors.body, { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.52, valveD]), inner: 0 }, { y: cap, outer: AutoMovieArchetypeMeasure.product([0.52, valveD]), inner: 0 }] }, AutoMovieArchetypeLocalFrame.quaternion([0, 0, vz], [0, 0, 0, 1]));
+    add("body", `${id}TopCap`, colors.body, { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.52, valveD]), inner: AutoMovieArchetypeMeasure.product([0.2, valveD]) }, { y: cap, outer: AutoMovieArchetypeMeasure.product([0.52, valveD]), inner: AutoMovieArchetypeMeasure.product([0.2, valveD]) }] }, AutoMovieArchetypeLocalFrame.quaternion([0, casingTop, vz], [0, 0, 0, 1]));
+    add(id, `${id}Piston`, colors.piston, { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.4, valveD]), inner: 0 }, { y: AutoMovieArchetypeMeasure.difference(valveH, valveTr), outer: AutoMovieArchetypeMeasure.product([0.4, valveD]), inner: 0 }] }, AutoMovieArchetypeLocalFrame.quaternion([0, AutoMovieArchetypeMeasure.sum([cap, valveTr]), vz], [0, 0, 0, 1]));
+    add(id, `${id}Stem`, colors.piston, { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.15, valveD]), inner: 0 }, { y: AutoMovieArchetypeMeasure.sum([cap, valveTr]), outer: AutoMovieArchetypeMeasure.product([0.15, valveD]), inner: 0 }] }, AutoMovieArchetypeLocalFrame.quaternion([0, casingTop, vz], [0, 0, 0, 1]));
+    add(id, `${id}Button`, colors.button, { type: "tube", stations: [{ y: 0, outer: AutoMovieArchetypeMeasure.product([0.45, valveD]), inner: 0 }, { y: buttonH, outer: AutoMovieArchetypeMeasure.product([0.45, valveD]), inner: 0 }] }, AutoMovieArchetypeLocalFrame.quaternion([0, buttonFoot, vz], [0, 0, 0, 1]));
     addSite(id, id, AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing([0, buttonTop, vz], [0, 1, 0], [1, 0, 0]), radius: AutoMovieArchetypeMeasure.product([0.45, valveD]), material: "steel" }));
   }
 

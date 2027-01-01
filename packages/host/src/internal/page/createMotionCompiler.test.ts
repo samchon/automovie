@@ -140,6 +140,12 @@ describe("createMotionCompiler", (): void => {
     assert.equal(opened.closed(), false);
     assert.equal(built(), 2);
 
+    const restarted = start();
+    assert.equal((await restarted.identify()).program, program);
+    assert.equal((await open(restarted)).program, program);
+    assert.equal(built(), 2);
+    restarted.close();
+
     identity = "sdk-two";
     fs.writeFileSync(source, compilerOf("two"));
     const changed: string = (await compiler.identify()).program;

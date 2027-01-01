@@ -14,6 +14,7 @@ import type { IStandInChild } from "../test/process/IStandInChild";
 import { createStandInChild } from "../test/process/createStandInChild";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import type { IPageArchivePreparationProps } from "./IPageArchivePreparationProps";
+import { measureArchiveInput } from "./measureArchiveInput";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
 import { runResolvedArchive } from "./runResolvedArchive";
 
@@ -423,4 +424,204 @@ describe("runPageArchivePreparation", (): void => {
       syncBuiltinESMExports();
     }
   });
+});
+
+test.each(["bounded", "observe"] as const)("forwards %s mode and leaves pipe headroom until close", async (mode) => {
+  const trial = AutoMovieCompiler.createJobTrial({ live: 200_000, traversed: 200_000 }, mode);
+  let sent = 0;
+  let received = 0;
+  let wire: { mode: string; limits: IAutoMovieCompilerJobRequest.ILimits; spec: string } | undefined;
+  play = (child) => {
+    child.stdin!.on("finish", () => {
+      const bytes = Buffer.concat(child.input);
+      sent = bytes.length;
+      const request = JSON.parse(bytes.toString());
+      wire = request;
+      const worker = AutoMovieCompiler.createJobTrial(request.limits, request.mode);
+      const message = Buffer.from(report({ identity: IDENTITY, bytes: 42, usage: worker.usage(), note: "東京" }));
+      received = message.length;
+      const cut = message.indexOf("東京") + 1;
+      child.stdout!.write(message.subarray(0, cut));
+      child.stdout!.write(message.subarray(cut));
+      child.exit(0);
+    });
+  };
+  assert.deepEqual(await prepare({ trial, spec: "東京" }), { success: true, identity: IDENTITY, bytes: 42 });
+  assert.equal(wire?.spec, "東京");
+  assert.equal(wire?.mode, mode);
+  assert.equal(wire?.limits.live, mode === "bounded" ? 100_000 : 200_000);
+  assert.equal(wire?.limits.traversed, mode === "bounded" ? 100_000 : 200_000);
+  const usage = trial.usage();
+  assert.equal(usage.spent.traversed, sent + received);
+  assert.ok(usage.peak.live >= sent + received);
+  assert.deepEqual([usage.live, usage.reserved, usage.incomplete, usage.exceeded], [0, 0, false, null]);
+});
+
+test("bounded wire preflight matches JSON at the exact byte limit without invoking getters", async () => {
+  const shared = ["東京", "🎞", "\ud800", "\udc00", "\u0000\t\n\f\r\b", "\\\""];
+  const spec = { shared, again: shared, toJSON: "data", numbers: [0, -0, null, 1e-8, true, false] };
+  const value = { spec, output, optional: undefined };
+  const wire = JSON.stringify(value);
+  const bytes = Buffer.byteLength(wire);
+  assert.deepEqual(measureArchiveInput(value, bytes), { bytes, units: wire.length });
+  assert.throws(() => measureArchiveInput(value, bytes - 1), /allowance/u);
+  let calls = 0;
+  const trial = AutoMovieCompiler.createJobTrial({}, "bounded");
+  await assert.rejects(prepare({
+    spec: { get unsafe() { ++calls; return "unexpected"; } }, trial,
+  }), /plain JSON/u);
+  assert.equal(calls, 0);
+  assert.equal(started.length, 0);
+  assert.deepEqual([trial.usage().live, trial.usage().reserved, trial.usage().incomplete], [0, 0, true]);
+  play = ending(0, [report({ identity: IDENTITY, bytes: 42 })]);
+  const next = AutoMovieCompiler.createJobTrial({}, "bounded");
+  assert.deepEqual(await prepare({ spec, trial: next }), { success: true, identity: IDENTITY, bytes: 42 });
+  assert.deepEqual(JSON.parse(Buffer.concat(children[0]!.input).toString()).spec, JSON.parse(wire).spec);
+  assert.deepEqual([next.usage().live, next.usage().reserved, next.usage().incomplete], [0, 0, true]);
+});
+
+test("joined stdout and the parsed report stay charged through settlement even when releases throw", async () => {
+  const trial = AutoMovieCompiler.createJobTrial();
+  const failure = new Error("release failed");
+  const second = new Error("second release failed");
+  const released: number[] = [];
+  const claims: number[] = [];
+  const meter: IAutoMovieCompilerJobRequest.ITrial = {
+    ...trial,
+    reserve(bytes, kind) {
+      const release = trial.reserve(bytes, kind);
+      const index = claims.push(bytes);
+      return () => {
+        released.push(index);
+        release();
+        if (index === 1) throw failure;
+        if (index === 3) throw second;
+      };
+    },
+  };
+  const line = report({ identity: IDENTITY, bytes: 42, note: "東京" });
+  play = (child) => {
+    child.stdin!.on("finish", () => {
+      child.stdout!.write(line.slice(0, 7));
+      child.stdout!.write(line.slice(7));
+      child.exit(0);
+    });
+  };
+  await assert.rejects(prepare({ trial: meter }), (error: unknown) => {
+    assert.ok(error instanceof AggregateError);
+    assert.equal(error.cause, failure);
+    assert.deepEqual(error.errors, [failure, second]);
+    return true;
+  });
+  const encoded = Buffer.concat(children[0]!.input);
+  assert.deepEqual(claims, [
+    encoded.length + 2 * encoded.toString().length, 14, 2 * (line.length - 7),
+    2 * line.length, Buffer.byteLength(line.slice(line.indexOf(" ") + 1)),
+  ]);
+  assert.deepEqual(released, [1, 2, 3, 4, 5]);
+  assert.equal(trial.usage().peak.live, claims.reduce((sum, size) => sum + size, 0));
+  assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+});
+
+test("a resolved archive preserves read, close, remove and release failures in order", async () => {
+  const trial = AutoMovieCompiler.createJobTrial();
+  const errors = ["read", "close", "remove", "release"].map((name) => new Error(name));
+  const meter: IAutoMovieCompilerJobRequest.ITrial = {
+    ...trial,
+    reserve(bytes, kind) {
+      const release = trial.reserve(bytes, kind);
+      return () => {
+        release();
+        if (bytes === 83) throw errors[3];
+      };
+    },
+  };
+  play = (child) => {
+    child.stdin!.on("finish", () => {
+      fs.writeFileSync(output, Buffer.alloc(83));
+      child.stdout!.write(report({ identity: IDENTITY, bytes: 83 }));
+      child.exit(0);
+    });
+  };
+  const open = fsPromises.open;
+  const remove = fsPromises.rm;
+  vi.spyOn(fsPromises, "open").mockImplementation(async (...args) => {
+    const file = await open(...args);
+    if (args[0] === output) {
+      const close = file.close.bind(file);
+      vi.spyOn(file, "read").mockRejectedValue(errors[0]);
+      vi.spyOn(file, "close").mockImplementation(async () => {
+        await close();
+        throw errors[1];
+      });
+    }
+    return file;
+  });
+  vi.spyOn(fsPromises, "rm").mockImplementation(async (file, options) => {
+    await remove(file, options);
+    if (file === output) throw errors[2];
+  });
+  syncBuiltinESMExports();
+  await assert.rejects(runResolvedArchive(
+    { success: true, root, script: "child();", esbuild: builder() },
+    "paint", { identity: IDENTITY }, { trial: meter, output, timeoutMs: 60_000 },
+  ), (error: unknown) => {
+    assert.ok(error instanceof AggregateError);
+    assert.equal(error.cause, errors[0]);
+    assert.deepEqual(error.errors, errors);
+    return true;
+  });
+  assert.equal(fs.existsSync(output), false);
+  assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+});
+
+test("bounded refusal before spawn and terminal throws settle the child once", async () => {
+  const tiny = AutoMovieCompiler.createJobTrial({ live: 1 }, "bounded");
+  await assert.rejects(prepare({ trial: tiny }), /allowance/u);
+  assert.equal(started.length, 0);
+  assert.equal(tiny.usage().live, 0);
+  assert.equal(tiny.usage().incomplete, true);
+  const trial = AutoMovieCompiler.createJobTrial();
+  const failure = new Error("terminal accounting failed");
+  let finishes = 0;
+  const throwing = {
+    ...trial,
+    beginChild() {
+      const child = trial.beginChild();
+      return { ...child, finish(value: unknown) {
+        ++finishes;
+        child.finish(value);
+        throw failure;
+      } };
+    },
+  };
+  play = ending(0, [report({ identity: IDENTITY, bytes: 42, usage: { spent: null } })]);
+  await assert.rejects(prepare({ trial: throwing }), (error) => error === failure);
+  assert.equal(finishes, 1);
+  assert.equal(trial.usage().incomplete, true);
+  assert.equal(trial.usage().live, 0);
+  assert.equal(trial.usage().reserved, 0);
+  assert.equal(started.length, 1);
+});
+
+test("a thrown stdout charge kills the child and releases its input", async () => {
+  const trial = AutoMovieCompiler.createJobTrial();
+  let traversals = 0;
+  const meter: IAutoMovieCompilerJobRequest.ITrial = {
+    ...trial,
+    debit(resource, amount) {
+      if (resource === "traversed" && ++traversals === 2) throw new Error("pipe refusal");
+      return trial.debit(resource, amount);
+    },
+  };
+  play = (child) => {
+    child.on("killed", (signal: string) => child.exit(null, signal));
+    child.stdin!.on("finish", () => { child.stdout!.write("broken"); });
+  };
+  const outcome = await prepare({ trial: meter });
+  assert.ok(!outcome.success);
+  assert.match(outcome.message, /pipe refusal/u);
+  assert.deepEqual(children[0]!.kills, ["SIGKILL"]);
+  assert.equal(trial.usage().live, 0);
+  assert.equal(trial.usage().incomplete, true);
 });

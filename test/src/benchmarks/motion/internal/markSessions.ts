@@ -23,7 +23,12 @@ export function markSessions() {
     [compiler + "digestSelection.ts", 2],
     [compiler + "measureValue.ts", 3],
     [compiler + "ownInput.ts", 1],
-    [compiler + "replaceOwners.ts", 2],
+    [compiler + "replaceOwners.ts", 6],
+    [compiler + "chargeMetadata.ts", 3],
+    [compiler + "chargeRecord.ts", 1],
+    [compiler + "indexParts.ts", 1],
+    [compiler + "keepValue.ts", 1],
+    [compiler + "releaseKept.ts", 1],
     [compiler + "createSharedStore.ts", 2],
     [compiler + "createDatabase.ts", 2],
     [compiler + "lendAnswer.ts", 1],
@@ -98,6 +103,13 @@ export function markSessions() {
     function tally(site: string, name: string, amount?: string): void {
       replace(site, count(name, amount) + ";\n" + site);
     }
+    function bytes(site: string, occurrences = 1): void {
+      sites.add(site);
+      code.replace(site, "{ const priorBytes = store.bytes; " + site +
+        " const change = store.bytes - priorBytes; if (change > 0) " +
+        count("store.chargedBytes", "change") + "; else if (change < 0) " +
+        count("store.removedBytes", "-change") + "; }", "Unexpected byte accounting in " + file, occurrences);
+    }
     switch (file) {
       case compiler + "workOf.ts": {
         const site = "return {\n    type,\n    name: record.query.name,";
@@ -117,10 +129,9 @@ export function markSessions() {
           sites.add(split);
           code.replace(split, pose + "{ " + count("pose.lookup") + "; " +
             note("pose-input", "unit: key.input.unit, props: key.input.props, version: asked.version") + " }" +
-            "\n" + split, "Unexpected site in " + file + ": " + split);
-          code.replace(destructure, destructure + "\n" + pose + note("pose-answer",
-            "unit: key.input.unit, answer, version: asked.version, serial: record.serial, borrowed"),
-            "Unexpected site in " + file + ": " + destructure);
+            "\n" + split + "\n" + pose + "{ " + destructure + " " + note("pose-answer",
+              "unit: key.input.unit, answer, version: asked.version, serial: record.serial, borrowed") + " }",
+            "Unexpected site in " + file + ": " + split);
           break;
         }
         assert.equal(code.find(lookup).length, 1, "Unexpected site in " + file + ": " + lookup);
@@ -260,8 +271,29 @@ export function markSessions() {
         break;
       }
       case compiler + "replaceOwners.ts":
-        tally("store.bytes -= held.bytes;", "store.removedBytes", "held.bytes");
-        tally("store.bytes += bytes;", "store.chargedBytes", "bytes");
+        bytes("store.bytes -= held.bytes;");
+        bytes("store.bytes += bytes;");
+        bytes("store.bytes += bytes - held.bytes;");
+        bytes("store.bytes += (children.size - 1) * 16;", 2);
+        bytes("store.bytes -= (held.direct.size - 1) * 16;");
+        bytes("store.bytes -= (held.children.size - 1) * 16;");
+        break;
+      case compiler + "chargeMetadata.ts":
+        bytes("store.bytes -= held.bytes;");
+        bytes("store.bytes += bytes;");
+        bytes("store.bytes = previous;");
+        break;
+      case compiler + "chargeRecord.ts":
+        bytes("store.bytes += bytes - (record.metadataBytes ?? 0);");
+        break;
+      case compiler + "indexParts.ts":
+        bytes("store.bytes += slots;");
+        break;
+      case compiler + "keepValue.ts":
+        bytes("store.bytes += bytes;");
+        break;
+      case compiler + "releaseKept.ts":
+        bytes("store.bytes -= kept.metadataBytes ?? 0;");
         break;
       case compiler + "createSharedStore.ts": {
         // Older stores key only by query and versions. A partitioned store
@@ -304,11 +336,18 @@ export function markSessions() {
         replace("const size: number = bytes - before;",
           "if (Array.isArray(item) && own !== item) { " + count("ownership.listCopies") +
           "; " + count("ownership.listSlotBytes", "8 * item.length") + "; }\nconst size: number = bytes - before;");
-        replace("owners.set(buffer, buffer.byteLength);",
-          "if (!whole) { " + count("ownership.binaryCopies") + "; " +
-          count("ownership.binaryBytes", "buffer.byteLength") + "; }\nowners.set(buffer, buffer.byteLength);");
+        {
+          const copy = "ownBinary(item, store)";
+          sites.add(copy);
+          code.replace(copy, "observeBinaryCopy(" + copy + ")", "Unexpected binary copy sites in " + file, 3);
+          extra += "\nfunction observeBinaryCopy(copy) { " +
+            count("ownership.binaryCopies") + "; " +
+            count("ownership.binaryBytes", "copy.byteLength") + "; return copy; }\n";
+        }
         // A number in a list may be charged without a visit. Both forms count each slot once.
-        tally(code.has('const next: unknown =\n        typeof part === "number"')
+        if (code.has("if (direct) {"))
+          tally("if (direct) {", "ownership.listVisits");
+        else tally(code.has('const next: unknown =\n        typeof part === "number"')
           ? 'const next: unknown =\n        typeof part === "number" ? count(part) : visit(part);\n      if (own !== undefined) {'
           : "const next: unknown = visit(part);\n      if (own !== undefined) {", "ownership.listVisits");
         break;
@@ -322,7 +361,8 @@ export function markSessions() {
       case compiler + "createDatabase.ts":
         replace("active = undefined;", count("store.peakBytes", "store.peak", "peak") +
           ";\n" + count("store.retainedBytes", "store.bytes", "set") + ";\nactive = undefined;");
-        replace("store.bytes = 0;", "store.bytes = 0;\n" + count("store.retainedBytes", "0", "set") + ";");
+        replace("store.bytes = 0;", "{ " + count("store.removedBytes", "store.bytes") +
+          "; store.bytes = 0; " + count("store.retainedBytes", "0", "set") + "; }");
         break;
       case passes: {
         const supplied = "const { boundReach, ...input } = props;";
@@ -489,7 +529,7 @@ export function markSessions() {
         const placed = "++placed;";
         assert(!sites.has(placed), `Repeated session site in ${file}: ${placed}`);
         sites.add(placed);
-        code.replace(placed, count("clearance.poses") + ";\n" + placed,
+        code.replace(placed, "{ " + count("clearance.poses") + "; " + placed + " }",
           "Unexpected site in " + file + ": " + placed, 3);
         tally("const reading: IClearanceEnd = readClearanceEnd(", "clearance.endpoints");
         break;

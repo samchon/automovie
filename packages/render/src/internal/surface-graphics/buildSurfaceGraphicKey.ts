@@ -204,6 +204,7 @@ export function buildSurfaceGraphicKey(
   }
 
   const sealOrder: number = SURFACE_GRAPHIC_ORDER + 1 + graphic.layers.length;
+  const stride: number = graphic.layers.length + 1;
   // Clip to the declared outline first, before laying on relief triangles.
   if (props.outline !== undefined) {
     for (const child of layered) {
@@ -275,9 +276,13 @@ export function buildSurfaceGraphicKey(
           )
             owned.push(clipped);
           for (const layerMesh of carried.layers) {
+            shared?.order(layerMesh, child.renderOrder + stride);
             group.add(layerMesh);
             if (isFeed) feedLists.get(child)?.push(layerMesh);
           }
+          if (shared)
+            for (const seal of carried.seals)
+              shared.order(seal, child.renderOrder + 3 * stride);
           carriedSeals.push(...carried.seals);
           record?.nodes.push(...carried.layers, ...carried.seals);
         } else if (reliefIndex === 0) {
@@ -322,6 +327,7 @@ export function buildSurfaceGraphicKey(
     };
     fixShadowRole(seal, { cast: false, receive: false });
     seal.renderOrder = sealOrder;
+    shared?.order(seal, child.renderOrder + 2 * stride);
     group.add(seal);
     kept?.get(child)?.nodes.push(seal);
   }

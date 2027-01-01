@@ -153,6 +153,8 @@ test("gallery replaces a model with a partial model and clears its labels and gr
       const grid = scene.getObjectByName("ground");
       assert.ok(partial && grid);
       assert.deepEqual([...tags].map((tag) => tag.textContent), next.value.affordances.map(({ id }) => id));
+      const bookIds = ["cover", "cover-edge", "edge", "face", "grip", "hinge", "page", "page-edge"];
+      assert.deepEqual([...tags].map((tag) => tag.textContent).sort(), bookIds);
       assert.ok(tags.size > 0);
       const last = await stage.show({ ...book, subject: "createMissing" }, true);
       assert.ok(!last.success && last.value === null);
@@ -168,6 +170,8 @@ test("gallery replaces a model with a partial model and clears its labels and gr
       const current = await recovered;
       assert.ok(current.success);
       assert.equal(current.value.name, next.value.name);
+      assert.deepEqual(current.value.affordances, next.value.affordances);
+      assert.deepEqual([...tags].map((tag) => tag.textContent), current.value.affordances.map(({ id }) => id));
       assert.ok(scene.getObjectByName("ground"));
     } finally {
       stage.unmount();

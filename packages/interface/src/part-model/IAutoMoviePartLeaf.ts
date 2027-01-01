@@ -284,14 +284,18 @@ export namespace IAutoMoviePartLeaf {
     };
   }
 
-  /** Part of what an enclosing assembly's `totalKg` leaves, by a stated share or by volume. */
+  /**
+   * Part of the enclosing mass budget, by share or volume. When neither
+   * field is given, a use may instead supply `densityFrom` to determine
+   * the mass before the remaining budget is divided.
+   */
   export interface IAllocatedWeight {
     readonly type: "allocated";
 
     /**
      * Relative share of the mass that is left, independent of volume. Mutually exclusive
-     * with {@link density}. Absent beside absent `density`, the measured volume with relative
-     * density 1 decides: volume-weighted parts of the assembly count as one share of 1
+     * with {@link density}. With no share, density or `densityFrom` on the use,
+     * the measured volume with relative density 1 decides. Volume-weighted parts count as one share of 1
      * together beside any parts that state `share`. A part whose wall is too thin for a
      * volume states `share`.
      *

@@ -67,7 +67,7 @@ function declareBoard(
 
   const rootPorts: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    boardMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([middle, half, 0], []), "base"),
+    boardMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([middle, half, 0], []), "support"),
   };
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
     top: AutoMovieArchetypeContact.top({
@@ -129,7 +129,7 @@ function declareBoard(
         base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
         offcutMount: AutoMovieArchetypeLocalFrame.port(
           AutoMovieArchetypeLocalFrame.turns([AutoMovieArchetypeMeasure.product([0.5, cut]), 0, 0], []),
-          "base",
+          "support",
         ),
       },
       {
@@ -277,7 +277,7 @@ function declareSawhorse(
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const rootPorts: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    beamMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, middle, 0], []), "base"),
+    beamMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, middle, 0], []), "support"),
   };
   const uses: Record<string, IAutoMoviePartUse> = {
     beam: AutoMovieArchetypePart.use(
@@ -308,7 +308,7 @@ function declareSawhorse(
     const back = foot(-1);
     for (const [face, from] of [["Front", front], ["Back", back]] as const) {
       const name = `leg${end}${face}`;
-      rootPorts[`${name}Mount`] = AutoMovieArchetypeLocalFrame.port(identity, "base");
+      rootPorts[`${name}Mount`] = AutoMovieArchetypeLocalFrame.port(identity, "support");
       uses[name] = AutoMovieArchetypePart.use(
         AutoMovieArchetypeBar.between({ matter, radius: legRadius, from, to: beamAnchor, rim: "from" }),
       );
@@ -318,7 +318,7 @@ function declareSawhorse(
       );
     }
     const rungName = `rung${end}`;
-    rootPorts[`${rungName}Mount`] = AutoMovieArchetypeLocalFrame.port(identity, "base");
+    rootPorts[`${rungName}Mount`] = AutoMovieArchetypeLocalFrame.port(identity, "support");
     uses[rungName] = AutoMovieArchetypePart.use(
       AutoMovieArchetypeBar.between({
         matter,

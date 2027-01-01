@@ -9,6 +9,7 @@ import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { armBase } from "../../internal/test/staging/armBase";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { assertOnlyMissed, drawForMisses } from "../../internal/test/staging/assertOnlyMissed";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
 import { listMissed } from "../../internal/test/staging/listMissed";
@@ -481,7 +482,7 @@ describe("Something that is met with speed", (): void => {
   });
 
   test("a grip on a thing that lies out of reach is told", (): void => {
-    const missed = drawActs({
+    const missed = drawForMisses({
       seconds: 1.5,
       bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN }), away("pad"), placeBox({ id: "club", half: small, mass: 0.5, at: { x: 0, y: 0.7, z: 3 } })],
       statements: [AutoMovieMotionStrike.swing({
@@ -495,6 +496,7 @@ describe("Something that is met with speed", (): void => {
     assert.ok(isMissed(missed, "badGrip", "grip0"), "the grip is told");
     // Only the unreachable grip is missed, with a measured residual and the nearest swing played.
     assert.deepEqual(listMissed(missed.played), ["badGrip/grip0"], "only the unreachable grip is missed");
+    assertOnlyMissed(missed, "m", "error", "badGrip/grip0");
     const grip = missed.played.report.statements.find(({ statement }) => statement.path.join("/") === "badGrip/grip0");
     const miss = grip?.answers.find(({ outcome }) => outcome.type === "nearest" || outcome.type === "impossible");
     assert.ok(miss && (miss.outcome.type === "nearest" || miss.outcome.type === "impossible"));

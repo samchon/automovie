@@ -183,12 +183,9 @@ export function reconcileEvidence(
     });
   }
 
-  for (const owner of allExpectedOwners) {
-    const mirrorList = ownerMirrors.get(owner);
-    if (mirrorList === undefined || mirrorList.length === 0) continue;
-  }
   for (const [owner, list] of ownerMirrors) {
     if (!allExpectedOwners.has(owner)) {
+      if (inactiveOwners.has(owner)) continue;
       unknownOwners.push(`${owner} in ${list.join(", ")}`);
       continue;
     }

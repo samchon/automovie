@@ -273,13 +273,30 @@ export function locatePhotoCamera(
           i: number,
         ): number => value - fit.pose.rotation[i]!)) <= SAME_POSE);
       if (known) continue;
+      // Site units can lose a translation increment when the origin is far
+      // away. Test exactly the pose that a caller will use for projection.
+      let turned: AutoMovieVector3Tuple;
+      try {
+        turned = AutoMovieGeometryMatrix3.apply(fit.pose.rotation, centre);
+      } catch (error: unknown) {
+        if (readRecoverySolverRefusal(error)?.termination !== "nonfinite") throw error;
+        continue;
+      }
+      const published: IAutoMovieRecoveryMapPose = {
+        rotation: fit.pose.rotation,
+        translation: fit.pose.translation.map((
+          value: number,
+          k: number,
+        ): number => value * unit - turned[k]!) as AutoMovieVector3Tuple,
+      };
+      if (!published.translation.every(representable)) continue;
+      const errorsPx: number[] = anchors.map((anchor): number => miss(published, anchor));
+      if (!errorsPx.every(representable)) continue;
       found.push({
-        fit,
+        fit: { ...fit, pose: published, errorsPx },
+        turned,
         designRatio,
-        checksPx: checks.map(
-          ({ point, anchor }: { readonly point: AutoMovieVector3Tuple; readonly anchor: AutoMovieRecoveryPhotoCalibration.IAnchor }): number =>
-            miss(fit.pose, point, anchor),
-        ),
+        checksPx: checks.map(({ anchor }): number => miss(published, anchor)),
       });
     }
   } catch (error: unknown) {
@@ -298,14 +315,18 @@ export function locatePhotoCamera(
   }
   function miss(
     pose: IAutoMovieRecoveryMapPose,
-    point: AutoMovieVector3Tuple,
-    { pixel }: AutoMovieRecoveryPhotoCalibration.IAnchor,
+    { pixel, site }: AutoMovieRecoveryPhotoCalibration.IAnchor,
   ): number {
-    const at: AutoMovieVector3Tuple = transformRecoveryMapPoint(
-      pose,
-      point,
-    ).camera;
-    if (at[2] <= 0) return Infinity;
+    const point: AutoMovieVector3Tuple = [...site];
+    let at: AutoMovieVector3Tuple;
+    try {
+      at = transformRecoveryMapPoint(pose, point).camera;
+    } catch (error: unknown) {
+      // An extreme validation site can overflow an otherwise usable pose.
+      if (readRecoverySolverRefusal(error)?.termination !== "nonfinite") throw error;
+      return Infinity;
+    }
+    if (at[2] <= 0 || at[2] === Infinity) return Infinity;
     const [x, y] = sampleRecoveryPhotoLens(at[0] / at[2], at[1] / at[2], {
       matrix: chart!.matrix,
       distortion: null,
@@ -315,6 +336,8 @@ export function locatePhotoCamera(
     return error >= 0 && error < Infinity ? error : Infinity;
   }
 
+  if (found.length === 0)
+    return refuse("$input.anchors", "Unrepresentable camera translation or projection.");
   const ranked: ICandidate[] = found.sort(
     (a: ICandidate, b: ICandidate): number => a.fit.cost - b.fit.cost,
   );
@@ -323,7 +346,7 @@ export function locatePhotoCamera(
   );
   const confirmed: ICandidate[] = close.filter(
     ({ checksPx }: ICandidate): boolean =>
-      checksPx.every((error: number): boolean => error <= tolerancePx),
+      checksPx.every((error: number): boolean => error < Infinity && error <= tolerancePx),
   );
   const chosen: ICandidate[] = confirmed.length > 0
     ? confirmed
@@ -338,25 +361,10 @@ export function locatePhotoCamera(
       `The camera misses this anchor by ${best.fit.errorsPx[worst]!.toPrecision(3)} px, beyond the pixel tolerance.`,
     );
   }
-  if (best.checksPx.some((error: number): boolean => error > tolerancePx))
+  if (best.checksPx.some((error: number): boolean => error === Infinity || error > tolerancePx))
     tell(`$input.validation[${checks[best.checksPx.indexOf(Math.max(...best.checksPx))]!.index}]`,
       "The orientation and translation miss the independent site.");
-  const poses: IAutoMovieRecoveryMapPose[] = chosen.map((
-    { fit }: ICandidate,
-  ): IAutoMovieRecoveryMapPose => {
-    const turned: AutoMovieVector3Tuple = AutoMovieGeometryMatrix3.apply(fit.pose.rotation, centre);
-    return {
-      rotation: fit.pose.rotation,
-      translation: fit.pose.translation.map((
-        value: number,
-        k: number,
-      ): number => value * unit - turned[k]!) as AutoMovieVector3Tuple,
-    };
-  });
-  // Detects overflow of this code's own arithmetic.
-  if (poses.some(({ translation }: IAutoMovieRecoveryMapPose): boolean =>
-    translation.some((value: number): boolean => Math.abs(value) === Infinity)))
-    return refuse("$input.anchors", "Unrepresentable camera translation.");
+  const poses: IAutoMovieRecoveryMapPose[] = chosen.map(({ fit }): IAutoMovieRecoveryMapPose => fit.pose);
   const [pose, ...others] = poses as [IAutoMovieRecoveryMapPose, ...IAutoMovieRecoveryMapPose[]];
   const missed: number | null = best.checksPx.length === 0
     ? null
@@ -367,7 +375,7 @@ export function locatePhotoCamera(
     const raw: number[][] = moveCovariance(
       best.fit.inverse,
       variance,
-      AutoMovieGeometryMatrix3.apply(pose.rotation, centre),
+      best.turned,
       unit,
     );
     if (raw.every((row: number[]): boolean => row.every(representable))) covariance = raw;
@@ -489,6 +497,7 @@ function moveCovariance(
 }
 
 interface ICandidate {
+  readonly turned: AutoMovieVector3Tuple;
   readonly fit: IRecoveryPhotoPoseFit;
   readonly designRatio: number;
   readonly checksPx: readonly number[];

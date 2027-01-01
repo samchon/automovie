@@ -26,9 +26,9 @@ export function prepareTargetTimes({ staging, schedule: { seconds }, begin }: IT
   for (const [number, resolved] of staging.statements.entries()) {
     const { type } = resolved.statement;
     if (type === "keys") {
-      // A row called off at or before the begin of this leg lays nothing more in it.
+      // A singleton at birth can be the body's first target in this leg.
       const span = statementInterval(staging, seconds, number);
-      if (span === null || span.end <= beginSecond) continue;
+      if (span === null || span.end < beginSecond || (span.end === beginSecond && span.start < beginSecond)) continue;
       for (const { moment } of activity.keys(resolved).keys)
         if (seconds[moment] !== Infinity) ask(seconds[moment]!, number, true);
       continue;

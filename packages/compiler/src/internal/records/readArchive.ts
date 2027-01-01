@@ -4,6 +4,7 @@ import {
 } from "@automovie/geometry";
 
 import type { IAutoMovieCompilerJobRequest } from "../../session";
+import { TrialExhausted } from "../job/TrialExhausted";
 import { readDigest } from "../motion-archive/readDigest";
 import type { IArchiveRow } from "./IArchiveRow";
 import type { IRead } from "./IRead";
@@ -14,6 +15,8 @@ export function readArchive(
   bytes: Uint8Array,
   onRefuse?: (reason: string) => void,
   trial?: IAutoMovieCompilerJobRequest.ITrial,
+  allocate?: (bytes: number) => void,
+  expand?: (bytes: number) => void,
 ): readonly IArchiveRow[] {
   if (bytes.length < 32) {
     onRefuse?.(`Refused stored archive of ${bytes.length} bytes: shorter than the 32-byte digest header.`);
@@ -21,6 +24,7 @@ export function readArchive(
   }
   const rows: Uint8Array = bytes.subarray(32);
   trial?.debit("operations", rows.byteLength);
+  trial?.checkpoint?.("checking an archive digest");
   if (
     AutoMovieGeometryPicture.digestAutoMovieBytes(rows) !==
     readDigest(bytes, 0)
@@ -31,8 +35,10 @@ export function readArchive(
   let decoded: unknown;
   try {
     trial?.debit("traversed", rows.byteLength);
-    decoded = AutoMovieGeometryPlainContentOperations.decodePlainContent(rows);
+    trial?.checkpoint?.("decoding an archive");
+    decoded = AutoMovieGeometryPlainContentOperations.decodePlainContent(rows, allocate);
   } catch (error) {
+    if (error instanceof TrialExhausted) throw error;
     onRefuse?.(`Refused stored archive of ${bytes.length} bytes: ${String(error)}.`);
     return [];
   }
@@ -50,7 +56,7 @@ export function readArchive(
   const entries: readonly unknown[] = decoded.rows;
   let slots: number = 0;
   for (const key of Object.keys(table)) {
-    trial?.debit("dependencies");
+    if (trial && !trial.debit("dependencies")) trial.checkpoint?.("reading archive rows");
     const index: number = Number(key);
     if (Number.isSafeInteger(index) && String(index) === key && index >= 0 && index < table.length) {
       ++slots;
@@ -65,16 +71,26 @@ export function readArchive(
   if (slots !== table.length)
     onRefuse?.(`Stored archive contains ${table.length - slots} missing declaration reads.`);
   const accepted: IArchiveRow[] = [];
+  // Rows frequently share the same ordered declarations. Keep only one
+  // expanded vector for consecutive identical sets of validated ordinals.
+  let previous: readonly IRead[] | undefined;
   let visited: number = 0;
   for (const key of Object.keys(entries)) {
-    trial?.debit("dependencies");
+    if (trial && !trial.debit("dependencies")) trial.checkpoint?.("reading archive rows");
     const index: number = Number(key);
     const row: unknown = entries[index];
     if (Number.isSafeInteger(index) && String(index) === key && index >= 0 && index < entries.length) {
       ++visited;
       if (isArchiveRow(row, reads, trial)) {
         trial?.debit("dependencies", row.reads.length);
-        accepted.push({ ...row, reads: row.reads.map((ordinal) => reads.get(ordinal)!) });
+        trial?.checkpoint?.("expanding archive reads");
+        const prior: readonly IRead[] | undefined = previous;
+        if (!prior || prior.length !== row.reads.length ||
+            !row.reads.every((ordinal, i) => reads.get(ordinal) === prior[i])) {
+          expand?.(8 * row.reads.length);
+          previous = row.reads.map((ordinal) => reads.get(ordinal)!);
+        }
+        accepted.push({ ...row, reads: previous! });
         continue;
       }
     }
@@ -99,7 +115,7 @@ function isArchiveRow(
       (typeof row.dependency === "string" && /^sha256:[0-9a-f]{64}$/u.test(row.dependency))) &&
     Array.isArray(row.reads) &&
     everyDense(row.reads, (id): id is number => {
-      trial?.debit("dependencies");
+      if (trial && !trial.debit("dependencies")) trial.checkpoint?.("reading archive rows");
       return typeof id === "number" && Number.isSafeInteger(id) && id >= 0 && table.has(id);
     }) &&
     row.answer instanceof Uint8Array

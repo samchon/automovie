@@ -54,7 +54,7 @@ export function declareTransitionRackPart(input: {
 
   const framePorts: Record<string, import("@automovie/interface").IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    barMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, axisY, 0], [{ axis: "z", degrees: -90 }]), accepts: "base" },
+    barMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, axisY, 0], [{ axis: "z", degrees: -90 }]), accepts: "support" },
   };
   const uses: Record<string, import("@automovie/interface").IAutoMoviePartUse> = {
     bar: AutoMovieArchetypePart.use(barLeaf),
@@ -66,7 +66,7 @@ export function declareTransitionRackPart(input: {
     const x = AutoMovieArchetypeMeasure.product([xSign, halfLen]);
     for (const [way, zSign] of [["front", 1], ["back", -1]] as const) {
       const name = `${end}_${way}`;
-      framePorts[`${name}Mount`] = { frame: identity, accepts: "base" };
+      framePorts[`${name}Mount`] = { frame: identity, accepts: "support" };
       uses[name] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
         element: {
           shape: {

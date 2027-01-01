@@ -19,9 +19,11 @@ import { test } from "vitest";
 
 import { AutoMovieFilmFrameClock } from "../../operations/AutoMovieFilmFrameClock";
 import { AutoMovieFilmOperations } from "../../operations/AutoMovieFilmOperations";
+import { AutoMovieFilmPresentation } from "../../services/AutoMovieFilmPresentation";
 import { mirrorPicturePoint } from "../camera/mirrorPicturePoint";
 import { prepareCarriedLights } from "../lighting/prepareCarriedLights";
 import { prepareFlames } from "../lighting/prepareFlames";
+import { prepareProductionSoundSampler } from "../sound-planning/prepareProductionSoundSampler";
 import { postMotion } from "../test/staged/postMotion";
 import { practicalMaterials } from "./practicalMaterials";
 import { prepareCrossingRoute } from "./prepareCrossingRoute";
@@ -1661,10 +1663,13 @@ function pickupScenarios() {
     { placement: "sibling", model: { id: "sibling-model", name: null, origin: "generated", asset: null, body: null, parts: [], materials: [], affordances: [] } },
   ];
 
-  const runCrateScenario = (pickupAt: number | null, wall = false, pieceCount = 1) => {
+  const runCrateScenario = (
+    pickupAt: number | null, wall = false, pieceCount = 1,
+    trim?: { start: number; duration: number; velocity: number },
+  ) => {
     const replacement = wall ? ["panel"] : ["crate"];
     const baseMotion = postMotion({ x: 0, y: 0.5, z: -10 }, { x: 0, y: 0, z: 0 });
-    const crateMotion = postMotion({ x: 3, y: 0.5, z: -5 }, { x: 0, y: 0, z: 0 });
+    const crateMotion = postMotion({ x: 3, y: 0.5, z: -5 }, { x: trim?.velocity ?? 0, y: 0, z: 0 });
     const crateInterval = { start: 0, end: 3 };
     const crateBody = {
       ...crateMotion.bodies[0]!,
@@ -1757,7 +1762,7 @@ function pickupScenarios() {
             type: "play",
             id: "play-1",
             shot: { type: "reference", target: "shot", id: "sh-crate" },
-            trim: { type: "seconds", start: 0, duration: 3 },
+            trim: { type: "seconds", start: trim?.start ?? 0, duration: trim?.duration ?? 3 },
             playbackRate: 1,
             transition: null,
             continuity: [],
@@ -1820,7 +1825,12 @@ function pickupScenarios() {
     const film = bind(request);
     const prod = film.prepare("edit");
     assert.ok(prod.success, JSON.stringify(prod.success ? [] : prod.errors));
-    return { film, prod: prod.value, environment: request.environment, poses: () => poses, builds: () => builds };
+    function closeProjectionReads(): void {
+      const closed = () => assert.fail("retained playback requested a new environment projection");
+      Object.assign(request.environment, { pose: closed, display: closed, instances: closed });
+    }
+    return { film, prod: prod.value, environment: request.environment, poses: () => poses,
+      builds: () => builds, closeProjectionReads };
   };
 
   return runCrateScenario;
@@ -1965,5 +1975,82 @@ test("a pickup in 25 or 50 pieces compiles no other wall", () => {
     assert.ok(wall.poses() <= 1);
     const repeated = run(1, true, count);
     assert.ok(repeated.builds() > 0);
+  }
+});
+
+test("reports invalid graphic numbers in original key order while preserving the valid picture", () => {
+  const first = graphic.keys[0]!;
+  const keys = [first,
+    { ...first, time: NaN },
+    { time: 0.25, graphic: { ...first.graphic, emission: { kind: "emissive" as const, luminance: Infinity } } },
+    { time: 0.5, graphic: { ...first.graphic, layers: [{
+      kind: "image" as const, x: NaN, y: 0, width: 1, height: 1, asset: "cover.png", fit: "contain" as const,
+    }] } },
+  ];
+  const read = surfaceGraphics({ surfaceGraphics: [{ ...graphic, keys }] }, draws, 1);
+  assert.ok(!read.success);
+  assert.deepEqual(read.errors.map((f) => [f.segments, f.reason]), [
+    [["surfaceGraphics", 0, "keys", 1], "Invalid shot-local key time. The key is left out."],
+    [["surfaceGraphics", 0, "keys", 2], "Invalid emissive luminance. The key is left out."],
+    [["surfaceGraphics", 0, "keys", 3], "Layer outside the face. The key is left out."],
+  ]);
+  assert.deepEqual(read.value(0.75), [{ node: "reader", surface: "face", key: 0, graphic: first.graphic }]);
+});
+
+test("retains the released wall, crossing and moving sound source on the trimmed shutter sides", () => {
+  const run = pickupScenarios();
+  const open = (pickup: number, start: number) => {
+    const result = run(pickup, true, 1, { start, duration: 1, velocity: 1 });
+    result.closeProjectionReads();
+    return result;
+  };
+  const original = open(1, 1);
+  const shifted = open(2, 1);
+  const undone = open(1, 1);
+  // A release at the exclusive end must not even request an open pose.
+  assert.equal(shifted.poses(), 0);
+  for (const fixture of [original, shifted, undone, original]) {
+    const released = fixture !== shifted;
+    const { prod, environment } = fixture;
+    const sampler = prepareProductionSoundSampler({
+      production: prod, frameRate: { numerator: 24, denominator: 1 },
+    });
+    const builds = fixture.builds();
+    for (const [time, shot] of [[1, 2], [-1, 1], [0.5, 1.5], [0, 1], [2, 2]] as const) {
+      const layer = prod.layer("play-1", time);
+      assert.ok(layer.success && layer.value);
+      const view = layer.value.view;
+      assert.equal(view.shotSecond, shot);
+      assert.deepEqual(view.camera.position, { x: 0, y: 0.5, z: 0 });
+      assert.equal(view.staged.sample.bodies[1]!.type, released ? "present" : "absent");
+      assert.equal(view.draws.some((d) => d.placement.endsWith("/releases/panel")), !released);
+      const stage = view.environment!;
+      const graph = environment.routeGraph(stage);
+      const sights = environment.sights(stage);
+      assert.ok(graph.success && sights.success);
+      assert.equal(sights.value[0]!.share, Number(released));
+      assert.equal(graph.value.links.length, released ? 2 : 0);
+      if (released) {
+        const edge = graph.value.links[0]!;
+        assert.notEqual(edge.from, edge.to);
+        const route = AutoMovieFilmPresentation.prepareCrossingRoute({
+          spaces: [{ occurrenceId: "hall", graph: graph.value }], links: [],
+        }).cross({ from: "hall/" + edge.from, to: "hall/" + edge.to,
+          interval: { start: 0, end: 1 }, stepSeconds: 0.5, state: {} });
+        assert.ok(route.admitted);
+        assert.deepEqual(route.route?.connectors, ["hall/" + edge.connectorId]);
+        assert.equal(route.route?.maxLength, edge.length);
+      }
+    }
+    for (const frame of [12, 0, 24, 6, 12]) {
+      const body = sampler.bodyAt(["moving-crate"], frame);
+      if (released && frame < 24)
+        assert.deepEqual(body?.candidates[0]?.position, { x: 4 + frame / 24, y: 0.5, z: -5 });
+      else assert.equal(body, null);
+      assert.deepEqual(sampler.listenerAt(frame)?.position ?? null,
+        frame < 24 ? { x: 0, y: 0.5, z: 0 } : null);
+    }
+    assert.equal(fixture.poses(), Number(released));
+    assert.equal(fixture.builds(), builds);
   }
 });

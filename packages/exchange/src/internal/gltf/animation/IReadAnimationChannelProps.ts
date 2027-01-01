@@ -10,8 +10,9 @@ export interface IReadAnimationChannelProps {
   samplers: readonly unknown[];
   /** Place of the sampler list. */
   samplerPath: string;
-  /** Key times (or refusal reason) by their accessor, read once for the clip. A read adds its own. */
-  clocks: Map<unknown, number[] | string>;
+  /** Resolve this take's clock from the import's accessor cache. */
+  clock: (input: unknown, path: string) => number[];
+  take: number;
   /** Properties that an earlier channel of the clip moves. A read adds its own. */
   moved: Set<string>;
   findings: IAutoMovieGltfInspection.IFinding[];

@@ -120,6 +120,52 @@ describe("prepareRecoveryLocalContinuation", (): void => {
     assert.throws(() => prepareRecoveryLocalContinuation(bundle, wrongHeight), /station addresses/u);
   });
 
+  test("rejects a forged level even when its arc and sidecar addresses agree", () => {
+    const { bundle, graph } = twoSavedStations();
+    const level = { coordinateMm: 0, beforeMm: 0, afterMm: 2,
+      pieces: [{ before: [0], after: [0], continues: true, borders: [] }] };
+    const sided: IAutoMovieRecoveryOpenContinuation = {
+      ...graph,
+      stations: [{ coordinateMm: 0, heightMm: 0, side: "below" }, { coordinateMm: 2, heightMm: 0, side: "above" }],
+    };
+    for (const read of [prepareRecoveryLocalContinuation, prepareRecoveryOpenRuns, reconstructRecoveryOpenRun])
+      assert.throws(() => read({ ...bundle, levels: [level] }, sided), /station addresses/u);
+    // With the same arc ordinals, only the successor of zero can address its upper side.
+    for (const after of [Number.MIN_VALUE, 2 * Number.MIN_VALUE, Number.MIN_VALUE]) {
+      level.afterMm = after;
+      bundle.loft.sections[1]!.coordinateMm = after;
+      bundle.reports[1]!.coordinateMm = after;
+      sided.stations[1]!.coordinateMm = after;
+      const read = () => prepareRecoveryLocalContinuation({ ...bundle, levels: [level] }, sided);
+      if (after === Number.MIN_VALUE) assert.equal(read().pairs, 1);
+      else assert.throws(read, /station addresses/u);
+    }
+  });
+
+  test("legacy transport lacks a frame witness while a recorded frame binds direction and sign", (): void => {
+    const { bundle, graph } = twoSavedStations();
+    assert.equal(prepareRecoveryOpenRuns(bundle, graph).pairs, 1);
+    const frame = {
+      axis: [...bundle.policy.axis], reference: [...bundle.policy.reference],
+      sourceOrientationSign: bundle.policy.sourceOrientationSign,
+    };
+    const attested = { ...graph, frame };
+    for (const read of [prepareRecoveryLocalContinuation, prepareRecoveryOpenRuns, reconstructRecoveryOpenRun]) {
+      assert.ok(read(bundle, attested));
+      assert.throws(() => read(bundle, { ...attested, frame: { ...frame, sourceOrientationSign: -1 } }), /directed source frame/u);
+      assert.throws(() => read(bundle, { ...attested, frame: { ...frame, axis: [0, -1, 0] } }), /directed source frame/u);
+      assert.throws(() => read(bundle, { ...graph, intervals: [{ ...graph.intervals[0]!,
+        pairs: [{ before: 0.5, after: 0, reverseAfter: false }] }] }), /coefficient authority/u);
+      assert.throws(() => read({ ...bundle, loft: { ...bundle.loft, sections: bundle.loft.sections.slice(1) } }, graph), /station addresses/u);
+      assert.throws(() => read({ ...bundle, levels: [{ beforeMm: 0, coordinateMm: 0, afterMm: 2,
+        pieces: [{ before: [1], after: [0], continues: true, borders: [] }] }] }, graph), /station addresses/u);
+    }
+    bundle.policy.reference[0] = -1;
+    assert.throws(() => prepareRecoveryOpenRuns(bundle, attested), /directed source frame/u);
+    bundle.policy.reference[0] = 1;
+    assert.equal(prepareRecoveryOpenRuns(bundle, attested).pairs, 1);
+  });
+
   test("refuses incomplete sidecars, unaddressed arcs and overlapping records", (): void => {
     const { bundle, graph } = twoSavedStations();
     const pair = graph.intervals[0]!.pairs[0]!;

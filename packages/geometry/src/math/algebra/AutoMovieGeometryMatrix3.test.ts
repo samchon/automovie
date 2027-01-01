@@ -99,3 +99,14 @@ describe("AutoMovieGeometryMatrix3", (): void => {
     );
   });
 });
+
+test("noncommuting shears preserve row order and refuse intermediate overflow", () => {
+  const a = [1, 2, 0, 0, 1, 0, 0, 0, 1];
+  const b = [1, 0, 0, 3, 1, 0, 0, 0, 1];
+  assert.deepEqual(AutoMovieGeometryMatrix3.multiply(a, b), [7, 2, 0, 3, 1, 0, 0, 0, 1]);
+  assert.deepEqual(AutoMovieGeometryMatrix3.multiply(b, a), [1, 2, 0, 3, 7, 0, 0, 0, 1]);
+  const m = Number.MAX_VALUE;
+  const huge = [m, m, -m, 0, 1, 0, 0, 0, 1];
+  assert.throws(() => AutoMovieGeometryMatrix3.apply(huge, [1, 1, 1]), /not representable/);
+  assert.throws(() => AutoMovieGeometryMatrix3.multiply(huge, b), /not representable/);
+});

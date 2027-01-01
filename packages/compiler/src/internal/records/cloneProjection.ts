@@ -1,5 +1,6 @@
 import type { IStore } from "./IStore";
 import { copiedBuffers } from "./copiedBuffers";
+import { bufferByteLength } from "./inputs/bufferByteLength";
 import { reserveCopy } from "./reserveCopy";
 
 /** A structured clone copies each complete backing buffer once, even through overlapping views. */
@@ -13,7 +14,7 @@ export function cloneProjection(store: IStore, item: object): object {
   // backings are live together until the caller receives the projection.
   if (trial.checkpoint) {
     const total: number = 8 * (slots + 2 * buffers.length) +
-      buffers.reduce((sum, buffer) => sum + buffer.byteLength, 0);
+      buffers.reduce((sum, buffer) => sum + bufferByteLength(buffer, "ordinary")!, 0);
     trial.checkpoint("copying a projection", total);
   }
   const release = trial.reserve(8 * (slots + 2 * buffers.length));
@@ -24,7 +25,7 @@ export function cloneProjection(store: IStore, item: object): object {
     let copy: { item: object; buffers: ArrayBuffer[] } | undefined;
     const adopt: ((buffer?: ArrayBufferLike) => void)[] = [];
     try {
-      for (const buffer of buffers) adopt.push(reserveCopy(store, buffer.byteLength));
+      for (const buffer of buffers) adopt.push(reserveCopy(store, bufferByteLength(buffer, "ordinary")!));
       copy = structuredClone({ item, buffers });
       return copy.item;
     } finally {

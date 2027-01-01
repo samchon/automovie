@@ -93,7 +93,7 @@ export function declareWallClockPart(
   const uses: Record<string, ReturnType<typeof AutoMovieArchetypePart.use>> = {};
   const joins: Record<string, ReturnType<typeof AutoMovieArchetypePart.fixed> | ReturnType<typeof AutoMovieArchetypePart.hinge>> = {};
   const attach = (name: string, leaf: IAutoMoviePartLeaf, mount: ReturnType<typeof AutoMovieArchetypeLocalFrame.turns>): void => {
-    ports[`${name}Mount`] = { frame: mount, accepts: "base" };
+    ports[`${name}Mount`] = { frame: mount, accepts: "support" };
     uses[name] = AutoMovieArchetypePart.use(leaf);
     joins[name] = AutoMovieArchetypePart.fixed(
       AutoMovieArchetypePart.ref("root", `${name}Mount`),
@@ -161,7 +161,7 @@ export function declareWallClockPart(
     const port = `${hand}Mount`;
     ports[port] = {
       frame: AutoMovieArchetypeLocalFrame.turns([0, 0, face], [{ axis: "x", degrees: -90 }]),
-      accepts: "base",
+      accepts: "support",
     };
     const handLeaf = AutoMovieArchetypePart.leaf({
       element: {

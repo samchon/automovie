@@ -2,25 +2,13 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { hashText } from "../file/hashText";
+import type { IBundleState } from "./IBundleState";
+import type { IKeptBundleRecord } from "./IKeptBundleRecord";
 import { readBundleInputs } from "./readBundleInputs";
 import { readFileState } from "./readFileState";
 
-/** The verified state of the files and folders that one bundle was made from. */
-export interface IBundleState {
-  readonly states: Readonly<Record<string, string | null>>;
-  readonly folders: Readonly<Record<string, string>>;
-}
-
-/** What a kept bundle record stores beside its script. */
-export interface IKeptBundleRecord extends IBundleState {
-  readonly version: 1;
-  readonly script: string;
-  readonly identity: string;
-  readonly seal: string;
-}
-
 /** Read the state of every file that a bundle was made from, or null when one is unsettled. */
-export function readBundleState(
+function readBundleState(
   files: readonly string[],
   started: number,
   fresh: readonly string[] = [],
@@ -39,7 +27,7 @@ export function readBundleState(
 }
 
 /** The digest of the names in every folder that the inputs lie in, and in their linked targets. */
-export function readBundleFolders(
+function readBundleFolders(
   files: readonly string[],
 ): Record<string, string> {
   const folders: Set<string> = new Set();
@@ -70,7 +58,7 @@ export function readBundleFolders(
 }
 
 /** The names in a folder, hashed in code-unit order. */
-export function listNames(folder: string): string {
+function listNames(folder: string): string {
   return fs.existsSync(folder)
     ? hashText(
         fs
@@ -98,7 +86,7 @@ function isRecord(
 }
 
 /** Whether the recorded states and folders still describe the filesystem. */
-export function verifyBundleState(state: IBundleState): boolean {
+function verifyBundleState(state: IBundleState): boolean {
   if (
     !isRecord(
       state.states,
@@ -119,17 +107,18 @@ export function verifyBundleState(state: IBundleState): boolean {
 }
 
 /** The seal that binds a record's script, identity, states and folders. */
-export function bundleSeal(
+function bundleSeal(
+  owner: string,
   script: string,
   identity: string,
   states: Readonly<Record<string, string | null>>,
   folders: Readonly<Record<string, string>>,
 ): string {
-  return hashText(JSON.stringify([script, identity, states, folders]));
+  return hashText(JSON.stringify([path.resolve(owner), script, identity, states, folders]));
 }
 
 /** Whether a parsed value has the complete shape and seal of a kept record. */
-export function validBundleRecord(value: unknown): value is IKeptBundleRecord {
+function validBundleRecord(owner: string, value: unknown): value is IKeptBundleRecord {
   if (value === null || typeof value !== "object" || Array.isArray(value))
     return false;
   const record = value as Partial<IKeptBundleRecord>;
@@ -151,6 +140,7 @@ export function validBundleRecord(value: unknown): value is IKeptBundleRecord {
     typeof record.seal === "string" &&
     record.seal ===
       bundleSeal(
+        owner,
         record.script,
         record.identity,
         record.states as Readonly<Record<string, string | null>>,
@@ -158,3 +148,12 @@ export function validBundleRecord(value: unknown): value is IKeptBundleRecord {
       )
   );
 }
+
+/** Read and validate an owner-bound bundle snapshot. */
+export const bundleState = {
+  readBundleState,
+  readBundleFolders,
+  verifyBundleState,
+  bundleSeal,
+  validBundleRecord,
+};

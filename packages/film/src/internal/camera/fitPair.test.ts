@@ -340,3 +340,34 @@ test("refuses goals and regions that fix no camera", (): void => {
   assert.ok(gate);
   assert.equal(fitPair({ projection, gate, points: [[origin], []] }), null);
 });
+
+test("checks the published pair pose against both original picture points and clip planes", () => {
+  const lens = { left: -1, right: 1, bottom: -1, top: 1, near: 1, far: 2 };
+  for (const reverse of [false, true]) {
+    const requested: [IAutoMovieVector2, IAutoMovieVector2] =
+      [{ x: reverse ? 1 : 0, y: 0.5 }, { x: reverse ? 0 : 1, y: 0.5 }];
+    const gate = preparePair(lens, { points: requested, theta: Math.PI / 2, phi: 0, up });
+    assert.ok(gate);
+    Object.assign(requested[0], { y: 0.75 });
+    requested[0] = { x: 0.25, y: 0.25 };
+    assert.deepEqual(gate.picture?.points[0], { x: reverse ? 1 : 0, y: 0.5 });
+    const targets = (z: number): Parameters<typeof fitPair>[0]["points"] =>
+      [[{ x: reverse ? 3 : 0, y: 0, z }], [{ x: reverse ? 0 : 3, y: 0, z }]];
+    const direct = { rays: gate.rays, theta: gate.theta, phi: 0, angle: gate.angle, up };
+    for (const candidate of [gate, direct]) {
+      const camera = fitPair({ projection: lens, gate: candidate, points: targets(0) });
+      assert.ok(camera);
+      for (const [i, region] of targets(0).entries()) {
+        const local = AutoMovieGeometryQuaternion.rotateVector(
+          AutoMovieGeometryQuaternion.inverse(camera.rotation), v.subtract(region[0]!, camera.position));
+        near(-local.z, 1.5, 1e-9);
+        near((1 - local.x / local.z) / 2, reverse ? 1 - i : i, 1e-9);
+        near(local.y, 0, 1e-9);
+      }
+      // At 2^53 the desired 1.5 m offset rounds to 2. Even with a
+      // relaxed far plane the resulting angle cannot reproduce both rays.
+      for (const far of [2, 10])
+        assert.equal(fitPair({ projection: { ...lens, far }, gate: candidate, points: targets(2 ** 53) }), null);
+    }
+  }
+});

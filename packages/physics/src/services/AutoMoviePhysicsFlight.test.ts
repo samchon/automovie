@@ -116,6 +116,68 @@ describe("A free body", (): void => {
       return { work, counts, scratch };
     };
 
+    function replay(props: AutoMoviePhysicsFlight.IProps): void {
+      const baseline = observe();
+      const expected = AutoMoviePhysicsFlight.fly(props, baseline.work);
+      const n = baseline.counts.renewals;
+      assert.ok(n > 0);
+      assert.equal(baseline.scratch.live, 0);
+      const refused = new Error("renewal refused");
+      for (const limit of [n - 1, n]) {
+        const { counts, scratch, work } = observe();
+        const run = () => AutoMoviePhysicsFlight.fly(props, {
+          ...work,
+          debit(resource, count) {
+            work.debit(resource, count);
+            if (counts.renewals > limit) throw refused;
+          },
+        });
+        if (limit < n) assert.throws(run, (error) => error === refused);
+        else {
+          assert.deepEqual(run(), expected);
+          assert.deepEqual(counts, baseline.counts);
+        }
+        assert.equal(counts.renewals, n);
+        assert.equal(scratch.live, 0);
+      }
+    }
+
+    test("the aimed flight and both sticking and rebounding shots release refused retries", () => {
+      const outside: AutoMoviePhysicsInfluencePreparing.IReader = {
+        even: false, jumps: [], pushes: [], limits: [], release: () => outside,
+        read: (_t, state, out) => out.set([-0.2 * state[7]!, -0.2 * state[8]!, 0, 0, 0, 0]),
+      };
+      const goal: AutoMoviePhysicsFlight.IWish = {
+        type: "place", statement: 1, second: 0.8, at: line("place", [2, 1.1, 0], []),
+      };
+      for (const solid of [null, floor(), floor({ response: "sticks" })])
+        replay({
+          ...request, outside, start: open(vector(0, 1.1)), gravity: vector(0, -9.81),
+          interval: { start: 0, end: 0.8 }, solids: solid ? [solid] : [],
+          wishes: solid ? [{ type: "touch", statement: 2, solid: 0 }, goal] : [goal],
+        });
+    });
+
+    test("a ramp from rest coasts with the integrated world momentum and energy", () => {
+      const outside: AutoMoviePhysicsInfluencePreparing.IReader = {
+        even: false, jumps: [1], pushes: [], limits: [], freeFrom: 1, release: () => outside,
+        read: (t, _state, out) => out.set([0, 0, t < 1 ? -6 * t : 0, 0, 0, 0]),
+      };
+      const result = AutoMoviePhysicsFlight.fly({
+        ...request, start: closed(zero, zero), outside, interval: { start: 0, end: 2 },
+      });
+      assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+      for (const t of [0.25, 0.5, 1, 1.25, 2]) {
+        const sample = read(result.value, t);
+        const speed = 3 * Math.min(1, t) ** 2;
+        near(sample.place.z, t <= 1 ? -(t ** 3) : -1 - 3 * (t - 1), tolerance.distance);
+        near(sample.speed.z, -speed, 0.001);
+        near(sample.place.x, 0, tolerance.distance);
+        near(sample.place.y, 0, tolerance.distance);
+        near(sample.speed.z ** 2 / 2, speed ** 2 / 2, 0.003);
+      }
+    });
+
     test("counts one free step for weight alone, independent of duration", () => {
       for (const end of [1 / 60, 10]) {
         const props = { ...request, gravity: vector(0, -9.81), interval: { start: 0, end } };
@@ -264,6 +326,7 @@ describe("A free body", (): void => {
       const result = AutoMoviePhysicsFlight.fly(props, work);
       assert.deepEqual(result, AutoMoviePhysicsFlight.fly(props));
       assert.ok(counts.attempts > 3 && counts.renewals > 0);
+      replay(props);
       assert.equal(scratch.live, 0);
       const { x, y } = read(result.value, props.interval.end).place;
       assert.ok(x > 1 && y < 0.1);
@@ -286,6 +349,7 @@ describe("A free body", (): void => {
       assert.deepEqual(scratch, { live: 0, peak: 448, reserved: 5 * counts.operations });
       assert.deepEqual(flight, AutoMoviePhysicsFlight.fly(props));
       assert.equal(reads, 2 * observed);
+      replay(props);
     });
   });
 

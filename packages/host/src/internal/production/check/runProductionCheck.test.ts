@@ -1110,6 +1110,30 @@ describe("runProductionCheck", () => {
       const receipt: string = path.resolve(root, passed.evidence!);
       const saved: { signature: string } = JSON.parse(await fs.readFile(receipt, "utf8"));
       assert.equal(saved.signature, digestProductionCheck(stable, 1, pair));
+      const canonical = JSON.stringify([{
+        id: "gap", inputs: ["chair.json"], kind: "measure", measure: String(stable.measure),
+        minimum: 2, scope: "chair", title: "The part clears its support", unit: "m",
+      }, 1, [["chair.json", edited]]]);
+      assert.equal(saved.signature, createHash("sha256").update(canonical).digest("hex"));
+      const before = await fs.readFile(receipt);
+      const controller = new AbortController();
+      const reason = new Error("interrupted while signing");
+      let signatures = 0;
+      const failing: IAutoMovieProductionCheckMeasurement = { ...stable, minimum: 4 };
+      await assert.rejects(evaluateProductionCheck({
+        target: "chair", check: failing, kinds, execute: true,
+        context: {
+          ...context, signal: controller.signal,
+          async hashInputs(names) {
+            const result = await context.hashInputs(names);
+            if (++signatures === 2) controller.abort(reason);
+            return result;
+          },
+        },
+      }), (error) => error === reason);
+      assert.equal(signatures, 2);
+      assert.deepEqual(await fs.readFile(receipt), before);
+      assert.deepEqual(await fs.readdir(path.dirname(receipt)), [path.basename(receipt)]);
     });
   });
 

@@ -4,6 +4,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieCompilerOwner,
   IAutoMovieDeclaration,
+  IAutoMoviePartModel,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -14,7 +15,9 @@ import type { IForest } from "./IForest";
 import type { IRoot } from "./IRoot";
 import type { IRootEdit } from "./IRootEdit";
 import type { InputKinds } from "./InputKinds";
+import { admissionBytes } from "./admissionBytes";
 import { admitRoot } from "./admitRoot";
+import { collectionKey } from "./collectionKey";
 import { indexEditedForest } from "./indexEditedForest";
 import { indexForest } from "./indexForest";
 import { matchesRoot } from "./matchesRoot";
@@ -40,6 +43,7 @@ export function stage(
   stamp: number,
   edits: IRootEdit[] = [],
   meter?: ReturnType<typeof measureEdit>,
+  replaceCollection?: "part-model",
 ): IAutoMovieResult<IForest, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>, IForest> {
   const replace: boolean = Array.isArray(change);
   const batch: IAutoMovieCompilerEdit = replace
@@ -51,6 +55,7 @@ export function stage(
   // on each name wins, so only that name's previous findings need comparison.
   let replacement: Map<string, Findings> | undefined;
   let changes: Map<string, Findings | undefined> | undefined;
+  let admissionDelta: number = 0;
   function setAdmission(key: string, items?: Findings): void {
     if (replace) {
       if (items !== undefined) (replacement ??= new Map()).set(key, items);
@@ -59,6 +64,9 @@ export function stage(
     if (!items && !prior.admissions.size) return;
     const previous = prior.admissions.get(key);
     if (previous === items || (previous && items && equalValues(previous, items, false, meter?.debit))) return;
+    // A touched key has one winning edit. Account it while the old row is in hand.
+    admissionDelta += (items ? admissionBytes(items, meter) : 0) -
+      (previous ? admissionBytes(previous, meter) : 0);
     (changes ??= new Map()).set(key, items);
   }
   let deltaBytes: number = 0;
@@ -72,11 +80,18 @@ export function stage(
     for (let index: number = 0; index < items.length; ++index) {
       meter?.debit("dependencies");
       const item: Pick<IAutoMovieDeclaration, "id" | "type"> = items[index]!;
-      const path: (string | number)[] = replace ? [index] : [op, index];
+      const path: (string | number)[] = replace || replaceCollection ? [index] : [op, index];
       const before: number = errors.length;
       const admitted = admitRoot(item, path, errors, prior.brands, known);
       const owner = admitted ?? statedName(item);
       if (!owner) continue;
+      if (replaceCollection && (owner.type !== replaceCollection || !owner.id)) {
+        const location = admitted && (item as IAutoMoviePartModel).location;
+        errors.push(finding("range", [...path, "id"], location ? [location] : [], owner.id,
+          "A non-empty part-model identifier", "Part-model identifier cannot be empty.",
+          "Provide a non-empty literal id for each part-model."));
+        continue;
+      }
       const key: string = rootKey(prior.kinds, owner);
       const existing: IRoot | undefined = prior.roots.get(key);
       const candidate: IAutoMovieDeclaration | undefined = !admitted || op === "remove"
@@ -111,8 +126,8 @@ export function stage(
         existing?.node.sources ??
         [];
       const first: readonly IAutoMovieCompilerLocation[] | undefined = touched.get(key)
-        ?? (op === "add" && !replace ? existing?.node.sources : undefined);
-      touched.set(key, sources);
+        ?? (op === "add" && !replace && !replaceCollection ? existing?.node.sources : undefined);
+      if (!touched.has(key)) touched.set(key, sources);
       if (first !== undefined) {
         errors.push(
           finding(
@@ -165,6 +180,19 @@ export function stage(
       }
     }
   }
+  if (replaceCollection) {
+    const collection = prior.collections.get(collectionKey(replaceCollection));
+    for (const id of collection?.members.keys() ?? []) {
+      meter?.debit("dependencies");
+      const key = rootKey(prior.kinds, { type: replaceCollection, id });
+      if (touched.has(key)) continue;
+      const before = prior.roots.get(key);
+      if (!before) continue;
+      setAdmission(key);
+      edits.push({ key, before });
+      deltaBytes -= before.bytes;
+    }
+  }
   let finalAdmissions = prior.admissions;
   if (changes) finalAdmissions = orderedIndex(prior.admissions, changes);
   else if (replace && (replacement || prior.admissions.size)) {
@@ -174,6 +202,10 @@ export function stage(
   const rootsSame: boolean = replace
     ? isSameOrder(prior.roots, roots!, meter)
     : edits.length === 0;
+  if (!changes && rootsSame && finalAdmissions !== prior.admissions) {
+    for (const next of finalAdmissions.values()) admissionDelta += admissionBytes(next, meter);
+    for (const previous of prior.admissions.values()) admissionDelta -= admissionBytes(previous, meter);
+  }
   const value: IForest = rootsSame
     ? finalAdmissions === prior.admissions
       ? prior
@@ -185,14 +217,14 @@ export function stage(
           revision: prior.revision,
           roots: prior.roots,
           collections: prior.collections,
-          bytes: prior.bytes,
+          bytes: prior.bytes + admissionDelta,
           admissions: finalAdmissions,
           overlays: new Map(),
           used: 0,
         }
     : replace
-      ? indexForest(prior, roots!, stamp, finalAdmissions)
-      : indexEditedForest(prior, edits, deltaBytes, stamp, finalAdmissions);
+      ? indexForest(prior, roots!, stamp, finalAdmissions, meter)
+      : indexEditedForest(prior, edits, deltaBytes + admissionDelta, stamp, finalAdmissions);
   return errors.length
     ? { success: false, value, errors }
     : { success: true, value };

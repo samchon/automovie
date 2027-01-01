@@ -1,3 +1,4 @@
+import { readObjects } from "../../internal/test/parts/readObjects";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -31,4 +32,14 @@ test("omits rim course and forwards body edge when notch count is zero", () => {
   assert.equal(part.totalKg, undefined);
   assert.equal(part.sites?.["rest-"], undefined);
   assert.deepEqual(part.sites?.edge, { use: "body", name: "edge" });
+});
+
+test("a thicker ashtray wall leaves the five millimetre floor at its own height", () => {
+  readObjects({
+    thin: AutoMovieArchetypeAshtray.part({ wall: 0.004 }),
+    thick: AutoMovieArchetypeAshtray.part({ wall: 0.008 }),
+  }, ({ site }) => {
+    for (const id of ["thin", "thick"])
+      assert.ok(Math.abs(site(id, "inside").at[1] - 0.005) < 1e-12);
+  });
 });

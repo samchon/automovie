@@ -1,4 +1,5 @@
-import { lstat, rm } from "node:fs/promises";
+import { lstat, rm, rmdir } from "node:fs/promises";
+import * as path from "node:path";
 
 import type { IDropped } from "../file/IDropped";
 import { dropUnused } from "../file/dropUnused";
@@ -9,6 +10,7 @@ import type { IPageArchiveTrim } from "./IPageArchiveTrim";
 import type { IStoredPageArchive } from "./IStoredPageArchive";
 import { listPageArchives } from "./listPageArchives";
 import { readHeldPageArchives } from "./readHeldPageArchives";
+import { withArchiveTicket } from "./withArchiveTicket";
 
 /**
  * Bring the stored archives and compiler results of a production within their
@@ -39,18 +41,39 @@ export async function trimPageArchives(
     async (archive: IStoredPageArchive): Promise<boolean> => {
       // Read holds fresh right before each unlink candidate because in-place
       // appends to an existing hold record do not update the parent directory mtime.
-      const held: ReadonlySet<string> = await readHeldPageArchives(root, records, archive.file);
-      return !held.has(archive.file) && (await drop(archive));
+      return (await withArchiveTicket(archive.file, false, async () => {
+        const held = await readHeldPageArchives(root, records, archive.file);
+        return !held.has(archive.file) && (await drop(archive));
+      })) ?? false;
     },
   );
-  for (const { file } of leftovers)
-    await rm(file, { recursive: true, force: true });
+  const removed: IPageArchiveStore["leftovers"][number][] = [];
+  for (const leftover of leftovers) {
+    const { file, identity, object } = leftover;
+    try {
+      const state = await lstat(file);
+      if (`${state.dev}:${state.ino}:${state.size}:${state.mtimeMs}:${state.ctimeMs}` !== identity) continue;
+      if (object !== undefined) {
+        if (!state.isDirectory()) continue;
+        const staged = path.join(file, "object");
+        const item = await lstat(staged);
+        if (!item.isFile() ||
+            `${item.dev}:${item.ino}:${item.size}:${item.mtimeMs}:${item.ctimeMs}` !== object) continue;
+        await rm(staged);
+        await rmdir(file);
+      } else if (state.isFile()) await rm(file);
+      else continue;
+      removed.push(leftover);
+    } catch (error) {
+      if (readErrorCode(error) !== "ENOENT") throw error;
+    }
+  }
   return {
     dropped,
     inUse,
     kept: sumBytes(archives) - sumBytes(dropped),
-    leftovers: leftovers.length,
-    freed: sumBytes([...dropped, ...leftovers]),
+    leftovers: removed.length,
+    freed: sumBytes([...dropped, ...removed]),
   };
 }
 
@@ -71,7 +94,7 @@ async function drop({ file, usedAt, identity }: IStoredPageArchive): Promise<boo
   } catch (error) {
     const code: string | undefined = readErrorCode(error);
     // Another trim was faster.
-    if (code === "ENOENT") return true;
+    if (code === "ENOENT") return false;
     // Windows refuses to remove a file that another program has open.
     if (code === "EBUSY" || code === "EPERM" || code === "EACCES") return false;
     throw error;

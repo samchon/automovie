@@ -21,7 +21,6 @@ export function declareKeyFieldPart(input: AutoMovieArchetypeKeyField.IInput): I
 
     // A moving key supplies its own axis and range. Only its base rests on the bed.
     const use: IAutoMoviePartUse = "part" in key.part ? key.part : AutoMovieArchetypePart.use(key.part);
-    const demand = use.slot?.demand;
     const copies: IAutoMoviePartCopy[] = [];
     for (const { at, site, ...copy } of key.copies) {
       copies.push(copy);
@@ -33,15 +32,11 @@ export function declareKeyFieldPart(input: AutoMovieArchetypeKeyField.IInput): I
     }
     const row = AutoMovieArchetypePart.repeat({
       ...use,
-      slot: {
-        ...use.slot,
-        demand: {
-          ...demand,
-          mount: "base",
-          controls: { ...demand?.controls, press: { unit: "m" } },
-          sites: { face: {}, ...demand?.sites },
-        },
-      },
+      slot: AutoMovieArchetypePart.slot(use.slot, {
+        mount: "base",
+        controls: { press: { unit: "m" } },
+        sites: { face: {} },
+      }),
     }, copies);
     rows.push({ uses: { [name]: row } });
   }

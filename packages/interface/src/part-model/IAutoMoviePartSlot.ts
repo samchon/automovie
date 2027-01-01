@@ -13,14 +13,22 @@ import type { IAutoMoviePartPort } from "./IAutoMoviePartPort";
  * publishes ports.
  *
  * A demand never resizes a filling, and names never match by similarity. A
- * filling missing a demanded mount stands at its own origin with a finding; a
+ * filling missing the receiving mount stands at its own origin with a finding. A
  * filling missing a demanded site or control, or exceeding {@link IDemand.maxSize},
  * still stands beside its findings.
  */
 export interface IAutoMoviePartSlot {
   /**
+   * Constraints retained when a filling with its own slot is mounted again.
+   * Keep each demand with its original role map, oldest first. Check each
+   * in order before the receiving demand, including on a registered root.
+   * Omission and an empty list both mean no earlier constraints.
+   */
+  readonly prior?: readonly IAutoMoviePartSlot.IConstraint[];
+
+  /**
    * Capabilities required by the receiving slot (authored by the slot).
-   * Absent, the slot imposes no capability or size demand.
+   * Absent, only earlier constraints apply and the filling keeps its origin.
    */
   readonly demand?: IAutoMoviePartSlot.IDemand;
 
@@ -33,13 +41,29 @@ export interface IAutoMoviePartSlot {
 }
 
 export namespace IAutoMoviePartSlot {
-  /** Capability and size requirements declared by one receiving slot. */
+  /** Requirements from one earlier slot, checked against the same filling. */
+  export interface IConstraint {
+    /**
+     * A prior mount must exist but only the receiving mount aligns the filling.
+     * Bind each limit in its original scope. Measure all extents in the
+     * resulting receiving frame.
+     */
+    readonly demand: IDemand;
+
+    /**
+     * Role mapping at the time of this demand. Omitted roles resolve literally.
+     * This map neither inherits nor changes the receiving slot's public names.
+     */
+    readonly names?: INames;
+  }
+
+  /** Capability and size requirements declared by one slot. */
   export interface IDemand {
     /**
-     * Slot port role aligned to the receiving slot's frame. Absent, the filling
-     * stands at its own origin without port alignment. When present and also
-     * listed in {@link ports}, that port's {@link IPort.accepts} constraint
-     * applies as well.
+     * Required port role. In the receiving demand this aligns the filling to
+     * the slot frame. If omitted there, the filling stands at its own origin.
+     * In an earlier constraint this only requires the port to exist. When
+     * also listed in {@link ports}, its {@link IPort.accepts} applies as well.
      */
     readonly mount?: string;
 
@@ -55,7 +79,10 @@ export namespace IAutoMoviePartSlot {
     /**
      * Upper extent bounds in metres measured on the compiled filling as it
      * stands along the receiving slot's local axes. Absent axes are unbounded.
-     * Numeric fields bind to enclosing draw quantities.
+     * Resolve each dimension in the enclosing draw first. Only an absent
+     * name uses the filling's own bound quantity, including at a registered
+     * root. Take the value and unit from the same scope. A unit mismatch
+     * in the enclosing draw is an error even if a local quantity would fit.
      */
     readonly maxSize?: IAutoMovieModelDeclaration.IBind<IMaxSize, string>;
   }
@@ -124,7 +151,11 @@ export namespace IAutoMoviePartSlot {
     /** Map from slot port role name to the filling's published port name. */
     readonly ports?: Readonly<Record<string, string>>;
 
-    /** Map from slot site role name to the filling's published site name. */
+    /**
+     * Map each site role to a published site of the filling. A joint alone
+     * cannot supply a site. A role sharing a joint's name preserves that
+     * joint and every site's attachment to it.
+     */
     readonly sites?: Readonly<Record<string, string>>;
 
     /** Map from slot control role name to the filling's published control name. */

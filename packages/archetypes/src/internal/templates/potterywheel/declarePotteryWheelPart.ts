@@ -7,6 +7,7 @@ import type {
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeFormMorph } from "../../../primitives/media/AutoMovieArchetypeFormMorph";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
 import type { AutoMovieArchetypePotteryWheel } from "../../../templates/props/AutoMovieArchetypePotteryWheel";
@@ -80,6 +81,11 @@ export function declarePotteryWheelPart(
       ],
     }),
     sites: {
+      top: AutoMovieArchetypeContact.round({
+        frame: { type: "turns", xyz: [0, headThickness, 0], turns: [] },
+        radius: headRadius,
+        material: "steel",
+      }),
       mark: {
         frame: { type: "facing", xyz: [0, headThickness, mark], out: [0, 1, 0], along: [1, 0, 0] },
         surface: { type: "point" },

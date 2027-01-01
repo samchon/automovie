@@ -162,6 +162,28 @@ describe("createRecoveryCameraScene", (): void => {
       ),
       "all prescribed cameras share the seed gauge",
     );
+    const firstPose = result.poses[0]!;
+    assert.ok(firstPose.rotation.every((v, i) => v === (i % 4 === 0 ? 1 : 0)));
+    assert.ok(firstPose.translation.every((v) => v === 0));
+    assert.ok(nclose(Math.hypot(...result.poses[1]!.translation), 1, 1e-12));
+    // Reproject the published coordinates in the supplied pixel-centre charts,
+    // including skew. A 1e-4 site error at depth >= 8 and focal length <= 820
+    // contributes under 0.02 px. Allow the same for the camera frame.
+    let projected = 0;
+    for (const { point, observations } of result.landmarks)
+      for (const { viewIndex, pixel } of observations) {
+        const { rotation, translation } = result.poses[viewIndex]!;
+        const { focalPx, principalPointPx, skewPx } = fixture.input.views[viewIndex]!.camera;
+        const [x, y, z] = translation.map((t, i) =>
+          t + point.reduce((sum, value, k) => sum + value * rotation[3 * i + k]!, 0));
+        assert.ok(z! >= 8);
+        assert.ok(Math.hypot(
+          principalPointPx[0] + (focalPx[0] * x! + skewPx * y!) / z! - pixel[0],
+          principalPointPx[1] + focalPx[1] * y! / z! - pixel[1],
+        ) <= 0.04);
+        ++projected;
+      }
+    assert.equal(projected, 216);
     for (const landmark of result.landmarks) {
       const first = landmark.observations[0]!;
       const identity: number = fixture.identities[first.viewIndex]![first.featureIndex]!;

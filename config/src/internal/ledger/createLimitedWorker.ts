@@ -27,6 +27,7 @@ export function createLimitedWorker(
   let start: WorkerRequest | undefined;
   let run: IRun | undefined;
   let left: ITestFile[] = [];
+  let fileStart: number | undefined;
   let cancelled: boolean = false;
   let errors: unknown[] = [];
   let timer: NodeJS.Timeout | undefined;
@@ -51,7 +52,22 @@ export function createLimitedWorker(
       events.emit("message", end);
       return;
     }
-    watch(file, Date.now(), Math.min(limitMs, stepLimitMs));
+    const began = Date.now();
+    fileStart ??= began;
+    const first = fileStart;
+    const remaining = first + limitMs - began;
+    if (remaining <= 0) {
+      // A replacement can exhaust the file budget before it is ready.
+      onStop(file.filepath, undefined, false, {
+        kind: "file", attempt: (stopped.get(file.filepath)?.size ?? 0) + 1,
+        deadline: first + limitMs, limitMs, elapsedMs: began - first,
+      });
+      errors.push(new Error(file.filepath + " exceeded its file limit during worker replacement."));
+      fileStart = undefined;
+      playNext();
+      return;
+    }
+    watch(file, first, began, Math.min(remaining, stepLimitMs));
     worker.send({ ...run, context: { ...run.context, files: [file] } });
   }
 
@@ -66,19 +82,21 @@ export function createLimitedWorker(
   }
 
   /** Look after some milliseconds whether the file or its open step is over its limit. */
-  function watch(file: ITestFile, began: number, ms: number): void {
+  function watch(file: ITestFile, first: number, began: number, ms: number): void {
     timer = setTimeout((): void => {
       const last: IUnitStep | undefined = readStep(file.filepath);
       // An earlier process may have left the steps of its own try.
-      const step: IUnitStep | undefined = last !== undefined && last.at >= began ? last : undefined;
+      const step: IUnitStep | undefined = last !== undefined && last.at >= began &&
+        (last.attempt === undefined || last.attempt === (stopped.get(file.filepath)?.size ?? 0) + 1)
+        ? last : undefined;
       const now: number = Date.now();
-      const fileLeft: number = began + limitMs - now;
+      const fileLeft: number = first + limitMs - now;
       const stepLeft: number = (step?.at ?? began) + effectiveStepLimit(step) - now;
       if (fileLeft > 0 && stepLeft > 0)
-        watch(file, began, Math.min(fileLeft, stepLeft));
+        watch(file, first, began, Math.min(fileLeft, stepLeft));
       else {
         const spent = fileLeft <= 0;
-        replacement = replace(file, step, spent, spent ? began : step?.at ?? began, now);
+        replacement = replace(file, step, spent, spent ? first : step?.at ?? began, now);
       }
     }, ms);
   }
@@ -97,6 +115,7 @@ export function createLimitedWorker(
     const key = step?.id === undefined ? undefined : JSON.stringify([step.id, step.name]);
     const replayed = !cancelled && !spent && key !== undefined && !prior?.has(key);
     const effective = spent ? limitMs : effectiveStepLimit(step);
+    if (!replayed) fileStart = undefined;
     if (replayed) {
       if (prior) prior.add(key);
       else stopped.set(file.filepath, new Set([key]));
@@ -148,6 +167,7 @@ export function createLimitedWorker(
       return;
     }
     clearTimeout(timer);
+    fileStart = undefined;
     if (message!.error !== undefined) errors.push(message!.error);
     playNext();
   }
@@ -191,6 +211,7 @@ export function createLimitedWorker(
       if (message.type === "run") {
         run = message;
         stopped.clear();
+        fileStart = undefined;
         cancelled = false;
         left = [...message.context.files];
         errors = [];

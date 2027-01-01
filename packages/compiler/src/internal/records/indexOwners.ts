@@ -27,10 +27,7 @@ export function indexOwners(
   const refused = (): boolean => trial?.checkpoint !== undefined &&
     (trial.usage().exceeded !== null || trial.usage().incomplete);
   if (refused()) return;
-  const control = trial && (trial as unknown as Record<symbol, {
-    optional?<T>(run: () => T): T;
-    wouldExceedRetained?(owner: object | undefined, projectedLocal: number): boolean;
-  } | undefined>)[Symbol.for("automovie.compiler.trial.cleanup")];
+  if (trial?.checkpoint && !trial.wouldExceedRetained) return;
   const build = (): void => {
     const raw = trial;
     const checked = raw?.checkpoint ? new Proxy({}, {
@@ -63,8 +60,7 @@ export function indexOwners(
     }
   };
   try {
-    if (control?.optional) control.optional(build);
-    else build();
+    build();
   } catch (error) {
     if (!(error instanceof TrialExhausted)) throw error;
   }
@@ -134,14 +130,8 @@ function prepareIndex(
   if (trial?.checkpoint !== undefined) {
     const projectedWorking = (store.trialRoots ?? 0) + store.bytes + bytes +
       (store.trialWorkspace ?? 0) - sharedBytes(store);
-    const control = trial as unknown as Record<symbol, {
-      wouldExceedRetained?(owner: object | undefined, projectedLocal: number): boolean;
-    } | undefined>;
-    const retainedControl = control[Symbol.for("automovie.compiler.trial.cleanup")];
     if (trial.usage().exceeded !== null || trial.usage().incomplete) return;
-    if (retainedControl?.wouldExceedRetained) {
-      if (retainedControl.wouldExceedRetained(store.trialOwner, projectedWorking)) return;
-    } else if (projectedWorking > trial.usage().limits.retained) return;
+    if (!trial.wouldExceedRetained || trial.wouldExceedRetained(store.trialOwner, projectedWorking)) return;
   }
   // Transfer the same storage to the session before sampling the new owner.
   if (releases) {

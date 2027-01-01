@@ -179,8 +179,14 @@ test("legacy model, part-template and load-model tiers are removed from the pack
     if (rel.startsWith("internal/test/") || rel.endsWith(".test.ts")) continue;
     const source = readText(file);
     if (banned.test(source)) violations.push(`${rel}: banned legacy symbol`);
-    if (/from\s+["'][^"']*(?:internal\/models|internal\/part-templates|internal\/load-models|internal\/(?!templates|primitives|test)[a-z])/u.test(source)) {
-      violations.push(`${rel}: imports legacy internal tree`);
+    for (const match of source.matchAll(/(?:from\s+|import\s*(?:\(\s*)?|require\s*\(\s*)["']([^"']+)["']/gu)) {
+      const specifier = match[1]!;
+      const target = specifier.startsWith(".")
+        ? path.relative(SRC_ROOT, path.resolve(path.dirname(file), specifier)).replaceAll("\\", "/")
+        : specifier.replace(/^@automovie\/archetypes\//u, "");
+      if (/^internal\/(?!templates\/|primitives\/|test\/)/u.test(target) ||
+          /(?:^|\/)internal\/(?:models|part-templates|load-models)(?:\/|$)/u.test(target))
+        violations.push(`${rel}: imports legacy internal tree via ${specifier}`);
     }
   }
   assert.deepEqual(violations, []);

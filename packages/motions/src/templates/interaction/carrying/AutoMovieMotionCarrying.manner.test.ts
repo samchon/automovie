@@ -167,8 +167,8 @@ describe("Carrying under a manner", (): void => {
         assertActJoins(played, who, [null], kept);
         assertActJoins(played, `load-${who}`, [null, "top"], kept);
         assertNear(end, seconds, `${who} steps end`);
-        for (const second of [arrives, end]) {
-          const { position, rotation } = played.frame(`load-${who}`, null, second, "left");
+        for (const [second, side] of [[arrives, "left"], [arrives, "right"], [(arrives + end) / 2, "right"], [end, "left"]] as const) {
+          const { position, rotation } = played.frame(`load-${who}`, null, second, side);
           assertNear(distanceOf(position, checkVaried.placed(who, { ...start, z: start.z + speed * second })), 0, `${who} load at ${second}`, 0.003);
           assertNear(AutoMovieGeometryQuaternion.angle(rotation, { x: 0, y: 0, z: 0, w: 1 }), 0, `${who} level at ${second}`, Math.PI / 360);
         }

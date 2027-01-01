@@ -121,7 +121,7 @@ function lift(): IStagedCase {
   } as const satisfies Pick<stepsTo.IWay, "seconds" | "steps">;
   const pressed = (id: string, from: IAutoMovieInstantReference, side: AutoMovieBodySide, button: string): readonly IAutoMovieStagingGroup[] => [
     propAct.shapes(`${side} index points`, from, side, FINGERS.one, 0.5, 0.8), jointKept("lift", button, 0, { until: at(`${id}/contact`) }),
-    propAct.drives({ id, from, joint: ["lift", button], arrives: 0.8, values: [[0.003, 0.1], [0.003, 0.15], [0, 0.1]], lasts: 0, join: { a: onPart("lift", `${button}#contact`), b: facing(onPart("a", `${side}IndexTip`)), hold: propAct.nearly(40) } }),
+    propAct.drives({ id, from, joint: ["lift", button], arrives: 0.8, values: [[0.003, 0.1], [0.003, 0.15], [0, 0.1]], lasts: 0, join: { a: onPart("lift", button), b: facing(onPart("a", `${side}IndexTip`)), hold: propAct.nearly(40) } }),
     propAct.passes(`${side} hand hangs`, at(`${id}/end`), [handHangs(side, 0.6)]),
   ];
   const leaves = (value: number) => [{ of: "leftDoor", value }, { of: "rightDoor", value }] as const;

@@ -27,17 +27,7 @@ export function standAtStart(
 ): IAutoMovieStagingResult<readonly number[] | null> {
   if (props.staging.bodies[tip.body]!.start === null)
     return { success: true, value: null };
-  const body = placeLinks(
-    {
-      ...props,
-      pieces: props.pieces.filter((one) => one.body !== tip.body),
-      lookup: undefined,
-      placements: undefined,
-    },
-    tip.body,
-    [tip.link],
-    second,
-  );
+  const body = placeLinks(props, tip.body, [tip.link], second, [], true);
   if (!body.success) return body;
   const under = placeSide(props, ground, second);
   if (!under.success) return under;

@@ -1,4 +1,3 @@
-import type { IAutoMovieQuantity } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -7,19 +6,17 @@ import { ORIGIN } from "../../statement/ORIGIN";
 import { STAGE_START } from "./STAGE_START";
 import { assertMissed } from "./assertMissed";
 import { assertNear } from "./assertNear";
-import { assertOnlyMissed } from "./assertOnlyMissed";
-import { drawActs } from "./drawActs";
+import { assertOnlyMissed, drawForMisses } from "./assertOnlyMissed";
 import { placeReacher } from "./placeReacher";
 
-test("a missed bend cannot stand in for a met turn or a missing distance", () => {
-  const count = 8;
+test.each([8, 16])("a missed bend cannot stand in for a met turn or a missing distance on %i arms", (count) => {
   const move = (body: string, id: string, of: string, value: number) => AutoMovieMotionPosture.play({
     id, from: STAGE_START, body, pace: { type: "keyed" },
     keys: [{ when: 1, values: [{ of, value }] }],
   });
   const bodies = Array.from({ length: count }, (_, i) =>
     placeReacher({ id: "arm" + i, length: 0.4, at: { ...ORIGIN, x: 2 * i } }));
-  const result = drawActs({
+  const result = drawForMisses({
     seconds: 1.2, bodies,
     statements: [move("arm0", "bends", "bend", 40), ...bodies.map(({ id }) => move(id, "turns" + id, "turn", 30))],
   });
@@ -31,30 +28,56 @@ test("a missed bend cannot stand in for a met turn or a missing distance", () =>
   }
   assert.throws(() => assertMissed(result, "m", "bends/way/plays"), /Expected a miss in m at bends/);
   // The exact check passes for the single intended statement and rejects an unrelated miss.
-  assertOnlyMissed(result, "deg", "bends/way/plays");
-  const extra = drawActs({
+  assertOnlyMissed(result, "deg", "error", "bends/way/plays");
+  const extra = drawForMisses({
     seconds: 1.2, bodies,
     statements: [move("arm0", "bends", "bend", 40), move("arm1", "over", "turn", 200)],
   });
-  assert.throws(() => assertOnlyMissed(extra, "deg", "bends/way/plays"), /missed statements/);
-  assert.throws(() => assertOnlyMissed(result, "m", "bends/way/plays"), /Expected a miss in m/);
+  assert.throws(() => assertOnlyMissed(extra, "deg", "error", "bends/way/plays"), /missed statements/);
+  assert.throws(() => assertOnlyMissed(result, "m", "error", "bends/way/plays"), /unit of answer/);
 });
 
 test("the exact missed check rejects missing, wrong and additional findings", () => {
-  const remains: IAutoMovieQuantity = { unit: "deg", value: 1 };
-  const answer = {
-    part: null, worst: 1,
-    outcome: { type: "nearest" as const, remains },
-  };
-  const fake = (errors: readonly { kind: string; reason: string }[], warnings: readonly { kind: string; reason: string }[], answers = [answer]) => ({
-    played: { report: { statements: [{ statement: { path: ["a", "b"] }, answers }] } },
-    errors, warnings,
-  }) as unknown as Parameters<typeof assertOnlyMissed>[0];
-  const finding = { kind: "missed", reason: "a/b is missed" };
-  assertOnlyMissed(fake([finding], []), "deg", "a/b");
-  assert.throws(() => assertOnlyMissed(fake([], []), "deg", "a/b"), /no missed finding/);
-  assert.throws(() => assertOnlyMissed(fake([finding, { kind: "missed", reason: "other/c is missed" }], []), "deg", "a/b"), /unrelated missed error/);
-  assert.throws(() => assertOnlyMissed(fake([finding], [{ kind: "missed", reason: "other/c is missed" }]), "deg", "a/b"), /unrelated missed warning/);
-  assert.throws(() => assertOnlyMissed(fake([finding], [], [{ ...answer, outcome: { type: "nearest", remains: { unit: "m", value: 1 } } }]), "deg", "a/b"), /unit of answer/);
-  assert.throws(() => assertOnlyMissed(fake([finding], [], [{ ...answer, outcome: { type: "nearest", remains: { unit: "deg", value: 0 } } }]), "deg", "a/b"), /residual of answer/);
+  const result = drawForMisses({
+    seconds: 1.2,
+    bodies: [placeReacher({ id: "one", length: 0.4, at: ORIGIN }),
+      placeReacher({ id: "two", length: 0.4, at: { ...ORIGIN, x: 2 } })],
+    statements: ["one", "two"].map((body) => AutoMovieMotionPosture.play({
+      id: body, from: STAGE_START, body, pace: { type: "keyed" },
+      keys: [{ when: 1, values: [{ of: "bend", value: 40 }] }],
+    })),
+  });
+  const paths = ["one/way/plays", "two/way/plays"] as const;
+  const check = (changed: typeof result) => assertOnlyMissed(changed, "deg", "error", ...paths);
+  check(result);
+  const altered = result.played.report.statements.map((row) =>
+    row.statement.path.join("/") === paths[1] ? { ...row, statement: { ...row.statement, passes: [1] } } : row);
+  assert.throws(() => check({ ...result, played: { ...result.played,
+    report: { ...result.played.report, statements: altered },
+  } }), /unexpected pass/);
+  const [first, second] = result.errors;
+  assert.ok(first && second);
+  assert.throws(() => check({ ...result, errors: [{ ...first, path: second.path }, second] }), /finding path/);
+  assert.throws(() => check({ ...result, errors: [{ ...first, segments: second.segments }, second] }), /finding segments/);
+  assert.throws(() => check({ ...result, errors: [] }), /count/);
+  assert.throws(() => check({ ...result, errors: [second, first] }), /subject/);
+  assert.throws(() => check({ ...result, errors: [first, second, second] }), /count/);
+  assert.throws(() => check({ ...result, warnings: [{ ...first, severity: "warning" }] }), /unexpected warnings/);
+  assert.throws(() => check({ ...result, errors: [
+    { ...first, reason: first.reason.replace(paths[0], paths[0] + "/bad") }, second,
+  ] }), /subject/);
+  assert.throws(() => assertOnlyMissed(result, "deg", "error", paths[1], paths[0]), /missed statements/);
+  for (const value of [0, NaN, Infinity]) {
+    const statements = result.played.report.statements.map((row) => ({
+      ...row, answers: row.answers.map((answer) => {
+        const { outcome } = answer;
+        return outcome.type === "nearest" || outcome.type === "impossible"
+          ? { ...answer, outcome: { ...outcome, remains: { ...outcome.remains, value } } }
+          : answer;
+      }),
+    }));
+    assert.throws(() => check({ ...result, played: { ...result.played,
+      report: { ...result.played.report, statements },
+    } }), /residual of answer/);
+  }
 });

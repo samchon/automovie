@@ -51,6 +51,7 @@ import { leadTargets } from "../target-solving/leadTargets";
 import { prepareTargetBodies } from "../target-solving/prepareTargetBodies";
 import { prepareTargetTimes } from "../target-solving/prepareTargetTimes";
 import { recallPoses } from "../target-solving/recallPoses";
+import { carryBaseWays } from "../way-playing/carryBaseWays";
 import type { ICorrected } from "./ICorrected";
 import type { ILegAsked } from "./ILegAsked";
 import type { ILook } from "./ILook";
@@ -174,6 +175,10 @@ export function playSteps(
   // All steps speak of one staging at one set of seconds, so what hangs on these alone is prepared once.
   let timed: ITimed = {
     ...declared,
+    // Rebuild local root motion for this edition and its own seconds.
+    ...(declared.ways.some((way) => way.carried) && {
+      ways: declared.ways.map(({ carried: _carried, ...way }) => way),
+    }),
     targetBodies: prepareTargetBodies(),
     passes: {
       ...declared.passes,
@@ -188,10 +193,14 @@ export function playSteps(
     },
   };
   timed = { ...timed, tracks: groundTracks(timed) };
-  let begun: ITimed = timed;
   const laid: ReturnType<typeof layBase> = layBase(timed);
   if (!laid.success) laid.errors.forEach(tellAt(timed.passes, []));
   const base = laid.success ? laid.value : standBase(timed);
+  if (laid.success) {
+    const carried = carryBaseWays(timed, laid.value.stated);
+    if (carried.ways !== declared.ways) timed = prepareRoots(carried);
+  }
+  let begun: ITimed = timed;
   let movement: IMovement = {
     ...base,
     led: [],

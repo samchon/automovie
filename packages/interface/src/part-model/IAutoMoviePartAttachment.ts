@@ -4,8 +4,11 @@ import type { IAutoMovieStagingInterval } from "../staging/term/IAutoMovieStagin
 /**
  * Timed port-to-port rigid attachment and release between two independent staged bodies.
  *
- * Active across the half-open interval `[from, to)`. At release, the carried body retains its
- * instantaneous world pose, linear velocity including angular lever arm (`v + omega x r`),
+ * The scoped support and base ports identify the pair. The half-open staging
+ * interval `[from, to)` distinguishes repeated attachments of that pair.
+ * Reordering independent pairs preserves their identities.
+ * At release, the carried body retains its instantaneous world pose,
+ * linear velocity including angular lever arm (`v + omega x r`),
  * and angular velocity without duplicating collision ownership.
  */
 export interface IAutoMoviePartAttachment {

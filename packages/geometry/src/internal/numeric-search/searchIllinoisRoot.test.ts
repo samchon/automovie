@@ -210,3 +210,17 @@ describe("searchIllinoisRoot", () => {
     assert.deepStrictEqual(asked, [0, 2, 1]);
   });
 });
+
+test("adjacent endpoints do not establish a residual", () => {
+  const seen: number[] = [];
+  const step = (x: number): number => {
+    seen.push(x);
+    return x === 0 ? -2 : 1;
+  };
+  const answer = searchIllinoisRoot(step, 0, Number.MIN_VALUE, 0, 8);
+  assert.equal(answer.success, false);
+  assert.equal(answer.value.type, "limit");
+  assert.deepEqual(seen, [0, Number.MIN_VALUE]);
+  assert.deepEqual(searchIllinoisRoot(step, 0, Number.MIN_VALUE, 1, 8),
+    { success: true, value: Number.MIN_VALUE });
+});

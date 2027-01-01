@@ -30,7 +30,7 @@ const ELEVATOR_REFERENCE = ELEVATOR_CONSTANTS.ELEVATOR_REFERENCE;
 
 const ELEVATOR_UNITS = ELEVATOR_CONSTANTS.ELEVATOR_UNITS;
 
-type Dimension = AutoMovieArchetypeElevator.Dimension;
+type Dimension = AutoMovieArchetypeElevator.Dimension | "wall" | "leaf" | "aside";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 
@@ -106,31 +106,37 @@ function steelLeaf(shape: Shape, color: string, share: number, drawing?: IAutoMo
 /** Declare a passenger elevator car with sliding door leaves, landing call station and optional floor panel. */
 export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartParams = {}, seed?: number, includeCall: boolean = true, includeLandingTrim: boolean = true, doorBand: boolean = true): IAutoMoviePartAssembly {
   const r = ELEVATOR_REFERENCE;
-  const wall: M = params.wall ?? ELEVATOR_BUILD.wall;
-  const leafT: M = params.leaf ?? ELEVATOR_BUILD.leaf;
-  const aside: M = params.aside ?? 0;
   const rear = params.rear ?? false;
   const colors = { ...ELEVATOR_COLORS, ...params.colors };
 
-  const width: M = params.width ?? r.width;
-  const depth: M = params.depth ?? r.depth;
-  const returnDepth: M = params.returnDepth ?? r.returnDepth;
+  const bindings: Record<string, M> = {};
+  const input = (name: Dimension, value: M): M => {
+    if (typeof value === "number") return value;
+    bindings[name] = value;
+    return { dimension: name };
+  };
+  const wall = input("wall", params.wall ?? ELEVATOR_BUILD.wall);
+  const leafT = input("leaf", params.leaf ?? ELEVATOR_BUILD.leaf);
+  const aside = input("aside", params.aside ?? 0);
+  const width: M = input("width", params.width ?? r.width);
+  const depth: M = input("depth", params.depth ?? r.depth);
+  const returnDepth: M = input("returnDepth", params.returnDepth ?? r.returnDepth);
   const doorAuthored = params.door;
-  const door: M = doorAuthored ?? { dimension: "door" };
-  const height: M = params.height ?? r.height;
-  const doorHeight: M = params.doorHeight ?? r.doorHeight;
-  const callHeight: M = params.callHeight ?? r.callHeight;
-  const frame: M = params.frame ?? r.frame;
-  const leafGap: M = params.leafGap ?? r.leafGap;
-  const stationWidth: M = params.stationWidth ?? r.stationWidth;
-  const stationHeight: M = params.stationHeight ?? r.stationHeight;
-  const stationDepth: M = params.stationDepth ?? r.stationDepth;
-  const callButton: M = params.callButton ?? r.callButton;
-  const callTravel: M = params.callTravel ?? r.callTravel;
-  const buttonGap: M = params.buttonGap ?? r.buttonGap;
-  const panelPlate: M = params.panelPlate ?? r.panelPlate;
-  const panelMargin: M = params.panelMargin ?? r.panelMargin;
-  const mass: M = params.mass ?? r.mass;
+  const door: M = doorAuthored === undefined ? { dimension: "door" } : input("door", doorAuthored);
+  const height: M = input("height", params.height ?? r.height);
+  const doorHeight: M = input("doorHeight", params.doorHeight ?? r.doorHeight);
+  const callHeight: M = input("callHeight", params.callHeight ?? r.callHeight);
+  const frame: M = input("frame", params.frame ?? r.frame);
+  const leafGap: M = input("leafGap", params.leafGap ?? r.leafGap);
+  const stationWidth: M = input("stationWidth", params.stationWidth ?? r.stationWidth);
+  const stationHeight: M = input("stationHeight", params.stationHeight ?? r.stationHeight);
+  const stationDepth: M = input("stationDepth", params.stationDepth ?? r.stationDepth);
+  const callButton: M = input("callButton", params.callButton ?? r.callButton);
+  const callTravel: M = input("callTravel", params.callTravel ?? r.callTravel);
+  const buttonGap: M = input("buttonGap", params.buttonGap ?? r.buttonGap);
+  const panelPlate: M = input("panelPlate", params.panelPlate ?? r.panelPlate);
+  const panelMargin: M = input("panelMargin", params.panelMargin ?? r.panelMargin);
+  const mass: M = input("mass", params.mass ?? r.mass);
 
   const outerW: M = sum([width, mul([2, wall])]);
   const halfW: M = mul([0.5, width]);
@@ -143,7 +149,7 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
   const landingFrontZ: M = sum([landingFaceZ, wall]);
   const halfDoor: M = mul([0.5, door]);
 
-  const entranceSite = AutoMovieArchetypeContact.opening({ width: door, height: doorHeight, depth: wall, frame: place([aside, 0, 0]) });
+  const entranceSite = { ...AutoMovieArchetypeContact.seat({ width: door, depth: wall, frame: place([aside, 0, 0]) }), height: doorHeight };
   const insideSite = AutoMovieArchetypeContact.pad({ width, depth, frame: place([0, 0, mul([-1, halfD])], [0, 1, 0], [1, 0, 0]) });
   const sillEdgeSite = AutoMovieArchetypeContact.point({ frame: place([aside, 0, 0], [0, 0, 1], [1, 0, 0]), material: "steel" });
   const bodySites: Record<string, ReturnType<typeof AutoMovieArchetypeContact.of>> = {
@@ -151,7 +157,7 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
     inside: insideSite,
     sillEdge: sillEdgeSite,
     ...(rear
-      ? { rearEntrance: AutoMovieArchetypeContact.opening({ width: door, height: doorHeight, depth: wall, frame: place([aside, 0, behind], [0, 1, 0], [-1, 0, 0]) }) }
+      ? { rearEntrance: { ...AutoMovieArchetypeContact.seat({ width: door, depth: wall, frame: place([aside, 0, behind], [0, 1, 0], [-1, 0, 0]) }), height: doorHeight } }
       : {}),
   };
 
@@ -353,6 +359,9 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
   uses.car = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, bodySites));
 
   const numeric: Record<string, number> = {};
+  if (typeof wall === "number") numeric.wall = wall;
+  if (typeof leafT === "number") numeric.leaf = leafT;
+  if (typeof aside === "number") numeric.aside = aside;
   for (const [k, v] of Object.entries({ width, depth, returnDepth, height, doorHeight, callHeight, frame, leafGap, stationWidth, stationHeight, stationDepth, callButton, callTravel, buttonGap, panelPlate, panelMargin, mass })) {
     if (typeof v === "number") numeric[k] = v;
   }
@@ -377,7 +386,12 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
             reason: "A front return stands on each side of the door.",
           }),
         ]
-      : []),
+      : ([-1, 1] as const).map((sign) => AutoMovieArchetypeDraw.constraint<Dimension>({
+          terms: { width: 0.5, door: -0.5, aside: sign },
+          minimum: 0,
+          open: "minimum",
+          reason: "A front return stands on each side of the door.",
+        }))),
     ...(typeof leafT === "number"
       ? [
           AutoMovieArchetypeDraw.constraint<Dimension>({
@@ -387,14 +401,20 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
             reason: "The leaves slide in front of the front returns.",
           }),
         ]
-      : []),
+      : [AutoMovieArchetypeDraw.constraint<Dimension>({
+          terms: { depth: 1, returnDepth: -1, leaf: -1 },
+          minimum: 0,
+          open: "minimum",
+          reason: "The leaves slide in front of the front returns.",
+        })]),
   ];
 
   return AutoMovieArchetypePart.assemble({
     base: "car",
+    ...(Object.keys(bindings).length === 0 ? {} : { bindings }),
     draw: AutoMovieArchetypeDraw.draw<Dimension>({
       family: "elevator",
-      units: ELEVATOR_UNITS,
+      units: { ...ELEVATOR_UNITS, wall: "m", leaf: "m", aside: "m" },
       bands: doorBand ? ELEVATOR_BANDS : Object.fromEntries(Object.entries(ELEVATOR_BANDS).filter(([key]) => key !== "door")),
       ...(seed === undefined ? {} : { seed }),
       unseeded: "midpoint",
@@ -407,6 +427,9 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
         door: AutoMovieArchetypeDraw.limitPositive("m", "Elevator door width."),
         doorHeight: AutoMovieArchetypeDraw.limitPositive("m", "Elevator door height."),
         mass: AutoMovieArchetypeDraw.limitPositive("kg", "The empty elevator car mass."),
+        wall: AutoMovieArchetypeDraw.limitPositive("m", "The cab walls have positive thickness."),
+        leaf: AutoMovieArchetypeDraw.limitPositive("m", "The sliding leaves have positive thickness."),
+        aside: AutoMovieArchetypeDraw.limitRange<Dimension>("m", null, null, "The door can stand on either side of the cab centre."),
       },
     }),
     ...(groups.length === 0 ? {} : { groups }),

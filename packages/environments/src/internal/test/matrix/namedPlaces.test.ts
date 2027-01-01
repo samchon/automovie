@@ -136,7 +136,7 @@ for (const [family, name, space] of [
 ] as const) {
   test("hollow " + family + " keeps rock between and outside the floors of " + name, () => {
     const counted = createWorkCounter();
-    const owner = counted.compiler;
+    using owner = counted.compiler;
     const levels = family === "stack" ? ["low", "high"] : ["low"];
     const read = (compiler: AutoMovieCompiler, cut: boolean) => {
       const environment = compile(compiler, space, [
@@ -183,12 +183,11 @@ for (const [family, name, space] of [
     let controlLayouts = 0;
     for (let i = 0; i < 2; ++i) {
       const control = createWorkCounter();
-      read(control.compiler, false);
+      using separate = control.compiler;
+      read(separate, false);
       controlLayouts += control.take("environment.")["environment.layout"] ?? 0;
-      control.compiler.close();
     }
     assert.ok(controlLayouts > Math.max(1, filledLayouts), "repeated separate compiles exceed the one-layout bound");
-    owner.close();
   });
 }
 

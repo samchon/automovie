@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { exportError } from "../admission/exportError";
+import type { IDelayedClock } from "./IDelayedClock";
 import type { IMeasuredTrack } from "./IMeasuredTrack";
 import type { ITrackWitness } from "./ITrackWitness";
 import { measureRetiming } from "./measureRetiming";
@@ -21,6 +22,7 @@ import { replayTrack } from "./replayTrack";
 export function measureTrack(
   take: IAutoMovieFilmDeliveryCapture.ITake,
   slot: number,
+  clock?: IDelayedClock,
 ): {
   readonly outcomes: readonly IAutoMovieExportOutcome[];
   readonly finding: IAutoMovieExportError | null;
@@ -44,14 +46,28 @@ export function measureTrack(
   let rowLength: number = 0;
   for (let c: number = 0; c < channels.length; ++c)
     rowLength += channels[c]!.values[0]?.length ?? 0;
-  const data: Float32Array = new Float32Array(times.length * rowLength);
+  const decoded: IMeasuredTrack["times"] = clock === undefined
+    ? Float32Array.from(times)
+    : clock.lead === 0
+      ? clock.times
+      : Float64Array.from(clock.times, (second) => second - clock.lead);
+  const data: Float32Array = new Float32Array(decoded.length * rowLength);
   let cursor: number = 0;
-  for (let i: number = 0; i < times.length; ++i)
+  for (let i: number = 0; i < decoded.length; ++i) {
+    const run = clock?.runs[i];
     for (let c: number = 0; c < channels.length; ++c) {
-      const row: readonly number[] = channels[c]!.values[i]!;
+      const rows = channels[c]!.values;
+      const row = rows[run?.[1] ?? i]!;
+      // A collapsed cubic keeps its first incoming tangent and last value and outgoing tangent.
+      if (cubic && run && run[0] !== run[1]) {
+        for (let k = 0; k < width; ++k) data[cursor++] = rows[run[0]]![k]!;
+        for (let k = width; k < row.length; ++k) data[cursor++] = row[k]!;
+        continue;
+      }
       for (let k: number = 0; k < row.length; ++k)
         data[cursor++] = row[k]!;
     }
+  }
   const track: IMeasuredTrack = {
     law: law.interpolation,
     interpolation,
@@ -61,7 +77,7 @@ export function measureTrack(
     seconds: law.times,
     keys: law.times.map((time): ArrayLike<number> => observed.get(time)!),
     observed,
-    times: Float32Array.from(times),
+    times: decoded,
     data,
     spline: cubic ? channels[0]! : null,
   };
@@ -70,14 +86,17 @@ export function measureTrack(
   let drift: number = 0;
   let shift: number = start;
   let worst: ITrackWitness = { maximum: 0, second: start };
+  let recipient = 0;
   for (let i: number = 0; i < law.times.length; ++i) {
     const time: number = law.times[i]!;
-    const change: number = Math.abs(track.times[i]! - (time - start));
+    const change: number = Math.abs(track.times[recipient]! - (time - start));
     if (change > drift) {
       drift = change;
       shift = time;
     }
-    const first: number = i * stride + (cubic ? width : 0);
+    // A removed key has no tuple of its own. Replay its original observation below.
+    if (clock && i < clock.runs[recipient]![1]) continue;
+    const first: number = recipient++ * stride + (cubic ? width : 0);
     const maximum: number =
       AutoMovieGeometryAnimationChannelsOperations.measureChannelDifference(
         measure,
@@ -95,11 +114,13 @@ export function measureTrack(
   }
   // The knots of a line can be compared between two clocks. A step or a cubic
   // that moved is compared at the observations below.
-  if (drift > 0 && interpolation === "LINEAR") {
+  if (drift > 0 && interpolation === "LINEAR" && !(clock && sampled)) {
     const moved: ITrackWitness = measureRetiming(track);
     if (moved.maximum > worst.maximum) worst = moved;
   }
-  const played: ReturnType<typeof replayTrack> = replayTrack(track);
+  const played: ReturnType<typeof replayTrack> = replayTrack(
+    track, clock !== undefined && (drift > 0 || clock.dropped > 0),
+  );
   const between: boolean = played.worst !== null &&
     played.worst.maximum > worst.maximum;
   const { maximum, second }: ITrackWitness = between ? played.worst! : worst;

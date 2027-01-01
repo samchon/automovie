@@ -415,6 +415,81 @@ function drawnCar(params: Omit<ICarPartInput, "tyre">): IAutoMoviePartAssembly {
   return passDrawn(inner, draw, bindings);
 }
 
+/** Build the matched axles on their own frame, before fitting the handed controls. */
+function runningGear(S: Sizes, paint: Paint, drawings: ICarPartInput["drawings"]): IAutoMoviePartAssembly {
+  const scene: ICarScene = createCarScene(drawings);
+  const halfW = half(S.width);
+  const halfWb = half(S.wheelbase);
+  const wheelR = half(S.wheelDiameter);
+  const tyreFinish = sharedMatter("rubber", paint.tyres);
+  const metalFinish = sharedMatter("steel", paint.metal);
+  const maxWheelTurn = prod(180, S.lockTurns);
+  const maxRoadSteer = div(maxWheelTurn, S.steeringRatio);
+  addMovingFrame(scene, "body", "wheel", "hinge", identityFrame(), [neg(maxWheelTurn), maxWheelTurn]);
+  // Four road wheels with suspension, front Ackermann steering and rolling bands.
+  const wheelX = diff(halfW, sum(S.wheelInset, half(S.tyreWidth)));
+  const spinFrame = facingFrame([0, 0, 0], "+x", "+z");
+  for (const [end, z, steered] of [
+    ["front", halfWb, true],
+    ["rear", neg(halfWb), false],
+  ] as const) {
+    for (const [side, sign] of [["Left", 1], ["Right", -1]] as const) {
+      const x = prod(sign, wheelX);
+      const suspName = `${end}${side}Suspension`;
+      const spinName = `${end}${side}Spin`;
+      addMovingFrame(scene, "body", suspName, "slide", facingFrame([x, wheelR, z], "+y"), [neg(S.droopTravel), S.bumpTravel]);
+      let spinOn = suspName;
+      if (steered) {
+        const steerName = `front${side}Wheel`;
+        addMovingFrame(scene, suspName, steerName, "hinge", facingFrame([0, 0, 0], "+y"), steeringRange(maxRoadSteer, S.wheelbase, x), { drive: "follower" });
+        scene.couplings.push(steerWheel({ id: steerName, ratio: S.steeringRatio, wheelbase: S.wheelbase, offset: x }));
+        spinOn = steerName;
+      }
+      addMovingFrame(scene, spinOn, spinName, "hinge", spinFrame, "endless");
+      const hubR = prod(0.55, wheelR);
+      addFixedLeaf(scene, spinName, `${spinName}Tyre`, identityFrame(), tubeLeaf(wheelR, hubR, S.tyreWidth, tyreFinish), `${spinName}-tyre`);
+      addFixedLeaf(scene, spinName, `${spinName}Hub`, identityFrame(), tubeLeaf(hubR, 0, S.tyreWidth, metalFinish), `${spinName}-hub`);
+      const markPort = addMemberPort(scene, spinName, `${spinName}Mark`, facingFrame([0, 0, wheelR], "+y", "+z"));
+      scene.framePorts[spinName]!.band = mkPort(identityFrame(), "both");
+      const bandRef: IAutoMoviePartRef = AutoMovieArchetypePart.ref(spinName, "band");
+      scene.bands[`${spinName}Road`] = AutoMovieArchetypeBandRoll.of({
+        at: bandRef,
+        axis: { joint: spinName },
+        coaxialGap: 0,
+        coaxialAngle: 0,
+        radius: markPort,
+        interval: [neg(half(S.tyreWidth)), half(S.tyreWidth)],
+        material: "rubber",
+      });
+    }
+  }
+  for (const [name, ports] of Object.entries(scene.framePorts))
+    scene.uses[name] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(ports));
+  return AutoMovieArchetypePart.assemble({
+    base: "body",
+    uses: scene.uses,
+    joins: scene.joins,
+    ports: { base: AutoMovieArchetypePart.ref("body", "base"), ...scene.ports },
+    controls: scene.controls,
+    bands: scene.bands,
+    rig: {
+      couplings: scene.couplings,
+      symmetries: [AutoMovieArchetypeLocalFrame.mirrorSides({
+        id: "runningGear",
+        across: "x",
+        pairs: [
+          ["frontLeftSpin", "frontRightSpin"],
+          ["rearLeftSpin", "rearRightSpin"],
+          ["frontLeftWheel", "frontRightWheel"],
+          ["frontLeftSuspension", "frontRightSuspension"],
+          ["rearLeftSuspension", "rearRightSuspension"],
+        ],
+        opposed: ["wheel", "frontLeftWheel", "frontRightWheel"],
+      })],
+    },
+  });
+}
+
 function carAssembly(
   S: Sizes,
   traits: ICarTraits,
@@ -430,7 +505,6 @@ function carAssembly(
   const halfWb = half(S.wheelbase);
   const frontZ = sum(halfWb, S.frontOverhang);
   const rearZ = diff(frontZ, S.length);
-  const wheelR = half(S.wheelDiameter);
   const floorY = traits.sliding ? S.sideStep : S.floorHeight;
   const beltY = S.beltHeight;
   const roofY = S.height;
@@ -469,7 +543,6 @@ function carAssembly(
   const glassFinish = sharedMatter("glass", paint.glass, CLEAR_GLASS);
   const seatFinish = sharedMatter("foam", paint.seats);
   const trimFinish = sharedMatter("abs", paint.trim);
-  const tyreFinish = sharedMatter("rubber", paint.tyres);
   const metalFinish = sharedMatter("steel", paint.metal);
   const engineFinish = sharedMatter("aluminium", paint.engine);
   const columnFinish = sharedMatter("steel", paint.column);
@@ -594,7 +667,7 @@ function carAssembly(
       "body",
       wName,
       "hinge",
-      facingFrame([wX, wiperY, wiperZ], "+z", "+x"),
+      facingFrame([wX, wiperY, wiperZ], driverSign === 1 ? "-z" : "+z", "+y"),
       [0, build.wiper.sweep],
       { drive: isFollower ? "follower" : undefined },
     );
@@ -603,7 +676,7 @@ function carAssembly(
       wName,
       `${wName}Arm`,
       identityFrame(),
-      barBetween([0, 0, 0], [prod(neg(driverSign), wiperLen), 0, build.wiper.blade.gap], build.wiper.arm, trimFinish),
+      barBetween([0, 0, 0], [0, prod(-driverSign, build.wiper.blade.gap), wiperLen], build.wiper.arm, trimFinish),
       `${wName}-arm`,
     );
   }
@@ -620,8 +693,14 @@ function carAssembly(
       facingFrame([x, seatY, hingeZ], "-x", "+y"),
       [0, S.recline],
       {
+        joinWhen: [{ axis: SEAT_BACKS.axis, option: SEAT_BACKS.moving }],
         controlWhen: [{ axis: SEAT_BACKS.axis, option: SEAT_BACKS.moving }],
       },
+    );
+    scene.joins[`${name}Fixed`] = AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("body", `j_${name}`),
+      AutoMovieArchetypePart.ref(name, "base"),
+      { when: [{ axis: SEAT_BACKS.axis, option: SEAT_BACKS.fixed }] },
     );
     const backSites = name === "rearSeatBack"
       ? undefined
@@ -670,9 +749,17 @@ function carAssembly(
 
   // Steering wheel with left, right and top rim grips.
   const wheelR2 = half(S.steeringDiameter);
-  const maxWheelTurn = prod(180, S.lockTurns);
-  const maxRoadSteer = div(maxWheelTurn, S.steeringRatio);
-  addMovingFrame(scene, "body", "wheel", "hinge", wheelTurn, [neg(maxWheelTurn), maxWheelTurn]);
+  const gear: IAutoMoviePartAssembly = runningGear(S, paint, drawings);
+  // Preserve the public link ids. The steering input now sits at the driver's hub.
+  const chassis = gear.uses.body!.part;
+  if (chassis.type === "frame") Object.assign(scene.framePorts.body!, chassis.ports);
+  scene.framePorts.body!.j_wheel = mkPort(wheelTurn, "support");
+  scene.framePorts.wheel = { base: mkPort(identityFrame(), "base") };
+  Object.assign(scene.uses, gear.uses);
+  Object.assign(scene.joins, gear.joins);
+  Object.assign(scene.controls, gear.controls);
+  Object.assign(scene.bands, gear.bands);
+  Object.assign(scene.ports, gear.ports);
   addFixedLeaf(
     scene,
     "wheel",
@@ -813,49 +900,22 @@ function carAssembly(
     if (cockpit.start === "button") {
       addMovingFrame(scene, "body", "startButton", "slide", facingFrame(ignAt, "+z"), [0, S.buttonPress]);
       addFixedLeaf(scene, "startButton", "startButtonCap", identityFrame([0, 0.005, 0]), tubeLeaf(build.ignition.radius, 0, 0.01, trimFinish), "startButton-cap");
+      addMemberSite(scene, "startButton", "startButtonFace", AutoMovieArchetypeContact.round({
+        frame: facingFrame([0, 0, 0], "-y"), radius: build.ignition.radius,
+      }));
     } else {
       addMovingFrame(scene, "body", "ignition", "hinge", facingFrame(ignAt, "-z"), [0, build.ignition.turn]);
       addFixedLeaf(scene, "ignition", "ignitionKnob", identityFrame([0, half(build.ignition.length), 0]), tubeLeaf(build.ignition.radius, 0, build.ignition.length, metalFinish), "ignition-knob");
+      addMemberSite(scene, "ignition", "ignitionGrip", AutoMovieArchetypeContact.grip({
+        frame: facingFrame([0, half(build.ignition.length), 0], "+z", "+y"),
+        length: build.ignition.length,
+        radius: build.ignition.radius,
+      }));
     }
   }
 
-  // Four road wheels with suspension, front Ackermann steering and rolling bands.
-  const wheelX = diff(halfW, sum(S.wheelInset, half(S.tyreWidth)));
-  const spinFrame = facingFrame([0, 0, 0], "+x", "+z");
-  for (const [end, z, steered] of [
-    ["front", halfWb, true],
-    ["rear", neg(halfWb), false],
-  ] as const) {
-    for (const [side, sign] of [["Left", 1], ["Right", -1]] as const) {
-      const x = prod(sign, wheelX);
-      const suspName = `${end}${side}Suspension`;
-      const spinName = `${end}${side}Spin`;
-      addMovingFrame(scene, "body", suspName, "slide", facingFrame([x, wheelR, z], "+y"), [neg(S.droopTravel), S.bumpTravel]);
-      let spinOn = suspName;
-      if (steered) {
-        const steerName = `front${side}Wheel`;
-        addMovingFrame(scene, suspName, steerName, "hinge", facingFrame([0, 0, 0], "+y"), steeringRange(maxRoadSteer, S.wheelbase, x), { drive: "follower" });
-        scene.couplings.push(steerWheel({ id: steerName, ratio: S.steeringRatio, wheelbase: S.wheelbase, offset: x }));
-        spinOn = steerName;
-      }
-      addMovingFrame(scene, spinOn, spinName, "hinge", spinFrame, "endless");
-      const hubR = prod(0.55, wheelR);
-      addFixedLeaf(scene, spinName, `${spinName}Tyre`, identityFrame(), tubeLeaf(wheelR, hubR, S.tyreWidth, tyreFinish), `${spinName}-tyre`);
-      addFixedLeaf(scene, spinName, `${spinName}Hub`, identityFrame(), tubeLeaf(hubR, 0, S.tyreWidth, metalFinish), `${spinName}-hub`);
-      const markPort = addMemberPort(scene, spinName, `${spinName}Mark`, facingFrame([0, 0, wheelR], "+y", "+z"));
-      scene.framePorts[spinName]!.band = mkPort(identityFrame(), "both");
-      const bandRef: IAutoMoviePartRef = AutoMovieArchetypePart.ref(spinName, "band");
-      scene.bands[`${spinName}Road`] = AutoMovieArchetypeBandRoll.of({
-        at: bandRef,
-        axis: { joint: spinName },
-        coaxialGap: 0,
-        coaxialAngle: 0,
-        radius: markPort,
-        interval: [neg(half(S.tyreWidth)), half(S.tyreWidth)],
-        material: "rubber",
-      });
-    }
-  }
+  // Only the isolated axles have a mirror map. The cabin and wipers are handed.
+  scene.couplings.push(...(gear.rig?.couplings ?? []));
 
   // Side hinged doors with outer skin, frame, handle pocket holes, interior latches, mirrors and sliding windows.
   const addSideDoor = (
@@ -1194,7 +1254,7 @@ function carAssembly(
       const slideOut = sum(panel, gap);
       const slideHigh = diff(S.sideDoorHeight, gap);
       const slideCore = diff(panel, pocket.depth);
-      const slideOutFrame = facingFrame([kerbX, floorY, slideMidZ], kerbSign > 0 ? "+x" : "-x");
+      const slideOutFrame = facingFrame([kerbX, floorY, slideMidZ], kerbSign > 0 ? "+x" : "-x", "+z");
       const slideFrame = facingFrame([kerbX, floorY, slideMidZ], "-z");
       addBodySite(scene, "slidingAperture", AutoMovieArchetypeContact.opening({
         frame: facingFrame([kerbX, S.cargoFloor, slideMidZ], "+y", kerbSign > 0 ? "-x" : "+x"),
@@ -1288,12 +1348,6 @@ function carAssembly(
     );
   }
 
-  const opposed = [
-    { of: "wheel" },
-    { of: "frontLeftWheel" },
-    { of: "frontRightWheel" },
-    ...(cockpit === undefined ? [] : [{ of: "turnSignalStalk" }]),
-  ];
   const pairs: readonly (readonly [string, string])[] = [
     ...carSidePairs(traits, cockpit !== undefined),
     ["driverSeatBackTop", "passengerSeatBackTop"],
@@ -1306,7 +1360,6 @@ function carAssembly(
         ]
       : []),
   ];
-  const reclining = AutoMovieArchetypeMeasure.gt(S.recline, 0);
 
   return AutoMovieArchetypePart.assemble({
     base: "body",
@@ -1325,22 +1378,10 @@ function carAssembly(
     rig: {
       channels: scene.channels,
       couplings: scene.couplings,
-      restPairs: [{ from: "leftSteeringGrip", to: "rightSteeringGrip" }],
-      symmetries: [
-        AutoMovieArchetypeLocalFrame.mirrorSides({
-          id: "leftRightReclining",
-          across: "x",
-          pairs: [...pairs, ["driverSeatBack", "passengerSeatBack"]],
-          opposed,
-          enabled: reclining,
-        }),
-        AutoMovieArchetypeLocalFrame.mirrorSides({
-          id: "leftRightFixed",
-          across: "x",
-          pairs,
-          opposed,
-          enabled: diff(1, reclining),
-        }),
+      restPairs: [
+        { from: "leftSteeringGrip", to: "rightSteeringGrip" },
+        ...pairs.filter(([a, b]) => scene.sites[a] && scene.sites[b])
+          .map(([from, to]) => ({ from, to })),
       ],
     },
   });

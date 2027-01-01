@@ -23,6 +23,8 @@ import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieMotionControl, AutoMovieMotionVariation } from "../../../index";
+import { playActs } from "../../../internal/test/staging/playActs";
+import { placeModel } from "../../../internal/test/staging/placeModel";
 import { here } from "../../../internal/test/here";
 
 function requireValue<T, F>(
@@ -69,6 +71,33 @@ function nearPoint(
     );
   }
 }
+
+test("keeps x and literal x#contact distinct across a replacement and undo", () => {
+  const site = (x: number) => ({
+    frame: port(x, 0.01, 0).frame,
+    surface: { type: "round" as const, radius: 0.01 },
+  });
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const x of [0.04, 0.08, 0.04]) {
+      const declaration = AutoMovieArchetypePart.model("panel", AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.leaf({
+          element: { shape: { type: "box", width: 0.2, height: 0.02, depth: 0.1 }, weight: { type: "measured", kg: 1 } },
+          ports: { base: port(0, 0, 0, "base") },
+          sites: { x: site(-0.04), "x#contact": site(x) },
+        }),
+      ));
+      const placed = placeModel({ declaration, at: { x: 1, y: 0, z: 0 }, fixed: true, compiler });
+      const played = playActs({ compiler, seconds: 1, bodies: [placed.body], declarations: [declaration], statements: [] });
+      for (const [id, offset] of [["x", -0.04], ["x#contact", x], ["x", -0.04]] as const) {
+        const point = played.frame("panel", id, 0.5).position;
+        nearPoint([point.x, point.y, point.z], [1 + offset, 0.01, 0], id);
+      }
+    }
+  } finally {
+    compiler.close();
+  }
+});
 
 test("binds a user supplied face twice", (): void => {
   const plate: IAutoMoviePart = block(0.16, 0.02, 0.16, {
@@ -569,6 +598,7 @@ describe("keeps fixed and released occurrences distinct", () => {
     return () => session.close();
   });
   test("rejects a missing mount and keeps the tyre until each stated release", () => session.checkSupport());
+  test("reorders repeated half-open mount and seat intervals without bridging their gap", () => session.checkRepeated());
   test("repeats one seeded release and changes the clock with another seed", () => session.checkClock());
   test("returns the missed seat and the nearest motion of the fixed tyre", () => session.checkBlocked());
   test("preserves the seat and angular velocity through the midpoint release", () => session.checkMidpoint());
@@ -818,6 +848,111 @@ function prepareTyreAttachment() {
         assert.deepEqual(requireValue(compiler.model.product(tyre, { type: "unweighed" })), []);
       }
     };
+    const checkRepeated = (): void => {
+      // Between the two turns the hub rests at 90 degrees. With zero gravity the
+      // released wheel stays aligned until the same pair is attached again.
+      const input = request("mount", 0, false, undefined, false, 0, true);
+      const first = input.attachments[0]!;
+      const second = AutoMovieMotionControl.attach({
+        from: { type: "instant", id: "cue/outside/begin" },
+        to: { type: "instant", id: "cue/outside/end" },
+        support: first.support, base: first.base,
+      });
+      // At the scene end both sides read the sole interior limit. Extend the
+      // scene independently to expose the right side of the second release.
+      for (const seconds of [2, 2.2]) for (const attachments of [[first, second], [second, first], [first, second]]) {
+        const reader = requireValue(parts.scene({ ...input, seconds, attachments }));
+        try {
+          for (const [second, left, right] of [
+            [0.5, "hubBody", "hubBody"], [1, "hubBody", undefined], [1.3, undefined, undefined],
+            [1.6, undefined, "hubBody"], [1.8, "hubBody", "hubBody"],
+            [2, "hubBody", seconds === 2 ? "hubBody" : undefined],
+          ] as const) {
+            for (const [side, support] of [["left", left], ["right", right]] as const) {
+              const sample = requireValue(reader.world("tyreBody", second, side));
+              assert.equal(sample.support, support, JSON.stringify({
+                seconds, second, side, reversed: attachments[0] !== first, actual: sample.support, expected: support,
+              }));
+              const angle = second === 0.5 ? 45 : second === 1.8 ? 135 : second === 2 ? 180 : 90;
+              const half = angle * Math.PI / 360;
+              const [x, y, z, w] = sample.frame.xyzw;
+              assert.ok(AutoMovieGeometryTolerance.withinRotation({ x, y, z, w },
+                { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) }), JSON.stringify(sample));
+              // Two equal 0.1 s ramps together remove 0.1 s of full speed.
+              const omega = second === 0.5 ? Math.PI / 1.8 : second === 1.8 ? Math.PI / 0.6 : 0;
+              const [vx, vy, vz] = sample.metresPerSecond;
+              const [wx, wy, wz] = sample.radiansPerSecond;
+              assert.ok(Math.hypot(vx, vy, vz) <= 0.001, JSON.stringify(sample));
+              assert.ok(Math.hypot(wx, wy - omega, wz) <= 0.001, JSON.stringify(sample));
+            }
+          }
+          outside(reader);
+        } finally {
+          reader.close();
+        }
+      }
+      // Identical clocks on ordinary authored relations do not declare a reattachment.
+      const gap = parts.scene({
+        ...input, attachments: [], statements: [...input.statements, {
+          type: "group", id: "manual", statements: [first, second].map(({ during }, index) => ({
+            type: "relation" as const, id: "hold" + index, during, meet: "frames" as const, lead: 1,
+            a: { type: "body" as const, body: "hubBody" }, b: { type: "body" as const, body: "tyreBody" },
+          })),
+        }],
+      });
+      if (gap.success) {
+        gap.value.close();
+        assert.fail("a positive gap between ordinary relations needs a stated beginning");
+      }
+      assert.equal(gap.value, null);
+      assert.deepEqual(gap.errors.map((error) => {
+        if (error.domain !== "compiler") assert.fail(JSON.stringify(error));
+        return [error.kind, error.producer, error.value];
+      }),
+        [["missing", "AutoMovieKinematicsPhaseCut.cut", 1.6 - 1]]);
+      assert.match(gap.errors[0]!.reason, /Nothing holds body "tyreBody".*manual\/hold0.*manual\/hold1/);
+      // A root 0.2 m from the seat has tangential velocity even though the hub is fixed.
+      const offset = AutoMovieArchetypePart.model("offset-wheel", AutoMovieArchetypePart.use(
+        block(0.02, 0.02, 0.02, { seat: port(-0.2, -0.2, 0, "base") }),
+      ));
+      const fresh = new AutoMovieCompiler();
+      try {
+        requireValue(fresh.parts.replace([hubOnly, offset]));
+        const moving = { ...second, during: { ...second.during, to: {
+          type: "instant" as const, id: "cue/outside/begin", offset: 0.2,
+        } } };
+        const wheel: IAutoMovieStagingBody = {
+          ...tyreBody, rig: { type: "reference", target: "part-model", id: offset.id },
+          start: { in: { type: "world" }, place: {
+            position: { x: 0.2, y: 0.23, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+          } },
+        };
+        for (const attachments of [[first, moving], [moving, first]]) {
+          const reader = requireValue(fresh.parts.scene({ ...input, bodies: [hubBody, wheel], attachments }));
+          try {
+            for (const [time, degrees, omega] of [
+              [0.5, 45, Math.PI / 1.8], [1, 90, 0], [1.3, 90, 0], [1.6, 90, 0], [1.8, 135, Math.PI / 0.6],
+            ] as const) {
+              const angle = degrees * Math.PI / 180;
+              const x = 0.2 * Math.cos(angle), z = -0.2 * Math.sin(angle);
+              for (const side of ["left", "right"] as const) {
+                const sample = requireValue(reader.world("tyreBody", time, side));
+                const [px, py, pz] = sample.frame.xyz;
+                const [vx, vy, vz] = sample.metresPerSecond;
+                assert.ok(Math.hypot(px - x, py - 0.23, pz - z) <= 0.001, JSON.stringify(sample));
+                assert.ok(Math.hypot(vx - omega * z, vy, vz + omega * x) <= 0.001, JSON.stringify(sample));
+                assert.ok(Math.abs(sample.radiansPerSecond[1] - omega) <= 0.001);
+                if (time === 1.8) assert.equal(sample.support, side === "left" ? "hubBody" : undefined);
+              }
+            }
+          } finally {
+            reader.close();
+          }
+        }
+      } finally {
+        fresh.close();
+      }
+    };
     const checkClock = (): void => {
       const early = release(7);
       assert.deepEqual(release(7), early);
@@ -922,7 +1057,7 @@ function prepareTyreAttachment() {
         play.close();
       }
     };
-    return { checkSupport, checkClock, checkBlocked, checkMidpoint, replay, close: () => compiler.close() };
+    return { checkSupport, checkRepeated, checkClock, checkBlocked, checkMidpoint, replay, close: () => compiler.close() };
   } catch (error) {
     compiler.close();
     throw error;

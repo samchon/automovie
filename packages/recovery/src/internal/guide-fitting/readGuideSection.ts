@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
 import type { AutoMovieRecoveryGuideFitting } from "../../guides";
@@ -7,6 +6,7 @@ import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { angleSpan } from "./angleSpan";
+import { guideDirection } from "./guideDirection";
 import { guideRadius } from "./guideRadius";
 import { scaledRadius } from "./scaledRadius";
 
@@ -23,24 +23,27 @@ export function readGuideSection(
     errors.push(recoveryAdmissionFinding(path, value, "One valid radial chart.", reason,
       "Restore the chart or change the offending coordinate."));
   }
+  function finite(value: number): boolean {
+    return Math.abs(value) < Infinity;
+  }
   // The difference of opposite endpoints can overflow.
-  if (lo >= hi || hi - lo === Infinity) invalid("$model.intervalMm", model.intervalMm, "Invalid station interval.");
-  else if (stationMm < lo || stationMm > hi) invalid("$stationMm", stationMm, "Extrapolation is unsupported.");
+  if (!finite(lo) || !finite(hi) || lo >= hi || hi - lo === Infinity) invalid("$model.intervalMm", model.intervalMm, "Invalid station interval.");
+  else if (!finite(stationMm) || stationMm < lo || stationMm > hi) invalid("$stationMm", stationMm, "Extrapolation is unsupported.");
   if (rays.length < 3) invalid("$model.rays", rays.length, "A closed loop needs three or more corners.");
   const keys: number[] = [];
   for (const [i, { angle, radiusMm, profile }] of rays.entries()) {
     const path: string = `$model.rays[${i}]`;
     const previous: number = rays[i === 0 ? rays.length - 1 : i - 1]!.angle;
-    if (angle <= -Math.PI || angle > Math.PI || (i > 0 && angle <= previous) ||
+    if (!finite(angle) || angle <= -Math.PI || angle > Math.PI || (i > 0 && angle <= previous) ||
       angleSpan(previous, angle) >= Math.PI)
       invalid(path + ".angle", angle, "The angles must increase, with each arc shorter than a half turn.");
-    if (radiusMm <= 0 || radiusMm === Infinity) invalid(path + ".radiusMm", radiusMm, "Invalid reference radius.");
+    if (!finite(radiusMm) || radiusMm <= 0) invalid(path + ".radiusMm", radiusMm, "Invalid reference radius.");
     if (profile === undefined) continue;
     keys.push(i);
     if (profile.length < 2 || profile[0]![0] !== lo || profile[profile.length - 1]![0] !== hi)
       invalid(path + ".profile", profile.length, "The profile must cover the complete interval.");
     for (const [j, [h, r]] of profile.entries())
-      if ((j > 0 && h <= profile[j - 1]![0]) || r <= 0 || r === Infinity)
+      if (!finite(h) || !finite(r) || (j > 0 && h <= profile[j - 1]![0]) || r <= 0)
         invalid(`${path}.profile[${j}]`, [h, r], "Expected increasing height with positive radius.");
   }
   if (errors.length) return interruptedRecovery(operator, { success: false, value: null, errors });
@@ -62,8 +65,10 @@ export function readGuideSection(
         radii[a]! / left.radiusMm, radii[b]! / right.radiusMm);
     }
     // The relative scale can exceed the representable range on an edited ray.
-    if (r > 0 && r < Infinity) pointsMm.push([AutoMovieGeometryMath.cos(ray.angle) * r, AutoMovieGeometryMath.sin(ray.angle) * r]);
-    else invalid(`$model.rays[${i}]`, r, "The edited radius is outside the representable range.");
+    if (r > 0 && r < Infinity) {
+      const { x, y } = guideDirection(ray.angle);
+      pointsMm.push([x * r, y * r]);
+    } else invalid(`$model.rays[${i}]`, r, "The edited radius is outside the representable range.");
   }
   if (errors.length) return interruptedRecovery(operator, { success: false, value: null, errors });
   if (model.clockwise) pointsMm.reverse();

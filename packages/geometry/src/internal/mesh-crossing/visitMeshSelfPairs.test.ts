@@ -57,19 +57,25 @@ test("bounds self traversal by the visited branches and pairs within separated l
     let builds = 0;
     const mesh = { positions, indices, normals: null, uvs: null, skin: null };
     const measure = AutoMovieGeometryMeshCrossingQuery.prepareSelf(mesh, () => ++builds);
-    for (const cross of [false, true, false]) {
+    for (const cross of [false, true, true, false]) {
       const pose = positions.slice();
       if (cross) pose.splice(-9, 9, 0.5, 0.25, -1, 0.5, 0.75, -1, 0.5, 0.5, 1);
       let reads = 0;
-      const contact = measure(new Proxy(pose, {
+      const observed = new Proxy(pose, {
         get(values, key, receiver) {
           if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
           return Reflect.get(values, key, receiver);
         },
-      }));
+      });
+      const contact = measure(observed);
       assert.equal(builds, 1);
       assert.deepEqual(contact, AutoMovieGeometryMeshCrossingQuery.prepareSelf({ ...mesh, positions: pose })(pose));
       assert.deepEqual(contact.crossings, cross ? [{ triangle: 0, other: n - 1, coplanar: false }] : []);
+      assert.equal(reads, 9 * n);
+      reads = 0;
+      // A streaming measurement reads both candidate triangles directly.
+      const streamed = AutoMovieGeometryMeshCrossingQuery.prepareSelf(mesh)(observed);
+      assert.deepEqual(streamed, contact);
       assert.equal(reads, 9 * n + (cross ? 18 : 0));
     }
   }

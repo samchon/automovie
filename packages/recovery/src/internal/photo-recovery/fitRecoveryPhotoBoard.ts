@@ -42,8 +42,10 @@ export function fitRecoveryPhotoBoard(
   let required: number = Infinity;
   /** Random samples that fixed a homography. */
   let sampled: number = 0;
+  let draws: number = 0;
   // The first trial fits all corners and is no random sample.
   for (let trial: number = 0; trial < budget.maxResectionTrials && sampled < required; trial++) {
+    if (trial > 0) ++draws;
     const selected: readonly number[] = trial === 0 ? [...corners.keys()] :
       sampleRecoveryCameraIndices(corners.length, 4, policy.seed, view, trial);
     const fitted: ReturnType<IRecoveryPhotoChart["fit"]> = chart.fit(selected);
@@ -52,7 +54,7 @@ export function fitRecoveryPhotoBoard(
     const indices: number[] = [];
     let total: number = 0;
     for (const [i, error] of fitted.errors.entries())
-      if (error <= policy.supportPx) {
+      if (error < Infinity && error <= policy.supportPx) {
         indices.push(i);
         total += error;
       }
@@ -72,17 +74,37 @@ export function fitRecoveryPhotoBoard(
       }
     }
   }
-  if (best.length < 4 || best.length < policy.minimumSupport * corners.length)
-    throw new RecoverySolverRefusal("missingEvidence", "photo-board: insufficient homography support");
-  const accepted: IRecoveryPhotoCorner[] = best.map(
-    (index: number): IRecoveryPhotoCorner => corners[index]!,
-  );
-  const homography: readonly number[] | undefined = chart.fit(best)?.homography;
-  if (homography === undefined)
-    throw new RecoverySolverRefusal("singular", "photo-board: degenerate consensus");
-  const membership: Set<number> = new Set(best);
-  const rejected: number[] = [];
-  for (let i: number = 0; i < corners.length; i++)
-    if (!membership.has(i)) rejected.push(i);
-  return { homography, corners: accepted, rejected };
+  // A refit can move corners across the support boundary in both directions.
+  // Freeze only a membership that the published homography reproduces.
+  const visited: Set<string> = new Set();
+  for (let iteration: number = 0; iteration < budget.maxRefinementIterations; ++iteration) {
+    if (best.length < 4 || best.length < policy.minimumSupport * corners.length)
+      throw new RecoverySolverRefusal("missingEvidence", "photo-board: insufficient homography support");
+    const key: string = best.join(",");
+    if (visited.has(key))
+      throw new RecoverySolverRefusal("stalled", "photo-board: consensus membership cycles");
+    visited.add(key);
+    const refit: ReturnType<IRecoveryPhotoChart["fit"]> = chart.fit(best);
+    if (refit === null)
+      throw new RecoverySolverRefusal("singular", "photo-board: degenerate consensus");
+    const accepted: number[] = [];
+    const rejected: number[] = [];
+    for (const [i, error] of refit.errors.entries())
+      if (error < Infinity && error <= policy.supportPx) accepted.push(i);
+      else rejected.push(i);
+    if (accepted.length === best.length && accepted.every((index: number, i: number): boolean => index === best[i])) {
+      if (policy.samplingConfidence !== undefined)
+        required = requiredRecoveryCameraTrials(corners.length, best.length, 4, policy.samplingConfidence);
+      return {
+        homography: refit.homography,
+        corners: best.map((index: number): IRecoveryPhotoCorner => corners[index]!),
+        rejected,
+        ...(policy.samplingConfidence !== undefined && rejected.length > 0 && sampled < required
+          ? { exhausted: { draws, usable: sampled, required } }
+          : {}),
+      };
+    }
+    best = accepted;
+  }
+  throw new RecoverySolverRefusal("exhausted", "photo-board: consensus did not settle within the refinement limit");
 }

@@ -1084,7 +1084,7 @@ export function installEnvironment(
         if (!kept) continue;
         const model = original.modelOf(kept);
         if (readers.has(model)) continue;
-        const reader = request.model.prepare(model, { tables: ["pose"], sites: [] });
+        const reader = request.model.prepare(model, { tables: ["pose"], sites: [], poseAffordances: "scene" });
         readers.set(model, reader);
       }
       const terrainByPlacement = new Map<string, {
@@ -1172,7 +1172,7 @@ export function installEnvironment(
           const model = original.modelOf(placement.model);
           const reader = prepared
             ? prepared.readers.get(model)
-            : request.model.prepare(model, { tables: ["pose"], sites: [] });
+            : request.model.prepare(model, { tables: ["pose"], sites: [], poseAffordances: "scene" });
           if (!reader) {
             errors.push(familyFinding("environment.pose", "reference", [], placement.id,
               "The placement has no prepared model.", "Select the placement and its driving mechanism."));

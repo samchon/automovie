@@ -9,6 +9,7 @@ import type {
   IAutoMoviePartDeclaredFrame,
   IAutoMoviePartOpening,
   IAutoMoviePartPlacement,
+  IAutoMoviePartSlot,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
   IAutoMovieVector2,
@@ -588,16 +589,23 @@ function scaleLayoutNode(
   ) {
     const use = scalePartUse(record as unknown as IAutoMoviePartUse, scale);
     // The receiver is measured in layout units, independent of the filling's own scale.
-    const demand = use.slot?.demand;
-    const max = demand?.maxSize;
-    if (!max) return use;
-    const maxSize = {
-      ...max,
-      ...(typeof max.x === "number" && { x: max.x * scale }),
-      ...(typeof max.y === "number" && { y: max.y * scale }),
-      ...(typeof max.z === "number" && { z: max.z * scale }),
+    const slot = use.slot;
+    if (!slot || (!slot.demand?.maxSize && !slot.prior?.some(({ demand }) => demand.maxSize))) return use;
+    const scaled = (demand: IAutoMoviePartSlot.IDemand): IAutoMoviePartSlot.IDemand => {
+      const max = demand.maxSize;
+      if (!max) return demand;
+      return { ...demand, maxSize: {
+        ...max,
+        ...(typeof max.x === "number" && { x: max.x * scale }),
+        ...(typeof max.y === "number" && { y: max.y * scale }),
+        ...(typeof max.z === "number" && { z: max.z * scale }),
+      } };
     };
-    return { ...use, slot: { ...use.slot, demand: { ...demand, maxSize } } };
+    return { ...use, slot: {
+      ...slot,
+      ...(slot.prior && { prior: slot.prior.map((item) => ({ ...item, demand: scaled(item.demand) })) }),
+      ...(slot.demand && { demand: scaled(slot.demand) }),
+    } };
   }
   // Skip quaternions, compiler references, raw meshes and nested spaces.
   if (

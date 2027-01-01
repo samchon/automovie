@@ -106,3 +106,30 @@ test("resolves the laws and limits of a draw", (): void => {
   assert.ok(drawn.success);
   assert.deepEqual(drawn.value.dimensions, { width: 0.4, depth: 0.8 });
 });
+
+test("a slot resolves value and unit together and asks the filling only for absent names", () => {
+  const amount = { dimension: "amount" };
+  const asked: string[] = [];
+  const read = (values: Record<string, number>, units: Record<string, string>) =>
+    AutoMovieGeometryModel.evaluatePartExpression(amount, values, units, "m", (name) => {
+      asked.push(name);
+      return { value: 0.3, unit: "m" };
+    });
+  assert.deepEqual(read({ amount: 0.1 }, { amount: "m" }), { success: true, value: 0.1 });
+  for (const result of [read({}, { amount: "m" }), read({ amount: 0.1 }, { amount: "kg" })]) {
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, segments]), [["range", []]]);
+  }
+  assert.deepEqual([...asked], []);
+  assert.deepEqual(read({}, {}), { success: true, value: 0.3 });
+  assert.deepEqual([...asked], ["amount"]);
+  const total = AutoMovieGeometryModel.evaluatePartExpression(
+    { operator: "+", left: amount, right: { dimension: "__proto__" } },
+    { amount: 0.1 }, { amount: "m" }, "m", (name) => {
+      asked.push(name);
+      return { value: 0.2, unit: "m" };
+    });
+  assert.deepEqual(total, { success: true, value: 0.1 + 0.2 });
+  assert.deepEqual(asked, ["amount", "__proto__"]);
+});

@@ -27,7 +27,7 @@ const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0,
  * Declare a toilet with its back at `Z = 0`, whose seat ring and lid turn on one line behind the
  * ring.
  */
-export function declareToiletPart(params: AutoMovieArchetypeToilet.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareToiletPart(bands: typeof AutoMovieArchetypeToilet.BANDS, params: AutoMovieArchetypeToilet.IPartParams = {}): IAutoMoviePartAssembly {
   const { mass = 38, source, open = 90, flush: own, drawings, ...stated } = params;
   const usePublished = (source ?? "published") === "published";
   const flush: AutoMovieArchetypeToilet.IFlush = {
@@ -278,6 +278,7 @@ export function declareToiletPart(params: AutoMovieArchetypeToilet.IPartParams =
   uses.flush = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(flushPorts, { flushGrip: flushGripSite }));
 
   const numeric: Record<string, number> = {};
+  const bindings: Record<string, Measure> = {};
   for (const [k, v] of Object.entries({
     length: usePublished || stated.length !== undefined ? length : undefined,
     seat: usePublished || stated.seat !== undefined ? seatHeight : undefined,
@@ -290,12 +291,14 @@ export function declareToiletPart(params: AutoMovieArchetypeToilet.IPartParams =
     wellDepth, floorWidth, floorDepth, footWidth, footDepth, mass,
   })) {
     if (typeof v === "number") numeric[k] = v;
+    else if (v !== undefined) bindings[k] = v;
   }
   const reqToilet = (key: string) =>
     AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeToilet.Dimension>("m", 0, null, `The specimen has a ${key}.`, { open: "minimum", required: true as const });
 
   return AutoMovieArchetypePart.assemble({
     base: "body",
+    bindings,
     draw: AutoMovieArchetypeDraw.draw<AutoMovieArchetypeToilet.Dimension>({
       family: "toilet",
       units: {
@@ -305,6 +308,7 @@ export function declareToiletPart(params: AutoMovieArchetypeToilet.IPartParams =
         openingDepth: "m", openingWidth: "m", ring: "m", wellDepth: "m", width: "m",
       },
       fixed: numeric,
+      ...(usePublished ? { bands } : {}),
       choices: {
         source: {
           value: usePublished ? "published" : "specimen",

@@ -47,6 +47,7 @@ export function rootSections(
     ? listBases(timed, needs)
     : new Map();
   const sections: IRootSection[] = [];
+  const depths = new Map<number, Map<number, number>>();
   for (const body of staging.bodies.keys()) {
     const ways: readonly IPlayedWay[] = waysOfRoot(timed, body);
     for (const held of holders[body]!) {
@@ -88,7 +89,7 @@ export function rootSections(
           sections[sections.length -
             1] =
             { ...last, interval: { start: last.interval.start, end: interval.end } };
-        else sections.push({ body, interval, holder: held.holder, depth: depthOf(timed, holders, body, held.phase, []), by });
+        else sections.push({ body, interval, holder: held.holder, depth: depthOf(timed, holders, body, held.phase, depths, new Set()).depth, by });
       }
     }
   }
@@ -238,6 +239,7 @@ function holdsRoot(
  * is stated, and what these need themselves.
  *
  * @param holders The holders of each body.
+ * @param depths Only acyclic dependencies have a depth independent of the current ancestry.
  * @param open Bodies that ask, so a ring of them ends.
  */
 function depthOf(
@@ -245,8 +247,13 @@ function depthOf(
   holders: readonly (readonly IHeld[])[],
   body: number,
   phase: number,
-  open: readonly number[],
-): number {
+  depths: Map<number, Map<number, number>>,
+  open: Set<number>,
+): { depth: number; cyclic: boolean } {
+  let known = depths.get(phase);
+  if (!known) depths.set(phase, known = new Map());
+  const saved = known.get(body);
+  if (saved !== undefined) return { depth: saved, cyclic: false };
   const { staging, schedule } = timed;
   const { start, end }: IAutoMovieMotionInterval = schedule.phases[phase]!.interval;
   const held = holders[body]!.find((one) => one.phase === phase);
@@ -270,17 +277,22 @@ function depthOf(
       ? liveBodiesOfFrame(frame, schedule.seconds, start)
       : [];
   }) : [];
-  const sources: readonly number[] = [bearer, ...beside, ...derived].filter(
-    (one) => one !== -1 && one !== body && !open.includes(one),
-  );
-  return sources.reduce(
-    (deepest, one) =>
-      Math.max(
-        deepest,
-        1 + depthOf(timed, holders, one, phase, [...open, body]),
-      ),
-    0,
-  );
+  let depth = 0;
+  let cyclic = false;
+  open.add(body);
+  for (const source of [bearer, ...beside, ...derived]) {
+    if (source === -1 || source === body) continue;
+    if (open.has(source)) {
+      cyclic = true;
+      continue;
+    }
+    const parent = depthOf(timed, holders, source, phase, depths, open);
+    depth = Math.max(depth, parent.depth + 1);
+    cyclic ||= parent.cyclic;
+  }
+  open.delete(body);
+  if (!cyclic) known.set(body, depth);
+  return { depth, cyclic };
 }
 
 type IHeld = AutoMovieKinematicsHolderReading.IHeld;

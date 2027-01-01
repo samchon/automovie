@@ -21,6 +21,13 @@ export namespace AutoMovieArchetypeHandgun {
     slide: { rack: 0.04, behind: 0.02 },
     bore: 0.015,
     calibre: 0.009,
+    release: 0.5,
+    revolverBore: 0.0115,
+    chambers: 0.012,
+    chamber: 0.0136,
+    cylinder: 0.04,
+    windage: 0.0006,
+    wall: 0.004,
     barrel: 0.0075,
   } as const;
   export type Affordance =
@@ -50,7 +57,7 @@ export namespace AutoMovieArchetypeHandgun {
   export type Sights = "polymer" | "steel" | "gns";
   export const BANDS = { fullSize: {}, compact: {}, revolver: {}, flintlock: {} } as const;
   export const CHOICES = { frame: FRAMES } as const;
-  export const REFERENCE = { fullSize: { mass: 0.708 }, compact: { mass: 0.67 }, revolver: { mass: 1.15666 }, flintlock: { mass: 1.17945 } } as const;
+  export const REFERENCE = { fullSize: { mass: 0.708 }, compact: { mass: 0.67 }, revolver: { mass: 1.15666 }, flintlock: { mass: 1.16 } } as const;
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
   export interface IPartParams {
     readonly frame?: Frame;
@@ -60,12 +67,20 @@ export namespace AutoMovieArchetypeHandgun {
     readonly width?: PartMeasure;
     readonly height?: PartMeasure;
     readonly barrel?: PartMeasure;
+    readonly ball?: PartMeasure;
     readonly triggerTravel?: PartMeasure;
     readonly kg?: PartMeasure;
     readonly load?: PartMeasure;
     readonly build?: Readonly<{
       readonly bore?: number;
       readonly calibre?: number;
+      readonly release?: number;
+      readonly revolverBore?: number;
+      readonly chambers?: number;
+      readonly chamber?: number;
+      readonly cylinder?: number;
+      readonly windage?: number;
+      readonly wall?: number;
       readonly barrel?: number;
       readonly slide?: { readonly rack?: number; readonly behind?: number };
       readonly trigger?: { readonly travel?: number };
@@ -77,6 +92,10 @@ export namespace AutoMovieArchetypeHandgun {
 
   /** Declare a handgun with its frame parts, sites and controls. */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return declareHandgunPart(params);
+    return declareHandgunPart({
+      ...params,
+      ...(params?.loaded ? { load: params.load ?? AMMUNITION[params.frame ?? "fullSize"] } : {}),
+      build: { ...BUILD, ...params?.build },
+    });
   }
 }

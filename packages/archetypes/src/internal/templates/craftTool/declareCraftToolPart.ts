@@ -84,7 +84,7 @@ export function declareCraftToolPart(
     : ("part" in params.handle
         ? AutoMovieArchetypePart.use(params.handle.part, {
             ...params.handle,
-            slot: { ...(params.handle.slot ?? {}), demand: { mount: "base", sites: { grip: { surface: "point" } } } },
+            slot: AutoMovieArchetypePart.slot(params.handle.slot, { mount: "base", sites: { grip: { surface: "point" } } }),
           })
         : AutoMovieArchetypePart.use(params.handle, {
             slot: { demand: { mount: "base", sites: { grip: { surface: "point" } } } },
@@ -100,7 +100,7 @@ export function declareCraftToolPart(
   };
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    shaftMount: { frame: alongZ, accepts: "base" },
+    shaftMount: { frame: alongZ, accepts: "support" },
   };
   if (form.end === "hairs") {
     if (hasFerrule) {
@@ -111,7 +111,7 @@ export function declareCraftToolPart(
           { y: ferruleLength, radius: AutoMovieArchetypeMeasure.greatest([radius, tipRadius]) },
         ],
       });
-      ports.ferruleMount = { frame: atZ(shaftEnd), accepts: "base" };
+      ports.ferruleMount = { frame: atZ(shaftEnd), accepts: "support" };
       uses.ferrule = AutoMovieArchetypePart.use(ferruleLeaf);
       joins.ferrule = AutoMovieArchetypePart.fixed(
         AutoMovieArchetypePart.ref("root", "ferruleMount"),
@@ -131,7 +131,7 @@ export function declareCraftToolPart(
         { y: tipLength, radius: AutoMovieArchetypeMeasure.product([0.2, tipRadius]) },
       ],
     });
-    ports.hairsMount = { frame: atZ(hairStart), accepts: "base" };
+    ports.hairsMount = { frame: atZ(hairStart), accepts: "support" };
     uses.hairs = AutoMovieArchetypePart.use(hairs);
     joins.hairs = AutoMovieArchetypePart.fixed(
       AutoMovieArchetypePart.ref("root", "hairsMount"),
@@ -145,7 +145,7 @@ export function declareCraftToolPart(
     });
     ports.loopMount = {
       frame: atZ(AutoMovieArchetypeMeasure.difference(length, loop)),
-      accepts: "base",
+      accepts: "support",
     };
     uses.loop = AutoMovieArchetypePart.use(loopLeaf);
     joins.loop = AutoMovieArchetypePart.fixed(
@@ -162,7 +162,7 @@ export function declareCraftToolPart(
       ),
       stations: [{ y: 0, radius: knob }, { y: knobLength, radius: knob }],
     });
-    ports.knobMount = { frame: atZ(0), accepts: "base" };
+    ports.knobMount = { frame: atZ(0), accepts: "support" };
     uses.knob = AutoMovieArchetypePart.use(knobLeaf);
     joins.knob = AutoMovieArchetypePart.fixed(
       AutoMovieArchetypePart.ref("root", "knobMount"),

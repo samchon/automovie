@@ -93,12 +93,12 @@ export function declareBroomPart(
   });
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    leanMount: { frame: leanFrame, accepts: "base" },
+    leanMount: { frame: leanFrame, accepts: "support" },
     headMount: {
       frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([bristle, AutoMovieArchetypeMeasure.product([0.5, headHeight])]), 0], []),
-      accepts: "base",
+      accepts: "support",
     },
-    shaftMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, shaftBottom, 0], []), accepts: "base" },
+    shaftMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, shaftBottom, 0], []), accepts: "support" },
   };
   const asHandleUse = (handle: IAutoMoviePart | IAutoMoviePartUse): IAutoMoviePartUse => {
     if (!("part" in handle)) {
@@ -107,7 +107,7 @@ export function declareBroomPart(
     const { part, ...rest } = handle;
     return AutoMovieArchetypePart.use(part, {
       ...rest,
-      slot: { ...(rest.slot ?? {}), demand: { mount: "base" } },
+      slot: AutoMovieArchetypePart.slot(rest.slot, { mount: "base" }),
     });
   };
   const root = AutoMovieArchetypePart.frame(

@@ -20,17 +20,19 @@ export function borneAt(act: IAutoMovieStagingGroup, body: string, acts: readonl
       if (one.type !== "cycle")
         return spanOf(one.type === "relation" && one.except !== undefined ? { ...one, except: listedExclusions(act, one.except) } : one, body, read);
       assert.ok(one.until.type === "passes");
-      const [first, period, count] = [read(one.from), numberOf(one.period.most), one.until.count];
-      return Array.from({ length: count }, (_, pass) => one.members.flatMap(({ statements }) => statements.flatMap((inner) => spanOf(inner, body, (reference) =>
+      const [first, period, count] = [read(one.from), numberOf(one.period.prefers ?? one.period.most), one.until.count];
+      assert.ok(Number.isFinite(period) && period > 0, "invalid period");
+      const cycle = way.label === undefined ? one.id : `@${way.label}/${one.id}`;
+      return Array.from({ length: count }, (_, pass) => one.members.flatMap(({ statements, phase }) => statements.flatMap((inner) => spanOf(inner, body, (reference) =>
         // A contact that lasts into a pass after the last one ends with it.
-        reference.type === "instant" ? read({ ...reference, pass })
-          : first + Math.min(pass + shareOf(reference), count) * period)))).flat();
+        reference.type === "instant" ? read({ ...reference, pass: reference.pass ?? pass })
+          : first + numberOf(phase) * period + Math.min(pass + shareOf(reference, period, cycle, one.id), count) * period)))).flat();
     });
   });
   const second = secondsOf(act);
   return (moment) => {
-    const now: number = second(moment) + LATER;
-    return [...new Set(spans.filter(({ from, to }) => from <= now && now < to).map(({ part }) => part))].sort((a, b) => (a < b ? -1 : 1));
+    const now: number = second(moment);
+    return spans.filter(({ from, to }) => from <= now && now < to).map(({ part }) => part).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   };
 }
 
@@ -61,11 +63,18 @@ function spanOf(statement: IAutoMovieStagingStatement, body: string, read: (refe
 }
 
 /** Passes from the begin of its own one to a moment that a pass states. */
-function shareOf(reference: IAutoMovieInstantReference): number {
-  if (reference.type === "edge") return reference.side === "begin" ? 0 : 1;
+function shareOf(reference: IAutoMovieInstantReference, period: number, cycle: string, id: string): number {
+  if (reference.type === "edge") {
+    assert.ok(reference.statement === id || reference.statement === cycle, "edge of a different cycle");
+    const offset = numberOf(reference.offset ?? 0);
+    assert.ok(Number.isFinite(offset), "nonfinite edge offset");
+    return (reference.side === "begin" ? 0 : 1) + offset / period;
+  }
   assert.ok(reference.type === "between", "a contact of a pass lies at a share of it");
-  return numberOf(reference.share) / numberOf(reference.of ?? 1);
+  const whole = numberOf(reference.of ?? 1);
+  assert.ok(Number.isFinite(whole) && whole > 0, "invalid pass total");
+  const share = numberOf(reference.share) / whole;
+  assert.ok(Number.isFinite(share) && share >= 0 && (share <= 1 || reference.passed !== undefined));
+  const begin = shareOf(reference.from, period, cycle, id);
+  return begin + share * (shareOf(reference.to, period, cycle, id) - begin);
 }
-
-/** Seconds behind a moment at which it is asked, above the rounding of a sum of its times. */
-const LATER: number = 1e-6;

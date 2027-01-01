@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentGroundGeometry,
+  IAutoMovieFrameBody,
   IAutoMovieRig,
 } from "@automovie/interface";
 import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceReading } from "@automovie/physics";
@@ -15,6 +16,13 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
 import { AutoMovieKinematicsRigMaking } from "../../services/AutoMovieKinematicsRigMaking";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { readDeclaration } from "../staging-opening/readDeclaration";
+import { bindPasses } from "../test/bindPasses";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { momentAt } from "../test/trial/momentAt";
+import { placeBody } from "../test/trial/placeBody";
 import { turnBy } from "../test/trial/turnBy";
 import { environmentRig } from "./environmentRig";
 
@@ -45,6 +53,125 @@ function read(anchored: readonly IAutoMovieEnvironmentCollisionShape[], movable:
 }
 
 describe("The rig of an environment", (): void => {
+  const lawn: IAutoMovieFrameBody = { type: "body", body: "yard", frame: "yard/lawn" };
+  const literal = { ...lawn, frame: "yard/lawn#patch" };
+  const seat = { x: 12, y: 4, z: 7 };
+  const declare = (
+    frames: readonly IAutoMovieFrameBody[], riding: boolean, hole: boolean, anchor: boolean, solid = "yard/lawn",
+  ) => {
+    const shape = ground({ kind: "constant", value: 0.25 }, hole ? [[
+      { x: 1, z: 1 }, { x: 2, z: 1 }, { x: 2, z: 1.5 },
+    ]] : []);
+    const world = AutoMovieKinematicsRigMaking.environment("yard", {
+      key: "yard", anchored: [{ ...shape, id: solid }], movable: [],
+    }, anchor ? [{ path: ["yard", "lawn#patch"], frame: { ...still, position: seat } }] : [],
+    [], riding ? [{ path: ["yard"], parentPath: null, restOffset: still }] : []);
+    return readDeclaration({
+      passes: bindPasses(), rig: () => ({ success: true, value: world }),
+      staging: {
+        ...TRIAL_SETTING, id: "places", end: atMoment("end"),
+        bodies: [{ ...placeBody("yard", world, {}, true), rig: { type: "reference", target: "environment", id: "yard" } }],
+        statements: [momentAt("end", 1), ...frames.map((frame, index) =>
+          goalOnPlace("place" + index, atMoment("end"), frame, still.position))],
+      },
+    });
+  };
+  const places = (value: NonNullable<ReturnType<typeof declare>["value"]>) =>
+    value.staging.statements.flatMap(({ frames, statement }) => {
+      if (statement.type !== "goal") return [];
+      const frame = frames.find((one) => one.type === "fixed" && one.body === 0);
+      assert.ok(frame?.type === "fixed" && frame.site >= 0);
+      return [{ site: frame.site, link: frame.link, position: frame.transform.position }];
+    });
+
+  test.each([false, true])("selects ground and patch in either order on a riding lawn %s", (riding) => {
+    const centre = { x: 3, y: 0.25, z: 1 };
+    const patch = { ...lawn, surface: "patch" } as const;
+    const soil = { ...lawn, surface: "ground" } as const;
+    for (const reverse of [false, true]) {
+      const result = declare([
+        ...(reverse ? [patch, soil] : [soil, patch]),
+        { ...patch, at: { unit: "share", along: 0.5, across: -0.5 } },
+        { ...patch, at: { unit: "metre", along: 0.5, across: -0.5 } },
+        soil, patch,
+      ], riding, false, false);
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      const rows = places(result.value);
+      assert.equal(rows.length, 6);
+      const a = rows[reverse ? 1 : 0]!;
+      const b = rows[reverse ? 0 : 1]!;
+      assert.notEqual(a.site, b.site);
+      assert.deepEqual([a.position, b.position], [riding ? centre : still.position, centre]);
+      assert.deepEqual(rows.map(({ link }) => link), Array(6).fill(riding ? 1 : 0));
+      assert.deepEqual(rows.slice(2), [
+        { ...b, position: { x: 4.5, y: 0.25, z: 0.5 } },
+        { ...b, position: { x: 3.5, y: 0.25, z: 0.5 } },
+        a, b,
+      ]);
+    }
+  });
+
+  test.each([false, true])("publishes exact point names once for timed lookup on a riding lawn %s", (riding) => {
+    const shape = ground({ kind: "constant", value: 0.25 }, [[
+      { x: 1, z: 1 }, { x: 2, z: 1 }, { x: 2, z: 1.5 },
+    ]]);
+    const build = (literal: boolean) => AutoMovieKinematicsRigMaking.environment("yard", {
+      key: "yard", anchored: [shape], movable: [],
+    }, [
+      { path: ["ground"], frame: still },
+      ...(literal ? [{ path: ["ground#contact"] as const, frame: { ...still, position: seat } }] : []),
+      { path: ["yard", "gate/a%"], frame: still },
+      { path: ["__proto__"], frame: still },
+    ], [], riding ? [{ path: ["yard"], parentPath: null, restOffset: still }] : []);
+    const inspect = (literal: boolean) => {
+      const rig = build(literal);
+      const generated = literal ? "ground#contact#contact" : "ground#contact";
+      const expected = {
+        [generated]: "ground",
+        ...(literal && { "ground#contact": "ground#contact" }),
+        "yard/gate%2Fa%25": "yard/gate%2Fa%25",
+        ["__proto__"]: "__proto__",
+      };
+      const site = rig.sites!.find(({ id }) => id === "yard/gate%2Fa%25");
+      assert.ok(site?.on.type === "link");
+      assert.equal(site.on.id, riding ? "yard" : "ground");
+      const binding = "publishedPoints" in rig ? rig.publishedPoints : undefined;
+      assert.deepEqual(binding, expected);
+      assert.ok(Object.prototype.propertyIsEnumerable.call(rig, "publishedPoints"));
+      return binding;
+    };
+    const first = inspect(true);
+    inspect(false);
+    assert.deepEqual(inspect(true), first);
+  });
+
+  test("selects ground and patch independently of the collision solid id", () => {
+    const id = JSON.stringify(["yard/lawn", "yard", "lawn", "ground"]);
+    const result = declare([{ ...lawn, surface: "ground" }, { ...lawn, surface: "patch" }], false, false, false, id);
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    const rows = places(result.value);
+    assert.deepEqual(rows.map(({ position }) => position), [still.position, { x: 3, y: 0.25, z: 1 }]);
+    assert.notEqual(rows[0]!.site, rows[1]!.site);
+  });
+
+  test("keeps a literal lawn#patch anchor separate from the selected patch", () => {
+    const result = declare([literal, { ...lawn, surface: "patch" }, literal], false, false, true);
+    if (!result.success) assert.fail(JSON.stringify(result.errors));
+    const rows = places(result.value);
+    assert.deepEqual(rows.map(({ position }) => position), [seat, { x: 3, y: 0.25, z: 1 }, seat]);
+    assert.notEqual(rows[0]!.site, rows[1]!.site);
+    assert.deepEqual(rows[0], rows[2]);
+  });
+
+  test.each([false, true])("a missing patch never borrows the ground or literal anchor on a riding lawn %s", (riding) => {
+    const patch = { ...lawn, surface: "patch" } as const;
+    const result = declare([{ ...lawn, surface: "ground" }, patch, literal, patch], riding, true, true);
+    assert.ok(!result.success && result.value);
+    assert.deepEqual(result.errors.map(({ segments }) => segments.slice(0, 2)), [["statements", 2], ["statements", 4]]);
+    const rows = places(result.value);
+    assert.deepEqual(rows.map(({ position }) => position), [riding ? { x: 4, y: 0.5, z: 0 } : still.position, seat]);
+  });
+
   test("a fixed solid keeps its world pose and uses a fallback only for unknown material", () => {
     const shape = thing("pier", { kind: "box", halfExtents: { x: 1, y: 0.1, z: 1 } });
     const first = AutoMovieKinematicsRigMaking.solid(shape, "wood");

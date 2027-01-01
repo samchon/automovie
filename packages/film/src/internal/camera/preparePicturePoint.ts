@@ -29,13 +29,11 @@ export function preparePicturePoint(
       inverse,
       AutoMovieGeometryVector3.subtract(point, position),
     );
-    if (-local.z < p.near || -local.z > p.far) return null;
+    if (!(-local.z >= p.near && -local.z <= p.far && -local.z < Infinity)) return null;
     const scale: number = p.near / -local.z;
     const x: number = (local.x * scale - p.left) / width;
     const y: number = (p.top - local.y * scale) / height;
     // Own-arithmetic overflow check on perspective projection division.
-    return Math.abs(x) === Infinity || Math.abs(y) === Infinity
-      ? null
-      : { x, y };
+    return Math.abs(x) < Infinity && Math.abs(y) < Infinity ? { x, y } : null;
   };
 }

@@ -37,6 +37,8 @@ export namespace AutoMovieKinematicsMovementWriting {
     props: {
       readonly name: string | null;
       readonly loose: readonly Pick<ILooseRun, "loose" | "events" | "opened">[];
+      /** Draft-only link identities keyed by the event body array retained through sorting. */
+      readonly impactLinks?: Map<Int32Array, readonly [number | null, number | null]>;
       readonly end?: number;
       readonly point?: IAutoMovieStagingDemand.IPoint;
       readonly ties?: readonly (readonly IAutoMovieStagedBody.ITieChange[])[];

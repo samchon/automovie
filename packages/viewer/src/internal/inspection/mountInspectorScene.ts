@@ -183,6 +183,10 @@ export function mountInspectorScene(
   props: AutoMovieViewerInspector.ISceneProps,
 ): IAutoMovieViewerInspectorScene {
   const { host, playhead, report } = props;
+  const page: typeof report & {
+    batchIncidents?: (work: () => void) => void;
+  } = report;
+  const batchIncidents = page.batchIncidents ?? ((work: () => void): void => work());
   const diagnosticLog: IInspectorDiagnosticLog =
     createInspectorDiagnosticLog(report);
   const witnessCubes: ReturnType<
@@ -202,6 +206,7 @@ export function mountInspectorScene(
   let pendingDrawing: AutoMovieRenderDraw.IDrawing | undefined;
   // Whether the time of the last picture ran out before all its checks were done.
   let unfinished: boolean = false;
+  let reportedChecks: boolean = false;
   // What the last picture was drawn with, while only its checks go on.
   let standing: IStandingPicture | undefined;
   const markFindings: IAutoMovieRenderDrawScene.MarkFinding[] = [];
@@ -784,7 +789,7 @@ export function mountInspectorScene(
           now.labelled = false;
         }
         // Reset active diagnostic episodes and replace stale packets on a gap.
-        if (diagnosticLog.previous !== undefined || unfinished) {
+        if (reportedChecks) {
           const gapFps: number =
             instance.production !== undefined
               ? instance.production.rate.numerator /
@@ -1142,8 +1147,20 @@ export function mountInspectorScene(
         (row: IAutoMovieInspectionDiagnostics.ICoverage): boolean =>
           !row.success && row.code === "time-limit",
       ) ?? false;
-    if (told === undefined) return;
-    observeInspectorDiagnostics(diagnosticLog, told, snapshot);
+    const supplied = told !== undefined;
+    if (told === undefined) {
+      if (!reportedChecks) return;
+      // Absence breaks a run. No check has established coverage at this pose.
+      told = {
+        scope: "gap",
+        time: { filmTime: snapshot.seconds },
+        findings: [],
+        coverage: [],
+      };
+    }
+    reportedChecks = supplied;
+    const packet = told;
+    batchIncidents(() => observeInspectorDiagnostics(diagnosticLog, packet, snapshot));
     report.diagnostics?.(told);
   }
 
@@ -1599,7 +1616,7 @@ export function mountInspectorScene(
               (): void => now.renderer.dispose(),
               (): void => now.instance.dispose(),
             ]),
-        (): void => disposeInspectorDiagnosticLog(diagnosticLog),
+        (): void => batchIncidents(() => disposeInspectorDiagnosticLog(diagnosticLog)),
         (): void => witnessCubes.dispose(),
       ]);
     },

@@ -57,7 +57,7 @@ export function declarePackingToolPart(
   const couplings: NonNullable<NonNullable<IAutoMoviePartAssembly["rig"]>["couplings"]>[number][] = [];
 
   const boxFixed = (name: string, w: M, h: M, d: M, at: readonly [M, M, M], m: ReturnType<typeof matter>): void => {
-    ports[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns(at, []), accepts: "base" };
+    ports[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns(at, []), accepts: "support" };
     const leaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
       element: { ...m, shape: { type: "box", width: w, height: h, depth: d } },
       ports: { base: { frame: identity, accepts: "both" } },
@@ -107,14 +107,14 @@ export function declarePackingToolPart(
         [0, AutoMovieArchetypeMeasure.sum([bodyThickness, AutoMovieArchetypeMeasure.product([0.5, bladeThickness])]), AutoMovieArchetypeMeasure.product([0.5, bladeLength])],
         [{ axis: "x", degrees: 90 }],
       ),
-      accepts: "base",
+      accepts: "support",
     };
     ports.sliderMount = {
       frame: AutoMovieArchetypeLocalFrame.turns(
         [0, AutoMovieArchetypeMeasure.sum([bodyThickness, sliderRise]), AutoMovieArchetypeMeasure.product([0.5, bodyLength])],
         [{ axis: "x", degrees: 90 }],
       ),
-      accepts: "base",
+      accepts: "support",
     };
     uses.blade = AutoMovieArchetypePart.use(bladeLeaf);
     uses.slider = AutoMovieArchetypePart.use(sliderLeaf);
@@ -232,14 +232,14 @@ export function declarePackingToolPart(
         [0, AutoMovieArchetypeMeasure.product([0.5, rollDiameter]), AutoMovieArchetypeMeasure.product([-1, rollDiameter])],
         [{ axis: "z", degrees: 90 }],
       ),
-      accepts: "base",
+      accepts: "support",
     };
     ports.rollerMount = {
       frame: AutoMovieArchetypeLocalFrame.turns(
         [0, AutoMovieArchetypeMeasure.difference(rollDiameter, rollerDrop), AutoMovieArchetypeMeasure.product([-0.5, rollDiameter])],
         [{ axis: "z", degrees: 90 }],
       ),
-      accepts: "base",
+      accepts: "support",
     };
     uses.roll = AutoMovieArchetypePart.use(rollLeaf);
     uses.roller = AutoMovieArchetypePart.use(rollerLeaf);

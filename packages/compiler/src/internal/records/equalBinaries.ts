@@ -34,12 +34,12 @@ export function equalBinaries(
   if (words > 0) {
     const one: Uint32Array = new Uint32Array(left.buffer, left.byteOffset + head, words);
     const two: Uint32Array = new Uint32Array(right.buffer, right.byteOffset + head, words);
-    for (let i: number = 0; i < words; ++i)
-      if (one[i] !== two[i] && (stride === 0 || !equalFloats(before, after, stride, head + 4 * i, 4, debit))) {
-        charge(i + 1, 4);
+    for (let i: number = 0; i < words; ++i) {
+      debit?.("operations");
+      debit?.("traversed", 8);
+      if (one[i] !== two[i] && (stride === 0 || !equalFloats(before, after, stride, head + 4 * i, 4, debit)))
         return false;
-      }
-    charge(words, 4);
+    }
   }
   return equalBytes(tail, length);
 
@@ -47,18 +47,13 @@ export function equalBinaries(
     if (from === to) return true;
     const one: Uint8Array = new Uint8Array(left.buffer, left.byteOffset, length);
     const two: Uint8Array = new Uint8Array(right.buffer, right.byteOffset, length);
-    for (let i: number = from; i < to; ++i)
-      if (one[i] !== two[i] && (stride === 0 || !equalFloats(before, after, stride, i, 1, debit))) {
-        charge(i - from + 1, 1);
+    for (let i: number = from; i < to; ++i) {
+      debit?.("operations");
+      debit?.("traversed", 2);
+      if (one[i] !== two[i] && (stride === 0 || !equalFloats(before, after, stride, i, 1, debit)))
         return false;
-      }
-    charge(to - from, 1);
+    }
     return true;
-  }
-
-  function charge(count: number, size: number): void {
-    debit?.("operations", count);
-    debit?.("traversed", 2 * size * count);
   }
 }
 

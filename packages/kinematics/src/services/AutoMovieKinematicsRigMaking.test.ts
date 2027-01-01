@@ -5,6 +5,16 @@ import { test } from "vitest";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { AutoMovieKinematicsRigMaking } from "./AutoMovieKinematicsRigMaking";
 
+test("literal #contact sites retain their own published names across link edits and undo", () => {
+  const published = ["x", "x#contact", "x#contact#contact", "other"];
+  const resolve = (links: string[]) => AutoMovieKinematicsRigMaking.siteNames(links, published);
+  const before = resolve(["x"]);
+  assert.deepEqual([...before.values()], ["x#contact#contact#contact", ...published.slice(1)]);
+  assert.deepEqual([...resolve([]).values()], published);
+  assert.deepEqual(resolve(["x"]), before);
+  assert.deepEqual([...AutoMovieKinematicsRigMaking.siteNames(["x"], [...published].reverse())].reverse(), [...before]);
+});
+
 test("an unsewn garment reports its missing density and an empty dressing keeps its root", () => {
   const garment = AutoMovieKinematicsRigMaking.garment("panel", {
     name: "panel", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [],

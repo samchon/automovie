@@ -16,10 +16,13 @@ import { turnKeepsDirection } from "./turnKeepsDirection";
  *
  * Endpoint derivatives outside the selected interval are unused.
  *
+ * @param joined Keep mandatory keys until the shot lead is applied on the file clock.
+ *
  * @reference [glTF](https://github.com/KhronosGroup/glTF): cubic spline and linear animation tracks
  */
 export function packTrack(
   { channel, binding, keys: source, read, rate: rateAt, tell: report, editorial }: IAutoMovieFilmDeliveryCapture.IPackProps,
+  joined: boolean = false,
 ): IAutoMovieFilmDeliveryCapture.Packing {
   const { path } = binding;
   const { positive } = TRACK_VALUES[channel.path];
@@ -44,7 +47,7 @@ export function packTrack(
     // Binary32 overflow or two source keys on one encoded instant.
     if (
       encoded === Infinity ||
-      (keys.length > 0 && encoded <= Math.fround(keys.at(-1)! - start))
+      (!joined && keys.length > 0 && encoded <= Math.fround(keys.at(-1)! - start))
     ) {
       tell("Two keys fall on one instant of the file. The later one is left out.", "interval", time);
       continue;

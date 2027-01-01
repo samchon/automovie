@@ -19,6 +19,7 @@ export function prepareReductionRanking(
   positions: ArrayLike<number>,
   source: Int32Array,
   count: number,
+  reserve?: (bytes: number) => void,
 ): IReductionRanking {
   const roots: number[][] = Array.from({ length: count }, () => []);
   if (count === 0) return { positions, quadrics: new Float64Array(0), roots };
@@ -35,6 +36,7 @@ export function prepareReductionRanking(
     reach = Math.max(reach, Math.abs(positions[i]!));
   if (reach > HIGH || (reach > 0 && reach < LOW)) {
     const shift: number = -decomposeFiniteBinary64(reach).exponent - 52;
+    reserve?.(Float64Array.BYTES_PER_ELEMENT * positions.length);
     const scaled: Float64Array = new Float64Array(positions.length);
     for (let i: number = 0; i < positions.length; ++i)
       scaled[i] = scaleByPowerOfTwo(positions[i]!, shift);

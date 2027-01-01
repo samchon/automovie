@@ -32,6 +32,9 @@ export interface IMotionWorkload<Source = unknown> {
   /** The comparison reads only reported values and never opens a module. */
   readonly comparesRowsOnly?: boolean;
 
+  /** Cross-version checks consist solely of per-side requirements and transitive equalities. */
+  readonly comparesByEquality?: boolean;
+
   /** The fields a measured row must have. */
   required(row: IMotionRow): readonly string[];
 

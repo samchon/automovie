@@ -7,6 +7,42 @@ import { test } from "vitest";
 import { AutoMovieEnvironmentGate, AutoMovieEnvironmentLayout, AutoMovieEnvironmentSpace } from "../../index";
 import { plainDoor } from "../../internal/test/place-changes/plainDoor";
 
+test("pairs thresholds once and distinguishes absent copies from an empty list", () => {
+  for (const keys of [undefined, [], ["a/b", "a"], ["a", "a/b"]] as const) {
+    const reads: string[] = [];
+    const places: AutoMovieEnvironmentGate.IThreshold["placement"][] = [
+      {
+        name: "pair", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        use: {
+          part: plainDoor(),
+          ...(keys === undefined ? {} : { copies: keys.map((key, i) => ({
+            key, frame: { xyz: [i * 2, 0, 0], xyzw: [0, 0, 0, 1] } as const,
+          })) }),
+        },
+      },
+      { name: "side", frame: { xyz: [4, 0, 0], xyzw: [0, 0, 0, 1] }, use: { part: plainDoor() } },
+    ];
+    const threshold = (i: number): AutoMovieEnvironmentGate.IThreshold => ({
+      get placement() {
+        const placement = places[i]!;
+        reads.push(placement.name);
+        return placement;
+      },
+      control: i ? "second" : "first", active: i ? [5, 45] : [10, 90],
+    });
+    const gate = AutoMovieEnvironmentGate.compose({
+      id: "doors", maxActive: 1, thresholds: [threshold(0), threshold(1)],
+    });
+    assert.deepEqual(reads, ["pair", "side"]);
+    assert.deepEqual(gate.places, places);
+    const paths = keys === undefined ? [["pair"]] : keys.map((key) => ["pair", key]);
+    assert.deepEqual(gate.controlLimits, [{ id: "doors", maxActive: 1, members: [
+      ...paths.map((thing) => ({ thing, control: "first", active: [10, 90] })),
+      { thing: ["side"], control: "second", active: [5, 45] },
+    ] }]);
+  }
+});
+
 function gateScenes(compiler: AutoMovieCompiler) {
   const rig = { type: "reference", target: "part-model", id: "gate" } as const;
   assert.ok(compiler.parts.replace([{ type: "part-model", id: rig.id, root: { part: plainDoor({}) } }]).success);

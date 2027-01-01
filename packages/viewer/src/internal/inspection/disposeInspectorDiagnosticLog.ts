@@ -1,5 +1,6 @@
 import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
 import { completeInspectorDiagnosticEpisode } from "./completeInspectorDiagnosticEpisode";
+import { releaseInspectorSteps } from "./releaseInspectorSteps";
 import { tellHeldInspectorEpisodes } from "./tellHeldInspectorEpisodes";
 
 /**
@@ -9,12 +10,16 @@ import { tellHeldInspectorEpisodes } from "./tellHeldInspectorEpisodes";
 export function disposeInspectorDiagnosticLog(
   log: IInspectorDiagnosticLog,
 ): void {
-  tellHeldInspectorEpisodes(log);
-  for (const episode of log.active.values())
-    completeInspectorDiagnosticEpisode(log.report, episode);
+  const active = Array.from(log.active.values(), (episode) =>
+    (): void => completeInspectorDiagnosticEpisode(log.report, episode),
+  );
   log.active.clear();
   log.seen.clear();
   log.previous = undefined;
   log.open = undefined;
-  log.base = undefined;
+  try {
+    releaseInspectorSteps([(): void => tellHeldInspectorEpisodes(log), ...active]);
+  } finally {
+    log.base = undefined;
+  }
 }

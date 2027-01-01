@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { builtinModules } from "node:module";
 import path from "node:path";
 import * as ts from "typescript/ast";
-import { API, JsxEmit, ModuleKind, SymbolFlags, type Symbol } from "typescript/sync";
+import { API, JsxEmit, ModuleKind, SymbolFlags } from "typescript/sync";
 import { test } from "vitest";
 
 import { AutoMovieCliScaffold } from "../../scaffold/AutoMovieCliScaffold";
@@ -33,11 +33,10 @@ function packageName(specifier: string): string {
 }
 
 function loadPackages(api: API, files: Record<string, string>): IPackages {
-  const manifests = fs
-    .readdirSync(path.join(root, "packages"), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => path.join(root, "packages", entry.name, "package.json"))
-    .filter((file) => fs.existsSync(file))
+  const manifests = readJson<{ automovie: string[] }>(
+    path.join(CLI_ROOT, "generated/pnpm-workspace.json"),
+  ).automovie
+    .map((name) => path.join(root, "packages", name === "automovie" ? "cli" : name.slice("@automovie/".length), "package.json"))
     .map((file) => readJson<{
       name: string;
       private?: boolean;
@@ -165,11 +164,11 @@ function loadPackages(api: API, files: Record<string, string>): IPackages {
       }
       const map: Map<string, IExport> = new Map();
       for (const symbol of checker.getExportsOfModule(moduleSymbol)) {
-        let resolved: Symbol = symbol;
-        if (resolved.flags & SymbolFlags.Alias) resolved = checker.getAliasedSymbol(resolved);
+        // A type-only edge anywhere in the forwarding chain cuts off the value.
+        const meanings = checker.getSymbolFlags(symbol);
         map.set(symbol.name, {
-          value: (resolved.flags & (SymbolFlags.Value | SymbolFlags.Namespace | SymbolFlags.Module)) !== 0,
-          type: (resolved.flags & (SymbolFlags.Type | SymbolFlags.Namespace | SymbolFlags.Module)) !== 0,
+          value: (checker.getSymbolFlags(symbol, true) & SymbolFlags.Value) !== 0,
+          type: (meanings & (SymbolFlags.Type | SymbolFlags.Namespace | SymbolFlags.Module)) !== 0,
         });
       }
       exports.set(specifier, map);
@@ -179,6 +178,15 @@ function loadPackages(api: API, files: Record<string, string>): IPackages {
   } finally {
     snapshot.dispose();
   }
+}
+
+function emitsNamespace(node: ts.ModuleDeclaration): boolean {
+  const body = node.body;
+  if (!body) return false;
+  if (ts.isModuleDeclaration(body)) return emitsNamespace(body);
+  return ts.isModuleBlock(body) && body.statements.some((item) =>
+    ts.isModuleDeclaration(item) ? emitsNamespace(item) :
+      !ts.isInterfaceDeclaration(item) && !ts.isTypeAliasDeclaration(item));
 }
 
 /** Collect exported names and their value/type meaning from one generated module. */
@@ -221,15 +229,19 @@ function relativeExports(
         typeof nameNode.text === "string" ? nameNode.text : null;
       const meaning: IExport | null = statement.kind === ts.SyntaxKind.FunctionDeclaration
         ? { value: true, type: false }
-        : statement.kind === ts.SyntaxKind.ClassDeclaration || statement.kind === ts.SyntaxKind.EnumDeclaration ||
-            statement.kind === ts.SyntaxKind.ModuleDeclaration
+        : ts.isModuleDeclaration(statement)
+          ? { value: emitsNamespace(statement), type: true }
+        : statement.kind === ts.SyntaxKind.ClassDeclaration || statement.kind === ts.SyntaxKind.EnumDeclaration
           ? { value: true, type: true }
           : statement.kind === ts.SyntaxKind.InterfaceDeclaration || statement.kind === ts.SyntaxKind.TypeAliasDeclaration
             ? { value: false, type: true }
             : null;
-      if (identifier !== null && meaning !== null) {
-        declared.set(identifier, meaning);
-        if (exported) map.set(identifier, meaning);
+      if (meaning !== null) {
+        if (identifier !== null) declared.set(identifier, meaning);
+        const primary = (statement as { modifiers?: readonly ts.Node[] }).modifiers
+          ?.some((item) => item.kind === ts.SyntaxKind.DefaultKeyword);
+        if (primary) map.set("default", meaning);
+        else if (exported && identifier !== null) map.set(identifier, meaning);
       }
       if (ts.isExportDeclaration(statement)) {
         const specifier = statement.moduleSpecifier;
@@ -254,7 +266,7 @@ function relativeExports(
           }
         } else if (target !== null && statement.exportClause === undefined) {
           for (const [key, value] of target)
-            map.set(key, statement.isTypeOnly ? { value: false, type: value.type } : value);
+            if (key !== "default") map.set(key, statement.isTypeOnly ? { value: false, type: value.type } : value);
         } else if (target !== null && statement.exportClause !== undefined &&
             ts.isNamespaceExport(statement.exportClause)) {
           map.set(statement.exportClause.name.text,
@@ -272,8 +284,11 @@ function relativeExports(
 
 function resolveRelative(files: Record<string, string>, from: string, specifier: string): string | null {
   const base: string = path.posix.normalize(path.posix.join(path.posix.dirname(from), specifier));
-  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`])
-    if (Object.hasOwn(files, candidate)) return candidate;
+  if (Object.hasOwn(files, base)) return base;
+  if (path.posix.extname(specifier) !== "") return null;
+  for (const stem of [base, path.posix.join(base, "index")])
+    for (const extension of [".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs"])
+      if (Object.hasOwn(files, stem + extension)) return stem + extension;
   return null;
 }
 
@@ -375,6 +390,8 @@ function sourceErrors(
       }
       return map;
     };
+    const namespaces = new Map<string, ExportMap>();
+    const typeNamespaces = new Set<string>();
     for (const statement of retained.sourceFile.statements) {
       if (ts.isImportDeclaration(statement)) {
         const specifier = statement.moduleSpecifier;
@@ -383,6 +400,10 @@ function sourceErrors(
         const clause = statement.importClause;
         if (clause === undefined) continue;
         const bindings = clause.namedBindings;
+        if (target && bindings && ts.isNamespaceImport(bindings)) {
+          namespaces.set(bindings.name.text, target);
+          if (clause.phaseModifier === ts.SyntaxKind.TypeKeyword) typeNamespaces.add(bindings.name.text);
+        }
         if (bindings !== undefined && ts.isNamedImports(bindings))
           for (const element of bindings.elements) {
             if (element.propertyName !== undefined)
@@ -394,8 +415,7 @@ function sourceErrors(
               errors.push(`${name}: missing public export ${imported} from ${specifier.text}`);
               continue;
             }
-            const clauseTypeOnly: boolean =
-              (clause as unknown as { isTypeOnly?: boolean }).isTypeOnly === true;
+            const clauseTypeOnly: boolean = clause.phaseModifier === ts.SyntaxKind.TypeKeyword;
             const typeOnly: boolean = clauseTypeOnly || element.isTypeOnly;
             if (!typeOnly && !found.value)
               errors.push(`${name}: type-only export ${imported} imported as value from ${specifier.text}`);
@@ -406,6 +426,8 @@ function sourceErrors(
           const found = target.get("default");
           if (found === undefined)
             errors.push(`${name}: missing default export from ${specifier.text}`);
+          else if (clause.phaseModifier !== ts.SyntaxKind.TypeKeyword && !found.value)
+            errors.push(`${name}: type-only default imported as value from ${specifier.text}`);
         }
       } else if (ts.isExportDeclaration(statement)) {
         const specifier = statement.moduleSpecifier;
@@ -429,6 +451,69 @@ function sourceErrors(
           }
       }
     }
+    const dynamic = new Map<number, ExportMap | null>();
+    function member(node: ts.Node, key: string): void {
+      if (ts.isParenthesizedExpression(node) || ts.isAwaitExpression(node))
+        return member(node.expression, key);
+      if (ts.isIdentifier(node)) {
+        const target = namespaces.get(node.text);
+        if (target && (typeNamespaces.has(node.text) || !target.get(key)?.value))
+          errors.push(`${name}: missing runtime member ${node.text}.${key}`);
+      } else if (ts.isCallExpression(node)) {
+        const target = dynamic.get(node.pos);
+        if (target && !target.get(key)?.value)
+          errors.push(`${name}: missing dynamic member ${key}`);
+      }
+    }
+    function inspect(node: ts.Node): void {
+      const hidden: [string, ExportMap][] = [];
+      function hide(binding: ts.Node | undefined): void {
+        if (!binding) return;
+        if (ts.isIdentifier(binding)) {
+          const target = namespaces.get(binding.text);
+          if (target) {
+            hidden.push([binding.text, target]);
+            namespaces.delete(binding.text);
+          }
+        } else if (ts.isObjectBindingPattern(binding) || ts.isArrayBindingPattern(binding)) {
+          for (const element of binding.elements) hide(element.name);
+        }
+      }
+      if (namespaces.size && (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) ||
+          ts.isArrowFunction(node) || ts.isMethodDeclaration(node))) {
+        if (ts.isFunctionExpression(node)) hide(node.name);
+        for (const parameter of node.parameters) hide(parameter.name);
+      } else if (namespaces.size && ts.isBlock(node)) {
+        for (const statement of node.statements) {
+          if (ts.isVariableStatement(statement))
+            for (const declaration of statement.declarationList.declarations) hide(declaration.name);
+          else if (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement))
+            hide(statement.name);
+        }
+      } else if (namespaces.size && ts.isCatchClause(node)) {
+        hide(node.variableDeclaration?.name);
+      } else if (namespaces.size && (ts.isForOfStatement(node) || ts.isForInStatement(node) ||
+          ts.isForStatement(node)) && node.initializer && ts.isVariableDeclarationList(node.initializer)) {
+        for (const declaration of node.initializer.declarations) hide(declaration.name);
+      }
+      if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+        const argument = node.arguments[0];
+        if (argument && ts.isStringLiteralLikeNode(argument)) dynamic.set(node.pos, checkTarget(argument.text));
+        else errors.push(`${name}: unresolved dynamic import`);
+      }
+      node.forEachChild(inspect);
+      if (ts.isPropertyAccessExpression(node)) member(node.expression, node.name.text);
+      if (ts.isElementAccessExpression(node) && ts.isStringLiteralLikeNode(node.argumentExpression))
+        member(node.expression, node.argumentExpression.text);
+      if (ts.isVariableDeclaration(node) && node.initializer && ts.isObjectBindingPattern(node.name))
+        for (const item of node.name.elements) {
+          const key = item.propertyName ?? item.name;
+          if (key && !item.dotDotDotToken && (ts.isIdentifier(key) || ts.isStringLiteralLikeNode(key)))
+            member(node.initializer, key.text);
+        }
+      for (const [key, target] of hidden) namespaces.set(key, target);
+    }
+    inspect(retained.sourceFile);
   } finally {
     retained.dispose();
   }
@@ -475,13 +560,61 @@ test("every generated scaffold import names a published export without an alias"
       const barrelFiles: Record<string, string> = {
         ...localFiles,
         "src/shape.ts": "export class Shape { x: number = 1; }\n",
+        "src/primary.ts": "export default function run() {}",
+        "src/star.ts": 'export * from "./primary";',
+        "src/choice.js": "export const direct = 1;",
+        "src/choice/index.ts": "export const nested = 2;",
         "src/typeBarrel.ts": 'export type { Shape } from "./shape";\n',
+        "src/typeDefault.ts": 'export type { Shape as default } from "./shape";\n',
+        "src/namespace.ts": 'export namespace Only { export interface Item { x: number } }\n',
         "src/valueBarrel.ts": 'export { Shape } from "./shape";\n',
         "src/typeStarBarrel.ts": 'export type * from "./shape";\nexport type * as shapeNamespace from "./shape";\n',
       };
       const checkBarrel = (text: string): string[] =>
         sourceErrors(api, barrelFiles, "src/control.ts", text, packages, new Map());
       assert.deepEqual(checkBarrel('import { Shape } from "./valueBarrel";\n'), []);
+      assert.deepEqual(checkBarrel('import type Shape from "./typeDefault";'), []);
+      assert.deepEqual(checkBarrel('import Shape from "./typeDefault";'), [
+        "src/control.ts: type-only default imported as value from ./typeDefault",
+      ]);
+      assert.deepEqual(checkBarrel('import { Only } from "./namespace";'), [
+        "src/control.ts: type-only export Only imported as value from ./namespace",
+      ]);
+      assert.deepEqual(checkBarrel('import * as helpers from "./helper"; helpers.typed();'), []);
+      assert.deepEqual(checkBarrel('import run from "./primary"; run();'), []);
+      assert.deepEqual(checkBarrel('import { direct } from "./choice"; import { nested } from "./choice/index";'), []);
+      assert.deepEqual(checkBarrel('import { nested } from "./choice";'),
+        ["src/control.ts: missing public export nested from ./choice"]);
+      assert.deepEqual(checkBarrel('import run from "./star";'), ["src/control.ts: missing default export from ./star"]);
+      assert.deepEqual(checkBarrel('import * as helpers from "./helper"; function f(helpers: {local:number}) { return helpers.local; }'), []);
+      for (const local of [
+        "{ const helpers = { local: 1 }; void helpers.local; }",
+        "function f({ items: [helpers] }) { return helpers.local; }",
+        "try {} catch (helpers) { void helpers.local; }",
+        "for (const helpers of items) { void helpers.local; }",
+        "function f() { class helpers { static local = 1; } return helpers.local; }",
+      ]) {
+        const imported = 'import * as helpers from "./helper"; ';
+        assert.deepEqual(checkBarrel(imported + local + " helpers.typed();"), [], local);
+        assert.deepEqual(checkBarrel(imported + local + " helpers.local();"),
+          ["src/control.ts: missing runtime member helpers.local"], local);
+      }
+      for (const access of ['helpers["missing"]', 'const { missing: local } = helpers'])
+        assert.deepEqual(checkBarrel('import * as helpers from "./helper"; ' + access),
+          ["src/control.ts: missing runtime member helpers.missing"]);
+      assert.deepEqual(checkBarrel('import type * as helpers from "./helper"; helpers.typed();'),
+        ["src/control.ts: missing runtime member helpers.typed"]);
+      assert.deepEqual(checkBarrel('async function f() { (await import("./helper")).missing(); }'),
+        ["src/control.ts: missing dynamic member missing"]);
+      assert.deepEqual(checkBarrel('import * as helpers from "./helper"; helpers.missing();'), [
+        "src/control.ts: missing runtime member helpers.missing",
+      ]);
+      assert.deepEqual(checkBarrel('async function f() { await import /* entry */ (`./absent`); }'), [
+        "src/control.ts: cannot resolve ./absent",
+      ]);
+      assert.deepEqual(checkBarrel('void import("automovie/src/index");'), [
+        "src/control.ts: automovie/src/index is not a published package entry",
+      ]);
       assert.deepEqual(checkBarrel('import { Shape } from "./typeBarrel";\n'), [
         "src/control.ts: type-only export Shape imported as value from ./typeBarrel",
       ]);

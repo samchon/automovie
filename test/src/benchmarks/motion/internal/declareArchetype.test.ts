@@ -5,6 +5,7 @@ import { declareArchetype } from "./declareArchetype.ts";
 
 test("uses the two-layer part API", (): void => {
   const parted: unknown[] = [];
+  const created: unknown[] = [];
   const fake = {
     AutoMovieArchetypePart: {
       use: (part: unknown, options?: { readonly seed: number }) => ({
@@ -14,6 +15,10 @@ test("uses the two-layer part API", (): void => {
       model: (id: string, root: unknown) => ({ type: "part-model", id, root }),
     },
     AutoMovieArchetypeBox: {
+      create: (...args: unknown[]) => {
+        created.push(args);
+        return { type: "model", id: "legacy" };
+      },
       part: (params: Readonly<Record<string, unknown>>) => {
         parted.push(params);
         return { type: "assembly", params };
@@ -30,6 +35,7 @@ test("uses the two-layer part API", (): void => {
     root: { part: { type: "assembly", params: { width: 0.5 } }, seed: 7 },
   });
   assert.deepEqual(parted, [{ width: 0.5 }]);
+  assert.deepEqual(created, []);
 });
 
 test("rejects a revision without the two-layer part API", (): void => {

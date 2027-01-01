@@ -3,8 +3,7 @@ import type { IImpactSystem } from "./IImpactSystem";
 import type { IJoinConflictState } from "./IJoinConflictState";
 import type { IProjectedJoins } from "./IProjectedJoins";
 import type { ISpareRow } from "./ISpareRow";
-import { eliminateRows } from "./eliminateRows";
-import { firstJoinConflict } from "./firstJoinConflict";
+import { findJoinConflicts } from "./findJoinConflicts";
 
 /**
  * Take the held rows out of a system, so that what is left moves only as they allow.
@@ -31,27 +30,19 @@ export function projectJoins(
       conflict: null,
     };
   }
-  const width: number = free + 1;
-  const matrix: Float64Array = new Float64Array(held * held);
-  const rights: Float64Array = new Float64Array(held * width);
-  for (let row: number = 0; row < held; ++row) {
-    const begin: number = (free + row) * size;
-    rights[row * width] = wanted[row]! - speeds[free + row]!;
-    for (let k: number = 0; k < free; ++k)
-      rights[row * width + k + 1] = inverse[begin + k]!;
-    const base: number = begin + free;
-    const dst: number = row * held;
-    for (let k: number = 0; k < held; ++k) matrix[dst + k] = inverse[base + k]!;
+  const state = resolved?.factor ? resolved : findJoinConflicts(whole, free, wanted);
+  const factor: IEliminatedRows = state.factor!;
+  const given = factor.solution;
+  let answer: Float64Array = new Float64Array(held * free);
+  if (free > 0) {
+    for (let row = 0; row < held; ++row) {
+      const begin = (free + row) * size;
+      for (let k = 0; k < free; ++k)
+        answer[row * free + k] = inverse[begin + k]!;
+    }
+    answer = factor.solveMore!(answer, free);
   }
-  const { solution, spare }: IEliminatedRows = eliminateRows(
-    matrix,
-    rights,
-    held,
-    width,
-  );
-  const conflict: ISpareRow | null = resolved
-    ? resolved.conflict
-    : firstJoinConflict(spare, scales, free, wanted);
+  const conflict: ISpareRow | null = state.conflict;
 
   const left: Float64Array = new Float64Array(free * free);
   const after: Float64Array = speeds.slice(0, free);
@@ -62,11 +53,11 @@ export function projectJoins(
     for (let row: number = 0; row < held; ++row) {
       const gain: number = inverse[l * size + free + row]!;
       if (gain === 0) continue;
-      const term: number = gain * solution[row * width]!;
+      const term: number = gain * given[row]!;
       after[l] += term;
       terms[l] = Math.max(terms[l]!, Math.abs(term));
       for (let k: number = 0; k < free; ++k)
-        left[l * free + k] -= gain * solution[row * width + k + 1]!;
+        left[l * free + k] -= gain * answer[row * free + k]!;
     }
   }
   return {
@@ -76,11 +67,8 @@ export function projectJoins(
       speeds: after,
       scales: terms,
     },
-    given: Float64Array.from(
-      { length: held },
-      (_, row) => solution[row * width]!,
-    ),
-    answer: solution.filter((_, at) => at % width > 0),
+    given,
+    answer,
     conflict,
   };
 }

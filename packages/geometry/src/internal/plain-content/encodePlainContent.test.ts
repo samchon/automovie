@@ -375,3 +375,35 @@ test("binary64 settlement respects the byte window and both fraction words", ():
   const encoded: Uint8Array = encodePlainContent(scalar).bytes;
   assert.equal(new DataView(encoded.buffer, encoded.byteOffset).getBigUint64(1, true), canonical);
 });
+
+test("decoding reserves each copied buffer once and transfers the actual backing store", () => {
+  const original = [Uint16Array.of(1, 2), Float64Array.of(-0, 1)];
+  const encoded = encodePlainContent(original).bytes;
+  const refused = new Error("capacity");
+  for (const stop of [0, 1, 2, 0]) {
+    const sizes: number[] = [];
+    const buffers: ArrayBufferLike[] = [];
+    const read = () => decodePlainContent(encoded, (bytes) => {
+      sizes.push(bytes);
+      if (stop === sizes.length) throw refused;
+      return (buffer) => {
+        assert.equal(buffer.byteLength, bytes);
+        assert.notEqual(buffer, encoded.buffer);
+        buffers.push(buffer);
+      };
+    });
+    if (stop) {
+      assert.throws(read, (error) => error === refused);
+      assert.equal(buffers.length, stop - 1);
+    } else {
+      const decoded = read();
+      assert.ok(Array.isArray(decoded));
+      assert.deepEqual(decoded, original);
+      for (const [i, item] of decoded.entries()) {
+        assert.ok(ArrayBuffer.isView(item));
+        assert.equal(item.buffer, buffers[i]);
+      }
+    }
+    assert.deepEqual(sizes, stop === 1 ? [4] : [4, 16]);
+  }
+});

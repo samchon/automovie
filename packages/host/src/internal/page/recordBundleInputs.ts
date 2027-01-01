@@ -3,8 +3,8 @@ import * as path from "node:path";
 
 import { hashText } from "../file/hashText";
 import { BUNDLE_INPUTS } from "./BUNDLE_INPUTS";
-import type { IKeptBundleRecord } from "./bundleState";
-import { bundleSeal, readBundleState } from "./bundleState";
+import type { IKeptBundleRecord } from "./IKeptBundleRecord";
+import { bundleState } from "./bundleState";
 
 /**
  * Record beside a bundle the sealed state of the files that it was made from, for
@@ -23,7 +23,7 @@ export function recordBundleInputs(
   fresh: readonly string[] = [],
 ): boolean {
   const record: string = path.join(folder, BUNDLE_INPUTS);
-  const state = readBundleState(files, started, fresh);
+  const state = bundleState.readBundleState(files, started, fresh);
   if (state === null) {
     fs.rmSync(record, { force: true });
     return false;
@@ -38,7 +38,7 @@ export function recordBundleInputs(
     identity,
     states: state.states,
     folders: state.folders,
-    seal: bundleSeal(program, identity, state.states, state.folders),
+    seal: bundleState.bundleSeal(folder, program, identity, state.states, state.folders),
   };
   fs.writeFileSync(record, JSON.stringify(kept));
   return true;

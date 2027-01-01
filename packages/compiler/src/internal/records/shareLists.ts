@@ -139,7 +139,7 @@ export function shareLists(
     if (old !== next && store.charges.has(fresh)) return true;
     // The lengths come first, because a view of a buffer that was given away cannot be asked.
     if (fresh.byteLength === buffer.byteLength && oldInfo.whole && nextInfo.whole &&
-        (old === next || equalBinaries(old, next, store.activeTrial?.debit))) {
+        (old === next || equalBinaries(old, next, store.activeTrial?.debit.bind(store.activeTrial)))) {
       matches.set(next, old);
       claimed.add(buffer);
       return true;

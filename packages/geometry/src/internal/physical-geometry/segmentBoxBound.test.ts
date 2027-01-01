@@ -126,3 +126,13 @@ describe("segmentBoxBound", () => {
       }
   });
 });
+
+test("a rounded-up subnormal square and an overflowing square cannot prune", () => {
+  for (const x of [-0.75 * Math.sqrt(Number.MIN_VALUE), -Number.MAX_VALUE]) {
+    const point = { x, y: 0, z: 0 };
+    assert.equal(segmentBoxBound(UNIT, point, point), -Infinity);
+  }
+  const far = { x: -2, y: 0, z: 0 };
+  const bound = segmentBoxBound(UNIT, far, far);
+  assert.ok(bound > 0 && bound <= 2);
+});

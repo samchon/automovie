@@ -11,6 +11,7 @@ import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCourse } from "../../../templates/mechanisms/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { DECK_COLORS } from "./DECK_COLORS";
@@ -72,7 +73,7 @@ export function declareDeckPart(params: IDeckPartInput = {}): IAutoMoviePartAsse
     return buildDeck(length, { ...rail, beam, plate }, colors, drawings);
   }
 
-  const bindings: Record<Size, E> = { ...rail, beam, plate };
+  const bindings: Record<Size | "length", E> = { ...rail, length, beam, plate };
   const symbolic: Record<Size, E> = {
     height: AutoMovieArchetypeMeasure.quantity("height"),
     toprail: AutoMovieArchetypeMeasure.quantity("toprail"),
@@ -86,9 +87,9 @@ export function declareDeckPart(params: IDeckPartInput = {}): IAutoMoviePartAsse
     beam: AutoMovieArchetypeMeasure.quantity("beam"),
     plate: AutoMovieArchetypeMeasure.quantity("plate"),
   };
-  const inner = buildDeck(length, symbolic, colors, drawings);
-  const { length: _length, minBeam: _minBeam, mass: _mass, ...units } = DECK_UNITS;
-  const draw = AutoMovieArchetypeDraw.draw<Size>({
+  const inner = buildDeck(AutoMovieArchetypeMeasure.quantity("length"), symbolic, colors, drawings);
+  const { minBeam: _minBeam, mass: _mass, ...units } = DECK_UNITS;
+  const draw = AutoMovieArchetypeDraw.draw<Size | "length">({
     family: "deck",
     units,
     limits: DECK_RULES,
@@ -107,7 +108,7 @@ export function declareDeckPart(params: IDeckPartInput = {}): IAutoMoviePartAsse
 }
 
 function buildDeck(
-  length: number,
+  length: E,
   size: Readonly<Record<Size, E>>,
   colors: Readonly<Record<DeckColored, string>>,
   drawings: IDeckPartInput["drawings"],
@@ -117,8 +118,8 @@ function buildDeck(
   const top: E = diff(height, half(toprail));
   const rise: E = diff(height, sum(toprail, lowest));
 
-  const plateMatter = { ...AutoMovieArchetypeMatter.shared("steel"), color: colors.plate };
-  const guardMatter = { ...AutoMovieArchetypeMatter.shared("steel"), color: colors.guard };
+  const plateMatter = { ...AutoMovieArchetypeMatter.weighed("steel"), color: colors.plate };
+  const guardMatter = { ...AutoMovieArchetypeMatter.weighed("steel"), color: colors.guard };
 
   const bodyPorts: Record<string, IAutoMoviePartPort> = {
     base: port(idFrame(), "both"),
@@ -154,19 +155,19 @@ function buildDeck(
 
     const stanchionKey = `${side}Stanchion`;
     bodyPorts[`m_${stanchionKey}`] = port(idFrame([x, half(top), 0]), "support");
-    uses[stanchionKey] = AutoMovieArchetypePart.use(
-      AutoMovieArchetypePart.leaf({
+    uses[stanchionKey] = AutoMovieArchetypePart.use(AutoMovieArchetypeCourse.part({
+      member: AutoMovieArchetypePart.leaf({
         element: { ...guardMatter, shape: { type: "box", width: breadth, height: top, depth: thickness } },
         ports: { base: port(idFrame()) },
         ...(drawings?.[`body-${stanchionKey}`] === undefined ? {} : { drawing: drawings[`body-${stanchionKey}`] }),
       }),
-      {
+
         course: {
           shape: { type: "line", along: "z", align: "center", length: diff(length, thickness) },
           count: posts,
         },
-      },
-    );
+
+    }));
     joins[stanchionKey] = AutoMovieArchetypePart.fixed(
       AutoMovieArchetypePart.ref("body", `m_${stanchionKey}`),
       AutoMovieArchetypePart.ref(stanchionKey, "base"),
@@ -201,8 +202,8 @@ function buildDeck(
       AutoMovieArchetypeLocalFrame.facing([x, sum(lowest, half(rail)), halfLen], [0, 0, -1]),
       "support",
     );
-    uses[railKey] = AutoMovieArchetypePart.use(
-      AutoMovieArchetypePart.leaf({
+    uses[railKey] = AutoMovieArchetypePart.use(AutoMovieArchetypeCourse.part({
+      member: AutoMovieArchetypePart.leaf({
         element: {
           ...guardMatter,
           shape: {
@@ -216,13 +217,13 @@ function buildDeck(
         ports: { base: port(idFrame()) },
         ...(drawings?.[`body-${railKey}`] === undefined ? {} : { drawing: drawings[`body-${railKey}`] }),
       }),
-      {
+
         course: {
           shape: { type: "line", along: "z", align: "min", length: rise, space: "start" },
           spacing: { most: sum(rail, opening) },
         },
-      },
-    );
+
+    }));
     joins[railKey] = AutoMovieArchetypePart.fixed(
       AutoMovieArchetypePart.ref("body", `m_${railKey}`),
       AutoMovieArchetypePart.ref(railKey, "base"),

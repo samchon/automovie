@@ -15,6 +15,7 @@ type Entry =
 export function listPublicNames(
   source: IAutoMoviePart,
   field: "ports" | "controls",
+  sites: readonly string[] = [],
 ): readonly string[] {
   if (source.type !== "assembly")
     return field === "ports" && source.type !== "import" ? Object.keys(source.ports) : [];
@@ -47,6 +48,17 @@ export function listPublicNames(
       }
       const use = part.uses[ref.use];
       if (use === undefined) continue;
+      // A course can publish the same member as both a site and a port. Use
+      // resolved site suffixes when the declaration alone has no copy keys.
+      const paired = field === "ports" ? row.sites?.[name] : undefined;
+      if (paired && "each" in paired && paired.each === "copy" &&
+          paired.use === ref.use && paired.name === ref.name) {
+        const resolved = sites.filter((id) => id.startsWith(name) && id.length > name.length);
+        if (resolved.length && !use.course && !use.copies) {
+          for (const id of resolved) names.add(id);
+          continue;
+        }
+      }
       const { copies, course } = use;
       const count: unknown = course?.count;
       const first: unknown = course?.first ?? 0;

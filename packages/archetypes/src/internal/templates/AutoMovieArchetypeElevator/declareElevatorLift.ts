@@ -229,18 +229,24 @@ export function declareElevatorLift(
   seed?: number,
 ): AutoMovieArchetypeElevator.ILift {
   const car = declareElevatorPart(params, seed, false, false);
+  // Reuse the cab's enclosing bindings. Each fitting reads its local draw dimensions.
   const sharedDraw = car.draw;
+  const measured = { ...params };
+  for (const name of Object.keys(car.bindings ?? {}) as (Dimension | "wall" | "leaf" | "aside")[])
+    measured[name] = { dimension: name };
+  const fitting = (part: IAutoMoviePartAssembly): IAutoMoviePartAssembly =>
+    car.bindings === undefined ? part : { ...part, bindings: car.bindings };
   const frontLeafIds = layoutElevatorLeaves(params.leaves).map(({ id }) => id);
   const behind = mirrorElevatorLeaves(params.leaves);
   const frontDoors: IAutoMovieEnvironmentOpeningFillModel = {
     type: "model",
-    model: AutoMovieArchetypePart.use(declareLandingDoors(params, params.leaves, sharedDraw)),
+    model: AutoMovieArchetypePart.use(fitting(declareLandingDoors(measured, params.leaves, sharedDraw))),
     aperture: "entrance",
     joints: frontLeafIds,
   };
   const rearDoors: IAutoMovieEnvironmentOpeningFillModel = {
     type: "model",
-    model: AutoMovieArchetypePart.use(declareLandingDoors(params, behind, sharedDraw)),
+    model: AutoMovieArchetypePart.use(fitting(declareLandingDoors(measured, behind, sharedDraw))),
     aperture: "entrance",
     // Seen from the other side of the doorway, the leaves stand in reversed order.
     joints: layoutElevatorLeaves(behind).map(({ id }) => id).reverse(),
@@ -260,7 +266,7 @@ export function declareElevatorLift(
         : {}),
     },
     call: {
-      model: AutoMovieArchetypePart.use(declareCallPlate(params, sharedDraw)),
+      model: AutoMovieArchetypePart.use(fitting(declareCallPlate(measured, sharedDraw))),
       site: "call",
       y: { dimension: "callHeight" },
     },

@@ -3,7 +3,7 @@ import {
   type IAutoMovieGeometryPartCompiled,
   type IAutoMovieGeometryPartSpaceCompiled,
 } from "@automovie/geometry";
-import type { IAutoMovieCompilerOwner, IAutoMovieCompilerQueryContext } from "@automovie/interface";
+import type { IAutoMovieCompilerOwner, IAutoMovieCompilerQueryContext, IAutoMoviePartUse } from "@automovie/interface";
 
 import type { IPartModelQueries } from "./IPartModelQueries";
 import type { collectSpaceControlLimits } from "./collectSpaceControlLimits";
@@ -25,11 +25,12 @@ export function readLayoutControlModels(
   ));
   for (const { path, layout, scope } of layouts) {
     for (const entry of layout.entries) {
-      if (entry.type !== "place" || entry.content.type !== "object") continue;
+      if (entry?.type !== "place" || entry.content?.type !== "object") continue;
       const use = entry.content.model;
-      if (!("part" in use)) continue;
-      const key = JSON.stringify([...path, entry.id]);
-      if (!wanted.has(key)) continue;
+      if (!use || typeof use !== "object" || !("part" in use) || !use.part) continue;
+      const prefix = [...path, entry.id];
+      if (use.copies === undefined ? !wanted.has(JSON.stringify(prefix))
+        : !use.copies?.some((copy) => copy && wanted.has(JSON.stringify([...prefix, copy.key])))) continue;
       const { when } = entry;
       if (when && !("axis" in when ? [when] : when).every(({ axis, option }) => {
         const chosen = layout.choices;
@@ -53,13 +54,38 @@ export function readLayoutControlModels(
         }
         if (!member) continue;
       }
-      const model = queries.partUse(context, {
-        id: entry.id, use, scope: owners,
-        ...(layout.seed !== undefined && {
-          seed: AutoMovieGeometryRandom.deriveNumericSeed(layout.seed, layout.id, entry.id, entry.id),
-        }),
-      }).value;
-      if (model) models.set(key, model);
+      const read = (key: string, modelUse: IAutoMoviePartUse): void => {
+        if (!wanted.has(key) || models.has(key)) return;
+        const model = queries.partUse(context, {
+          id: entry.id, use: modelUse, scope: owners,
+          ...(layout.seed !== undefined && {
+            seed: AutoMovieGeometryRandom.deriveNumericSeed(layout.seed, layout.id, entry.id, entry.id),
+          }),
+        }).value;
+        if (model) models.set(key, model);
+      };
+      if (use.copies === undefined) read(JSON.stringify(prefix), use);
+      else if (!use.course) {
+        // Geometry's environmentCopies expands a singular use at [entry, key].
+        // The ordinal locates the frame but never names the model.
+        const { copies, ...common } = use;
+        const seen = new Set<string>();
+        for (const copy of copies) {
+          if (!copy) continue;
+          const { key, frame, seed, detail, values, choices } = copy;
+          if (!key || seen.has(key)) continue;
+          seen.add(key);
+          const address = JSON.stringify([...prefix, key]);
+          if (!frame || !wanted.has(address)) continue;
+          read(address, {
+            ...common,
+            ...(seed !== undefined && { seed }),
+            ...(detail !== undefined && { detail }),
+            ...(values && { values: { ...common.values, ...values } }),
+            ...(choices && { choices: { ...common.choices, ...choices } }),
+          });
+        }
+      }
     }
   }
   return models;

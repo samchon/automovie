@@ -56,7 +56,7 @@ export function measureStaging(
       const start = performance.now();
       const compiled = compiler.staging.compile({ staging });
       const compileMs = performance.now() - start;
-      const findings: readonly unknown[] = [...(compiled.success ? [] : compiled.errors), ...(compiled.warnings ?? [])];
+      const findings: unknown[] = [...(compiled.success ? [] : compiled.errors), ...(compiled.warnings ?? [])];
       if (compiled.value === null) return { played: null, findings, compileMs };
       const { motion, report } = compiled.value;
       progress?.(phase + ".reader");
@@ -64,7 +64,8 @@ export function measureStaging(
       const reader = source.kinematics.AutoMovieKinematicsMotionPlaying.prepare({ motion });
       const readerMs = performance.now() - readerStart;
       if (!reader.success)
-        return { played: null, findings: [...findings, ...reader.errors], compileMs, readerMs };
+        return { played: null, findings: [...findings, ...reader.errors, ...(reader.warnings ?? [])], compileMs, readerMs };
+      if (reader.warnings) findings.push(...reader.warnings);
       return { played: { motion, report, read: (
         second: number,
       ): IAutoMovieStagedSample => reader.value.read({ second }) }, findings, compileMs, readerMs };

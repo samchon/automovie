@@ -2,11 +2,13 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IInspectorIncidentGroup } from "./IInspectorIncidentGroup";
 
-/** One finding's mutable visits and open first-visit slots while folding. */
+/** One finding's mutable visits and opening identities while folding. */
 export interface IInspectorIncidentGroupState {
   readonly id: string;
-  readonly finding: IAutoMovieInspectionDiagnostics.IFinding;
+  finding: IAutoMovieInspectionDiagnostics.IFinding;
   readonly visits: IInspectorIncidentGroup.IVisit[];
-  /** Reverse-order slot index in `visits` by opening grouping identity. */
+  /** Immutable projection until another incident changes this group. */
+  snapshot?: IInspectorIncidentGroup;
+  /** Visit slot by opening identity, including revised closures. */
   readonly opened: Map<object, number>;
 }

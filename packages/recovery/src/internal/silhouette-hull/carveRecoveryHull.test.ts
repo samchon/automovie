@@ -10,6 +10,7 @@ import type {
 
 import { carveRecoveryHull } from "./carveRecoveryHull";
 import { prepareRecoveryHullBlock } from "./prepareRecoveryHullBlock";
+import { readRecoveryCoverage } from "./readRecoveryCoverage";
 
 describe("carveRecoveryHull", (): void => {
   const size: number = 40;
@@ -86,6 +87,280 @@ describe("carveRecoveryHull", (): void => {
         assert.deepEqual(result.errors.map(({ path }) => path), ["$input.maxSamples", "$input.maximumMm"]);
       }
     }
+  });
+
+  test("a scaled homogeneous projection retains its veto and exact half-coverage vote", () => {
+    const camera = (m: number, value: number): IAutoMovieRecoveryHullView => ({
+      id: String(m), width: 1, height: 1, coverage: [value],
+      projection: [m, 0, 0, 0, 0, m, 0, 0, 0, 0, m, 0],
+    });
+    const carve = (...views: IAutoMovieRecoveryHullView[]) => AutoMovieRecoveryFitting.carveHull({
+      ...input(views), minimumMm: [1, 1, 1], maximumMm: [3, 3, 3],
+      spacingMm: 2, toleranceMm: 4, maxSamples: 27,
+    });
+    // Only (2,2,2) can vote. Its pixel is (1,1) at either matrix scale.
+    for (const value of [0, 0.5 - Number.EPSILON / 4, 0.5, 0.5 + Number.EPSILON / 2, 1]) {
+      const ordinary = carve(camera(1, value));
+      const scaled = carve(camera(1e308, value));
+      assert.deepEqual(scaled, ordinary);
+      assert.equal(hull(scaled).triangles.length > 0, value >= 0.5);
+      assert.equal(hull(carve(camera(1, 1), camera(1e308, value))).triangles.length > 0, value >= 0.5);
+    }
+    for (const depth of [0, -1]) {
+      assert.equal(hull(carve(camera(depth, 1))).triangles.length, 0);
+      assert.ok(hull(carve(camera(depth, 0), camera(1, 1))).triangles.length > 0);
+    }
+  });
+
+  test("keeps a veto after overflowing products cancel at subnormal depth", () => {
+    const yes: IAutoMovieRecoveryHullView = {
+      id: "positive", width: 1, height: 1, coverage: [1],
+      projection: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    };
+    const carve = (m: number, depth: number) => AutoMovieRecoveryFitting.carveHull({
+      ...input([yes, { ...yes, id: "veto", coverage: [0],
+        projection: [m, -m, 0, 0, 0, 0, 0, 0, 0, 0, 0, depth] }]),
+      minimumMm: [1, 1, 1], maximumMm: [3, 3, 3],
+      spacingMm: 2, toleranceMm: 4, maxSamples: 27,
+    });
+    // The only sample is (2,2,2). Its first numerator is exactly zero.
+    const veto = carve(1, 1);
+    assert.ok(!veto.success && veto.value);
+    assert.deepEqual(veto.errors.map(({ path }) => path), ["$input.views"]);
+    assert.deepEqual(veto.value.triangles, []);
+    assert.deepEqual(carve(1e308, Number.MIN_VALUE), veto);
+    for (const depth of [0, -Number.MIN_VALUE])
+      assert.ok(hull(carve(1e308, depth)).triangles.length > 0);
+    assert.deepEqual(carve(1e308, Number.MIN_VALUE), veto);
+  });
+
+  test("preserves a seeing veto when depth rounds to zero in a point or block", () => {
+    const yes: IAutoMovieRecoveryHullView = {
+      id: "positive", width: 1, height: 1, coverage: [1],
+      projection: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    };
+    for (const n of [1, 8, 16]) {
+      // All interior points lie at z=1/2. Multiplying the veto camera
+      // by any positive factor keeps (0,0) in front of the image plane.
+      const carve = (m: number) => AutoMovieRecoveryFitting.carveHull({
+        ...input([yes, { ...yes, id: "veto", coverage: [0],
+          projection: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, m, 0] }]),
+        minimumMm: [0, 0, 0], maximumMm: [n, n, 1], spacingMm: 1, toleranceMm: 2,
+      });
+      const veto = carve(1);
+      assert.ok(!veto.success && veto.value);
+      assert.deepEqual(veto.errors.map(({ path }) => path), ["$input.views"]);
+      assert.deepEqual(veto.value.triangles, []);
+      const unseen = carve(0);
+      assert.ok(hull(unseen).triangles.length > 0);
+      assert.deepEqual(carve(-Number.MIN_VALUE), unseen);
+      assert.deepEqual(carve(2 * Number.MIN_VALUE), veto);
+      assert.deepEqual(carve(Number.MIN_VALUE), veto);
+    }
+  });
+
+  test("preserves a seeing veto across underflow and a reversed rounded depth sign", () => {
+    const yes: IAutoMovieRecoveryHullView = {
+      id: "positive", width: 1, height: 1, coverage: [1],
+      projection: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    };
+    const camera = (depth: readonly number[]): IAutoMovieRecoveryHullView => ({
+      ...yes, id: "veto", coverage: [0], projection: [0, 0, 0, 0, 0, 0, 0, 0, ...depth],
+    });
+    const carve = (view: IAutoMovieRecoveryHullView) => AutoMovieRecoveryFitting.carveHull({
+      ...input([yes, view]), minimumMm: [0, 0, 0], maximumMm: [1, 1, 1],
+      spacingMm: 1, toleranceMm: 2, maxSamples: 27,
+    });
+    const veto = carve(camera([0, 0, 0, 1]));
+    const unseen = carve(camera([0, 0, 0, 0]));
+    assert.ok(!veto.success && veto.value);
+    assert.deepEqual(veto.errors.map(({ path }) => path), ["$input.views"]);
+    assert.deepEqual(veto.value.triangles, []);
+    assert.ok(hull(unseen).triangles.length > 0);
+    // At the sole centre (1/2,1/2,1/2) the exact depths are MIN,
+    // MIN/2 and 2^-55. The final ordinary sum instead gives -2^-55.
+    const m = Number.MIN_VALUE;
+    for (const row of [[m, m, 0, 0], [2, m, -2, 0], [2, 2 ** -53, -2, -(2 ** -55)]]) {
+      for (const sign of [1, -1]) {
+        const view = camera(row.map((value) => sign * value));
+        const block = prepareRecoveryHullBlock(view, 1)([0.5, 0.5, 0.5], [0.5, 0.5, 0.5]);
+        // A conservative subdivision is valid. A decisive vote must agree with exact depth.
+        assert.ok(block === "mixed" || block === (sign > 0 ? "outside" : "unseen"), JSON.stringify(view.projection));
+        assert.deepEqual(carve(view), sign > 0 ? veto : unseen);
+      }
+    }
+    assert.deepEqual(carve(camera([m, -m, 0, 0])), unseen);
+  });
+
+  test.each([1, 8, 16])("preserves a seeing veto and exact image bounds across %i centres", (n) => {
+    const yes: IAutoMovieRecoveryHullView = {
+      id: "positive", width: 1, height: 1, coverage: [1],
+      projection: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    };
+    const carve = (depth: number[], numerator = [0, 0, 0, 0], vertical = false) => {
+      const zero = [0, 0, 0, 0];
+      const projection = vertical ? [...zero, ...numerator, ...depth] : [...numerator, ...zero, ...depth];
+      return AutoMovieRecoveryFitting.carveHull({
+        ...input([yes, { ...yes, id: "veto", coverage: [0], projection }]),
+        minimumMm: [0, 0, 0], maximumMm: [1, n, 1], spacingMm: 1, toleranceMm: 2,
+        maxSamples: 9 * (n + 2),
+      });
+    };
+    const unseen = carve([0, 0, 0, -1]);
+    const veto = carve([0, 0, 0, 1]);
+    assert.ok(hull(unseen).triangles.length > 0);
+    assert.deepEqual(hull(veto).triangles, []);
+    // At x=z=1/2 the depth is y/2^58 - 1/2^60, positive for every
+    // centre. Adding y/2^58 to 1 first loses that term even at y=15.5.
+    const depth = [2, 2 ** -58, -2, -(2 ** -60)];
+    assert.deepEqual(carve(depth), veto);
+    assert.deepEqual(carve(depth.map((value) => -value)), unseen);
+    const m = Number.MIN_VALUE;
+    const tiny = [0, 0, 3 * m, 0];
+    for (const vertical of [false, true]) {
+      // Exact ratios 1, 4/3 and -1/3. Rounded products alone give 1, 1 and -0.
+      assert.deepEqual(carve(tiny, tiny, vertical), veto);
+      assert.deepEqual(carve(tiny, [0, 0, 0, 2 * m], vertical), unseen);
+      assert.deepEqual(carve(tiny, [0, 0, -m, 0], vertical), unseen);
+    }
+  });
+
+  test.each([0, 4])("certifies the image edge after cancellation on projection row %i", (axis) => {
+    const point: [number, number, number] = [1, 1, 1];
+    for (const [bias, visible] of [
+      [-Number.MIN_VALUE, false], [0, true], [Number.MIN_VALUE, true],
+      [1 - Number.EPSILON / 2, true], [1, true], [1 + Number.EPSILON, false],
+    ] as const) {
+      const projection = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
+      // The large terms cancel exactly. The small bias is the projected coordinate.
+      projection.splice(axis, 4, 1, bias, -1, 0);
+      const view = { id: "edge", projection, width: 1, height: 1, coverage: [0] };
+      assert.equal(readRecoveryCoverage(view, point), visible ? 0 : null, String(bias));
+      const block = prepareRecoveryHullBlock(view, 1)(point, point);
+      assert.ok(block === "mixed" || block === (visible ? "outside" : "unseen"));
+    }
+  });
+
+  test("rounds the cancelled pixel quotient to even across the half-coverage boundary", () => {
+    const unit = Number.MIN_VALUE;
+    const depth = 9007199254740992 * unit;
+    // At (2,2,2), u = 1 + offset / 2^53. One unit above 1 is
+    // halfway to the next double. One unit below 1 is representable.
+    for (const offset of [-1, 0, 1, 2]) for (const rising of [true, false]) {
+      const result = AutoMovieRecoveryFitting.carveHull({
+        ...input([{
+          id: "tie", width: 2, height: 1, coverage: rising ? [0, 1] : [1, 0],
+          projection: [1e308, -1e308, depth / 2, offset * unit, 0, 0, 0, 0, 0, 0, 0, depth],
+        }]),
+        minimumMm: [1, 1, 1], maximumMm: [3, 3, 3],
+        spacingMm: 2, toleranceMm: 4, maxSamples: 27,
+      });
+      assert.equal(hull(result).triangles.length > 0, rising ? offset >= 0 : offset <= 1);
+    }
+  });
+
+  test("matches direct fractional pixel votes in overflowing blocks at both grid sizes", () => {
+    for (const n of [8, 16]) for (const quarter of [3, 4, 5]) {
+      // Only x=y lands in frame. Across the two centres the coverage
+      // rises from 0 to 1, so the diagonal reads 1/4, 1/2 or 3/4.
+      function carve(blocks: boolean) {
+        const width = blocks ? 2 : n * n + 1;
+        let reads = 0;
+        const coverage = new Proxy(Array.from({ length: width }, (_, i) => i === 1 ? 1 : 0), {
+          get(target, key, receiver): unknown {
+            if (key === "0" || key === "1") ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        });
+        const unit = blocks ? Number.MIN_VALUE : 1;
+        const m = blocks ? 1e308 : 4 * (width + 2);
+        const result = AutoMovieRecoveryFitting.carveHull({
+          ...input([{ id: "diagonal", width, height: 1, coverage,
+            projection: [m, -m, 0, quarter * unit, 0, 0, 0, 0, 0, 0, 0, 4 * unit] }]),
+          minimumMm: [2, 2, 0], maximumMm: [2 + n, 2 + n, 1],
+          spacingMm: 1, toleranceMm: 2,
+        });
+        // One layer, no edge refinement. The direct mask is too large
+        // to integrate. The overflowing block must subdivide to points.
+        assert.ok(reads >= n && reads <= 4 * n, `${reads} reads for ${n} visible points`);
+        return result;
+      }
+      const direct = carve(false);
+      assert.equal(hull(direct).triangles.length > 0, quarter >= 4);
+      assert.deepEqual(carve(true), direct);
+    }
+  });
+
+  test("bisects large finite grid edges and refuses unrepresentable padding before sampling", () => {
+    const mask: IAutoMovieRecoveryHullView = {
+      id: "constant", width: 1, height: 1, coverage: [1],
+      projection: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    };
+    const calls: number[] = [];
+    const carve = (low: number, high: number) => AutoMovieRecoveryFitting.carveHull({
+      ...input([mask]), minimumMm: [low, 0, 0], maximumMm: [high, 1, 1],
+      spacingMm: 3e307, toleranceMm: 3e307, maxSamples: 27,
+    }, { onProgress: (_, completed) => { calls.push(completed); } });
+    const good = carve(1e308, 1.2e308);
+    assert.ok(!good.success && good.value && good.value.triangles.length > 0);
+    assert.deepEqual(good.errors.map(({ path }) => path), ["$input.maximumMm"]);
+    // Midpoints along x are the two box faces or the interior centre.
+    const normalized = good.value.verticesMm.map(([x]) => x / 1e308);
+    assert.ok(normalized.every(x => [1, 1.1, 1.2].some(want => Math.abs(x - want) <= 4 * Number.EPSILON)));
+    assert.ok(Math.abs(Math.min(...normalized) - 1) <= 4 * Number.EPSILON);
+    assert.ok(Math.abs(Math.max(...normalized) - 1.2) <= 4 * Number.EPSILON);
+    assert.ok(calls.length > 0);
+    calls.length = 0;
+    for (const sign of [1, -1]) {
+      const refused = sign > 0 ? carve(1.55e308, 1.75e308) : carve(-1.75e308, -1.55e308);
+      assert.ok(!refused.success && refused.value === null);
+      assert.equal(refused.type, "refused");
+      assert.deepEqual(refused.errors.map(({ path }) => path), ["$input.maximumMm"]);
+      assert.match(refused.errors[0]!.reason, /padding/u);
+      assert.deepEqual(calls, []);
+    }
+    assert.deepEqual(carve(1e308, 1.2e308), good);
+  });
+
+  test("subdivides overflowing mixed blocks and stops at the cancelled layer", () => {
+    for (const n of [4, 8]) {
+      const mask = (m: number): IAutoMovieRecoveryHullView => ({
+        id: "perspective", width: 1, height: 1, coverage: [1],
+        projection: [m, 0, 0, 0, 0, m, 0, 0, 0, 0, m, 0],
+      });
+      const request = (m: number): IAutoMovieRecoveryHullInput => ({
+        ...input([mask(m)]), minimumMm: [2, 2, 2], maximumMm: [2 + n, 2 + n, 2 + n],
+        spacingMm: 1, toleranceMm: 2,
+      });
+      // The same binary occupancy x<=z and y<=z can be encoded in an
+      // oversized mask, forcing point-by-point classification.
+      const width = n * n * n + 1;
+      const exhaustive = AutoMovieRecoveryFitting.carveHull({
+        ...request(1), views: [{ ...mask(1), width, coverage: Array.from({ length: width }, (_, i) => i === 0 ? 1 : 0) }],
+      });
+      assert.ok(hull(exhaustive).triangles.length > 0);
+      assert.deepEqual(AutoMovieRecoveryFitting.carveHull(request(1e308)), exhaustive);
+      const layers: number[] = [];
+      const cancelled = AutoMovieRecoveryFitting.carveHull(request(1e308), {
+        onProgress: (_, completed) => { layers.push(completed); },
+        cancelled: () => layers.length === 1,
+      });
+      assert.equal(cancelled.type, "cancelled");
+      assert.deepEqual(layers, [1]);
+    }
+  });
+
+  test("a default tolerance stays positive at the smallest grid spacing", () => {
+    const unit = Number.MIN_VALUE;
+    const result = AutoMovieRecoveryFitting.carveHull({
+      ...input([view("empty", 0, 1, () => false)]),
+      minimumMm: [0, 0, 0], maximumMm: [2 * unit, 2 * unit, 2 * unit],
+      spacingMm: unit, toleranceMm: 0, maxSamples: 64,
+    });
+    assert.ok(!result.success && result.value);
+    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.toleranceMm", "$input.views"]);
+    assert.deepEqual(result.value.spacingMm, [unit, unit, unit]);
+    assert.deepEqual(result.value.triangles, []);
   });
 
   test("refuses a budget smaller than a padded cell", () => {

@@ -546,6 +546,7 @@ export function environmentInput(
       if (drives.size) {
         const reader = model.prepare(base.publication, {
           tables: ["pose"],
+          poseAffordances: "scene",
           sites: [],
         });
         if (!reader.success) hand(reader.errors, drivenRows);

@@ -73,7 +73,7 @@ export function declareGrassPart(
         { axis: "y", degrees: angle },
         { axis: "x", degrees: form.bladeLean },
       ]),
-      accepts: "base",
+      accepts: "support",
     };
     uses[id] = AutoMovieArchetypePart.use(bladeLeaf);
     joins[id] = AutoMovieArchetypePart.hinge(
@@ -109,7 +109,7 @@ export function declareGrassPart(
     });
     ports[`${id}Mount`] = {
       frame: AutoMovieArchetypeLocalFrame.turns([x, 0, z], [{ axis: "y", degrees: angle }]),
-      accepts: "base",
+      accepts: "support",
     };
     ports[`${id}Tip`] = {
       frame: AutoMovieArchetypeLocalFrame.turns([x, height, z], []),

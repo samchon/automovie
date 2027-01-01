@@ -69,16 +69,21 @@ export function registerFitting(
     // Keep the charge local to the caller, outside the retained pose reader.
     const coordinates = trial ? fit.layers.reduce((sum, row) => sum + row.positions.length, 0) : 0;
     const track = context[WORKSPACE];
+    let releaseLayers: (() => void) | undefined;
+    const release = (): void => {
+      const drop = releaseLayers;
+      releaseLayers = undefined;
+      drop?.();
+    };
     const draw: typeof read = !trial && !track ? read : (posed) => {
       const bytes = coordinates * Float32Array.BYTES_PER_ELEMENT;
       const work = boundTrial(trial, "fitting a layer");
       work?.debit("operations", coordinates);
       work?.debit("traversed", bytes);
-      const release = work?.reserve(bytes);
+      releaseLayers = work?.reserve(bytes);
       try {
         return read(posed, work);
       } finally {
-        release?.();
         // A failed first pose can still leave placement storage for a later request.
         if (track && read.placementBytes) track(prepared, read.placementBytes);
       }
@@ -89,6 +94,7 @@ export function registerFitting(
       value: {
         layer,
         rig,
+        ...(trial && { release }),
         read(posed) {
           const result = context.service("stagingCompilation.fitPose", draw, posed);
           const { report } = result;

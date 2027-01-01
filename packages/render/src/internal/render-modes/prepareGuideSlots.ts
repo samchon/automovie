@@ -8,7 +8,7 @@ import { readVertexDeformations } from "../vertex-deformation/readVertexDeformat
 
 /**
  * Share flat palette slots within one pass. Opaque slots share by
- * colour, deformation, visibility and side. Cutouts also depend on the exact
+ * colour, deformation, visibility, side and depth offset. Cutouts also depend on the exact
  * borrowed source binding. Register ownership before installing any patches.
  */
 export function prepareGuideSlots<Color extends string | number>(
@@ -30,7 +30,7 @@ export function prepareGuideSlots<Color extends string | number>(
     function slot(source: THREE.Material): THREE.Material {
       const coverage: string = source.alphaTest > 0
         ? String(source.id)
-        : `${source.side}:${source.visible}`;
+        : `${source.side}:${source.visible}:${source.polygonOffset}:${source.polygonOffsetFactor}:${source.polygonOffsetUnits}`;
       const key: string = `${identity}:${color}:${coverage}`;
       const cached: THREE.Material | undefined = materials.get(key);
       if (cached !== undefined) return cached;

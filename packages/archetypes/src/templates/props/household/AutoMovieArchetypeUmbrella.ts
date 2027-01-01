@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { declareUmbrellaPart } from "../../../internal/templates/umbrella/declareUmbrellaPart";
-import type { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
+import { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
 
 /** Declares a stick umbrella, open or closed. */
 export namespace AutoMovieArchetypeUmbrella {
@@ -17,17 +17,17 @@ export namespace AutoMovieArchetypeUmbrella {
 
   /** How an umbrella is built that states nothing else. */
   export const BUILD: Readonly<IBuild> = {
-    handle: 0.12,
-    shaftRadius: 0.006,
+    handle: HANDLE,
+    shaftRadius: SHAFT,
     ferrule: 0.03,
     ferruleRadius: 0.004,
     runner: 0.03,
     runnerRadius: 0.012,
-    ribs: 8,
+    ribs: AutoMovieArchetypeUmbrellaRunner.RIBS,
     ribThickness: 0.004,
-    opening: 75,
-    stretcherAt: 0.3,
-    stretcher: 0.35,
+    opening: AutoMovieArchetypeUmbrellaRunner.OPEN,
+    stretcherAt: AutoMovieArchetypeUmbrellaRunner.STRETCHER_AT,
+    stretcher: AutoMovieArchetypeUmbrellaRunner.STRETCHER,
     stretcherRadius: 0.0015,
   };
 

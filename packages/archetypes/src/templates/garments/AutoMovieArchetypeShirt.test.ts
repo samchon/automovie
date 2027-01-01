@@ -555,6 +555,11 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.deepEqual(result.warnings ?? [], []);
   });
 
+  it("cuts a shirt from a body's measures", (): void => {
+    const cut = cutGarment(AutoMovieArchetypeShirt.draft(undefined, params()));
+    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut));
+  });
+
   it("cuts a larger shirt for a larger chest", (): void => {
     const small = cutGarment(AutoMovieArchetypeShirt.draft(undefined, params()));
     const large = cutGarment(AutoMovieArchetypeShirt.draft(undefined,

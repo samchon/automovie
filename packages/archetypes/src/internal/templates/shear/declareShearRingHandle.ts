@@ -33,7 +33,7 @@ export function declareShearRingHandle(params: AutoMovieArchetypeShear.IRingHand
   });
   const root = AutoMovieArchetypePart.frame({
     base: { frame: identity, accepts: "both" },
-    ringMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, centerZ], []), accepts: "base" },
+    ringMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, centerZ], []), accepts: "support" },
     grip: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, centerZ], []), accepts: "both" },
   }, { grip });
   return AutoMovieArchetypePart.assemble({

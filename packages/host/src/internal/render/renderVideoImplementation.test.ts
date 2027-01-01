@@ -240,6 +240,14 @@ describe("render progress", () => {
       );
       assert.equal(result.success, true);
       assert.deepEqual(
+        observed.filter(([type]) => type === "acknowledged"),
+        [
+          ["acknowledged", 0, 0, "probe-a"],
+          ["acknowledged", 0, 0, "probe-b"],
+          ["acknowledged", 0, 0, "late"],
+        ],
+      );
+      assert.deepEqual(
         observed.filter(([type]) => type === "requested"),
         [
           ["requested", 0, 0, "probe-a"],
@@ -578,6 +586,8 @@ describe("render checkpoint resume", () => {
       assert.deepEqual(failed.checkpoint.retainedFrames, [0, 1]);
       const lastWrite: Partial<typeof failed.progress.acknowledged> =
         { ...failed.progress.acknowledged };
+      assert.ok(typeof lastWrite.elapsedMilliseconds === "number" &&
+        Number.isFinite(lastWrite.elapsedMilliseconds) && lastWrite.elapsedMilliseconds >= 0);
       delete lastWrite.elapsedMilliseconds;
       assert.deepEqual(lastWrite, {
         type: "acknowledged",

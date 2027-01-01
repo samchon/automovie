@@ -81,8 +81,8 @@ export function declareRaceRailPart(input: {
   const postShape = { type: "tube" as const, stations: [{ y: 0, outer: post }, { y: height, outer: post }] };
   const stretchFrame = AutoMovieArchetypePart.frame({
     base: { frame: identity, accepts: "both" },
-    postMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, start], []), accepts: "base" },
-    railMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, height, start], toZ.turns), accepts: "base" },
+    postMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, start], []), accepts: "support" },
+    railMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, height, start], toZ.turns), accepts: "support" },
   });
   const stretch = AutoMovieArchetypePart.assemble({
     base: "frame",
@@ -129,8 +129,8 @@ export function declareRaceRailPart(input: {
   });
   const bendFrame = AutoMovieArchetypePart.frame({
     base: { frame: identity, accepts: "both" },
-    railMount: { frame: AutoMovieArchetypeLocalFrame.turns([radius, height, 0], []), accepts: "base" },
-    postsMount: { frame: identity, accepts: "base" },
+    railMount: { frame: AutoMovieArchetypeLocalFrame.turns([radius, height, 0], []), accepts: "support" },
+    postsMount: { frame: identity, accepts: "support" },
   });
   const bend = AutoMovieArchetypePart.assemble({
     base: "frame",
@@ -163,8 +163,8 @@ export function declareRaceRailPart(input: {
   });
   const halfFrame = AutoMovieArchetypePart.frame({
     base: { frame: identity, accepts: "both" },
-    straightMount: { frame: AutoMovieArchetypeLocalFrame.turns([negRadius, 0, negHalfStraight], []), accepts: "base" },
-    bendMount: { frame: AutoMovieArchetypeLocalFrame.turns([negRadius, 0, halfStraight], []), accepts: "base" },
+    straightMount: { frame: AutoMovieArchetypeLocalFrame.turns([negRadius, 0, negHalfStraight], []), accepts: "support" },
+    bendMount: { frame: AutoMovieArchetypeLocalFrame.turns([negRadius, 0, halfStraight], []), accepts: "support" },
   });
   const half = AutoMovieArchetypePart.assemble({
     base: "frame",
@@ -183,7 +183,7 @@ export function declareRaceRailPart(input: {
   const railFrame = AutoMovieArchetypePart.frame(
     {
       base: { frame: identity, accepts: "both" },
-      halvesMount: { frame: identity, accepts: "base" },
+      halvesMount: { frame: identity, accepts: "support" },
     },
     {
       start: AutoMovieArchetypeContact.point({

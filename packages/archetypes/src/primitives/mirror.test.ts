@@ -213,3 +213,16 @@ test("mirror reports a missing name and keeps the other pair", () => {
   assert.ok(symmetry.parts.some(({ from, to }) => from === "rightWheel" && to === "leftWheel"));
   assert.equal(symmetry.parts.some(({ from }) => from === "leftGhost"), false);
 });
+
+test("mirror combines an opposed left coordinate with a shift supplied on the right only", () => {
+  const result = readSymmetry(hingedPart(
+    [["leftWheel", 0.5, "up"], ["rightWheel", -0.5, "up"]],
+    AutoMovieArchetypeLocalFrame.mirrorSides({
+      id: "mirror", across: "x", pairs: [["leftWheel", "rightWheel"]],
+      opposed: ["leftWheel"], offsets: { rightWheel: 12 },
+    }),
+  ));
+  assert.equal(image(result, "leftWheel", 30), -18);
+  assert.equal(image(result, "rightWheel", -18), 30);
+  assert.equal(result.values.length, 2);
+});

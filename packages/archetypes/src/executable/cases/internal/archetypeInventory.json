@@ -621,6 +621,47 @@
     "reason": "Declared by AutoMovieEnvironmentRoom.roomSpace in the public entry of the places package."
   },
   {
+    "module": "environments/AutoMovieArchetypeEnvironmentRide.ts",
+    "exportName": "AutoMovieArchetypeEnvironmentRide",
+    "method": "coasterCar",
+    "variants": [
+      "default"
+    ],
+    "parameters": [
+      "car",
+      "id",
+      "location"
+    ],
+    "units": [],
+    "seedLaw": null,
+    "contactNames": [
+      "boarding",
+      "restraintBar",
+      "seat"
+    ],
+    "controlNames": [
+      "restraint"
+    ],
+    "specialMotion": [
+      "couplings",
+      "hinge"
+    ],
+    "detailBehavior": "low-only",
+    "internalCallPaths": [
+      "src/environments/AutoMovieArchetypeEnvironmentRide.test.ts",
+      "src/executable/cases/vehicleColors.test.ts",
+      "src/executable/internal/ENVIRONMENT_LAND_RECIPES.ts"
+    ],
+    "uses": {},
+    "sharedBuilder": "internal/ride-vehicles/coasterCarEnvironmentRideArchetype.ts#coasterCarEnvironmentRideArchetype",
+    "expectedBehavior": "Make a single-seat amusement ride car with a level side threshold. The origin is at track height, on which its four wheels stand. The car faces +Z, its threshold is on +X and its seat faces +Z. A production can substitute another admitted carriage while leaving the path unchanged.",
+    "owner": "AC39",
+    "classification": "replaced",
+    "target": "AC39:CoasterCar.part",
+    "reason": "The vehicle owns the carriage, threshold and restraint. The ride owns its placement.",
+    "package": "archetypes"
+  },
+  {
     "module": "templates/vehicles/AutoMovieArchetypeCoasterCar.ts",
     "exportName": "AutoMovieArchetypeCoasterCar",
     "method": "create",
@@ -689,6 +730,7 @@
     "exportName": "AutoMovieArchetypeCoasterCar",
     "method": "part",
     "variants": [
+      "default",
       "restraint=true"
     ],
     "parameters": [

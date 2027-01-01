@@ -9,6 +9,8 @@ import type {
   IAutoMovieRecoveryOpenCurveTip,
 } from "../contracts";
 
+import { invalidRecoveryOpenLevel } from "./invalidRecoveryOpenLevel";
+
 /**
  * Prepares ordinary continuation maps after applying analytic ownership.
  *
@@ -21,10 +23,12 @@ export function prepareRecoveryLocalContinuation(
   graph: IAutoMovieRecoveryOpenContinuation,
   analytic?: IAutoMovieRecoveryAnalyticRealization,
 ): IAutoMovieRecoveryLocalContinuationPreparation.IResult {
+  const resolved: boolean = graph.resolutionMm > 0 && graph.resolutionMm < Infinity;
   if (
     graph.intervals.length !== bundle.reports.length - 1 ||
     graph.orientations.length !== bundle.reports.length ||
-    graph.resolutionMm <= 0 ||
+    !resolved ||
+    !Number.isSafeInteger(graph.maxVerticesPerRun) ||
     graph.maxVerticesPerRun < 4
   )
     throw new Error(
@@ -38,6 +42,14 @@ export function prepareRecoveryLocalContinuation(
         "Open continuation source identities must match the saved mesh sections",
       );
   }
+  const { frame } = graph;
+  const { policy } = bundle;
+  if ((policy.sourceOrientationSign !== 1 && policy.sourceOrientationSign !== -1) ||
+    (frame && (frame.sourceOrientationSign !== policy.sourceOrientationSign ||
+      (["axis", "reference"] as const).some((axis): boolean =>
+        frame[axis].length !== 3 || policy[axis].length !== 3 ||
+        frame[axis].some((value: number, i: number): boolean => value !== policy[axis][i])))))
+    throw new Error("Open continuation must use the saved directed source frame");
   const expectedSides: Map<number, { heightMm: number; side: "below" | "above" }> = new Map();
   for (const level of bundle.levels ?? []) {
     if (Object.is(level.beforeMm, level.afterMm) ||
@@ -46,11 +58,16 @@ export function prepareRecoveryLocalContinuation(
     expectedSides.set(level.beforeMm, { heightMm: level.coordinateMm, side: "below" });
     expectedSides.set(level.afterMm, { heightMm: level.coordinateMm, side: "above" });
   }
-  if (graph.stations.length !== bundle.reports.length)
+  if (graph.stations.length !== bundle.reports.length ||
+    bundle.loft.sections.length !== bundle.reports.length ||
+    invalidRecoveryOpenLevel(bundle) !== null)
     throw new Error(
       "Open continuation station addresses must match the saved mesh sections",
     );
   for (const [i, report] of bundle.reports.entries()) {
+    for (const sign of graph.orientations[i] ?? [])
+      if (sign !== null && sign !== 1 && sign !== -1)
+        throw new Error("Orientation witnesses must align with saved arcs");
     const mapped: { heightMm: number; side: "below" | "above" } | undefined = expectedSides.get(report.coordinateMm);
     const expected = {
       coordinateMm: report.coordinateMm,
@@ -58,7 +75,10 @@ export function prepareRecoveryLocalContinuation(
       side: mapped?.side ?? null,
     };
     const actual = graph.stations[i]!;
+    const representable: boolean = Math.abs(report.coordinateMm) < Infinity;
     if (
+      !representable || !Object.is(bundle.loft.sections[i]!.coordinateMm, report.coordinateMm) ||
+      (i > 0 && report.coordinateMm <= bundle.reports[i - 1]!.coordinateMm) ||
       !Object.is(actual.coordinateMm, expected.coordinateMm) ||
       !Object.is(actual.heightMm, expected.heightMm) ||
       actual.side !== expected.side
@@ -87,7 +107,7 @@ export function prepareRecoveryLocalContinuation(
     unsupportedGroups: number = 0,
     unsupportedGroupsWithOpenArcs: number = 0;
   function address(section: number, arc: number): void {
-    if (arc < 0 || arc >= bundle.reports[section]!.open.length)
+    if (!Number.isSafeInteger(arc) || arc < 0 || arc >= bundle.reports[section]!.open.length)
       throw new Error(
         "Open curve address does not match saved coefficient authority",
       );
@@ -111,6 +131,8 @@ export function prepareRecoveryLocalContinuation(
       seen[side].add(arc);
     }
     for (const [pairOrdinal, pair] of interval.pairs.entries()) {
+      if (typeof pair.reverseAfter !== "boolean")
+        throw new Error("Open continuation requires a directed pair");
       claim(0, pair.before);
       claim(1, pair.after);
       if (analytic?.openPairs.has(`${i}:${pairOrdinal}`)) continue;
@@ -129,6 +151,8 @@ export function prepareRecoveryLocalContinuation(
       pairs++;
     }
     for (const tip of interval.tips ?? []) {
+      if (tip.side !== "before" && tip.side !== "after")
+        throw new Error("Open continuation requires a directed tip");
       const side: 0 | 1 = tip.side === "before" ? 0 : 1;
       claim(side, tip.arc);
       (side === 0 ? ends : starts).set(
@@ -139,11 +163,20 @@ export function prepareRecoveryLocalContinuation(
     const level: IAutoMovieRecoveryLevel | undefined = levels.get(
       bundle.reports[i]!.coordinateMm,
     );
-    if (level?.afterMm === bundle.reports[i + 1]!.coordinateMm)
-      for (const { before, after } of level.pieces ?? []) {
-        for (const arc of before) if (!seen[0].has(arc)) claim(0, arc);
-        for (const arc of after) if (!seen[1].has(arc)) claim(1, arc);
+    if (level?.afterMm === bundle.reports[i + 1]!.coordinateMm && level.pieces) {
+      const continuing: Map<number, number> = new Map();
+      for (const { before, after, continues } of level.pieces) {
+        if (continues && before.length === 1 && after.length === 1)
+          continuing.set(before[0]!, after[0]!);
+        else {
+          for (const arc of before) claim(0, arc);
+          for (const arc of after) claim(1, arc);
+        }
       }
+      if (interval.pairs.length !== continuing.size ||
+        interval.pairs.some(({ before, after }): boolean => continuing.get(before) !== after))
+        throw new Error("Open continuation pairs must match the saved level pieces");
+    }
     for (const [groupOrdinal, group] of interval.unresolved.entries()) {
       for (const arc of group.before) claim(0, arc);
       for (const arc of group.after) claim(1, arc);

@@ -1,11 +1,13 @@
 import type { IStore } from "./IStore";
 
 /** Reserve a detached allocation before copying. Keep only the release, never a reference to the copy. */
-export function reserveCopy(store: IStore, bytes: number): (buffer?: ArrayBufferLike) => void {
+export function reserveCopy(store: IStore, bytes: number, output = false): (buffer?: object) => void {
   const trial = store.activeTrial!;
   trial.checkpoint?.("reserving a copy", bytes);
-  trial.debit("traversed", bytes);
-  trial.debit("operations", bytes);
+  if (!output) {
+    trial.debit("traversed", bytes);
+    trial.debit("operations", bytes);
+  }
   trial.checkpoint?.("reserving a copy", bytes);
   const release = trial.reserve(bytes);
   store.trialCopies ??= { buffers: new WeakMap(), pending: new Set() };

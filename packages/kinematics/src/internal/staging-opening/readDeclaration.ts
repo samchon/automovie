@@ -186,14 +186,24 @@ function remainingObstacles(rig: IMadeRig, replaced: ReadonlySet<string>): IAuto
     return { link: { ...link, solids }, owners: kept };
   });
   if (!changed) return rig;
+  const removedSites = new Set<string>();
+  const surfaces = declaration.surfaces && Object.fromEntries(
+    Object.entries(declaration.surfaces).filter(([, binding]) => {
+      if (!removedSolids.has(binding.solid)) return true;
+      removedSites.add(binding.ground);
+      if (binding.patch !== undefined) removedSites.add(binding.patch);
+      return false;
+    }),
+  );
   const sites = declaration.sites?.filter(
     (site) =>
-      site.surface.type !== "solid" || !removedSolids.has(site.surface.solid),
+      !removedSites.has(site.id) && (site.surface.type !== "solid" || !removedSolids.has(site.surface.solid)),
   );
   // A delayed replacement on the same link must still name the surviving
   // occurrence after unconditional removals have shifted the solid numbers.
   const result: IMadeRig = {
     ...declaration,
+    ...(surfaces && { surfaces }),
     links: remaining.map(({ link }) => link),
     ...(obstacles && { obstacles: remaining[0]!.owners }),
     ...(linkObstacles && { linkObstacles: remaining.map(({ owners }) => owners) }),

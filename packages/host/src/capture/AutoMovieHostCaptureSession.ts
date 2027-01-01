@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerJobRequest } from "@automovie/compiler";
 import type {
   IAutoMovieCaptureAdmissionError,
   IAutoMovieCaptureCompleteRecord,
@@ -138,6 +139,9 @@ export namespace AutoMovieHostCaptureSession {
 
   /** Input for loading the draw page and launching the capture browser. */
   export interface IOpenProps {
+    /** Supply a separate trial for each resolved archive request through final delivery. */
+    beginArchiveTrial?: () => IAutoMovieCompilerJobRequest.ITrial;
+
     /** Production directory used to resolve the module and host packages. */
     root: string;
 

@@ -231,6 +231,39 @@ function createProbeMock(): {
 }
 
 describe("prepareSharedGraphicLayers", (): void => {
+  test("shares reordered board fields without moving the depth seal past the digit", (): void => {
+    const owned: { dispose(): void }[] = [];
+    const shared = prepareSharedGraphicLayers();
+    const first = reading(1);
+    const next = reading(2);
+    const second: IAutoMovieSurfaceGraphic = {
+      ...next,
+      layers: [
+        { width: 1, height: 1, y: 0, x: 0, color: gray, kind: "rect" },
+        next.layers[1]!,
+      ],
+    };
+    try {
+      const a = build(first, owned, shared);
+      const board = a.children[1]!;
+      const b = build(second, owned, shared);
+      const place = shared.finish();
+      for (const [group, graphic] of [[b, second], [a, first], [b, second]] as const) {
+        place(group);
+        assert.equal(group.children[1], board);
+        const fresh = build(graphic, owned);
+        assert.deepEqual(completePicture(group), completePicture(fresh));
+        const sequence = (key: THREE.Group) => key.children.map((node) => {
+          assert.ok(node instanceof THREE.Mesh);
+          return [node.renderOrder, node.material.colorWrite, Array.from(node.geometry.getAttribute("position").array)];
+        });
+        assert.deepEqual(sequence(group), sequence(fresh));
+      }
+    } finally {
+      for (const item of owned) item.dispose();
+    }
+  });
+
   test("builds a layer that keys have in common once and draws each key as a fresh one", (): void => {
     for (const count of [4, 8]) {
       const graphics: IAutoMovieSurfaceGraphic[] = Array.from(
@@ -538,8 +571,8 @@ describe("prepareSharedGraphicLayers", (): void => {
       const group: THREE.Object3D = root.children[key]!;
       const snapshot: ISnapshot = snapshots.get(key)!;
       assert.equal(group.children.length, snapshot.children.length);
-      for (const child of snapshot.children)
-        assert.ok(group.children.includes(child));
+      for (const [index, child] of snapshot.children.entries())
+        assert.equal(group.children[index], child);
       assert.deepEqual(picture(group), snapshot.drawn);
       assert.deepEqual(completePicture(group), snapshot.complete);
       const current = stats(group);

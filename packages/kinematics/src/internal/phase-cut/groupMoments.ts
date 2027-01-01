@@ -69,8 +69,13 @@ export function groupMoments(
   for (const moment of order) {
     const last: number = groups.length - 1;
     const next = placed[moment];
+    // The last group is named by the end itself. A key at the end therefore
+    // survives joining an earlier unkeyed cut, even when a cycle computes
+    // that cut one rounding step short. Never move a distinct earlier key.
     if (last < 0 || next - groups[last] >= nearest ||
-      (next !== groups[last] && (keyed.has(next) || (next === end && keyed.has(groups[last]))))) {
+      (next !== groups[last] && (next === end
+        ? keyed.has(groups[last]) || (last === 0 && keyed.has(next))
+        : keyed.has(next)))) {
       onBoundary?.();
       of[moment] = groups.length;
       names.push(moment);

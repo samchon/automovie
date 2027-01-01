@@ -114,8 +114,8 @@ export function declareDiscusPart(input: {
   const frame = AutoMovieArchetypePart.frame(
     {
       base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-      bodyMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
-      rimMount: AutoMovieArchetypeLocalFrame.port(rimAt, "base"),
+      bodyMount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
+      rimMount: AutoMovieArchetypeLocalFrame.port(rimAt, "support"),
       grip: AutoMovieArchetypeLocalFrame.port(grip.frame, "support"),
       edge: AutoMovieArchetypeLocalFrame.port(edge.frame, "support"),
     },

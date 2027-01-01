@@ -1469,3 +1469,211 @@ describe("reimported performance tracks", (): void => {
     assert.deepEqual(paths, ["rotation", "translation"]);
   });
 });
+
+describe.each(["glb", "gltf"] as const)("captured STEP openings in %s", (format: "glb" | "gltf"): void => {
+  const scale: IAutoMovieExportSource.IChannel = {
+    ...root, path: "scale", interpolation: "STEP", times: [0, 1],
+  };
+
+  async function reopen(files: readonly IAutoMovieExportFile[]): Promise<Document> {
+    await checkGltfFiles(files);
+    const io: WebIO = new WebIO();
+    if (format === "glb") return io.readBinary(files[0]!.bytes);
+    return io.readJSON({
+      json: JSON.parse(new TextDecoder().decode(files[0]!.bytes)),
+      resources: Object.fromEntries(files.slice(1).map((file: IAutoMovieExportFile): [string, Uint8Array<ArrayBuffer>] =>
+        [file.name, new Uint8Array(file.bytes)])),
+    });
+  }
+
+  function deliver(
+    calls: string[],
+    samples: number,
+    count: number,
+    fault?: "first" | "throw" | "later" | "binding" | "throwLater",
+    opening: number = 0,
+  ): ReturnType<typeof AutoMovieExport.write> {
+    const scratch: Float64Array = new Float64Array(3);
+    const position: Float64Array = new Float64Array(3);
+    return AutoMovieExport.write({
+      request: {
+        ...request,
+        target: { ...request.target, format },
+        limits: { ...request.limits, samples },
+        evaluation: { type: "clips", clips: Array.from({ length: count }, (_, i: number) =>
+          ({ id: "move", name: "take-" + i, start: 0, end: 1 })) },
+      },
+      source: { acquire: (): IAutoMovieExportSource.IGeneration => ({
+        revision: request.revision, basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
+        models: [createExportModel()], production: null, resources: [], outcomes: [], scenes: [],
+        clips: [{
+          id: "move", duration: 1,
+          channels: [scale, { ...root, times: [0, 1] }],
+          sample(t: number, side: "at" | "before" | "after"): Float64Array[] | IAutoMovieExportError {
+            calls.push(t + side);
+            if ((fault === "throw" && calls.length === 1) || (fault === "throwLater" && calls.length === 3))
+              throw new Error("lost frame");
+            if (((fault === "first" || fault === "binding") && calls.length === 1) ||
+              (fault === "later" && calls.length === 3))
+              return {
+                domain: "export", severity: "error", kind: fault === "binding" ? "binding" : "revision", path: "fixture.pose",
+                value: t, expected: "current pose", reason: "changed pose", fix: "acquire again",
+              };
+            scratch.fill(t === 1 && side === "at" ? 1 : opening);
+            position[0] = 2 + t;
+            return [scratch, position];
+          },
+        }],
+        release(): void {
+          calls.push("release");
+          scratch.fill(77);
+          position.fill(88);
+        },
+      }) },
+    });
+  }
+
+  test.each([1, 8, 16])("charges exactly four observations per span across %i spans and detaches both rows", async (count: number): Promise<void> => {
+    const calls: string[] = [];
+    const result = await deliver(calls, count * 4, count);
+    assert.deepEqual(calls, [...Array.from({ length: count }, () =>
+      ["0at", "0after", "1at", "1before"]).flat(), "release"]);
+    assert.ok(result.success, JSON.stringify(result));
+    assert.deepEqual(result.warnings ?? [], []);
+    const doc: Document = await reopen(result.value.files);
+    const animations: Animation[] = doc.getRoot().listAnimations();
+    assert.equal(animations.length, count);
+    const node: Node = animations[0]!.listChannels()[0]!.getTargetNode()!;
+    assert.deepEqual(node.getScale(), [0, 0, 0]);
+    for (const [i, animation] of animations.entries()) {
+      assert.equal(animation.getName(), "take-" + i);
+      const gate: AnimationSampler = track(animation, node, "scale").getSampler()!;
+      const move: AnimationSampler = track(animation, node, "translation").getSampler()!;
+      assert.equal(gate.getInterpolation(), "STEP");
+      assert.equal(gate.getInput(), move.getInput());
+      assert.deepEqual(gate.getOutput()!.getArray(), Float32Array.of(0, 0, 0, 1, 1, 1));
+      assert.deepEqual(move.getOutput()!.getArray(), Float32Array.of(2, 0, 0, 3, 0, 0));
+      for (const t of [1, 0, 0.5, 1, 1 - Number.EPSILON / 2, 0]) {
+        pose(animation, t);
+        assert.deepEqual(node.getScale(), t === 1 ? [1, 1, 1] : [0, 0, 0]);
+        assert.equal(node.getTranslation()[0], 2 + t);
+      }
+    }
+  });
+
+  test.each([false, true])("only the first selected span sets hidden rest (hidden first %s)", async (hidden: boolean): Promise<void> => {
+    const calls: string[] = [];
+    const first: number = hidden ? 1 : 0;
+    const starts: number[] = [first, 1 - first];
+    const result = await AutoMovieExport.write({
+      request: {
+        ...request,
+        target: { ...request.target, format },
+        limits: { ...request.limits, samples: 8 },
+        evaluation: { type: "clips", clips: starts.map((start) =>
+          ({ id: "move", name: "from-" + start, start, end: start + 1 })) },
+      },
+      source: lease(createExportModel(), {
+        id: "move", duration: 2, channels: [{ ...scale, times: [0, 1, 2] }],
+        sample(t: number, side: "at" | "before" | "after"): number[][] {
+          calls.push(t + side);
+          const zero: boolean = (t === 1 && side !== "before") || (t === 2 && side === "before");
+          return [zero ? [0, 0, 0] : [1, 1, 1]];
+        },
+      }),
+    });
+    assert.ok(result.success, JSON.stringify(result));
+    assert.deepEqual(calls, starts.flatMap((t) => [t + "at", t + "after", (t + 1) + "at", (t + 1) + "before"]));
+    const animations = (await reopen(result.value.files)).getRoot().listAnimations();
+    assert.deepEqual(animations.map((animation) => animation.getName()), starts.map((t) => "from-" + t));
+    const node = animations[0]!.listChannels()[0]!.getTargetNode()!;
+    assert.deepEqual(node.getScale(), hidden ? [0, 0, 0] : [1, 1, 1]);
+    for (const [i, animation] of animations.entries()) {
+      const gate = track(animation, node, "scale");
+      const start: number = starts[i]!;
+      assert.deepEqual(sampleGltfChannel(gate, 0), Array(3).fill(1 - start));
+      assert.deepEqual(sampleGltfChannel(gate, 1), Array(3).fill(start));
+    }
+  });
+
+  test("uses the double opening before binary32 underflow", async (): Promise<void> => {
+    const calls: string[] = [];
+    const result = await deliver(calls, 4, 1, undefined, Number.MIN_VALUE);
+    assert.ok(result.success, JSON.stringify(result));
+    assert.deepEqual(calls, ["0at", "0after", "1at", "1before", "release"]);
+    assert.ok(result.warnings?.some(({ reason }) => reason.includes("flattens or mirrors")));
+    const doc: Document = await reopen(result.value.files);
+    const gate: AnimationChannel = doc.getRoot().listAnimations()[0]!.listChannels()[0]!;
+    assert.equal(gate.getTargetPath(), "scale");
+    assert.deepEqual(gate.getTargetNode()!.getScale(), [1, 1, 1]);
+    assert.deepEqual(sampleGltfChannel(gate, 0), [0, 0, 0]);
+  });
+
+  test.each(["limit", "first", "later", "throw"] as const)("stops at %s without retrying the opening or a later span", async (
+    cause: "limit" | "first" | "later" | "throw",
+  ): Promise<void> => {
+    const calls: string[] = [];
+    const result = await deliver(calls, cause === "limit" ? 3 : 8, 2, cause === "limit" ? undefined : cause);
+    assert.deepEqual(calls, cause === "first" || cause === "throw"
+      ? ["0at", "release"] : ["0at", "0after", "1at", "release"]);
+    assert.ok(!result.success);
+    const first: IAutoMovieExportError = result.errors[0]!;
+    if (cause === "limit")
+      assert.deepEqual([first.kind, first.path, first.value], ["capacity", "limits.samples", 4]);
+    else if (cause === "throw")
+      assert.deepEqual([first.kind, first.path, first.reason], ["binding", "delivery", "lost frame"]);
+    else
+      assert.deepEqual([first.kind, first.path, first.value, first.reason],
+        ["revision", "fixture.pose", cause === "first" ? 0 : 1, "changed pose"]);
+  });
+
+  test("keeps every use of a refused clip at rest after its first borrowed sample fails", async (): Promise<void> => {
+    const calls: string[] = [];
+    const result = await deliver(calls, 8, 2, "binding");
+    assert.deepEqual(calls, ["0at", "release"]);
+    assert.ok(result.success, JSON.stringify(result));
+    assert.deepEqual(result.warnings?.map(({ kind, value }) => [kind, value]),
+      [["binding", 0], ["loss", "animation"]]);
+    const doc = await reopen(result.value.files);
+    assert.equal(doc.getRoot().listAnimations().length, 0);
+    assert.deepEqual(doc.getRoot().listScenes()[0]!.listChildren()[0]!.getScale(), [1, 1, 1]);
+  });
+
+  test("keeps the earlier scale finding when the next key throws", async (): Promise<void> => {
+    const calls: string[] = [];
+    const result = await deliver(calls, 8, 2, "throwLater", Number.MIN_VALUE);
+    assert.deepEqual(calls, ["0at", "0after", "1at", "release"]);
+    assert.ok(!result.success);
+    // On failure the public preparation lists preceding findings before the fatal error.
+    assert.equal(result.errors.length, 2);
+    assert.match(result.errors[0]!.reason, /flattens or mirrors/u);
+    const fatal = result.errors[1]!;
+    assert.deepEqual([fatal.kind, fatal.path, fatal.reason], ["binding", "delivery", "lost frame"]);
+  });
+
+  test("omits rigid joint scale with a finding and retains the attached translation", async (): Promise<void> => {
+    const model: IAutoMovieModel = createExportModel();
+    model.rig = createSkinRig([["arm", null, 0], ["tip", "arm", 2]]);
+    model.parts[0]!.attachedBone = "tip";
+    const source: string[] = ["model", model.id, "joint", "arm"];
+    const result = await AutoMovieExport.write({
+      request: { ...request, target: { ...request.target, format } },
+      source: lease(model, {
+        id: "move", duration: 1,
+        channels: [{ ...scale, source }, { ...root, source, times: [0, 1] }],
+        sample(t: number): number[][] { return [[0, 0, 0], [t, 0, 0]]; },
+      }),
+    });
+    assert.ok(result.success, JSON.stringify(result));
+    assert.deepEqual(result.warnings?.filter(({ reason }) => reason.includes("joint takes no scale"))
+      .map(({ kind, path, value }) => [kind, path, value]), [["binding", JSON.stringify(source), "scale"]]);
+    const doc: Document = await reopen(result.value.files);
+    const animation: Animation = doc.getRoot().listAnimations()[0]!;
+    assert.deepEqual(animation.listChannels().map((channel: AnimationChannel) => channel.getTargetPath()), ["translation"]);
+    const tip: Node = destination(doc, result.value.report, ["model", model.id, "joint", "tip"]);
+    for (const t of [1, 0, 0.5, 1]) {
+      pose(animation, t);
+      assert.deepEqual(tip.getWorldTranslation(), [2 + t, 0, 0]);
+    }
+  });
+});

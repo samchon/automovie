@@ -94,12 +94,18 @@ export const garmentFit: IMotionWorkload<ISource> = {
       const trial = () => {
         const fit = measure(() => compiler.model.product(dressing, { type: "layers" }));
         const { value } = fit;
+        if (value.value === null)
+          return {
+            outcome: "refused" as const, inputHash: digest(dressing),
+            errors: [...(value.success ? [] : value.errors), ...(value.warnings ?? [])],
+            fit: fit.timing,
+          };
         return {
           outcome: "measured" as const,
           inputHash: digest(dressing),
-          outputHash: digest((value.value ?? []).map(({ surface }) => [...surface.mesh.positions])),
+          outputHash: digest(value.value.map(({ surface }) => [...surface.mesh.positions])),
           layersHash: digest(value),
-          particles: (value.value ?? []).map(({ cut }) => cut.topology!.masses.length),
+          particles: value.value.map(({ cut }) => cut.topology!.masses.length),
           findings: [
             ...(value.success ? [] : value.errors),
             ...(value.warnings ?? []),
@@ -109,7 +115,7 @@ export const garmentFit: IMotionWorkload<ISource> = {
         };
       };
       if (!observe) return report(trial());
-      const { value, stages } = traceGarment(trial);
+      const { value, stages } = traceGarment(trial, (row) => row.outcome === "refused");
       report({ ...value, stages });
     }, observe);
   },

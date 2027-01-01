@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { assertPartPlay } from "../../internal/test/archetypes/assertPartPlay";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeHandgun } from "./AutoMovieArchetypeHandgun";
@@ -114,4 +115,74 @@ test("Handgun flintlock holds its pan while cock and frizzen move", () => {
     assert.ok(site("gun", "spur", { cock: 50 }).at[2] < site("gun", "spur").at[2], "spur back");
     assert.ok(site("gun", "frizzen", { frizzen: 60 }).at[2] > site("gun", "frizzen").at[2], "frizzen forward");
   });
+});
+
+test("revolver displays six chamber inserts while the measured charge is the historical five-round difference", () => {
+  const loaded = AutoMovieArchetypeHandgun.part({ frame: "revolver", loaded: true });
+  const empty = AutoMovieArchetypeHandgun.part({ frame: "revolver" });
+  for (const gun of [empty, loaded]) {
+    const cylinder = gun.uses.cylinder!.part;
+    assert.ok(cylinder.type === "leaf");
+    const shape = cylinder.element.shape;
+    assert.ok(shape.type === "extrusion");
+    assert.equal(shape.holes?.length, 6);
+    const product = readPartProducts(compiler, gun);
+    assert.deepEqual(product.errors, []);
+    const chambers = product.sites!.filter(({ id }) => /^chamber[1-6]$/.test(id));
+    assert.equal(chambers.length, 6);
+    for (const { id, frame } of chambers) {
+      const angle = (Number(id.slice(-1)) - 1) * Math.PI / 3;
+      const { x, y, z } = frame.translation;
+      assertTriple([x, y, z], [
+        -0.0136 * Math.sin(angle), 5.5 * 0.0254 - 0.015 - 0.0136 + 0.0136 * Math.cos(angle), 0.07,
+      ], id, 1e-9);
+    }
+  }
+  for (let i = 1; i <= 6; i++) {
+    assert.equal(empty.uses["round" + i], undefined);
+    assert.equal(loaded.joins["round" + i]!.from.use, "cylinder");
+  }
+  readObjects({ empty, loaded }, ({ weigh }) => {
+    assert.ok(Math.abs(weigh("loaded").mass - weigh("empty").mass - (46.02 - 40.8) * 0.45359237 / 16) < 1e-9);
+  });
+});
+
+test("revolver and flintlock bind the sear to trigger travel and add only the active load", () => {
+  for (const frame of ["revolver", "flintlock"] as const) {
+    for (const loaded of [false, true]) {
+      const gun = AutoMovieArchetypeHandgun.part({
+        frame, loaded, kg: 1.2, load: 0.05, triggerTravel: 0.01, build: { release: 0.4, bore: 0.018 },
+      });
+      const product = readPartProducts(compiler, gun);
+      assert.deepEqual(product.errors, []);
+      assert.ok(Math.abs(product.weight!.mass - (loaded ? 1.25 : 1.2)) < 1e-9);
+      const sear = product.couplings?.find((coupling) => coupling.id === (frame === "revolver" ? "hammerSear" : "cockSear"));
+      assert.ok(sear?.type === "sum");
+      assert.equal(sear.while?.[0]?.coordinate.of, "trigger");
+      assert.equal(sear.while?.[0]?.range.most, 0.004);
+      readObjects({ gun }, ({ site }) => {
+        assert.ok(Math.abs(site("gun", "mouth").at[1] - ((frame === "revolver" ? 0.1397 : 0.14) - 0.018)) < 1e-9);
+        for (const trigger of [0, 0.004, 0.01, 0]) {
+          const center = site("gun", "trigger", { trigger }).at;
+          const face = site("gun", "triggerFace", { trigger }).at;
+          assert.ok(Math.abs(face[2] - center[2] - 0.01) < 1e-9);
+        }
+      });
+    }
+  }
+});
+
+test("the sear holds through the release threshold and frees the next stroke above it", () => {
+  for (const [frame, joint, full] of [
+    ["flintlock", "cock", 55], ["revolver", "hammer", 60],
+  ] as const) {
+    const gun = AutoMovieArchetypeHandgun.part({
+      frame, triggerTravel: 0.01, build: { release: 0.4, hammerTravel: { full: 60 } },
+    });
+    const start = { [joint]: 0, trigger: 0 };
+    const held = { [joint]: full, trigger: 0 };
+    for (const trigger of [0.0039, 0.004, 0.0041])
+      assertPartPlay(gun, [start, held, { ...held, trigger }, { ...start, trigger }],
+        trigger > 0.004 ? undefined : joint + "Sear");
+  }
 });

@@ -141,7 +141,7 @@ export function declareUprightPianoPart(params: AutoMovieArchetypeUprightPiano.I
   ensure("topLid").ports.root = AutoMovieArchetypeLocalFrame.port(topLidFrame, "base");
   joins.topLid = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", "joint:topLid"), AutoMovieArchetypePart.ref("topLid", "root"), [0, b.open]);
   controls.topLid = { joint: "topLid" };
-  addBoard("topLid", "topLid", [mul(-0.5, width), wall, 0], [half(width), height, body]);
+  addBoard("topLid", "topLidBoard", [mul(-0.5, width), wall, 0], [half(width), height, body]);
 
   const softX = mul(-1, p.right);
   const left = sub(p.right, slot);

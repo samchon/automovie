@@ -134,6 +134,10 @@ export function modelReader(
   }
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
+  const scenePlaces = tables.has("pose") && preparation.poseAffordances === "scene"
+    ? record.scene.affordances : undefined;
+  const jointNames = scenePlaces && record.model.archetype === "part-model"
+    ? new Set(record.joints.map(({ id }) => id)) : undefined;
   const cores: ReturnType<typeof prepareModelCores> = prepareModelCores(record);
   let sweepSpace: ReturnType<typeof prepareSweepSpace> | undefined;
   const space = () => sweepSpace === undefined ? (sweepSpace = prepareSweepSpace(record)) : sweepSpace;
@@ -568,7 +572,16 @@ export function modelReader(
             type: "pose",
             state: resolved,
             parts: posed.parts,
-            affordances: posed.affordances,
+            affordances: scenePlaces?.map((place) => {
+              const index = affordanceIndex.get(place.id);
+              const renamed = record.sceneJointIds;
+              const frame = index === undefined
+                ? posed.joint(renamed && Object.hasOwn(renamed, place.id) ? renamed[place.id]! : place.id)
+                : (jointNames?.has(place.id) && posed.physicalSite
+                    ? posed.physicalSite(index)
+                    : posed.site?.(index) ?? posed.affordances[index]!).frame;
+              return frame && frame !== place.frame ? { ...place, frame } : place;
+            }) ?? posed.affordances,
           };
         case "site": {
           if (!sites.has(request.id))

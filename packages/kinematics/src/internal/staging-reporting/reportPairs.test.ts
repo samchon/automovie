@@ -488,6 +488,9 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
     assert.equal(readings[0]!.least, null);
     assert.equal(readings[0]!.worst, null);
     assert.deepEqual(readings[1], passages[1]);
+    const restored = play(box);
+    assert.deepEqual(findPassages(restored, findMeetings(restored)), passages);
+    assert.deepEqual(collectPairFindings(restored, false, []).passages, passages);
   });
 
   test("passages keep both sides of a position cut and the first overlap sample", (): void => {

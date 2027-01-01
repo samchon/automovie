@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieError,
   IAutoMovieModelBand,
@@ -16,6 +17,9 @@ import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import type { IBoundPartTree } from "./IBoundPartTree";
 import type { IPartModelSource } from "./IPartModelSource";
 import { bindPartTree } from "./bindPartTree";
+import { createJobTrial } from "../../job/createJobTrial";
+import { TrialExhausted } from "../../job/TrialExhausted";
+import { checkPartSlot } from "./checkPartSlot";
 import { createPartGroupReader } from "./createPartGroupReader";
 import { projectPartStructure } from "./projectPartStructure";
 import { readPartFacts } from "./readPartFacts";
@@ -100,6 +104,7 @@ function copies(...keys: readonly string[]): readonly IAutoMoviePartCopy[] {
 function read(
   models: Readonly<Record<string, IAutoMoviePartUse>>,
   ports: readonly string[] = ["end"],
+  inspect?: (errors: readonly IAutoMovieError[]) => void,
 ): IRead {
   const runs: string[] = [];
   const compiler = new AutoMovieCompiler({
@@ -113,6 +118,7 @@ function read(
     );
     assert.ok(stored.success);
     const prepared = compiler.parts.prepare(Object.keys(models)[0]!, { ports, controls: [] });
+    inspect?.(prepared.success ? [] : prepared.errors);
     const warned: readonly string[] = (prepared.warnings ?? []).map(place);
     if (!prepared.success)
       return {
@@ -3484,4 +3490,187 @@ test("an occurrence can replace a referenced assembly draw and retain scoped pro
     assert.ok(!Object.hasOwn(provenance.models, prefix + "size"));
   }
   assert.equal(runs.filter((name) => name === "partModel.draw").length, 2);
+});
+
+describe("installed assembly contracts", () => {
+  test.each([false, true])("slot bounds read enclosing metres before local metres, registered=%s", (registered) => {
+    function fit(enclosing: number | undefined, local: number, scale = 1) {
+      const fill = post({ fixed: { width: 0.2, height: local } });
+      const root = row({
+        item: {
+          ...(registered ? refer("fill") : fill),
+          scale,
+          slot: { demand: { maxSize: { x: { dimension: "height" } } } },
+        },
+      }, enclosing === undefined ? {} : {
+        draw: { family: "holder", units: { height: "m" }, fixed: { height: enclosing } },
+      });
+      return read(registered ? { holder: root, fill } : { holder: root }, ["item"]);
+    }
+    const error = ["range.root.part.uses.item.slot.demand.maxSize.x"];
+    assert.deepEqual(fit(0.1, 0.3).refused, error);
+    lies(fit(0.3, 0.1).at.item, [0.2, 0.1]);
+    assert.deepEqual(fit(undefined, 0.1).refused, error);
+    lies(fit(undefined, 0.3).at.item, [0.2, 0.3]);
+    assert.deepEqual(fit(0.3, 0.5, 2).refused, error);
+    lies(fit(0.1, 0.3, 0.5).at.item, [0.1, 0.15]);
+  });
+
+  test("the receiver aligns prior role maps without applying their mount aliases twice", () => {
+    const fill = post({ fixed: { width: 0.2, height: 0.3 } });
+    const prior = (name: string) => ({
+      demand: { mount: "origin" }, names: { ports: { origin: name } },
+    });
+    const inspect = (first: string, second: string, mount: string) => read({
+      holder: row({
+        item: refer("fill", {
+          slot: {
+            prior: [prior(first), prior(second)],
+            demand: { mount: "foot" }, names: { ports: { foot: mount } },
+          },
+        }),
+      }),
+      fill,
+    }, ["item"]);
+    lies(inspect("end", "foot", "foot").at.item, [0.2, 0.3]);
+    assert.deepEqual(inspect("missing", "absent", "foot").refused, [
+      "reference.root.part.uses.item.slot.prior.0.demand.mount",
+      "reference.root.part.uses.item.slot.prior.1.demand.mount",
+    ]);
+  });
+
+  test("assembly bindings override fixed dimensions and disappear with the replaced draw", () => {
+    const base = row({ item: { part: POST } });
+    assert.ok(base.part.type === "assembly");
+    const draw = { family: "original", units: METRES, fixed: { width: 0.1, height: 0.3 } };
+    const root = {
+      part: { ...base.part, draw, bindings: { width: 0.2 } },
+    };
+    lies(read({ root }, ["item"]).at.item, [0.2, 0.3]);
+    const invalid = { part: { ...root.part, bindings: { absent: 0.2 } } };
+    assert.deepEqual(read({ root: invalid }, ["item"]).refused, [
+      "reference.root.part.bindings.absent",
+    ]);
+    lies(read({
+      root: { ...invalid, draw: { ...draw, family: "replacement" } },
+    }, ["item"]).at.item, [0.1, 0.3]);
+  });
+});
+
+test("registered root checks prior demands once in order and aligns only its receiving mount", () => {
+  const root = post({ fixed: { width: 0.2, height: 0.3 } });
+  const model = (limit: number): IAutoMoviePartUse => ({
+    ...root,
+    slot: {
+      prior: [
+        { demand: { mount: "origin", maxSize: { x: limit } }, names: { ports: { origin: "foot" } } },
+        { demand: { mount: "origin", maxSize: { y: limit } }, names: { ports: { origin: "end" } } },
+      ],
+      demand: { mount: "origin", maxSize: { x: limit } },
+      names: { ports: { origin: "end" } },
+    },
+  });
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "post", root: { part: POST, values: { width: 0.2, height: 0.3 }, draw: { family: "post", units: METRES } },
+  });
+  assert.ok(made.success);
+  const raw = checkPartSlot(made.value, model(0.1).slot!, { x: 0, y: 0, z: 0, w: 1 },
+    ["root"], AutoMovieGeometryModel.prepareSlotExtent());
+  assert.deepEqual(raw.errors.map(({ severity, kind, segments, value }) =>
+    [severity, kind, segments.join("."), value]), [
+    ["error", "range", "root.slot.prior.0.demand.maxSize.x", 0.2],
+    ["error", "range", "root.slot.prior.1.demand.maxSize.y", 0.3],
+    ["error", "range", "root.slot.demand.maxSize.x", 0.2],
+  ]);
+  // The public report orders findings by their declaration paths.
+  const refused = read({ root: model(0.1) }, ["foot", "origin"], (errors) => {
+    assert.deepEqual(errors.map((error) => [error.severity, place(error), error.value]), [
+      ["error", "range.root.slot.demand.maxSize.x", 0.2],
+      ["error", "range.root.slot.prior.0.demand.maxSize.x", 0.2],
+      ["error", "range.root.slot.prior.1.demand.maxSize.y", 0.3],
+    ]);
+  });
+  assert.deepEqual(refused.refused, [
+    "range.root.slot.demand.maxSize.x",
+    "range.root.slot.prior.0.demand.maxSize.x",
+    "range.root.slot.prior.1.demand.maxSize.y",
+  ]);
+  const valid = read({ root: model(0.3) }, ["foot", "origin"]);
+  lies(valid.at.foot, [-0.2, -0.3]);
+  lies(valid.at.origin, [0, 0]);
+  const priorOnly = read({ root: { ...root, slot: { prior: model(0.3).slot!.prior! } } }, ["foot", "end"]);
+  lies(priorOnly.at.foot, [0, 0]);
+  lies(priorOnly.at.end, [0.2, 0.3]);
+});
+
+test.each(["facts", "projection", "binding"] as const)("group %s refuses before emission and retries from the declaration", (path) => {
+  const floor = row({});
+  assert.ok(floor.part.type === "assembly");
+  const shape = floor.part;
+  for (const [size, selector, visits] of [[8, "each", 8], [16, "atLast", 2], [0, "empty", 1]] as const) {
+    let emitted = 0;
+    const root: IAutoMoviePartUse = { part: { ...shape, groups: [{
+      count: { name: "legs", value: size, least: 0, reason: "Leg count." }, index: "i",
+      [selector]: { get uses() { ++emitted; return { "leg{i}": refer("post") }; } },
+    }] } };
+    const run = (mode: "bounded" | "observe", limit: number) => {
+      const trial = createJobTrial({ occurrences: limit }, mode);
+      const debit = (count: number) => {
+        if (!trial.debit("occurrences", count)) trial.checkpoint?.("expanding part groups");
+      };
+      if (path === "facts") readPartFacts(root, undefined, debit);
+      else if (path === "projection") projectPartStructure(root, createPartGroupReader(debit));
+      else bindPartTree("stand", root, {
+        resolve: () => null, outline: () => ({ cyclic: false, draws: false }), visitGroup: debit,
+      });
+      return trial.usage();
+    };
+    assert.throws(() => run("bounded", visits - 1), TrialExhausted);
+    assert.equal(emitted, 0);
+    const observed = run("observe", visits - 1);
+    assert.equal(observed.exceeded, "occurrences");
+    assert.equal(observed.spent.occurrences, visits);
+    assert.ok(emitted > 0);
+    const exact = run("bounded", visits);
+    assert.equal(exact.exceeded, null);
+    assert.equal(exact.spent.occurrences, visits);
+  }
+});
+
+test("a refused registered group leaves no partial binding and a warm hit emits nothing", () => {
+  const floor = row({});
+  assert.ok(floor.part.type === "assembly");
+  let trial: ReturnType<typeof createJobTrial> | undefined;
+  const executions: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    trial: () => trial,
+    observe(event) { if (event.type === "execute") executions.push(event.name); },
+  });
+  const root: IAutoMoviePartUse = { part: { ...floor.part, groups: [{
+    count: { name: "legs", value: 8, least: 0, reason: "Eight legs." }, index: "i", first: 0,
+    each: {
+      uses: { "leg{i}": post({ fixed: { width: 1, height: 2 } }) },
+      joins: { "leg{i}": { type: "fixed", from: { use: "floor", name: "foot" }, to: { use: "leg{i}", name: "foot" } } },
+      ports: { "end{i}": { use: "leg{i}", name: "end" } },
+    },
+  }] } };
+  assert.ok(compiler.parts.replace([{ type: "part-model", id: "rack", root }]).success);
+  const ask = () => compiler.parts.prepare("rack", { ports: ["end7"], controls: [] });
+  trial = createJobTrial({ occurrences: 7 }, "bounded");
+  assert.throws(ask, TrialExhausted);
+  assert.equal(trial.usage().exceeded, "occurrences");
+  for (const warm of [false, true]) {
+    executions.length = 0;
+    trial = createJobTrial({}, "bounded");
+    const ready = ask();
+    assert.ok(ready.success);
+    try {
+      const pose = ready.value.pose({});
+      assert.ok(pose.success);
+      assert.deepEqual(pose.value.ports.end7!.xyz, [1, 2, 0]);
+      assert.equal(executions.includes("partModel.bind"), !warm);
+    } finally {
+      ready.value.close();
+    }
+  }
 });

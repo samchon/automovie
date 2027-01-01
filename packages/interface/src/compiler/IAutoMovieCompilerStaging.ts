@@ -177,8 +177,9 @@ export namespace IAutoMovieCompilerStaging {
    *
    * Covers the compiled motion's interval on the staging clock, returns `null` for
    * inactive relations (including outside the interval or at `±Infinity`), and retains
-   * its compiled snapshot across later session edits or close. Equivalent to calling
-   * `loads()` on that snapshot.
+   * its immutable compiled snapshot across later session edits or close.
+   * Reads remain equivalent to `loads()` on that snapshot and independent
+   * of the completed preparation request's lifetime.
    */
   export interface ILoadReader {
     /** Read what each relation of the motion bears at `second`, or `null` when inactive. */

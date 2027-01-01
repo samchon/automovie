@@ -12,7 +12,7 @@ import { readErrorCode } from "../file/readErrorCode";
  *
  * @param file The file to read.
  * @param before Unix milliseconds. A file changed at or after them gives `undefined`.
- * @returns `null` when no regular file stands, `undefined` when unsettled, else
+ * @returns `null` when the path is absent, `undefined` when unsettled, else
  *   the size, resolved target and SHA-256 of the content.
  */
 export function readFileState(
@@ -26,7 +26,7 @@ export function readFileState(
     if (readErrorCode(error) === "ENOENT") return null;
     throw error;
   }
-  if (!state.isFile()) return null;
+  if (!state.isFile()) return undefined;
   if (Number(state.mtimeMs) >= before || Number(state.ctimeMs) >= before)
     return undefined;
   let real: string;
@@ -35,18 +35,19 @@ export function readFileState(
     real = fs.realpathSync(file);
     bytes = fs.readFileSync(file);
   } catch (error) {
-    if (readErrorCode(error) === "ENOENT") return null;
+    if (readErrorCode(error) === "ENOENT") return undefined;
     throw error;
   }
   let after: fs.BigIntStats;
   try {
     after = fs.statSync(file, { bigint: true });
   } catch (error) {
-    if (readErrorCode(error) === "ENOENT") return null;
+    if (readErrorCode(error) === "ENOENT") return undefined;
     throw error;
   }
   if (
     !after.isFile() ||
+    after.dev !== state.dev || after.ino !== state.ino ||
     after.size !== state.size ||
     after.mtimeNs !== state.mtimeNs ||
     after.ctimeNs !== state.ctimeNs

@@ -159,40 +159,58 @@ function proveOver(
           one.open.push({ interval, missing: reason! });
           continue;
         }
-        for (const { from, to, missed, worst, least: spanLeast, cause } of spans) {
+        for (let index = 0; index < spans.length; ++index) {
+          const { from, to, missed, worst, below, cause } = spans[index]!;
           const during: IAutoMovieMotionInterval = {
             start: from[0]!,
             end: to[0]!,
           };
-          const missing = cause === "unsupported" ? reason ?? SPENT
-            : cause === "budget" ? SPENT : reason ?? SPENT;
-          if (worst === null) {
+          const missing = cause === "budget" ? SPENT
+            : cause === "unsupported" ? reason ?? "The motion has no supported distance bound."
+            : cause === "unresolved" ? "The distance remains unresolved at the requested resolution."
+            : reason ?? SPENT;
+          // An observation does not settle the rest of an uncertified leaf.
+          const instant = interval.start === interval.end;
+          if (below !== true) {
+            // A measurement reports a crossing bracket to the requested time resolution.
+            // Only attach an edge to a proven interior on its witnessed side.
+            if (edgeOf(spans[index]!, spans[index + 1], true, time) ||
+              edgeOf(spans[index]!, spans[index - 1], false, time)) continue;
+            if (!instant || (worst === null && missed.from === null && missed.to === null))
+              one.open.push({ interval: during, missing });
+            for (const point of [missed.from, worst, missed.to]) {
+              if (point === null) continue;
+              const second = point.at[0]!;
+              if (second < interval.start || (instant ? second !== interval.start : second >= interval.end)) continue;
+              const prior = one.breaches.at(-1);
+              if (prior?.interval.start === second && prior.interval.end === second) continue;
+              one.breaches.push({
+                interval: { start: second, end: second },
+                startsBelow: true,
+                endsBelow: true,
+                least: point.distance,
+                worst: second,
+              });
+            }
+            continue;
+          }
+          // A certified interval has an incoming limit at its end. That limit may be
+          // deepest even though an isolated point at the excluded end would not count.
+          let sample = worst ?? missed.from;
+          if (missed.to && (!sample || missed.to.distance <= sample.distance)) sample = missed.to;
+          if (sample === null) {
             one.open.push({ interval: during, missing });
             continue;
           }
-          // A flat minimum that lasts until the last pose cannot be avoided by an interior detour.
-          const { at, distance } = missed.to !== null && missed.to.distance <= worst.distance
-            ? missed.to
-            : worst;
-          if (spanLeast === -Infinity) {
-            // A witness on an unknown leaf is point evidence; the terminal instant is excluded.
-            if (at[0]! >= interval.end) {
-              one.open.push({ interval: during, missing });
-              continue;
-            }
-            one.breaches.push({
-              interval: { start: at[0]!, end: at[0]! },
-              startsBelow: missed.from !== null,
-              endsBelow: missed.to !== null,
-              least: distance,
-              worst: at[0]!,
-            });
-            continue;
-          }
+          const { at, distance } = sample;
+          const before = spans[index - 1];
+          const after = spans[index + 1];
+          const first = before && edgeOf(before, spans[index], true, time) ? before : spans[index]!;
+          const last = after && edgeOf(after, spans[index], false, time) ? after : spans[index]!;
           one.breaches.push({
-            interval: during,
-            startsBelow: missed.from !== null,
-            endsBelow: missed.to !== null,
+            interval: { start: first.from[0]!, end: last.to[0]! },
+            startsBelow: first.missed.from !== null,
+            endsBelow: last.missed.to !== null,
             least: distance,
             worst: at[0]!,
           });
@@ -298,6 +316,20 @@ function proveOver(
     open,
     ...(own.length > 0 && { findings: distinctFindings(own) }),
   }));
+}
+
+/** A single finite boundary bracket belongs to the adjacent measured breach. */
+function edgeOf(
+  edge: AutoMoviePhysicsClearanceProof.ISpan,
+  inside: AutoMoviePhysicsClearanceProof.ISpan | undefined,
+  entering: boolean,
+  time: number,
+): boolean {
+  if (!inside?.below || edge.below || edge.cause !== "unresolved" ||
+    !Number.isFinite(edge.least) || edge.to[0]! - edge.from[0]! > time) return false;
+  return entering
+    ? edge.to[0] === inside.from[0] && edge.missed.from === null && edge.missed.to !== null
+    : edge.from[0] === inside.to[0] && edge.missed.to === null && edge.missed.from !== null;
 }
 
 function remapPairIndex(

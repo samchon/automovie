@@ -45,7 +45,7 @@ export function declareShotPart(input: {
   const frame = AutoMovieArchetypePart.frame(
     {
       base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-      mount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+      mount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
       grip: AutoMovieArchetypeLocalFrame.port(grip.frame, "support"),
       top: AutoMovieArchetypeLocalFrame.port(top.frame, "support"),
     },

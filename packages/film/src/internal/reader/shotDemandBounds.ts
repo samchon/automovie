@@ -36,17 +36,6 @@ function rotationFromPlusZTo(
   });
 }
 
-function hasPathPrefix(
-  full: readonly string[],
-  prefix: readonly string[],
-): boolean {
-  if (full.length < prefix.length) return false;
-  for (let i: number = 0; i < prefix.length; ++i) {
-    if (full[i] !== prefix[i]) return false;
-  }
-  return true;
-}
-
 /**
  * Collect world-space region bounds for every compiled environment space and
  * declared enclosed region so shot framing resolves actual region extents
@@ -58,19 +47,40 @@ function collectEnvironmentRegions(
 ): readonly environmentRegionPoints.IRegionEntry[] {
   const byKey: Map<string, environmentRegionPoints.IRegionEntry> = new Map();
 
-  for (const space of stage.spaces) {
-    let bounds: IAutoMovieWorldBounds | null = null;
-    for (const placement of stage.placements) {
-      if (placement.bounds === null) continue;
-      if (!hasPathPrefix(placement.path, space.path)) continue;
-      bounds =
-        bounds === null
-          ? placement.bounds
-          : unionWorldBounds(bounds, placement.bounds);
+  // Index literal segments once. Each placement contributes to every enclosing
+  // space in its original order, including spaces nested under other spaces.
+  interface Branch {
+    readonly children: Map<string, Branch>;
+    space?: boolean;
+    bounds?: IAutoMovieWorldBounds;
+  }
+  const root: Branch = { children: new Map() };
+  const entries = stage.spaces.map(({ path }) => {
+    let node = root;
+    for (const part of path) {
+      let next = node.children.get(part);
+      if (!next) {
+        next = { children: new Map() };
+        node.children.set(part, next);
+      }
+      node = next;
     }
-    if (bounds !== null) {
-      byKey.set(JSON.stringify(space.path), { path: space.path, bounds });
+    node.space = true;
+    return { path, node };
+  });
+  if (entries.length) {
+    for (const { bounds, path } of stage.placements) {
+      if (!bounds) continue;
+      let node: Branch | undefined = root;
+      for (const part of path) {
+        node = node.children.get(part);
+        if (!node) break;
+        if (node.space)
+          node.bounds = node.bounds ? unionWorldBounds(node.bounds, bounds) : bounds;
+      }
     }
+    for (const { path, node } of entries)
+      if (node.bounds) byKey.set(JSON.stringify(path), { path, bounds: node.bounds });
   }
 
   if (decl !== null) {
@@ -159,17 +169,9 @@ function cameraFrustumWorldBounds(
   let maxZ: number = -Infinity;
   for (const { camera, projection } of views) {
     const { left, right, bottom, top, near, far } = projection;
-    if (
-      near <= 0 ||
-      far <= near ||
-      far === Infinity ||
-      Math.abs(left) === Infinity ||
-      Math.abs(right) === Infinity ||
-      Math.abs(bottom) === Infinity ||
-      Math.abs(top) === Infinity
-    ) {
-      return null;
-    }
+    if (!(near > 0 && far > near && far < Infinity &&
+          left > -Infinity && right > left && right < Infinity &&
+          bottom > -Infinity && top > bottom && top < Infinity)) return null;
     const ratio: number = far / near;
     const toWorld = AutoMovieGeometryRigidTransform.preparePoint(camera);
     const corners: readonly IAutoMovieVector3[] = [
@@ -184,6 +186,8 @@ function cameraFrustumWorldBounds(
     ];
     for (const corner of corners) {
       const w: IAutoMovieVector3 = toWorld(corner);
+      if (!(Math.abs(w.x) < Infinity && Math.abs(w.y) < Infinity && Math.abs(w.z) < Infinity))
+        return null;
       if (w.x < minX) minX = w.x;
       if (w.x > maxX) maxX = w.x;
       if (w.y < minY) minY = w.y;

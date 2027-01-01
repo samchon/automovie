@@ -14,6 +14,37 @@ function at(line: number): IAutoMovieCompilerLocation {
   return { file: "place.ts", line, column: 1 };
 }
 
+test("object bounds follow the receiving port across alias edits and undo", () => {
+  using retained = new AutoMovieCompiler();
+  const cube = cubeModel("block", 1);
+  for (const [port, low, high] of [["side", 0, 1], ["back", -1, 0], ["middle", -0.5, 0.5], ["side", 0, 1]] as const) {
+    using fresh = new AutoMovieCompiler();
+    const room: IAutoMovieEnvironmentDeclaration = {
+      type: "environment", id: "room",
+      entries: [{
+        type: "place", id: "block", content: { type: "object", model: {
+          part: { type: "reference", target: "part-model", id: cube.id },
+          slot: {
+            prior: [{ demand: { mount: "origin" }, names: { ports: { origin: "back" } } }],
+            demand: { mount: "origin" }, names: { ports: { origin: port } },
+          },
+        } },
+      }],
+    };
+    for (const compiler of [retained, fresh]) {
+      assert.ok(compiler.replace([cube, room]).success);
+      for (let read = 0; read < 2; ++read) {
+        const layout = compiler.environment.compile("room");
+        assert.ok(layout.success, JSON.stringify(layout.success ? [] : layout.errors));
+        assert.equal(layout.value.placements.length, 1);
+        const { bounds } = layout.value.placements[0]!;
+        assert.ok(bounds);
+        assert.deepEqual([bounds.min.z, bounds.max.z], [low, high]);
+      }
+    }
+  }
+});
+
 test("a keyed slot keeps its own source and current ordinal when the repeated layout moves", () => {
   using compiler = new AutoMovieCompiler();
   const key = "east/1";

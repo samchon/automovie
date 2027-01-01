@@ -24,7 +24,8 @@ import { prepareExportStaged } from "./prepareExportStaged";
  * State the request and the source of a scene in which every subject of a staged motion plays.
  *
  * Each subject is one placement at the origin, whose links and parts the motion moves. All
- * subjects share one clip, and the motion is read once for each of its samples. The models are
+ * subjects share one clip and one live motion read per sample. A cold seek into a gap also
+ * reads each missing departure once, shared by the subjects leaving together. The models are
  * drawn when the source is acquired and released with it.
  */
 export function prepareExportPerformance(
@@ -129,13 +130,44 @@ export function prepareExportPerformance(
     reject?: (error: IAutoMovieExportError) => void,
   ): IPlayed {
     let last: { readonly second: number; readonly side: AutoMovieCompilerSide; readonly bodies: IAutoMovieStagedSample["bodies"] } | null = null;
+    const leaving: Map<number, Set<number>> = new Map();
+    const departures: Map<number, Map<number, IAutoMovieStagedSampleBody>> = new Map();
+    const order: number[] = [];
+    const lastSlot: Map<number, number> = new Map();
+    let borrowed: boolean = false;
     function bodiesAt(
       second: number,
       side: AutoMovieCompilerSide,
     ): IAutoMovieStagedSample["bodies"] {
-      if (last?.second !== second || last.side !== side)
+      if (last?.second !== second || last.side !== side) {
         last = { second, side, bodies: props.read(second, side).bodies };
+        borrowed = true;
+      }
       return last.bodies;
+    }
+    function departure(end: number, slot: number): IAutoMovieStagedSampleBody {
+      const known = departures.get(end);
+      if (known) return known.get(order[slot]!)!;
+      // A new read can overwrite the live pose. Preserve only subjects still
+      // to be consumed, once even when several different departures follow.
+      if (last && borrowed) {
+        const bodies: IAutoMovieStagedSampleBody[] = [];
+        for (let i = slot + 1; i < order.length; ++i) {
+          const body: number = order[i]!;
+          bodies[body] ??= copyPose(last.bodies[body]!);
+        }
+        last = { ...last, bodies };
+        borrowed = false;
+      }
+      const poses = props.read(end, "left").bodies;
+      const leavingTogether = leaving.get(end)!;
+      const current: number = order[slot]!;
+      if (leavingTogether.size === 1 && lastSlot.get(current) === slot) return poses[current]!;
+      const group: Map<number, IAutoMovieStagedSampleBody> = new Map();
+      for (const body of leavingTogether)
+        if (lastSlot.get(body)! > slot) group.set(body, copyPose(poses[body]!));
+      departures.set(end, group);
+      return poses[current]!;
     }
     const clips: IAutoMovieExportSource.IClip[] = [];
     const outcomes: IAutoMovieExportOutcome[] = [];
@@ -147,6 +179,7 @@ export function prepareExportPerformance(
         template = prepareSceneModel(model);
         templates.set(model, template);
       }
+      const slot: number = order.length;
       const staged: ReturnType<typeof prepareExportStaged> = prepareExportStaged({
         id: name,
         source: ["scene", id, "placement", name],
@@ -164,11 +197,22 @@ export function prepareExportPerformance(
           read: (second, side): IAutoMovieStagedSampleBody => bodiesAt(second, side)[number]!,
         },
         times,
-      });
+      }, (end) => departure(end, slot));
       if (!staged.success)
         for (const error of staged.errors)
           reject?.({ ...error, path: JSON.stringify(["placement", name]) + "." + error.path });
       if (!staged.value) continue;
+      order.push(number);
+      lastSlot.set(number, slot);
+      for (const { start, end } of motion.bodies[number]!.exists) {
+        if (end <= interval.start || end >= interval.end || start >= end) continue;
+        let group = leaving.get(end);
+        if (!group) {
+          group = new Set();
+          leaving.set(end, group);
+        }
+        group.add(number);
+      }
       clips.push(staged.value);
       outcomes.push(...staged.value.outcomes);
     }
@@ -182,9 +226,41 @@ export function prepareExportPerformance(
       }),
       additional: [...clips, ...additional],
     });
-    if (!joined.success) for (const error of joined.errors) reject?.(error);
-    return { clip: joined.value, outcomes };
+    if (!joined.success) {
+      for (const error of joined.errors) reject?.(error);
+      return { clip: null, outcomes };
+    }
+    const clip = joined.value;
+    return {
+      clip: {
+        ...clip,
+        sample(time, side) {
+          try {
+            return clip.sample!(time, side);
+          } finally {
+            last = null;
+            departures.clear();
+          }
+        },
+      },
+      outcomes,
+    };
   }
+}
+
+/** Own just what the staged binding reads, without solver or resume state. */
+function copyPose(body: IAutoMovieStagedSampleBody): IAutoMovieStagedSampleBody {
+  if (body.type === "absent") return { type: "absent" };
+  return {
+    type: "present",
+    frames: body.frames.slice(),
+    values: body.values.slice(),
+    loose: body.loose.map((points) => points.slice()),
+    cells: body.cells.map((cells) => cells?.slice() ?? null),
+    velocities: null,
+    rates: null,
+    looseSpeeds: null,
+  };
 }
 
 /** A subject with the number of its body in the motion. */

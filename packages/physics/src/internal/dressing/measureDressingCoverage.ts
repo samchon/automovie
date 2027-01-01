@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelProducts,
 } from "@automovie/interface";
 
-import { prepareDressingCoverage } from "./prepareDressingCoverage";
+import { createCoverageReader } from "./createCoverageReader";
 
 /**
  * Select material points on the neutral triangles, then integrate their
@@ -23,7 +23,7 @@ export function measureDressingCoverage(
   selected?: ReadonlySet<number>,
   covered?: (triangle: number, layer: string) => void,
 ): IAutoMovieGarmentStretchFit.IReport {
-  return prepareDressingCoverage(wearer, layers, coverage, selected)(
+  return createCoverageReader(wearer, layers, coverage, selected)(
     skin,
     buffers,
     covered,

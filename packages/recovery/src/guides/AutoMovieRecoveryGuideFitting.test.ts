@@ -188,6 +188,55 @@ test("fitting error and held-out reconstruction error stay separate", () => {
   }
 });
 
+test("revalidates both windings against a thin chord and preserves the exact vertical ray", () => {
+  for (const scale of [1, 1024]) for (const reverse of [false, true]) {
+    const long = scale * 1152921504606846976;
+    function polygon(h: number, diagonal?: number): AutoMovieRecoveryGuideFitting.ISection {
+      const points: AutoMovieVector2Tuple[] = [[long, 0], [0, scale], [-scale, 0], [0, -scale]];
+      if (diagonal !== undefined) points.splice(1, 0, [diagonal, diagonal]);
+      return cut(h, reverse ? points.reverse() : points);
+    }
+    const fit = AutoMovieRecoveryGuideFitting.discover({ sections: [polygon(0), polygon(2)], toleranceMm: 0.01 });
+    assert.ok(fit.success);
+    const snapshot = structuredClone(fit.value);
+    // x / long + y / scale = 1, intersected with x = y.
+    const at = scale / (1 + scale / long);
+    const bad = AutoMovieRecoveryGuideFitting.validate(fit.value, [polygon(1, scale / 2)], 0.01);
+    assert.ok(!bad.success && bad.value);
+    assert.deepEqual(bad.errors.map(({ path }) => path), ["$input.heldOut[0]"]);
+    assert.ok(Math.abs(bad.value.errorMm! - Math.SQRT2 * (at - scale / 2)) <= 8 * Number.EPSILON * scale);
+    const exact = AutoMovieRecoveryGuideFitting.validate(fit.value, [polygon(1, at)], 0.01);
+    assert.ok(exact.success && exact.value.errorMm! <= 0.01);
+    assert.deepEqual(fit.value, snapshot);
+    const vertical = AutoMovieRecoveryGuideFitting.discover({
+      sections: [0, 2].map((h) => cut(h, [[scale, 0], [0, long], [-scale, 0], [0, -scale]])),
+      toleranceMm: 0.01,
+    });
+    assert.ok(vertical.success);
+    const section = AutoMovieRecoveryGuideFitting.section(vertical.value.model, 1);
+    assert.ok(section.success && section.value.pointsMm.some(([x, y]) => x === 0 && y === long));
+  }
+});
+
+test("rejects unordered training and invalid edits even with unbounded validation tolerance", () => {
+  const fit = AutoMovieRecoveryGuideFitting.discover({ sections: [diamond(0, 8), diamond(2, 8)], toleranceMm: 1 });
+  assert.ok(fit.success);
+  const held = [diamond(1, 9)];
+  const validate = AutoMovieRecoveryGuideFitting.validate;
+  assert.ok(validate(fit.value, held, Infinity).success);
+  const invalid = validate({ ...fit.value, trainingStationsMm: [0, 2, 1] }, held, Infinity);
+  assert.ok(!invalid.success && invalid.value === null);
+  assert.equal(invalid.errors[0]!.path, "$fit.trainingStationsMm");
+  const ray = fit.value.model.rays[0]!;
+  const old = ray.radiusMm;
+  ray.radiusMm = Number.NaN;
+  const edited = validate(fit.value, held, Infinity);
+  assert.ok(!edited.success);
+  assert.deepEqual(edited.errors.map(({ path }) => path), ["$model.rays[0].radiusMm"]);
+  ray.radiusMm = old;
+  assert.ok(validate(fit.value, held, Infinity).success);
+});
+
 test("held-out tolerance is inclusive at the boundary and refuses only above it", () => {
   for (const [delta, success] of [[0.25 - 2 ** -20, true], [0.25, true], [0.25 + 2 ** -20, false]] as const) {
     const result = AutoMovieRecoveryGuideFitting.discover({

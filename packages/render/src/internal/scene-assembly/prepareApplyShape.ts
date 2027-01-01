@@ -144,6 +144,7 @@ export function prepareApplyShape(
     let skeletonsRebound: number = 0;
     let poseWriterRebound: boolean = false;
     let rewritten: boolean = false;
+    let drawingChanged: boolean = false;
     let settled: boolean = false;
     try {
       const givenRig: IAutoMovieSkinRig | undefined = shape.rig;
@@ -155,7 +156,8 @@ export function prepareApplyShape(
           const next: IAutoMovieSkinRig = structuredClone(givenRig);
           currentRig = next;
           rig!.replaceRig(next);
-          rewritten = true;
+          // Drawing metadata invalidates existing bindings, not the pose.
+          drawingChanged = true;
         } else {
           restBonesUpdated = rewriteRig(rig!, givenRig);
           if (restBonesUpdated > 0) skeletonsRebound = rig!.skeletons.length;
@@ -237,7 +239,7 @@ export function prepareApplyShape(
       settled = true;
     } finally {
       // A throw here may leave the rest shape partly rewritten: report it as changed.
-      if (rewritten || !settled) onChange?.();
+      if (drawingChanged || rewritten || !settled) onChange?.();
     }
     if (rewritten) invalidateSkinnedPose(root);
     if (onDiagnostics !== undefined) {

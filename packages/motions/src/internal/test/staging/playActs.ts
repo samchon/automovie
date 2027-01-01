@@ -11,7 +11,16 @@ export function playActs(
   props: Parameters<typeof compileActs>[0],
   details?: (played: Required<IPlayedActs>) => string,
 ): Required<IPlayedActs> {
-  const { played, errors } = drawActs(props);
+  const drawn = drawActs(props);
+  assert.deepEqual(actFailures(drawn, details), []);
+  return drawn.played;
+}
+
+/** Retain the same findings and diagnostic reads when checking a failed play alongside its motion. */
+export function actFailures(
+  { played, errors }: ReturnType<typeof drawActs>,
+  details?: (played: Required<IPlayedActs>) => string,
+): string[] {
   // One line for each, because the value of a finding at a body is the whole body.
   const lines = errors.map(({ kind, path, reason }) => `${kind} at ${path}: ${reason}`);
   if (lines.length) {
@@ -23,6 +32,5 @@ export function playActs(
     }
     stageWork.current()?.mark("assertions");
   }
-  assert.deepEqual(lines, []);
-  return played;
+  return lines;
 }

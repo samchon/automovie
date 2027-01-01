@@ -1,3 +1,4 @@
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 /**
@@ -18,6 +19,7 @@ export function admitLinkWindow(
     open,
     possibleOpen,
     blocked = [],
+    points = [],
     undecided = [],
   } = props;
   if (domain.end <= domain.start || crossingSeconds < 0) return REFUSED;
@@ -35,7 +37,14 @@ export function admitLinkWindow(
   if (possibleAvailable.length === 0) return REFUSED;
 
   const mergedBlocked: readonly IAutoMovieMotionInterval[] = clipAndMerge(
-    blocked,
+    points.length === 0 ? blocked : [
+      ...blocked,
+      // The next representable start excludes precisely this instant from the available clocks.
+      ...points.map(({ start }) => ({
+        start,
+        end: AutoMovieGeometryBinary64Operations.upperSum(start, Number.MIN_VALUE),
+      })),
+    ],
     domain,
   );
   const possibleSpans: readonly IAutoMovieMotionInterval[] = subtractIntervals(
@@ -64,11 +73,10 @@ export function admitLinkWindow(
   const longestPossible: number = maxSpanLength(possibleSpans);
 
   // Exact inclusive crossing duration boundary (no excess epsilon).
-  const windows: readonly IAutoMovieMotionInterval[] = certainSpans.filter(
-    ({ start, end }) => end - start >= crossingSeconds,
-  );
-  const possibleWindows: readonly IAutoMovieMotionInterval[] =
-    possibleSpans.filter(({ start, end }) => end - start >= crossingSeconds);
+  const fits = ({ start, end }: IAutoMovieMotionInterval): boolean =>
+    AutoMovieGeometryBinary64Operations.lowerSum(end, -start) >= crossingSeconds;
+  const windows = certainSpans.filter(fits);
+  const possibleWindows = possibleSpans.filter(fits);
 
   const verdict: admitLinkWindow.Verdict =
     windows.length > 0
@@ -124,6 +132,9 @@ export namespace admitLinkWindow {
      * certain and possible crossing spans over `domain`.
      */
     readonly blocked?: readonly IAutoMovieMotionInterval[];
+
+    /** Isolated obstructions, each encoded with start and end equal to the excluded second. */
+    readonly points?: readonly IAutoMovieMotionInterval[];
 
     /**
      * Unresolved or undecided bracket intervals (e.g., closure bracket `[1.9, 2.1]`) excluded
@@ -272,7 +283,7 @@ function maxSpanLength(spans: readonly IAutoMovieMotionInterval[]): number {
   let longest: number = 0;
   for (let i: number = 0; i < spans.length; ++i) {
     const span: IAutoMovieMotionInterval = spans[i]!;
-    const length: number = span.end - span.start;
+    const length: number = AutoMovieGeometryBinary64Operations.lowerSum(span.end, -span.start);
     if (length > longest) longest = length;
   }
   return longest;

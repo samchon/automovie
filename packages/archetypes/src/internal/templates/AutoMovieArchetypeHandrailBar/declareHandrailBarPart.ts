@@ -178,14 +178,15 @@ export function declareHandrailBarPart(
       bar: AutoMovieArchetypePart.ref("frame", "barSite"),
     },
     sites: {
-      bar: AutoMovieArchetypePart.ref("frame", "barSite"),
+      bar: AutoMovieArchetypePart.ref("frame", "bar"),
     },
     rig: {
       symmetries: [
         AutoMovieArchetypeLocalFrame.mirrorSides({
           id: "sides",
           across: "x",
-          pairs: [["support-left", "support-right"]],
+          // The fixed supports carry one continuous, self-mapped grip.
+          pairs: [],
         }),
       ],
     },

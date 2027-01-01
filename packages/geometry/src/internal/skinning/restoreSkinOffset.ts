@@ -7,21 +7,19 @@ import { weldDistance } from "../mesh-topology/weldDistance";
  *
  * Linear blending flattens a vertex halfway between two joints that part by a
  * half turn, and no rest offset then moves it along the lost direction. The
- * offset is `transpose(A) (A transpose(A) + k)^-1 x`, which lengthens a direction
- * that `A` scales by `s` by `s / (s^2 + k)`. The damping `k` is the least that
- * keeps this within `MOST`, and so is zero for a blend that needs none. An offset
- * that would still be longer than `longest` takes the damping that gives it that
- * length. No offset of that length comes nearer to the posed displacement.
+ * unrestricted inverse acts separately on each singular direction. It uses
+ * the ordinary inverse down to scale 1/16, gain 16 down to 1/32, then the
+ * damped response s/(s^2 + 1/1024) to zero. Thus the full-scale axis survives
+ * even at a half turn. A finite length budget instead uses the original
+ * half-degree regularization and a shared trust-region multiplier.
  *
  * @param matrices Row-major 3 x 3 blends.
  * @param m Where the vertex's blend starts.
  * @param x The posed displacement's components.
  * @param offsets The rest offsets.
  * @param to Where the vertex's offset starts.
- * @param longest The greatest length of what is added, above zero. Without it only `MOST` limits it.
- * @returns How far the blended offset stays short of the posed displacement, in its unit. With
- *   `y = (A transpose(A) + k)^-1 x` the offset gives `A transpose(A) y = x - k y`, so this is the
- *   length of `k y`. It is zero where nothing is damped.
+ * @param longest The greatest length of what is added, above zero. Omit for relative gain 16.
+ * @returns The residual length in posed units, zero for undamped inversion.
  * @reference Nakamura and Hanafusa 1986, "Inverse kinematic solutions with
  *   singularity robustness for robot manipulator control": the damped inverse.
  * @reference Moré and Sorensen 1983, "Computing a trust region step", doi 10.1137/0904038:
@@ -47,8 +45,6 @@ export function restoreSkinOffset(
   const g: number = matrices[m + 6]!;
   const h: number = matrices[m + 7]!;
   const i: number = matrices[m + 8]!;
-  const volume: number =
-    a * (e * i - f * h) + b * (f * g - d * i) + c * (d * h - e * g);
   // The symmetric product of the blend with its transpose, damped.
   const x2: number = a * a + b * b + c * c;
   const y2: number = d * d + e * e + f * f;
@@ -56,13 +52,39 @@ export function restoreSkinOffset(
   const xy: number = a * d + b * e + c * f;
   const xz: number = a * g + b * h + c * i;
   const yz: number = d * g + e * h + f * i;
-  let damping: number = dampingOf(
-    leastRoot(
-      x2 + y2 + z2,
-      x2 * y2 - xy * xy + x2 * z2 - xz * xz + y2 * z2 - yz * yz,
-      volume * volume,
-    ),
-  );
+  const unrestricted = longest === Infinity;
+  let damping = 0;
+  const floor = unrestricted ? 1 / 256 : 1 / (MOST * MOST);
+  if (Math.min(x2 - Math.abs(xy) - Math.abs(xz),
+    y2 - Math.abs(xy) - Math.abs(yz), z2 - Math.abs(xz) - Math.abs(yz)) < floor) {
+    const basis = unrestricted ? [1, 0, 0, 0, 1, 0, 0, 0, 1] : undefined;
+    const squares = blendScales(x2, y2, z2, xy, xz, yz, basis);
+    const least = Math.max(0, Math.min(...squares));
+    if (basis && least < floor) {
+      // Apply the spectral function of A A^T before multiplying by A^T.
+      // Equal eigenvalues have the same response in every orthogonal basis.
+      let u = 0, v = 0, w = 0;
+      for (let j = 0; j < 3; ++j) {
+        const q = Math.max(0, squares[j]!);
+        const factor = q >= 1 / 256 ? 1 / q :
+          q >= 1 / 1024 ? 16 / Math.sqrt(q) : 1 / (q + 1 / 1024);
+        const dx = basis[3 * j]!, dy = basis[3 * j + 1]!, dz = basis[3 * j + 2]!;
+        const component = (dx * x + dy * y + dz * z) * factor;
+        u += component * dx;
+        v += component * dy;
+        w += component * dz;
+      }
+      const ox = a * u + d * v + g * w;
+      const oy = b * u + e * v + h * w;
+      const oz = c * u + f * v + i * w;
+      offsets[to] = offsets[to]! + ox;
+      offsets[to + 1] = offsets[to + 1]! + oy;
+      offsets[to + 2] = offsets[to + 2]! + oz;
+      return hypotBinary64(x - (a * ox + b * oy + c * oz),
+        y - (d * ox + e * oy + f * oz), z - (g * ox + h * oy + i * oz));
+    }
+    if (!unrestricted) damping = dampingOf(least);
+  }
   while (true) {
     const xx: number = x2 + damping;
     const yy: number = y2 + damping;
@@ -116,28 +138,57 @@ function dampingOf(square: number): number {
 }
 
 /**
- * The least root of `x^3 - sum x^2 + pairs x - product`, whose roots are the
- * squares of a blend's three scales, or a number from `1 / MOST^2` up where the
- * root lies beyond.
+ * A rotation blended with rest can have two equal small scales. The cubic
+ * loses their repeated root to cancellation. Diagonalize the Gram matrix
+ * directly by Jacobi rotations, only where damping can be needed.
  *
- * Every root is real and none is negative, so Newton's steps from zero rise to
- * the least one and never pass it.
+ * Each rotation removes the largest off-diagonal entry while preserving
+ * the sum of squares of the other two. Their total squared norm therefore
+ * falls by at least a third until the entries are at rounding scale.
  */
-function leastRoot(sum: number, pairs: number, product: number): number {
-  let root: number = 0;
-  while (root * MOST * MOST < 1) {
-    const value: number = product - root * (pairs - root * (sum - root));
-    const slope: number = pairs - root * (2 * sum - 3 * root);
-    if (value <= 0 || slope <= 0) return root;
-    const next: number = root + value / slope;
-    if (next - root <= weldDistance(next)) return next;
-    root = next;
+function blendScales(
+  x: number, y: number, z: number, xy: number, xz: number, yz: number,
+  basis?: number[],
+): [number, number, number] {
+  function swap(j: number): void {
+    if (!basis) return;
+    for (let k = 0; k < 3; ++k)
+      [basis[j + k], basis[6 + k]] = [basis[6 + k]!, basis[j + k]!];
   }
-  return root;
+  const rounding: number = Number.EPSILON * Math.max(x, y, z);
+  while (Math.max(Math.abs(xy), Math.abs(xz), Math.abs(yz)) > rounding) {
+    if (Math.abs(xz) > Math.abs(xy)) {
+      swap(3);
+      [y, z] = [z, y];
+      [xy, xz] = [xz, xy];
+    }
+    if (Math.abs(yz) > Math.abs(xy)) {
+      swap(0);
+      [x, z] = [z, x];
+      [xy, yz] = [yz, xy];
+    }
+    const tau: number = (y - x) / (2 * xy);
+    const tangent: number = (tau < 0 ? -1 : 1) / (Math.abs(tau) + Math.sqrt(1 + tau * tau));
+    const cosine: number = 1 / Math.sqrt(1 + tangent * tangent);
+    const sine: number = tangent * cosine;
+    if (basis)
+      for (let k = 0; k < 3; ++k) {
+        const first = basis[k]!, second = basis[k + 3]!;
+        basis[k] = cosine * first - sine * second;
+        basis[k + 3] = sine * first + cosine * second;
+      }
+    x -= tangent * xy;
+    y += tangent * xy;
+    xy = 0;
+    const previous: number = xz;
+    xz = cosine * previous - sine * yz;
+    yz = sine * previous + cosine * yz;
+  }
+  return [x, y, z];
 }
 
 /**
- * How many times longer a rest offset may be than the posed displacement it
+ * For finite length budgets, how many times longer a rest offset may be than the posed displacement it
  * makes, about 229.
  *
  * A blend halfway across a joint scales its flattest direction by the cosine of

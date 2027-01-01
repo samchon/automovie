@@ -127,7 +127,7 @@ for (const [family, condition] of [
 for (const family of ["spine", "focus", "stack", "network"] as const) {
   test("hollow " + family + " keeps its places inside the declared chambers", () => {
     const counted = createWorkCounter();
-    const kept = counted.compiler;
+    using kept = counted.compiler;
     const read = (owner: AutoMovieCompiler, missing: boolean) => {
       const finish = { color: "#666666" };
       const levels = family === "stack" ? ["lower", "upper"] : ["lower"];
@@ -185,12 +185,11 @@ for (const family of ["spine", "focus", "stack", "network"] as const) {
     let controlLayouts = 0;
     for (let i = 0; i < 2; ++i) {
       const control = createWorkCounter();
-      read(control.compiler, true);
+      using separate = control.compiler;
+      read(separate, true);
       controlLayouts += control.take("environment.")["environment.layout"] ?? 0;
-      control.compiler.close();
     }
     assert.ok(controlLayouts > Math.max(1, changedLayouts), "repeated separate compiles exceed the one-layout bound");
-    kept.close();
   });
 }
 

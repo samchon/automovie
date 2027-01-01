@@ -85,12 +85,31 @@ const FRAME_LENGTH: number = 1 / 60;
  */
 export function simulateLoose(
   timed: ITimed,
-  { pieces, runs = [] }: Pick<IMovement, "pieces"> & Partial<Pick<IMovement, "runs">>,
+  movement: Pick<IMovement, "pieces"> & Partial<Pick<IMovement, "runs">>,
   request: ILooseRequest,
   until: number,
   before: ILooseRun | null,
   behind: string = "",
   from: number = timed.schedule.seconds[timed.begin]!,
+): IAutoMovieStagingResult<ILooseRun, ILooseRun> {
+  // Supports can survive several solver calls, including stages that skip them.
+  const releases: (() => void)[] | undefined = timed.passes.reserve ? [] : undefined;
+  try {
+    return runLoose(timed, movement, request, until, before, behind, from, releases);
+  } finally {
+    if (releases) for (const release of releases) release();
+  }
+}
+
+function runLoose(
+  timed: ITimed,
+  { pieces, runs = [] }: Pick<IMovement, "pieces"> & Partial<Pick<IMovement, "runs">>,
+  request: ILooseRequest,
+  until: number,
+  before: ILooseRun | null,
+  behind: string,
+  from: number,
+  releases: (() => void)[] | undefined,
 ): IAutoMovieStagingResult<ILooseRun, ILooseRun> {
   const { schedule: { seconds } } = timed;
   // A run follows the ties of a rig by itself, whatever the leg is that it crosses.
@@ -123,10 +142,11 @@ export function simulateLoose(
   const allOpened: NonNullable<ILooseRun["opened"]>[number][] = [];
   const allParted: Set<string> = new Set(before?.parted ?? []);
   const supports = request.members.some(({ part }) => staging.bodies[part.body]!.fittings?.length)
-    ? fittedSupports(timed, pieces, request.members, interval, tell)
+    ? fittedSupports(timed, pieces, request.members, interval, tell, releases)
     : [];
   let endStates: ILooseRun["end"] = before?.end ?? [];
   let fits: string = before?.fits ?? "";
+  let releasedSupportAt = before?.releasedSupportAt;
   let kept: ILooseRun["kept"] = before?.kept ?? [];
   const borders: readonly number[] = isStill
     ? [life.start, life.end]
@@ -371,6 +391,11 @@ export function simulateLoose(
       tolerance,
       interval: asked,
     };
+    const activeSupports = !lags && supports.length > 0
+      ? supports.filter(({ during, body, part }) =>
+          during.start < asked.end && during.end > asked.start &&
+          members.some((one) => one.part.body === body && one.part.loose === part))
+      : undefined;
     const answer: ReturnType<IPasses["simulateLoose"]> = lags
       ? heard.passes.followLoose(name, {
           ...common,
@@ -390,9 +415,8 @@ export function simulateLoose(
         })
       : heard.passes.simulateLoose(name, {
           ...common,
-          ...(supports.length > 0 && { supports: supports.filter(({ during, body, part }) =>
-            during.start < asked.end && during.end > asked.start &&
-            members.some((one) => one.part.body === body && one.part.loose === part)) }),
+          ...(activeSupports && { supports: activeSupports }),
+          ...(goesOn && !settles && releasedSupportAt === asked.start && { releasedSupportAt }),
           start: settles
             ? given.length === 0
               ? ("settled" as const)
@@ -483,6 +507,9 @@ export function simulateLoose(
       if (opened.length > 0) allOpened.push(...opened);
     }
     endStates = value.end;
+    releasedSupportAt = answer.success && activeSupports?.some(({ during }) => during.end === asked.end)
+      ? asked.end
+      : undefined;
     fits = fitsOf(holds);
     kept = held.kept;
   }
@@ -499,6 +526,7 @@ export function simulateLoose(
       loads: allLoads,
       events: allEvents,
       end: endStates,
+      ...(releasedSupportAt === interval.end && { releasedSupportAt }),
       fits,
       parted: [...allParted],
       kept,

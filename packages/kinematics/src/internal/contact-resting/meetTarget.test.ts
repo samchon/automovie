@@ -371,5 +371,7 @@ test("meetTarget certifies unreachable cubic moving targets in O(1) reads and re
     assert.equal(answer.success, false);
     assert.ok(answer.value !== null, "undecided moving target must retain fallback bound");
     assert.equal(answer.errors[0]?.kind, "undecided");
+    assert.ok(answer.errors.every(({ kind }) => kind !== "missed"));
+    assert.ok(answer.value.bound.least >= 0 && answer.value.bound.least <= 4);
   });
 });

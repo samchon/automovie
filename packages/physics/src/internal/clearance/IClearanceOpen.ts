@@ -6,4 +6,6 @@ export interface IClearanceOpen {
   readonly index: number;
   readonly first: IClearanceEnd;
   readonly last: IClearanceEnd;
+  /** Travel before the last subdivision below the opening resolution. */
+  readonly previousTravel?: number;
 }

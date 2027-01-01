@@ -47,17 +47,17 @@ export function branchClearance(
       },
       inside(other: IAutoMovieMesh, work?: IAutoMovieWorkObserver): boolean {
         if (!closed) return false;
-        // Only the side of a point is read, so no winding number is prepared.
-        if (!within) {
-          work?.debit("operations");
-          within = AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery(mesh, true);
-        }
         const p = other.positions;
         for (let i = 0; i < p.length; i += 3) {
           work?.debit("operations");
           if (p[i]! < box.min.x || p[i]! > box.max.x ||
               p[i + 1]! < box.min.y || p[i + 1]! > box.max.y ||
               p[i + 2]! < box.min.z || p[i + 2]! > box.max.z) continue;
+          // Overlap of the two boxes need not place any vertex inside this one.
+          if (!within) {
+            work?.debit("operations");
+            within = AutoMovieGeometryMeshInspectionOperations.createMeshWindingQuery(mesh, true);
+          }
           work?.debit("operations");
           if (within([p[i]!, p[i + 1]!, p[i + 2]!]).inside) return true;
         }

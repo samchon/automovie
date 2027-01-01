@@ -8,7 +8,7 @@ import { comparePairs } from "../comparePairs";
 import type { IBrands } from "./IBrands";
 import type { IRoot } from "./IRoot";
 import type { InputKinds } from "./InputKinds";
-import { isMap } from "./isMap";
+import { inputKind } from "./inputKind";
 import { isPlainShape } from "./isPlainShape";
 import type { measureEdit } from "./measureEdit";
 import { sameBinary } from "./sameBinary";
@@ -64,7 +64,10 @@ export function matchesRoot(
       for (let i: number = 0; i < raw.length; ++i) {
         const hasRaw: boolean = Object.hasOwn(raw, i);
         if (hasRaw !== Object.hasOwn(saved, i)) return false;
-        if (hasRaw && !match(raw[i], saved[i], false)) return false;
+        if (hasRaw) {
+          const field = Object.getOwnPropertyDescriptor(raw, i);
+          if (!field || !("value" in field) || !match(field.value, saved[i], false)) return false;
+        }
       }
       return true;
     }
@@ -76,7 +79,11 @@ export function matchesRoot(
     const savedLoc: IAutoMovieCompilerLocation | undefined = locations.get(
       saved,
     );
-    const rawLoc: unknown = rawRec.location;
+    // A speculative comparison must not consume an accessor before the
+    // snapshot reads it. A getter can return a different value on each read.
+    const position = Object.getOwnPropertyDescriptor(rawRec, "location");
+    if (position && !("value" in position)) return false;
+    const rawLoc: unknown = position?.value;
     // A stored data field is distinct from a detached source position.
     const located: boolean =
       !Object.hasOwn(savedRec, "location") &&
@@ -87,6 +94,10 @@ export function matchesRoot(
       "column" in rawLoc;
     if (savedLoc !== undefined) {
       if (!located) return false;
+      if (["file", "line", "column"].some((key) => {
+        const field = Object.getOwnPropertyDescriptor(rawLoc, key);
+        return !field || !("value" in field);
+      })) return false;
       const loc = rawLoc as IAutoMovieCompilerLocation;
       if (
         loc.file !== savedLoc.file ||
@@ -100,26 +111,28 @@ export function matchesRoot(
     const skipLocation: boolean = located || rawLoc === undefined || isTop;
     const rawKeys: readonly string[] = Object.keys(rawRec);
     const order = existing.orders?.get(saved);
-    if (order && rawKeys.some((name, i) => order.get(name) !== i)) return false;
+    if (order)
+      for (let i = 0; i < rawKeys.length; ++i)
+        if (order.get(rawKeys[i]!) !== i) return false;
     let expectedCount: number = rawKeys.length;
     if (skipLocation && Object.hasOwn(rawRec, "location")) --expectedCount;
     if (expectedCount !== Object.keys(savedRec).length) return false;
-    return rawKeys.every((key) =>
-      (key === "location" && skipLocation) ||
-      (Object.hasOwn(savedRec, key) && match(
-        isTop && (key === "id" || key === "type") ? owner[key] : rawRec[key],
-        savedRec[key],
-        false,
-      )));
+    for (const key of rawKeys) {
+      if (key === "location" && skipLocation) continue;
+      if (!Object.hasOwn(savedRec, key)) return false;
+      if (isTop && (key === "id" || key === "type")) {
+        if (!match(owner[key], savedRec[key], false)) return false;
+        continue;
+      }
+      const field = Object.getOwnPropertyDescriptor(rawRec, key);
+      if (!field || !("value" in field) || !match(field.value, savedRec[key], false)) return false;
+    }
+    return true;
   }
 
   function isSameMap(raw: object, saved: Map<unknown, unknown>): boolean {
     if (existing.reorderedMap) return false;
-    const kind = known.get(raw);
-    if (kind === undefined) {
-      if (!isMap(raw, brands)) return false;
-      known.set(raw, "map");
-    } else if (kind !== "map") return false;
+    if (inputKind(raw, brands, known) !== "map") return false;
     const [itRaw, itSaved] = [ENTRIES.call(raw as Map<unknown, unknown>), ENTRIES.call(saved)];
     for (;;) {
       const [nextRaw, nextSaved] = [itRaw.next(), itSaved.next()];

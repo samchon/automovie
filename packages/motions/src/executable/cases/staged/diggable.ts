@@ -77,8 +77,8 @@ export function diggable({ at, half, depth, by, heap, fills = [] }: diggable.IPl
   return {
     ...model, body: {
       ...body, layers: [
-        { ...LAID.earth, id: "loose", on: "hole", parts: ["bottom"], patches: [{ depth, within: { site: "hole", radius } }], by: by.map((tool) => ({ body: tool })), lays: fills },
-        { ...LAID.earth, id: "heap", on: "level", parts: ["left", "right", "far", "near"], lays: heap },
+        { ...LAID.earth, id: "loose", on: "hole", parts: ["bottom:bottom"], patches: [{ depth, within: { site: "hole", radius } }], by: by.map((tool) => ({ body: tool })), lays: fills },
+        { ...LAID.earth, id: "heap", on: "level", parts: ["left:left", "right:right", "far:far", "near:near"], lays: heap },
       ],
     },
   };

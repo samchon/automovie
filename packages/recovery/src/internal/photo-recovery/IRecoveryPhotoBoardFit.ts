@@ -19,4 +19,7 @@ export interface IRecoveryPhotoBoardFit {
 
   /** Original indices omitted from subsequent optimization. */
   readonly rejected: readonly number[];
+
+  /** Random draws and usable samples when the requested stopping count was not reached. */
+  readonly exhausted?: { draws: number; usable: number; required: number };
 }

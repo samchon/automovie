@@ -37,6 +37,9 @@ export namespace AutoMoviePhysicsLooseSimulation {
     /** Fitted world targets for the particles of a sheet, in declaration order. */
     readonly supports?: readonly ISupport[];
 
+    /** End of a fitted support in the same continued group, exactly at the interval start. */
+    readonly releasedSupportAt?: number;
+
     /** What keeps two places from going farther apart than a length allows. Absent, nothing. */
     readonly strands?: readonly IStrand[];
 

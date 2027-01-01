@@ -239,6 +239,15 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const props = { bodies: [crate(0, 1, [0.1, 0.05, 0.1])], led: [plate()], start: [at(0, [0, 0.05, 0], 0, [1, 0, 0, 0, 0, 0])] };
     const strange = { ...answers(0.3), response: { friction: 0.3, sliding: 0.5, restitution: 0, stated: true, compliance: null } };
     assert.deepEqual(last(told({ ...props, contacts: [strange] }, ["conflict"])), last(simulate({ ...props, contacts: [answers(0.3)] })));
+    const ordinary = last(simulate({ ...props, contacts: [answers(0.3)] }));
+    for (const sliding of [0.3, 0.3 + 2 ** -54, 0.3]) {
+      const input = { ...props, contacts: [{ ...strange, response: { ...strange.response, sliding } }] };
+      const result = ask(input);
+      assert.deepEqual([...(result.success ? [] : result.errors), ...(result.warnings ?? [])].map(({ kind }) => kind),
+        sliding === 0.3 ? [] : ["conflict"]);
+      assert.equal(result.success, sliding === 0.3);
+      assert.deepEqual(last(result.value), ordinary);
+    }
   });
 
   test.each([10, 20])("the first reactions on a box at %s degrees account for its momentum", (degrees) => {
@@ -2340,5 +2349,9 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     const expectedZ: number = reach * s2 * (1 - Math.PI / 4);
     near(last(found)[1], expectedY, tolerance.distance, "ballistic height at 0.25 s");
     near(last(found)[2], expectedZ, tolerance.distance, "ballistic horizontal reach at 0.25 s");
+    const speed = found.end[0]!.speeds;
+    near(speed[1]!, vy0 - G / 8, tolerance.distance / 0.125, "vertical impulse from gravity");
+    near(speed[2]!, vz0, tolerance.distance / 0.125, "no horizontal impulse");
+    near(speed[3]!, -360, tolerance.angle / 0.125, "no torque after release");
   });
 });

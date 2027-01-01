@@ -37,7 +37,7 @@ function doorFill(
 ): AutoMovieEnvironmentLayout.IBuildingFilledOpening["fill"] {
   return {
     type: "model",
-    model: AutoMovieArchetypePart.use(AutoMovieArchetypeDoor.part({ hinge: "right", hardware: "lever", ...params })),
+    model: AutoMovieArchetypePart.use(AutoMovieArchetypeDoor.part({ hinge: "right", hardware: "lever", ...params }), { slot: { names: { ports: { mount: "base" } } } }),
     aperture: "aperture",
     joints: ["hinge"],
     ...(hinge === undefined ? {} : { values: { hinge } }),
@@ -149,8 +149,34 @@ describe("AutoMovieEnvironmentLayout.building openings", (): void => {
       path[0] === "house" && path[1] === "ground" && ["door", "view", "way"].includes(path[2]!))
       .map(({ path }) => path), [["house", "ground", "door"]]);
     assert.equal(opening("door").fill, "ground/door");
-    assert.deepEqual(leaves(environment, "door"), [{ id: "drawn:hinge", unit: "deg" }]);
+    assert.deepEqual(leaves(environment, "door"), [{ id: "hinge", unit: "deg" }]);
     assert.equal(building.elements.filter(({ id }) => id === "ground/door").length, 1);
+  });
+
+  test.each([undefined, "missingBase"])("rejects a Door without the public base mapping (%s)", (mount) => {
+    const level = HOUSE.levels[0]!;
+    const content = declare({
+      ...HOUSE,
+      levels: [{
+        ...level,
+        openings: level.openings!.map((opening): AutoMovieEnvironmentLayout.IBuildingOpening => {
+          if (opening.id !== "door") return opening;
+          assert.ok(opening.fill, "the negative control replaces the fitted Door");
+          return {
+            ...opening, fill: {
+              type: "model", aperture: "aperture", joints: ["hinge"],
+              model: AutoMovieArchetypePart.use(AutoMovieArchetypeDoor.part({ hinge: "right", hardware: "lever" }),
+                mount === undefined ? {} : { slot: { names: { ports: { mount } } } }),
+            },
+          };
+        }),
+      }],
+    });
+    const result = compose([{ id: "house", type: "place", content }]);
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ path, reason }) => path.includes("door") && reason.includes(mount ?? "mount")),
+      JSON.stringify(result.errors));
+    assert.deepEqual(leaves(stand(), "door"), [{ id: "hinge", unit: "deg" }]);
   });
 
   test("cuts a window from its sill with no leaf and no connector", (): void => {
@@ -176,6 +202,7 @@ describe("AutoMovieEnvironmentLayout.building openings", (): void => {
                   type: "model", aperture: "aperture", joints: ["slide"], values: { slide: 0.8 },
                   model: AutoMovieArchetypePart.use(
                     AutoMovieArchetypeDoor.part({ kind: "sliding", hinge: "right", width: 0.9, height: 2.1 }),
+                    { slot: { names: { ports: { mount: "base" } } } },
                   ),
                 },
               }
@@ -197,9 +224,10 @@ describe("AutoMovieEnvironmentLayout.building openings", (): void => {
     const built = requireFixture(environmentCompiler.environment.spaceLayers(result.value))[0]!;
     // The door that has slid 0.8 m of its 0.9 m leaves a way between its rooms.
     assert.deepEqual(built.connectors.map(({ id }) => id), ["ground/door"]);
-    for (const [id, joint, width] of [["door", "slide", 0.9 + 2 * 0.05], ["view", "sash", 1 + 2 * 0.1]] as const) {
+    // Door drives its own joint. Window publishes the joint of its drawn child.
+    for (const [id, joint, width] of [["door", "slide", 0.9 + 2 * 0.05], ["view", "drawn:sash", 1 + 2 * 0.1]] as const) {
       const hole = built.openings.find((entry) => entry.id === `ground/${id}`)!;
-      assert.deepEqual(leaves(result.value, id), [{ id: `drawn:${joint}`, unit: "m" }]);
+      assert.deepEqual(leaves(result.value, id), [{ id: joint, unit: "m" }]);
       const across = hole.profile!.outline.map(({ x }) => x);
       assert.ok(nclose(Math.max(...across) - Math.min(...across), width, 1e-9), `${id} ${across}`);
     }
@@ -348,7 +376,7 @@ describe("AutoMovieEnvironmentLayout.building openings", (): void => {
         ["stairs/main", "ground/hall", "upper/hall"],
       ],
     );
-    assert.deepEqual(leaves(open, "door"), [{ id: "drawn:hinge", unit: "deg" }]);
+    assert.deepEqual(leaves(open, "door"), [{ id: "hinge", unit: "deg" }]);
     const closed = crossing(built(), false);
     assert.deepEqual(closed.map(({ id }) => id), ["stairs/main"]);
     assert.deepEqual(closed, original.filter(({ id }) => id === "stairs/main"));
@@ -627,7 +655,7 @@ describe("AutoMovieEnvironmentLayout.building faults", (): void => {
     assert.ok(nclose(Math.max(...xs) - Math.min(...xs), 1, 1e-9));
     assert.deepEqual(rim.map(({ y }) => y).sort((a, b) => a - b), [0.9, 0.9, 1.9]);
     assert.ok(nclose(environmentAnchor(placed, "house", "ground", "way").position.y, 0.2, 1e-9));
-    assert.deepEqual(leaves(placed, "door"), [{ id: "drawn:hinge", unit: "deg" }]);
+    assert.deepEqual(leaves(placed, "door"), [{ id: "hinge", unit: "deg" }]);
   });
 
   test("keeps the hole of a polygon footprint, as of a ring round a court", (): void => {

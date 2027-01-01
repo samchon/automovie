@@ -29,6 +29,7 @@ import { stagedSeconds } from "./stagedSeconds";
  */
 export function prepareExportStaged(
   props: AutoMovieRenderExport.IStaged,
+  readDeparture?: (end: number) => IAutoMovieStagedSampleBody,
 ): IAutoMovieResult<AutoMovieRenderExport.IStagedClip, IAutoMovieExportError, AutoMovieRenderExport.IStagedClip | null> {
   const { body, id, model, source, target, times = [] }: AutoMovieRenderExport.IStaged = props;
   const { motion, body: number, interval, read }: AutoMovieRenderExport.IStaged["motion"] = props.motion;
@@ -50,7 +51,21 @@ export function prepareExportStaged(
   const lives: boolean = staged.exists.some(
     ({ start, end }): boolean => start <= interval.start && end >= interval.end,
   );
-  let present: boolean = true;
+  // Merge touching and overlapping spans once. Either side of a seek can
+  // then locate the preceding departure without walking the entire motion.
+  const spans: { start: number; end: number }[] = [];
+  if (!lives) {
+    for (const { start, end } of staged.exists
+      .filter(({ start, end }) => start < end && end > interval.start && start < interval.end)
+      .sort((a, b) => a.start - b.start)) {
+      const last = spans.at(-1);
+      if (last && start <= last.end) last.end = Math.max(last.end, end);
+      else spans.push({ start, end });
+    }
+  }
+  const hidden: Map<number, number[][]> | undefined =
+    readDeparture && spans.length ? new Map() : undefined;
+  let present: boolean = false;
   // The model has to be at rest where it is bound, and where its hierarchy is listed.
   const binding: IAutoMovieRenderBodyBinding = bindStagedBody(
     { ...target, plain: true },
@@ -66,6 +81,10 @@ export function prepareExportStaged(
     ]),
   );
 
+  // Before the first placement the only defined transform is the bound rest.
+  // Snapshot it while hidden, before any out-of-order observation can move it.
+  const rest: number[][] | IAutoMovieExportError | undefined =
+    lives ? undefined : readExportTracks(tracks);
   const { breaks, keys }: IStagedSeconds = stagedSeconds(
     motion,
     number,
@@ -97,10 +116,39 @@ export function prepareExportStaged(
     outcomes: listStagedLosses(source, model, motion, number),
     sample: (time, side): number[][] | IAutoMovieExportError => {
       const second: number = exact.get(time) ?? interval.start + time;
-      const sample: IAutoMovieStagedSampleBody = read(second, side === "before" || second >= interval.end ? "left" : "right");
-      present = sample.type === "present";
-      if (present) binding.write(sample);
-      return readExportTracks(tracks);
+      const left: boolean = side === "before" || second >= interval.end;
+      // In a gap, read the last place from the departing side instead of
+      // inheriting whatever transform the previous caller happened to leave.
+      let low: number = 0;
+      let high: number = spans.length;
+      while (low < high) {
+        const mid: number = Math.floor((low + high) / 2);
+        const start: number = spans[mid]!.start;
+        if (left ? start < second : start <= second) low = mid + 1;
+        else high = mid;
+      }
+      const end: number | undefined = spans[low - 1]?.end;
+      const departure: number | undefined =
+        end !== undefined && (left ? second > end : second >= end) ? end : undefined;
+      const saved = departure === undefined ? undefined : hidden?.get(departure);
+      if (saved) return saved;
+      const sample: IAutoMovieStagedSampleBody = departure === undefined
+        ? read(second, left ? "left" : "right")
+        : readDeparture ? readDeparture(departure) : read(departure, "left");
+      present = departure === undefined && sample.type === "present";
+      if (sample.type === "present") binding.write(sample);
+      else if (rest !== undefined)
+        return "domain" in rest ? rest : rest.map((row): number[] => row.slice());
+      const rows = readExportTracks(tracks);
+      if (hidden && end !== undefined && end < interval.end && !hidden.has(end) &&
+          (departure !== undefined || (left && second === end)) && !("domain" in rows)) {
+        // Joined clips copy the rows immediately. Keep only our own channel
+        // values across calls, never the player's borrowed pose or loose data.
+        present = false;
+        const held = departure !== undefined ? rows : readExportTracks(tracks);
+        if (!("domain" in held)) hidden.set(end, held);
+      }
+      return rows;
     },
   };
   return errors.length === 0

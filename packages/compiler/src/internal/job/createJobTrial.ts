@@ -2,8 +2,6 @@ import type { IAutoMovieCompilerJobRequest } from "../../session";
 import { bufferByteLength } from "../records/inputs/bufferByteLength";
 import { TrialExhausted } from "./TrialExhausted";
 
-const CLEANUP = Symbol.for("automovie.compiler.trial.cleanup");
-
 /** Proposed per-request rejection thresholds for the compiler experiment (#9165). */
 const CEILINGS: IAutoMovieCompilerJobRequest.ILimits = {
   occurrences: 65_536,
@@ -34,6 +32,9 @@ export function createJobTrial(
     limits[key] = value;
   }
   Object.freeze(limits);
+  // Bounded children lease disjoint portions of the parent's remaining budget.
+  const leased = { ...limits };
+  for (const key of Object.keys(leased) as (keyof typeof leased)[]) leased[key] = 0;
   const spent: Record<IAutoMovieCompilerJobRequest.Resource | IAutoMovieCompilerJobRequest.Action, number> = {
     occurrences: 0, boundaries: 0, dependencies: 0, drafts: 0, retimes: 0,
     renewals: 0, attempts: 0, operations: 0, traversed: 0,
@@ -50,20 +51,33 @@ export function createJobTrial(
   let reserved: number = 0;
   let peakReserved: number = 0;
   let incomplete = false;
-  let cleanupDepth = 0;
   let children = 0;
   let parentLive = 0;
   let parentRetained = 0;
   let parentReserved = 0;
-  let childLive = 0;
-  let childRetained = 0;
-  let childReserved = 0;
+  // Each boundary changes the set of concurrent children. A report contributes
+  // only between its own start and finish, even when another lease stays open.
+  const intervals: {
+    live: number; retained: number; reserved: number;
+    addLive: number; addRetained: number; addReserved: number;
+  }[] = [];
+  function boundary() {
+    const interval = {
+      live: parentLive, retained: parentRetained, reserved: parentReserved,
+      addLive: 0, addRetained: 0, addReserved: 0,
+    };
+    intervals.push(interval);
+    parentLive = live + working;
+    parentRetained = retained;
+    parentReserved = reserved;
+    return interval;
+  }
   const owners = new WeakMap<ArrayBufferLike, { references: number; release: () => void }>();
   const decisions = new Map<string, Set<string> | null>();
 
   let stoppedAt: string | undefined;
   function checkpoint(stage: string, allocation = 0): void {
-    if (!Number.isSafeInteger(allocation) || allocation < 0 || allocation > limits.live - live - working)
+    if (!Number.isSafeInteger(allocation) || allocation < 0 || allocation > limits.live - leased.live - live - working)
       exceeded ??= "live";
     if (exceeded === null && !incomplete) return;
     stoppedAt ??= stage;
@@ -71,7 +85,7 @@ export function createJobTrial(
   }
 
   function debit(resource: IAutoMovieCompilerJobRequest.Resource, count: number = 1): boolean {
-    if (!Number.isSafeInteger(count) || count < 0 || count > limits[resource] - spent[resource])
+    if (!Number.isSafeInteger(count) || count < 0 || count > limits[resource] - leased[resource] - spent[resource])
       exceeded ??= resource;
     if (Number.isSafeInteger(count) && count >= 0)
       spent[resource] = Math.min(Number.MAX_SAFE_INTEGER, spent[resource] + count);
@@ -106,7 +120,7 @@ export function createJobTrial(
       if (kind === "live") parentLive = Math.max(parentLive, bytes);
       if (kind === "retained") parentRetained = Math.max(parentRetained, bytes);
     }
-    if (bytes > limits[kind]) exceeded ??= kind;
+    if (bytes > limits[kind] - leased[kind]) exceeded ??= kind;
     peak[kind] = Math.max(peak[kind], bytes);
   }
 
@@ -138,7 +152,7 @@ export function createJobTrial(
     let found = owners.get(buffer);
     if (!found) {
       const bytes = bufferByteLength(buffer) ?? NaN;
-      if (mode === "bounded" && cleanupDepth === 0)
+      if (mode === "bounded")
         checkpoint("holding bytes", bytes);
       found = { references: 0, release: claim(bytes, false) };
       owners.set(buffer, found);
@@ -156,46 +170,75 @@ export function createJobTrial(
     };
   }
 
-  function beginChild(): ReturnType<IAutoMovieCompilerJobRequest.ITrial["beginChild"]> {
+  function beginChild(parentAllowance: Partial<IAutoMovieCompilerJobRequest.ILimits> = {}): ReturnType<IAutoMovieCompilerJobRequest.ITrial["beginChild"]> {
+    const allowance: Partial<IAutoMovieCompilerJobRequest.ILimits> = mode === "bounded" ? { ...parentAllowance } : {};
     const remaining = { ...limits };
     for (const key of RESOURCES)
       remaining[key] = Math.max(0, limits[key] - spent[key]);
     remaining.live = Math.max(0, limits.live - live - working);
     remaining.retained = Math.max(0, limits.retained - retained);
-    if (++children === 1) {
-      parentLive = live + working;
-      parentRetained = retained;
-      parentReserved = reserved;
-      childLive = 0;
-      childRetained = 0;
-      childReserved = 0;
+    if (mode === "bounded") {
+      checkpoint("starting a child");
+      for (const key of [...RESOURCES, "live", "retained"] as const) {
+        const keep = Object.hasOwn(allowance, key) ? allowance[key] ?? 0 : 0;
+        if (!Number.isSafeInteger(keep) || keep < 0)
+          throw new RangeError(`Invalid parent allowance for ${key}.`);
+        remaining[key] = Math.max(0, remaining[key] - leased[key] - keep);
+      }
+      for (const key of [...RESOURCES, "live", "retained"] as const)
+        leased[key] += remaining[key];
     }
+    ++children;
+    const start = boundary();
     let finished = false;
     return {
+      mode,
       limits: Object.freeze(remaining),
-      finish(usage) {
+      finish(report) {
         if (finished) return;
         finished = true;
-        if (!isAccount(usage, remaining, spent)) incomplete = true;
-        else {
-          // A missing descendant disqualifies the trial, but does not erase observed work.
-          if (usage.incomplete) incomplete = true;
-          for (const key of Object.keys(spent) as (keyof typeof spent)[])
-            spent[key] = Math.min(Number.MAX_SAFE_INTEGER, spent[key] + usage.spent[key]);
-          for (const key of RESOURCES) if (spent[key] > limits[key]) exceeded ??= key;
-          exceeded ??= usage.exceeded;
-          allocated = Math.min(Number.MAX_SAFE_INTEGER, allocated + usage.allocated);
-          childLive += usage.peak.live;
-          childRetained += usage.peak.retained;
-          childReserved += usage.peakReserved;
-          observe("rss", usage.peak.rss);
-        }
-        // A terminal report cannot locate the peak within the interval.
-        // Bound overlapping processes by the sum of their high water marks.
-        if (--children === 0) {
-          observe("retained", parentRetained + childRetained);
-          observe("live", parentLive + childLive);
-          peakReserved = Math.max(peakReserved, parentReserved + childReserved);
+        try {
+          const usage = readAccount(report, remaining, spent);
+          if (!isAccount(usage, remaining, spent)) incomplete = true;
+          else {
+            // A missing descendant disqualifies the trial, but does not erase observed work.
+            if (usage.incomplete) incomplete = true;
+            for (const key of Object.keys(spent) as (keyof typeof spent)[])
+              spent[key] = Math.min(Number.MAX_SAFE_INTEGER, spent[key] + usage.spent[key]);
+            for (const key of RESOURCES) if (spent[key] > limits[key]) exceeded ??= key;
+            exceeded ??= usage.exceeded;
+            allocated = Math.min(Number.MAX_SAFE_INTEGER, allocated + usage.allocated);
+            start.addLive = usage.peak.live;
+            start.addRetained = usage.peak.retained;
+            start.addReserved = usage.peakReserved;
+            observe("rss", usage.peak.rss);
+          }
+        } catch (error) {
+          incomplete = true;
+          throw error;
+        } finally {
+          if (mode === "bounded")
+            for (const key of [...RESOURCES, "live", "retained"] as const)
+              leased[key] -= remaining[key];
+          const end = boundary();
+          end.addLive = -start.addLive;
+          end.addRetained = -start.addRetained;
+          end.addReserved = -start.addReserved;
+          if (--children === 0) {
+            let activeLive = 0;
+            let activeRetained = 0;
+            let activeReserved = 0;
+            for (const interval of intervals) {
+              observe("retained", interval.retained + activeRetained);
+              observe("live", interval.live + activeLive);
+              peakReserved = Math.max(peakReserved, interval.reserved + activeReserved);
+              activeLive += interval.addLive;
+              activeRetained += interval.addRetained;
+              activeReserved += interval.addReserved;
+            }
+            intervals.length = 0;
+            parentLive = parentRetained = parentReserved = 0;
+          }
         }
       },
     };
@@ -206,8 +249,8 @@ export function createJobTrial(
     ...(mode === "bounded" && { checkpoint }),
     debit, dispatch, renew, hold,
     reserve(bytes, kind = "allocation") {
-      if (kind === "allocation") {
-        if (mode === "bounded" && cleanupDepth === 0)
+      if (kind !== "admission") {
+        if (mode === "bounded" && kind !== "cleanup")
           checkpoint("reserving bytes", bytes);
         if (Number.isSafeInteger(bytes) && bytes >= 0)
           allocated = Math.min(Number.MAX_SAFE_INTEGER, allocated + bytes);
@@ -251,29 +294,12 @@ export function createJobTrial(
       limits, exceeded, spent: { ...spent }, peak: { ...peak },
       live, allocated, reserved, peakReserved,
     }),
-  };
-  Object.defineProperty(created, CLEANUP, {
-    enumerable: true,
-    value: {
-      enter() { ++cleanupDepth; },
-      exit() { --cleanupDepth; },
-      optional<T>(run: () => T): T {
-        const saved = cleanupDepth;
-        cleanupDepth = 0;
-        try {
-          return run();
-        } finally {
-          cleanupDepth = saved;
-        }
-      },
-      wouldExceedRetained(owner: object | undefined, projectedLocal: number): boolean {
-        if (mode !== "bounded") return false;
-        const previous = owner ? sessions.get(owner)?.retained : undefined;
-        const projected = previous === undefined ? retained + projectedLocal : retained - previous + projectedLocal;
-        return projected > limits.retained;
-      },
+    wouldExceedRetained(owner, projectedLocal) {
+      if (mode !== "bounded") return false;
+      const previous = owner ? sessions.get(owner)?.retained : undefined;
+      return retained - (previous ?? 0) + projectedLocal > limits.retained - leased.retained;
     },
-  });
+  };
   return created;
 }
 
@@ -281,6 +307,27 @@ const RESOURCES: readonly IAutoMovieCompilerJobRequest.Resource[] = [
   "occurrences", "boundaries", "dependencies", "drafts", "retimes",
   "renewals", "attempts", "operations", "traversed",
 ];
+
+/** Read the fixed accounting fields once without cloning arbitrary child payloads. */
+function readAccount(
+  value: unknown,
+  limits: IAutoMovieCompilerJobRequest.ILimits,
+  spent: IAutoMovieCompilerJobRequest.IUsage["spent"],
+): unknown {
+  if (!value || typeof value !== "object") return undefined;
+  const report = value as Partial<IAutoMovieCompilerJobRequest.IUsage>;
+  const fields = (row: unknown, keys: object) =>
+    row && typeof row === "object"
+      ? Object.fromEntries(Object.keys(keys).map((key) => [key, Reflect.get(row, key)]))
+      : undefined;
+  return {
+    spent: fields(report.spent, spent),
+    limits: fields(report.limits, limits),
+    peak: fields(report.peak, { live: 0, retained: 0, rss: 0 }),
+    incomplete: report.incomplete, live: report.live, reserved: report.reserved,
+    exceeded: report.exceeded, allocated: report.allocated, peakReserved: report.peakReserved,
+  };
+}
 
 /** Accept only a balanced report for exactly the allowances this invocation received. */
 function isAccount(

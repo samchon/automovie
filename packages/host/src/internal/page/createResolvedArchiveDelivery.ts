@@ -23,8 +23,11 @@ export function createResolvedArchiveDelivery(
   const jobs: Map<string, IJob> = new Map();
   return async (key, replace, run, write, trial, generation) => {
     trial?.debit("dependencies");
+    trial?.checkpoint?.("archive admission");
     let job = jobs.get(key);
+    // A bounded caller owns its checkpoints. Ordinary and observing callers share work.
     const peer: boolean = job !== undefined &&
+      (job.trial?.checkpoint ? job.trial : undefined) === (trial?.checkpoint ? trial : undefined) &&
       (!replace || (job.replace && generation !== undefined && job.generation === generation));
     if (!job || !peer) {
       const next: IJob = {
@@ -35,6 +38,7 @@ export function createResolvedArchiveDelivery(
           next.release = release;
           if (trial) next.releaseAdmission = trial.reserve(PAGE_ARCHIVE_BYTES, "admission");
           signal.throwIfAborted();
+          trial?.checkpoint?.("archive dispatch");
           return run();
         }),
       };
@@ -43,6 +47,7 @@ export function createResolvedArchiveDelivery(
       if (trial) next.trial = trial;
     } else trial?.dispatch("joins");
     ++job.writers;
+    const failures: unknown[] = [];
     try {
       const result = await job.result;
       signal.throwIfAborted();
@@ -52,15 +57,24 @@ export function createResolvedArchiveDelivery(
         job.drop = job.trial.hold(result.value.bytes.buffer);
       trial?.dispatch("writes");
       if (result.success) trial?.debit("traversed", result.value.bytes.length);
+      trial?.checkpoint?.("archive delivery");
       await write(result);
+    } catch (cause) {
+      failures.push(cause);
     } finally {
       if (--job.writers === 0) {
         if (jobs.get(key) === job) jobs.delete(key);
-        job.drop?.();
-        job.releaseAdmission?.();
-        job.release?.();
+        for (const release of [job.drop, job.releaseAdmission, job.release])
+          try {
+            release?.();
+          } catch (error) {
+            failures.push(error);
+          }
       }
     }
+    if (failures.length > 1)
+      throw new AggregateError(failures, "Archive delivery failed.", { cause: failures[0] });
+    if (failures.length) throw failures[0];
   };
 }
 

@@ -30,6 +30,7 @@ import { listLocked } from "./listLocked";
 import { listNearLaps } from "./listNearLaps";
 import { ownsImpulse } from "./ownsImpulse";
 import { prepareSpan } from "./prepareSpan";
+import { pushLooseRigids } from "./pushLooseRigids";
 import { readEnergy } from "./readEnergy";
 import { readMomenta } from "./readMomenta";
 import { readTies } from "./readTies";
@@ -134,11 +135,18 @@ export function stepFrame(
   const cuts: ILooseSevering[] = [];
   let one: ILooseCase = whole;
   let growth: ILooseGrowth | null = null;
+  // A free root takes its impulse before the first contact search. Keep
+  // coupled pushes in the solve so joints and holds can transmit reactions.
+  let state = !settles && start === span.start && span.pushes.length > 0 &&
+    whole.masses.length === 0 && !whole.joints.some(({ off }) => off === null) &&
+    !whole.rigids.some(({ watch }) => watch) && !span.system.holds.some((node) => node >= 0)
+    ? pushLooseRigids(one, span, from, start)
+    : from;
+  const afterPush: ILooseSpan | null = state === from ? null : { ...span, pushes: [] };
   // Nobody sees the way to a rest.
   let states: ILooseSample[] = settles
     ? []
-    : [sampleState(one, from, start, "right")];
-  let state: ILooseState = from;
+    : [sampleState(one, state, start, "right")];
   let watch: ILooseWatch | null = known.span === given ? known.watch : null;
   let depth: number = 0;
   /** Greatest depth that the small steps left. */
@@ -288,7 +296,9 @@ export function stepFrame(
       }
       if (read === null) {
         const since: ILooseState = state;
-        const [now, held, woven]: [number, ILooseCase, ILooseSpan] = [begin, one, span];
+        const [now, held, woven]: [number, ILooseCase, ILooseSpan] = [
+          begin, one, begin === start && afterPush ? afterPush : span,
+        ];
         /** Solids that strike push nothing where the strike is searched, and a step without a strike is the same either way. */
         const solve = (to: number): ILooseStep | null =>
           stepLoose(held, woven, since, now, to, !settles && strikeSplits < MAX_STRIKE_SPLITS, budget);

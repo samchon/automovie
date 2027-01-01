@@ -8,6 +8,7 @@ import type {
   IAutoMoviePartRef,
   IAutoMoviePartUse,
   IAutoMovieRigChannel,
+  IAutoMovieRigCouplingTable,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
@@ -327,8 +328,8 @@ function buildAirframe(
       addBlock(
         "body",
         `${side}${name}`,
-        [prod(sign, diff(halfW, skin)), f[0], f[1]],
-        [prod(sign, halfW), t[0], t[1]],
+        [prod(sign, sign === 1 ? diff(halfW, skin) : halfW), f[0], f[1]],
+        [prod(sign, sign === 1 ? halfW : diff(halfW, skin)), t[0], t[1]],
         bodyM(6),
         `body-${side}${name}`,
       );
@@ -435,7 +436,8 @@ function buildAirframe(
   addPort("rudder", "rudderEdge", idFrame([0, 0, neg(rudderChord)]));
 
   // Nose steer & three wheels with rolling bands.
-  addJoint("body", "noseSteer", "hinge", fFrame([0, ratio.noseTyreRadius, wheelbase], "+y", "+z"), [neg(build.steer), build.steer], "follower");
+  // At neutral steer the wheel axle is parallel to both main axles.
+  addJoint("body", "noseSteer", "hinge", fFrame([0, ratio.noseTyreRadius, wheelbase], "+y", "+x"), [neg(build.steer), build.steer], "follower");
   addLeaf("noseSteer", "noseLeg", idFrame([0, sum(ratio.noseTyreRadius, half(diff(axis, prod(2, ratio.noseTyreRadius)))), 0]), tubeOf(ratio.gearLegRadius, 0, diff(axis, prod(2, ratio.noseTyreRadius)), heft("steel", paint.struts, 8)));
 
   const wheel = (onFrame: string, name: string, center: Pt, r: number, kg: number): void => {
@@ -458,18 +460,24 @@ function buildAirframe(
   }
   wheel("noseSteer", "noseWheel", [0, 0, 0], ratio.noseTyreRadius, 6);
 
-  // Follower couplings.
+  // These controls travel between stops without wrapping to the first row.
+  const linkage = (
+    { id, leader, follower }: AutoMovieArchetypeCoupling.IPair,
+    rows: IAutoMovieModelDeclaration.IBind<IAutoMovieRigCouplingTable["rows"], string>,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieRigCouplingTable, string> => ({
+    type: "table", id, leader: { of: leader }, follower: { of: follower }, rows,
+  });
   couplings.push(
-    AutoMovieArchetypeCoupling.cam({ id: "rightColumnFollows", leader: "leftColumn", follower: "rightColumn" }, [{ leader: neg(yoke.push), follower: neg(yoke.push) }, { leader: yoke.pull, follower: yoke.pull }]),
-    AutoMovieArchetypeCoupling.cam({ id: "rightYokeFollows", leader: "leftYoke", follower: "rightYoke" }, [{ leader: neg(yoke.turn), follower: neg(yoke.turn) }, { leader: yoke.turn, follower: yoke.turn }]),
-    AutoMovieArchetypeCoupling.cam({ id: "rightPedalFollows", leader: "leftPedal", follower: "rightPedal" }, [{ leader: neg(pedals.travel), follower: neg(pedals.travel) }, { leader: pedals.travel, follower: pedals.travel }]),
-    AutoMovieArchetypeCoupling.cam({ id: "elevatorFollows", leader: "leftColumn", follower: "elevator" }, [{ leader: neg(yoke.push), follower: neg(elevator.down) }, { leader: 0, follower: 0 }, { leader: yoke.pull, follower: elevator.up }]),
+    linkage({ id: "rightColumnFollows", leader: "leftColumn", follower: "rightColumn" }, [{ leader: neg(yoke.push), follower: neg(yoke.push) }, { leader: yoke.pull, follower: yoke.pull }]),
+    linkage({ id: "rightYokeFollows", leader: "leftYoke", follower: "rightYoke" }, [{ leader: neg(yoke.turn), follower: neg(yoke.turn) }, { leader: yoke.turn, follower: yoke.turn }]),
+    linkage({ id: "rightPedalFollows", leader: "leftPedal", follower: "rightPedal" }, [{ leader: neg(pedals.travel), follower: neg(pedals.travel) }, { leader: pedals.travel, follower: pedals.travel }]),
+    linkage({ id: "elevatorFollows", leader: "leftColumn", follower: "elevator" }, [{ leader: neg(yoke.push), follower: neg(elevator.down) }, { leader: 0, follower: 0 }, { leader: yoke.pull, follower: elevator.up }]),
     ...SIDES.flatMap(([side]) => [
-      AutoMovieArchetypeCoupling.cam({ id: `${side}AileronFollows`, leader: "leftYoke", follower: `${side}Aileron` }, [{ leader: neg(yoke.turn), follower: neg(aileron.turn) }, { leader: yoke.turn, follower: aileron.turn }]),
-      AutoMovieArchetypeCoupling.cam({ id: `${side}FlapFollows`, leader: "flapLever", follower: `${side}Flap` }, [{ leader: 0, follower: 0 }, { leader: knob.turn, follower: flap.turn }]),
+      linkage({ id: `${side}AileronFollows`, leader: "leftYoke", follower: `${side}Aileron` }, [{ leader: neg(yoke.turn), follower: neg(aileron.turn) }, { leader: yoke.turn, follower: aileron.turn }]),
+      linkage({ id: `${side}FlapFollows`, leader: "flapLever", follower: `${side}Flap` }, [{ leader: 0, follower: 0 }, { leader: knob.turn, follower: flap.turn }]),
     ]),
-    AutoMovieArchetypeCoupling.cam({ id: "rudderFollows", leader: "leftPedal", follower: "rudder" }, [{ leader: neg(pedals.travel), follower: neg(rudder.turn) }, { leader: pedals.travel, follower: rudder.turn }]),
-    AutoMovieArchetypeCoupling.cam({ id: "noseSteerFollows", leader: "leftPedal", follower: "noseSteer" }, [{ leader: neg(pedals.travel), follower: neg(build.steer) }, { leader: pedals.travel, follower: build.steer }]),
+    linkage({ id: "rudderFollows", leader: "leftPedal", follower: "rudder" }, [{ leader: neg(pedals.travel), follower: neg(rudder.turn) }, { leader: pedals.travel, follower: rudder.turn }]),
+    linkage({ id: "noseSteerFollows", leader: "leftPedal", follower: "noseSteer" }, [{ leader: neg(pedals.travel), follower: neg(build.steer) }, { leader: pedals.travel, follower: build.steer }]),
   );
 
   for (const [fName, fPorts] of Object.entries(framePorts)) {

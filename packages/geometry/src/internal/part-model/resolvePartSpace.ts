@@ -2177,7 +2177,8 @@ function resolve(
         path,
         spacePath,
         worldFrame,
-        ...(spacePath.length > 0 && use.slot?.demand?.maxSize !== undefined
+        ...(spacePath.length > 0 && (use.slot?.demand?.maxSize !== undefined ||
+          use.slot?.prior?.some(({ demand }) => demand.maxSize !== undefined))
           ? { localRotation: local.rotation }
           : {}),
         partFrame: transformToPartFrame(worldFrame),

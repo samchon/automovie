@@ -435,7 +435,7 @@ export function stagePartScene(
         const mergedMeta = new Map(kept.attached.metadataById);
         for (const [k, v] of riding.metadataById) mergedMeta.set(k, v);
         kept.attached = {
-          relations: kept.attached.relations,
+          ...kept.attached,
           metadataById: mergedMeta,
         };
       }
@@ -559,9 +559,14 @@ export function stagePartScene(
           ...(bareOutputs !== undefined ? { demand: { outputs: bareOutputs } } : {}),
         })
       : view.staging.compile({ staging: stated.value! });
+  const scopedRides = standsFor.size > 0 || kept.ridingSupports.length > 0;
+  const { attachmentPairs } = kept.attached;
   const moved =
-    (standsFor.size > 0 || kept.ridingSupports.length > 0) && withRidingSupports !== undefined
-      ? withRidingSupports(stated.value.id, kept.ridingSupports, runStaging)
+    (scopedRides || attachmentPairs) && withRidingSupports !== undefined
+      ? withRidingSupports(stated.value, {
+          ...(scopedRides && { ridingSupports: kept.ridingSupports }),
+          ...(attachmentPairs && { attachmentPairs }),
+        }, runStaging)
       : runStaging();
   if (moved.warnings) warnings.push(...moved.warnings);
   const motion =

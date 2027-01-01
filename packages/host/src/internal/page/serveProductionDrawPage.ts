@@ -126,7 +126,9 @@ export async function serveProductionDrawPage(
     const port: number = await findAvailableLoopbackPort();
     const frames: IFrameTransport = createFrameTransport(port, slot);
     transport = frames;
+    const beginTrial = props.beginArchiveTrial?.bind(props);
     const archiver: IPageArchivePlugin = createPageArchivePlugin(props.root, port, {
+      ...(beginTrial && { beginTrial }),
       modulePath: path.resolve(props.root, props.module),
       sdkIdentity,
       ...(archives === undefined ? {} : { archives }),

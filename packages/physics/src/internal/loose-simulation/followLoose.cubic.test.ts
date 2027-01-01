@@ -107,7 +107,76 @@ describe("Closed-form cubic followLoose and stationary span skipping", (): void 
     }
   });
 
+  test.each([1, 1 / 60])("standing lag shares the integration rows and releases them on retry for %s seconds", (end) => {
+    const input = {
+      ...makeProps([[0, 1], [0], [0]], { rest: Float64Array.of(0, 0, 0, 0, -0.5, 0, 0, -1, 0) }),
+      interval: { start: 0, end },
+    };
+    const expected = AutoMoviePhysicsLooseFollowing.follow(input);
+    assert.ok(expected.success);
+    const stop = new Error("refuse the last point");
+    const events: number[] = [];
+    let live = 0, peak = 0, gross = 0, operations = 0;
+    const read = (refuse?: number) => {
+      events.length = 0;
+      peak = gross = operations = 0;
+      return AutoMoviePhysicsLooseFollowing.follow(input, {
+        reserve(bytes) {
+          gross += bytes;
+          live += bytes;
+          peak = Math.max(peak, live);
+          events.push(bytes);
+          return () => {
+            events.push(-bytes);
+            live -= bytes;
+            assert.ok(live >= 0);
+          };
+        },
+        debit(resource, count = 1) {
+          assert.equal(resource, "operations");
+          operations += count;
+          if (operations === refuse) throw stop;
+        },
+      });
+    };
+    assert.deepEqual(read(), expected);
+    const total = operations;
+    assert.ok(total > 0);
+    assert.deepEqual([gross, peak, live], [424, 424, 0]);
+    assert.deepEqual(events, [256, 168, -168, -256]);
+    assert.throws(() => read(total), (error) => error === stop);
+    assert.deepEqual(events, [256, 168, -168, -256]);
+    assert.equal(live, 0);
+    assert.deepEqual(read(), expected);
+    assert.deepEqual([operations, gross, peak, live], [total, 424, 424, 0]);
+  });
+
+  test.each([false, true])("lag total operations include the whole request, moving %s", (moving) => {
+    const input = moving
+      ? { ...makeProps([[0, 1], [0], [0]]), interval: { start: 0, end: 1 / 60 } }
+      : makeProps([[0], [0], [0]]);
+    const charges: number[] = [];
+    const result = AutoMoviePhysicsLooseFollowing.follow(input, {
+      debit(resource, n = 1) {
+        assert.equal(resource, "operations");
+        charges.push(n);
+      },
+      reserve: () => () => {},
+    });
+    assert.ok(result.success);
+    assert.deepEqual(result, AutoMoviePhysicsLooseFollowing.follow(input));
+    assert.deepEqual(charges, moving ? [1, 1, 4, 1, 4, 1, 4] : []);
+  });
+
   test("observes lag comparisons, subdivisions and contact retries without changing the answer", (): void => {
+    checkLagWork(true);
+  });
+
+  test("lag contact rejection releases every reservation and replays identical charges", () => {
+    checkLagWork(false);
+  });
+
+  function checkLagWork(totals: boolean): void {
     const stationary = makeProps([[0], [0], [0]]);
     const interval = { start: 0, end: 1 / 60 };
     const moving = { ...makeProps([[0, 1], [0], [0]]), interval };
@@ -148,19 +217,30 @@ describe("Closed-form cubic followLoose and stationary span skipping", (): void 
       assert.equal(live, 0);
       return charges.reduce((sum, value) => sum + value, 0);
     }
-    assert.equal(observe(stationary), 0);
-    assert.equal(peak, errorBytes);
-    // One comparison, then a whole step and two half steps, with four free points each.
-    assert.equal(observe(moving), 1 + 3 * (1 + 4));
-    assert.deepEqual(charges, [1, 1, 4, 1, 4, 1, 4]);
+    if (totals) {
+      assert.equal(observe(stationary), 0);
+      assert.equal(peak, errorBytes);
+      // One comparison, then a whole step and two half steps, with four free points each.
+      assert.equal(observe(moving), 1 + 3 * (1 + 4));
+      assert.deepEqual(charges, [1, 1, 4, 1, 4, 1, 4]);
+    }
     const clear: number = observe(across(2));
     const crossing = across(-0.5);
-    assert.ok(observe(crossing) > clear);
-    assert.equal(peak, errorBytes + 3 * 5 * 8);
+    const crossed = observe(crossing);
+    assert.ok(crossed > clear);
+    const prefix = charges.slice();
+    const firstPeak = peak;
     stop = true;
     assert.throws(() => AutoMoviePhysicsLooseFollowing.follow(crossing, work), (error) => error === stopped);
     assert.equal(live, 0);
-  });
+    stop = false;
+    assert.equal(observe(crossing), crossed);
+    assert.deepEqual(charges, prefix);
+    assert.equal(peak, firstPeak);
+    assert.equal(observe(across(2)), clear);
+    assert.equal(firstPeak, errorBytes + 3 * 5 * 8);
+    if (totals) assert.equal(observe(stationary), 0);
+  }
 
   test("skips a stationary 5-second span in one step without 60 Hz polling", (): void => {
     const result = AutoMoviePhysicsLooseFollowing.follow(makeProps([[0], [0], [0]]));

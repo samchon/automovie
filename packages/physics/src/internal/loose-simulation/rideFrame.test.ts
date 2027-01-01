@@ -222,6 +222,10 @@ describe("a body that is carried by what bears it", (): void => {
       half: [0.1, 0.1, 0.1], mass, friction, turn: { angle: [0, Math.sqrt((part * friction * G) / radius), 0], radius },
     }) !== null;
     assert.deepEqual([stays(0.95), stays(1.05)], [true, false]);
+    const reversed = borne({ half: [0.1, 0.1, 0.1], mass, friction, turn: { angle: [0, -rate, 0], radius } });
+    near(reversed.load.force[0], load.force[0], 1e-4, "same centripetal force");
+    near(reversed.load.force[2], -load.force[2], 1e-4, "reversed tangential component");
+    near(reversed.state[2]!, -state[2]!, 1e-8, "reversed displacement");
   });
 
   test("a table that begins to turn takes a box along by the twist of its friction", (): void => {
@@ -235,6 +239,9 @@ describe("a body that is carried by what bears it", (): void => {
     const stays = (part: number): boolean =>
       read({ half, mass, friction, turn: { angle: [0, 0, part * greatest], radius: 0 } }) !== null;
     assert.deepEqual([stays(0.9), stays(1.1)], [true, false]);
+    assert.deepEqual([stays(-0.9), stays(-1.1), stays(0.9)], [true, false, true]);
+    const reverse = borne({ half, mass, friction, turn: { angle: [0, 0, -gain], radius: 0 } });
+    near(about(reverse.load, reverse.state)[1], inertia * gain, 1e-4 * inertia * gain, "opposite twist");
   });
 
   test("what moves otherwise, touches nothing or may meet something else is not carried", (): void => {

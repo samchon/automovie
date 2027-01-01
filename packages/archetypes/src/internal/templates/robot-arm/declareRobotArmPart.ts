@@ -358,22 +358,5 @@ export function declareRobotArmPart(params: IInput = {}, data: IData = ROBOT_ARM
     },
     totalKg: q("mass"),
   });
-  return wrap(inner, draw, bindings);
-}
-
-function wrap<D extends string>(inner: IAutoMoviePartAssembly, draw: IAutoMovieModelDraw<D>, bindings: Readonly<Record<string, E>>): IAutoMoviePartAssembly {
-  const refs = (field: "ports" | "sites" | "controls" | "bands"): Record<string, IAutoMoviePartAssembly.IRef> => {
-    const result: Record<string, IAutoMoviePartAssembly.IRef> = {};
-    for (const name of Object.keys(inner[field] ?? {})) result[name] = AutoMovieArchetypePart.ref("drawn", name);
-    return result;
-  };
-  return AutoMovieArchetypePart.assemble({
-    base: "drawn",
-    uses: { drawn: AutoMovieArchetypePart.use(inner, { draw: { ...draw, unseeded: "midpoint" }, bindings }) },
-    joins: {},
-    ports: refs("ports"),
-    sites: refs("sites"),
-    controls: refs("controls"),
-    bands: refs("bands"),
-  });
+  return { ...inner, draw: { ...draw, unseeded: "midpoint" }, bindings };
 }

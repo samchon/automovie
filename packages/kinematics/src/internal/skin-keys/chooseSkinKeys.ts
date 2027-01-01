@@ -290,7 +290,10 @@ export function chooseSkinKeys(
       };
       const chosen = AutoMovieGeometryMotionKeys.select(poses, surfaceAt, miss, 1, signals, bound);
       const pending = listUnprovenPictures(chosen, solved.keys(), bound);
-      for (const pose of pending) unproven.push(pictureAt(pose).second);
+      for (const pose of pending) {
+        unproven.push(pictureAt(pose).second);
+        surfaceAt(pose);
+      }
       // An inserted key changes both adjacent lines. Keep every measured
       // point on a failed line so no earlier comparison is lost.
       const kept: { pose: number; value: AutoMovieGeometrySkinKeys.ISurface }[] = [];

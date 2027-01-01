@@ -11,7 +11,8 @@ import type { ILooseWorkspace } from "./ILooseWorkspace";
 import { POINT_FIT_SHARE } from "./POINT_FIT_SHARE";
 import { SETTLED } from "./SETTLED";
 import { findStoreMover } from "./findStoreMover";
-import { trackMatter } from "./trackMatter";
+import { readMover } from "./readMover";
+import { enterFrame, trackMatter } from "./trackMatter";
 import { withLooseWorkspace } from "./withLooseWorkspace";
 
 /**
@@ -31,6 +32,7 @@ import { withLooseWorkspace } from "./withLooseWorkspace";
  * @param spans Frames whose states all have the points of these.
  * @param begun The request as it began.
  * @param growth Where the points come from in that one, or `null` when they are the same.
+ * @param lag Error rows available for testing a single lag frame until the first ordinary fit.
  * @returns For each part its blocks in order of time.
  */
 export function storeStates(
@@ -38,11 +40,33 @@ export function storeStates(
   spans: readonly (readonly ILooseFrame[])[],
   begun: Pick<ILooseCase, "matters">,
   growth: ILooseGrowth | null,
+  lag?: { scratch: Float64Array; retire: () => void },
 ): readonly (readonly IAutoMovieStagedLoose[])[] {
   const frames: readonly ILooseFrame[] = spans.flat();
+  let scratch = lag?.scratch;
   return one.matters.map((matter, number) => withLooseWorkspace(one.work, (workspace) => {
     const mover: number = findStoreMover(one, matter);
-    const tracks: readonly ILooseTrack[] = trackMatter(one, matter, mover, spans, workspace);
+    const most = POINT_FIT_SHARE * one.distance;
+    const still = SETTLED * one.distance;
+    const frame = frames.length === 1 ? frames[0] : undefined;
+    let links: Float64Array[] | undefined;
+    let standing: ILaid | undefined;
+    if (scratch && frame && !frame.jumps && frame.states.length === 2 && mover >= 0 &&
+        frame.start === frame.states[0].second && frame.end === frame.states[1].second &&
+        frame.end > frame.start && scratch.length >= 12 + 1.5 * matter.count) {
+      workspace?.work.debit("operations", 2);
+      links = [
+        readMover(one.movers[mover], null, frame.start, "right"),
+        readMover(one.movers[mover], null, frame.end, "left"),
+      ];
+      standing = fitStanding(frame, matter, links, scratch, most, still, workspace);
+    }
+    // Ordinary fits allocate their own rows. Do not overlap them with the
+    // integration reservation or reuse the retired rows for another part.
+    if (!standing && scratch) {
+      scratch = undefined;
+      lag?.retire();
+    }
     let done: number = 0;
     const { first, count, mesh }: ILooseMatter = matter;
     const { first: old, mesh: whole }: ILooseMatter = begun.matters[number];
@@ -51,7 +75,10 @@ export function storeStates(
         point,
       ) => point - old), weights: growth.weights.slice(3 * first, 3 * (first + count)) }, cells: mesh.cells,
     };
-    return layTracks(tracks, POINT_FIT_SHARE * one.distance, SETTLED * one.distance, mover >= 0, workspace).map((
+    const laid = standing ? [standing] : layTracks(
+      trackMatter(one, matter, mover, spans, workspace, links), most, still, mover >= 0, workspace,
+    );
+    return laid.map((
       { start, end, step, knots, error },
       block,
     ): IAutoMovieStagedLoose => {
@@ -98,8 +125,60 @@ interface ILaid {
   readonly start: number;
   end: number;
   readonly step: number;
-  readonly knots: IStored[];
+  readonly knots: Pick<IStored, "places" | "speeds">[];
   error: number;
+}
+
+/**
+ * Fuse the two local transforms, rest check and Hermite endpoint bounds per point.
+ * The standing cubic is constant with zero derivative. Its only conversion is
+ * the terminal local position. Neither endpoint may alias the integration rows.
+ */
+function fitStanding(
+  { start, end, states }: ILooseFrame,
+  { first, count }: ILooseMatter,
+  links: readonly Float64Array[],
+  scratch: Float64Array,
+  most: number,
+  still: number,
+  workspace?: ILooseWorkspace,
+): ILaid | undefined {
+  const step = end - start;
+  if (step === Infinity) return undefined;
+  const third = step / 3;
+  const a = scratch.subarray(0, 3);
+  const u = scratch.subarray(3, 6);
+  const b = scratch.subarray(6, 9);
+  const v = scratch.subarray(9, 12);
+  const rounded = new Float32Array(scratch.buffer, scratch.byteOffset + 12 * Float64Array.BYTES_PER_ELEMENT, 3 * count);
+  let error = 0;
+  for (let i = 0; i < rounded.length; i += 3) {
+    workspace?.work.debit("operations");
+    const at = 3 * first + i;
+    for (let k = 0; k < 3; ++k) {
+      a[k] = states[0].places[at + k];
+      u[k] = states[0].speeds[at + k];
+      b[k] = states[1].places[at + k];
+      v[k] = states[1].speeds[at + k];
+    }
+    enterFrame(links[0], a, u);
+    enterFrame(links[1], b, v);
+    let left = 0;
+    let right = 0;
+    for (let k = 0; k < 3; ++k) {
+      if (!(Math.abs(u[k]) * step <= still && Math.abs(v[k]) * step <= still &&
+          Math.abs(a[k] - b[k]) <= still)) return undefined;
+      rounded[i + k] = b[k];
+      const value = rounded[i + k];
+      if (Math.abs(value) === Infinity) return undefined;
+      left += Math.abs(value - a[k]) + third * Math.abs(u[k]);
+      right += Math.abs(value - b[k]) + third * Math.abs(v[k]);
+    }
+    error = Math.max(error, Math.max(left, right) * (1 + SPARE));
+    if (!(error <= most)) return undefined;
+  }
+  const knot = { places: rounded.slice(), speeds: new Float32Array(rounded.length) };
+  return { start, end, step, knots: [knot], error };
 }
 
 /** Round only endpoints that the subdivision actually needs. */
@@ -219,7 +298,7 @@ function layRun(tracks: readonly ILooseTrack[], most: number, out: ILaid[], work
     }
     const step: number = end - start;
     const before: ILaid | undefined = out.length > firstBlock ? out.at(-1) : undefined;
-    const tail: IStored | undefined = before?.knots.at(-1);
+    const tail = before?.knots.at(-1);
     // Never move a knot to join two blocks, or lose one side of an impulse.
     if (before && tail && before.end === start && before.step === step &&
       before.start + before.knots.length * step === end &&

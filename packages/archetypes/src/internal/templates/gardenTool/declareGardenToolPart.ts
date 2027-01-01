@@ -64,8 +64,8 @@ function declareNurseryPot(
   const root = AutoMovieArchetypePart.frame(
     {
       base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-      potMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
-      rimMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, pot.bandY, 0], []), "base"),
+      potMount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
+      rimMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, pot.bandY, 0], []), "support"),
     },
     {
       pot: pot.potSite,
@@ -135,8 +135,8 @@ function declareSeedling(
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const rootPorts: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    potMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
-    rimMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, pot.bandY, 0], []), "base"),
+    potMount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
+    rimMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, pot.bandY, 0], []), "support"),
   };
   const uses: Record<string, IAutoMoviePartUse> = {
     pot: AutoMovieArchetypePart.use(pot.potLeaf),
@@ -147,7 +147,7 @@ function declareSeedling(
     rim: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", "rimMount"), AutoMovieArchetypePart.ref("rim", "base")),
   };
   for (const [name, entry] of Object.entries(shoot.leaves)) {
-    rootPorts[`${name}Mount`] = AutoMovieArchetypeLocalFrame.port(entry.mount, "base");
+    rootPorts[`${name}Mount`] = AutoMovieArchetypeLocalFrame.port(entry.mount, "support");
     uses[name] = AutoMovieArchetypePart.use(entry.leaf);
     joins[name] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", `${name}Mount`), AutoMovieArchetypePart.ref(name, "base"));
   }
@@ -209,7 +209,7 @@ function declareSeedlingPlug(
   const uses: Record<string, IAutoMoviePartUse> = {};
   const joins: Record<string, IAutoMoviePartFixed> = {};
   for (const [name, entry] of Object.entries(shoot.leaves)) {
-    rootPorts[`${name}Mount`] = AutoMovieArchetypeLocalFrame.port(entry.mount, "base");
+    rootPorts[`${name}Mount`] = AutoMovieArchetypeLocalFrame.port(entry.mount, "support");
     uses[name] = AutoMovieArchetypePart.use(entry.leaf);
     joins[name] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", `${name}Mount`), AutoMovieArchetypePart.ref(name, "base"));
   }

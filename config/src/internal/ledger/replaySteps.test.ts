@@ -115,3 +115,16 @@ test("only the matching interrupted attempt may supply a verdict", () => {
   assert.equal(recover(steps, [stop])({ ...task(), mode: "skip" }, "same"), false);
   assert.equal(replaySteps.finish({ ...task(), result: { state: "skip" } }, "same"), undefined);
 });
+
+test("an equal millisecond does not transfer a callback across workers or file attempts", () => {
+  const identity = { file: FILE, at: 100, worker: 41, attempt: 2 };
+  const stop = { ...identity, id: "stop", name: "stopped" };
+  const hooks = { ...identity, id: "suite", name: "hooks", finished: replaySteps.finish(completed("done", true), "done") };
+  const loading = { ...identity, name: "loading" };
+  const task = (): Task => ({ id: "done", mode: "run", meta: {} });
+  assert.equal(recover([loading, hooks, stop], [stop])(task(), "done"), true);
+  for (const other of [{ worker: 42 }, { attempt: 1 }]) {
+    assert.equal(recover([loading, hooks, stop], [{ ...stop, ...other }])(task(), "done"), false);
+    assert.equal(recover([loading, { ...hooks, ...other }, stop], [stop])(task(), "done"), false);
+  }
+});

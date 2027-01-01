@@ -116,10 +116,10 @@ describe("How far a link is drawn outside its solids", (): void => {
       },
     })];
     const positions = [4, 0, 0, 5.25, 0, 0, 5.25, 1, 0, 4, 0, 0, 5.25, 1, 0, 4, 1, 0];
-    function read(project: boolean) {
+    function read(project: boolean, placement = source) {
       probes = 0;
       const answer = AutoMovieKinematicsRigMaking.drawn({
-        source, rig: { links },
+        source: placement, rig: { links },
         scene: { parts: [{
           id: "sleeve", name: null, attachedBone: null, material: null, transform: null,
           geometry: { type: "mesh", mesh: {
@@ -146,6 +146,14 @@ describe("How far a link is drawn outside its solids", (): void => {
       assert.equal(full.probes, 6);
       assert.ok(reduced.probes <= limit);
     }
+    check(0.25, 4);
+    const shifted = modelSource({ joints: [{
+      id: "axle", kind: "hinge", parent: null, parts: [],
+      rest: { translation: { x: 3.5, y: 0, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } },
+      axes: [{ channel: "roll", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: [0, 90] }],
+    }] });
+    assert.deepEqual(read(true, shifted).answer, { root: 0, axle: 0.75 });
+    assert.deepEqual(read(false, shifted).answer, read(true, shifted).answer);
     check(0.25, 4);
     radius = 0.75;
     check(0.5, 4);

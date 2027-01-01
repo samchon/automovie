@@ -326,7 +326,7 @@ function speedGateAssembly(
         AutoMovieArchetypeCoupling.hold({ id: "rightWingHold", held: "rightWing", while: [{ by: "release", from: 0, to: 0 }] }),
       ],
       symmetries: [
-        AutoMovieArchetypeLocalFrame.mirrorSides({ id: "cabinets", across: "x", pairs: [["leftWing", "rightWing"]] }),
+        AutoMovieArchetypeLocalFrame.mirrorSides({ id: "cabinets", across: "x", opposed: ["leftWing"], pairs: [["leftWing", "rightWing"]] }),
       ],
     },
     ports: {

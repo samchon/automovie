@@ -1,3 +1,29 @@
+# src/services/AutoMovieKinematicsPhaseCut.ts#AutoMovieKinematicsPhaseCut.bindAttachments
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+[buildAttachmentRelations](../../../compiler/src/internal/session/part-model/buildAttachmentRelations.ts) gives repeated ordered support and base port occurrences a common key and each relation a separate id. [registerPasses](../../../compiler/src/internal/staging-compilation/registerPasses.ts) supplies that edition's pairs to [bindAttachments](../../src/services/AutoMovieKinematicsPhaseCut.ts). A returning tool and a remounted panel both use the same resolved clock in [cutPhases](../../src/internal/phase-cut/cutPhases.ts). [checkHolders](../../src/internal/phase-cut/checkHolders.ts) admits the gap only for a matching release at the last covered endpoint, a declared beginning or independent movement. The pair rule requires a root frame relation leading its second body, excludes single instants and checks the named base and frame dependencies. No pose, velocity or approach is invented.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: Reviewed and applied. Empty input returns the original cut. Each supplied row otherwise causes one insertion in the local index in [bindAttachments](../../src/services/AutoMovieKinematicsPhaseCut.ts).
+- Direct calculation: Reviewed and applied. [checkHolders](../../src/internal/phase-cut/checkHolders.ts) compares resolved group numbers directly, without resolving symbolic references twice.
+- Solving: Reviewed and inapplicable. All group times are inputs to the holder check.
+- Decomposition: Reviewed and applied. The id index is shared for one play. Each body's release sweep has its own pair and return maps.
+- Bounds: Reviewed and applied. For n rows the index holds at most n entries. Following holder sorting, each of h spans of one body contributes at most one release update and one return update, plus the frame dependency reads.
+- Simplification: Reviewed and applied. The greatest prior endpoint per pair suffices because an earlier release cannot explain a gap after a later holder. Tied starts share one maximum. Duplicate ids lose their eligibility.
+- Approximation: Reviewed and inapplicable. Keys and group indices use exact comparisons. [groupMoments](../../src/internal/phase-cut/groupMoments.ts) owns the preexisting time grouping.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+[stagePartScene](../../../compiler/src/internal/session/part-model/stagePartScene.ts) passes generated metadata alongside the staging. [registerStaging](../../../compiler/src/internal/staging-compilation/registerStaging.ts) retains it for replay and compares the pair lists before lending the previous play. [registerPasses](../../../compiler/src/internal/staging-compilation/registerPasses.ts) binds once per service set. Repeated cuts use that closure, including after a clock change. [bindPhases](../../src/internal/phase-cut/bindPhases.ts) snapshots seconds and compares missed readings and staging inputs before returning the previous schedule with its findings. A changed or restored list that differs from the preceding edition gets its own binding. The result is a compilation schedule, with no pair lookup in playback or global mutable index.
+
+- satisfied: true
+
 # src/services/AutoMovieKinematicsPhaseCut.ts#AutoMovieKinematicsPhaseCut.IProps.onBoundary
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand

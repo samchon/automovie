@@ -1,3 +1,29 @@
+# src/services/AutoMovieKinematicsRigMaking.ts#AutoMovieKinematicsRigMaking.siteNames
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+[AutoMovieKinematicsRigMaking.siteNames](../../src/services/AutoMovieKinematicsRigMaking.ts) delegates naming to [siteNames](../../src/internal/rig-making/siteNames.ts). [modelRig](../../src/internal/rig-making/modelRig.ts) passes frame keys and contact ids. [environmentRig](../../src/internal/rig-making/environmentRig.ts) passes ground and riding links with escaped anchor paths. Both reserve all literal names before moving any site whose id already names a link. A literal x#contact therefore retains its spelling even when x is both a link and a contact. [evaluateEnvironmentAxisChanges](../../../compiler/src/internal/staging-compilation/evaluateEnvironmentAxisChanges.ts) uses the same rule for direct point references and leaves explicit surface selectors to [resolveBodyFrame](../../src/internal/staging-reading/resolveBodyFrame.ts). No motion or rig type selects a naming exception.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: Reviewed and applied. [siteNames](../../src/internal/rig-making/siteNames.ts) reads each supplied iterable once. A noncolliding name requires zero suffix probes. [evaluateEnvironmentAxisChanges](../../../compiler/src/internal/staging-compilation/evaluateEnvironmentAxisChanges.ts) skips selectors and non-environment frames before asking for the map.
+- Direct calculation: Reviewed and applied. Membership in the reserved and published sets decides the first free spelling.
+- Solving: Reviewed and inapplicable. No geometry or motion unknowns enter a string lookup.
+- Decomposition: Reviewed and applied. Links and literal names constrain the whole rig. Other rigs share no reservations.
+- Bounds: Reviewed and applied. For L distinct links and P distinct published ids at most L + 2P names are reserved at any step. Each successive suffix is strictly longer, so at most L + 2P + 1 candidate probes per collision suffice. String construction cost also depends on the lengths of these candidates.
+- Simplification: Reviewed and applied. One map entry per distinct literal replaces separate collision searches by each contact consumer in [modelSites](../../src/internal/rig-making/modelSites.ts) and [modelSheets](../../src/internal/rig-making/modelSheets.ts).
+- Approximation: Reviewed and inapplicable. Map keys compare complete strings. No suffix parsing, rounding or fitting occurs.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+[modelRig](../../src/internal/rig-making/modelRig.ts) stores the mapping on its tree for [siteId](../../src/internal/rig-making/siteId.ts). [environmentRig](../../src/internal/rig-making/environmentRig.ts) uses it to write sites and reserve their ids before generating surface names. [entryFrameNames](../../src/internal/staging-reading/entryFrameNames.ts) caches successful resolved frames within the current reading, by role. Playback receives resolved indices. However, [evaluateEnvironmentAxisChanges](../../../compiler/src/internal/staging-compilation/evaluateEnvironmentAxisChanges.ts) reconstructs a map from links and the base layout's anchors once per referenced environment body in its invocation. Independent reuse across edits and undo remains unproven. Compiler and Kinematics should carry or reuse the original published mapping across that boundary and establish invalidation for changes to either the links or the anchors.
+
+- satisfied: false
+
 # src/services/AutoMovieKinematicsRigMaking.ts#AutoMovieKinematicsRigMaking.drawn
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand

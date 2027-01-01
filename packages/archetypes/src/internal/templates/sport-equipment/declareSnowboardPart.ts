@@ -110,7 +110,7 @@ export function declareSnowboardPart(input: {
   });
   const framePorts: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    mount: { frame: identity, accepts: "base" },
+    mount: { frame: identity, accepts: "support" },
   };
   const uses: Record<string, ReturnType<typeof AutoMovieArchetypePart.use>> = {
     deck: AutoMovieArchetypePart.use(deck),
@@ -135,7 +135,7 @@ export function declareSnowboardPart(input: {
     });
     framePorts[`${side}PadAt`] = {
       frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([thickness, AutoMovieArchetypeMeasure.product([0.5, padHeight])]), z], []),
-      accepts: "base",
+      accepts: "support",
     };
     uses[`${side}Pad`] = AutoMovieArchetypePart.use(pad);
     joins[`${side}Pad`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", `${side}PadAt`), AutoMovieArchetypePart.ref(`${side}Pad`, "base"));
@@ -150,7 +150,7 @@ export function declareSnowboardPart(input: {
     });
     framePorts[`${side}BackAt`] = {
       frame: AutoMovieArchetypeLocalFrame.turns([heelX, AutoMovieArchetypeMeasure.sum([padTop, AutoMovieArchetypeMeasure.product([0.5, backHeight])]), z], []),
-      accepts: "base",
+      accepts: "support",
     };
     uses[`${side}Back`] = AutoMovieArchetypePart.use(back);
     joins[`${side}Back`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", `${side}BackAt`), AutoMovieArchetypePart.ref(`${side}Back`, "base"));

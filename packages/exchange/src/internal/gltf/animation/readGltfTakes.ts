@@ -7,7 +7,10 @@ import type { IGltfStructure } from "../IGltfStructure";
 import { object } from "../properties/object";
 import { optionalName } from "../properties/optionalName";
 import { requiredArray } from "../properties/requiredArray";
+import type { IReadAnimationChannelProps } from "./IReadAnimationChannelProps";
+import { prepareAnimationClock } from "./prepareAnimationClock";
 import { readAnimationChannel } from "./readAnimationChannel";
+import { readAnimationTimes } from "./readAnimationTimes";
 import { readGltfClipDuration } from "./readGltfClipDuration";
 
 /**
@@ -24,7 +27,12 @@ export function readGltfTakes(
   structure: IGltfStructure,
   findings: IAutoMovieGltfInspection.IFinding[],
   includeNodes?: ReadonlySet<number>,
+  readPointer?: (props: IReadAnimationChannelProps) => IAutoMovieTrack[],
 ): IAutoMovieClip[] {
+  const readClock = prepareAnimationClock(
+    (input: unknown, path: string): number[] =>
+      readAnimationTimes(structure.source, input, path),
+  );
   return structure.animations.map(
     (value: unknown, index: number): IAutoMovieClip => {
       const path: string = `animations[${index}]`;
@@ -49,36 +57,42 @@ export function readGltfTakes(
         [],
         "No channel finds its keys.",
       );
-      const clocks: Map<unknown, number[] | string> = new Map();
+      const clock: IReadAnimationChannelProps["clock"] = (input: unknown, at: string): number[] =>
+        readClock(input, at, index);
       const moved: Set<string> = new Set<string>();
       const tracks: IAutoMovieTrack[] = channels.flatMap(
         (channel: unknown, place: number): IAutoMovieTrack[] => {
-          if (includeNodes !== undefined && typeof channel === "object" && channel !== null) {
-            const target: unknown = (channel as Record<string, unknown>).target;
-            if (typeof target === "object" && target !== null) {
-              const targetRec = target as Record<string, unknown>;
-              if (
-                targetRec.path === "pointer" ||
-                (typeof targetRec.node === "number" &&
-                  !includeNodes.has(targetRec.node))
-              )
-                return [];
-            }
-          }
+          const props: IReadAnimationChannelProps = {
+            structure,
+            channel,
+            path: `${path}.channels[${place}]`,
+            samplers,
+            samplerPath: `${path}.samplers`,
+            take: index,
+            clock,
+            moved,
+            findings,
+          };
           return takePart(
             findings,
-            (): IAutoMovieTrack[] => [
-              readAnimationChannel({
-                structure,
-                channel,
-                path: `${path}.channels[${place}]`,
-                samplers,
-                samplerPath: `${path}.samplers`,
-                clocks,
-                moved,
-                findings,
-              }),
-            ],
+            (): IAutoMovieTrack[] => {
+              if (includeNodes !== undefined) {
+                const target: Record<string, unknown> = object(
+                  object(channel, props.path).target,
+                  `${props.path}.target`,
+                );
+                if (readPointer && (
+                  target.path === "pointer" ||
+                  (typeof target.extensions === "object" &&
+                    target.extensions !== null &&
+                    Object.hasOwn(target.extensions, "KHR_animation_pointer"))
+                ))
+                  return readPointer(props);
+                if (typeof target.node === "number" && !includeNodes.has(target.node))
+                  return [];
+              }
+              return [readAnimationChannel(props)];
+            },
             [],
             `Channel ${place} of the clip was left out.`,
           );

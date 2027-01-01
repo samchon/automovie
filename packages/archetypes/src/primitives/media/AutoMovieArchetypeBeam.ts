@@ -12,7 +12,7 @@ export namespace AutoMovieArchetypeBeam {
 
   /** Inputs of one round tapered beam standing along local `+Y`. */
   export interface IInput extends Omit<IAutoMovieArchetypeSolid, "matter"> {
-    /** Look and material without its mass rule, which follows `density`. */
+    /** Look and material of the tapered solid. */
     readonly matter: Omit<IAutoMovieArchetypeSolid["matter"], "weight">;
     /** Length along local `+Y`, metres. */
     readonly length: Measure;
@@ -24,6 +24,8 @@ export namespace AutoMovieArchetypeBeam {
     readonly stiffness: Measure;
     /** Material density, kilograms per cubic metre. */
     readonly density: Measure;
+    /** Whole beam mass in kilograms when weighed independently of its wind-load density. */
+    readonly massKg?: Measure;
     /** Exposed leaf area carried by the stem, square metres; zero when absent. */
     readonly leaves?: Measure;
     /** Drag coefficient across the stem and its leaves. */

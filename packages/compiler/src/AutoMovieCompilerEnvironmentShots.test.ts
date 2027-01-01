@@ -614,7 +614,8 @@ function requestEnv(): IAutoMovieEnvironmentDeclaration {
 
 test("two shots follow one repeated door edit fresh and retained across readers", () => {
   const model = cubeModel("door-body", 0.4);
-  const run = (compiler: AutoMovieCompiler, edited: boolean) => {
+  const replay: (() => void)[] = [];
+  const run = (compiler: AutoMovieCompiler, edited: boolean, retain = false) => {
     const env = repeatedEnv(edited ? 2 : 0, edited ? 0.8 : 0.4);
     const compiledEnv = compiler.environment.compile(env);
     assert.ok(compiledEnv.success && compiledEnv.value);
@@ -654,11 +655,17 @@ test("two shots follow one repeated door edit fresh and retained across readers"
     assert.equal(second.bodyX, nearDoor.frame.position.x);
     assert.ok(!first.draws.includes(nearDoor.id));
     assert.ok(first.draws.some((id) => id.includes("/far/door")));
+    if (retain) replay.push(() => {
+      assert.deepEqual(sample(1.5), second);
+      assert.deepEqual(sample(0.5), first);
+      assert.deepEqual(transport.sound(film.value), sound);
+    });
     return { first, second, sound: sound.value, nearDoorId: nearDoor.id };
   };
   using retained = new AutoMovieCompiler();
-  const before = run(retained, false);
-  const edited = run(retained, true);
+  const before = run(retained, false, true);
+  const edited = run(retained, true, true);
+  replay[0]!();
   assert.deepEqual(edited.first.camera, before.first.camera);
   assert.deepEqual(edited.second.camera, before.second.camera);
   const nearBefore = before.first.placements.filter(({ path }) => path[1] === "near");
@@ -681,6 +688,7 @@ test("two shots follow one repeated door edit fresh and retained across readers"
   using fresh = new AutoMovieCompiler();
   assert.deepEqual(run(fresh, true), edited);
   assert.deepEqual(run(retained, false), before);
+  for (const reread of replay) reread();
 });
 
 test("replacement claims resolve all active grounds at takeover for swap, ambiguity, disambiguation and delayed existence", () => {

@@ -752,6 +752,15 @@ describe("The time of a flight", (): void => {
     assert.ok(projected >= 2 && projected <= 3, String(projected));
     // Stay below half the two readings per 60 Hz step of a full 256 s search.
     assert.ok(readings < 256 * 60, String(readings));
+    for (const height of [0, -0.002, 0.002]) {
+      projected = readings = 0;
+      const next = AutoMoviePhysicsFlightTiming.time(props(1, [place(3 + 1 / 48, height)], { start, outside, gravity: zero }));
+      assert.equal(next.success, height === 0);
+      if (!next.success) assert.deepEqual(next.errors.map(({ kind }) => kind), ["missed"]);
+      near(next.value.prefers, 0.5, tolerance.time);
+      assert.ok(readings < 256 * 60, String(readings));
+      if (height !== 0) assert.ok(projected >= 2 && projected <= 3, String(projected));
+    }
   });
 
   test("a missed target needs separation on both sides of the nearest second", (): void => {

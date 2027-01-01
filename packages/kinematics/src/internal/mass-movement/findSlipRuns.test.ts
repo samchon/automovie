@@ -18,6 +18,15 @@ const find = (speed: (second: number) => number, knots: readonly number[] = [0, 
   findSlipRuns((_, second) => ({ x: speed(second), y: 0, z: 0 }), knots, TOLERANCE)!;
 
 describe("Times in which a contact slides", (): void => {
+  test("a slow grid sample is not the reversal of a linear slip", () => {
+    for (const sign of [-1, 1]) {
+      const runs = find((t) => sign * 0.04 * (0.51 - t), [0, 1]);
+      assert.equal(runs.length, 2);
+      assert.equal(runs[0]!.to, runs[1]!.from);
+      assert.ok(Math.abs(runs[0]!.to - 0.51) <= TOLERANCE.time);
+    }
+  });
+
   test("a slip that comes to rest at a knot ends there", (): void => {
     const runs = find((second) => Math.max(0, 1 - second), [0, 1, 2]);
     assert.deepEqual(runs.map(({ from, to }) => [from, to]), [[0, 1]]);

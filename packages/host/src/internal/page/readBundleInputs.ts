@@ -48,13 +48,36 @@ export function readBundleInputs(
     }
   }
   const states: Record<string, string | null> = {};
-  for (const file of new Set([...files, ...settings])) {
+  const pending = new Set([...files, ...settings]);
+  const configs = new Set([...settings].filter((file) => path.basename(file) === "tsconfig.json"));
+  for (const file of pending) {
     const state: string | null | undefined = readFileState(
       file,
       started - 2000,
     );
     if (state === undefined) return null;
     states[file] = state;
+    if (state === null || !configs.has(file)) continue;
+    try {
+      const text = fs.readFileSync(file, "utf8");
+      if (!text.includes("extends")) continue;
+      const config: unknown = JSON.parse(text);
+      if (!config || typeof config !== "object" || !("extends" in config)) continue;
+      const bases = Array.isArray(config.extends) ? config.extends : [config.extends];
+      for (const base of bases) {
+        // Package resolution and non-JSON syntax need an independent
+        // resolution witness. Leave those builds with their own run.
+        if (typeof base !== "string" || (!base.startsWith(".") && !path.isAbsolute(base)))
+          return null;
+        const target = path.resolve(path.dirname(file), base);
+        for (const name of target.endsWith(".json") ? [target] : [target, target + ".json"]) {
+          configs.add(name);
+          pending.add(name);
+        }
+      }
+    } catch {
+      return null;
+    }
   }
   return states;
 }

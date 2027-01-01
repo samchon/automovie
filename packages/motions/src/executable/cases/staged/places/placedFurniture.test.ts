@@ -10,6 +10,7 @@ import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompiledEnvironment,
   IAutoMovieEnvironmentFurnishing,
+  IAutoMovieEnvironmentPiece,
   IAutoMovieEnvironmentRoomSpaceSize,
   IAutoMoviePartModel,
   IAutoMoviePropPlacement,
@@ -36,7 +37,9 @@ function placement(
   environment: IAutoMovieCompiledEnvironment,
   role: string,
 ): IAutoMovieCompiledEnvironment["placements"][number] {
-  const piece = environment.placements.find(({ id }) => id === `flat/room/${role}`);
+  const matches = environment.placements.filter(({ id }) => id === `flat/room/${role}`);
+  assert.equal(matches.length, 1, role);
+  const [piece] = matches;
   assert.ok(piece, role);
   return piece;
 }
@@ -159,13 +162,13 @@ describe("placed furniture", () => {
   test("a furnished room meets the four walls inward", (): void => {
     const room: IAutoMovieEnvironmentRoomSpaceSize = { type: "size", width: 8, depth: 6 };
     const table = cube("box", 1, 1, 0.6);
-    const made: IAutoMovieEnvironmentFurnishing = {
+    const made = {
       type: "furnishing",
       room,
-      pieces: ([["north", "+z"], ["east", "+x"], ["south", "-z"], ["west", "-x"]] as const).map(([id, wall]) => ({
+      pieces: ([["north", "+z"], ["east", "+x"], ["south", "-z"], ["west", "-x"]] as const).map(([id, wall]): IAutoMovieEnvironmentPiece => ({
         id, model: table.root, prop: {}, relation: { type: "wall", wall, along: { align: "start" } },
       })),
-    };
+    } satisfies IAutoMovieEnvironmentFurnishing;
     const placed = compileEnvironment({
       id: "flat",
       entries: [{ id: "room", type: "place", content: made }],
@@ -186,6 +189,26 @@ describe("placed furniture", () => {
         west.max.x > -4,
       "every piece extends into the room",
     );
+    const rebuild = (pieces: typeof made.pieces) => requireFixture(compileEnvironment({
+      id: "flat", entries: [{ id: "room", type: "place", content: { ...made, pieces } }],
+    }));
+    const reverse = rebuild([...made.pieces].reverse());
+    const changed = rebuild(made.pieces.map((piece) => piece.id === "north"
+      ? { ...piece, model: cube("narrow", 0.5, 1, 0.6).root } : piece));
+    const removed = rebuild(made.pieces.filter(({ id }) => id !== "north"));
+    assert.ok(!removed.placements.some(({ id }) => id === "flat/room/north"));
+    const undo = rebuild(made.pieces);
+    const narrow = box(changed, "north");
+    assert.ok(nclose(narrow.max.x - narrow.min.x, 0.5, 1e-9));
+    for (const { id } of made.pieces) {
+      const expected = box(placed.value, id);
+      assert.deepEqual(box(reverse, id), expected);
+      assert.deepEqual(box(undo, id), expected);
+      if (id !== "north") {
+        assert.deepEqual(box(changed, id), expected);
+        assert.deepEqual(box(removed, id), expected);
+      }
+    }
     // Each piece's front, its local +Z, faces into the room.
     for (const [role, inward] of [
       ["north", { x: 0, y: 0, z: -1 }],

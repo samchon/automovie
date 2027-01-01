@@ -1,16 +1,14 @@
 import { popBinaryMinHeap } from "../priority-queue/popBinaryMinHeap";
 import { pushBinaryMinHeap } from "../priority-queue/pushBinaryMinHeap";
 import type { IMeshSheet } from "./IMeshSheet";
-import { measureMeshFace } from "./measureMeshFace";
+import { prepareMeshDistance } from "./prepareMeshDistance";
 
-/** A face enters the connected patch when a path to it fits inside the ball. */
+type Distance = ReturnType<ReturnType<typeof prepareMeshDistance>["measure"]>;
+
+/** The cost is the limiting face of the cheapest connected path. */
 interface IReach {
   readonly face: number;
-  readonly square: number;
-}
-
-function before(a: IReach, b: IReach): boolean {
-  return a.square < b.square || (a.square === b.square && a.face < b.face);
+  readonly cost: Distance;
 }
 
 /**
@@ -26,24 +24,29 @@ export function prepareMeshReach(
   from: number,
   [x, y, z]: readonly [number, number, number],
 ) {
-  const queue: IReach[] = [{ face: from, square: 0 }];
-  const costs = new Map<number, number>([[from, 0]]);
+  const query = prepareMeshDistance(sheet.indices, positions, x, y, z);
+  const start: Distance = {
+    face: from, distance: 0, low: 0, high: 0,
+    witness: { residual: 0n, denominator: 1n, divisor: 1n, s: 0n, t: 0n },
+  };
+  const queue: IReach[] = [{ face: from, cost: start }];
+  const costs = new Map<number, Distance>([[from, start]]);
   const reached: IReach[] = [];
-  const shares = new Float64Array(3);
+  function before(a: IReach, b: IReach): boolean {
+    const order = a.cost === b.cost ? 0 : query.compare(a.cost, b.cost);
+    return order < 0 || (order === 0 && a.face < b.face);
+  }
   return {
     includes(face: number, radius: number): boolean {
-      const limit = radius * radius;
-      while (!costs.has(face) && queue.length && queue[0]!.square <= limit)
-        expand();
+      while (!costs.has(face) && queue.length && query.within(queue[0]!.cost, radius)) expand();
       const cost = costs.get(face);
-      return cost !== undefined && cost <= limit;
+      return cost !== undefined && query.within(cost, radius);
     },
     within(radius: number): readonly number[] {
-      const limit = radius * radius;
-      while (queue.length && queue[0]!.square <= limit) expand();
+      while (queue.length && query.within(queue[0]!.cost, radius)) expand();
       const faces: number[] = [];
       for (const entry of reached) {
-        if (entry.square > limit) break;
+        if (!query.within(entry.cost, radius)) break;
         faces.push(entry.face);
       }
       return faces;
@@ -58,10 +61,10 @@ export function prepareMeshReach(
       for (let i = sheet.starts[row]!; i < sheet.starts[row + 1]!; ++i) {
         const face = sheet.faces[i]!;
         if (costs.has(face)) continue;
-        const distance = measureMeshFace(sheet.indices, positions, face, x, y, z, shares);
-        const square = Math.max(current.square, distance);
-        costs.set(face, square);
-        if (square >= 0) pushBinaryMinHeap(queue, { face, square }, before);
+        const distance = query.measure(face);
+        const cost = current.cost === start || query.compare(distance, current.cost) > 0 ? distance : current.cost;
+        costs.set(face, cost);
+        pushBinaryMinHeap(queue, { face, cost }, before);
       }
     }
   }

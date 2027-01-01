@@ -4,6 +4,112 @@ import { test } from "vitest";
 
 import { AutoMovieEnvironmentLayout, AutoMovieEnvironmentLift } from "../../index";
 import { plainBox } from "../../internal/test/place-changes/plainBox";
+import { plainDoor } from "../../internal/test/place-changes/plainDoor";
+
+test("reads each stop and entrance once and couples only corresponding landing leaves", () => {
+  const finish = { color: "#817666", roughness: 0.6 };
+  const doors = (joints: readonly string[]) => ({
+    type: "model", model: { part: plainDoor() }, aperture: "way", joints,
+  }) as const;
+  const installation = {
+    car: { part: plainDoor() }, runs: "axle",
+    entrances: {
+      front: { site: "gate", joints: ["left", "right"], doors: doors(["a", "b", "spare"]) },
+      rear: { site: "back", joints: ["right", "left"], doors: doors(["c"]) },
+    },
+    build: { wall: 0.05, slab: 0.05, landing: finish, shaft: finish },
+    rest: { stop: "low", doors: "closed" }, gap: 0.15, landingDepth: 1.5, unlocking: 0.35,
+  } as const;
+  for (const layout of [true, false]) {
+    const reads: string[] = [];
+    const stops = {
+      get low() {
+        reads.push("low");
+        return 0;
+      },
+      get high() {
+        reads.push("high");
+        return {
+          type: "height" as const, height: 3,
+          get entrance() {
+            reads.push("high.entrance");
+            return "rear";
+          },
+        };
+      },
+      get roof() {
+        reads.push("roof");
+        return {
+          anchor: ["tower", "sill"] as const,
+          get entrance() {
+            reads.push("roof.entrance");
+            return "gate";
+          },
+        };
+      },
+    };
+    const lift = layout ? AutoMovieEnvironmentLayout.lift({ ...installation, stops })
+      : AutoMovieEnvironmentLift.lift({ ...installation, stops });
+    assert.deepEqual(reads, ["low", "high", "roof", "high.entrance", "roof.entrance"]);
+    assert.equal(lift.cars[0]!.runs, "axle");
+    assert.deepEqual(lift.stops?.map(({ id, at, entrance, doors }) => [id, at, entrance, doors?.fill.joints]), [
+      ["low", 0, "front", ["a", "b", "spare"]],
+      ["high", 3, "rear", ["c"]],
+      ["roof", ["tower", "sill"], "gate", undefined],
+    ]);
+    const pair = (id: string, joint: string, car: string) => ({
+      type: "sum",
+      terms: [
+        { coordinate: { thing: ["stops", id, "doors"], joint }, factor: 1 },
+        {
+          coordinate: { thing: ["stops", id], joint: "cab" }, factor: -1,
+          table: { halfWidth: 0.35, plateau: 0.5 }, times: { thing: ["cab"], joint: car },
+        },
+      ],
+      range: { least: 0, most: 0 },
+    });
+    assert.deepEqual(lift.couplings, [pair("low", "a", "left"), pair("low", "b", "right"), pair("high", "c", "right")]);
+  }
+});
+
+test("both lift builders read an anchored sill once without consulting height", () => {
+  const finish = { color: "#817666", roughness: 0.6 };
+  for (const build of [AutoMovieEnvironmentLayout.lift, AutoMovieEnvironmentLift.lift]) {
+    for (const fail of [false, true, false]) {
+      const failure = new Error("unavailable sill");
+      let reads = 0;
+      const roof = new Proxy({
+        entrance: "rear",
+        get anchor() {
+          ++reads;
+          if (fail || reads > 1) throw failure;
+          return ["tower", "sill"] as const;
+        },
+      }, {
+        get(target, key, receiver) {
+          assert.notEqual(key, "height");
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const declare = () => build({
+        car: plainBox([1, 0.2, 1]), runs: "top",
+        entrances: { front: { site: "top" }, rear: { site: "back" } },
+        build: { wall: 0.05, slab: 0.05, landing: finish, shaft: finish },
+        rest: { stop: "low", doors: "closed" }, gap: 0.15, landingDepth: 1.5, unlocking: 0.35,
+        stops: { low: 0, roof },
+      });
+      if (fail) assert.throws(declare, (error) => error === failure);
+      else {
+        const lift = declare();
+        assert.equal(lift.cars[0]!.runs, "top");
+        assert.deepEqual(lift.stops?.map(({ id, entrance, at }) => [id, entrance, at]), [
+          ["low", "front", 0], ["roof", "rear", ["tower", "sill"]],
+        ]);
+      }
+      assert.equal(reads, 1);
+    }
+  }
+});
 
 test("rejects an undeclared entrance even when a site has its name", () => {
   using compiler = new AutoMovieCompiler();

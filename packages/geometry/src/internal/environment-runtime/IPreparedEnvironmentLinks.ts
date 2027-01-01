@@ -10,11 +10,22 @@ import type { IJoinedRouteGraph } from "./IJoinedRouteGraph";
  * instants without copying them and holds no module-level state.
  */
 export interface IPreparedEnvironmentLinks {
+  /** Resolve a literal declared pair, including inactive moving endpoints. */
+  readonly portalId: (occurrenceId: string, portalId: string) => string | undefined;
+  /** Whether a legacy spelling names more than one pair in this preparation. */
+  readonly isAmbiguousPortalId: (id: string) => boolean;
   /**
    * Evaluate every declared inter-space link at `state` in declaration order,
    * preserving global refusals without rebuilding static space adjacency.
    */
   at(state: IEnvironmentLinkState): IJoinedRouteGraph;
+
+  /** Evaluate the components requested by one route, retaining the static adjacency. */
+  graphAt(props: {
+    readonly from: string;
+    readonly to: string;
+    readonly state: IEnvironmentLinkState;
+  }): IJoinedRouteGraph;
 
   /**
    * Find the shortest route between two qualified portals at `state`,

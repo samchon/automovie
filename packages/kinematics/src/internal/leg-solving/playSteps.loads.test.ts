@@ -62,10 +62,20 @@ function trace(rig: IAutoMovieRig, isLifted: boolean, beside = false) {
     const finished: number[] = [];
     const solves: number[] = [];
     const checks: number[] = [];
+    const attempts: number[] = [];
+    const simulations: number[] = [];
     const played = playSteps({
       ...timed,
       passes: {
         ...timed.passes,
+        debit(resource, count, reason) {
+          if (resource === "attempts") attempts.push(finished.length);
+          timed.passes.debit?.(resource, count, reason);
+        },
+        simulateLoose(unit, props) {
+          simulations.push(finished.length);
+          return timed.passes.simulateLoose(unit, props);
+        },
         checkBase: (unit, props) => {
           checks.push(finished.length);
           return timed.passes.checkBase(unit, props);
@@ -85,7 +95,7 @@ function trace(rig: IAutoMovieRig, isLifted: boolean, beside = false) {
     assert.equal(played.type, "played");
     // What runs a cord may be a step of its own, so the steps count as they were played.
     const { steps } = played.timed;
-    return { finished, played, solves, checks, count: steps.length, hangs: steps.findIndex(({ stretches }) => stretches.some(({ body }) => body === 2)) };
+    return { finished, played, solves, checks, attempts, simulations, count: steps.length, hangs: steps.findIndex(({ stretches }) => stretches.some(({ body }) => body === 2)) };
   });
 }
 
@@ -111,15 +121,24 @@ test("a cord brings no step again whose block goes on a way of its own", (): voi
 });
 
 test("a requested leg replays a changed load without another solve of the later independent arm", (): void => {
-  const { finished, played, solves, checks, count, hangs } = trace(HANGER, true, true);
+  const { finished, played, solves, checks, count, hangs, attempts, simulations } = trace(HANGER, true, true);
   assert.deepEqual(finished, [...upTo(0, count), ...upTo(hangs, count)]);
   const arm = played.timed.steps.findIndex(({ stretches }) => stretches.some(({ body }) => body === 3));
   assert.ok(arm > hangs);
   assert.deepEqual(solves, [arm + 1]);
+  assert.deepEqual(attempts.filter((at) => at === arm + 1), [arm + 1]);
+  assert.ok(!attempts.includes(count + 2 + arm - hangs));
+  assert.ok(simulations.length > 0);
+  assert.ok(attempts.includes(hangs + 1));
+  assert.ok(attempts.includes(count + 2));
   assert.ok(checks.includes(arm + 1));
   assert.ok(!checks.includes(count + 2 + arm - hangs), "the independent step has already been checked");
   assert.ok(checks.includes(finished.length), "the combined movement needs its own last check");
   const control = trace(BLOCK, true, true);
+  assert.deepEqual(control.simulations, []);
+  const replay = trace(HANGER, true, true);
+  assert.deepEqual(replay.attempts, attempts);
+  assert.deepEqual(replay.simulations, simulations);
   const pieces = (result: typeof played) => result.movement.pieces.filter(({ body }) => body === 3);
   assert.ok(pieces(played).length > 0);
   assert.deepEqual(pieces(played), pieces(control.played));

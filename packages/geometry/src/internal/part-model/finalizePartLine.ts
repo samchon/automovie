@@ -22,7 +22,7 @@ export function finalizePartLine(
   rootLink: string,
   linkFrames: ReadonlyMap<string, IAutoMovieTransform>,
   partsByLink: ReadonlyMap<string, readonly string[]>,
-  partRestById: ReadonlyMap<string, IAutoMovieTransform>,
+  partRestById: Pick<ReadonlyMap<string, IAutoMovieTransform>, "get">,
   ensureAnchorSite: (anchor: IPartLineSpec.IAnchor) => string,
 ): IAutoMovieCompiledModel.ILine {
   const resolveEnd = (

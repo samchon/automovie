@@ -114,16 +114,13 @@ export function declareStageFittedCarrierPart(
   const totalKg: M | undefined = statedMass ?? (overridesShape ? undefined : reference.mass);
   const useShared = totalKg !== undefined;
 
-  const display: M = params.display ?? reference.display!;
-  const wall: M = params.wall ?? reference.wall!;
-  const gap: M = params.gap ?? reference.gap!;
-  const gripLength: M = params.gripLength ?? mul(SHARES.gripLength, display);
-  const guardThickness: M = params.guardThickness ?? mul(SHARES.guardThickness, display);
-  const bladeWidth: M = params.bladeWidth ?? mul(SHARES.bladeWidth, display);
-  const bladeThickness: M = params.bladeThickness ?? mul(SHARES.bladeThickness, display);
-  const length: M = params.length ?? add(wall, diff(display, add(gripLength, guardThickness)));
-  const opening: M = params.opening ?? add(bladeWidth, twice(gap));
-  const openingDepth: M = params.openingDepth ?? add(bladeThickness, twice(gap));
+  const dim = AutoMovieArchetypeMeasure.quantity<Dimension>;
+  const display = dim("display");
+  const wall = dim("wall");
+  const gap = dim("gap");
+  const length = dim("length");
+  const opening = dim("opening");
+  const openingDepth = dim("openingDepth");
 
   const outerX: M = add(openingDepth, twice(wall));
   const outerZ: M = add(opening, twice(wall));
@@ -232,10 +229,9 @@ export function declareStageFittedCarrierPart(
     ),
   };
 
-  const dim = AutoMovieArchetypeMeasure.quantity<Dimension>;
   const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
     display: AutoMovieArchetypeDraw.limitPositive<Dimension>("m", "Length of the padded sword it holds."),
-    mass: AutoMovieArchetypeDraw.limitPositive<Dimension>("kg", "Weigh the empty carrier."),
+    ...(useShared ? { mass: AutoMovieArchetypeDraw.limitPositive<Dimension>("kg", "Weigh the empty carrier.") } : {}),
     gripLength: AutoMovieArchetypeDraw.limitPositive<Dimension>("m", "The carrier has a gripLength."),
     guardThickness: AutoMovieArchetypeDraw.limitPositive<Dimension>("m", "The carrier has a guardThickness."),
     bladeWidth: AutoMovieArchetypeDraw.limitPositive<Dimension>("m", "The carrier has a bladeWidth."),
@@ -248,17 +244,13 @@ export function declareStageFittedCarrierPart(
   };
 
   const fixed: Partial<Record<Dimension, number>> = {};
-  if (typeof params.display === "number") fixed.display = params.display;
-  if (typeof params.gripLength === "number") fixed.gripLength = params.gripLength;
-  if (typeof params.guardThickness === "number") fixed.guardThickness = params.guardThickness;
-  if (typeof params.bladeWidth === "number") fixed.bladeWidth = params.bladeWidth;
-  if (typeof params.bladeThickness === "number") fixed.bladeThickness = params.bladeThickness;
-  if (typeof params.length === "number") fixed.length = params.length;
-  if (typeof params.opening === "number") fixed.opening = params.opening;
-  if (typeof params.openingDepth === "number") fixed.openingDepth = params.openingDepth;
-  if (typeof params.wall === "number") fixed.wall = params.wall;
-  if (typeof params.gap === "number") fixed.gap = params.gap;
-  if (typeof statedMass === "number") fixed.mass = statedMass;
+  const bindings: Partial<Record<Dimension, M>> = {};
+  for (const name of Object.keys(UNITS) as Dimension[]) {
+    const value = name === "mass" ? totalKg : params[name] ??
+      (name === "display" || name === "wall" || name === "gap" ? reference[name] : undefined);
+    if (typeof value === "number") fixed[name] = value;
+    else if (value !== undefined) bindings[name] = value;
+  }
 
   const draw = AutoMovieArchetypeDraw.draw<Dimension>({
     family: "stageFittedCarrier",
@@ -306,8 +298,9 @@ export function declareStageFittedCarrierPart(
       opening: AutoMovieArchetypePart.ref("root", "opening"),
       seated: AutoMovieArchetypePart.ref("root", "seated"),
     },
-    ...(totalKg === undefined ? {} : { totalKg }),
+    ...(totalKg === undefined ? {} : { totalKg: typeof totalKg === "number" ? totalKg : dim("mass") }),
     ground: AutoMovieArchetypePart.ground({ stands: true }),
     draw,
+    ...(Object.keys(bindings).length === 0 ? {} : { bindings }),
   });
 }

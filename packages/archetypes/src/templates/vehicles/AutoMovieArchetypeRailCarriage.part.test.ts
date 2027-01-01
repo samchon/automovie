@@ -1,9 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMoviePart, IAutoMoviePartUse } from "@automovie/interface";
+import type { IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeFinish } from "../../primitives/shapes/AutoMovieArchetypeFinish";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
@@ -197,4 +198,89 @@ test("RailCarriage.partPlatform matches RailPlatform.part", () => {
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(Math.abs(viaCarriage.bounds!.size[axis] - viaPlatform.bounds!.size[axis]) < 1e-9, axis);
   }
+});
+
+test("window pitch faults survive replacement and undo without expanding a bad row", () => {
+  const window = AutoMovieArchetypeRailCarriage.BUILD.window;
+  const carriage = (pitch: number) => AutoMovieArchetypeRailCarriage.part({ build: { window: { ...window, pitch } } });
+  const before = read(carriage(window.pitch));
+  for (const pitch of [0, -1, Infinity, Number.NaN, Number.MIN_VALUE]) {
+    const bad = carriage(pitch);
+    const errors = readPartProducts(compiler, bad).errors;
+    assert.ok(errors.some(({ path }) => /windowPitch|windowCells|groups/.test(path)), String(pitch));
+    assert.deepEqual(readPartProducts(compiler, bad).errors, errors);
+  }
+  assert.deepEqual(read(carriage(window.pitch)).bounds, before.bounds);
+});
+
+test("window rows keep the smallest count reaching the next door and preserve malformed row and axle counts", () => {
+  const stock = AutoMovieArchetypeRailCarriage.BUILD;
+  const span = 25 * 0.3048 - 2 * (27 * 0.0254);
+  for (const [pitch, cells] of [[span / 4, 4], [span / 4 - 1e-12, 5], [span / 4 + 1e-12, 4]] as const) {
+    const car = AutoMovieArchetypeRailCarriage.part({ build: { window: { ...stock.window, pitch } } });
+    const body = car.uses.drawn!.part;
+    assert.ok(body.type === "assembly");
+    for (const side of ["platform", "far"]) {
+      const prefix = "body-" + side + "Pane1_";
+      assert.equal(Object.keys(body.uses).filter((name) => name.startsWith(prefix)).length, cells);
+    }
+  }
+  for (const count of [-1, 1.5, 0x1_0000_0000]) {
+    const car = AutoMovieArchetypeRailCarriage.part({
+      build: { rows: [{ station: 0, count }], trucks: [{ ...stock.trucks[0]!, axles: count }] },
+    });
+    const errors = readPartProducts(compiler, car).errors.filter(({ value }) => value === count);
+    assert.ok(errors.length >= 2);
+    assert.deepEqual(readPartProducts(compiler, car).errors.filter(({ value }) => value === count), errors);
+  }
+});
+
+test("seat groups retain stretch order, keyed overrides and wheel bands", () => {
+  const finish = AutoMovieArchetypeFinish.eased({ edge: 0.03 });
+  const car = AutoMovieArchetypeRailCarriage.part({
+    drawings: { "body-farSeat0_1Pad": finish, "body-platformPane1_0": finish },
+  });
+  const body = car.uses.drawn!.part;
+  assert.ok(body.type === "assembly");
+  const rows = body.groups!.filter(({ index }) => index === "row");
+  assert.deepEqual(rows.map(({ count }) => [count.name, count.value]), [
+    ["rows.0.count", 6], ["rows.1.count", 6], ["rows.0.count", 6], ["rows.1.count", 6],
+  ]);
+  assert.deepEqual(body.childDrawings, { "body-farSeat0_1Pad": finish });
+  const pane = body.uses["body-platformPane1_0"]!.part;
+  assert.ok(pane.type === "leaf");
+  assert.deepEqual(pane.drawing, finish);
+  for (const truck of ["frontTruck", "rearTruck"])
+    for (const axle of ["RearAxle", "FrontAxle"])
+      for (const side of ["Left", "Right"]) {
+        const joint = truck + axle;
+        const band: NonNullable<IAutoMoviePartAssembly["bands"]>[string] = body.bands![joint + side + "Road"]!;
+        assert.ok("axis" in band && "at" in band);
+        assert.deepEqual(band.axis, { joint });
+        assert.deepEqual(band.at, { use: joint, name: side.toLowerCase() + "Tread" });
+      }
+  const solids = read(car).solids!;
+  const keys = Object.keys(solids);
+  for (const side of ["far", "platform"])
+    for (const stretch of [0, 1])
+      for (const piece of ["Base", "Pad", "Back"]) {
+        const expected = Array.from({ length: 6 }, (_, row) => `body-${side}Seat${stretch}_${row}${piece}`);
+        const actual = keys.filter((id) => id.split(":").some((name) =>
+          name.startsWith(`body-${side}Seat${stretch}_`) && name.endsWith(piece)));
+        assert.deepEqual(actual, expected.map((name) => `drawn:${name}:${name}`));
+        for (const id of actual) assert.equal(solids[id]!.length, 1, id);
+      }
+});
+
+test("unrepresentable axle and seating counts reserve every named member", () => {
+  const stock = AutoMovieArchetypeRailCarriage.BUILD;
+  const part = AutoMovieArchetypeRailCarriage.part({
+    build: { rows: [{ station: 0, count: -1 }], trucks: [{ ...stock.trucks[0]!, axles: -1 }] },
+  }).uses.drawn!.part;
+  assert.ok(part.type === "assembly");
+  const row = part.groups!.find(({ index }) => index === "row")!.count;
+  const axle = part.groups!.find(({ index }) => index === "axle")!.count;
+  assert.equal(row.most, Math.floor(0xffff_ffff / 6));
+  assert.ok(axle.most! * 4 + 3 <= 0xffff_ffff);
+  assert.deepEqual([row.value, axle.value], [-1, -1]);
 });

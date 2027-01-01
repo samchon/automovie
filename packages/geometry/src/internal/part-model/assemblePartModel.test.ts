@@ -21,6 +21,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
+import { createCachedModelHarness } from "../test/model/createCachedModelHarness";
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartPoseReader } from "../../model/IAutoMovieGeometryPartPoseReader";
 import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
@@ -11288,6 +11289,127 @@ test("a hold joins a site at its place up to rounding, whatever the size of the 
   }
 });
 
+test("scene poses match aliases after joint rows and leave default poses and mass untouched", () => {
+  const made = AutoMovieGeometryModel.assemblePart({ id: "doors", root: { part: knobbed(paired) }, mass: "omit" });
+  assert.ok(made.success);
+  const base = made.value;
+  const physical = base.model.affordances.find(({ id }) => id === "leftKnob")!;
+  const published = base.scene.affordances!.find(({ id }) => id === "leftKnob")!;
+  const alias = "leftKnob#contact";
+  let massReads = 0;
+  const compiled = {
+    ...base,
+    sites: { ...base.sites, [alias]: base.sites.leftKnob! },
+    model: { ...base.model, affordances: [...base.model.affordances, { ...physical, id: alias }] },
+    scene: { ...base.scene, affordances: [...base.scene.affordances!, { ...published, id: alias }] },
+  };
+  const prepare = (scene: boolean) => {
+    const result = AutoMovieGeometryModel.preparePartModel(undefined, compiled, {
+      ports: [], controls: [], model: {
+        tables: ["pose"], sites: [], ...(scene && { poseAffordances: "scene" as const }),
+      },
+    }, 7);
+    assert.ok(result.success);
+    return result.value;
+  };
+  Object.defineProperty(compiled, "deferredMass", {
+    enumerable: true,
+    get() { ++massReads; return base.deferredMass; },
+  });
+  const ordinary = prepare(false);
+  const drawing = prepare(true);
+  for (const reader of [ordinary, drawing])
+    assert.ok(reader.read({ type: "pose", state: { left: [30] } }).success);
+  assert.equal(massReads, 0);
+  const initial = compiled.deferredMass;
+  const { view } = createCachedModelHarness();
+  const publication = AutoMovieGeometryModel.publishPart(view, compiled, 7);
+  const installed = view.prepare(publication, { tables: ["pose"], sites: [], poseAffordances: "scene" });
+  assert.ok(installed.success);
+  const partial = view.prepare(publication, { tables: ["pose"], sites: ["missing"], poseAffordances: "scene" });
+  assert.ok(!partial.success && partial.value);
+  assert.deepEqual(partial.errors.map(({ segments }) => segments), [["sites", 0]]);
+  for (const degrees of [0, 30, -30, 0]) {
+    const request = { type: "pose", state: { left: [degrees] } } as const;
+    const normal = ordinary.read(request);
+    const posed = drawing.read(request);
+    assert.ok(normal.success && posed.success);
+    assert.deepEqual(normal.value.affordances.map(({ id }) => id), compiled.model.affordances.map(({ id }) => id));
+    assert.deepEqual(posed.value.parts, normal.value.parts);
+    assert.deepEqual(posed.value.affordances.map(({ frame: _frame, ...row }) => row),
+      compiled.scene.affordances.map(({ frame: _frame, ...row }) => row));
+    const moved = normal.value.affordances.find(({ id }) => id === "leftKnob")!;
+    assert.deepEqual(posed.value.affordances.at(-1), { ...published, id: alias, frame: moved.frame });
+    if (degrees !== 0) assert.notDeepEqual(moved.frame, physical.frame);
+    assert.deepEqual(drawing.read(request), posed);
+    assert.deepEqual(installed.value.read(request), posed);
+    assert.deepEqual(partial.value.read(request), posed);
+    assert.equal(compiled.deferredMass, initial);
+  }
+  drawing.close();
+  const stale = drawing.read({ type: "pose", state: {} });
+  assert.ok(!stale.success);
+  assert.deepEqual(stale.errors.map(({ kind }) => kind), ["stale"]);
+  assert.equal(stale.value, null);
+  assert.ok(ordinary.read({ type: "pose", state: {} }).success);
+  ordinary.close();
+  installed.value.close();
+  partial.value.close();
+});
+
+test("a fixed site named like a moving joint leaves both nested hinge frames and riders intact", () => {
+  const make = (id: string) => AutoMovieGeometryModel.assemblePart({
+    id: "hinges", mass: "omit", root: { part: {
+      type: "assembly", base: "stand",
+      uses: {
+        stand: { part: { ...block({ axis: { frame: turned([1, 2, 3]), accepts: "both" } }),
+          sites: { marker: { frame: turned([3, 0, 0]), surface: { type: "rectangle", width: 0.1, depth: 0.1 } } } } },
+        arm: { part: block({ base: port(0, 0, 0), end: port(1, 0, 0) }) },
+        tip: { part: { ...block({ base: port(0, 0, 0) }),
+          sites: { point: { frame: turned([1, 0, 0]), surface: { type: "rectangle", width: 0.1, depth: 0.1 } } } } },
+      },
+      joins: {
+        outer: { type: "hinge", from: { use: "stand", name: "axis" }, to: { use: "arm", name: "base" }, range: [-90, 90] },
+        inner: { type: "hinge", from: { use: "arm", name: "end" }, to: { use: "tip", name: "base" }, range: [-90, 90] },
+      },
+      sites: { [id]: { use: "stand", name: "marker" }, point: { use: "tip", name: "point" } },
+      controls: { outer: { joint: "outer" }, inner: { joint: "inner" } },
+    } },
+  });
+  const collision = make("outer");
+  const reference = make("fixed");
+  assert.ok(collision.success && reference.success);
+  assert.deepEqual(collision.value.sceneJointIds, { "outer#1": "outer" });
+  const { view } = createCachedModelHarness();
+  const publication = AutoMovieGeometryModel.publishPart(view, collision.value, 7);
+  const options = { tables: ["pose"], sites: [], poseAffordances: "scene" } as const;
+  const installed = view.prepare(publication, options);
+  const other = AutoMovieGeometryModel.preparePartModel(undefined, reference.value,
+    { ports: [], controls: [], model: options }, 7);
+  assert.ok(installed.success && other.success);
+  for (const angle of [0, 35, -20, 0]) {
+    const request = { type: "pose", state: { outer: [angle], inner: [-angle / 2] } } as const;
+    type Pose = IAutoMovieModelReader.ISampleOf<typeof request>;
+    type Reading = IAutoMovieResult<Pose, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>, Pose | null>;
+    const got: Reading = installed.value.read(request);
+    const wanted: Reading = other.value.read(request);
+    assert.ok(got.success && wanted.success);
+    assert.deepEqual(got.value.parts, wanted.value.parts);
+    assert.deepEqual(got.value.affordances, wanted.value.affordances.map((row) => ({
+      ...row, id: row.id === "outer" ? "outer#1" : row.id === "fixed" ? "outer" : row.id,
+      ...(row.rides === "outer" && { rides: "outer#1" }),
+    })));
+    const byName: ReadonlyMap<string, Pose["affordances"][number]> = new Map<string, Pose["affordances"][number]>(
+      got.value.affordances.map((row) => [row.id, row] as const),
+    );
+    assert.deepEqual(byName.get("outer")!.frame.translation, { x: 3, y: 0, z: 0 });
+    assert.equal(byName.get("inner")!.rides, "outer#1");
+    assert.equal(byName.get("point")!.rides, "inner");
+    if (angle) assert.notDeepEqual(byName.get("point")!.frame, collision.value.sites.point!.restFrame);
+  }
+  installed.value.close();
+  other.value.close();
+});
 
 
 
@@ -11337,3 +11459,173 @@ test("a hold joins a site at its place up to rounding, whatever the size of the 
 
 
 
+
+
+function densityBlock(weight: IAutoMoviePartLeaf.Weight, width = 1): IAutoMoviePartLeaf {
+  const part = block({ pin: port(0, 0, 0) });
+  return { ...part, element: { ...part.element, weight, shape: { type: "box", width, height: 1, depth: 1 } } };
+}
+
+function densityAssembly(source: IAutoMoviePartUse, target: IAutoMoviePartUse, totalKg = 32): IAutoMoviePartAssembly {
+  return {
+    type: "assembly", base: "source", totalKg,
+    uses: { target, residual: { part: densityBlock({ type: "allocated" }) }, source },
+    joins: {
+      one: { type: "fixed", from: { use: "source", name: "pin" }, to: { use: "target", name: "pin" } },
+      two: { type: "fixed", from: { use: "source", name: "pin" }, to: { use: "residual", name: "pin" } },
+    },
+    ports: { pin: { use: "source", name: "pin" } },
+  };
+}
+
+test("densityFrom charges nested measured stock before the residual across compiled reuse and undo", () => {
+  const assemble = AutoMovieGeometryModel.assemblePart;
+  const literal = "stock/a[key]";
+  const target: IAutoMoviePartUse = {
+    part: densityBlock({ type: "allocated" }, 3), densityFrom: ["source", literal],
+  };
+  const build = (kg: number): IAutoMoviePartAssembly => ({
+    type: "assembly", base: literal, joins: {},
+    uses: { [literal]: { part: densityBlock({ type: "measured", kg }, 2) } },
+    ports: { pin: { use: literal, name: "pin" } },
+  });
+  for (const kg of [2, 3, 2]) {
+    const source = { part: build(kg), scale: 2 };
+    const fresh = assemble({ id: "pair", root: { part: densityAssembly(source, target) } });
+    assert.ok(fresh.success, JSON.stringify(fresh.success || fresh.errors));
+    // Doubling the stock lengths makes its mass 8 kg per original kg,
+    // leaving its density unchanged. The target has three cubic metres.
+    const wanted = [8 * kg, 1.5 * kg, 32 - 9.5 * kg].sort((a, b) => a - b);
+    assert.deepEqual(Object.values(fresh.value.masses).sort((a, b) => a - b), wanted);
+    for (const omit of [true, false]) {
+      const cached = assemble({ id: "stock", root: source, reference: true, ...(omit && { mass: "omit" as const }) });
+      assert.ok(cached.success);
+      const ref: IAutoMoviePartUse = { part: { type: "reference", target: "part-model", id: "stock" } };
+      const pair = densityAssembly(ref, target);
+      const double: IAutoMoviePartAssembly = {
+        type: "assembly", base: "left", uses: { left: { part: pair }, right: { part: pair } },
+        joins: { both: { type: "fixed", from: { use: "left", name: "pin" }, to: { use: "right", name: "pin" } } },
+      };
+      for (const uses of [double.uses, { right: double.uses.right!, left: double.uses.left! }]) {
+        const made = assemble({ id: "two", root: { part: { ...double, uses } },
+          resolveCompiled: (id) => id === "stock" ? cached.value : null });
+        assert.ok(made.success, JSON.stringify(made.success || made.errors));
+        assert.deepEqual(Object.values(made.value.masses).sort((a, b) => a - b),
+          wanted.flatMap((value) => [value, value]));
+        assert.equal(made.value.model.properties!.mass, 64);
+      }
+    }
+  }
+});
+
+test("densityFrom rejects missing, cyclic and conflicting measurements and oversubscribed totals", () => {
+  const leaf = densityBlock({ type: "allocated" });
+  const source = { part: densityBlock({ type: "measured", kg: 2 }) };
+  const target: IAutoMoviePartUse = { part: leaf, densityFrom: ["source"] };
+  const assemble = AutoMovieGeometryModel.assemblePart;
+  for (const [use, kind] of [
+    [{ ...target, densityFrom: ["absent"] }, "reference"],
+    [{ ...target, densityFrom: [""] }, "reference"],
+    [{ ...target, densityFrom: ["source", ""] }, "reference"],
+    [{ ...target, densityFrom: ["target"] }, "conflict"],
+    [{ ...target, densityFrom: ["residual"] }, "conflict"],
+    [{ ...target, share: 1 }, "conflict"],
+    [{ ...target, part: densityBlock({ type: "allocated", density: 1 }) }, "conflict"],
+    [{ ...target, part: densityBlock({ type: "allocated", share: 1 }) }, "conflict"],
+  ] as const) {
+    const made = assemble({ id: "bad", root: { part: densityAssembly(source, use) } });
+    assert.ok(!made.success);
+    assert.deepEqual(made.errors.map((e) => [e.kind, ...e.segments]),
+      [[kind, "root", "part", "uses", "target", "densityFrom"]]);
+  }
+  const cycle = assemble({ id: "cycle", root: { part: densityAssembly({ part: leaf, densityFrom: ["target"] }, target) } });
+  assert.ok(!cycle.success);
+  assert.deepEqual(cycle.errors.map((e) => [e.kind, ...e.segments.slice(-2)]),
+    [["conflict", "source", "densityFrom"], ["conflict", "target", "densityFrom"]]);
+  const root = assemble({ id: "root", root: target, reference: true });
+  assert.ok(!root.success);
+  assert.deepEqual(root.errors.map((e) => [e.kind, ...e.segments]), [["conflict", "root", "densityFrom"]]);
+  const over = assemble({ id: "over", root: { part: densityAssembly(source, target, 3) } });
+  assert.ok(!over.success);
+  assert.deepEqual(over.errors.map((e) => [e.kind, e.segments.at(-1), e.value]), [["range", "totalKg", 4]]);
+});
+
+test("transformMassProperties rotates the tensor at its centre and refuses an overflowing translation", () => {
+  const transform = AutoMovieGeometryModel.transformMassProperties;
+  const size = 2 ** 41;
+  const properties = { mass: 7, centerOfMass: { x: 1, y: 2, z: 3 },
+    inertia: { xx: 6, yy: 7, zz: 8, xy: 1, xz: -1, yz: 0.5 } };
+  // The quaternion cycles x to y, y to z, z to x.
+  const rotation = { x: 0.5, y: 0.5, z: 0.5, w: 0.5 };
+  assert.deepEqual(transform(properties, { rotation, position: { x: size, y: -size, z: 1 } }), {
+    mass: 7, centerOfMass: { x: size + 3, y: 1 - size, z: 3 },
+    inertia: { xx: 8, yy: 6, zz: 7, xy: -1, xz: 0.5, yz: 1 },
+  });
+  const position = { x: Number.MAX_VALUE, y: 0, z: 0 };
+  assert.throws(() => transform({ ...properties, centerOfMass: position },
+    { rotation: { x: 0, y: 0, z: 0, w: 1 }, position }), RangeError);
+});
+
+test("densityFrom distinguishes literal copies, decimal courses and duplicate labels", () => {
+  const stock = densityBlock({ type: "measured", kg: 2 });
+  const target = densityBlock({ type: "allocated" }, 3);
+  const copy: IAutoMoviePartUse = {
+    part: stock, copies: [{ key: "x/y", frame: { xyz: [2, 0, 0], xyzw: [0, 0, 0, 1] } }],
+  };
+  const course: IAutoMoviePartUse = { part: stock, course: {
+    shape: { type: "line", along: "x", align: "min" }, spacing: 1, first: 0, count: 1,
+  } };
+  for (const [label, use] of [["row[x/y]", copy], ["row0", course]] as const) {
+    const assembly = densityAssembly({ part: stock }, { part: target, densityFrom: [label] });
+    const uses = { ...assembly.uses, row: use };
+    const made = AutoMovieGeometryModel.assemblePart({ id: "stock", root: { part: { ...assembly, uses } } });
+    assert.ok(made.success, JSON.stringify(made.success || made.errors));
+    assert.deepEqual(Object.values(made.value.masses).sort((a, b) => a - b), [2, 2, 6, 22]);
+  }
+});
+
+function duplicateDensityLabel(label: string, options: Pick<IAutoMoviePartUse, "copies" | "course">) {
+  const stock = densityBlock({ type: "measured", kg: 2 });
+  const row = { part: stock, ...options };
+  const assembly = densityAssembly({ part: stock }, {
+    part: densityBlock({ type: "allocated" }, 3), densityFrom: [label],
+  });
+  return AutoMovieGeometryModel.assemblePart({ id: "stock", root: { part: {
+    ...assembly, uses: { ...assembly.uses, row, [label]: { part: stock } },
+    joins: { ...assembly.joins, literal: { type: "fixed", from: { use: "source", name: "pin" },
+      to: { use: label, name: "pin" } } },
+  } } });
+}
+
+test("densityFrom rejects a literal sibling colliding with a copy source", () => {
+  const duplicate = duplicateDensityLabel("row[x/y]", {
+    copies: [{ key: "x/y", frame: { xyz: [2, 0, 0], xyzw: [0, 0, 0, 1] } }],
+  });
+  assert.ok(!duplicate.success);
+  assert.deepEqual(duplicate.errors.map((e) => [e.producer, e.kind, ...e.segments, e.value]),
+    [["model.mass", "conflict", "root", "part", "uses", "target", "densityFrom", '["row[x/y]"]']]);
+});
+
+test("densityFrom cannot resolve a duplicate numbered course rejected during expansion", () => {
+  const duplicate = duplicateDensityLabel("row0", {
+    course: { shape: { type: "line", along: "x", align: "min" }, spacing: 1, first: 0, count: 1 },
+  });
+  assert.ok(!duplicate.success);
+  assert.deepEqual(duplicate.errors.map((e) => [e.producer, e.kind, ...e.segments, e.value]),
+    [["model.assembly", "duplicate", "root", "uses", "row", "course", "first", "row0"]]);
+});
+
+test("densityFrom declines a zero-volume source retained from an earlier publication", () => {
+  const stock = AutoMovieGeometryModel.assemblePart({ id: "zero",
+    root: { part: densityBlock({ type: "measured", kg: 1 }) } });
+  assert.ok(stock.success);
+  const invalid = { ...stock.value, occurrences: stock.value.occurrences.map((row) => ({
+    ...row, measured: { kg: 1, volume: 0 },
+  })) };
+  const part = densityAssembly({ part: { type: "reference", target: "part-model", id: "zero" } },
+    { part: densityBlock({ type: "allocated" }), densityFrom: ["source"] });
+  const made = AutoMovieGeometryModel.assemblePart({ id: "bad", root: { part }, resolveCompiled: () => invalid });
+  assert.ok(!made.success);
+  assert.deepEqual(made.errors.map((e) => [e.kind, ...e.segments]),
+    [["range", "root", "part", "uses", "target", "densityFrom"]]);
+});

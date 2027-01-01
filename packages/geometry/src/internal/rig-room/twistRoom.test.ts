@@ -102,3 +102,35 @@ test("a posed rig room uses the twist range and reachable-direction slopes", ():
     }]);
   }
 });
+
+test("projected and followed swing settle twist before ordered pose faults", () => {
+  const swing = { range: { least: -10, most: 10 }, rest: 0 };
+  const rig = createRigOfJoint({
+    type: "ball", axis: { x: 0, y: -1, z: 0 }, side: { x: 1, y: 0, z: 0 },
+    x: swing, y: swing, twist: { range: { least: -90, most: 90 }, rest: 0 },
+    twistBySwing: samples,
+  }, [{ motion: "swing-x", least: -10, most: 10 }, { motion: "swing-y", least: -10, most: 10 },
+    { motion: "twist", least: -90, most: 90 }], [{ least: -10, most: 10 }]);
+  const numberOf = ({ of }: { of: string }): number => ["x", "y", "twist", "driver"].indexOf(of);
+  const row = (of: string, value: number) => ({ coordinate: { of }, value });
+  for (const followed of [false, true]) {
+    const active: IAutoMovieResolvedRig = followed ? { ...rig, couplings: [
+      { type: "table", leader: 3, follower: 1, rows: Float64Array.of(-10, -10, 10, 10) },
+    ] } : rig;
+    const settled = inspectRigPose(active, { values: [
+      row("twist", 0), row("unknown", 1), row(followed ? "driver" : "y", -10), row("twist", 30),
+    ] }, numberOf);
+    assert.equal(settled.values[2], 25);
+    assert.deepEqual(settled.faults.map(({ reason }) => reason), ["name", "range"]);
+  }
+  const projected = inspectRigPose(rig, { values: [
+    row("x", -10), row("y", -10), row("twist", -19),
+  ] }, numberOf);
+  assert.ok(Math.abs(projected.values[2]! - (-7.5 - 12.5 / Math.SQRT2)) < 1e-12);
+  assert.deepEqual(projected.faults.map(({ reason }) => reason), ["shared", "shared", "range"]);
+  for (const value of [25 - 2 ** -48, 25, 25 + 2 ** -48]) {
+    const answer = inspectRigPose(rig, { values: [row("y", -10), row("twist", value)] }, numberOf);
+    assert.equal(answer.values[2], Math.min(value, 25));
+    assert.equal(answer.faults.length, value > 25 ? 1 : 0);
+  }
+});

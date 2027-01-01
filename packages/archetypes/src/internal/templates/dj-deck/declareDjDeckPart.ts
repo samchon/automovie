@@ -118,7 +118,7 @@ export function declareDjDeckPart(params: AutoMovieArchetypeDjDeck.IPartParams =
     controls[name] = { joint: name };
   };
   const addSlide = (name: string, at: readonly [Measure, Measure, Measure], out: readonly [number, number, number], range: readonly [Measure, Measure]): void => {
-    const f = AutoMovieArchetypeLocalFrame.facing(at, out, [0, 1, 0]);
+    const f = AutoMovieArchetypeLocalFrame.facing(at, out, out[1] === 0 ? [0, 1, 0] : [1, 0, 0]);
     ensure("body").ports[`joint:${name}`] = AutoMovieArchetypeLocalFrame.port(f, "support");
     ensure(name).ports.root = AutoMovieArchetypeLocalFrame.port(f, "base");
     joins[name] = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("body", `joint:${name}`), AutoMovieArchetypePart.ref(name, "root"), range);

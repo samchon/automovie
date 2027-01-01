@@ -27,7 +27,6 @@ export function createPageArchiveMemory(
   function matches(entry: IEntry, generation: string | undefined): boolean {
     return (
       generation === undefined ||
-      entry.generation === undefined ||
       entry.generation === generation
     );
   }

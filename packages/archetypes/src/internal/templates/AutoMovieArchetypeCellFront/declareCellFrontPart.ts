@@ -8,6 +8,7 @@ import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCourse } from "../../../templates/mechanisms/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeFinish } from "../../../primitives/shapes/AutoMovieArchetypeFinish";
 import type { AutoMovieArchetypeCellFront } from "../../../templates/architecture/AutoMovieArchetypeCellFront";
@@ -108,27 +109,28 @@ export function declareCellFrontPart(params: AutoMovieArchetypeCellFront.IPartPa
           braces: { frame: AutoMovieArchetypeLocalFrame.turns([0, brace, flatZ], []), accepts: "support" },
         }),
       ),
-      uprights: AutoMovieArchetypePart.course(
-        AutoMovieArchetypePart.use(barLeaf),
-        {
+      uprights: AutoMovieArchetypePart.use(AutoMovieArchetypeCourse.part({
+        member: AutoMovieArchetypePart.use(barLeaf),
+        course: {
           shape: { type: "line", along: "x", align: "center" },
           count: barCount,
           spacing,
           first: 1,
         },
-      ),
-      braces: AutoMovieArchetypePart.course(
-        AutoMovieArchetypePart.use(flatLeaf),
-        {
+        publish: { ports: { bar: "bar" }, sites: { bar: "bar" } },
+      })),
+      braces: AutoMovieArchetypePart.use(AutoMovieArchetypeCourse.part({
+        member: AutoMovieArchetypePart.use(flatLeaf),
+        course: {
           shape: { type: "line", along: "y", align: "min", length: diff(diff(height, brace), mul([0.5, flatWidth])) },
           spacing: brace,
           first: 1,
         },
-      ),
+      })),
     },
     joins: {
-      uprights: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("grille", "uprights"), AutoMovieArchetypePart.ref("uprights", "origin")),
-      braces: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("grille", "braces"), AutoMovieArchetypePart.ref("braces", "origin")),
+      uprights: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("grille", "uprights"), AutoMovieArchetypePart.ref("uprights", "base")),
+      braces: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("grille", "braces"), AutoMovieArchetypePart.ref("braces", "base")),
     },
     ports: {
       base: AutoMovieArchetypePart.ref("grille", "base"),

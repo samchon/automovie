@@ -18,7 +18,6 @@ import { finding } from "../../diagnostics/finding";
 import type { IBinding } from "../../records/IBinding";
 import { createUsePlan } from "../../records/createUsePlan";
 import type { IForest } from "../../records/inputs/IForest";
-import { collectionKey } from "../../records/inputs/collectionKey";
 import type { IServiceHost } from "../IServiceHost";
 import type { IPartModelQueries } from "./IPartModelQueries";
 import { openPartQuery } from "./openPartQuery";
@@ -131,11 +130,11 @@ export function installParts(
     function submitEdit(
       entry: string,
       change: IAutoMovieCompilerEdit,
-      preErrors: readonly IAutoMovieError[],
+      replaceCollection?: "part-model",
     ): IAutoMovieResult<number, IAutoMovieError, number | null> {
       let submitted: ReturnType<typeof database.submit>;
       try {
-        submitted = database.submit(entry, change);
+        submitted = database.submit(entry, change, replaceCollection);
       } catch (error) {
         if (
           error instanceof Error &&
@@ -162,7 +161,6 @@ export function installParts(
       const after: IForest | undefined = database.snapshot(entry);
       const revision: number | null = after?.revision ?? null;
       const errors: readonly IAutoMovieError[] = [
-        ...preErrors,
         ...(submitted.success ? [] : submitted.errors),
       ];
       if (errors.length === 0 && revision !== null)
@@ -193,53 +191,7 @@ export function installParts(
       ): IAutoMovieResult<number, IAutoMovieError, number | null> {
         const opened = openMutable();
         if ("failure" in opened) return opened.failure;
-        const { forest, entry } = opened;
-        const existingCollection = forest.collections.get(
-          collectionKey("part-model"),
-        );
-        const existingIds: ReadonlySet<string> = new Set(
-          existingCollection ? existingCollection.members.keys() : [],
-        );
-
-        const add: IAutoMoviePartModel[] = [];
-        const update: IAutoMoviePartModel[] = [];
-        const submittedIds: Set<string> = new Set();
-        const preErrors: IAutoMovieError[] = [];
-
-        for (let i: number = 0; i < models.length; ++i) {
-          const item: IAutoMoviePartModel = models[i]!;
-          const sources: readonly IAutoMovieCompilerLocation[] =
-            item.location !== undefined ? [item.location] : [];
-          if (item.id === "") {
-            preErrors.push(
-              finding(
-                "range",
-                [i, "id"],
-                sources,
-                item.id,
-                "A non-empty part-model identifier",
-                "Part-model identifier cannot be empty.",
-                "Provide a non-empty literal id for each part-model.",
-              ),
-            );
-            continue;
-          }
-          submittedIds.add(item.id);
-          if (existingIds.has(item.id)) update.push(item);
-          else add.push(item);
-        }
-
-        const remove: { readonly type: "part-model"; readonly id: string }[] = [];
-        for (const id of existingIds) {
-          if (!submittedIds.has(id)) remove.push({ type: "part-model", id });
-        }
-
-        const edit: IAutoMovieCompilerEdit = {
-          ...(add.length > 0 ? { add } : {}),
-          ...(update.length > 0 ? { update } : {}),
-          ...(remove.length > 0 ? { remove } : {}),
-        };
-        return submitEdit(entry, edit, preErrors);
+        return submitEdit(opened.entry, { add: models }, "part-model");
       },
 
       update(
@@ -267,7 +219,7 @@ export function installParts(
             ],
           };
         }
-        return submitEdit(entry, { update: [model] }, []);
+        return submitEdit(entry, { update: [model] });
       },
 
       prepare(

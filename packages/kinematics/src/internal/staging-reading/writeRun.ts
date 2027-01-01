@@ -1,4 +1,4 @@
-import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
+import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieInstantNamed,
   IAutoMovieNumberShared,
@@ -9,6 +9,8 @@ import type {
   IAutoMovieStagingRun,
 } from "@automovie/interface";
 
+import { acceptsRun } from "./acceptsRun";
+
 /** Express the run in keyed cubics. Bind inputs after unrolling, once per group occurrence. */
 export function writeRun(
   { run: _, ...group }: IAutoMovieStagingGroup,
@@ -18,14 +20,7 @@ export function writeRun(
 ): IAutoMovieStagingGroup {
   const { begin, end, id, body, of, axis, ramp } = run;
   const { label, location, statements } = group;
-  const before: number = report.errors.length;
-  if (ramp !== undefined)
-    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...path, "ramp", "share"], ramp.share, { above: 0, below: 0.5 });
-  if (typeof run.duration === "number")
-    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...path, "duration"], run.duration, { above: 0, unit: "s" });
-  if (typeof ramp?.seconds === "number")
-    AutoMovieGeometryRigReadingOperations.checkNumber(report, [...path, "ramp", "seconds"], ramp.seconds, { above: 0, unit: "s" });
-  if (report.errors.length !== before) return group;
+  if (!acceptsRun(run, report, path)) return group;
 
   const prefix: string = label === undefined ? "" : `@${label}/`;
   const start: IAutoMovieInstantNamed = { type: "instant", id: prefix + begin };

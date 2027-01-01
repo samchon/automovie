@@ -34,6 +34,7 @@ export interface IDatabase {
   submit(
     entry: string,
     change: readonly IAutoMovieDeclaration[] | IAutoMovieCompilerEdit,
+    replaceCollection?: "part-model",
   ): IAutoMovieResult<boolean, IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind | "stale">, boolean | null>;
 
   /** Keep the declarations of an entry as they are now. */

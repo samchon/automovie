@@ -4,24 +4,50 @@
  * The bytes name each value's kind and length, keep the sign of zero, and list an
  * object's fields, a map's entries and a set's members in their own order. They
  * serve a digest and are never read back.
+ *
+ * @param reserve Hold each backing store before allocation. The caller owns
+ *   the remaining hold until it finishes using the returned view.
  */
-export function writePlainBytes(input: unknown): Uint8Array<ArrayBuffer> {
-  let bytes: Uint8Array<ArrayBuffer> = new Uint8Array(1 << 12);
-  let view: DataView = new DataView(bytes.buffer);
+export function writePlainBytes(
+  input: unknown,
+  reserve?: (bytes: number) => () => void,
+): Uint8Array<ArrayBuffer> {
+  let bytes: Uint8Array<ArrayBuffer>;
+  let view: DataView;
+  let release: (() => void) | undefined;
   let at: number = 0;
   const encoder: TextEncoder = new TextEncoder();
   /** The bytes of each text so far: the objects of a list repeat their fields. */
   const texts: Map<string, Uint8Array> = new Map();
-  put(input);
-  return bytes.subarray(0, at);
+  const heldTexts: (() => void)[] | undefined = reserve && [];
+  try {
+    const initial: number = 1 << 12;
+    release = reserve?.(initial);
+    bytes = new Uint8Array(initial);
+    view = new DataView(bytes.buffer);
+    put(input);
+    return bytes.subarray(0, at);
+  } catch (error) {
+    release?.();
+    throw error;
+  } finally {
+    if (heldTexts) for (const drop of heldTexts) drop();
+  }
 
   function room(size: number): void {
     if (at + size <= bytes.length) return;
-    const wider: Uint8Array<ArrayBuffer> = new Uint8Array(
-      Math.max(2 * bytes.length, at + size),
-    );
-    wider.set(bytes);
-    bytes = wider;
+    const capacity: number = Math.max(2 * bytes.length, at + size);
+    const next = reserve?.(capacity);
+    try {
+      const wider: Uint8Array<ArrayBuffer> = new Uint8Array(capacity);
+      wider.set(bytes);
+      bytes = wider;
+    } catch (error) {
+      next?.();
+      throw error;
+    }
+    release?.();
+    release = next;
     view = new DataView(bytes.buffer);
   }
 
@@ -52,7 +78,17 @@ export function writePlainBytes(input: unknown): Uint8Array<ArrayBuffer> {
         return;
       }
       let text: Uint8Array | undefined = texts.get(value);
-      if (text === undefined) texts.set(value, (text = encoder.encode(value)));
+      if (text === undefined) {
+        if (reserve && heldTexts) {
+          let length: number = 0;
+          for (const scalar of value) {
+            const code: number = scalar.codePointAt(0)!;
+            length += code < 128 ? 1 : code < 2048 ? 2 : code < 65536 ? 3 : 4;
+          }
+          if (length) heldTexts.push(reserve(length));
+        }
+        texts.set(value, (text = encoder.encode(value)));
+      }
       open(4, text.length, text.length);
       raw(text);
     } else if (ArrayBuffer.isView(value)) {
@@ -63,9 +99,14 @@ export function writePlainBytes(input: unknown): Uint8Array<ArrayBuffer> {
       if (value.every(
         (one: unknown): one is number => typeof one === "number",
       )) {
-        const list: Float64Array = Float64Array.from(value);
-        open(6, list.length, list.byteLength);
-        raw(new Uint8Array(list.buffer));
+        const drop = value.length ? reserve?.(value.length * Float64Array.BYTES_PER_ELEMENT) : undefined;
+        try {
+          const list: Float64Array = Float64Array.from(value);
+          open(6, list.length, list.byteLength);
+          raw(new Uint8Array(list.buffer));
+        } finally {
+          drop?.();
+        }
         return;
       }
       open(7, value.length, 0);

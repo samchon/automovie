@@ -102,18 +102,18 @@ export function prepareStagePoses(
   if (canPoseStage && retained) {
     const { first, last, timedSpans, display } = retained;
     if (first <= last) {
+      // The opening belongs to its right limit. The terminal left limit
+      // already uses the preceding span, even at a simultaneous release.
       const cuts = new Set<number>([first]);
       for (const { from } of timedSpans)
-        if (from > first && from <= last) cuts.add(from);
+        if (from > first && from < last) cuts.add(from);
       if (poseablePlacedBodies.length) {
         // A joint can move continuously on either side of a pickup. Keep its model
         // readers for the reachable layouts, never the pose at the layout's opening.
-        bind(layoutAt(first, "left"));
         for (const from of cuts) bind(layoutAt(from));
       } else {
         for (const { from } of wallPickups)
-          if (from !== undefined && from > first && from <= last) cuts.add(from);
-        releases.push({ from: -Infinity, result: poseAt(first, "left") });
+          if (from !== undefined && from > first && from < last) cuts.add(from);
         for (const from of [...cuts].sort((a, b) => a - b))
           releases.push({ from, result: poseAt(from) });
       }

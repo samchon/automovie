@@ -1066,3 +1066,29 @@ test("rejected edit with invalid symbol preserves prior revision while attaching
   assert.equal(acceptedNext.value.revision, rev1 + 1);
   assert.equal(acceptedNext.value.admissions.size, 0);
 });
+
+test("refused edits retain diagnostic bytes exactly once until repair or removal", () => {
+  const initial = stage(emptyForest(DECLARATION_KINDS, 1), [sequence], 2);
+  assert.ok(initial.success);
+  const key = [...initial.value.roots.keys()][0]!;
+  const bad = { ...sequence, payload: { build: () => 1 } };
+  const failed = stage(initial.value, { update: [bad] }, 3);
+  assert.ok(!failed.success);
+  const forest = failed.value;
+  assert.equal(forest.roots.get(key), initial.value.roots.get(key));
+  assert.deepEqual(forest.admissions.get(key)?.map(({ kind, segments }) => [kind, segments]),
+    [["function", ["update", 0, "payload", "build"]]]);
+  assert.ok(forest.bytes > initial.value.bytes);
+  const repeated = stage(forest, { update: [bad] }, 4);
+  assert.ok(!repeated.success);
+  assert.equal(repeated.value.bytes, forest.bytes);
+  const repaired = stage(repeated.value, { update: [sequence] }, 5);
+  assert.ok(repaired.success);
+  assert.equal(repaired.value.admissions.size, 0);
+  assert.equal(repaired.value.bytes, initial.value.bytes);
+  const removed = stage(forest, { remove: [{ type: "sequence", id: sequence.id }] }, 6);
+  assert.ok(removed.success);
+  assert.equal(removed.value.bytes, emptyForest(DECLARATION_KINDS, 7).bytes);
+  assert.equal(removed.value.admissions.size, 0);
+  assert.equal(forest.admissions.size, 1);
+});

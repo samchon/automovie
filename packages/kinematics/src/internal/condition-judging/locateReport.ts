@@ -14,6 +14,7 @@ import type { AutoMovieKinematicsReportLocating } from "../../services/AutoMovie
 import { touchName } from "../contact-resting/touchName";
 import { answerWith } from "../staged-answers/answerWith";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import { acceptsRun } from "../staging-reading/acceptsRun";
 import { intervalCoordinates } from "../staging-reading/intervalCoordinates";
 import { findDeclared } from "./findDeclared";
 
@@ -98,6 +99,9 @@ export function locateReport(
       return /^[0-9]+$/u.test(suffix) && touchName(Number(suffix)) === id;
     }
     if (statement.type !== "group") return false;
+    const { run } = statement;
+    if (rest.length === 1 && run !== undefined && (id === run.end || id === run.id) && acceptsRun(run))
+      return true;
     if (rest.length === 1 && statement.bindings !== undefined) {
       const { prefix, couplings }: IAutoMovieStagingBindings = statement.bindings;
       const suffix: string = id.slice(prefix.length);

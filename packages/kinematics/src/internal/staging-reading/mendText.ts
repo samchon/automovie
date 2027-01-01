@@ -52,7 +52,7 @@ function rebuild(
         if (index < entries.length) next.push(entries[index]);
       } else if (isLeftOut(own, depth + 1) === false) {
         const entry: unknown = change(entries[index], own, depth + 1);
-        if (entry !== entries[index]) changed = true;
+        if (!Object.is(entry, entries[index])) changed = true;
         next.push(entry);
       } else if (index < entries.length) changed = true;
     }
@@ -84,10 +84,11 @@ function rebuild(
         changed = true;
       }
     } else {
-      const previous: unknown = fields[name];
+      const present = Object.hasOwn(fields, name);
+      const previous: unknown = present ? fields[name] : undefined;
       const next: unknown = change(previous, own, depth + 1);
-      if (next !== previous) {
-        fields[name] = next;
+      if (!Object.is(next, previous) || (!present && own.some((one) => one.at.length === depth + 1 && "to" in one))) {
+        Object.defineProperty(fields, name, { value: next, enumerable: true, writable: true, configurable: true });
         changed = true;
       }
     }

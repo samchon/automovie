@@ -70,6 +70,7 @@ export function preparePair(
     );
   return {
     rays,
+    picture: { near: p.near, points: [{ ...points[0] }, { ...points[1] }] },
     angle,
     theta,
     phi,

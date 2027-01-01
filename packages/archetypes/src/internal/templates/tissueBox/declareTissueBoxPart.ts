@@ -86,7 +86,7 @@ export function declareTissueBoxPart(
   const box = (name: string, w: M, h: M, d: M, at: readonly [M, M, M], m: SolidMatter): void => {
     ports[`${name}Mount`] = {
       frame: AutoMovieArchetypeLocalFrame.turns(at, []),
-      accepts: "base",
+      accepts: "support",
     };
     const leaf = AutoMovieArchetypePart.leaf({
       element: { ...m, shape: { type: "box", width: w, height: h, depth: d } },
@@ -199,7 +199,7 @@ export function declareTissueBoxPart(
   const stroke: M = AutoMovieArchetypeMeasure.difference(height, stackTop);
   ports.tipMount = {
     frame: AutoMovieArchetypeLocalFrame.turns([0, tipBase, 0], []),
-    accepts: "base",
+    accepts: "support",
   };
   const leftGrip = AutoMovieArchetypeContact.pad({
     frame: AutoMovieArchetypeLocalFrame.facing([halfLength, AutoMovieArchetypeMeasure.product([0.5, height]), 0], [1, 0, 0], [0, 0, 1]),

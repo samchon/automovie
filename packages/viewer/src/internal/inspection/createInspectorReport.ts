@@ -7,7 +7,6 @@ import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieV
 import type { IInspectorReportStore } from "./IInspectorReportStore";
 import { INSPECTOR_REPORTS } from "./INSPECTOR_REPORTS";
 import { describeInspectorIncident } from "./describeInspectorIncident";
-import { recordInspectorIncidentAppend } from "./recordInspectorIncidentAppend";
 
 /**
  * Write what a mounted scene reports into a page's store: each callback into
@@ -18,9 +17,10 @@ import { recordInspectorIncidentAppend } from "./recordInspectorIncidentAppend";
  */
 export function createInspectorReport(
   props: ICreateInspectorReportProps,
-): IAutoMovieViewerInspectorScene.IReport {
+): IAutoMovieViewerInspectorScene.IReport & Pick<IInspectorReportStore, "batchIncidents"> {
   const { store }: ICreateInspectorReportProps = props;
   return {
+    batchIncidents: store.batchIncidents,
     ready: (facts): void => store.publish(INSPECTOR_REPORTS.facts, facts),
     frame: (seconds: number): void =>
       store.publish(INSPECTOR_REPORTS.frame, {
@@ -63,14 +63,7 @@ export function createInspectorReport(
     diagnosticIncident: (
       incident: IAutoMovieViewerInspectorScene.IIncident,
     ): void => {
-      const previous: readonly IAutoMovieViewerInspectorScene.IIncident[] =
-        store.read(INSPECTOR_REPORTS.incidents);
-      const next: readonly IAutoMovieViewerInspectorScene.IIncident[] = [
-        ...previous,
-        incident,
-      ];
-      recordInspectorIncidentAppend(next, previous);
-      store.publish(INSPECTOR_REPORTS.incidents, next);
+      store.appendIncident(incident);
       console.error(
         `AutoMovie ${describeInspectorIncident(
           incident,

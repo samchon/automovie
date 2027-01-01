@@ -37,6 +37,15 @@ function trackedFiles(directory: string): string[] {
     .filter((file: string): boolean => file.length > 0 && fs.existsSync(path.join(directory, file)));
 }
 
+function publishedManifests(): IManifest[] {
+  const directory = path.join(root, "packages");
+  return execFileSync("git", ["ls-files", "-z", "*/package.json"], { cwd: directory, encoding: "utf8" })
+    .split("\0")
+    .filter((file) => /^[^/]+\/package\.json$/u.test(file) && fs.existsSync(path.join(directory, file)))
+    .map((file) => readJson<IManifest>(path.join(directory, file)))
+    .filter((manifest) => manifest.private !== true);
+}
+
 /** Independently enumerate tracked scaffold inputs and expanded skill placeholders. */
 function independentScaffoldLayers(): Record<"instructions" | "production" | "workspace", IScaffoldFile[]> {
   const layers: Record<"instructions" | "production" | "workspace", IScaffoldFile[]> = {
@@ -74,13 +83,8 @@ test("generated catalogs match the published packages and repository ranges", ()
     catalogs: { default: Record<string, string> };
     allowBuilds: Record<string, boolean>;
   } = readJson(path.join(PACKAGE_ROOT, "generated/pnpm-workspace.json"));
-  const published: IManifest[] = fs
-    .readdirSync(path.join(root, "packages"), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => path.join(root, "packages", entry.name, "package.json"))
-    .filter((file) => fs.existsSync(file))
-    .map((file) => readJson<IManifest>(file))
-    .filter((manifest) => manifest.private !== true);
+  const published: IManifest[] = publishedManifests();
+  assert.ok(published.some(({ name }) => name === "automovie"));
   const names: string[] = published.map(({ name }) => name).sort();
   assert.deepEqual(generated.automovie, names);
 
@@ -131,8 +135,14 @@ test("generated scaffold matches tracked inputs, expanded placeholders and membe
   for (const entries of Object.values(layers)) {
     const targets: string[] = entries.map(({ target }) => target);
     assert.equal(new Set(targets).size, targets.length, "targets are unique");
-    for (const { source } of entries)
+    for (const { source } of entries) {
       assert.ok(fs.existsSync(path.join(PACKAGE_ROOT, source)), source);
+      if (source.startsWith("generated/skills/")) {
+        const original = fs.readFileSync(path.join(root, ".agents", source.slice("generated/".length)), "utf8");
+        assert.deepEqual(fs.readFileSync(path.join(PACKAGE_ROOT, source)),
+          Buffer.from(original.replace(/\r\n?/gu, "\n")), source);
+      }
+    }
   }
   // Omission control: dropping one tracked entry must no longer match the generated layers.
   const omitted: Record<"instructions" | "production" | "workspace", IScaffoldFile[]> =
@@ -278,13 +288,7 @@ test("published peer ranges resolve against the production scaffold and reject i
   const repository: {
     catalogs: Record<string, Record<string, string>>;
   } = parse(fs.readFileSync(path.join(root, "pnpm-workspace.yaml"), "utf8"));
-  const published: IManifest[] = fs
-    .readdirSync(path.join(root, "packages"), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => path.join(root, "packages", entry.name, "package.json"))
-    .filter((file) => fs.existsSync(file))
-    .map((file) => readJson<IManifest>(file))
-    .filter((manifest) => manifest.private !== true);
+  const published: IManifest[] = publishedManifests();
   const cliVersion: string = readJson<IManifest>(path.join(PACKAGE_ROOT, "package.json")).version!;
   const versions: Map<string, string> = new Map(
     published.map((manifest) => [manifest.name, manifest.version!]),

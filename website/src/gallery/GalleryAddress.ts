@@ -6,8 +6,8 @@ import type { IGalleryRequest } from "./structures/IGalleryRequest";
  * in the same state.
  *
  * The query carries `subject`, `variant`, `seed`, `affordances=0` when the
- * marks are off, and one `move.<key>` per axis of a joint away from rest. A
- * joint's first axis has the joint's id as its key, so an address saved when only
+ * marks are off, and one `move.<key>` per explicitly set axis. Zero can move
+ * a joint away from a nonzero home. A joint's first axis has the joint's id as its key, so an address saved when only
  * that axis could move still reads.
  */
 export namespace GalleryAddress {
@@ -79,7 +79,9 @@ export namespace GalleryAddress {
     for (const [key, text] of query) {
       if (!key.startsWith(MOVE)) continue;
       const value = decimal(text);
-      if (value !== null) state[key.slice(MOVE.length)] = value;
+      if (value !== null) Object.defineProperty(state, key.slice(MOVE.length), {
+        value, enumerable: true, configurable: true, writable: true,
+      });
     }
     return {
       subject: subject.id,
@@ -134,7 +136,7 @@ export namespace GalleryAddress {
     if (request.seed !== null) query.set("seed", String(request.seed));
     if (!request.affordances) query.set("affordances", "0");
     for (const [id, value] of Object.entries(request.state))
-      if (value !== 0) query.set(`${MOVE}${id}`, String(value));
+      query.set(`${MOVE}${id}`, String(value));
     return `?${query.toString()}`;
   }
 }

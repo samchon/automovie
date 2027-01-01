@@ -97,30 +97,35 @@ export function measureDialogueLipSync(
         }
         return { actor, first, last, channel, staged };
       });
-      let minUsed: number = line.endFrame;
-      let maxUsed: number = line.startFrame;
-      for (const item of collected) {
-        if (!item.staged) continue;
-        if (item.first < minUsed) minUsed = item.first;
-        if (item.last > maxUsed) maxUsed = item.last;
+      // Combine overlapping windows without reading intervening unstaged PCM.
+      // Keep the original order and occurrence of each actor in the result.
+      type Window = { start: number; end: number; levels?: Float64Array };
+      const windows: Window[] = [];
+      const byActor = new Map<(typeof collected)[number], Window>();
+      for (const item of collected.filter((row) => row.staged).sort((a, b) => a.first - b.first)) {
+        const start = Math.max(line.startFrame, item.first);
+        const end = Math.min(line.endFrame, item.last);
+        let window = windows.at(-1);
+        if (!window || start > window.end) {
+          window = { start, end };
+          windows.push(window);
+        } else window.end = Math.max(window.end, end);
+        byActor.set(item, window);
       }
-      const levels: Float64Array | null =
-        maxUsed > minUsed
-          ? dialogueFrameLevels(
-              plan,
-              line,
-              entry.samples,
-              Math.max(line.startFrame, minUsed),
-              Math.min(line.endFrame, maxUsed),
-            )
-          : null;
+      if (windows.length) {
+        const samples = entry.samples;
+        for (const window of windows)
+          window.levels = dialogueFrameLevels(plan, line, samples, window.start, window.end, true);
+      }
       return collected.map(
-        ({ actor, first, last, channel, staged }): IAutoMovieDialogueLipSync => {
-          if (!staged || levels === null)
+        (item): IAutoMovieDialogueLipSync => {
+          const { actor, first, last, channel } = item;
+          const window = byActor.get(item);
+          if (!window?.levels)
             return { line: line.id, actor, status: "unmeasured", reason: "voice-not-staged" };
           const level: number[] = new Array<number>(last - first);
           for (let frame: number = first; frame < last; ++frame)
-            level[frame - first] = levels[frame - line.startFrame] ?? 0;
+            level[frame - first] = window.levels[frame - window.start] ?? 0;
           return {
             line: line.id,
             actor,

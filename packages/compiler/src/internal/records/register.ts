@@ -81,9 +81,15 @@ export function register<Key, Value, Kind extends string, Fallback>(
     }
     if (activeTrace && traced && activeTrace.complete) {
       // The request can evict this record or replace its edges before the trace ends.
-      const observed = dependencyOfRecord(store, record);
-      if (observed.complete && observed.digest !== null) activeTrace.recordDigests.add(observed.digest);
-      else activeTrace.complete = false;
+      try {
+        const observed = dependencyOfRecord(store, record);
+        if (observed.complete && observed.digest !== null) activeTrace.recordDigests.add(observed.digest);
+        else activeTrace.complete = false;
+      } catch (error) {
+        if (frame.edges) frame.reads.caught = true;
+        for (const trace of store.traces) trace.complete = false;
+        throw error;
+      }
     }
     if (frame.edges)
       if (record.edges.length) {

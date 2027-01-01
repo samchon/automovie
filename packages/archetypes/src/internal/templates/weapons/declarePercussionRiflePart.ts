@@ -102,7 +102,7 @@ export function declarePercussionRiflePart(input: {
       sites: {
         trigger: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []) }),
         triggerFace: AutoMovieArchetypeContact.point({
-          frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, -1, 0], [1, 0, 0]),
+          frame: AutoMovieArchetypeLocalFrame.facing([0, mul(triggerHeight, -0.5), 0], [0, -1, 0], [1, 0, 0]),
         }),
       },
     },

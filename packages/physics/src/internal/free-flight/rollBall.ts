@@ -140,6 +140,7 @@ export function rollBall(
 
   /** Follow the forces alone over a step, and read how the surface bears the ball at its end. `null` when it does not. */
   function press(most: number): IPressed | null {
+    if (!(start + most > start)) return null;
     const { length, pull, twist, stiffError } = readPull(given, state, start, most);
     const to: number = end - start - length < WHOLE * length
       ? end
@@ -236,7 +237,7 @@ export function rollBall(
     if (even?.verdict === "stays") return even;
     // A step that rounding leaves without a length would never get the ball any further.
     const least: number = start + WHOLE * most > start ? WHOLE * most : most;
-    const shortest: IPressed | null = press(least);
+    const shortest: IPressed | null = least === most ? whole : press(least);
     // Without a surface bound, matching endpoints can hide a strike at the start. Keep the short
     // reading of the normal for that strike even when the longer step would only warn.
     const strikes: boolean = !!shortest && !shortest.even &&
@@ -254,7 +255,7 @@ export function rollBall(
     }
     let [low, high]: [number, number] = [least, most];
     const seek = (length: number): void => {
-      if (length <= low || length >= high) return;
+      if (!(low < length && length < high)) return;
       const tried: IJudged | null = admit(press(length), !isEdge);
       if (tried) {
         held.push(tried);
@@ -267,24 +268,44 @@ export function rollBall(
       ? null
       : findSurfaceChange(given, solid, state, start, start + most, first, shortest.pull);
     if (aim !== null)
-      for (let wide: number = ASIDE * least; wide < most && (low === least || high === most); wide *= 4) {
+      for (let wide: number = ASIDE * least; wide > 0 && wide < most && (low === least || high === most); wide *= 4) {
         seek(aim - wide);
         seek(aim + wide);
       }
-    while (high - low > least) seek(low + (high - low) / 2);
+    while (high - low > least) {
+      const middle: number = low + (high - low) / 2;
+      if (!(low < middle && middle < high)) break;
+      seek(middle);
+    }
     return held[held.length - 1] ?? judge(last);
   }
 
-  let attempted = false;
+  type Stop = "slip" | "roll" | "spin" | null;
+  interface ITried {
+    readonly length: number;
+    readonly stops: Stop;
+    readonly roll: IRoll | null;
+  }
+  const tried: ITried[] = [];
   /** @param stops Whether the slip or the roll ends with this step. */
   function attempt(
     pressed: IPressed | null,
-    stops: "slip" | "roll" | "spin" | null,
+    stops: Stop,
   ): IRoll | null {
     if (!pressed) return null;
+    // Different bracket probes can shorten to the same force step. The
+    // start, surface and initial state are fixed for this call. A forced
+    // stop changes the equations and can only follow an ordinary step.
+    for (const entry of tried)
+      if (entry.length === pressed.length && entry.stops === stops) return entry.roll;
     given.work?.debit("attempts");
-    if (attempted) given.work?.debit("renewals");
-    attempted = true;
+    if (tried.length || stops !== null) given.work?.debit("renewals");
+    const roll = solve(pressed, stops);
+    tried.push({ length: pressed.length, stops, roll });
+    return roll;
+  }
+
+  function solve(pressed: IPressed, stops: Stop): IRoll | null {
     const { length, to, pull, stiffError, free, touch, after, closing, change, turns, even } = pressed;
     const { gap, normal } = touch;
     const [nVec, t1Vec, t2Vec] = spanTouch({

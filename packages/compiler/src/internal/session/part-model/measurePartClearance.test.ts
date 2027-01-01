@@ -370,6 +370,42 @@ describe("parts.scene AC26 openings and clearance", () => {
     assert.deepEqual(boundary.value.pair, [body.id, strict.id]);
     assert.equal(boundary.value.gapUpperBound, 1);
     assert.equal(boundary.value.gapUpperBoundExclusive, true);
+    for (const order of [[strict, exact], [exact, strict]]) {
+      const stationary = ask(order, 1);
+      assert.ok(stationary.success && stationary.value.type === "blocked");
+      assert.deepEqual(stationary.value.bracket, [0, 2]);
+      assert.deepEqual(stationary.value.pair, [body.id, "strict"]);
+      assert.equal(stationary.value.gapUpperBoundExclusive, true);
+    }
+    const equal = ask([exact], 1);
+    assert.ok(equal.success && equal.value.type === "clear");
+  });
+
+  test.each([0, 1 / 3])("moving strict opening with transverse offset %s", (offset) => {
+    const source = SLIDING_COMPILATION.motion;
+    const body = source.bodies[0]!;
+    const sphere = (x: number, radius: number): IAutoMovieRigSolid => ({
+      kind: "sphere", id: "ball", material: "steel", radius,
+      transform: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    });
+    const rig = { ...body.rig.rig, links: [{ ...body.rig.rig.links[0]!, solids: [sphere(0, 0.875)] }] };
+    const strict = { id: "strict", solids: [sphere(-2, 0.125 + 2 ** -55)] };
+    const curves = offset === 0 ? source.curves.map((curve) => curve.kind === "place"
+      ? { ...curve, coefficients: curve.coefficients.map((value, i) => i === 8 ? 0 : value) } : curve) : source.curves;
+    const moving = measurePartClearance({ ...source, curves, bodies: [{ ...body, rig: { ...body.rig, rig } }] },
+      new Map([[JSON.stringify(SECOND), { path: SECOND, body: null, rests: [strict] }]]),
+    );
+    const start = moving({ ...ALL, bodies: [body.id], gap: 1 });
+    // At z = 1/3 the nearest centre distance is sqrt(37)/3, strictly over 2 + 2^-55.
+    if (offset !== 0) {
+      assert.ok(start.success && start.value.type === "clear");
+      return;
+    }
+    assert.ok(start.success && start.value.type === "blocked");
+    assert.deepEqual(start.value.bracket, [0, 0]);
+    assert.equal(start.value.gapUpperBoundExclusive, true);
+    const later = moving({ ...ALL, from: 1, bodies: [body.id], gap: 1 });
+    assert.ok(later.success && later.value.type === "clear");
   });
 
   test.each([4, 8])("a play prepares each resting solid once across %i clearance questions", (count) => {
@@ -867,6 +903,9 @@ describe("parts.scene AC26 openings and clearance", () => {
         [0.5, "left", "cart", 0],
         [0.5, "right", undefined, 0],
         [0.9, "right", undefined, 0.4],
+        [0.5, "left", "cart", 0],
+        [0.5, "right", undefined, 0],
+        [0.75, "left", undefined, 0.25],
       ] as const) {
         const read = played.world("wheel", second, side);
         assert.ok(read.success);

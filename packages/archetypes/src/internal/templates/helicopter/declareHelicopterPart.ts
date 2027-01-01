@@ -344,7 +344,7 @@ export function declareHelicopterPart(data: IData, params: IHelicopterPartInput 
   const trFrame = AutoMovieArchetypeLocalFrame.facing(tailHub, [1, 0, 0], [0, 1, 0]);
   frames.body!.tailRotorPivot = AutoMovieArchetypeLocalFrame.port(trFrame, "support");
   frames.tailRotor = { root: AutoMovieArchetypeLocalFrame.port(trFrame, "base") };
-  addLeaf("tailRotor", "shaft", { type: "tube", stations: [{ y: 0, outer: rear.shaft, inner: 0 }, { y: ratio("tailHubOffset"), outer: rear.shaft, inner: 0 }] }, steelM(4), AutoMovieArchetypeLocalFrame.facing([boomTip, boom, tail], [1, 0, 0]));
+  addLeaf("tailRotor", "shaft", { type: "tube", stations: [{ y: 0, outer: rear.shaft, inner: 0 }, { y: ratio("tailHubOffset"), outer: rear.shaft, inner: 0 }] }, steelM(4), AutoMovieArchetypeLocalFrame.facing([boomTip, boom, tail], [1, 0, 0], [0, 0, 1]));
   joins.tailRotor = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", "tailRotorPivot"), AutoMovieArchetypePart.ref("tailRotor", "root"), "endless", { drive: "follower" });
   controls.tailRotor = { joint: "tailRotor" };
 
@@ -359,7 +359,7 @@ export function declareHelicopterPart(data: IData, params: IHelicopterPartInput 
   const crFrame = AutoMovieArchetypeLocalFrame.facing([0, crown, foot[2]], [0, 0, -1], [1, 0, 0]);
   frames.cyclicPitch!.cyclicRollPivot = AutoMovieArchetypeLocalFrame.port(crFrame, "support");
   frames.cyclicRoll = { root: AutoMovieArchetypeLocalFrame.port(crFrame, "base") };
-  addLeaf("cyclicRoll", "bar", { type: "tube", stations: [{ y: 0, outer: cyclic.radius, inner: 0 }, { y: 2 * cyclic.reach, outer: cyclic.radius, inner: 0 }] }, aluM(0.6, colors.controls), AutoMovieArchetypeLocalFrame.facing([-cyclic.reach, crown, foot[2]], [1, 0, 0]));
+  addLeaf("cyclicRoll", "bar", { type: "tube", stations: [{ y: 0, outer: cyclic.radius, inner: 0 }, { y: 2 * cyclic.reach, outer: cyclic.radius, inner: 0 }] }, aluM(0.6, colors.controls), AutoMovieArchetypeLocalFrame.facing([-cyclic.reach, crown, foot[2]], [1, 0, 0], [0, 0, 1]));
   frameSites.cyclicRoll = {};
   SIDES.forEach(([side], idx) => {
     const hPt = cyclicHorns[idx]!;
@@ -471,27 +471,11 @@ export function declareHelicopterPart(data: IData, params: IHelicopterPartInput 
         "leftPedal", [[reverse, -rear.right], [0, 0], [pedals.travel, rear.left]],
       ),
     ],
+    // An X reflection reverses the upright rotor but preserves the lateral rotor.
+    // Their fixed gearing therefore rules out a whole-rig mirror.
     rig: {
       channels,
       couplings,
-      symmetries: [
-        AutoMovieArchetypeLocalFrame.mirrorSides({
-          id: "sides",
-          across: "x",
-          opposed: ["cyclicRoll", "leftPedal", "rightPedal"],
-          pairs: [
-            ...["Front", "Rear"].flatMap((row) =>
-              ["Door", "DoorGrip", "DoorPull", "DoorRelease", "SillEdge", "Seat"].map((n) => [`left${row}${n}`, `right${row}${n}`] as const),
-            ),
-            ["leftCyclicGrip", "rightCyclicGrip"],
-            ["leftCollective", "rightCollective"],
-            ["leftCollectiveGrip", "rightCollectiveGrip"],
-            ["leftPedal", "rightPedal"],
-            ["leftSeatLeftPedal", "rightSeatRightPedal"],
-            ["leftSeatRightPedal", "rightSeatLeftPedal"],
-          ],
-        }),
-      ],
     },
     totalKg,
   });

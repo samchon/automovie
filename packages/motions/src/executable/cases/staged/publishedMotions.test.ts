@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { basename } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { basename, resolve } from "node:path";
 import { SyntaxKind } from "typescript/ast";
 import { createScanner } from "typescript/ast/scanner";
 import { test } from "vitest";
@@ -83,6 +84,14 @@ test.each([8, 16])("Require an invoked public motion for every advertised catalo
     assert.deepEqual(missing, call === "A.hold" ? ["AutoMovieMotionA.hold"] : []);
     assert.equal(reads, count + 1);
   }
+});
+
+test("every published motion has a staged use", () => {
+  const source = resolve(__dirname, "../../..");
+  const paths = readdirSync(source, { recursive: true, encoding: "utf8" })
+    .map((path) => path.replaceAll("\\", "/"))
+    .filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts"));
+  assert.deepEqual(unstaged(paths, (path) => readFileSync(resolve(source, path), "utf8")), []);
 });
 
 test("a use belongs to a different module, also under an alias and inside an expression", (): void => {

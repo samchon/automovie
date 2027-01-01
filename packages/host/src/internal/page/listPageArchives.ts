@@ -41,7 +41,7 @@ export async function listPageArchives(
     .map(({ name }: Dirent): string => name);
 
   const archives: IStoredPageArchive[] = [];
-  const leftovers: { file: string; bytes: number }[] = [];
+  const leftovers: IPageArchiveStore["leftovers"][number][] = [];
   /** Look at one entry. Another process may replace or drop it meanwhile. */
   async function visit(
     file: string,
@@ -70,9 +70,19 @@ export async function listPageArchives(
             identity: fileIdentity(state),
           });
         } else if (isLeftover(name, now - state.mtimeMs))
-          leftovers.push({ file, bytes: state.size });
+          leftovers.push({ file, bytes: state.size, identity: fileIdentity(state) });
       });
     }
+  }
+
+  // Shared child scripts live beside bundle records, outside producer folders.
+  const programs = cache("archive-programs");
+  for (const entry of await list(programs)) {
+    if (!entry.isFile() || !entry.name.startsWith("prepare-") || !isLeftover(entry.name, 0)) continue;
+    const file = path.join(programs, entry.name);
+    await visit(file, async (state) => {
+      if (state.isFile()) leftovers.push({ file, bytes: state.size, identity: fileIdentity(state) });
+    });
   }
 
   const compiler: string = cache("compiler");
@@ -91,16 +101,17 @@ export async function listPageArchives(
     // The folder in which a write that never ended staged its bytes.
     else if (
       entry.isDirectory() &&
-      /^\.render-[A-Za-z0-9]{6}$/u.test(entry.name)
+      /^\.render-(?:\d+x)?[A-Za-z0-9]{6}$/u.test(entry.name)
     )
-      await visit(file, async ({ mtimeMs }: Stats): Promise<void> => {
-        if (now - mtimeMs <= STAGED_MS) return;
-        let bytes: number = 0;
-        for (const { name } of (await list(file)).filter(
-          (staged: Dirent): boolean => staged.isFile(),
-        ))
-          bytes += (await lstat(path.join(file, name))).size;
-        leftovers.push({ file, bytes });
+      await visit(file, async (state: Stats): Promise<void> => {
+        const owner = /^\.render-(\d+)x[A-Za-z0-9]{6}$/u.exec(entry.name)?.[1];
+        if (!state.isDirectory() || now - state.mtimeMs <= STAGED_MS ||
+            (owner && isProcessAlive(Number(owner)))) return;
+        const contents = await list(file);
+        if (contents.length !== 1 || contents[0]!.name !== "object" || !contents[0]!.isFile()) return;
+        const object = await lstat(path.join(file, "object"));
+        if (!object.isFile()) return;
+        leftovers.push({ file, bytes: object.size, identity: fileIdentity(state), object: fileIdentity(object) });
       });
   }
 

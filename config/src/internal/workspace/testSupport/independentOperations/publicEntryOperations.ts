@@ -33,8 +33,7 @@ function isCallableProxy(node: ts.Node | undefined): boolean {
 }
 
 
-function operationAddresses(home: string, file: string, api: API): string[] {
-  const text = fs.readFileSync(path.join(home, "src", file), "utf8");
+function operationAddresses(text: string, file: string, api: API): string[] {
   return operationsOf(api, file, text).map((symbol) => `src/${file}#${symbol}`);
 }
 
@@ -81,12 +80,55 @@ export function publicEntryOperations(home: string): IPublicEntry {
       }
       seen.add(file);
       const text = fs.readFileSync(path.join(home, "src", file), "utf8");
-      const allOps = operationAddresses(home, file, api);
+      const allOps = operationAddresses(text, file, api);
       const matchOps = (name: string): string[] => allOps.filter((address) => {
         const symbol = address.slice(address.indexOf("#") + 1);
         return symbol === name || symbol.startsWith(`${name}.`);
       });
       const retained = api.createSourceFile(file, text);
+      const imports = new Map<string, { specifier: string; name: string }>();
+      for (const item of retained.sourceFile.statements) {
+        if (!ts.isImportDeclaration(item) || !ts.isStringLiteral(item.moduleSpecifier)) continue;
+        const clause = item.importClause;
+        const bindings = clause?.namedBindings;
+        if (!bindings || ts.isNamespaceImport(bindings) || clause?.phaseModifier === K.TypeKeyword) continue;
+        for (const binding of bindings.elements)
+          if (!binding.isTypeOnly) imports.set(binding.name.text, {
+            specifier: item.moduleSpecifier.text, name: (binding.propertyName ?? binding.name).text,
+          });
+      }
+      // Merged function namespaces can publish a sibling function by identity.
+      // Only a direct, unshadowed value import establishes that binding.
+      function aliasesOf(body: ts.ModuleBlock): Map<string, string> {
+        const aliases = new Map<string, string>();
+        const shadowed = new Set<string>();
+        for (const member of body.statements) {
+          if (ts.isVariableStatement(member)) {
+            for (const variable of member.declarationList.declarations)
+              if (ts.isIdentifier(variable.name)) shadowed.add(variable.name.text);
+          } else if (ts.isFunctionDeclaration(member) || ts.isClassDeclaration(member) ||
+                     ts.isModuleDeclaration(member) || ts.isEnumDeclaration(member)) {
+            const name = textOf(member.name);
+            if (name !== null) shadowed.add(name);
+          }
+        }
+        for (const member of body.statements) {
+          if (!isExported(member) || !ts.isVariableStatement(member) ||
+              !(member.declarationList.flags & ts.NodeFlags.Const)) continue;
+          for (const variable of member.declarationList.declarations) {
+            const value = variable.initializer;
+            if (!ts.isIdentifier(variable.name) || !value || !ts.isIdentifier(value) || shadowed.has(value.text)) continue;
+            const binding = imports.get(value.text);
+            if (!binding) continue;
+            const target = resolveModule(home, file, binding.specifier);
+            if (!target) continue;
+            const definition = exposuresOf(target, new Set(seen)).get(binding.name);
+            if (definition?.value && definition.kind === "function" && definition.operations.length === 1)
+              aliases.set(variable.name.text, definition.operations[0]!);
+          }
+        }
+        return aliases;
+      }
       const local: Map<string, IExposure> = new Map();
       const exported: Map<string, IExposure> = new Map();
       const addExposure = (name: string, exposure: IExposure): void => {
@@ -128,8 +170,13 @@ export function publicEntryOperations(home: string): IPublicEntry {
             local.set(statementName, exposure);
             if (exportedDeclaration) addExposure(statementName, exposure);
           } else if (ts.isModuleDeclaration(statement) && statementName !== null) {
-            const exposure = makeExposure(statementName, "namespace", true, true,
-              matchOps(statementName));
+            const aliases = statement.body && ts.isModuleBlock(statement.body)
+              ? aliasesOf(statement.body) : new Map<string, string>();
+            const exposure = {
+              ...makeExposure(statementName, "namespace", true, true,
+                [...matchOps(statementName), ...aliases.values()]),
+              aliases,
+            };
             local.set(statementName, exposure);
             if (exportedDeclaration) addExposure(statementName, exposure);
           } else if (ts.isVariableStatement(statement)) {
@@ -163,6 +210,10 @@ export function publicEntryOperations(home: string): IPublicEntry {
               ? local
               : exposuresOf(target, new Set(seen));
             const clause = statement.exportClause;
+            const forwarded = (entry: IExposure, typeOnly: boolean): IExposure =>
+              typeOnly && entry.value
+                ? { ...entry, value: false, type: true, operations: [], aliases: new Map() }
+                : entry;
             if (clause !== undefined && ts.isNamedExports(clause)) {
               for (const element of clause.elements) {
                 const sourceName = textOf(element.propertyName) ?? textOf(element.name)!;
@@ -172,7 +223,7 @@ export function publicEntryOperations(home: string): IPublicEntry {
                   problems.push(`${file}: export ${exportedName} source ${sourceName} is missing`);
                   continue;
                 }
-                addExposure(exportedName, {
+                addExposure(exportedName, forwarded({
                   ...found,
                   name: exportedName,
                   file: found.file,
@@ -180,19 +231,24 @@ export function publicEntryOperations(home: string): IPublicEntry {
                   operations: target === null && found.kind === "function"
                     ? matchOps(exportedName)
                     : found.operations,
-                });
+                }, statement.isTypeOnly || element.isTypeOnly));
               }
             } else if (clause === undefined && target !== null) {
               for (const [name, exposure] of source) {
                 if (exported.has(name) && exported.get(name)!.file !== exposure.file)
                   problems.push(`${file}: ambiguous export ${name}`);
-                else addExposure(name, exposure);
+                else addExposure(name, forwarded(exposure, statement.isTypeOnly));
               }
             } else if (clause !== undefined && ts.isNamespaceExport(clause)) {
               const name = textOf(clause.name)!;
+              const aliases = new Map<string, string>();
+              if (!statement.isTypeOnly)
+                for (const [parent, child] of source)
+                  for (const [member, owner] of child.aliases ?? [])
+                    aliases.set(parent + "." + member, owner);
               addExposure(name, {
-                name, file, kind: "namespace-export", value: true, type: true,
-                operations: [...source.values()].flatMap((exposure) => exposure.operations),
+                name, file, kind: "namespace-export", value: !statement.isTypeOnly, type: true, aliases,
+                operations: statement.isTypeOnly ? [] : [...source.values()].flatMap((exposure) => exposure.operations),
               });
             }
           }

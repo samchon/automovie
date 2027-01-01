@@ -1,11 +1,11 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import { useMemo, useRef, type ChangeEvent, type JSX, type RefObject } from "react";
+import { useMemo, useSyncExternalStore, type ChangeEvent, type JSX } from "react";
 
 import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorIncidentGroup } from "../../inspection/IInspectorIncidentGroup";
+import { INSPECTOR_INCIDENT_GROUPS } from "../../inspection/INSPECTOR_INCIDENT_GROUPS";
 import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
-import type { IInspectorIncidentAccumulator } from "../../inspection/IInspectorIncidentAccumulator";
 import { accumulateInspectorIncidents } from "../../inspection/accumulateInspectorIncidents";
 import { createInspectorIncidentAccumulator } from "../../inspection/createInspectorIncidentAccumulator";
 import { readInspectorIncidentGroups } from "../../inspection/readInspectorIncidentGroups";
@@ -14,7 +14,6 @@ import { describeInspectorTime } from "../../inspection/describeInspectorTime";
 import { prepareInspectorSecond } from "../../inspection/prepareInspectorSecond";
 import { showInspectorFinding } from "../../inspection/showInspectorFinding";
 import { InspectorRows } from "../InspectorRows";
-import { useInspectorReport } from "../useInspectorReport";
 import { InspectorCoveragePanel } from "./InspectorCoveragePanel";
 
 /**
@@ -48,24 +47,39 @@ export function InspectorDiagnosticsPanel(
     (): ((seconds: number) => string) => prepareInspectorSecond(fps),
     [fps],
   );
-  const incidents: readonly IAutoMovieViewerInspectorScene.IIncident[] =
-    useInspectorReport(reports, INSPECTOR_REPORTS.incidents);
-  // Fold newly appended incidents incrementally into persistent finding groups
-  // so long playback avoids O(N^2) re-grouping on every reported incident.
-  const accumulatedRef: RefObject<IInspectorIncidentAccumulator> = useRef<IInspectorIncidentAccumulator>(
-    createInspectorIncidentAccumulator(),
-  );
+  const source = useMemo(() => {
+    if (reports.read(INSPECTOR_INCIDENT_GROUPS) !== undefined)
+      return {
+        subscribe: (listener: () => void) => reports.subscribe(INSPECTOR_INCIDENT_GROUPS, listener),
+        read: () => reports.read(INSPECTOR_INCIDENT_GROUPS)!,
+      };
+    // Other report providers may publish only the public array.
+    const state = createInspectorIncidentAccumulator();
+    let previous: readonly IAutoMovieViewerInspectorScene.IIncident[] | undefined;
+    let snapshot: readonly IInspectorIncidentGroup[] = [];
+    return {
+      subscribe: (listener: () => void) => reports.subscribe(INSPECTOR_REPORTS.incidents, listener),
+      read: (): readonly IInspectorIncidentGroup[] => {
+        const incidents = reports.read(INSPECTOR_REPORTS.incidents);
+        if (incidents !== previous) {
+          accumulateInspectorIncidents(state, incidents);
+          snapshot = readInspectorIncidentGroups(state);
+          previous = incidents;
+        }
+        return snapshot;
+      },
+    };
+  }, [reports]);
+  const groups = useSyncExternalStore(source.subscribe, source.read, source.read);
   const rows: IRow[] = useMemo((): IRow[] => {
-    const state: IInspectorIncidentAccumulator = accumulatedRef.current;
-    accumulateInspectorIncidents(state, incidents);
     const out: IRow[] = [];
-    for (const group of readInspectorIncidentGroups(state)) {
+    for (const group of groups) {
       out.push({ kind: "finding", id: group.id, group });
       for (const visit of group.visits)
         out.push({ kind: "visit", id: String(visit.order), visit });
     }
     return out;
-  }, [incidents]);
+  }, [groups]);
   return (
     <div>
       <label className="am-line am-gap">
@@ -85,7 +99,7 @@ export function InspectorDiagnosticsPanel(
         <InspectorRows
           label="Confirmed errors"
           rows={rows}
-          id={(row: IRow): string => row.id}
+          id={rowId}
         >
           {(row: IRow): JSX.Element =>
             row.kind === "finding" ? (
@@ -110,6 +124,11 @@ export function InspectorDiagnosticsPanel(
       )}
     </div>
   );
+}
+
+/** Keep measured names and offsets across draws of the same rows. */
+function rowId(row: IRow): string {
+  return row.id;
 }
 
 /** When one incident was seen, and the buttons that show it. */

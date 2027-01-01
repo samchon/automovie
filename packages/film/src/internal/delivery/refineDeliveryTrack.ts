@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IDeliveryTrack } from "./IDeliveryTrack";
+import { deliveryIntervalError } from "./deliveryIntervalError";
 import { deliveryTrackError } from "./deliveryTrackError";
 
 const { measureChannelDifference } = AutoMovieGeometryAnimationChannelsOperations;
@@ -64,6 +65,10 @@ export function refineDeliveryTrack(
     // The parent passed its own probes but failed a sibling's observation.
     // Reuse its original quarters as the children's exact midpoint clocks.
     const [left, middle, right, centered] = borrowed;
+    // Preserve the source witness for an already collapsed parent. For a
+    // distinct pair, neither endpoint may lose its value to a rounded key.
+    if (Math.fround(left - start) < Math.fround(right - start) &&
+        !canInsert(left, middle, right)) return null;
     const first: number = centered
       ? left + 0.25 * (right - left)
       : left + (middle - left) / 2;
@@ -145,6 +150,7 @@ export function refineDeliveryTrack(
         if ("domain" in value) return value;
         const residual: number = error((time - start - lo) / (hi - lo), value);
         if (residual > tolerance && residual >= maximum) {
+          if (!canInsert(left, time, right)) continue;
           maximum = residual;
           cut = time;
         }
@@ -158,9 +164,13 @@ export function refineDeliveryTrack(
           const index: number = points.findIndex(
             (p: number): boolean => p > cut,
           );
-          if (index >= 0) keys.splice(2, 0, points[index]!);
-          if (index !== 0)
-            keys.splice(1, 0, points[index < 0 ? 2 : index - 1]!);
+          if (index >= 0 && canInsert(cut, points[index]!, right))
+            keys.splice(2, 0, points[index]!);
+          if (index !== 0) {
+            const before: number = points[index < 0 ? 2 : index - 1]!;
+            if (before !== cut && canInsert(left, before, cut))
+              keys.splice(1, 0, before);
+          }
         }
         for (let i: number = keys.length - 1; i > 0; --i) {
           if (i < keys.length - 1) {
@@ -195,6 +205,7 @@ export function refineDeliveryTrack(
     }
     if (worst > tolerance) {
       const middle: number = points[1]!;
+      if (!canInsert(left, middle, right)) continue;
       const midValue: ArrayLike<number> = rows[1]!;
       track.keys.set(middle, Array.isArray(midValue) ? midValue : Array.from(midValue));
       split?.(left, right, middle);
@@ -209,6 +220,15 @@ export function refineDeliveryTrack(
   }
   return null;
 
+  // A valid binary64 probe ratio does not guarantee a distinct binary32 key.
+  function canInsert(left: number, time: number, right: number): boolean {
+    const key: number = Math.fround(time - start);
+    if (Math.fround(left - start) < key && key < Math.fround(right - start))
+      return true;
+    tell(deliveryIntervalError(clip, track, time));
+    return false;
+  }
+
   function grid(
     left: number,
     right: number,
@@ -220,8 +240,7 @@ export function refineDeliveryTrack(
     if (first < last && last < Infinity) {
       // Valid encoded subinterval.
     } else
-      return deliveryTrackError("interval", address(), right, "Two distinct encoded instants",
-        "Time precision leaves the interpolation error unresolved.", "Change the time origin or split the clip.");
+      return deliveryIntervalError(clip, track, right);
     // Establish that the entire verification grid is usable before asking
     // the provider for a pose. A shot evaluator can resolve many joints.
     for (let i: number = 0; i < 3; ++i) {

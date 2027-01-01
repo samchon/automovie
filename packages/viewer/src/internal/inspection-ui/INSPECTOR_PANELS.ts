@@ -1,6 +1,8 @@
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import { inspectorIncidentIdentityOf } from "../inspection/inspectorIncidentIdentityOf";
+import { readInspectorIncidentAppendToken } from "../inspection/readInspectorIncidentAppendToken";
 import type { IAutoMovieViewerInspectorPanel } from "../../inspector/IAutoMovieViewerInspectorPanel";
 import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
+import { INSPECTOR_INCIDENT_COUNT } from "../inspection/INSPECTOR_INCIDENT_COUNT";
 import { InspectorDiagnosticsPanel } from "./panels/InspectorDiagnosticsPanel";
 import { InspectorMarksPanel } from "./panels/InspectorMarksPanel";
 import { InspectorMotionTrailPanel } from "./panels/InspectorMotionTrailPanel";
@@ -90,18 +92,17 @@ function countInspectorEntries(count: number, name: string): string {
 function countReported({
   reports,
 }: IAutoMovieViewerInspectorPanel.IContext): number {
+  const total = reports.read(INSPECTOR_INCIDENT_COUNT);
+  if (total !== undefined) return total;
+  // External report providers may expose only the public incident array.
   const incidents = reports.read(INSPECTOR_REPORTS.incidents);
   if (incidents.length === 0) return 0;
-  const opened: Set<IAutoMovieInspectionDiagnostics.IObservation> = new Set();
-  let count: number = 0;
-  for (let i: number = 0; i < incidents.length; ++i) {
-    const incident = incidents[i]!;
-    if (incident.kind === "first") {
-      opened.add(incident.observation);
-      ++count;
-    } else if (!opened.delete(incident.episode.first)) {
-      ++count;
-    }
-  }
-  return count;
+  const count = readInspectorIncidentAppendToken(incidents)?.visits;
+  if (count !== undefined) return count;
+  const visits = new Set<object>();
+  for (const incident of incidents)
+    visits.add(inspectorIncidentIdentityOf(
+      incident.kind === "first" ? incident.observation : incident.episode.first,
+    ));
+  return visits.size;
 }

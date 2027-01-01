@@ -106,7 +106,7 @@ function getOut(door: "driver" | "passenger"): IStagedCase {
           ],
           contacts: [
             { a: inCar.cushion(door), b: onPart("a", "seat"), hold: SEATED, from: "begin", to: "lifted", sets: null },
-            { a: onPart("car", `${latch}#contact`), b: onPart("a", `${lead}IndexTip`), hold: propAct.nearly(50), from: "held", to: "pushed", sets: "begin" },
+            { a: onPart("car", `${latch}Face`), b: onPart("a", `${lead}IndexTip`), hold: propAct.nearly(50), from: "held", to: "pushed", sets: "begin" },
             { a: shifted(onPart("car", seat), { x: -0.12 * out, z: -0.08 }), b: onPart("a", `${other}Palm`), hold: propAct.nearly(40), from: "braced", to: "lifted", sets: "otherOut" },
             ...inside(lead, "opened"), ...inside(other, "leadOut"),
             stands(lead, first, "leadOut", "opened", shuts ? "upright" : null), stands(other, second, "otherOut", "leadOut", shuts ? "leadStepped" : null),

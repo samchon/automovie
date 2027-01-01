@@ -186,6 +186,18 @@ test("hand-authored operations, entry graph, mirrors and classifications reconci
     assert.equal(exposures.get("registry")?.kind, "data");
     assert.equal(exposures.get("callableProxy")?.kind, "callable-proxy");
     assert.equal(exposures.get("callableProxy")?.operations.length, 0);
+    // Runtime reachability is distinct from a clause host selected by syntax.
+    const url = pathToFileURL(path.join(root, "src/shapes.ts")).href;
+    const sample = `import(${JSON.stringify(url)}).then(({ Shapes, registry, callableProxy, ProxyApi }) => {
+      process.stdout.write(JSON.stringify([
+        callableProxy(), registry.run(), ProxyApi.call(), new Shapes.Derived().run(),
+        Shapes.Derived.make === Shapes.Service.make, Shapes.Derived.make().run(),
+      ]));
+    });`;
+    assert.deepEqual(JSON.parse(execFileSync(process.execPath, [
+      "--experimental-transform-types", "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+      "--input-type=module", "-e", sample,
+    ], { encoding: "utf8" })), [5, 1, 1, 3, true, 1]);
 
     const analysis = await analyze(root);
     const reconciled = reconcile(root, analysis);
@@ -340,6 +352,21 @@ test("mutations are classified and keep complete ordered diagnostics and identit
       const claimName = "public geometry functions";
       assert.ok(diagnostics.every((entry) => entry.claim === 0 && entry.message.includes(claimName)),
         `${mutation.name}: complete ordered diagnostics claim identity`);
+      if (["missing answer", "malformed answer", "false answer", "duplicate answer", "forbidden exclusion"].includes(mutation.name)) {
+        const claim = analysis.graphInput.claims[0]!;
+        const operation = claim.inventory.addresses.find(({ file, segments }) =>
+          path.basename(file) === "shapes.ts" && segments.join(".") === "Shapes.operation");
+        assert.ok(operation, mutation.name);
+        const hosts = new Map(claim.detachedHostBindings?.map(({ hostId, unitId }) => [hostId, unitId]));
+        for (const diagnostic of diagnostics) {
+          assert.equal(diagnostic.reference, 0, mutation.name);
+          assert.ok(diagnostic.unitId ?? diagnostic.hostId, mutation.name);
+          if (diagnostic.hostId) assert.equal(hosts.get(diagnostic.hostId), operation.unitId, mutation.name);
+          else assert.equal(diagnostic.unitId, operation.unitId, mutation.name);
+        }
+        for (const fragment of mutation.contains.filter((value) => value.startsWith("ownership")))
+          assert.ok(found.some((row) => row.includes("Shapes.operation") && row.includes(fragment)), mutation.name);
+      }
       const diagnosticText = diagnostics.map(({ message }) => message).join("\n");
       for (const fragment of mutation.contains.filter((value) =>
         value.startsWith("ownership") || value.startsWith("excludes")))
@@ -360,6 +387,90 @@ test("mutations are classified and keep complete ordered diagnostics and identit
   });
 });
 
+test("a merged namespace member requires its actual named value import", async () => {
+  await withWorkspace(async (root) => {
+    await prepare(root);
+    write(root, "src/index.ts", 'export * as Mesh from "./shapes";');
+    write(root, "src/bounds.ts", "export function bound() { return 1; }\nexport function other() { return 2; }");
+    const inspect = (source: string, shadow = "", member = "face") => {
+      write(root, "src/shapes.ts", `${source}
+        export function box() { return 0; }
+        export namespace box { ${shadow} export const ${member} = selected; }`);
+      const entry = publicEntryOperations(root);
+      assert.deepEqual(entry.problems, []);
+      const mesh = entry.exposures.find((item) => item.name === "Mesh")!;
+      assert.ok(mesh.operations.includes("src/shapes.ts#box"));
+      assert.ok(!mesh.operations.includes("src/shapes.ts#box.face"));
+      return mesh.aliases?.get("box.face");
+    };
+    const valid = 'import { bound as selected } from "./bounds";';
+    assert.equal(inspect(valid), "src/bounds.ts#bound");
+    assert.equal(inspect(valid, "const selected = () => 2;"), undefined);
+    assert.equal(inspect(valid, "", "sibling"), undefined);
+    assert.equal(inspect('import type { bound as selected } from "./bounds";'), undefined);
+    assert.equal(inspect('import { type bound as selected } from "./bounds";'), undefined);
+    assert.equal(inspect('import { other as selected } from "./bounds";'), "src/bounds.ts#other");
+    assert.equal(inspect(valid), "src/bounds.ts#bound");
+  });
+});
+
+test.each([
+  ["portalId", "missing"], ["portalId", "false"],
+  ["isAmbiguousPortalId", "missing"], ["isAmbiguousPortalId", "false"],
+] as const)("portal lookup and ambiguity require separate answers on their own hosts: %s %s", async (member, status) => {
+  await withWorkspace(async (root) => {
+    await prepare(root);
+    write(root, "src/shapes.ts", `export namespace Environment {
+      export interface IPrepared {
+        readonly portalId: (owner: string, id: string) => string | undefined;
+        readonly isAmbiguousPortalId: (id: string) => boolean;
+      }
+    }`);
+    const owners = ["portalId", "isAmbiguousPortalId"].map((name) => "src/shapes.ts#Environment.IPrepared." + name);
+    const verify = async () => {
+      write(root, "predicate/shapes.md", owners.map((owner) => answer(owner)).join("\n"));
+      const result = reconcile(root, await analyze(root));
+      assert.equal(result.graphClean, true, JSON.stringify(result.graphDiagnostics));
+      assert.deepEqual(result.classification.expectedOwners.slice().sort(), [...owners].sort());
+      assert.equal(result.classification.trueAnswers.length, 6);
+    };
+    await verify();
+    const owner = "src/shapes.ts#Environment.IPrepared." + member;
+    const missing = status === "missing";
+    const damaged = missing ? answer(owner, "true", CLAUSES.slice(1))
+      : answer(owner).replace("- satisfied: true", "- satisfied: false");
+    write(root, "predicate/shapes.md", owners.map((item) => item === owner ? damaged : answer(item)).join("\n"));
+    const analysis = await analyze(root);
+    const { classification } = reconcile(root, analysis);
+    const target = CLAUSE_FILE + "#ownership-and-demand";
+    // A missing answer leaves both the mirror and the checker without a row.
+    // A false answer is present in both, with one unsatisfied verdict.
+    assert.deepEqual(classification.missingAnswers, missing ? [
+      `public geometry functions: ${owner} lacks ${target}`,
+      `public geometry functions: checker lacks ${owner}|${target}`,
+    ] : []);
+    assert.deepEqual(classification.falseAnswers, missing ? [] : [
+      `public geometry functions: ${owner} ${target} false in predicate/shapes.md`,
+    ]);
+    assert.equal(classification.trueAnswers.length, 5);
+    assert.equal(analysis.graph.success, false);
+    assert.ok(analysis.report.exitCode > 0);
+    assert.deepEqual(analysis.report.diagnostics.map(({ code, claim, reference }) => [code, claim, reference]),
+      [[missing ? "graph-checklist-missing" : "graph-unsatisfied", 0, 0]]);
+    const claim = analysis.graphInput.claims[0]!;
+    const operation = claim.inventory.addresses.find(({ file, segments }) =>
+      path.basename(file) === "shapes.ts" && "src/shapes.ts#" + segments.join(".") === owner);
+    assert.ok(operation);
+    const diagnostic = analysis.report.diagnostics[0]!;
+    assert.ok(diagnostic.message.includes("ownership-and-demand"), diagnostic.message);
+    const unit = diagnostic.hostId
+      ? claim.detachedHostBindings?.find((binding) => binding.hostId === diagnostic.hostId)?.unitId
+      : diagnostic.unitId;
+    assert.equal(unit, operation.unitId);
+    await verify();
+  });
+});
+
 test("a changed helper executes through its consumer while structural evidence stays green", async (): Promise<void> => {
   await withWorkspace(async (root): Promise<void> => {
     await prepare(root);
@@ -370,7 +481,9 @@ test("a changed helper executes through its consumer while structural evidence s
       "function helper(): number {\n  return 1;",
       "function helper(): number {\n  return 2;",
     ));
-    assert.equal(runOperation(root, 2), 2);
+    const changed = runOperation(root, 2);
+    assert.equal(changed, 2);
+    assert.throws(() => assert.equal(changed, 1), assert.AssertionError);
     const structural = await analyze(root);
     assert.equal(structural.graph.success, true, JSON.stringify(structural.report.diagnostics));
     assert.equal(structural.report.exitCode, 0);
@@ -441,5 +554,77 @@ test("an inactive claim requires no answers and keeps an empty active population
     assert.equal(reconciled.graphClean, true);
     assert.deepEqual(reconciled.classification.inactiveClaims, ["public geometry functions"]);
     assert.deepEqual(reconciled.problems, []);
+  });
+});
+
+test("a type-only forwarding path never supplies a runtime operation through a surviving alias", async () => {
+  await withWorkspace(async (root) => {
+    await prepare(root);
+    for (const [form, name] of [
+      ['export type * from "./shapes";', "Shapes"],
+      ['export type * as API from "./shapes";', "API"],
+      ['export type { Shapes as API } from "./shapes";', "API"],
+      ['export { type Shapes as API } from "./shapes";', "API"],
+    ] as const) {
+      write(root, "src/index.ts", form + '\nexport { Shapes as Live } from "./shapes";');
+      const exportsByName = new Map(publicEntryOperations(root).exposures.map((item) => [item.name, item]));
+      assert.equal(exportsByName.get(name)?.value, false);
+      assert.deepEqual(exportsByName.get(name)?.operations, []);
+      assert.equal(exportsByName.get("Live")?.value, true);
+      assert.ok(exportsByName.get("Live")?.operations.includes("src/shapes.ts#Shapes.operation"));
+      write(root, "src/index.ts", form);
+      assert.ok(!publicEntryOperations(root).operations.includes("src/shapes.ts#Shapes.operation"));
+    }
+  });
+});
+
+test("retaining a disabled mirror beside an active claim neither supplies nor invalidates its answers", async () => {
+  await withWorkspace(async (root) => {
+    await prepare(root);
+    const claim = await geometryClaim();
+    write(root, "src/archive.ts", "export function archived() { return 2; }");
+    write(root, "src/index.ts", 'export * from "./shapes"; export * from "./archive";');
+    write(root, "predicate/archive.md", answer("src/archive.ts#archived", "false"));
+    write(root, "predicate/shapes.md", mirrorOf());
+    write(root, "evidence.config.json", JSON.stringify({ claims: [
+      { ...claim, files: ["shapes.ts"], evidenceFiles: ["predicate/shapes.md"] },
+      { ...claim, name: "archived", files: ["archive.ts"], evidenceFiles: ["predicate/archive.md"], disabled: true },
+    ] }));
+    const active = reconcile(root, await analyze(root));
+    assert.deepEqual(active.problems, []);
+    assert.deepEqual(active.classification.inactiveClaims, ["archived"]);
+    assert.deepEqual(active.classification.falseAnswers, []);
+    assert.equal(active.classification.trueAnswers.length, EXPECTED_OPERATIONS.length * CLAUSES.length);
+    write(root, "predicate/shapes.md", mirrorOf().replace("satisfied: true", "satisfied: false"));
+    const refused = reconcile(root, await analyze(root));
+    assert.equal(refused.graphClean, false);
+    assert.deepEqual(refused.classification.falseAnswers, [
+      "public geometry functions: src/shapes.ts#ProxyApi.call " + CLAUSE_FILE + "#ownership-and-demand false in predicate/shapes.md",
+    ]);
+  });
+});
+
+test("an answer for a different reference cannot replace an omitted obligation at the same anchor", async () => {
+  await withWorkspace(async (root) => {
+    await prepare(root);
+    const claim = await geometryClaim();
+    const other = ".agents/skills/contracts/other.md";
+    const reference = Array.isArray(claim.reference) ? claim.reference[0]! : claim.reference;
+    write(root, other, "# Other\n\n## Ownership and demand\n");
+    write(root, "src/shapes.ts", "export function operation() { return 1; }");
+    write(root, "evidence.config.json", JSON.stringify({
+      claims: [{ ...claim, reference: [reference, { ...reference, files: [other] }] }],
+    }));
+    const first = answer("src/shapes.ts#operation");
+    const second = "## @evidence " + other + "#ownership-and-demand\n\nIndependent reference.\n\n- satisfied: true\n";
+    write(root, "predicate/shapes.md", first + second);
+    const initial = reconcile(root, await analyze(root));
+    assert.deepEqual(initial.problems, []);
+    assert.equal(initial.classification.trueAnswers.length, 4);
+    write(root, "predicate/shapes.md", first + second.replace(other, CLAUSE_FILE));
+    const changed = reconcile(root, await analyze(root));
+    assert.equal(changed.graphClean, false);
+    assert.ok(changed.classification.missingAnswers.some((row) => row.includes(other + "#ownership-and-demand")));
+    assert.ok(changed.classification.duplicateAnswers.some((row) => row.includes(CLAUSE_FILE + "#ownership-and-demand")));
   });
 });

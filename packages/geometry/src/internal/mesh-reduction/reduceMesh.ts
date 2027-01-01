@@ -55,13 +55,17 @@ export function reduceMesh(
   preparedLocks?: Uint8Array,
   preparedFaces?: Int32Array,
   preparedRanking?: ReturnType<typeof prepareReductionRanking>,
+  work?: {
+    readonly reserve: (bytes: number) => void;
+    readonly step: (count: number) => void;
+  },
 ): number[] {
   const count: number = positions.length / 3;
   const limit: number = error * error;
   // A face that was taken away starts with -1.
   const source: Int32Array = preparedFaces ?? Int32Array.from(indices);
   const faces: Int32Array = source.slice();
-  const ranking = preparedRanking ?? prepareReductionRanking(positions, source, count);
+  const ranking = preparedRanking ?? prepareReductionRanking(positions, source, count, work?.reserve);
   const { roots } = ranking;
   const stars: number[][] = roots.map((star) => star.slice());
   const locked: Uint8Array = preparedLocks ?? findOpenVertices(faces, count);
@@ -93,6 +97,7 @@ export function reduceMesh(
   const changes: Uint32Array = new Uint32Array(count);
   for (let v: number = 0; v < count; ++v) wait(v, -Infinity, -1);
   while (heap.size() > 0) {
+    work?.step(1);
     const key: number = heap.key();
     const at: number = 3 * heap.pop();
     const [from, to]: [number, number] = [steps[at]!, steps[at + 1]!];
@@ -111,6 +116,7 @@ export function reduceMesh(
   /** Queue a vertex with its cheapest neighbour past a refused one, or with its hole once all are refused. */
   function wait(v: number, past: number, refused: number): void {
     if (locked[v] || stars[v]!.length === 0) return;
+    work?.step(stars[v]!.length);
     let best: number = Infinity;
     let to: number = -1;
     ++reading;
@@ -132,6 +138,7 @@ export function reduceMesh(
 
   /** The faces around a vertex once it stands on a neighbour, or null where two sheets would meet or a face turns over. */
   function collapse(from: number, to: number): number[] | null {
+    work?.step(stars[from]!.length + stars[to]!.length);
     ++reading;
     let own: number = 0;
     for (const f of stars[from]!)
@@ -172,7 +179,12 @@ export function reduceMesh(
   /** Faces that fill the hole a vertex leaves, or null where no filling follows the surface. */
   function fillHole(from: number): number[] | null {
     const star: readonly number[] = stars[from]!;
-    const ring: number[] | null = chainStar(faces, star, from, chainBuffer ??= new Int32Array(2 * SMALL_STAR_LIMIT));
+    work?.step(star.length);
+    if (!chainBuffer && star.length <= SMALL_STAR_LIMIT) {
+      work?.reserve(2 * SMALL_STAR_LIMIT * Int32Array.BYTES_PER_ELEMENT);
+      chainBuffer = new Int32Array(2 * SMALL_STAR_LIMIT);
+    }
+    const ring: number[] | null = chainStar(faces, star, from, chainBuffer);
     if (ring === null) return null;
     // This less common fallback needs the same area-weighted normal for
     // the entire fan and every proposed ear. Keep all of them on one grid.
@@ -203,6 +215,7 @@ export function reduceMesh(
     const fresh: number[] = [];
     while (left.length > 2) {
       const at: number = left.findIndex((_, i) => {
+        work?.step(left.length);
         const [one, two]: [number, number] = [ring[left[(i + left.length - 1) % left.length]!]!, ring[left[(i + 1) % left.length]!]!];
         return isEar(flat, left, i, rounding) && !turns(sum, exactNormal(
           grid,
@@ -211,10 +224,13 @@ export function reduceMesh(
           3 + 3 * left[(i + 1) % left.length]!,
         )) &&
           // The last face closes on edges that stand, and any other opens a new one.
-          (left.length === 3 ? !stars[one]!.some((f) => !star.includes(f) && [ring[left[i]!]!, two].every((
-            v,
-          ) => has(f, v)))
-            : !stars[one]!.some((f) => has(f, two)));
+          !stars[one]!.some((f) => {
+            work?.step(1);
+            if (left.length !== 3) return has(f, two);
+            if (!has(f, two) || !has(f, ring[left[i]!]!)) return false;
+            work?.step(star.length);
+            return !star.includes(f);
+          });
       });
       if (at < 0) return null;
       fresh.push(
@@ -242,8 +258,10 @@ export function reduceMesh(
     pointsBuf.push(from);
     const fromStar: readonly number[] = stars[from]!;
     for (let s: number = 0; s < fromStar.length; ++s)
-      for (let v: number = heads[fromStar[s]!]!; v >= 0; v = nexts[v]!)
+      for (let v: number = heads[fromStar[s]!]!; v >= 0; v = nexts[v]!) {
+        work?.step(1);
         pointsBuf.push(v);
+      }
     const pCount: number = pointsBuf.length;
     const fLen: number = fresh.length;
     for (let p: number = 0; p < pCount; ++p) {
@@ -272,6 +290,7 @@ export function reduceMesh(
         if (a < b) {
           let sharedEdge: boolean = false;
           for (let j: number = 0; j < fLen; j += 3) {
+            work?.step(1);
             if (
               (fresh[j] === b && fresh[j + 1] === a) ||
               (fresh[j + 1] === b && fresh[j + 2] === a) ||
@@ -290,6 +309,7 @@ export function reduceMesh(
 
   /** Whether the middle of a triangle lies within the error of the source's faces around the nearest vertex. */
   function meetsTri(a: number, b: number, c: number, pCount: number): boolean {
+    work?.step(pCount);
     const a3: number = 3 * a, b3: number = 3 * b, c3: number = 3 * c;
     const x: number = centroid(positions[a3]!, positions[b3]!, positions[c3]!);
     const y: number = centroid(positions[a3 + 1]!, positions[b3 + 1]!, positions[c3 + 1]!);
@@ -358,6 +378,7 @@ export function reduceMesh(
 
   /** Whether the middle of an edge lies within the error of the source's faces around the nearest vertex. */
   function meetsEdge(a: number, b: number, pCount: number): boolean {
+    work?.step(pCount);
     const a3: number = 3 * a, b3: number = 3 * b;
     const x: number = midpoint(positions[a3]!, positions[b3]!);
     const y: number = midpoint(positions[a3 + 1]!, positions[b3 + 1]!);
@@ -428,6 +449,8 @@ export function reduceMesh(
             ringBuf.push(fv);
           }
           const list: number[] = stars[fv]!;
+          // Removing a face scans the prefix and shifts the remaining suffix.
+          work?.step(list.length);
           list.splice(list.indexOf(f), 1);
         }
       }
@@ -467,7 +490,10 @@ export function reduceMesh(
     // so `quadrics[fromOff + k]` stays constant across all recipients and each quotient is exact once.
     if (to < 0) {
       if (ringBuf.length > 0) {
-        shareBuf ??= new Float64Array(QUADRIC);
+        if (!shareBuf) {
+          work?.reserve(QUADRIC * Float64Array.BYTES_PER_ELEMENT);
+          shareBuf = new Float64Array(QUADRIC);
+        }
         shareQuadric(quadrics, from, -1, ringBuf, ringBuf.length, shareBuf);
       }
     } else {
@@ -544,6 +570,7 @@ export function reduceMesh(
     b: number,
     c: number,
   ): number {
+    work?.step(1);
     const ax: number = positions[3 * a]!, ay: number = positions[3 * a + 1]!, az: number = positions[3 * a + 2]!;
     const bx: number = positions[3 * b]!, by: number = positions[3 * b + 1]!, bz: number = positions[3 * b + 2]!;
     const cx: number = positions[3 * c]!, cy: number = positions[3 * c + 1]!, cz: number = positions[3 * c + 2]!;

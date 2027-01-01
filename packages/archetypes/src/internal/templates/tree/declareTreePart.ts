@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
@@ -25,6 +26,7 @@ export function declareTreePart(
   jenkins: typeof AutoMovieArchetypeTree.JENKINS,
   breastHeight: typeof AutoMovieArchetypeTree.BREAST_HEIGHT,
   units: typeof AutoMovieArchetypeTree.UNITS,
+  published: typeof AutoMovieArchetypeTree.BANDS,
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeTree.Kind = params.kind ?? "whiteOak";
   const baseForm = forms[kind];
@@ -36,42 +38,75 @@ export function declareTreePart(
     colors: { ...baseForm.colors, ...params.form?.colors },
   };
   const colors = { ...form.colors, ...params.colors };
-  const height: M = params.height ?? 24;
-  const dbh: M = params.dbh ?? 0.6;
-  const crownBaseShare: M = params.crownBase ?? 0.5;
-  const moisture: M = params.moisture ?? 0.6;
+  type Dimension = keyof typeof units | "seatOut" | "metre" | "kilogram" | "massKg";
+  const fixed: Partial<Record<Dimension, number>> = {};
+  const bindings: Partial<Record<Dimension, M>> = {};
+  function input(name: Dimension, value: M): M {
+    if (typeof value === "number") {
+      fixed[name] = value;
+      return value;
+    }
+    bindings[name] = value;
+    return { dimension: name };
+  }
   const species = params.species;
+  const bands: Partial<Record<AutoMovieArchetypeTree.TreeDimension, IAutoMovieModelBand>> = {};
+  function treeSize(name: AutoMovieArchetypeTree.TreeDimension, specimen: number): M {
+    const value = params[name];
+    if (value !== undefined) return input(name, value);
+    if (params.source === "specimen" || species !== undefined) return input(name, specimen);
+    bands[name] = published[kind][name];
+    return { dimension: name };
+  }
+  const height = treeSize("height", 24);
+  const dbh = treeSize("dbh", 0.6);
+  const crownBaseShare = treeSize("crownBase", 0.5);
   const equation = jenkins[kind];
-  const allometricKg: M = AutoMovieArchetypeMeasure.exp(
-    AutoMovieArchetypeMeasure.sum([
-      equation.b0,
-      AutoMovieArchetypeMeasure.product([
-        equation.b1,
-        AutoMovieArchetypeMeasure.ln(AutoMovieArchetypeMeasure.product([100, dbh])),
+  // Jenkins takes the numerical diameter in centimetres and returns kilograms.
+  const metres = AutoMovieArchetypeMeasure.ratio({ dimension: "dbh" }, { dimension: "metre" });
+  const allometricKg: M = AutoMovieArchetypeMeasure.product([
+    { dimension: "kilogram" },
+    AutoMovieArchetypeMeasure.exp(
+      AutoMovieArchetypeMeasure.sum([
+        equation.b0,
+        AutoMovieArchetypeMeasure.product([
+          equation.b1,
+          AutoMovieArchetypeMeasure.ln(AutoMovieArchetypeMeasure.product([100, metres])),
+        ]),
       ]),
-    ]),
-  );
-  const speciesKg: M | undefined =
-    species === undefined
-      ? undefined
-      : AutoMovieArchetypeMeasure.product([
-          species.dryMass,
-          AutoMovieArchetypeMeasure.sum([1, moisture]),
-        ]);
-  const massKg: M = params.massKg ?? speciesKg ?? allometricKg;
+    ),
+  ]);
+  // Jenkins et al. (2003), Table 6. Wood and bark share the same moisture fraction.
+  function stemFraction([intercept, slope]: readonly [number, number]): M {
+    return AutoMovieArchetypeMeasure.exp(AutoMovieArchetypeMeasure.sum([
+      intercept,
+      AutoMovieArchetypeMeasure.ratio(slope, AutoMovieArchetypeMeasure.product([100, metres])),
+    ]));
+  }
+  const wet: M = AutoMovieArchetypeMeasure.sum([
+    1, treeSize("moisture", species === undefined ? 0 : 0.6),
+  ]);
+  const massKg: M = params.massKg === undefined
+    ? AutoMovieArchetypeMeasure.product([species === undefined ? allometricKg : { dimension: "dryMass" }, wet])
+    : input("massKg", params.massKg);
+  const trunkKg: M = species === undefined
+    ? AutoMovieArchetypeMeasure.product([massKg, AutoMovieArchetypeMeasure.sum([
+        stemFraction(equation.stemWood), stemFraction(equation.stemBark),
+      ])])
+    : AutoMovieArchetypeMeasure.product([{ dimension: "dryStem" }, wet]);
   const material = params.material ?? "wood";
-  const rawBranches = params.branches ?? 0;
+  const rawBranches = params.branches === undefined ? 0 : params.branches;
   // Compiler builds no branch members when branch count violates draw.limits.branches.
   const branches =
     typeof rawBranches === "number" && rawBranches >= 1 && rawBranches <= 32 && rawBranches % 1 === 0
       ? rawBranches
       : 0;
-  const branchHeight: M = params.branchHeight ?? 2.2;
-  const branchGap: M = params.branchGap ?? 0.6;
-  const branchLength: M = params.branchLength ?? 2.4;
-  const branchDiameter: M = params.branchDiameter ?? 0.14;
+  const branchHeight = input("branchHeight", params.branchHeight ?? 2.2);
+  const branchGap = input("branchGap", params.branchGap ?? 0.6);
+  const branchLength = input("branchLength", params.branchLength ?? 2.4);
+  const branchDiameter = input("branchDiameter", params.branchDiameter ?? 0.14);
   const divergence = params.divergence ?? 137.5;
-  const seatOut: M = params.seatOut ?? 0.5;
+  const seatOut = input("seatOut", params.seatOut ?? 0.5);
   const radius = AutoMovieArchetypeMeasure.product([0.5, dbh]);
   const crownBase = AutoMovieArchetypeMeasure.product([crownBaseShare, height]);
   const crownHeight = AutoMovieArchetypeMeasure.difference(height, crownBase);
@@ -83,16 +118,16 @@ export function declareTreePart(
   const halfCrown = AutoMovieArchetypeMeasure.product([0.5, crownHeight]);
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
 
-  // Compose wind-loaded tapered trunk and scattered rosette foliage cluster via BranchingPlant.
+  // The measured stem is cylindrical from the soil to the crown base.
   const plant = AutoMovieArchetypeBranchingPlant.part({
     base: "trunk",
     trunk: {
       matter: { material, color: colors.bark },
       length: crownBase,
       radius,
-      tip: AutoMovieArchetypeMeasure.product([0.75, radius]),
       stiffness: 1e10,
       density: 700,
+      massKg: trunkKg,
       leaves: form.leaf.count,
       drag: 1.1,
       damping: 0.12,
@@ -135,20 +170,14 @@ export function declareTreePart(
     },
   });
 
-  // Ellipsoidal crown volume preserves exact tree height and solid canopy bounds.
+  // The drawn leaves accompany a transparent collider carrying the remaining mass.
   const crownVolumeLeaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       material,
       color: colors.leaf,
+      opacity: 0,
       weight: { type: "allocated" },
-      shape: {
-        type: "ellipsoid",
-        radii: {
-          x: AutoMovieArchetypeMeasure.product([0.5, crownWidth]),
-          y: halfCrown,
-          z: AutoMovieArchetypeMeasure.product([0.5, crownWidth]),
-        },
-      },
+      shape: { type: "sphere", radius: halfCrown },
     },
     ports: { base: { frame: identity, accepts: "both" } },
   });
@@ -157,8 +186,8 @@ export function declareTreePart(
     base: { frame: identity, accepts: "both" },
     trunk: { frame: AutoMovieArchetypeLocalFrame.turns([0, breastHeight, radius], []), accepts: "both" },
     crownTop: { frame: AutoMovieArchetypeLocalFrame.turns([0, height, 0], []), accepts: "both" },
-    plantMount: { frame: identity, accepts: "base" },
-    crownMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, crownCenter, 0], []), accepts: "base" },
+    plantMount: { frame: identity, accepts: "support" },
+    crownMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, crownCenter, 0], []), accepts: "support" },
   };
   const sites: Record<string, AutoMovieArchetypeContact.Site> = {
     trunk: AutoMovieArchetypeContact.face({
@@ -183,71 +212,64 @@ export function declareTreePart(
   };
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
   if (branches > 0) {
-    ports.bole = {
-      frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([0.5, crownBase]), 0], []),
-      accepts: "both",
+    const bole = AutoMovieArchetypeLocalFrame.facing(
+      [0, AutoMovieArchetypeMeasure.product([0.5, crownBase]), 0], [0, 0, 1], [0, 1, 0],
+    );
+    ports.bole = { frame: bole, accepts: "both" };
+    sites.bole = AutoMovieArchetypeContact.grip({ frame: bole, length: crownBase, radius });
+
+    const branchRadius = AutoMovieArchetypeMeasure.product([0.5, branchDiameter]);
+    const reach = AutoMovieArchetypeMeasure.sum([radius, branchLength]);
+    const middle = AutoMovieArchetypeMeasure.sum([radius, AutoMovieArchetypeMeasure.product([0.5, branchLength])]);
+    const grip = AutoMovieArchetypeLocalFrame.turns([0, 0, middle], [{ axis: "y", degrees: -90 }]);
+    const seat = AutoMovieArchetypeLocalFrame.turns([0, branchRadius, AutoMovieArchetypeMeasure.sum([radius, seatOut])], []);
+    const strength = params.rupture === undefined ? {} : {
+      bears: AutoMovieArchetypeContact.bears({ rupture: params.rupture, root: [0, 0, radius] }),
     };
-    const branchLeaf = AutoMovieArchetypeBar.between({
+    const bar = AutoMovieArchetypeBar.between({
       matter: { material, color: colors.bark, weight: { type: "allocated" } },
       from: [0, 0, 0],
-      to: [branchLength, 0, 0],
-      radius: AutoMovieArchetypeMeasure.product([0.5, branchDiameter]),
+      to: [0, 0, reach],
+      radius: branchRadius,
+    });
+    const branchLeaf = AutoMovieArchetypePart.leaf({
+      element: bar.element,
+      ports: {
+        ...bar.ports,
+        grip: { frame: grip, accepts: "both" },
+        seat: { frame: seat, accepts: "both" },
+        tip: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, reach], []), accepts: "both" },
+      },
+      sites: {
+        grip: AutoMovieArchetypeContact.grip({ frame: grip, length: branchLength, radius: branchRadius, ...strength }),
+        seat: AutoMovieArchetypeContact.seat({ frame: seat, width: branchDiameter, depth: seatOut, ...strength }),
+      },
     });
     for (let i = 0; i < branches; ++i) {
       const angle = divergence * i;
-      const x0 = AutoMovieArchetypeMeasure.product([radius, AutoMovieArchetypeMeasure.cos(angle)]);
-      const z0 = AutoMovieArchetypeMeasure.product([radius, AutoMovieArchetypeMeasure.sin(angle)]);
       const y = AutoMovieArchetypeMeasure.sum([branchHeight, AutoMovieArchetypeMeasure.product([i, branchGap])]);
-      const seatR = AutoMovieArchetypeMeasure.sum([radius, seatOut]);
-      const sx = AutoMovieArchetypeMeasure.product([seatR, AutoMovieArchetypeMeasure.cos(angle)]);
-      const sz = AutoMovieArchetypeMeasure.product([seatR, AutoMovieArchetypeMeasure.sin(angle)]);
-      const tipX = AutoMovieArchetypeMeasure.product([
-        AutoMovieArchetypeMeasure.sum([radius, branchLength]),
-        AutoMovieArchetypeMeasure.cos(angle),
-      ]);
-      const tipZ = AutoMovieArchetypeMeasure.product([
-        AutoMovieArchetypeMeasure.sum([radius, branchLength]),
-        AutoMovieArchetypeMeasure.sin(angle),
-      ]);
       const jointId = `branch${i}Bend`;
       ports[`branch${i}Mount`] = {
-        frame: AutoMovieArchetypeLocalFrame.turns([x0, y, z0], [{ axis: "y", degrees: angle }]),
-        accepts: "base",
+        frame: AutoMovieArchetypeLocalFrame.turns([0, y, 0], [{ axis: "y", degrees: angle }]),
+        accepts: "support",
       };
-      ports[`branch${i}`] = { frame: AutoMovieArchetypeLocalFrame.turns([x0, y, z0], []), accepts: "both" };
-      ports[`branch${i}Tip`] = { frame: AutoMovieArchetypeLocalFrame.turns([tipX, y, tipZ], []), accepts: "both" };
-      ports[`seat${i}`] = {
-        frame: AutoMovieArchetypeLocalFrame.turns(
-          [sx, AutoMovieArchetypeMeasure.sum([y, AutoMovieArchetypeMeasure.product([0.5, branchDiameter])]), sz],
-          [],
-        ),
-        accepts: "both",
-      };
-      uses[`branch${i}`] = AutoMovieArchetypePart.use(branchLeaf);
+      uses[`branch${i}`] = AutoMovieArchetypePart.use(branchLeaf, { densityFrom: ["plant", "trunk"] });
       joins[jointId] = AutoMovieArchetypePart.hinge(
         AutoMovieArchetypePart.ref("root", `branch${i}Mount`),
         AutoMovieArchetypePart.ref(`branch${i}`, "base"),
         [-90, 90],
       );
       controls[jointId] = { joint: jointId };
+      // Keep the stationary junction on the bark. The public grip and seat move with the arm.
       sites[`branch${i}`] = AutoMovieArchetypeContact.point({
-        frame: AutoMovieArchetypeLocalFrame.turns([x0, y, z0], []),
-        ...(params.rupture === undefined
-          ? {}
-          : {
-              bears: AutoMovieArchetypeContact.bears({
-                rupture: params.rupture,
-                root: [0, y, 0],
-              }),
-            }),
-      });
-      sites[`seat${i}`] = AutoMovieArchetypeContact.seat({
-        frame: AutoMovieArchetypeLocalFrame.turns(
-          [sx, AutoMovieArchetypeMeasure.sum([y, AutoMovieArchetypeMeasure.product([0.5, branchDiameter])]), sz],
-          [],
-        ),
-        width: 0.4,
-        depth: 0.4,
+        frame: AutoMovieArchetypeLocalFrame.turns([
+          AutoMovieArchetypeMeasure.product([radius, AutoMovieArchetypeMeasure.sin(angle)]),
+          y,
+          AutoMovieArchetypeMeasure.product([radius, AutoMovieArchetypeMeasure.cos(angle)]),
+        ], []),
+        ...(params.rupture === undefined ? {} : {
+          bears: AutoMovieArchetypeContact.bears({ rupture: params.rupture, root: [0, y, 0] }),
+        }),
       });
     }
   }
@@ -255,23 +277,12 @@ export function declareTreePart(
   const siteRefs: Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>> = {
     trunk: AutoMovieArchetypePart.ref("root", "trunk"),
   };
+  if (branches > 0) siteRefs.bole = AutoMovieArchetypePart.ref("root", "bole");
   for (let i = 0; i < branches; ++i) {
-    siteRefs[`branch${i}`] = AutoMovieArchetypePart.ref("root", `branch${i}`);
-    siteRefs[`seat${i}`] = AutoMovieArchetypePart.ref("root", `seat${i}`);
+    siteRefs[`branch${i}`] = AutoMovieArchetypePart.ref(`branch${i}`, "grip");
+    siteRefs[`seat${i}`] = AutoMovieArchetypePart.ref(`branch${i}`, "seat");
   }
-  const fixed: Partial<Record<
-    "height" | "dbh" | "crownBase" | "branches" | "branchHeight" | "branchGap" | "branchLength" | "branchDiameter" | "seatOut" | "dryMass" | "dryStem",
-    number
-  >> = {};
-  if (typeof height === "number") fixed.height = height;
-  if (typeof dbh === "number") fixed.dbh = dbh;
-  if (typeof crownBaseShare === "number") fixed.crownBase = crownBaseShare;
-  if (params.branches !== undefined) fixed.branches = params.branches;
-  if (typeof branchHeight === "number") fixed.branchHeight = branchHeight;
-  if (typeof branchGap === "number") fixed.branchGap = branchGap;
-  if (typeof branchLength === "number") fixed.branchLength = branchLength;
-  if (typeof branchDiameter === "number") fixed.branchDiameter = branchDiameter;
-  if (typeof seatOut === "number") fixed.seatOut = seatOut;
+  fixed.branches = rawBranches;
   if (species !== undefined) {
     fixed.dryMass = species.dryMass;
     fixed.dryStem = species.dryStem;
@@ -332,18 +343,21 @@ export function declareTreePart(
       ...(branches > 0 ? { bole: AutoMovieArchetypePart.ref("root", "bole") } : {}),
       ...Object.fromEntries(
         Array.from({ length: branches }, (_, i) => [
-          [`branch${i}`, AutoMovieArchetypePart.ref("root", `branch${i}`)],
-          [`branch${i}Tip`, AutoMovieArchetypePart.ref("root", `branch${i}Tip`)],
-          [`seat${i}`, AutoMovieArchetypePart.ref("root", `seat${i}`)],
+          [`branch${i}`, AutoMovieArchetypePart.ref(`branch${i}`, "grip")],
+          [`branch${i}Tip`, AutoMovieArchetypePart.ref(`branch${i}`, "tip")],
+          [`seat${i}`, AutoMovieArchetypePart.ref(`branch${i}`, "seat")],
         ]).flat(),
       ),
     },
     sites: siteRefs,
     totalKg: massKg,
-    draw: AutoMovieArchetypeDraw.draw<keyof typeof units | "seatOut">({
+    ...(Object.keys(bindings).length === 0 ? {} : { bindings }),
+    draw: AutoMovieArchetypeDraw.draw<Dimension>({
       family: "tree",
-      units: { ...units, seatOut: "m" },
-      fixed,
+      bands,
+      unseeded: "midpoint",
+      units: { ...units, seatOut: "m", metre: "m", kilogram: "kg", massKg: "kg" },
+      fixed: { ...fixed, metre: 1, kilogram: 1 },
       choices: {
         kind: { value: kind, options: { whiteOak: {}, douglasFir: {} } },
       },
@@ -351,6 +365,11 @@ export function declareTreePart(
         height: AutoMovieArchetypeDraw.limitPositive<"height">("m", "Tree height must be positive."),
         dbh: AutoMovieArchetypeDraw.limitPositive<"dbh">("m", "Diameter at breast height must be positive."),
         crownBase: AutoMovieArchetypeDraw.limitRange<"crownBase">("", 0, 1, "The crown begins between the ground and the tree's top."),
+        moisture: AutoMovieArchetypeDraw.limitRange<"moisture">("", 0, null, "Green wood holds its dry mass and its water."),
+        ...(species === undefined ? {} : {
+          dryMass: AutoMovieArchetypeDraw.limitPositive<"dryMass">("kg", "The above-ground dry mass must be positive."),
+          dryStem: AutoMovieArchetypeDraw.limitPositive<"dryStem">("kg", "The trunk dry mass must be positive."),
+        }),
         branches: AutoMovieArchetypeDraw.limitCount<"branches">(0, "Lower branches are counted.", 32),
         branchHeight: AutoMovieArchetypeDraw.limitPositive<"branchHeight">("m", "Branch height must be positive."),
         branchGap: AutoMovieArchetypeDraw.limitPositive<"branchGap">("m", "Branch gap must be positive."),

@@ -1,13 +1,20 @@
 import type {
+  IAutoMovieModelPart,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
   IAutoMoviePartUse,
+  IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
+import type { ISubtreePart } from "../model-compiler/ISubtreePart";
+import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
+import { compose } from "../rigid-transforms/transform/compose";
+import { identity } from "../rigid-transforms/transform/identity";
+import { preparePartRows } from "./preparePartRows";
 import { copyChildPartRow } from "./copyChildPartRow";
 import { copyChildPartRows } from "./copyChildPartRows";
 import { finalizePartLine } from "./finalizePartLine";
@@ -596,4 +603,190 @@ describe("nested assembly work", (): void => {
     assert.deepEqual(emptyLine.from, { type: "affordance", affordance: "site" });
   });
 
+});
+
+test("a 0.2 m filling is bounded in the receiver's enclosing draw before its local draw", () => {
+  const attempt = (outer: number | undefined, local: number | undefined, prior = false) => {
+    const child: IAutoMoviePartUse = {
+      part: leaf({ socket: port(0, 0, 0), other: port(3, 0, 0) }, counted()),
+      ...(local !== undefined && { values: { width: local } }),
+      slot: {
+        prior: [{ demand: { mount: "root", ...(prior && { maxSize: { y: 0.1 } }) },
+          names: { ports: { root: "other" } } }],
+        demand: { mount: "root", maxSize: { x: { dimension: "width" } } },
+        names: { ports: { root: "socket" } },
+      },
+    };
+    return AutoMovieGeometryModel.assemblePart({
+      id: "receiver",
+      root: {
+        ...(outer !== undefined && { draw: { family: "receiver", fixed: { width: outer }, units: { width: "m" } } }),
+        part: { type: "assembly", base: "box", uses: { box: child }, joins: {},
+          ports: { origin: { use: "box", name: "root" } } },
+      },
+    });
+  };
+  const path = ["root", "part", "uses", "box", "slot"];
+  const small = attempt(0.1, 0.3);
+  assert.ok(!small.success);
+  assert.deepEqual(small.errors.map(({ kind, segments }) => [kind, segments]),
+    [["range", [...path, "demand", "maxSize", "x"]]]);
+  for (const result of [attempt(0.3, 0.1), attempt(undefined, 0.3)]) {
+    assert.ok(result.success);
+    assert.equal(result.value.ports.origin!.restFrame.translation.x, 0);
+    assert.equal(result.value.scene.parts.length, 1);
+  }
+  const both = attempt(0.1, 0.3, true);
+  assert.ok(!both.success);
+  assert.deepEqual(both.errors.map(({ segments }) => segments), [
+    [...path, "prior", 0, "demand", "maxSize", "y"],
+    [...path, "demand", "maxSize", "x"],
+  ]);
+  const missing = attempt(undefined, undefined);
+  assert.ok(!missing.success);
+  assert.deepEqual(missing.errors.map(({ segments }) => segments), [[...path, "demand", "maxSize", "x"]]);
+  const undo = attempt(0.1, 0.3);
+  assert.ok(!undo.success);
+  assert.deepEqual(undo.errors, small.errors);
+});
+
+test("published nested rows retain every translated physical cell at crossed leaf and wrapper counts", () => {
+  for (const leaves of [8, 16]) {
+    const flat = build(0, leaves - 1, counted());
+    assert.ok(flat.success);
+    assert.ok(flat.value.scene.parts.some((row) => (row.transform?.translation.x ?? 0) !== 0));
+    for (const depth of [8, 16]) {
+      const nested = build(depth, leaves - 1, counted());
+      assert.ok(nested.success);
+      const prefix = "inner:".repeat(depth);
+      assert.deepEqual(nested.value.scene.parts.map(({ id }) => id),
+        flat.value.scene.parts.map(({ id }) => prefix + id));
+      for (const [index, source] of flat.value.scene.parts.entries()) {
+        const placed: IAutoMovieModelPart = nested.value.scene.parts[index]!;
+        assert.deepEqual(placed.transform, source.transform);
+        assert.deepEqual(placed.geometry, source.geometry);
+        const cells: readonly IAutoMoviePhysicalShape[] = flat.value.solids[source.id]!;
+        assert.equal(cells.length, 1);
+        assert.deepEqual(nested.value.solids[placed.id], [{ ...cells[0]!, id: placed.id }]);
+      }
+      assert.deepEqual(nested.warnings, flat.warnings);
+    }
+  }
+});
+
+test("deferred wrappers match eager maps and solids through occupied names and alternating rotations", () => {
+  for (const leaves of [8, 16]) for (const depth of [8, 16]) {
+    const flat = build(0, leaves - 1, counted());
+    assert.ok(flat.success);
+    const compiled = flat.value;
+    const source: ISubtreePart[] = compiled.scene.parts.map((part, index) => {
+      const solid = compiled.solids[part.id]![0]!;
+      return {
+        id: part.id, name: part.id, link: "root", frameInLink: part.transform ?? identity(),
+        geometry: part.geometry, material: null, surface: null, cell: null,
+        solids: index === 0 ? [solid, { ...solid, id: "extra" }] : [solid],
+        drawnOnly: false, occurrence: [part.id], featureIndex: 0, sourcePath: ["uses", index],
+      };
+    });
+    let copies = 0;
+    const lazy = preparePartRows();
+    let child = { rootLink: "root", parts: source.map((row) => new Proxy(row, {
+      ownKeys(target) { ++copies; return Reflect.ownKeys(target); },
+    })) };
+    let eager = source;
+    let eagerCopies = 0;
+    for (let level = 0; level < depth; ++level) {
+      const parent = { rootLink: "root", parts: [] as ISubtreePart[] };
+      const mount = { ...identity(), translation: { x: level + 1, y: 2, z: -1 },
+        rotation: { x: level % 2 ? 0 : Math.SQRT1_2, y: level % 2 ? Math.SQRT1_2 : 0, z: 0, w: Math.SQRT1_2 } };
+      const occupied = "inside:" + eager[0]!.id;
+      const names = new Map([[occupied, 1], [occupied + "#1", 1], [occupied + "#2#s", 1]]);
+      const before = new Map(names);
+      const mapped = lazy.defer(parent, child, "inside", mount, names);
+      assert.ok(mapped);
+      assert.equal(mapped.get(eager[0]!.id), occupied + "#2");
+      const target: ISubtreePart[] = [];
+      const rigid = prepareCompose({ position: mount.translation, rotation: mount.rotation });
+      const expected = copyChildPartRows(eager.map((row) => new Proxy(row, {
+        ownKeys(value) { ++eagerCopies; return Reflect.ownKeys(value); },
+      })), {
+        label: "inside", rootLink: "root", usedNames: before, materialIdMap: undefined,
+        targeted: [], target, mapLink: (id) => id, mapFrame: (_, frame) => compose(mount, frame),
+        getRootMount: () => rigid,
+      });
+      assert.deepEqual([...mapped], [...expected]);
+      assert.deepEqual([...names], [...before]);
+      child = parent;
+      eager = target;
+    }
+    assert.equal(copies, 0);
+    assert.deepEqual(lazy.read(child), eager);
+    assert.equal(copies, leaves);
+    assert.equal(eagerCopies, leaves * depth);
+  }
+});
+
+test("a use draw replaces assembly bindings and keeps occurrence overrides independent", () => {
+  const draw = { family: "box", fixed: { width: 0.1 }, units: { width: "m" } } as const;
+  const part: IAutoMoviePartAssembly = {
+    type: "assembly", base: "body", joins: {}, draw, bindings: { width: { dimension: "span" } },
+    uses: { body: { part: leaf({}, counted()) } },
+  };
+  const make = (change: Omit<IAutoMoviePartUse, "part">, span?: number) =>
+    AutoMovieGeometryModel.assemblePart({
+      id: "assemblyDraw", root: { part, ...change },
+      bindings: { ...(span !== undefined && { span }), other: 0.4 }, units: { span: "m", other: "m" },
+    });
+  const missing = make({});
+  assert.ok(!missing.success);
+  assert.deepEqual(missing.errors.map(({ segments }) => segments), [["root", "part", "bindings", "width"]]);
+  for (const [answer, width] of [
+    [make({}, 0.2), 0.2],
+    [make({ draw: { ...draw, fixed: { width: 0.3 } } }), 0.3],
+    [make({ bindings: { width: { dimension: "other" } } }, 0.2), 0.4],
+    [make({ values: { width: 0.5 } }, 0.2), 0.5],
+    [make({}, 0.2), 0.2],
+  ] as const) {
+    assert.ok(answer.success);
+    assert.equal(answer.value.model.dimensions.width, width);
+  }
+});
+
+test("a rotated socket carries each public nested fan and solid to its flat location", () => {
+  const make = (depth: number, leaves: number) => {
+    const counts = counted();
+    let fanPart = fan(leaves - 1, counts);
+    for (let i = 0; i < depth; ++i) fanPart = wrap(fanPart, counts);
+    return AutoMovieGeometryModel.assemblePart({
+      id: "turned", root: { part: {
+        type: "assembly", base: "stand", uses: {
+          stand: { part: leaf({ at: { frame: { xyz: [2, 3, 4], xyzw: [0.5, 0.5, 0.5, 0.5] },
+            accepts: "both" } }, counts) },
+          carried: { part: fanPart },
+        },
+        joins: { seat: { type: "fixed", from: { use: "stand", name: "at" }, to: { use: "carried", name: "base" } } },
+      } },
+    });
+  };
+  for (const leaves of [8, 16]) {
+    const flat = make(0, leaves);
+    assert.ok(flat.success);
+    const rows = flat.value.scene.parts.filter((part) => part.id.startsWith("carried:"));
+    assert.equal(rows.length, leaves);
+    assert.deepEqual(rows.map((row) => row.transform!.translation.y).sort((a, b) => a - b),
+      Array.from({ length: leaves }, (_, i) => 3 + i / 4));
+    for (const depth of [8, 16]) {
+      const nested = make(depth, leaves);
+      assert.ok(nested.success);
+      const carried = nested.value.scene.parts.filter((part) => part.id.startsWith("carried:"));
+      assert.equal(carried.length, leaves);
+      for (const [i, source] of rows.entries()) {
+        const id = source.id.replace("carried:", "carried:" + "inner:".repeat(depth));
+        assert.equal(carried[i]!.id, id);
+        assert.deepEqual(carried[i]!.transform, source.transform);
+        assert.deepEqual(nested.value.solids[id], flat.value.solids[source.id]!.map((solid) => ({ ...solid, id })));
+      }
+      assert.deepEqual(nested.warnings, flat.warnings);
+    }
+  }
 });

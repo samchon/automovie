@@ -1,7 +1,9 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModel,
   IAutoMovieModelReader,
+  IAutoMovieModelProducts,
   IAutoMoviePart,
   IAutoMoviePartModel,
   IAutoMovieTransform,
@@ -10,6 +12,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieCompiler } from "./index";
+import { rebaseCompiledPart } from "./internal/session/part-model/rebaseCompiledPart";
 
 const SOURCE: IAutoMovieCompilerModel.ISource = { target: "part-model", id: "lamp" };
 
@@ -148,4 +151,214 @@ test("the sweep of a part model counts from its declared angles", (): void => {
   } finally {
     compiler.close();
   }
+});
+
+test("an installed lamp preserves scene and model projections through aliases, edits and close", () => {
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) { if (type === "execute") runs.push(name); },
+  });
+  const aliased: IAutoMoviePartModel = {
+    ...lamp, root: {
+      ...lamp.root,
+      slot: { names: { sites: { pointer: "tip", "tip#contact": "echoTip" } } },
+    },
+  };
+  assert.ok(compiler.parts.replace([aliased]).success);
+  const publication = compiler.model.compile(SOURCE);
+  assert.ok(publication.success);
+  const scene = compiler.model.product(publication.value, { type: "scene" });
+  assert.ok(scene.success && scene.value.affordances);
+  const request = { tables: ["pose"], sites: [] } as const;
+  runs.length = 0;
+  const standard = compiler.model.prepare(publication.value, request);
+  const projected = compiler.model.prepare(publication.value, { ...request, poseAffordances: "scene" });
+  assert.ok(standard.success && projected.success);
+  const state = { lift: [70] };
+  const model = posed(standard.value, state);
+  const sample = posed(projected.value, state);
+  assert.deepEqual(sample.parts, model.parts);
+  assert.deepEqual(model.affordances.map(({ id }) => id), publication.value.model.affordances.map(({ id }) => id));
+  assert.deepEqual(sample.affordances.map(({ id }) => id), scene.value.affordances.map(({ id }) => id));
+  for (const [role, source] of [["pointer", "tip"], ["tip#contact", "echoTip"]]) {
+    const target = sample.affordances.find(({ id }) => id === role);
+    const original = model.affordances.find(({ id }) => id === source);
+    assert.ok(target && original);
+    assert.deepEqual(target.frame, original.frame);
+  }
+  assert.deepEqual(runs.filter((name) => /mass/i.test(name)), []);
+  assert.ok(compiler.parts.update(lamp).success);
+  const current = compiler.model.prepare(SOURCE, { ...request, poseAffordances: "scene" });
+  assert.ok(current.success);
+  assert.ok(!posed(current.value, state).affordances.some(({ id }) => id === "pointer"));
+  assert.deepEqual(posed(projected.value, state), sample);
+  compiler.close();
+  assert.deepEqual(posed(standard.value, state), model);
+  assert.deepEqual(posed(projected.value, state), sample);
+});
+
+test("a rotated receiver moves the fixed frame, deferred mass and both hinges exactly once", () => {
+  assert.ok(lamp.root.part.type === "assembly");
+  const assembly = lamp.root.part;
+  const foot = assembly.uses.foot!;
+  assert.ok(foot.part.type === "leaf");
+  const mounted: IAutoMoviePartModel = {
+    ...lamp,
+    root: {
+      part: {
+        ...assembly,
+        uses: { ...assembly.uses, foot: { ...foot, part: {
+          ...foot.part,
+          ports: {
+            ...foot.part.ports,
+            socket: {
+              frame: { xyz: [0.1, 0, 0], xyzw: [0, 0, Math.SQRT1_2, Math.SQRT1_2] },
+              accepts: "both",
+            },
+          },
+        } } },
+        ports: { socket: { use: "foot", name: "socket" }, near: { use: "foot", name: "near" } },
+      },
+      slot: {
+        prior: [{ demand: { mount: "seat" }, names: { ports: { seat: "near" } } }],
+        demand: { mount: "seat" }, names: { ports: { seat: "socket" } },
+      },
+    },
+  };
+  // Translating by -0.1 along X and undoing the quarter turn gives (y, 0.1-x, z).
+  function check(actual: readonly number[], expected: readonly number[]) {
+    assert.equal(actual.length, expected.length);
+    expected.forEach((value, i) => assert.ok(nclose(actual[i]!, value, 1e-12), JSON.stringify({ actual, expected })));
+  }
+  const raw = AutoMovieGeometryModel.assemblePart({ id: "lamp", root: { part: mounted.root.part } });
+  assert.ok(raw.success);
+  const original = raw.value;
+  assert.equal(original.model.parts, original.scene.parts);
+  const rebased = rebaseCompiledPart(original, original.ports.socket!);
+  assert.equal(rebased.model.parts, rebased.scene.parts);
+  assert.notEqual(rebased.model.parts, original.model.parts);
+  assert.equal(rebased.features.length, 3);
+  for (const feature of rebased.features) {
+    const part = rebased.scene.parts.find(({ id }) => id === feature.partId);
+    assert.equal(feature.frame, part?.transform);
+  }
+  assert.equal(rebased.linkFrames[original.rootLink], original.linkFrames[original.rootLink]);
+  assert.equal(rebased.sites.tip!.frame, original.sites.tip!.frame);
+  assert.equal(rebased.ports.near!.frame, rebased.ports.near!.restFrame);
+  assert.deepEqual(original.ports.near!.restFrame.translation, { x: -0.1, y: 0.05, z: 0 });
+  using compiler = new AutoMovieCompiler();
+  assert.ok(compiler.parts.replace([mounted]).success);
+  const staged = compiler.parts.stage({
+    bodies: { lamp: "lamp" }, body: "lamp", seconds: 1, request: { ports: ["near", "seat"], controls: [] },
+    statements: [{
+      type: "group", id: "hold", statements: [
+        { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+        { type: "instant", id: "end", at: { type: "second", second: 1 } },
+      ],
+    }],
+  });
+  assert.ok(staged.success, JSON.stringify(staged.success ? [] : staged.errors));
+  try {
+    for (const second of [1, 0, 1]) {
+      const read = staged.value.sample(second);
+      assert.ok(read.success);
+      check(read.value.ports.near!.xyz, [0.05, 0.2, 0]);
+      check(read.value.ports.seat!.xyz, [0, 0, 0]);
+    }
+  } finally {
+    staged.value.close();
+  }
+  const sample = () => {
+    const features = compiler.model.product(SOURCE, { type: "features" });
+    assert.ok(features.success && features.value);
+    assert.equal(features.value.length, 3);
+    for (const rawFeature of original.features) {
+      const feature: IAutoMovieModelProducts.IFeature | undefined =
+        features.value.find(({ partId }) => partId === rawFeature.partId);
+      assert.ok(feature);
+      const { x, y, z } = rawFeature.frame.translation;
+      const actual = feature.frame.translation;
+      check([actual.x, actual.y, actual.z], [y, 0.1 - x, z]);
+      assert.deepEqual(feature.source, rawFeature.source);
+    }
+    const ready = compiler.parts.prepare("lamp", { ports: ["near", "seat"], controls: [] });
+    assert.ok(ready.success);
+    try {
+      const pose = ready.value.pose({});
+      assert.ok(pose.success);
+      check(pose.value.ports.near!.xyz, [0.05, 0.2, 0]);
+      check(pose.value.ports.seat!.xyz, [0, 0, 0]);
+    } finally {
+      ready.value.close();
+    }
+    const properties = compiler.model.product(SOURCE, { type: "properties" });
+    assert.ok(properties.success && properties.value);
+    const { mass, centerOfMass } = properties.value;
+    check([mass, centerOfMass.x, centerOfMass.y, centerOfMass.z], [9, 0.2 / 9, 0.1, 0]);
+    const prepared = compiler.model.prepare(SOURCE, { tables: ["pose"], sites: ["tip", "echoTip"] });
+    assert.ok(prepared.success);
+    return prepared.value;
+  };
+  const first = sample();
+  const warm = sample();
+  assert.ok(compiler.parts.update(lamp).success);
+  const plain = compiler.model.product(SOURCE, { type: "properties" });
+  assert.ok(plain.success && plain.value);
+  check([plain.value.centerOfMass.x, plain.value.centerOfMass.y], [0, 0.2 / 9]);
+  assert.ok(compiler.parts.update(mounted).success);
+  const undo = sample();
+  compiler.close();
+  for (const reader of [first, warm, undo]) {
+    for (const lift of [70, 30, 10, 70]) {
+      const pose = posed(reader, { lift: [lift] });
+      for (const [name, offset, degrees] of [["tip", 0.2, lift - 30], ["echoTip", 0, (lift - 30) / 2]] as const) {
+        const { x, y, z } = pose.affordances.find(({ id }) => id === name)!.frame.translation;
+        const angle = degrees * Math.PI / 180;
+        check([x, y, z], [0.05, offset - 0.05 * Math.cos(angle), -0.05 * Math.sin(angle)]);
+      }
+    }
+  }
+});
+
+test("cold scene preparation preserves a moving joint under a physical alias without requesting mass", () => {
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe(event) { if (event.type === "execute") runs.push(event.name); },
+  });
+  const aliases = { lift: "tip", "lift#1": "echoTip", ghost: "follow", ["__proto__"]: "tip" };
+  const installed = { ...lamp, root: { ...lamp.root, slot: { names: { sites: aliases } } } };
+  assert.ok(compiler.parts.replace([installed]).success);
+  const request = { tables: ["pose"], sites: [], poseAffordances: "scene" } as const;
+  const scene = compiler.model.prepare(SOURCE, request);
+  assert.ok(scene.success);
+  assert.ok(runs.includes("partModel.bind"));
+  const sample = (degrees: number) => {
+    const pose = posed(scene.value, { lift: [degrees] });
+    const rows = pose.affordances;
+    assert.equal(new Set(rows.map(({ id }) => id)).size, rows.length);
+    assert.ok(!rows.some(({ id }) => id === "ghost"));
+    const find = (name: string) => rows.find(({ id }) => id === name)!;
+    const moving = find("lift#2");
+    assert.ok(moving);
+    assert.deepEqual(find("lift").frame, find("tip").frame);
+    assert.deepEqual(find("__proto__").frame, find("tip").frame);
+    assert.deepEqual(find("lift#1").frame, find("echoTip").frame);
+    const angle = (degrees - 30) * Math.PI / 180;
+    assert.ok(nclose(find("lift").frame.translation.z, -0.05 * Math.sin(angle), 1e-12));
+    return pose;
+  };
+  const home = sample(30);
+  const turned = sample(70);
+  assert.notDeepEqual(turned.parts, home.parts);
+  assert.deepEqual(runs.filter((name) => /mass/i.test(name)), []);
+  assert.ok(compiler.parts.update(lamp).success);
+  const plain = compiler.model.prepare(SOURCE, request);
+  assert.ok(plain.success);
+  assert.ok(!posed(plain.value, {}).affordances.some(({ id }) => id === "lift#2"));
+  assert.ok(compiler.parts.update(installed).success);
+  const restored = compiler.model.prepare(SOURCE, request);
+  assert.ok(restored.success);
+  assert.deepEqual(posed(restored.value, { lift: [70] }), turned);
+  compiler.close();
+  assert.deepEqual(sample(30), home);
 });

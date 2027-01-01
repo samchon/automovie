@@ -100,7 +100,10 @@ describe("prepareSelectInstancePrototype", () => {
       draw(0, undefined);
       assert.equal(reads, count);
       for (let slot: number = 0; slot < SLOTS; ++slot) {
-        const midpoints: number = watchMath("floor", (): void => void draw(slot, undefined)).length;
+        const calls = watchMath("floor", (): void => void draw(slot, undefined));
+        assert.deepEqual(calls.slice(0, 3), [7, slot, 0x70726f74].map((x) => [x / 2 ** 32]));
+        const midpoints = calls.length - 3;
+        assert.equal(midpoints, Math.log2(count));
         assert.ok(midpoints <= Math.log2(count), `${midpoints} midpoints`);
       }
       assert.equal(reads, count);

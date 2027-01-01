@@ -43,6 +43,46 @@ describe("composeImpactSystem", (): void => {
     const upperReads: number = ((rowCount * (rowCount + 1)) / 2) * dim;
     assert.equal(movedReads, upperReads, `expected ${upperReads} moved reads, got ${movedReads}`);
   });
+  test("held pivots serve every response without rereading the held block", () => {
+    for (const free of [0, 2, 8, 16]) for (const order of [1, -1]) {
+      const size = free + 2;
+      const matrix = new Float64Array(size * size);
+      for (let i = 0; i < free; ++i) {
+        matrix[i * size + i] = 20;
+        matrix[i * size + free] = matrix[free * size + i] = order;
+        matrix[i * size + free + 1] = matrix[(free + 1) * size + i] = -order;
+      }
+      matrix[free * size + free] = 2;
+      matrix[free * size + free + 1] = matrix[(free + 1) * size + free] = 1;
+      matrix[size * size - 1] = 3;
+      let reads = 0;
+      const whole: IImpactSystem = {
+        rows: Array.from({ length: size }, () => []), scales: new Float64Array(size).fill(1),
+        speeds: new Float64Array(size), inverse: new Proxy(matrix, {
+          get(target, key) {
+            if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+            return Reflect.get(target, key, target);
+          },
+        }),
+      };
+      const wanted = Float64Array.of(4, 7);
+      const held = findJoinConflicts(whole, free, wanted);
+      assert.equal(reads, 4);
+      const projection = projectJoins(whole, free, wanted, held);
+      assert.equal(reads, size * size);
+      assert.equal(projection.conflict, null);
+      // Inverse of [[2,1],[1,3]] is [[3,-1],[-1,2]] / 5.
+      assert.ok(Math.abs(projection.given[0]! - 1) < 1e-12);
+      assert.ok(Math.abs(projection.given[1]! - 2) < 1e-12);
+      for (let i = 0; i < free; ++i) {
+        assert.ok(Math.abs(projection.answer[i]! - 0.8 * order) < 1e-12);
+        assert.ok(Math.abs(projection.answer[free + i]! + 0.6 * order) < 1e-12);
+        assert.ok(Math.abs(projection.system.speeds[i]! + order) < 1e-12);
+        for (let j = 0; j < free; ++j)
+          assert.ok(Math.abs(projection.system.inverse[i * free + j]! - ((i === j ? 20 : 0) - 1.4)) < 1e-12);
+      }
+    }
+  });
 
   test("resolves redundant conflicting joins in O(1) without recomputing the free-row Schur complement", (): void => {
     // 18 free rows + 6 conflicting held rows on the same body/direction:

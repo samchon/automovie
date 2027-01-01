@@ -178,6 +178,6 @@ export namespace AutoMovieArchetypeShower {
    * in the middle of its back edge.
    */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return declareShowerPart(params);
+    return declareShowerPart(BANDS, params);
   }
 }

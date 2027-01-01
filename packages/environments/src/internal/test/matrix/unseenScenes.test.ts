@@ -15,6 +15,7 @@ import { test } from "vitest";
 import * as environments from "../../../index";
 
 const LIST_MARKDOWN: string = Buffer.from("IyAjODg2MCB1bnNlZW4gc2NlbmVzIGxpc3QKCkF1dGhvcmVkIGFuZCBoZWxkIGJ5IHdvcmtlciBgY2FtcGFpZ24tMTVgIChzZWN0aW9uIDE1KSwgd2hpY2ggd3JvdGUgbm8KZW52aXJvbm1lbnQgdGVtcGxhdGUgYW5kIG5vIGZhbWlseS4gVGhlIGxpc3QgaXMgZnJvemVuIGJlZm9yZSBldmFsdWF0aW9uIGFuZAprZXB0IGFzIHdyaXR0ZW47IG5vIHNjZW5lIGlzIHJlcGxhY2VkIGJ5IGFuIGVhc2llciBvbmUuCgpGcmVlemUgY29tbWl0IGZvciB0aGUgZmFtaWxpZXM6IGAzZDllNWFiNDkxNjViZGM4ZDY2YzU3OTcxZTM2NDUzMGFiYjE5MzQ3YC4KTGFzdCBjb21taXQgb2YgIzc3ODQgZm9yIHRoZSBwb3N0LWZyZWV6ZSBjb21wYXJpc29uOiBgMzM4YTI1MWFkNGJhMDhiZjE2NTgxNjgzZWVjYTY2NjE2ZWUzYTMzYmAuClRoZSBkaWdlc3Qgb2YgdGhlIExGLW5vcm1hbGl6ZWQgYnl0ZXMgb2YgdGhpcyBmaWxlIGlzIHJlY29yZGVkIGluCltrbm93bGVkZ2UtMDQtODg2MC11bnNlZW4tc2NlbmVzLm1kXShrbm93bGVkZ2UtMDQtODg2MC11bnNlZW4tc2NlbmVzLm1kKSwKW3BsYW4ubWRdKHBsYW4ubWQpIGFuZCBbaGFuZG9mZnMubWRdKGhhbmRvZmZzLm1kKSBiZWZvcmUgdGhlIGZyZWV6ZTsgaXQgaXMKY29tcGFyZWQgYWZ0ZXIgZXZhbHVhdGlvbi4KCiMjIFNjZW5lcwoKRXZlcnkgc2NlbmUgaXMgd3JpdHRlbiBmcm9tIHB1YmxpYyBpbXBvcnRzIChgQGF1dG9tb3ZpZS9lbnZpcm9ubWVudHNgLApgQGF1dG9tb3ZpZS9pbnRlcmZhY2VgIGFuZCwgd2hlcmUgYSBzdGF0ZSBvciBjb250cm9sIGNoZWNrIG5lZWRzIGl0LCB0aGUKcHVibGljIGBAYXV0b21vdmllL2NvbXBpbGVyYCkuIFN1cHBsaWVkIG1hcmtlciBwYXJ0cyBhbmQgc3VwcGxpZWQgZG9vci9sb2FkCnBhcnRzIGFyZSBsb2NhbCBwdWJsaWMtaW50ZXJmYWNlIGxpdGVyYWxzLCBub3QgcHJpdmF0ZSBoZWxwZXJzIG9yIHRlbXBsYXRlcy4KTm8gc2NlbmUgbmFtZXMgYSBzY2VuZSB0aGF0IGFuIGlzc3VlIG9mIHRoaXMgY2FtcGFpZ24gbmFtZXMsIGFuZCBubyBzY2VuZSBuZWVkcwphIGdhcm1lbnQuCgp8ICMgfCBVbnNlZW4gc2NlbmUgfCBGYW1pbGllcyBhbmQgY29uZGl0aW9ucyB8IERlY2xhcmF0aW9uIHRvIGF0dGVtcHQgZnJvbSBwdWJsaWMgaW1wb3J0cyB8IFJlcXVpcmVkIHJlc3VsdCB0byBqdWRnZSB8CnwgLS0tIHwgLS0tIHwgLS0tIHwgLS0tIHwgLS0tIHwKfCAxIHwgZGVudGFsIG9wZXJhdG9yeSB8IEZvY3VzLCBjaGFuZ2luZyB8IGBBdXRvTW92aWVFbnZpcm9ubWVudFN0YXRpb25zLmFyb3VuZGA6IGBob3N0YCBsYXlvdXQgd2l0aCBheGlzIGBjaGFpcjogWyJ1cHJpZ2h0IiwicmVjbGluZWQiXWAgYW5kIG9uZSBjb25kaXRpb25hbCBlbnRyeTsgcm9vbSBgeyB3aWR0aDogNSwgZGVwdGg6IDUgfWA7IGZvY3VzIGNoYWlyIGZpeHR1cmUgd2l0aCBgcmVsYXRpb246IHsgdHlwZTogImF0IiwgYXQ6IHsgeDogMCwgejogMCB9IH1gOyBzdGF0aW9ucyBrZXlzIGBbImRlbnRpc3QiLCJhc3Npc3RhbnQiLCJsYW1wIl1gLCBgZ2FwOiAwLjRgOyBzaXRlcyBgeyB1c2U6IHsgeDogMCwgeTogMC4zLCB6OiAwIH0gfWAgfCBUaHJlZSBzdGF0aW9ucyBzdGFuZCBhcm91bmQgdGhlIGNoYWlyIGF0IHRoZSBkZWNsYXJlZCBnYXAgZmFjaW5nIGl0OyB0aGUgaG9zdCBlbnRyeSBleGlzdHMgb25seSBpbiBgcmVjbGluZWRgOyBvbmUgbGF5b3V0IGlzIHByZXBhcmVkIGZvciBlYWNoIGRpc3RpbmN0IGF4aXMgc3RhdGUgYW5kIG5vbmUgb24gYSByZXBlYXRlZCByZWFkOyBubyByZXBlYXRlZCBjb29yZGluYXRlcy4gfAp8IDIgfCBvcmNoYXJkIHRyZWxsaXMgfCBTcGluZSwgY2hhbmdpbmcgY2VsbCB8IGBBdXRvTW92aWVFbnZpcm9ubWVudFNwaW5lLmNvbXBvc2VgIHdpdGggYGNlbGxzOiB7IG5hbWU6ICJyb3ciLCBrZXlzOiBbImFwcGxlIiwicGVhciIsInBsdW0iXSwgc3BhY2U6IG1hcmtlciB9YCwgYHNwYWNpbmc6IDIuNWAsIHN0cmFpZ2h0IGNvdXJzZSBvZiA1IG0sIGBieUtleTogeyBwZWFyOiB7IHNwYWNlOiBjaGFuZ2VkIH0gfWAgd2hlcmUgYGNoYW5nZWRgIGhhcyBheGlzIGBzZWFzb246IFsiYmFyZSIsImZydWl0Il1gIGFuZCBhIGNvbmRpdGlvbmFsIG1hcmtlciB8IFRoZSB0aHJlZSBjZWxscyBmb2xsb3cgdGhlIGNvdXJzZSBpbiBhdXRob3JlZCBrZXkgb3JkZXIgYXQgMi41IG0gc3BhY2luZzsgb25seSB0aGUgYHBlYXJgIGNlbGwgZ2FpbnMgaXRzIG1hcmtlciBpbiBgZnJ1aXRgOyBvbmUgbGF5b3V0IHBlciBkaXN0aW5jdCBzdGF0ZTsgc2libGluZ3Mga2VlcCBwYXRocyBhbmQgZHJhd3MuIHwKfCAzIHwgc2Nob29sIHF1YWRyYW5nbGUgfCBDb3VydCwgdHVybmVkIHwgYEF1dG9Nb3ZpZUVudmlyb25tZW50Q291cnQuY29tcG9zZWAgd2l0aCBgcmFkaXVzOiA1YCwgY2VsbHMga2V5cyBgWyJub3J0aCIsImVhc3QiLCJzb3V0aCIsIndlc3QiXWAgaG9sZGluZyBtYXJrZXJzLCBtaWRkbGUgZnJhbWVkIG1hcmtlciBhdCBgeyB4OiAwLCB6OiAwIH1gOyB3cmFwIHRoZSBjb3VydCBpbiBhIGNoaWxkIHNwYWNlIHdpdGggYSBxdWFydGVyLXR1cm4gYGZyYW1lYCBhYm91dCBYIChgeHl6dzogW01hdGguU1FSVDFfMiwgMCwgMCwgTWF0aC5TUVJUMV8yXWApIHwgVGhlIHJpbmcga2VlcHMgcmFkaXVzIDUgYW5kIGF1dGhvcmVkIGNlbGwgb3JkZXIgaW4gdGhlIHR1cm5lZCBmcmFtZTsgZXZlcnkgY2VsbCwgbWlkZGxlLCBhbmNob3IgYW5kIHJvdXRlIGlzIHRyYW5zZm9ybWVkIGJ5IHRoZSBzYW1lIGZyYW1lOyBubyByZXBlYXRlZCBjb29yZGluYXRlcy4gfAp8IDQgfCBjaW5lbWEgYmFsY29ueSB8IFRpZXJzIHwgYEF1dG9Nb3ZpZUVudmlyb25tZW50VGllcnMuY29tcG9zZWAgd2l0aCBgY2VsbHM6IHsgbmFtZTogInJvdyIsIGtleXM6IFsiZnJvbnQiLCJtaWRkbGUiLCJiYWNrIl0sIHNwYWNlOiBtYXJrZXIgfWAsIGByaXNlOiAwLjM1YCwgYHJ1bjogMS4yYCwgYSBmcmFtZWQgc3RhZ2UgbWFya2VyIG5hbWVkIGBzdGFnZWAgYXQgYHsgeDogMCwgejogMCB9YCwgYW5kIG9uZSBzaWdodCBwZXIgcm93IGBmcm9tOiBbInJvdyIsIGtleSwgIm1hcmtlciJdYCBgdG86IFsic3RhZ2UiXWAsIGBib3VuZDogImF0LWxlYXN0ImAsIGBzaGFyZTogMWAgfCBSb3dzIHN0YW5kIGF0IGB5ID0gaW5kZXggKiAwLjM1YCBhbmQgYHogPSBpbmRleCAqIDEuMmAgYmVoaW5kIHRoZSBzdGFnZTsgYWxsIHRocmVlIHNpZ2h0cyBhcmUgcmVwb3J0ZWQgYnkgYGVudmlyb25tZW50LnNpZ2h0c2A7IG5vIHJlcGVhdGVkIGNvb3JkaW5hdGVzLiB8CnwgNSB8IHBhcmtpbmcgZ2FyYWdlIHwgU3RhY2sgfCBgQXV0b01vdmllRW52aXJvbm1lbnRTdGFjay5jb21wb3NlYCB3aXRoIGxldmVscyBrZXlzIGBbImdyb3VuZCIsImRlY2siLCJyb29mIl1gLCBgaGVpZ2h0OiAzYCwgbWFya2VycyBvbiBlYWNoIGxldmVsLCBhbmQgbGlua3MgYGdyb3VuZCAtPiBkZWNrYCBhbmQgYGRlY2sgLT4gcm9vZmAgYmV0d2VlbiBtYXJrZXIgcG9ydHMgfCBMZXZlbHMgc3RhbmQgYXQgYHkgPSAwLCAzLCA2YDsgZWFjaCBsaW5rIGpvaW5zIHRoZSBuYW1lZCBwb3J0cyBvZiBhZGphY2VudCBsZXZlbHM7IHN1cHBvcnQgYW5kIHJvdXRlIHJlYWRlcnMgYWdyZWU7IG5vIHJlcGVhdGVkIGNvb3JkaW5hdGVzLiB8CnwgNiB8IGhvc3BpdGFsIGNvcnJpZG9yIHwgTmV0d29yayB8IGBBdXRvTW92aWVFbnZpcm9ubWVudE5ldHdvcmsuY29tcG9zZWAgd2l0aCBub2RlcyBgd2VzdGAgYXQgYCgtMywwLDApYCwgYGVhc3RgIGF0IGAoMywwLDApYCwgYG5vcnRoYCBhdCBgKDAsMCw0KWAgaG9sZGluZyBtYXJrZXJzLCBhbmQgbGlua3MgYHdlc3QgLT4gZWFzdGAsIGB3ZXN0IC0+IG5vcnRoYCwgYG5vcnRoIC0+IGVhc3RgIG9uIG5hbWVkIHBvcnRzIHwgRWFjaCBsaW5rIGxlbmd0aCBlcXVhbHMgdGhlIGRpc3RhbmNlIGJldHdlZW4gaXRzIG5vZGUgcG9ydHMgKDYsIDUsIDUpOyB0aGUgcm91dGUgZ3JhcGggcmVwb3J0cyB0aHJlZSBsaW5rczsgbm9kZXMga2VlcCBhdXRob3JlZCBvcmRlciBhbmQgaWRlbnRpdGllcy4gfAp8IDcgfCBiYW5rIHZhdWx0IHwgR2F0ZSB8IGBBdXRvTW92aWVFbnZpcm9ubWVudEdhdGUuY29tcG9zZWAgd2l0aCBgbWF4QWN0aXZlOiAxYCwgdHdvIHRocmVzaG9sZCBwbGFjZW1lbnRzIGBvdXRlcmAgYXQgYHg6IDBgIGFuZCBgaW5uZXJgIGF0IGB4OiAyYCwgZWFjaCB1c2luZyBhIHN1cHBsaWVkIGxvY2FsIGRvb3IgcGFydCB3aXRoIGNvbnRyb2wgYHN3aW5nYCwgYGFjdGl2ZTogWzEwLCA5MF1gOyBpZiBuZWVkZWQgYSBzdGFnaW5nIG1vdmVzIGJvdGggdGhyZXNob2xkcyB0aHJvdWdoIGBzd2luZ2AgfCBQbGFjZW1lbnRzIHN0YW5kIGF0IHRoZSBkZWNsYXJlZCBmcmFtZXMgYW5kIGNhcnJ5IHRoZSBjb250cm9sIGxpbWl0czsgYSBzY2VuZSBpbiB3aGljaCBib3RoIHRocmVzaG9sZHMgYXJlIGFjdGl2ZSByZXBvcnRzIHRoZSBnYXRlIGxpbWl0IGZpbmRpbmcgYW5kIHJldGFpbnMgdGhlIGRyYXdhYmxlIHJlc3Q7IGZyZXNoIGFuZCByZXRhaW5lZCByZXN1bHRzIGFncmVlLiB8CnwgOCB8IGxhdW5kcnkgY29udmV5b3IgfCBXb3JrIGxpbmUgfCBgQXV0b01vdmllRW52aXJvbm1lbnRXb3JrTGluZS5jb21wb3NlYCB3aXRoIHN0YXRpb25zIGBzdGFydGAgYXQgYCgwLDAsMClgLCBgZm9sZGAgYXQgYCgzLDAsMClgLCBgcGFja2AgYXQgYCg2LDAsMClgIHdob3NlIGNlbGxzIGhvbGQgYSBwYWQgd2l0aCBhIGB3YWl0YCBwb3J0LCBhbmQgYSBsb2FkIHNwYWNlIHdpdGggYSBjcmF0ZSB3aG9zZSBiYXNlIHBvcnQgYmluZHMgYGJ5YCB8IFRoZSBsb2FkIHN0YW5kcyBvbiB0aGUgZmlyc3Qgc3RhdGlvbidzIHdhaXRpbmcgcG9ydDsgY29uc2VjdXRpdmUgc3RhdGlvbnMgYXJlIGxpbmtlZCBpbiBvcmRlcjsgdGhlIHJvdXRlIGdyYXBoIGNvbnRhaW5zIHRoZSBoYW5kb3ZlciBsaW5rczsgc3VwcGxpZWQgcGFydCBwb3J0cyBrZWVwIHRoZWlyIGlkZW50aXRpZXMuIHwKfCA5IHwgYWxsb3RtZW50IGdhcmRlbiB8IEdyb3VuZCwgd2F0ZXIgfCBgQXV0b01vdmllRW52aXJvbm1lbnRHcm91bmQuY29tcG9zZWAgd2l0aCBgc2VlZDogN2AsIHRlcnJhaW4gYHsgd2lkdGg6IDEyLCBkZXB0aDogMTIsIHJlbGllZjogeyB0eXBlOiAicGxhbmUiIH0sIHRvbGVyYW5jZTogMC4wMiwgZmluaXNoLCB3YXRlcjogW3sgaWQ6ICJwb25kIiwgaGVpZ2h0OiAwLCBkZXB0aDogMSwgZmluaXNoLCBncmFkZTogeyBjdXQ6IDEsIGZpbGw6IDEgfSwgb3V0bGluZTogcmVjdGFuZ2xlIH1dIH1gLCBvbmUgcGF0aCBmcm9tIGAoMCwwKWAgdG8gYCg0LDApYCBvZiB3aWR0aCAxLCBhbmQgb25lIGxhbmRtYXJrIGF0IGAoMiwgMylgIHdpdGggYW4gaW5saW5lIG9iamVjdCBtYXJrZXIgfCBUaGUgZ3JvdW5kIHNwYWNlIGlzIGxhaWQsIHRoZSBwYXRoIGFuZCBsYW5kbWFyayBhbmNob3JzIG1hdGNoIHRoZWlyIGRlY2xhcmVkIHBvaW50cywgdGhlIHBvbmQgd2F0ZXIgc3VyZmFjZSBpcyBhdCBsZXZlbCAwIHdpdGggZGVwdGggMSwgYW5kIHRoZSB3YXRlciBpcyBjYXJyaWVkIGJ5IGdyb3VuZCwgcm91dGUgYW5kIHBpY3R1cmUgcmVhZGVyczsgbm8gcmVwZWF0ZWQgY29vcmRpbmF0ZXMuIHwKfCAxMCB8IG11c2V1bSByb3R1bmRhIHwgQ291cnQgKyBGb2N1cyB8IGBBdXRvTW92aWVFbnZpcm9ubWVudENvdXJ0LmNvbXBvc2VgIHdpdGggYHJhZGl1czogNmAsIGNlbGxzIGtleXMgYFsiZ2FsbGVyeUEiLCJnYWxsZXJ5QiIsImdhbGxlcnlDIl1gIGhvbGRpbmcgbWFya2VycywgYW5kIG1pZGRsZSBzcGFjZSA9IGBBdXRvTW92aWVFbnZpcm9ubWVudFN0YXRpb25zLmFyb3VuZGAgd2l0aCBhIHNjdWxwdHVyZSBmb2N1cyBhdCB0aGUgbWlkZGxlIGFuZCBzdGF0aW9ucyBrZXlzIGBbInZpZXdlciIsImd1aWRlIiwiY2FtZXJhIl1gLCBgZ2FwOiAwLjVgIHwgVGhlIHRocmVlIHN0YXRpb25zIHN1cnJvdW5kIHRoZSBzY3VscHR1cmUgYXQgdGhlIGRlY2xhcmVkIGdhcCBpbnNpZGUgdGhlIGNvdXJ0IG1pZGRsZTsgdGhlIHRocmVlIGdhbGxlcnkgY2VsbHMgc3RhbmQgb24gdGhlIHJhZGl1cy02IHJpbmc7IGJvdGggZmFtaWxpZXMga2VlcCB0aGVpciBvd24gcGF0aHMgYW5kIG5vIGNvb3JkaW5hdGVzIHJlcGVhdCBhIHJlbGF0aW9uLiB8CnwgMTEgfCB3YXJlaG91c2UgbWV6emFuaW5lIHwgU3RhY2sgKyBOZXR3b3JrIHwgYEF1dG9Nb3ZpZUVudmlyb25tZW50U3RhY2suY29tcG9zZWAgd2l0aCBsZXZlbHMga2V5cyBgWyJsb3dlciIsInVwcGVyIl1gLCBgaGVpZ2h0OiA0YDsgYGxvd2VyYCBob2xkcyBhIG1hcmtlciwgYHVwcGVyYCBzcGFjZSA9IGBBdXRvTW92aWVFbnZpcm9ubWVudE5ldHdvcmsuY29tcG9zZWAgd2l0aCBub2RlcyBgd2VzdGAgYW5kIGBlYXN0YCBhdCBgKC0zLDAsMClgIGFuZCBgKDMsMCwwKWAgYW5kIG9uZSBsaW5rIG9uIG5hbWVkIHBvcnRzIHwgTGV2ZWxzIHN0YW5kIGF0IGB5ID0gMGAgYW5kIGB5ID0gNGA7IHRoZSBuZXR3b3JrIGxpbmsgYXQgdGhlIHVwcGVyIGxldmVsIGhhcyBsZW5ndGggNiBhbmQga2VlcHMgdGhlIHVwcGVyIGxldmVsJ3MgZnJhbWU7IHJvdXRlIGFuZCBzdXBwb3J0IHJlYWRlcnMgYWdyZWUuIHwKfCAxMiB8IGJvdHRsaW5nIGNvbnZleW9yIHwgV29yayBsaW5lICsgU3BpbmUgfCBgQXV0b01vdmllRW52aXJvbm1lbnRXb3JrTGluZS5jb21wb3NlYCB3aXRoIHN0YXRpb25zIGBmaWxsYCBhdCBgKDAsMCwwKWAgYW5kIGBjYXBgIGF0IGAoNCwwLDApYDsgc3RhdGlvbiBgZmlsbGAgc3BhY2UgPSBgQXV0b01vdmllRW52aXJvbm1lbnRTcGluZS5jb21wb3NlYCB3aXRoIGNlbGxzIGtleXMgYFsiZnJvbnQiLCJyZWFyIl1gLCBgc3BhY2luZzogMmAgYW5kIG1hcmtlcnM7IGEgbG9hZCBjcmF0ZSBib3VuZCB0byB0aGUgZmlyc3Qgd2FpdGluZyBwb3J0IHwgVGhlIGxvYWQgc3RhbmRzIG9uIHRoZSBmaXJzdCBzdGF0aW9uJ3Mgd2FpdGluZyBwb3J0OyB0aGUgdHdvIHNwaW5lIGNlbGxzIGluc2lkZSB0aGF0IHN0YXRpb24gc3RhbmQgMiBtIGFwYXJ0IGluIGF1dGhvcmVkIG9yZGVyOyB0aGUgaGFuZG92ZXIgbGluayBqb2lucyB0aGUgdHdvIHN0YXRpb25zOyBubyByZXBlYXRlZCBjb29yZGluYXRlcy4gfAp8IDEzIHwgYm90YW5pY2FsIGdhcmRlbiB8IENvdXJ0ICsgR3JvdW5kIHwgYEF1dG9Nb3ZpZUVudmlyb25tZW50Q291cnQuY29tcG9zZWAgd2l0aCBgcmFkaXVzOiA3YCwgY2VsbHMga2V5cyBgWyJraW9za0EiLCJraW9za0IiLCJraW9za0MiXWAgaG9sZGluZyBtYXJrZXJzLCBhbmQgbWlkZGxlIHNwYWNlID0gYEF1dG9Nb3ZpZUVudmlyb25tZW50R3JvdW5kLmNvbXBvc2VgIHdpdGggYHNlZWQ6IDExYCwgdGVycmFpbiBwbGFuZSBgeyB3aWR0aDogNiwgZGVwdGg6IDYgfWAsIG9uZSBwYXRoIGFuZCBvbmUgbGFuZG1hcmsgYXQgYCgxLCAyKWAgfCBUaGUgZ3JvdW5kIG1pZGRsZSBsYXlzIGl0cyB0ZXJyYWluLCBwYXRoIGFuZCBsYW5kbWFyayBhdCB0aGVpciBkZWNsYXJlZCBwb2ludHM7IHRoZSB0aHJlZSBraW9za3Mgc3RhbmQgb24gdGhlIHJhZGl1cy03IHJpbmc7IGFuY2hvcnMgYW5kIHJvdXRlcyBhZ3JlZSBhY3Jvc3MgYm90aCBmYW1pbGllcy4gfAp8IDE0IHwgbGlnaHRob3VzZSBnYWxsZXJ5IHwgU3RhY2sgKyBGb2N1cyB8IGBBdXRvTW92aWVFbnZpcm9ubWVudFN0YWNrLmNvbXBvc2VgIHdpdGggbGV2ZWxzIGtleXMgYFsiYmFzZSIsImdhbGxlcnkiXWAsIGBoZWlnaHQ6IDVgOyBgYmFzZWAgaG9sZHMgYSBtYXJrZXI7IGBnYWxsZXJ5YCBzcGFjZSA9IGBBdXRvTW92aWVFbnZpcm9ubWVudFN0YXRpb25zLmFyb3VuZGAgd2l0aCBmb2N1cyBsYW1wIGF0IHRoZSBtaWRkbGUsIHJvb20gYHsgd2lkdGg6IDQsIGRlcHRoOiA0IH1gLCBzdGF0aW9ucyBrZXlzIGBbImtlZXBlciIsInZpc2l0b3IiLCJtaXJyb3IiXWAsIGBnYXA6IDAuNGAgfCBUaGUgZ2FsbGVyeSBzdGF0aW9ucyBzdGFuZCBhdCBgeSA9IDVgIGFyb3VuZCB0aGUgbGFtcCBhdCB0aGUgZGVjbGFyZWQgZ2FwOyB0aGUgYmFzZSBtYXJrZXIgc3RheXMgYXQgYHkgPSAwYDsgc3RhY2sgYW5kIGZvY3VzIGtlZXAgYXV0aG9yZWQgcGF0aHMgYW5kIG5vIGNvb3JkaW5hdGVzIHJlcGVhdCBhIHJlbGF0aW9uLiB8CgojIyBFdmFsdWF0aW9uIHJ1bGVzCgotIEF0dGVtcHQgZXZlcnkgc2NlbmUgaW4gdGhpcyBvcmRlciBmcm9tIHB1YmxpYyBpbXBvcnRzLiBLZWVwIGVhY2ggc2NlbmUgYXMKICBhc2tlZC4gQSBzY2VuZSB0aGF0IGNhbm5vdCBiZSBzdGF0ZWQsIHR5cGVkLCBhZG1pdHRlZCBvciBzYXRpc2ZpZWQgaXMKICAqKlVuc3VwcG9ydGVkKiogYW5kIGtlZXBzIGl0cyBzbWFsbGVzdCBmYWlsaW5nIGV4YW1wbGUsIHRoZSBnZW5lcmFsIGxhdyBpdAogIGxhY2tzIGFuZCB0aGUgb3duZXIgb2YgdGhlIHJlcGFpciBpbiBhbiBpc3N1ZSBvZiBpdHMgb3duOyBpdCBpcyBuZXZlcgogIHJlcGxhY2VkIGJ5IGFuIGVhc2llciBzY2VuZS4KLSBKdWRnZSBlYWNoIHdyaXR0ZW4gc2NlbmUgYnkgaXRzIGRlY2xhcmF0aW9uOiBjb3VudCBjb29yZGluYXRlcyB0aGF0IHJlcGVhdCBhCiAgcmVsYXRpb24sIGZhY3RzIHN0YXRlZCB0d2ljZSwgYW5kIGVkaXRzIHRvIGFuIGVuZ2luZSwgdGVtcGxhdGUgb3IgbGF3IG1hZGUKICB0byBsZXQgdGhpcyBvbmUgc2NlbmUgcGFzcy4gQSBzYXRpc2ZpZWQgc2NlbmUgaGFzIHplcm8gb2YgZWFjaCBhbmQgbm8KICB0ZW1wbGF0ZSBlZGl0LgotIENvdW50IHdvcms6IG9uZSBsYXlvdXQgZm9yIGVhY2ggZGlzdGluY3QgY2hhbmdlLCB6ZXJvIGZvciBhIHJlcGVhdGVkIHJlYWQuCiAgUmVjb3JkIHRoZSBjb3VudCBhdCB0aGUgcmVxdWVzdGVkIE4gYW5kIDJOIG9jY3VycmVuY2VzIHdoZW4gYSBjYWxjdWxhdGlvbiBvcgogIGl0cyByZXVzZSBpcyBtZWFzdXJlZCwgd2l0aCBhIGNvbnRyb2wgdGhhdCBleGNlZWRzIHRoZSBib3VuZC4KLSBSZXBvcnQgdGhlIGZvdXIgbnVtYmVycyBvZiAjODg2MDogQXR0ZW1wdGVkLCBTYXRpc2ZpZWQsIFVuc3VwcG9ydGVkLCBOb3QgcnVuLAogIHdpdGggdGhlIG5hbWUgb2YgZXZlcnkgdW5zdXBwb3J0ZWQgc2NlbmUuIEF0dGVtcHRlZCBpcyBTYXRpc2ZpZWQgcGx1cwogIFVuc3VwcG9ydGVkLCBhbmQgd2l0aCBOb3QgcnVuIGl0IGlzIHRoZSBsZW5ndGggb2YgdGhpcyBsaXN0LgotIEZyZWV6ZSB0aGUgZmFtaWxpZXMgYXQgdGhlIGNvbW1pdCBhYm92ZSBiZWZvcmUgb3BlbmluZyB0aGlzIGxpc3QuIEFjY2VwdCBhCiAgY2hhbmdlIGFmdGVyIHRoZSBmcmVlemUgb25seSBhcyBhIGdlbmVyYWwgbGF3IG9yIHJlcGFpciB3aXRoIHR3byB1bmxpa2UgdXNlcywKICBsaXN0IGl0LCB0aGVuIGZyZWV6ZSBhZ2FpbiBhbmQgcnVuIHRoZSB3aG9sZSBsaXN0LCBzYXRpc2ZpZWQgc2NlbmVzIGluY2x1ZGVkLAogIG9uIHRoZSBuZXcgY29tbWl0IGFuZCBvbiB0aGUgbGFzdCBjb21taXQgb2YgIzc3ODQ7IGtlZXAgZWFybGllciByZXN1bHRzCiAgYmVzaWRlIGxhdGVyIG9uZXMuCi0gU2F5IHdoYXQgdGhlIHNjZW5lcyBjb3Zlci4gVGhleSBzaG93IG5vdGhpbmcgYWJvdXQgcmVsYXRpb25zIHRoYXQgbm9uZSBvZgogIHRoZW0gdXNlcywgYW5kIG5vIG51bWJlciBvZiBzY2VuZXMgc2hvd3MgdGhhdCBldmVyeSBwbGFjZSBjYW4gYmUgc3RhdGVkLgo=", "base64").toString("utf8");
+// Integrity of the disclosed list only. These bytes cannot establish pre-freeze publication.
 const EXPECTED_DIGEST = "sha256:363bc3cd922c3ce82998bcfb7c8f73dc826fdf9a1efcbdf3d6352d1bb4d3b530";
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -126,6 +127,25 @@ function near(actual: number, expected: number, tolerance = 1e-6): void {
   recordCheck(`near ${actual} ≈ ${expected} (tolerance ${tolerance})`);
 }
 
+// Runtime substitutions are observable here. Establishing edits between
+// revisions still requires the independent holder's source comparison.
+function builders(root: object): Map<string, unknown> {
+  const result = new Map<string, unknown>();
+  for (const [owner, members] of Object.entries(root))
+    for (const [name, value] of Object.entries(members as object))
+      if (typeof value === "function") result.set(owner + "." + name, value);
+  return result;
+}
+
+const originalBuilders = builders(environments);
+
+function changedBuilders(before: ReadonlyMap<string, unknown>, after: ReadonlyMap<string, unknown>): number {
+  let count = 0;
+  for (const [name, value] of before) if (after.get(name) !== value) ++count;
+  for (const name of after.keys()) if (!before.has(name)) ++count;
+  return count;
+}
+
 function auditDeclaration(declaration: unknown): {
   readonly repeatedCoordinates: number;
   readonly repeatedFacts: number;
@@ -180,7 +200,7 @@ function auditDeclaration(declaration: unknown): {
     for (const value of Object.values(node)) walk(value);
   };
   walk(declaration);
-  return { repeatedCoordinates, repeatedFacts, templateEdits: 0 };
+  return { repeatedCoordinates, repeatedFacts, templateEdits: changedBuilders(originalBuilders, builders(environments)) };
 }
 
 interface ISceneAudit {
@@ -336,6 +356,8 @@ function stateWork(
   const layouts = executed.length;
   const repeated = owner.staging.compile({ staging: "scene-stage" });
   assert.ok(repeated.success);
+  assert.deepEqual(repeated.value.motion.environmentStates, compiled.value.motion.environmentStates);
+  assert.deepEqual(repeated.warnings, compiled.warnings);
   assert.equal(executed.length, layouts, "repeated read performs no layout work");
   assert.ok(layouts <= 2, JSON.stringify({ layouts }));
   using fresh = new AutoMovieCompiler();
@@ -343,6 +365,7 @@ function stateWork(
   const cold = fresh.staging.compile({ staging: "scene-stage" });
   assert.ok(cold.success);
   assert.deepEqual(cold.value.motion.environmentStates, compiled.value.motion.environmentStates);
+  assert.deepEqual(cold.warnings, compiled.warnings);
   return { states: compiled.value.motion.environmentStates ?? [], layouts };
 }
 
@@ -350,13 +373,16 @@ interface IRow {
   readonly id: number;
   readonly name: string;
   readonly families: string;
+  readonly request: string;
 }
 
 function parseRows(markdown: string): readonly IRow[] {
   const rows: IRow[] = [];
   for (const line of markdown.split("\n")) {
-    const match = /^\| (\d+) \| ([^|]+) \| ([^|]+) \|/u.exec(line);
-    if (match) rows.push({ id: Number(match[1]), name: match[2]!.trim(), families: match[3]!.trim() });
+    const match = /^\| (\d+) \| ([^|]+) \| ([^|]+) \| (.+) \| [^|]+ \|$/u.exec(line.trimEnd());
+    if (match) rows.push({
+      id: Number(match[1]), name: match[2]!.trim(), families: match[3]!.trim(), request: match[4]!.trim(),
+    });
   }
   return rows;
 }
@@ -365,25 +391,40 @@ function listDigest(markdown: string): string {
   return "sha256:" + createHash("sha256").update(markdown, "utf8").digest("hex");
 }
 
-type IReportRecord = Pick<ISceneAttempt, "status" | "errors" | "warnings" | "partial" | "counts" | "checks" | "diagnostics">;
-
 function buildReport(
   rows: readonly IRow[],
-  records: ReadonlyMap<number, IReportRecord>,
+  records: ReadonlyMap<number, ISceneAttempt>,
   expectedDigest?: string,
   markdown?: string,
+  skipped: ReadonlyMap<number, string> = new Map(),
 ) {
   if (rows.length < 12) throw new Error("The unseen list has fewer than twelve scenes.");
   const ids = new Set<number>();
+  const requests = new Set<string>();
   for (const row of rows) {
     if (ids.has(row.id)) throw new Error(`Duplicate unseen scene id ${row.id}.`);
     ids.add(row.id);
+    const request = row.request.trim();
+    if (!request || requests.has(request)) throw new Error(`Missing or duplicate request for scene ${row.id}.`);
+    requests.add(request);
   }
-  for (const family of ["Focus", "Spine", "Court", "Tiers", "Stack", "Network", "Gate", "Work line", "Ground"])
+  const families = ["Focus", "Spine", "Court", "Tiers", "Stack", "Network", "Gate", "Work line", "Ground"];
+  for (const family of families)
     if (!rows.some((row) => row.families.split(/,|\+/u).map((part) => part.trim()).includes(family)))
       throw new Error(`The unseen list has no scene for ${family}.`);
-  if (expectedDigest !== undefined && markdown !== undefined && listDigest(markdown) !== expectedDigest)
-    throw new Error("The unseen list digest does not match the recorded freeze digest.");
+  const combined = rows.filter(({ families: label }) => {
+    const names = label.split(",")[0]!.split("+").map((name) => name.trim());
+    return new Set(names.filter((name) => families.includes(name))).size >= 2;
+  });
+  if (combined.length < 3) throw new Error("At least three scenes must combine families.");
+  if (expectedDigest !== undefined || markdown !== undefined) {
+    if (markdown === undefined || expectedDigest === undefined)
+      throw new Error("The unseen list and its matching digest are required together.");
+    if (listDigest(markdown) !== expectedDigest) throw new Error("Disclosed list digest mismatch.");
+    assert.deepEqual(rows, parseRows(markdown), "Report rows differ from the disclosed list.");
+  }
+  for (const [id, reason] of skipped)
+    if (!ids.has(id) || records.has(id) || !reason.trim()) throw new Error(`Invalid omission for scene ${id}.`);
   let satisfied = 0;
   let unsupported = 0;
   const unsupportedNames: string[] = [];
@@ -392,7 +433,11 @@ function buildReport(
       throw new Error(`Result names scene ${id}, which is not in the list.`);
   for (const row of rows) {
     const record = records.get(row.id);
-    if (record === undefined) continue;
+    if (record === undefined) {
+      if (!skipped.has(row.id)) throw new Error(`Missing result or reason for scene ${row.id}.`);
+      continue;
+    }
+    if (record.id !== row.id) throw new Error(`Wrong result for scene ${row.id}.`);
     if (record.status === "satisfied") {
       if (record.errors.length > 0) throw new Error(`Satisfied scene ${row.name} records errors.`);
       if (record.checks.length === 0) throw new Error(`Satisfied scene ${row.name} has no recorded checks.`);
@@ -402,6 +447,8 @@ function buildReport(
         throw new Error(`Satisfied scene ${row.name} has nonzero declaration audit counts.`);
       ++satisfied;
     } else {
+      if (!record.errors.length || !record.example?.trim() || !record.law?.trim() || !record.owner?.trim())
+        throw new Error(`Unsupported scene ${row.name} lacks failure evidence.`);
       ++unsupported;
       unsupportedNames.push(row.name);
     }
@@ -409,27 +456,36 @@ function buildReport(
   const attempted = records.size;
   const notRun = rows.length - attempted;
   if (attempted !== satisfied + unsupported) throw new Error("Attempted must equal Satisfied plus Unsupported.");
-  return { attempted, satisfied, unsupported, notRun, unsupportedNames };
+  return { attempted, satisfied, unsupported, notRun, unsupportedNames, skipped: [...skipped] };
 }
+
+class UnsupportedRequest extends Error {}
 
 function runAttempt(id: number, attempt: () => ISceneAttempt): ISceneAttempt {
   try {
     return attempt();
   } catch (error) {
+    if (!(error instanceof UnsupportedRequest)) throw error;
     return {
       id,
       status: "unsupported",
-      errors: [error instanceof Error ? error.message : String(error)],
+      errors: [error.message],
       warnings: [],
       partial: [],
       counts: { repeatedCoordinates: 0, repeatedFacts: 0, templateEdits: 0 },
       checks: [],
       diagnostics: [],
       example: String(error),
-      law: "The attempt failed before proving the frozen request.",
+      law: "The public declaration cannot express the requested result.",
       owner: "worker",
     };
   }
+}
+
+function registerAttempt(id: number, name: string, attempt: () => ISceneAttempt): void {
+  assert.equal(ATTEMPTS.has(id), false, `Duplicate attempt for scene ${id}.`);
+  assert.equal(parseRows(LIST_MARKDOWN).find((row) => row.id === id)?.name, name);
+  ATTEMPTS.set(id, attempt);
 }
 
 function sceneTest(id: number, name: string, body: () => void): void {
@@ -453,7 +509,7 @@ function sceneTest(id: number, name: string, body: () => void): void {
     }
     return record;
   };
-  ATTEMPTS.set(id, attempt);
+  registerAttempt(id, name, attempt);
   test(`scene ${id}: ${name}`, () => {
     const record = attempt();
     assert.equal(record.id, id);
@@ -494,7 +550,7 @@ function unsupportedSceneTest(
     }
     return record;
   };
-  ATTEMPTS.set(id, attempt);
+  registerAttempt(id, name, attempt);
   test(`scene ${id}: ${name}`, () => {
     const record = attempt();
     assert.equal(record.id, id);
@@ -542,6 +598,17 @@ sceneTest(1, "dental operatory", () => {
   const stations = env.placements.filter(({ path }) => path.includes("seat"));
   assert.equal(stations.length, 3);
   assert.deepEqual(stations.map(({ path }) => path.at(-1)), ["dentist", "assistant", "lamp"]);
+  const chair = placement(env, ["operatory", "chair"]).frame.position;
+  // The focus is a 20 cm square. Its nearest point gives the gap and the
+  // direction in which the station's local +Z must face, including corners.
+  for (const { frame: { position, rotation } } of stations) {
+    const dx = position.x - chair.x, dz = position.z - chair.z;
+    const x = Math.max(-0.1, Math.min(dx, 0.1)) - dx;
+    const z = Math.max(-0.1, Math.min(dz, 0.1)) - dz;
+    near(Math.hypot(x, z), 0.4);
+    near(2 * (rotation.x * rotation.z + rotation.w * rotation.y), x / 0.4);
+    near(1 - 2 * (rotation.x ** 2 + rotation.y ** 2), z / 0.4);
+  }
   const anchors = owner.environment.anchors(env);
   assert.ok(anchors.success);
   for (const key of ["dentist", "assistant", "lamp"])
@@ -623,6 +690,18 @@ sceneTest(2, "orchard trellis", () => {
   assert.deepEqual(rows.map(({ path }) => path[1]), ["apple", "pear", "plum"]);
   rows.forEach(({ frame }, index) => near(frame.position.z, index * 2.5));
   assert.ok(!env.placements.some(({ path }) => path.includes("fruit")));
+  const siblings = (place: typeof env) => {
+    const drawn = owner.environment.display(place);
+    assert.ok(drawn.success);
+    assert.deepEqual(drawn.warnings ?? [], []);
+    return ["apple", "plum"].map((key) => {
+      const marker = placement(place, ["row", key, "marker"]);
+      const matches = drawn.value.filter(({ placement }) => placement === marker.id);
+      assert.equal(matches.length, 1, key);
+      return matches[0]!;
+    });
+  };
+  const originalDraws = structuredClone(siblings(env));
   const changedFruit: IAutoMoviePartSpace = {
     ...changed,
     layout: { ...changed.layout!, choices: { season: "fruit" } },
@@ -634,6 +713,9 @@ sceneTest(2, "orchard trellis", () => {
     course: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 5 }] },
   }));
   assert.equal(fruited.placements.filter(({ path }) => path.includes("fruit")).length, 1);
+  assert.deepEqual(siblings(fruited), originalDraws);
+  assert.deepEqual(siblings(env), originalDraws);
+  assert.deepEqual(siblings(compile(owner, "orchard", space)), originalDraws);
   for (const key of ["apple", "plum"])
     assert.deepEqual(
       placement(fruited, ["row", key, "marker"]).frame,
@@ -784,6 +866,15 @@ sceneTest(7, "bank vault", () => {
   near(placement(env, ["outer"]).frame.position.x, 0);
   near(placement(env, ["inner"]).frame.position.x, 2);
   assert.equal(space.controlLimits?.[0]?.maxActive, 1);
+  const drawable = (session: AutoMovieCompiler) => {
+    const rest = session.environment.compile({ type: "environment", id: "vault", entries: [], space });
+    assert.ok(rest.success);
+    const display = session.environment.display(rest.value);
+    assert.ok(display.success);
+    assert.deepEqual(display.value.map(({ placement }) => placement), ["vault/outer", "vault/inner"]);
+    return display.value;
+  };
+  const before = structuredClone(drawable(owner));
   const stage: IAutoMovieStaging = {
     type: "staging",
     id: "vault-stage",
@@ -822,6 +913,7 @@ sceneTest(7, "bank vault", () => {
   assert.equal(played.success, false);
   assert.ok(played.errors.some(({ reason }) => reason.includes("maxActive") || reason.includes("limit")));
   assert.ok(played.value);
+  assert.deepEqual(drawable(owner), before);
   recordDiagnostic("default-start replacements", { errors: played.errors, warnings: played.warnings });
   const explicitStage: IAutoMovieStaging = {
     ...stage,
@@ -840,6 +932,16 @@ sceneTest(7, "bank vault", () => {
   assert.equal(explicitPlayed.success, false);
   assert.ok(explicitPlayed.errors.some(({ reason }) => reason.includes("maxActive") || reason.includes("limit")));
   assert.ok(explicitPlayed.value);
+  assert.deepEqual(drawable(owner), before);
+  for (const [source, answer] of [[stage, played], [explicitStage, explicitPlayed]] as const) {
+    using fresh = new AutoMovieCompiler();
+    assert.ok(fresh.replace([doorModel, environmentDeclaration, source]).success);
+    const result = fresh.staging.motion({ staging: source.id });
+    assert.ok(!result.success && result.value);
+    assert.deepEqual(result.errors, answer.errors);
+    assert.deepEqual(result.warnings, answer.warnings);
+    assert.deepEqual(drawable(fresh), before);
+  }
   recordCheck("default-start and original explicit-start replacement variants both reject maxActive > 1");
   recordDiagnostic("original explicit starts", { errors: explicitPlayed.errors, warnings: explicitPlayed.warnings });
 });
@@ -1096,6 +1198,18 @@ sceneTest(13, "botanical garden", () => {
   }
   const routes = owner.environment.routeGraph(env);
   assert.ok(routes.success);
+  const walk = routes.value.links.filter(({ connectorId }) => connectorId.endsWith("/middle/ground/paths/walk"));
+  assert.equal(walk.length, 2);
+  for (const [side, x, other] of [["start", 1, "end"], ["end", 3, "start"]] as const) {
+    const anchor = owner.environment.anchor({ environment: env, path: ["middle", "ground", "paths", "walk", side] });
+    assert.ok(anchor.success);
+    near(anchor.value.frame.position.x, x);
+    near(anchor.value.frame.position.z, 1);
+    const link = walk.find(({ from }) => from.endsWith("/" + side));
+    assert.ok(link && link.to === link.connectorId + "/" + other);
+    near(link.length, 2);
+    assert.deepEqual(link.sections[0]!.points[0], anchor.value.frame.position);
+  }
   recordCheck("exploratory interior walk (1,1)-(3,1) compiles with landmark and kiosks");
 });
 
@@ -1149,17 +1263,49 @@ sceneTest(14, "lighthouse gallery", () => {
   }
 });
 
-test("refuses an empty or shortened list and checks the frozen digest", () => {
+test("distinguishes duplicate facts, coordinates and changed public builders", () => {
+  const original = () => 1;
+  const before = builders({ Ground: { compose: original, extra: original } });
+  const after = builders({ Ground: { compose: () => 1, added: original } });
+  assert.equal(changedBuilders(before, before), 0);
+  assert.equal(changedBuilders(before, after), 3);
+  assert.deepEqual(auditDeclaration([{ at: { x: 2, z: 3 } }, { frame: AT(2, 0, 3) }]),
+    { repeatedCoordinates: 1, repeatedFacts: 0, templateEdits: 0 });
+  assert.deepEqual(auditDeclaration([{ path: ["a/b"] }, { path: ["a", "b"] }, { path: ["a/b"] }]),
+    { repeatedCoordinates: 0, repeatedFacts: 1, templateEdits: 0 });
+});
+
+test("refuses an empty or shortened list and checks the disclosed digest", () => {
   const rows = parseRows(LIST_MARKDOWN);
   assert.equal(rows.length, 14);
   assert.deepEqual(rows.map(({ id }) => id), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   assert.equal(listDigest(LIST_MARKDOWN), EXPECTED_DIGEST);
-  assert.throws(() => buildReport([], new Map()));
-  assert.throws(() => buildReport(rows.slice(0, 11), new Map()));
-  assert.throws(() => buildReport(rows.filter(({ families }) => !families.includes("Tiers")), new Map()));
+  const skipped = new Map(rows.map(({ id }) => [id, "List validation only."] as const));
+  assert.throws(() => buildReport([], new Map()), /fewer than twelve scenes/u);
+  assert.throws(() => buildReport(rows.slice(0, 11), new Map()), /fewer than twelve scenes/u);
+  assert.throws(() => buildReport(rows.filter(({ families }) => !families.includes("Tiers")), new Map()), /no scene for Tiers/u);
+  assert.throws(() => buildReport([...rows, { ...rows[0]!, id: 15, name: "renamed" }], new Map()),
+    /duplicate request for scene 15/u);
+  assert.equal(buildReport(rows, new Map(), EXPECTED_DIGEST, LIST_MARKDOWN, skipped).notRun, rows.length);
+  // This disclosed fixture binds exact UTF-8 bytes, independently of the
+  // row parser's tolerance for line endings and a trailing blank line.
+  for (const changedBytes of [LIST_MARKDOWN.replace(/\r?\n/gu, "\r\n"), LIST_MARKDOWN + "\n"]) {
+    assert.deepEqual(parseRows(changedBytes), rows);
+    assert.throws(() => buildReport(rows, new Map(), EXPECTED_DIGEST, changedBytes, skipped), /digest mismatch/u);
+  }
   const changed = LIST_MARKDOWN.replace("dental operatory", "dental clinic");
   assert.notEqual(listDigest(changed), EXPECTED_DIGEST);
-  assert.throws(() => buildReport(parseRows(changed), new Map(), EXPECTED_DIGEST, changed));
+  assert.throws(() => buildReport(parseRows(changed), new Map(), EXPECTED_DIGEST, changed, skipped), /digest mismatch/u);
+  assert.throws(() => buildReport(rows, new Map(), EXPECTED_DIGEST), /required together/u);
+  assert.throws(() => buildReport(rows, new Map(), undefined, LIST_MARKDOWN), /required together/u);
+  for (const mismatch of [rows.slice(0, 13), [...rows].reverse(), parseRows(changed)])
+    assert.throws(() => buildReport(mismatch, new Map(), EXPECTED_DIGEST, LIST_MARKDOWN), /Report rows differ/u);
+  assert.throws(() => buildReport([...rows, rows[0]!], new Map()), /Duplicate unseen scene id/u);
+  const two = rows.map((row) => row.id <= 11 ? row : { ...row, families: "Focus + Focus" });
+  assert.throws(() => buildReport(two, new Map()), /three scenes/u);
+  assert.throws(() => registerAttempt(1, rows[0]!.name, ATTEMPTS.get(1)!), /Duplicate attempt/u);
+  const failure = new Error("harness fault");
+  assert.throws(() => runAttempt(1, () => { throw failure; }), (error) => error === failure);
 });
 
 function runAllAttempts(rows: readonly IRow[]): ReadonlyMap<number, ISceneAttempt> {
@@ -1174,22 +1320,28 @@ function runAllAttempts(rows: readonly IRow[]): ReadonlyMap<number, ISceneAttemp
 
 test("counts a scene that no type can state as unsupported", () => {
   const rows = parseRows(LIST_MARKDOWN);
-  const control: IRow = { id: 99, name: "type-less control", families: "Focus" };
+  const control: IRow = { id: 99, name: "type-less control", families: "Focus", request: "A field with no public type" };
+  const skipped = new Map(rows.map(({ id }) => [id, "Only the synthetic control was requested."] as const));
   const report = buildReport([...rows, control], new Map([[99, {
+    id: 99,
     status: "unsupported",
     errors: ["No public type states the requested field."],
+    example: control.request,
+    law: "The synthetic field has no declaration type.",
+    owner: "Environments",
     warnings: [],
     partial: [],
     counts: { repeatedCoordinates: 0, repeatedFacts: 0, templateEdits: 0 },
     checks: ["owner: Environments"],
     diagnostics: [],
-  }]]));
+  }]]), undefined, undefined, skipped);
   assert.deepEqual(report, {
     attempted: 1,
     satisfied: 0,
     unsupported: 1,
     notRun: 14,
     unsupportedNames: ["type-less control"],
+    skipped: [...skipped],
   });
   assert.equal(report.attempted + report.notRun, rows.length + 1);
 });
@@ -1223,16 +1375,33 @@ test("derives the report independently of attempt order, omissions and failed at
   const rows = parseRows(LIST_MARKDOWN);
   const records = runAllAttempts(rows);
   const baseline = buildReport(rows, records, EXPECTED_DIGEST, LIST_MARKDOWN);
+  const garden = records.get(9)!;
+  for (const missing of [{ errors: [] }, { example: "" }, { law: " " }, { owner: "" }]) {
+    const incomplete = new Map(records).set(9, { ...garden, ...missing });
+    assert.throws(() => buildReport(rows, incomplete, EXPECTED_DIGEST, LIST_MARKDOWN),
+      /Unsupported scene allotment garden lacks failure evidence/u);
+  }
+  for (const key of ["repeatedCoordinates", "repeatedFacts", "templateEdits"] as const) {
+    const record = records.get(2)!;
+    const changed = new Map(records).set(2, { ...record, counts: { ...record.counts, [key]: 1 } });
+    assert.throws(() => buildReport(rows, changed, EXPECTED_DIGEST, LIST_MARKDOWN), /nonzero declaration audit counts/u);
+  }
   const reordered = new Map([...records].reverse());
   assert.deepEqual(buildReport(rows, reordered, EXPECTED_DIGEST, LIST_MARKDOWN), baseline);
   const omitted = new Map([...records].filter(([id]) => id !== 2));
-  const omittedReport = buildReport(rows, omitted, EXPECTED_DIGEST, LIST_MARKDOWN);
+  assert.throws(() => buildReport(rows, omitted, EXPECTED_DIGEST, LIST_MARKDOWN), /Missing result or reason for scene 2/u);
+  assert.throws(() => buildReport(rows, new Map(records).set(2, records.get(1)!)), /Wrong result for scene 2/u);
+  assert.throws(() => buildReport(rows, new Map(records).set(99, records.get(1)!)), /not in the list/u);
+  const skipped = new Map([[2, "Omitted by the report control."]]);
+  assert.throws(() => buildReport(rows, records, EXPECTED_DIGEST, LIST_MARKDOWN, skipped), /Invalid omission/u);
+  const omittedReport = buildReport(rows, omitted, EXPECTED_DIGEST, LIST_MARKDOWN, skipped);
+  assert.deepEqual(omittedReport.skipped, [...skipped]);
   assert.equal(omittedReport.attempted, 13);
   assert.equal(omittedReport.notRun, 1);
   assert.equal(omittedReport.satisfied, 12);
   assert.equal(omittedReport.unsupported, 1);
   const failed = runAttempt(2, () => {
-    throw new Error("forced failed attempt");
+    throw new UnsupportedRequest("forced failed attempt");
   });
   assert.equal(failed.status, "unsupported");
   assert.ok(failed.errors.length > 0);

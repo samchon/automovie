@@ -6,12 +6,13 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
-import type { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
+import { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
 import type { IPageArchivePlugin } from "../page/IPageArchivePlugin";
 import { formatPageFileBase } from "../page/formatPageFileBase";
 import { resolvePageArchive } from "../page/resolvePageArchive";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
+import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
 import { serveInspectorPage } from "./serveInspectorPage";
 
 interface IServerConfig {
@@ -203,14 +204,14 @@ describe("serveInspectorPage", () => {
   test("keeps the inspector archive store disk-authoritative across truncation and deletion", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const hash: string = "b".repeat(64);
-      const archive: Buffer = Buffer.alloc(64, 5);
+      const archive = createSkinArchiveFixture("sha256:" + hash, 5);
       const storedPath: string = resolvePageArchive(
         readProductionLayout(root).cache("archive"), "skin", hash, await readProductionSdkIdentity(root, "process"),
       ).file;
       fs.mkdirSync(path.dirname(storedPath), { recursive: true });
-      fs.writeFileSync(storedPath, archive);
+      fs.writeFileSync(storedPath, Buffer.alloc(64, 5));
       const { vite, configs } = recording();
-      const page: AutoMovieHostInspect.IServedPage = await serveInspectorPage({
+      const page: AutoMovieHostInspect.IServedPage = await AutoMovieHostInspect.servePage({
         root,
         module: path.join("src", "film.ts"),
         vite,
@@ -296,6 +297,8 @@ describe("serveInspectorPage", () => {
           },
         );
       try {
+        assert.equal((await getArchive()).status, 500);
+        fs.writeFileSync(storedPath, archive);
         const first = await getArchive();
         assert.equal(first.status, 200);
         assert.deepEqual(first.body, archive);
@@ -305,7 +308,10 @@ describe("serveInspectorPage", () => {
         assert.equal(oversized.status, 204);
         assert.equal(oversized.headers["x-automovie-archive-refusal"], "size");
         // Restoring a valid archive on disk is immediately observable.
-        const updated: Buffer = Buffer.alloc(72, 9);
+        fs.writeFileSync(storedPath, Buffer.alloc(72, 9));
+        assert.equal((await getArchive()).status, 500);
+        const updated = createSkinArchiveFixture("sha256:" + hash, 9);
+        assert.equal(updated.length, archive.length);
         fs.writeFileSync(storedPath, updated);
         const refreshed = await getArchive();
         assert.equal(refreshed.status, 200);

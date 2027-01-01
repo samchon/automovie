@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -84,6 +85,105 @@ describe("keepStageResults", (): void => {
         ),
     };
   }
+
+  test("a valid stage moved to another address is refused once and repaired", () => {
+    const { ask, runs, folder } = open();
+    const warning = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    try {
+      assert.equal(ask("one", 1, "A"), "A");
+      const [first] = fs.readdirSync(folder);
+      assert.equal(ask("one", 2, "B"), "B");
+      const second = fs.readdirSync(folder).find((name) => name !== first)!;
+      const original = fs.readFileSync(path.join(folder, first!));
+      const expected = fs.readFileSync(path.join(folder, second));
+      assert.equal(expected.length, original.length);
+      assert.notDeepEqual(original, expected);
+      fs.writeFileSync(path.join(folder, second), original);
+      assert.equal(ask("one", 2, "B"), "B");
+      assert.equal(ask("one", 2, "never"), "B");
+      assert.equal(ask("one", 1, "never"), "A");
+      assert.equal(runs(), 3);
+      assert.equal(warning.mock.calls.length, 1);
+      assert.match(String(warning.mock.calls[0]![0]), /bend.*damaged/u);
+      assert.deepEqual(fs.readFileSync(path.join(folder, second)), expected);
+    } finally {
+      warning.mockRestore();
+      fs.rmSync(path.dirname(folder), { recursive: true });
+    }
+  });
+
+  test("stage addressing owns the old and wider buffers and refuses before dispatch", () => {
+    const { folder } = open();
+    const input = new Uint8Array(8192);
+    const trial = AutoMovieCompiler.createJobTrial({ live: 4095 }, "bounded");
+    const keep = keepStageResults({ folder, trial: () => trial, programs: { fold: "stable" } });
+    try {
+      let calls = 0;
+      assert.throws(() => keep("fold", () => ++calls, input));
+      assert.deepEqual([calls, trial.usage().spent.reads, trial.usage().allocated], [0, 0, 0]);
+      assert.equal(trial.usage().exceeded, "live");
+      assert.equal(fs.existsSync(folder), false);
+      for (const state of ["cold", "warm"]) {
+        const meter = AutoMovieCompiler.createJobTrial({}, "bounded");
+        const run = keepStageResults({ folder, trial: () => meter, programs: { fold: "stable" } });
+        assert.equal(run("fold", () => ++calls, input), 1);
+        const usage = meter.usage();
+        assert.ok(usage.peak.live >= 4096 + input.byteLength);
+        assert.equal(usage.spent.writes, state === "cold" ? 1 : 0);
+        assert.deepEqual([calls, usage.live, usage.reserved, usage.exceeded], [1, 0, 0, null]);
+      }
+    } finally {
+      fs.rmSync(path.dirname(folder), { recursive: true });
+    }
+  });
+
+  test("stage serialization and replay enforce separate payload and file limits", () => {
+    const { folder } = open();
+    const answer = "a".repeat(8192);
+    // The bounded envelope allows 16 header bytes, a tag, two 64-bit
+    // fields and two bytes per code unit, even for a Latin-1 string.
+    const envelope = 16 + 1 + 2 * 8 + 2 * answer.length;
+    let calls = 0;
+    function prepare(live: number) {
+      const meter = AutoMovieCompiler.createJobTrial({ live }, "bounded");
+      const keep = keepStageResults({ folder, programs: { fold: "stable" }, trial: () => meter });
+      return {
+        run: () => keep("fold", () => {
+          ++calls;
+          return answer;
+        }, 1),
+        usage: () => meter.usage(),
+      };
+    }
+    try {
+      const refused = prepare(envelope - 1);
+      assert.throws(refused.run, /live.*stage serialization/u);
+      const denied = refused.usage();
+      assert.deepEqual([calls, denied.spent.writes, denied.live, denied.reserved], [1, 0, 0, 0]);
+      assert.equal(fs.existsSync(folder), false);
+
+      const cold = prepare(envelope);
+      assert.equal(cold.run(), answer);
+      const written = cold.usage();
+      assert.deepEqual([calls, written.spent.writes, written.live, written.reserved], [2, 1, 0, 0]);
+      const files = fs.readdirSync(folder);
+      assert.equal(files.length, 1);
+      const size = fs.statSync(path.join(folder, files[0]!)).size;
+      assert.ok(size > 4096 && size < envelope);
+
+      const short = prepare(size - 1);
+      assert.throws(short.run, /live.*archive stage read/u);
+      const missed = short.usage();
+      assert.deepEqual([calls, missed.spent.verifications, missed.live, missed.reserved], [2, 0, 0, 0]);
+      const warm = prepare(size);
+      assert.equal(warm.run(), answer);
+      const read = warm.usage();
+      assert.deepEqual([calls, read.spent.verifications, read.spent.writes], [2, 1, 0]);
+      assert.deepEqual([read.peak.live, read.live, read.reserved, read.exceeded], [size, 0, 0, null]);
+    } finally {
+      fs.rmSync(path.dirname(folder), { recursive: true });
+    }
+  });
 
   test("answers the same program and input once", (): void => {
     const { ask, runs, folder } = open();

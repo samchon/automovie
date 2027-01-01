@@ -39,4 +39,11 @@ export interface IAutoMovieRecoveryOpenContinuation {
 
   /** Safe upper limit on the generated vertices of one ordinary open run. */
   maxVerticesPerRun: number;
+
+  /** Directed source frame when recorded by the observer. Older sidecars omit it. */
+  frame?: {
+    axis: readonly number[];
+    reference: readonly number[];
+    sourceOrientationSign: 1 | -1;
+  };
 }

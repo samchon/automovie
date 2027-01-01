@@ -30,6 +30,45 @@ describe("writeProductionCheckReceipt", () => {
     });
   });
 
+  test.each(["abort", "install", "issued"])("preserves the receipt transaction on %s", async (phase) => {
+    await withRoot(async (root) => {
+      const file = path.join(root, "check.json");
+      await fs.writeFile(file, "previous");
+      const controller = new AbortController();
+      const reason = new Error(phase);
+      const write = fsDefault.writeFile;
+      const rename = fsDefault.rename;
+      const staging = vi.spyOn(fsDefault, "writeFile").mockImplementation(async (...args) => {
+        await write(...args);
+        if (phase === "abort" && path.basename(String(args[0])) === "first") controller.abort(reason);
+      });
+      const install = vi.spyOn(fsDefault, "rename").mockImplementation(async (from, to) => {
+        if (to === file) {
+          if (phase === "install") throw reason;
+          if (phase === "issued") controller.abort(reason);
+        }
+        await rename(from, to);
+      });
+      syncBuiltinESMExports();
+      try {
+        const pending = writeProductionCheckReceipt(file, "failure", true, controller.signal);
+        if (phase === "issued") {
+          await pending;
+          assert.equal(await fs.readFile(path.join(root, "check.first-failure.json"), "utf8"), "failure");
+          assert.equal(await fs.readFile(file, "utf8"), "failure");
+        } else {
+          await assert.rejects(pending, (error) => error === reason);
+          assert.deepEqual(await fs.readdir(root), ["check.json"]);
+          assert.equal(await fs.readFile(file, "utf8"), "previous");
+        }
+      } finally {
+        staging.mockRestore();
+        install.mockRestore();
+        syncBuiltinESMExports();
+      }
+    });
+  });
+
   test("removes its temporary file when the receipt cannot be installed", async () => {
     await withRoot(async (root: string): Promise<void> => {
       // A folder at the receipt path refuses the rename.

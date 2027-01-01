@@ -5,6 +5,9 @@ import {
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { lowerSum } from "../clearance/lowerSum";
+import { upperDiv } from "../clearance/upperDiv";
+import { upperHalf } from "../clearance/upperHalf";
+import { upperProduct } from "../clearance/upperProduct";
 import { upperSum } from "../clearance/upperSum";
 import type { IFlightWay } from "./IFlightWay";
 import { boundArc } from "./boundArc";
@@ -105,18 +108,48 @@ export function prepareArc({ state, start, end, pull, twist, sway = NONE, shift 
         const p1: number = o + t1 * (v + 0.5 * t1 * p);
         let lo: number = Math.min(p0, p1);
         let hi: number = Math.max(p0, p1);
-        if (p !== 0) {
-          const tStar: number = -v / p;
-          if (tStar > t0 && tStar < t1) {
-            const pStar: number = o + tStar * (v + 0.5 * tStar * p);
-            if (pStar < lo) lo = pStar;
-            if (pStar > hi) hi = pStar;
+        // With like signs both factors of the displacement are monotone in
+        // magnitude. With opposite signs include the vertex of the exact
+        // parabola, then enclose rounding in the read expression on both sides.
+        if ((p < 0 && v > 0) || (p > 0 && v < 0)) {
+          const speed = Math.abs(v);
+          const acceleration = Math.abs(p);
+          const vertex = speed / acceleration;
+          if (vertex >= t0 && vertex <= t1) {
+            const offset = upperProduct(speed, upperHalf(upperDiv(speed, acceleration)));
+            if (p < 0) hi = Math.max(hi, upperSum(o, offset));
+            else lo = Math.min(lo, lowerSum(o, -offset));
+          }
+          // A binary64 operation errs by at most epsilon times its
+          // magnitude plus one subnormal tick. Halving can lose a tick
+          // before multiplication by acceleration. Charge both the endpoint
+          // evaluation and the interior read against the same envelope.
+          const slope = upperSum(speed, upperProduct(upperHalf(t1), acceleration));
+          const size = upperSum(Math.abs(o), upperProduct(t1, slope));
+          const tick = upperProduct(t1, upperProduct(Number.MIN_VALUE, upperSum(acceleration, 2)));
+          const error = upperProduct(2, upperSum(tick, upperSum(
+            upperProduct(8 * Number.EPSILON, size), 2 * Number.MIN_VALUE,
+          )));
+          lo = lowerSum(lo, -error);
+          hi = upperSum(hi, error);
+        }
+        if (hasShift && f !== 0) {
+          // s is nonnegative. Up to 3/2 the exact ease has maximum
+          // one at s=1. Bound both products and the rounded subtraction.
+          const share = t1 * invDuration;
+          const extent = share <= 1.5
+            ? upperProduct(Math.abs(f), 1 + 8 * Number.EPSILON)
+            : Infinity;
+          if (f < 0) lo = lowerSum(lo, -extent);
+          else hi = upperSum(hi, extent);
+          if (!(share <= 1.5)) {
+            lo = -Infinity;
+            hi = Infinity;
           }
         }
-        if (hasShift) {
-          // Ease `3s^2 - 2s^3` lies in `[0, 1]` on `[0, 1]`, so adding `[min(0, f), max(0, f)]` encloses it.
-          if (f < 0) lo = lowerSum(lo, f);
-          else hi = upperSum(hi, f);
+        if (!(lo <= hi)) {
+          lo = -Infinity;
+          hi = Infinity;
         }
         out[axis] = lowerSum(lo, -reach);
         out[axis + 3] = upperSum(hi, reach);

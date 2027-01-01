@@ -13,14 +13,76 @@ import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING"
 import { HORSE_TROTS_STAGING } from "../internal/test/HORSE_TROTS_STAGING";
 import { PERSON_LIFTS_STAGING } from "../internal/test/PERSON_LIFTS_STAGING";
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { bindPasses } from "../internal/test/bindPasses";
 import { clockSeconds } from "../internal/test/clockSeconds";
 import { readStaged } from "../internal/test/readStaged";
 import { missStaged } from "../internal/test/missStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { stateBodies } from "../internal/test/stateBodies";
+import { TRIAL_SETTING } from "../internal/test/trial/TRIAL_SETTING";
+import { atMoment } from "../internal/test/trial/atMoment";
+import { createBlockRig } from "../internal/test/trial/createBlockRig";
+import { createHorseWalk } from "../internal/test/trial/createHorseWalk";
+import { createPersonWalk } from "../internal/test/trial/createPersonWalk";
+import { momentAt } from "../internal/test/trial/momentAt";
+import { placeBody } from "../internal/test/trial/placeBody";
+import { spanOf } from "../internal/test/trial/spanOf";
+import { withTimed } from "../internal/test/trial/withTimed";
 import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
+import { AutoMovieKinematicsStagingPlaying } from "./AutoMovieKinematicsStagingPlaying";
 
 type IAnswer = ReturnType<typeof AutoMovieKinematicsPhaseCut.cut>;
+
+for (const variant of ["base", "bare"] as const) {
+  for (const [height, mass, period] of [[1.75, 70, 1.044], [1.55, 52, 0.982]] as const)
+    test(`equal heel intervals and double support at ${height} m with ${variant}`, () => {
+      withTimed(createPersonWalk(height, mass, variant), ({ staging, schedule: { seconds, missed } }) => {
+        const { phases } = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds, missed }));
+        const heels: number[] = [];
+        let both = 0;
+        let previous = new Set<number>();
+        for (const { interval, relations } of phases) {
+          const feet = new Set<string>();
+          for (const index of relations) {
+            const id = staging.statements[index]!.address.path.at(-1)!;
+            feet.add(id.startsWith("left") ? "left" : "right");
+            if (id.includes("Heel") && !previous.has(index)) {
+              assert.ok(id.startsWith(heels.length % 2 === 0 ? "left" : "right"), id);
+              heels.push(interval.start);
+            }
+          }
+          assert.ok(feet.size > 0);
+          if (feet.size === 2) both += interval.end - interval.start;
+          previous = new Set(relations);
+        }
+        assert.equal(heels.length, 5);
+        for (const [i, time] of heels.entries()) assert.ok(Math.abs(time - i * period / 2) <= 0.001);
+        // Five half-strides each include 0.12 periods of simultaneous stance.
+        assert.ok(Math.abs(both / phases.at(-1)!.interval.end - 0.24) <= 0.01);
+      });
+    });
+
+  for (const height of [1.655, 1.42])
+    test(`each quarter stride changes the bearing hooves at ${height} m with ${variant}`, () => {
+      withTimed(createHorseWalk(height, variant), ({ staging, schedule: { seconds, missed } }) => {
+        const { phases } = acceptStaged(AutoMovieKinematicsPhaseCut.cut({ staging, seconds, missed }));
+        const period = 0.904 * Math.sqrt(height / 1.655);
+        const order = ["leftFore", "rightHind", "rightFore", "leftHind"];
+        for (const { interval, relations } of phases) {
+          const middle = (interval.start + interval.end) / (2 * period);
+          const expected = order.filter((leg, i) => {
+            const elapsed = (middle + 1 - i / 4) % 1;
+            return elapsed * 0.904 < (leg.endsWith("Fore") ? 0.54 : 0.563);
+          });
+          const actual = Array.from(relations, (index) =>
+            staging.statements[index]!.address.path.at(-1)!.replace(/(Stands|Before|After)$/u, ""));
+          assert.deepEqual(actual.sort(), expected.sort(), String(middle));
+          assert.ok(actual.length === 2 || actual.length === 3);
+        }
+        assert.ok(Math.abs(phases.at(-1)!.interval.end / period - (0.75 + 0.563 / 0.904)) <= 1e-9);
+      });
+    });
+}
 
 /** What a case states of a staging: moments are numbers, and 0 and 1 are the begin and the end. */
 interface IStagingParts {
@@ -47,16 +109,116 @@ const holds = (id: string, from: number, to: number, a: number, b: number, more:
   stated(id, from, to, [a, b], { type: "relation", ...more });
 const push = (id: string, at: number, body: number): IAutoMovieResolvedStatement =>
   stated(id, at, at, [body, -1], { type: "influence", law: { type: "impulse" } });
-const divide = ({ bodies, statements, seconds }: IStagingParts, time = 1e-3): IAnswer => {
+const divide = ({ bodies, statements, seconds }: IStagingParts, time = 1e-3, cut = AutoMovieKinematicsPhaseCut.cut): IAnswer => {
   const staging = {
     staging: { tolerance: { distance: 0.005, angle: 0.5, time } },
     bodies: bodies.map(({ id, fixed = false, from = 0, to = 1, driven = false }) => ({ id, fixed, from, to, start: null, rig: { coordinates: driven ? [{}] : [] } })),
     moments: seconds.map(() => ({ statement: null, side: "at", second: null, between: null, shift: 0 })),
     statements,
   } as unknown as IAutoMovieResolvedStaging;
-  return AutoMovieKinematicsPhaseCut.cut({ staging, seconds: Float64Array.from(seconds), missed: [] });
+  return cut({ staging, seconds: Float64Array.from(seconds), missed: [] });
 };
 const ground = { id: "ground", fixed: true };
+
+test.each([false, true])("only the pair releasing the base can retake it across a gap, reversed %s", (reverse) => {
+  const pairs = ["out", "back"].map((id) => ({ id, base: "load", pair: "A" }));
+  const cut = AutoMovieKinematicsPhaseCut.bind(AutoMovieKinematicsPhaseCut.bindAttachments(pairs));
+  const snapshot = AutoMovieKinematicsPhaseCut.bindAttachments(pairs);
+  pairs[1]!.pair = "other port";
+  const edited = AutoMovieKinematicsPhaseCut.bindAttachments(pairs);
+  pairs[1]!.pair = "A";
+  const edge = (id: string, from: number, to: number, more = {}) =>
+    holds(id, from, to, id.startsWith("other") ? 2 : 0, 1, { meet: "frames", lead: 1, ...more });
+  const read = (rows: IAutoMovieResolvedStatement[], answer = cut) => divide({
+    bodies: [ground, { id: "load" }, { id: "other", fixed: true }],
+    seconds: [0, 4, 1, 2, 3], statements: reverse ? [...rows].reverse() : rows,
+  }, 1e-3, answer);
+  const out = edge("out", 0, 2);
+  const back = edge("back", 3, 1);
+  const missing = (answer: IAnswer) => refuseStaged(answer).map(({ kind, value }) => [kind, value]);
+  const gap = [["missing", 1]];
+  const clean = acceptStaged(read([out, back]));
+  assert.deepEqual(relationsOf(clean), reverse ? [[1], [], [0]] : [[0], [], [1]]);
+  assert.deepEqual(acceptStaged(read([out, back], snapshot)), clean);
+  assert.deepEqual(missing(read([out, back], edited)), gap);
+  assert.deepEqual(acceptStaged(read([out, back], AutoMovieKinematicsPhaseCut.bindAttachments(pairs))), clean);
+  assert.deepEqual(missing(read([out, back], AutoMovieKinematicsPhaseCut.bindAttachments([...pairs, pairs[0]!]))), gap);
+  assert.deepEqual(missing(read([edge("other", 0, 2), edge("out", 3, 4), edge("back", 4, 1)])), gap);
+  assert.deepEqual(missing(read([out, edge("other", 2, 3), edge("back", 4, 1)])), gap);
+  const interrupted = [out, edge("other", 3, 4), edge("back", 5, 1)];
+  const errors = refuseStaged(divide({
+    bodies: [ground, { id: "load" }, { id: "other", fixed: true }],
+    seconds: [0, 7, 1, 2, 3, 5], statements: reverse ? [...interrupted].reverse() : interrupted,
+  }, 1e-3, cut));
+  assert.deepEqual(errors.map(({ kind, value }) => [kind, value]), [["missing", 1], ["missing", 2]]);
+  assert.deepEqual(missing(read([out, edge("other", 3, 1)])), gap);
+  acceptStaged(read([out, edge("other", 0, 2), edge("otherAgain", 3, 1), back]));
+  acceptStaged(read([edge("other", 0, 2), edge("back", 3, 1, { begin: { over: 0 } })]));
+  acceptStaged(read([out, edge("back", 2, 1)]));
+  acceptStaged(read([back]));
+  assert.deepEqual(missing(read([out, { ...back, address: { path: ["inner", "back"], passes: [] } }])), gap);
+  assert.deepEqual(missing(read([out, { ...back, address: { path: ["back"], passes: [1] } }])), gap);
+  assert.deepEqual(missing(read([out, back], AutoMovieKinematicsPhaseCut.bindAttachments(
+    pairs.map((row) => ({ ...row, base: "ground" })),
+  ))), gap);
+  assert.deepEqual(missing(read([out, back], AutoMovieKinematicsPhaseCut.bindAttachments(
+    [pairs[0]!, { ...pairs[1]!, pair: "different port" }],
+  ))), gap);
+  assert.deepEqual(missing(read([out, back], (props) => {
+    const forged = { ...props, attachmentPairs: pairs };
+    return AutoMovieKinematicsPhaseCut.cut(forged);
+  })), gap);
+  assert.deepEqual(acceptStaged(read([out, back])), clean);
+});
+
+test("public play ignores forged attachment fields on the declaration, passes and request", () => {
+  const rig = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const attachmentPairs = ["out", "back"].map((id) => ({ id, pair: "same", base: "load" }));
+  const passes = bindPasses();
+  const findings: unknown[] = [];
+  const request = {
+    before: null, continues: null, rig: () => assert.fail("inline rigs"), attachmentPairs,
+    passes: {
+      ...passes, attachmentPairs,
+      cutPhases(props: AutoMovieKinematicsPhaseCut.IProps) {
+        const answer = passes.cutPhases(props);
+        if (!answer.success) findings.push(answer.errors.map(({ kind, value }) => [kind, value]));
+        return answer;
+      },
+    },
+    staging: {
+      ...TRIAL_SETTING, id: "forged", end: atMoment("end"), attachmentPairs,
+      bodies: [placeBody("parent", rig, {}, true), placeBody("load", rig)],
+      statements: [
+        ...["start", "release", "return", "end"].map((id, i) => momentAt(id, i)),
+        ...attachmentPairs.map(({ id, pair }, i) => ({
+          type: "relation" as const, id, attachmentPair: pair,
+          during: i === 0 ? spanOf(atMoment("start"), atMoment("release")) : spanOf(atMoment("return"), atMoment("end")),
+          a: { type: "body" as const, body: "parent" }, b: { type: "body" as const, body: "load" },
+          meet: "frames" as const, lead: 1,
+        })),
+      ],
+    },
+  };
+  AutoMovieKinematicsStagingPlaying.play(request);
+  assert.deepEqual(findings[0], [["missing", 1]]);
+});
+
+test("the terminal key absorbs only unkeyed rounding before the last release", () => {
+  const end = 1;
+  const short = end - 2 ** -53;
+  const change = (at: number) => stated("change" + at, at, at, [], {
+    type: "set", occurrence: ["yard"], axis: "weather", to: "rain", at: atMoment("change" + at),
+  });
+  const read = (keys: number[]) => acceptStaged(divide({
+    bodies: [ground, { id: "hoof" }], seconds: [0, end, short],
+    statements: [holds("stance", 0, 2, 0, 1), ...keys.map(change)],
+  }));
+  assert.deepEqual([...read([1]).seconds], [0, end, end]);
+  assert.deepEqual(relationsOf(read([1])), [[0]]);
+  assert.deepEqual([...read([2, 1]).seconds], [0, end, short]);
+  assert.deepEqual(relationsOf(read([2, 1])), [[0], []]);
+});
 
 test("preserves nearby solved set changes and their aliases before continuation", () => {
   const seconds = [0, 2, 1, 1.006, 1.012, 1.006];

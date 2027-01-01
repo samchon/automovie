@@ -44,20 +44,9 @@ export function declarePosedPart(input: AutoMovieArchetypePosed.IInput): IAutoMo
       const useKey = `${body}/${name}`;
       own[name] = { frame: place ?? IDENTITY, accepts: "both" };
       const source = "part" in part ? part : AutoMovieArchetypePart.use(part);
-      const prior = source.slot?.demand;
       uses[useKey] = {
         ...source,
-        slot: {
-          ...source.slot,
-          demand: prior === undefined ? demand : {
-            ...prior,
-            ...demand,
-            ...(prior.ports && { ports: { ...prior.ports, ...demand.ports } }),
-            ...(prior.controls && { controls: { ...prior.controls, ...demand.controls } }),
-            ...(prior.sites && { sites: { ...prior.sites, ...demand.sites } }),
-            ...(prior.maxSize && { maxSize: { ...prior.maxSize, ...demand.maxSize } }),
-          },
-        },
+        slot: AutoMovieArchetypePart.slot(source.slot, demand),
       };
       const join = joinName ?? name;
       const from = AutoMovieArchetypePart.ref(body, name);

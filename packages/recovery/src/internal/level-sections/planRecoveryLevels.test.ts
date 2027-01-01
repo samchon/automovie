@@ -65,6 +65,8 @@ describe("planRecoveryLevels", (): void => {
       };
       const plan = planRecoveryLevels({ ...prepared.input, skin });
       const planReads = reads;
+      assert.deepEqual(plan, planRecoveryLevels(prepared.input));
+      assert.ok(planReads > 0);
       assert.ok(plan.stations.some(({ heightMm }) => heightMm === 1 || heightMm === 3));
 
       let controlReads = 0;
@@ -86,6 +88,7 @@ describe("planRecoveryLevels", (): void => {
         if (!prepared.input.heights.includes(station.heightMm)) skippedFaces += faces.length;
       }
       assert.ok(skippedFaces > 0);
+      assert.equal(planReads, controlReads - skippedFaces);
       assert.ok(planReads <= controlReads - skippedFaces, `${planReads} exceeds ${controlReads - skippedFaces}`);
       assert.ok(controlReads > planReads, "the two-sided control must perform more scans");
     }

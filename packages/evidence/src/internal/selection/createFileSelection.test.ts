@@ -1,5 +1,9 @@
 import { EvidenceFileGlob } from "@wrtnlabs/evidence";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
+import { join } from "node:path";
+import { runInNewContext } from "node:vm";
 import { test } from "vitest";
 
 import type { IFileSelection } from "./IFileSelection";
@@ -78,4 +82,80 @@ test("matches deep paths as the checker does", (): void => {
     assert.equal(selection.matches(candidate), matches, candidate);
     assert.equal(selection.enters(candidate), enters, candidate);
   }
+});
+
+test("separated recursive wildcards consume names without a memo map or repeated suffix copies", () => {
+  const source = readFileSync(join(__dirname, "createFileSelection.ts"), "utf8");
+  const body = stripTypeScriptTypes(source).replace("export function createFileSelection", "function createFileSelection");
+  let comparisons = 0;
+  let copied = 0;
+  let allocations = 0;
+  let writes = 0;
+  class ObservedPattern extends RegExp {
+    override test(value: string): boolean {
+      ++comparisons;
+      return super.test(value);
+    }
+  }
+  class ObservedMap extends Map<unknown, unknown> {
+    public constructor() {
+      super();
+      ++allocations;
+    }
+    override set(key: unknown, value: unknown): this {
+      ++writes;
+      return super.set(key, value);
+    }
+  }
+  // Separate lexical bindings leave the test process and its prototypes untouched.
+  const observe = (program: string): typeof createFileSelection => runInNewContext(`
+    const slice = Array.prototype.slice;
+    Array.prototype.slice = function (...args) {
+      const result = slice.apply(this, args);
+      recordCopies(result.length);
+      return result;
+    };
+  ` + program + "\ncreateFileSelection", {
+    RegExp: ObservedPattern, Map: ObservedMap,
+    recordCopies: (length: number) => { copied += length; },
+  });
+  const create = observe(body);
+  const patterns = ["a/**/c/**/c/**/b"];
+  const wasteful = observe(body.replace("while (pathIndex < names.length) {",
+    "while (pathIndex < names.length) { names.slice(pathIndex);"))(patterns);
+  const actual = createFileSelection(patterns);
+  const counted = create(patterns);
+  const reference = new EvidenceFileGlob(patterns);
+  for (const size of [8, 16]) {
+    for (const occurrences of [0, 1, 2, size]) {
+      const middle = Array.from({ length: size }, (_, i) => i < occurrences ? "c" : "x");
+      for (const end of ["b", "other"]) {
+        const location = ["a", ...middle, end].join("/");
+        const expected = occurrences >= 2 && end === "b";
+        assert.equal(reference.matches(location), expected);
+        assert.equal(actual.matches(location), expected);
+        comparisons = 0;
+        copied = 0;
+        const before = allocations;
+        const prior = writes;
+        assert.equal(counted.matches(location), expected);
+        assert.ok(comparisons > 0 && comparisons <= size + 2);
+        assert.equal(counted.enters(location), reference.couldMatchDescendant(location));
+        assert.equal(actual.enters(location), reference.couldMatchDescendant(location));
+        assert.equal(allocations, before);
+        assert.equal(writes, prior);
+        assert.equal(copied, 0);
+        assert.equal(wasteful.matches(location), expected);
+        assert.ok(copied > size + 2);
+      }
+    }
+  }
+});
+
+test("invalid file selections fail before traversal", () => {
+  for (const [pattern, reason] of [
+    ["", /must not be empty/u], ["!", /followed by a glob/u],
+    ["/root", /relative to its population root/u], ["C:/root", /relative to its population root/u],
+    ["a/../b", /escapes its root/u], ["a//b", /empty segment/u],
+  ] as const) assert.throws(() => createFileSelection([pattern]), reason);
 });

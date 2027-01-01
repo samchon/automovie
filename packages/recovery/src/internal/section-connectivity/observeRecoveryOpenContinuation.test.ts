@@ -9,6 +9,7 @@ import type {
   IAutoMovieRecoverySectionReport,
 } from "../contracts";
 
+import { AutoMovieRecoveryOpenContinuation } from "../../reconstruction/AutoMovieRecoveryOpenContinuation";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { cutRecoveryMeshLevel } from "../level-sections/cutRecoveryMeshLevel";
 import { traceRecoveryLevelBorders } from "../level-sections/traceRecoveryLevelBorders";
@@ -125,6 +126,33 @@ for (const count of [2, 4])
       `${reads - initial} extra face projections`);
   });
 
+test("refuses skipped level addresses before exposing an open continuation", () => {
+  const progress: number[] = [];
+  for (const afterMm of [2, 1 + 2 * Number.EPSILON, 1 + Number.EPSILON]) {
+    const beforeMm = afterMm === 2 ? 0 : 1;
+    const bundle = saved(rectangle, true, [beforeMm, beforeMm]);
+    bundle.reports[1]!.coordinateMm = afterMm;
+    bundle.loft.sections[1]!.coordinateMm = afterMm;
+    bundle.levels = [{ beforeMm, coordinateMm: beforeMm, afterMm,
+      pieces: [{ before: [0], after: [0], continues: true, borders: [] }] }];
+    const result = AutoMovieRecoveryOpenContinuation.observe(rectangle, bundle,
+      completed => { progress.push(completed); });
+    if (afterMm === 1 + Number.EPSILON) {
+      const graph = requireRecoveryValue(result);
+      assert.deepEqual(graph.stations, [
+        { coordinateMm: 1, heightMm: 1, side: "below" },
+        { coordinateMm: afterMm, heightMm: 1, side: "above" },
+      ]);
+      assert.deepEqual(graph.intervals[0]!.pairs, [{ before: 0, after: 0, reverseAfter: false }]);
+      assert.deepEqual(progress, [1, 2]);
+    } else {
+      assert.ok(!result.success && result.value === null);
+      assert.deepEqual(result.errors.map(({ path }) => path), ["$input.bundle.levels[0]"]);
+      assert.deepEqual(progress, []);
+    }
+  }
+});
+
 test("keeps an inexact endpoint unresolved between two exact cuts", (): void => {
   // At 0.75 mm the crossing on the rising side rounds below the saved endpoint.
   const bundle = saved(rectangle, true, [0.25, 0.75, 1.25, 1.75]);
@@ -147,6 +175,9 @@ test("pairs the two open section lines and applies the registered material-side 
     saved(rectangle, true),
     (completed, total): void => { progress.push([completed, total]); },
   ));
+  assert.deepEqual(forward.frame, { axis: [0, 0, 1], reference: [1, 0, 0], sourceOrientationSign: 1 });
+  assert.notEqual(forward.frame!.axis, rectangle.axis);
+  assert.notEqual(forward.frame!.reference, rectangle.reference);
   assert.deepEqual(forward.intervals, expected);
   assert.deepEqual(forward.orientations, [[-1], [-1]]);
   assert.deepEqual(progress, [[1, 2], [2, 2]]);
@@ -257,11 +288,17 @@ test("shares one side cut at nonvertex heights and keeps both sides at vertex he
     assert.ok(nonvertex.maps() <= bound, `${nonvertex.maps()} <= ${bound}`);
     assert.ok(nonvertex.maps() <= baseline + controlMaps, `${nonvertex.maps()} <= ${baseline + controlMaps}`);
   }
+  const regular = countedSource();
+  const regularBundle = saved(rectangle, true, [0.5, 1.5]);
+  const regularResult = observeRecoveryOpenContinuation(regular.source, regularBundle);
+  assert.deepEqual(regularResult, observeRecoveryOpenContinuation(rectangle, regularBundle));
+  assert.ok(regular.maps() > 0);
   const vertex = countedSource();
   const vertexResult = observeRecoveryOpenContinuation(vertex.source, saved(rectangle, true, [0.5, 2]));
   assert.ok(vertexResult.success);
   assert.equal(requireRecoveryValue(vertexResult).orientations.length, 2);
   // The vertex height scans its active faces once per side, while the nonvertex height scans once.
+  assert.ok(regular.maps() < vertex.maps(), "a vertex needs a separate cut on either side");
   const vertexTieBound: number = (2 + rectangle.verticesMm.length) * faces.length;
   assert.ok(vertex.ties() > 0 && vertex.ties() <= vertexTieBound, `${vertex.ties()} tie scans exceed ${vertexTieBound}`);
   // Direct mapped side reads perform one tie scan per station without a second side.

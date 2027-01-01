@@ -15,7 +15,13 @@ import { createBarrierStaging } from "../internal/test/createBarrierStaging";
 import { createStorage } from "../internal/test/createStorage";
 import { read } from "../internal/test/read";
 import { TRIAL_SETTING } from "../internal/test/trial/TRIAL_SETTING";
+import { answersOf } from "../internal/test/trial/answersOf";
+import { createHorseWalk } from "../internal/test/trial/createHorseWalk";
+import { createPersonGlass } from "../internal/test/trial/createPersonGlass";
+import { createPersonWalk } from "../internal/test/trial/createPersonWalk";
 import { createReachRig } from "../internal/test/trial/createReachRig";
+import { createTrialReader } from "../internal/test/trial/createTrialReader";
+import { trialPieces } from "../internal/test/trial/trialPieces";
 import { goalOnPlace } from "../internal/test/trial/goalOnPlace";
 import { placeBody } from "../internal/test/trial/placeBody";
 import { watchStaging } from "../internal/test/watchStaging";
@@ -708,4 +714,41 @@ describe("Compilation of a staging", (): void => {
       database.close();
     }
   });
+});
+
+// Each number identifies one declaration in the original 44-case staging matrix.
+// Keep the report checks independent so a failed contact cannot hide later cases.
+describe("contact, way, demand and unread fields of a compiled staging", () => {
+  function check(index: number, name: string, declare: () => IAutoMovieStaging): void {
+    test(`${name} [${index}/44]`, () => {
+      const reader = createTrialReader(declare());
+      const diagnostics = () => {
+        if (index === 2 || index === 22)
+          return trialPieces(reader, "person", 2.4724240609490096, ["leftAnkle.lift", "leftKnee.bend", "leftBall.lift"]);
+        if (index === 3) return trialPieces(reader, "person", 1.935658079778605, ["leftElbow.roll", "rightElbow.roll"]);
+        if (index === 8) return [0, 0.044].map((second) => ({ second, trunk: reader.frame("horse", null, second).position }));
+        return undefined;
+      };
+      assert.deepEqual(reader.findings, [], reader.findings.length === 0 ? undefined :
+        JSON.stringify({ findings: reader.findings, sample: diagnostics() }));
+      for (const [id, statement] of reader.statements) {
+        if (statement.type === "relation" || statement.type === "path" ||
+            (statement.type === "goal" && statement.rank === 100)) {
+          const answers = answersOf(reader, id);
+          assert.deepEqual(answers, answers.map(() => "met"), id);
+        }
+      }
+      for (const { statement, unread } of reader.compiled.report.statements)
+        assert.deepEqual(unread, [], statement.path.join("/"));
+    });
+  }
+  for (const [variant, offset] of [["base", 0], ["bare", 20]] as const) {
+    for (const [index, stature, mass] of [[2, 1.75, 70], [5, 1.55, 52]] as const) {
+      check(index + offset, `person-walk ${stature} ${variant}`, () => createPersonWalk(stature, mass, variant));
+      if (variant === "base")
+        check(index + 1, `person-glass ${stature}`, () => createPersonGlass(stature, mass, variant));
+    }
+    for (const [index, withers] of [[8, 1.655], [12, 1.42]] as const)
+      check(index + offset, `horse-walk ${withers} ${variant}`, () => createHorseWalk(withers, variant));
+  }
 });

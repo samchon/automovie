@@ -100,21 +100,31 @@ export function declareEscalatorPart(params: AutoMovieArchetypeEscalator.IPartPa
   const colors = { ...ESCALATOR_COLORS, ...params.colors };
 
   const custom = params.transition !== undefined;
-  const rise: M = params.rise ?? r.rise;
-  const width: M = params.width ?? r.width;
-  const handrail: M = params.handrail ?? r.handrail;
+  const fixed: Record<string, number> = {};
+  const bindings: Record<string, M> = {};
+  const measure = (name: Dimension, value: M): M => {
+    if (typeof value === "number") {
+      fixed[name] = value;
+      return value;
+    }
+    bindings[name] = value;
+    return qty(name);
+  };
+  measure("rise", params.rise ?? r.rise);
+  const width = measure("width", params.width ?? r.width);
+  const handrail = measure("handrail", params.handrail ?? r.handrail);
   const incline: M = params.incline ?? r.incline;
   const speed: M = params.speed ?? r.speed;
-  const landing: M = params.landing ?? r.landing;
-  const railOffset: M = params.railOffset ?? r.railOffset;
-  const railDiameter: M = params.railDiameter ?? r.railDiameter;
-  const mass: M = params.mass ?? r.mass;
+  const landing = measure("landing", params.landing ?? r.landing);
+  const railOffset = measure("railOffset", params.railOffset ?? r.railOffset);
+  const railDiameter = measure("railDiameter", params.railDiameter ?? r.railDiameter);
+  const mass = measure("mass", params.mass ?? r.mass);
   const plate: M = 0.05;
 
   const qIncline = qty<Dimension>("incline");
   const qLowerRadius = qty<Dimension>("lowerRadius");
   const qUpperRadius = qty<Dimension>("upperRadius");
-  const qFlat: M = params.flat !== undefined ? params.flat : qty("flat");
+  const qFlat: M = params.flat !== undefined ? measure("flat", params.flat) : qty("flat");
   const qLowerRise = diff<Dimension>(qLowerRadius, mul<Dimension>([qLowerRadius, cos<Dimension>(qIncline)]));
   const qUpperRise = diff<Dimension>(qUpperRadius, mul<Dimension>([qUpperRadius, cos<Dimension>(qIncline)]));
   const qLowerRun = mul<Dimension>([qLowerRadius, sin<Dimension>(qIncline)]);
@@ -133,11 +143,18 @@ export function declareEscalatorPart(params: AutoMovieArchetypeEscalator.IPartPa
   const drop: M = sum([mul([2, build.turn]), build.pitch]);
   const panelH: M = diff(handrail, build.skirt.above);
 
+  // Each bend spans its tangent points along the chord at half the incline.
+  const bendAngle = mul([0.5, qIncline]);
+  const bendNormal: P = [0, cos(bendAngle), mul([-1, sin(bendAngle)])];
   const sitesMap: Record<string, ReturnType<typeof AutoMovieArchetypeContact.of>> = {
     lowerLanding: AutoMovieArchetypeContact.pad({ width, depth: landing, frame: place([0, 0, mul([-0.5, landing])], [0, 1, 0], [1, 0, 0]) }),
     lowerRun: AutoMovieArchetypeContact.pad({ width, depth: qFlat, frame: place([0, 0, mul([0.5, qFlat])], [0, 1, 0], [1, 0, 0]) }),
     lowerCurve: AutoMovieArchetypeContact.point({ frame: place([0, 0, qFlat]) }),
-    lowerBend: AutoMovieArchetypeContact.point({ frame: place([0, mul([0.5, qLowerRise]), sum([qFlat, mul([0.5, qLowerRun])])]) }),
+    lowerBend: AutoMovieArchetypeContact.pad({
+      width,
+      depth: mul([2, qLowerRadius, sin(bendAngle)]),
+      frame: place([0, mul([0.5, qLowerRise]), sum([qFlat, mul([0.5, qLowerRun])])], bendNormal, [1, 0, 0]),
+    }),
     inclineFoot: AutoMovieArchetypeContact.point({ frame: place([0, qLowerRise, qFootZ]) }),
     incline: AutoMovieArchetypeContact.pad({
       width,
@@ -145,7 +162,11 @@ export function declareEscalatorPart(params: AutoMovieArchetypeEscalator.IPartPa
       frame: place([0, sum([qLowerRise, mul([0.5, qTangentRise])]), sum([qFootZ, mul([0.5, qTangentRun])])], [0, cos(qIncline), mul([-1, sin(qIncline)])], [1, 0, 0]),
     }),
     inclineHead: AutoMovieArchetypeContact.point({ frame: place([0, qHeadY, qHeadZ]) }),
-    upperBend: AutoMovieArchetypeContact.point({ frame: place([0, sum([qHeadY, mul([0.5, qUpperRise])]), sum([qHeadZ, mul([0.5, qUpperRun])])]) }),
+    upperBend: AutoMovieArchetypeContact.pad({
+      width,
+      depth: mul([2, qUpperRadius, sin(bendAngle)]),
+      frame: place([0, sum([qHeadY, mul([0.5, qUpperRise])]), sum([qHeadZ, mul([0.5, qUpperRun])])], bendNormal, [1, 0, 0]),
+    }),
     upperCurve: AutoMovieArchetypeContact.point({ frame: place([0, qty("rise"), qTopZ]) }),
     upperRun: AutoMovieArchetypeContact.pad({ width, depth: qFlat, frame: place([0, qty("rise"), sum([qTopZ, mul([0.5, qFlat])])], [0, 1, 0], [1, 0, 0]) }),
     upperLanding: AutoMovieArchetypeContact.pad({ width, depth: landing, frame: place([0, qty("rise"), sum([qTopZ, qFlat, mul([0.5, landing])])], [0, 1, 0], [1, 0, 0]) }),
@@ -200,10 +221,8 @@ export function declareEscalatorPart(params: AutoMovieArchetypeEscalator.IPartPa
   const exportedSites = Object.fromEntries(
     Object.keys(sitesMap).map((k) => [k, AutoMovieArchetypePart.ref("truss", k)] as const),
   );
-  const fixed: Record<string, M> = { rise, width, handrail, landing, railOffset, railDiameter, mass };
-  if (params.flat !== undefined) fixed.flat = params.flat;
   if (custom) {
-    fixed.incline = incline;
+    measure("incline", incline);
     fixed.level = params.transition.level;
     fixed.upperRadius = params.transition.upperRadius;
     fixed.lowerRadius = params.transition.lowerRadius;
@@ -215,6 +234,7 @@ export function declareEscalatorPart(params: AutoMovieArchetypeEscalator.IPartPa
 
   return AutoMovieArchetypePart.assemble({
     base: "truss",
+    ...(Object.keys(bindings).length === 0 ? {} : { bindings }),
     draw: AutoMovieArchetypeDraw.draw<Dimension>({
       family: "escalator",
       units: ESCALATOR_UNITS,

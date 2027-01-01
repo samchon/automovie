@@ -31,10 +31,10 @@ test("the blend turns the restored offset into the posed displacement", (): void
 /** The scale across the axis of a blend halfway to a turn of 179.5 degrees. */
 const FLATTEST: number = Math.sin(Math.PI / 720);
 
-test("an offset grows by the inverse of the scale until half a degree before the half turn", (): void => {
+test("an offset grows by the inverse of the scale until half a degree before the half turn with a finite budget", (): void => {
   const longest = (scale: number): number => {
     const offsets: Float64Array = new Float64Array(3);
-    restoreSkinOffset(Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, scale), 0, 0, 0, 1, offsets, 0);
+    restoreSkinOffset(Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, scale), 0, 0, 0, 1, offsets, 0, 1000);
     return offsets[2]!;
   };
   assert.equal(longest(0.5), 2);
@@ -47,6 +47,15 @@ test("an offset grows by the inverse of the scale until half a degree before the
     // The scale and the offset as shares of the flattest scale and of its inverse.
     const scale: number = k / 100;
     const reached: number = longest(scale * FLATTEST) * FLATTEST;
+    const compressed = scale * FLATTEST;
+    const gain = new Float64Array(3);
+    const residual = restoreSkinOffset(Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, compressed),
+      0, 0, 0, 1, gain, 0);
+    // The full sweep lies below 1/32. The optimum balances residual and
+    // a penalty equal to the square of one thirty-second of the offset.
+    assert.ok(Math.abs(compressed * residual - gain[2]! / 1024) < 1e-12);
+    assert.ok(Math.abs(1 - compressed * gain[2]! - residual) < 1e-12);
+    assert.ok(gain[2]! >= 0 && gain[2]! <= 16);
     const expected: number =
       scale >= 1 ? 1 / scale : scale >= 0.5 ? 1 : scale / (scale * scale + 0.25);
     assert.ok(Math.abs(reached - expected) < 1e-9, `${k}: ${reached}`);
@@ -56,7 +65,7 @@ test("an offset grows by the inverse of the scale until half a degree before the
   }
 });
 
-test("a blend tells how far it stays short only within half a degree of the half turn", (): void => {
+test("a blend tells how far it stays short only within half a degree of the half turn with a finite budget", (): void => {
   for (const [degrees, share] of [
     [179.4, 0],
     [179.5, 0],
@@ -70,7 +79,12 @@ test("a blend tells how far it stays short only within half a degree of the half
     const [s, c]: number[] = [scale * Math.sin(angle / 2), scale * Math.cos(angle / 2)];
     const matrix: Float64Array = Float64Array.of(c!, -s!, 0, s!, c!, 0, 0, 0, 1);
     const offset: Float64Array = new Float64Array(3);
-    const short: number = restoreSkinOffset(matrix, 0, 0.006, -0.008, 0, offset, 0);
+    const capped = new Float64Array(3);
+    const miss = restoreSkinOffset(matrix, 0, 0.006, -0.008, 0, capped, 0);
+    const actual = apply(matrix, capped);
+    assert.ok(Math.abs(miss - 0.01 / (1 + 1024 * scale * scale)) < 1e-12);
+    assert.ok(Math.abs(Math.hypot(actual[0]! - 0.006, actual[1]! + 0.008) - miss) < 1e-12);
+    const short: number = restoreSkinOffset(matrix, 0, 0.006, -0.008, 0, offset, 0, 1000);
     assert.ok(Math.abs(short - 0.01 * share) < 1e-12, `${degrees}: ${short}`);
     const reached: number[] = apply(matrix, offset);
     assert.ok(Math.abs(Math.hypot(reached[0]! - 0.006, reached[1]! + 0.008) - short) < 1e-12);
@@ -108,7 +122,6 @@ test("a blend collapsed by a half turn keeps the direction it still has", (): vo
   restoreSkinOffset(matrices, 0, 0.02, -0.01, 0.015, offsets, 0);
   assert.equal(offsets[0], 0);
   assert.equal(offsets[1], 0);
-  // The damping is a quarter of the square of the flattest scale, below 1e-5. It takes at most
-  // that share from a direction of full scale.
+  assert.equal(offsets[2], 0.015);
   assert.ok(offsets[2]! <= 0.015 && offsets[2]! >= 0.015 * (1 - 1e-5), `${offsets[2]}`);
 });

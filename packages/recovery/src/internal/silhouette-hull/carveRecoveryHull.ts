@@ -79,7 +79,7 @@ export function carveRecoveryHull(
       spacingMm: {
         above: 0,
         below: Infinity,
-        assumed: Math.max(...extent) / 64,
+        assumed: Math.max(Number.MIN_VALUE, Math.max(...extent) / 64),
       },
       maxSamples: { least: 1, assumed: AutoMovieGeometryMath.pow(2, 21) },
     },
@@ -89,15 +89,17 @@ export function carveRecoveryHull(
     "$input",
     ["toleranceMm"],
     errors,
-    { toleranceMm: { above: 0, assumed: spaced.spacingMm / 100 } },
+    { toleranceMm: { above: 0, assumed: Math.max(Number.MIN_VALUE, spaced.spacingMm / 100) } },
   );
   const views: IAutoMovieRecoveryHullView[] = input.views.filter(
     (view: IAutoMovieRecoveryHullView, index: number): boolean => {
       const usable: boolean =
+        Number.isSafeInteger(view.width) && Number.isSafeInteger(view.height) &&
         view.width >= 1 &&
         view.height >= 1 &&
         view.coverage.length === view.width * view.height &&
-        view.projection.length === 12;
+        view.projection.length === 12 &&
+        view.projection.every((value: number): boolean => Math.abs(value) < Infinity);
       if (!usable)
         record(
           `$input.views[${index}]`,
@@ -141,7 +143,7 @@ export function carveRecoveryHull(
     const wider: number = total === Infinity
       ? longest / (Math.floor(input.maxSamples / 9) - 2)
       : step * Math.max(1.01, AutoMovieGeometryMath.pow(total / input.maxSamples, 1 / 3));
-    step = Math.min(longest, Math.max(step + Number.MIN_VALUE, wider));
+    step = Math.min(longest, Math.max(AutoMovieGeometryMath.adjacentFloat64(step, true), wider));
     cells = divide(step);
     total = count(cells);
   }
@@ -167,6 +169,15 @@ export function carveRecoveryHull(
   const sx: number = spacing[0];
   const sy: number = spacing[1];
   const sz: number = spacing[2];
+  // Padding participates in the boundary search. Its extreme coordinates
+  // bound every point placed on the grid, including the outer vertices.
+  if (spacing.some((width: number, axis: number): boolean =>
+    low[axis]! - 0.5 * width === -Infinity ||
+    low[axis]! + (cells[axis]! + 0.5) * width === Infinity)) {
+    record("$input.maximumMm", { low, high, spacing }, "Representable padded grid coordinates.",
+      "The half-cell padding exceeds the coordinate range.");
+    return { success: false, value: null, operator, type: "refused", errors };
+  }
   // Precompute nominal diagonal cube edge lengths once from `spacing` and flag
   // any diagonal near a power-of-two multiple of `toleranceMm` so ambiguous
   // halving boundaries resolve from actual endpoint coordinates.
@@ -225,8 +236,8 @@ export function carveRecoveryHull(
     for (const view of views) {
       const coverage: number | null = readRecoveryCoverage(view, point);
       if (coverage === null) continue;
-      if (coverage < 0.5) return false;
-      seen = true;
+      if (coverage >= 0.5 && coverage <= 1) seen = true;
+      else return false;
     }
     return seen;
   }
@@ -354,9 +365,9 @@ export function carveRecoveryHull(
     let tx: number = low0 + (i + (outer & 1) - 0.5) * sx;
     let ty: number = low1 + (j + ((outer >> 1) & 1) - 0.5) * sy;
     let tz: number = low2 + (k + (outer >> 2) - 0.5) * sz;
-    let mx: number = (fx + tx) / 2;
-    let my: number = (fy + ty) / 2;
-    let mz: number = (fz + tz) / 2;
+    let mx: number = AutoMovieGeometryMath.midpoint(fx, tx);
+    let my: number = AutoMovieGeometryMath.midpoint(fy, ty);
+    let mz: number = AutoMovieGeometryMath.midpoint(fz, tz);
     const point: AutoMovieVector3Tuple = [mx, my, mz];
     let length: number =
       mask === 1
@@ -383,9 +394,9 @@ export function carveRecoveryHull(
         ty = my;
         tz = mz;
       }
-      mx = (fx + tx) / 2;
-      my = (fy + ty) / 2;
-      mz = (fz + tz) / 2;
+      mx = AutoMovieGeometryMath.midpoint(fx, tx);
+      my = AutoMovieGeometryMath.midpoint(fy, ty);
+      mz = AutoMovieGeometryMath.midpoint(fz, tz);
       point[0] = mx;
       point[1] = my;
       point[2] = mz;

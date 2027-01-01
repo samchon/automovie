@@ -10,6 +10,7 @@ import { AutoMovieArchetypeCourse } from "../../../../templates/mechanisms/AutoM
 import { AutoMovieArchetypeAshtray } from "../../../../templates/props/AutoMovieArchetypeAshtray";
 import { AutoMovieArchetypeBanknote } from "../../../../templates/props/AutoMovieArchetypeBanknote";
 import { AutoMovieArchetypeComb } from "../../../../templates/props/AutoMovieArchetypeComb";
+import { AutoMovieArchetypeCoasterCar } from "../../../../templates/vehicles/AutoMovieArchetypeCoasterCar";
 import { AutoMovieArchetypeWheelHub } from "../../../../templates/vehicles/AutoMovieArchetypeWheelHub";
 
 /** One executable observation of a replacement fixture. */
@@ -20,6 +21,7 @@ export interface IExecutedFixture {
   readonly mass: number | null;
   readonly size: { readonly x: number; readonly y: number; readonly z: number } | null;
   readonly solids: number;
+  readonly solidGroups: readonly string[];
 }
 
 /** One implemented replacement fixture with its inventory mapping and executable inputs. */
@@ -65,7 +67,8 @@ function observe(id: string, faulty: boolean, build: () => IAutoMoviePartAssembl
       warnings: products.warnings.map(({ kind, path, value }) => ({ kind, path, value })),
       mass: products.weight?.mass ?? null,
       size: products.bounds?.size ?? null,
-      solids: products.solids === null ? 0 : Object.keys(products.solids).length,
+      solids: Object.values(products.solids ?? {}).reduce((count, shapes) => count + shapes.length, 0),
+      solidGroups: Object.entries(products.solids ?? {}).filter(([, shapes]) => shapes.length > 0).map(([id]) => id),
     };
   } finally {
     compiler.close();
@@ -110,6 +113,18 @@ function frameFixture(id: string, faulty: boolean, seed: number | null): IExecut
  * accounting. Uncovered records stay open in the implementation log until their fixtures are added.
  */
 export const REPLACEMENT_FIXTURES: readonly IReplacementFixture[] = [
+  {
+    id: "coaster-car-track-height",
+    target: "AC39:CoasterCar.part",
+    originalCall: { module: "environments/AutoMovieArchetypeEnvironmentRide.ts", exportName: "AutoMovieArchetypeEnvironmentRide", method: "coasterCar" },
+    currentCall: { module: "templates/vehicles/AutoMovieArchetypeCoasterCar.ts", exportName: "AutoMovieArchetypeCoasterCar", method: "part" },
+    variant: "default",
+    originalVariant: "default",
+    seed: null,
+    criteria: ["solids", "bounds"],
+    valid: { input: {}, expected: { width: 1.16, depth: 1.58, minSolids: 6 } },
+    run: (faulty) => observe("coaster-car-track-height", faulty, () => AutoMovieArchetypeCoasterCar.part(), null),
+  },
   {
     id: "ashtray-colour-edit",
     target: "AC36:Ashtray",

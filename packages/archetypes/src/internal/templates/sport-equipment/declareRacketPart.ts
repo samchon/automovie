@@ -156,9 +156,9 @@ export function declareRacketPart(input: {
     base: { frame: identity, accepts: "both" },
     handleMount: {
       frame: build === "blade" ? AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([0.5, handleLength]), 0], []) : identity,
-      accepts: "base",
+      accepts: "support",
     },
-    headMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, middle, 0], []), accepts: "base" },
+    headMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, middle, 0], []), accepts: "support" },
   };
   const uses: Record<string, IAutoMoviePartUse> = {
     handle: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
@@ -176,7 +176,7 @@ export function declareRacketPart(input: {
     handle: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "handleMount"), AutoMovieArchetypePart.ref("handle", "base")),
   };
   const addHeadPart = (name: string, leaf: IAutoMoviePartLeaf, z: M = 0) => {
-    framePorts[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns([0, middle, z], []), accepts: "base" };
+    framePorts[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns([0, middle, z], []), accepts: "support" };
     uses[name] = AutoMovieArchetypePart.use(leaf);
     joins[name] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", `${name}Mount`), AutoMovieArchetypePart.ref(name, "base"));
   };
@@ -189,7 +189,7 @@ export function declareRacketPart(input: {
 
   if (throat === "shaft") {
     const shaftTop = AutoMovieArchetypeMeasure.sum([middle, AutoMovieArchetypeMeasure.sum([bottom, build === "strung" ? AutoMovieArchetypeMeasure.product([0.5, rimWidth]) : neckRadius])]);
-    framePorts.throatMount = { frame: identity, accepts: "base" };
+    framePorts.throatMount = { frame: identity, accepts: "support" };
     uses.throat = AutoMovieArchetypePart.use(mkLeaf({
       type: "strut", radius: neckRadius, from: { part: null, offset: { y: handleLength } }, to: { part: null, offset: { y: shaftTop } },
     }, "composite", colors.throat));
@@ -245,6 +245,8 @@ export function declareRacketPart(input: {
     });
   }
 
+  for (const [name, site] of Object.entries(sites))
+    framePorts[name] = AutoMovieArchetypeLocalFrame.port(site.frame, "support");
   uses.frame = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, sites));
   const siteRefs = Object.fromEntries(Object.keys(sites).map((name) => [name, AutoMovieArchetypePart.ref("frame", name)]));
 

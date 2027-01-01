@@ -32,6 +32,7 @@ export function shareDeliveryRefinement(
     interval: readonly [number, number, number, boolean],
   ) => IAutoMovieExportError | null,
   dirty: ReadonlySet<number> | undefined,
+  onCollision?: (track: IDeliveryTrack, time: number) => void,
 ): IAutoMovieExportError | null {
   const gridLength: number = grid.length;
   // With one clock, only a chord split by a sibling can fail here. Its
@@ -129,12 +130,21 @@ export function shareDeliveryRefinement(
           previous = true;
           continue;
         }
-        // The final replay measures every non-key observation against the new chords.
-        delete track.residual;
-        delete track.witness;
         const dyadic: boolean = middle !== undefined || !mandatory.has(t);
         const pivot: number = middle ??
           (dyadic ? left + (right - left) / 2 : t);
+        const encoded: number = Math.fround(pivot - start);
+        if (!(lo < encoded && encoded < hi)) {
+          // Keep the existing chord and its witness. A later foreign cut
+          // can still fit even when this mandatory observation cannot.
+          onCollision?.(track, pivot);
+          if (dyadic) break;
+          previous = true;
+          continue;
+        }
+        // The final replay measures every non-key observation against the new chords.
+        delete track.residual;
+        delete track.witness;
         const failure: IAutoMovieExportError | null = verify(slot, [
           left,
           pivot,

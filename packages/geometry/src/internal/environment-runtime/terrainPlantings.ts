@@ -311,7 +311,7 @@ export function terrainPlantings(
         id: plantAddress,
         entryId: entry,
         path: plantPath,
-        iterations: [transforms.length - 1],
+        iterations: [],
         frame: worldPlantFrame,
         model: choice.publication,
         bounds: plantBounds,

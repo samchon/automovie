@@ -55,17 +55,19 @@ function reducePieces(
   }
   const { from, to, gap } = input;
   const basis = { interval: [from, to], shape: "proxy" } as const;
-  if (pieces.blocked.length > 0) {
-    let deepest: AutoMovieKinematicsOpeningClearance.IBlockedPiece = pieces.blocked[0]!;
-    for (let i: number = 1; i < pieces.blocked.length; ++i) {
-      const candidate = pieces.blocked[i]!;
-      // A strict endpoint proves a smaller separation at the same rounded bound.
-      // Equal-strength witnesses stay in the caller's order.
-      if (candidate.gapUpperBound < deepest.gapUpperBound ||
+  let deepest: AutoMovieKinematicsOpeningClearance.IBlockedPiece | undefined;
+  for (const group of [pieces.blocked, pieces.points ?? []]) {
+    for (const candidate of group) {
+      if (candidate.start === candidate.end && !(candidate.start >= from && candidate.start < to)) continue;
+      if (!deepest || candidate.gapUpperBound < deepest.gapUpperBound ||
           (candidate.gapUpperBound === deepest.gapUpperBound &&
-            candidate.gapUpperBoundExclusive && !deepest.gapUpperBoundExclusive))
+            (candidate.gapUpperBoundExclusive && !deepest.gapUpperBoundExclusive ||
+              (!!candidate.gapUpperBoundExclusive === !!deepest.gapUpperBoundExclusive &&
+                candidate.order !== undefined && deepest.order !== undefined && candidate.order < deepest.order))))
         deepest = candidate;
     }
+  }
+  if (deepest) {
     const blocked: IAutoMoviePartBlocked = {
       type: "blocked",
       pair: deepest.pair,

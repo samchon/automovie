@@ -1,3 +1,6 @@
+import { ceilLog2Binary64 } from "../binary64/binary64Operations/ceilLog2Binary64";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
+
 /**
  * Prepare one sparse reconstruction per model. The order of active rows sets
  * the numbering of the compact system. All three coordinates use the same
@@ -98,6 +101,7 @@ export function prepareSkinPoisson(
   const iterations: number = Math.floor(1.3 * n) + 2;
   /** The greatest `r D^-1 r` at which no row can be off by more than the deviation. */
   const reach: number = deviation * deviation * least;
+  const tinyNorm = powerOfTwo(-990);
   return (): Solve => {
     const cycle: IWorkspace = workspace();
     const direction: Float64Array = new Float64Array(3 * n);
@@ -115,7 +119,23 @@ export function prepareSkinPoisson(
           residual[3 * i + d] = value;
           norm += value * value;
         }
-      if (norm === 0) return 0;
+      // Normalize tiny loads before squaring. The same power of two scales
+      // each residual and correction, so the relative criterion is unchanged.
+      let scale = 1;
+      if (norm < tinyNorm) {
+        let largest = 0;
+        for (const value of residual) largest = Math.max(largest, Math.abs(value));
+        if (largest === 0) return 0;
+        // Leave headroom for the inverse screen and for the squared norm.
+        scale = powerOfTwo(-256 - ceilLog2Binary64(largest));
+        norm = 0;
+        for (let k = 0; k < residual.length; ++k) {
+          const value = residual[k]! * scale;
+          residual[k] = value;
+          norm += value * value;
+        }
+      }
+      const limit = scale === 1 ? reach : (deviation * scale * least) * (deviation * scale);
       // A load whose square overflows leaves no scale to settle against.
       if (norm === Infinity) return 1;
       let left: number = norm;
@@ -166,7 +186,7 @@ export function prepareSkinPoisson(
           for (let d: number = 0; d < 3; ++d) {
             const k: number = 3 * i + d;
             const a: number = 3 * active[i]! + d;
-            solution[a] = solution[a]! + alpha * direction[k]!;
+            solution[a] = solution[a]! + alpha * direction[k]! / scale;
             const value: number = residual[k]! - alpha * product[k]!;
             residual[k] = value;
             square += value * value;
@@ -174,7 +194,7 @@ export function prepareSkinPoisson(
           error += square;
           off += give[i]! * square;
         }
-        if (error <= threshold && off <= reach) return 0;
+        if (error <= threshold && off <= limit) return 0;
         left = error;
       }
       return Math.min(1, Math.sqrt(left / norm));

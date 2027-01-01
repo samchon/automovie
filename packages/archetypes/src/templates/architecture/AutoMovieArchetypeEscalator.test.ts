@@ -1,3 +1,5 @@
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { readObjects } from "../../internal/test/parts/readObjects";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -65,4 +67,35 @@ test("Escalator exposes EN 115-1 transition choices in rated mode and custom tra
   assert.equal(custom.draw?.fixed?.level, 3);
   assert.equal(custom.draw?.fixed?.lowerRadius, 0.9);
   assert.equal(custom.draw?.fixed?.upperRadius, 1.2);
+});
+
+test("all seven supports follow the run with tangent bisectors at both bends", () => {
+  const escalator = AutoMovieArchetypeEscalator.part({ rise: 4, width: 1, incline: 30, speed: 0.5 });
+  const prepared = prepareArchetype(escalator);
+  for (const id of AutoMovieArchetypeEscalator.GROUNDS) {
+    const surface = prepared.affordance(id).surface;
+    assert.ok(surface?.type === "patch", id);
+    const xs = surface.outline.map((point) => point.x);
+    const zs = surface.outline.map((point) => point.z);
+    assert.ok(Math.abs(Math.max(...xs) - Math.min(...xs) - 1) < 1e-9, id);
+    if (id.endsWith("Bend"))
+      assert.ok(Math.abs(Math.max(...zs) - Math.min(...zs) - 2 * Math.sin(Math.PI / 12)) < 1e-9, id);
+  }
+  readObjects({ escalator }, ({ site }) => {
+    for (const name of ["lowerLanding", "lowerRun", "lowerBend", "incline", "upperBend", "upperRun", "upperLanding"])
+      assert.ok(site("escalator", name).out[1] > 0, name);
+    for (const [before, bend, after] of [
+      ["lowerCurve", "lowerBend", "inclineFoot"],
+      ["inclineHead", "upperBend", "upperCurve"],
+    ] as const) {
+      const a = site("escalator", before).at;
+      const b = site("escalator", after).at;
+      const { at, out } = site("escalator", bend);
+      for (const axis of [0, 1, 2] as const)
+        assert.ok(Math.abs(at[axis] - (a[axis] + b[axis]) / 2) < 1e-9, bend);
+      assert.ok(Math.abs(out[1] - Math.cos(Math.PI / 12)) < 1e-9);
+      assert.ok(Math.abs(out[2] + Math.sin(Math.PI / 12)) < 1e-9);
+      assert.ok(Math.abs(Math.hypot(b[1] - a[1], b[2] - a[2]) - 2 * Math.sin(Math.PI / 12)) < 1e-9);
+    }
+  });
 });

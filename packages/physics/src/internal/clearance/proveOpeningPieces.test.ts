@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
+import { joinUnproven } from "./joinUnproven";
 import { upperSum } from "./upperSum";
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -19,7 +20,198 @@ function sphere(id: string, radius: number): IAutoMovieRigSolid {
   };
 }
 
+// #8813 judges both certainly and possibly free time. For these monotone
+// wings each transition must connect a strict interior to a clear endpoint.
+// No other unknown interval may remain. Check both the analytic law and
+// the binary64 values actually supplied to the placement callback.
+function crossingBounds(
+  pieces: AutoMoviePhysicsClearanceProof.IOpeningPieces,
+  end: number,
+  gap: number,
+  radius: number,
+  height: (t: number) => number,
+  analytic: (t: number, floor: number) => number | undefined,
+) {
+  const sign = AutoMovieGeometryBinary64Operations.binary64SumProductsSign;
+  const remaining = new Set(pieces.undecided);
+  assert.equal(remaining.size, pieces.undecided.length);
+  for (let i = 1; i < pieces.undecided.length; ++i) {
+    const before = pieces.undecided[i - 1]!, after = pieces.undecided[i]!;
+    assert.ok(before.start < after.start || (before.start === after.start &&
+      (before.end < after.end || (before.end === after.end && before.pair < after.pair))));
+  }
+  assert.ok(pieces.minimumLowerBound >= gap);
+  const signs = (t: number, floor: number) => [
+    analytic(t, floor), sign([[Math.abs(height(t))], [-radius], [-radius], [-floor]]),
+  ];
+  const outer = pieces.blocked.map((inside) => {
+    assert.ok(inside.start >= 0 && inside.start < inside.end && inside.end <= end);
+    assert.ok(inside.worst.at[0]! < end);
+    assert.ok(inside.start <= inside.worst.at[0]! && inside.worst.at[0]! <= inside.end);
+    const boundary = (left: boolean) => {
+      const t = left ? inside.start : inside.end;
+      assert.deepEqual(signs(t, gap), [-1, -1]);
+      if (t === (left ? 0 : end)) return t;
+      const edge = pieces.undecided.find((part) =>
+        part.pair === inside.pair && (left ? part.end : part.start) === t);
+      assert.ok(edge);
+      assert.ok(remaining.delete(edge));
+      assert.equal(edge.reason, "unresolved");
+      assert.ok(edge.start >= 0 && edge.start < edge.end && edge.end <= end);
+      assert.ok(upperSum(edge.end, -edge.start) <= 0.001);
+      const outside = left ? edge.start : edge.end;
+      for (const floor of [gap, pieces.minimumLowerBound])
+        assert.ok(signs(outside, floor).every((value) => value !== undefined && value >= 0));
+      return outside;
+    };
+    return { ...inside, start: boundary(true), end: boundary(false) };
+  });
+  assert.equal(remaining.size, 0);
+  for (const point of pieces.points ?? []) {
+    assert.equal(point.start, point.end);
+    assert.equal(point.start, point.worst.at[0]);
+    assert.ok(point.start >= 0 && point.start < end);
+    assert.equal(sign([[Math.abs(height(point.start))], [-radius], [-radius], [-gap]]), -1);
+    assert.ok(outer.some((piece) => point.pair === piece.pair &&
+      piece.start <= point.start && point.start <= piece.end));
+  }
+  return outer;
+}
+
 describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void => {
+  test("a joined ceiling is strict only if every maximizing leaf is strict", () => {
+    const leaf = (start: number, ceiling: number, exclusive: boolean): AutoMoviePhysicsClearanceProof.ISpan => ({
+      from: Float64Array.of(start), to: Float64Array.of(start + 1), least: 0,
+      below: true, ceiling, ...(exclusive && { ceilingExclusive: true as const }),
+      worst: null, missed: { from: null, to: null },
+    });
+    for (const first of [true, false]) for (const last of [true, false]) {
+      for (const other of [1 - 2 ** -53, 1, 1 + 2 ** -52]) {
+        const left = leaf(0, 1, first);
+        const right = leaf(1, other, last);
+        for (const order of [[left, right], [right, left]]) {
+          const joined = joinUnproven(order, true);
+          assert.equal(joined.length, 1);
+          assert.equal(joined[0]!.ceiling, Math.max(1, other));
+          assert.equal(!!joined[0]!.ceilingExclusive, other < 1 ? first : other > 1 ? last : first && last);
+        }
+      }
+    }
+  });
+
+  test("the two hidden approaches have connected outer brackets and strict inner durations", () => {
+    const bodies = AutoMoviePhysicsClearancePreparing.prepare({
+      links: ["a", "b"].map((id) => ({ parent: -1, line: null, solids: [sphere(id, 1 / 8)] })),
+    });
+    assert.ok(bodies.success);
+    const ask = AutoMoviePhysicsClearanceProof.prepare()(bodies.value);
+    const height = (t: number) => 9 / 32 - Math.abs(t - 1) / 2;
+    const gap = 1 / 64;
+    for (const slacks of [[1 / 32, 1 / 1024], [1 / 1024]]) {
+      const result = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+        ask, pairs: [{ a: 0, b: 1 }, { a: 1, b: 0 }],
+        domain: { from: 0, to: 2 }, gap, slacks, resolution: 1 / 1024,
+        place: ([t], out) => out.set([0, 0, 0, 0, 0, 0, 1, 0, height(t!), 0, 0, 0, 0, 1]),
+        vary: ([a], [b], out) => { out.fill(0); out[3] = (b! - a!) / 2; },
+      });
+      assert.ok(result.minimumLowerBound >= gap);
+      for (const id of [0, 1]) {
+        const inside = result.blocked.filter(({ pair }) => pair === id);
+        const edges = result.undecided.filter(({ pair }) => pair === id);
+        assert.equal(inside.length, 2);
+        assert.deepEqual(edges.map(({ reason }) => reason), ["unresolved", "unresolved"]);
+        assert.equal(inside[0]!.start, 0);
+        assert.equal(inside[1]!.end, 2);
+        assert.equal(inside[0]!.end, edges[0]!.start);
+        assert.equal(inside[1]!.start, edges[1]!.end);
+        assert.ok(edges[0]!.end < 1 && edges[1]!.start > 1);
+        // The negative heights near the domain ends have magnitude at
+        // most 7/32. Only positive heights can cross the cutoff 17/64.
+        for (const i of [0, 1]) {
+          const inner = i ? inside[i]!.start : inside[i]!.end;
+          const outer = i ? edges[i]!.start : edges[i]!.end;
+          const root = i ? 33 / 32 : 31 / 32;
+          assert.ok(edges[i]!.start <= root && edges[i]!.end >= root);
+          assert.ok(Math.abs(height(inner)) - 1 / 4 < gap);
+          assert.ok(height(outer) - 1 / 4 >= result.minimumLowerBound);
+          assert.ok(inside[i]!.gapUpperBound < gap);
+        }
+      }
+    }
+  });
+
+  test("excluded rounded contact keeps an unknown tail and the next opening owns the point", () => {
+    const bodies = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [sphere("wide", 0.875), sphere("small", 0.125 + 2 ** -55)]
+        .map((solid) => ({ parent: -1, line: null, solids: [solid] })),
+    });
+    assert.ok(bodies.success);
+    const ask = AutoMoviePhysicsClearanceProof.prepare()(bodies.value);
+    const resolution = 1 / 1024;
+    // Real first contact at 1 - 2^-55 is after the last representable
+    // instant below 1. The placement can already round to 2 before then.
+    assert.equal(3 - (1 - 2 ** -52), 2);
+    const run = (from: number) => AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+      ask, pairs: [{ a: 0, b: 1 }, { a: 1, b: 0 }], gap: 1,
+      domain: { from, to: from + 1 }, resolution, slacks: [resolution],
+      place: ([t], out) => out.set([0, 0, 0, 0, 0, 0, 1, 2 + Math.abs(1 - t!), 0, 0, 0, 0, 0, 1]),
+      vary: ([a], [b], out) => { out.fill(0); out[3] = b! - a!; },
+    });
+    const left = run(0);
+    assert.deepEqual(left.blocked, []);
+    assert.deepEqual(left.points ?? [], []);
+    assert.deepEqual(left.undecided.map(({ pair, reason, end }) => [pair, reason, end]),
+      [[0, "unresolved", 1], [1, "unresolved", 1]]);
+    for (const edge of left.undecided) assert.ok(edge.start < 1 && edge.start >= 1 - resolution);
+    const right = run(1);
+    assert.deepEqual(right.blocked, []);
+    assert.deepEqual(right.points?.map(({ start, end, pair }) => [start, end, pair]),
+      [[1, 1, 0], [1, 1, 1]]);
+    assert.deepEqual(right.undecided.map(({ start, pair, reason }) => [start, pair, reason]),
+      [[1, 0, "unresolved"], [1, 1, "unresolved"]]);
+  });
+
+  test("smooth dip separates strict duration from both unresolved boundary brackets", () => {
+    const bodies = AutoMoviePhysicsClearancePreparing.prepare({
+      links: ["traveler", "post"].map((id) => ({ parent: -1, line: null, solids: [sphere(id, 0.1)] })),
+    });
+    assert.ok(bodies.success);
+    const ask = AutoMoviePhysicsClearanceProof.prepare()(bodies.value);
+    const { binary64SumProductsSign: sign } = AutoMovieGeometryBinary64Operations;
+    const y = (t: number) => 0.18 + 0.04 * (t - 1) ** 2;
+    const signs = (t: number, floor: number) => [
+      sign([[2, t, t], [-4, t], [1], [-50, floor]]),
+      sign([[y(t)], [-0.1], [-0.1], [-floor]]),
+    ];
+    for (const slacks of [[1e-2, 1e-4], [1e-4]]) {
+      const result = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+        ask, pairs: [{ a: 0, b: 1 }, { a: 1, b: 0 }], gap: 0.01,
+        domain: { from: 0, to: 2 }, slacks, resolution: 1e-4,
+        place: ([t], out) => out.set([0, 0, 0, 0, 0, 0, 1, 0, y(t!), 0, 0, 0, 0, 1]),
+        vary: ([a], [b], out) => { out.fill(0); out[3] = (b! - a!) / 2; },
+      });
+      assert.ok(result.minimumLowerBound >= 0.01);
+      assert.deepEqual(result.blocked.map(({ pair }) => pair), [0, 1]);
+      for (const inner of result.blocked) {
+        const edges = result.undecided.filter(({ pair }) => pair === inner.pair);
+        assert.deepEqual(edges.map(({ reason }) => reason), ["unresolved", "unresolved"]);
+        const left = edges[0]!, right = edges[1]!;
+        assert.equal(left.end, inner.start);
+        assert.equal(right.start, inner.end);
+        assert.ok(0 < left.start && left.start < inner.start && inner.start < 1);
+        assert.ok(1 < inner.end && inner.end < right.end && right.end < 2);
+        for (const t of [left.start, right.end])
+          for (const floor of [0.01, result.minimumLowerBound])
+            assert.ok(signs(t, floor).every((value) => value !== undefined && value >= 0));
+        // Convexity bounds the whole inner interval from its two ends.
+        for (const t of [inner.start, inner.end])
+          assert.deepEqual(signs(t, 0.01), [-1, -1]);
+        assert.equal(inner.worst.at[0], 1);
+        assert.ok(Math.abs(inner.gapUpperBound + 0.02) <= 1e-12);
+      }
+    }
+  });
+
   test("preserves ordered blocked pieces across two distinct interruptions of different depth", (): void => {
     const prepared = AutoMoviePhysicsClearancePreparing.prepare({
       links: [
@@ -55,14 +247,76 @@ describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void =
         out[3] = 2 * (b! - a!);
       },
     });
-
-    assert.equal(pieces.undecided.length, 0);
+    const sign = AutoMovieGeometryBinary64Operations.binary64SumProductsSign;
+    const outer = crossingBounds(pieces, 3, 0.01, 0.1, yOf, (t, floor) =>
+      t < 0.6 ? sign([[11], [-20, t], [-10, floor]]) :
+      t < 1 ? sign([[20, t], [-13], [-10, floor]]) :
+      t < 2 ? sign([[199], [-100, t], [-50, floor]]) :
+      sign([[100, t], [-201], [-50, floor]]));
+    assert.equal(pieces.undecided.length, 4);
     assert.equal(pieces.blocked.length, 2);
+    assert.ok(outer[0]!.end < outer[1]!.start);
+    for (const [i, centre] of [0.6, 2].entries()) {
+      const inner = pieces.blocked[i]!;
+      assert.equal(inner.pair, 0);
+      assert.ok(inner.start < centre && centre < inner.end);
+    }
     assert.ok(pieces.minimumLowerBound >= 0.01);
     const [first, second] = pieces.blocked;
     assert.ok(first!.start < first!.end && first!.end < second!.start && second!.start < second!.end);
     assert.ok(Math.abs(first!.worst.at[0]! - 0.6) <= 0.01 && first!.gapUpperBound < -0.08);
     assert.ok(Math.abs(second!.worst.at[0]! - 2.0) <= 0.01 && second!.gapUpperBound < -0.01);
+  });
+
+  test("a finished two-pose bracket keeps its finite cause even at the exact pose cap", () => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: ["a", "b"].map((id) => ({ parent: -1, line: null, solids: [sphere(id, 1 / 8)] })),
+    });
+    assert.ok(prepared.success);
+    const ask = AutoMoviePhysicsClearanceProof.prepare()(prepared.value);
+    for (const fromLeft of [true, false, true]) {
+      const pieces = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+        ask, pairs: [{ a: 0, b: 1 }, { a: 1, b: 0 }], domain: { from: 0, to: 1 },
+        gap: 1 / 64, resolution: fromLeft ? 1 : 1 / 64, slacks: [1 / 16], most: () => 2,
+        place: ([t], out) => {
+          const y = 1 / 4 + (fromLeft ? t! : 1 - t!) / 32;
+          out.set([0, 0, 0, 0, 0, 0, 1, 0, y, 0, 0, 0, 0, 1]);
+        },
+        vary: ([a], [b], out) => { out.fill(0); out[3] = (b! - a!) / 32; },
+      });
+      assert.deepEqual(pieces.blocked, []);
+      assert.deepEqual((pieces.points ?? []).map(({ start, end, pair }) => [start, end, pair]),
+        fromLeft ? [[0, 0, 0], [0, 0, 1]] : []);
+      assert.deepEqual(pieces.undecided, [0, 1].map((pair) => ({
+        start: 0, end: 1, pair, reason: fromLeft ? "unresolved" : "budget",
+      })));
+    }
+  });
+
+  test("a changing shape fault keeps the admitted point and its unsupported remainder in declaration order", () => {
+    const bodies = AutoMoviePhysicsClearancePreparing.prepare({
+      links: ["a", "b"].map((id) => ({ parent: -1, line: null, solids: [sphere(id, 1 / 8)] })),
+    });
+    assert.ok(bodies.success);
+    const ask = AutoMoviePhysicsClearanceProof.prepare()(bodies.value);
+    for (const broken of [true, false, true]) {
+      const pieces = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+        ask, pairs: [{ a: 1, b: 0 }, { a: 0, b: 1 }], gap: 1 / 64,
+        domain: { from: 0, to: 1 }, resolution: 1 / 64, slacks: [1 / 1024], most: () => 2,
+        place: ([t], out) => out.set([0, 0, 0, 0, 0, 0, 1, 0, 0.25 + t!, 0, 0, 0, 0, 1]),
+        vary: ([a], [b], out) => { out.fill(0); out[3] = b! - a!; },
+        shapes: {
+          solids: (link, [t]) => broken && link === 1 && t === 1 ? [] : null,
+          change: () => broken ? Infinity : 0,
+        },
+      });
+      assert.deepEqual(pieces.blocked, []);
+      assert.deepEqual(pieces.points?.map(({ start, end, pair }) => [start, end, pair]), [[0, 0, 0], [0, 0, 1]]);
+      assert.deepEqual(pieces.undecided, [0, 1].map((pair) => ({
+        start: 0, end: 1, pair, reason: broken ? "unsupported" : "budget",
+      })));
+      assert.equal(pieces.minimumLowerBound, Infinity);
+    }
   });
 
   test("returns clear lower bound, budget undecided brackets, unsupported isolation, and empty fast-path", (): void => {
@@ -285,7 +539,8 @@ describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void =
         resolution: slack, place, vary, most: () => budget,
       });
       assert.equal(poses, budget);
-      assert.deepEqual(pieces.blocked.map(({ start, end, worst, gapUpperBound }) =>
+      assert.deepEqual(pieces.blocked, []);
+      assert.deepEqual(pieces.points?.map(({ start, end, worst, gapUpperBound }) =>
         [start, end, worst.at[0], gapUpperBound]), [[at, at, at, 0]]);
       assert.deepEqual(pieces.undecided, [{ start: 0, end: 2, pair: 0, reason: "budget" }]);
     }
@@ -311,7 +566,8 @@ describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void =
         out[3] = b! - a!;
       },
     });
-    assert.deepEqual(pieces.blocked.map(({ start, end, worst }) =>
+    assert.deepEqual(pieces.blocked, []);
+    assert.deepEqual(pieces.points?.map(({ start, end, worst }) =>
       [start, end, worst.at[0], worst.distance]), [[0, 0, 0, 0], [1, 1, 1, -1 / 16]]);
     assert.deepEqual(pieces.undecided, [{ start: 0, end: 2, pair: 0, reason: "budget" }]);
   });
@@ -397,7 +653,18 @@ describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void =
     const separate = run((offset) => -Math.abs(offset));
     assert.equal(separate.pieces.blocked.length, 2);
     assert.ok(separate.pieces.blocked[0]!.end < 1 && separate.pieces.blocked[1]!.start > 1);
-    assert.deepEqual(separate.pieces.undecided, []);
+    const sign = AutoMovieGeometryBinary64Operations.binary64SumProductsSign;
+    const outer = crossingBounds(separate.pieces, 2, gap, 1 / 8,
+      (t) => 9 / 32 - Math.abs(t - 1) / 2,
+      (t, floor) => t < 7 / 16 ? sign([[-1], [-16, t], [-32, floor]]) :
+        t < 1 ? sign([[16, t], [-15], [-32, floor]]) :
+        t < 25 / 16 ? sign([[17], [-16, t], [-32, floor]]) :
+        sign([[16, t], [-33], [-32, floor]]));
+    assert.equal(separate.pieces.undecided.length, 2);
+    assert.equal(outer[0]!.start, 0);
+    assert.equal(outer[1]!.end, 2);
+    assert.ok(outer[0]!.end < 1 && outer[1]!.start > 1);
+    assert.ok(outer[0]!.end >= 31 / 32 && outer[1]!.start <= 33 / 32);
     const safe = run(Math.abs);
     assert.deepEqual(safe.pieces.undecided, []);
     assert.deepEqual(safe.pieces.blocked, []);
@@ -537,17 +804,37 @@ describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void =
     // same 0.5 Lipschitz bound still reaches 0 m clearance (< 0.01 m) toward the farther endpoint(s)
     // (1 breach for u = 0 or u = 2; 2 separate breaches flanking the clear peak at u = 1).
     for (const u of [0, 1, 2]) {
-      const adversary = runSafeV([1e-2, 1e-4], (t) =>
-        Math.max(0.2, 0.212 + 0.5 * Math.abs(u - 1) - 0.5 * Math.abs(t - u)),
-      );
-      assert.equal(adversary.pieces.undecided.length, 0);
+      const height = (t: number) =>
+        Math.max(0.2, 0.212 + 0.5 * Math.abs(u - 1) - 0.5 * Math.abs(t - u));
+      const adversary = runSafeV([1e-2, 1e-4], height);
+      const outer = crossingBounds(adversary.pieces, 2, 0.01, 0.1, height, (t, floor) => {
+        // max(0, D) and D have the same comparison to any positive floor.
+        const slope = t < u ? 125 : -125;
+        return binary64SumProductsSign([[3], [125, Math.abs(u - 1)], [slope, t], [-slope, u], [-250, floor]]);
+      });
+      assert.equal(adversary.pieces.undecided.length, u === 1 ? 2 : 1);
+      if (u !== 0) assert.equal(outer[0]!.start, 0);
+      if (u !== 2) assert.equal(outer.at(-1)!.end, 2);
+      assert.ok(outer.every(({ start, end }) => end < u || start > u));
       assert.equal(adversary.pieces.blocked.length, u === 1 ? 2 : 1);
       for (const piece of adversary.pieces.blocked)
         assert.ok(piece.gapUpperBound < 0.01 && Math.abs(piece.gapUpperBound) <= 1e-12);
       assert.ok(adversary.places > 2);
     }
 
-    // 2. Distinct discriminatory smooth parabolic dip on the same geometry/slacks at N=8 and 2N=16:
+  });
+
+  test("solo smooth dip skips finer reads and saves poses against fine only", () => {
+    checkSmoothDip();
+  });
+
+  test.each([8, 16])("smooth dip shares both pose counts without finer reads at %i pairs", (count) => {
+    checkSmoothDip(count);
+  });
+
+  function checkSmoothDip(batch?: number): void {
+    const { binary64SumProductsSign } = AutoMovieGeometryBinary64Operations;
+    // Distinct discriminatory smooth parabolic dip on the same geometry/slacks at N=8 and 2N=16:
     //    y(t) = 0.18 + 0.04(t - 1)^2 -> d(t) = -0.02 + 0.04(t - 1)^2, |d'(t)| <= 0.08 <= 0.5.
     //    Clear at both endpoints (d(0)=d(2)=+0.02 > 0.01), unique breach minimum d(1)=-0.02 on
     //    (1 - sqrt(3)/2, 1 + sqrt(3)/2). Coarse-to-fine [1e-2, 1e-4] uses strictly fewer poses than
@@ -629,12 +916,14 @@ describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void =
       count: number,
       label: string,
     ): void => {
-      assert.equal(run.pieces.undecided.length, 0);
+      const outer = crossingBounds(run.pieces, 2, 0.01, 0.1, dipYAt,
+        (t, floor) => binary64SumProductsSign([[2, t, t], [-4, t], [1], [-50, floor]]));
+      assert.equal(run.pieces.undecided.length, 2 * count);
       assert.equal(run.pieces.blocked.length, count);
       const minLower: number = run.pieces.minimumLowerBound;
       assert.ok(minLower >= 0.01, `${label}: clear lower bound ${minLower} below gap 0.01`);
       for (let i: number = 0; i < count; ++i) {
-        const piece = run.pieces.blocked[i]!;
+        const piece = outer[i]!;
         assert.equal(piece.pair, i);
         // Both endpoints must lie strictly inside (0, 1) and (1, 2) AND clear both gap 0.01
         // and the claimed minimumLowerBound under exact analytic AND actual placed separation.
@@ -665,14 +954,16 @@ describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void =
     });
     const soloCoarse = runSmoothDip(1, soloSlacks);
     const soloFine = runSmoothDip(1, [1e-4]);
-    assertSmoothDip(soloCoarse, 1, "solo coarse");
-    assertSmoothDip(soloFine, 1, "solo fine");
-    assert.equal(soloFinerReads, 0);
-    assert.ok(
-      soloCoarse.places < soloFine.places,
-      `solo coarse-to-fine (${soloCoarse.places}) must use strictly fewer poses than fine-only (${soloFine.places})`,
-    );
-    for (const count of [8, 16]) {
+    if (batch === undefined) {
+      assertSmoothDip(soloCoarse, 1, "solo coarse");
+      assertSmoothDip(soloFine, 1, "solo fine");
+      assert.equal(soloFinerReads, 0);
+      assert.ok(
+        soloCoarse.places < soloFine.places,
+        `solo coarse-to-fine (${soloCoarse.places}) must use strictly fewer poses than fine-only (${soloFine.places})`,
+      );
+    } else {
+      const count = batch;
       let dipFinerReads: number = 0;
       const dipSlacks: number[] = [1e-2, 1e-4];
       Object.defineProperty(dipSlacks, 1, {
@@ -694,7 +985,7 @@ describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void =
       assert.equal(fineOnly.places, soloFine.places);
       assert.ok(coarseToFine.places < count * soloCoarse.places);
     }
-  });
+  }
 
   test.each([8, 16])("reuses a pair request across %i repeated marginal openings", (count) => {
     const prepared = AutoMoviePhysicsClearancePreparing.prepare({

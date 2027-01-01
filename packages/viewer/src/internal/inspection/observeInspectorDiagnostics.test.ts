@@ -4,6 +4,10 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 import { AutoMovieRenderInspectionMarks } from "@automovie/render";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
+import { INSPECTOR_INCIDENT_APPEND_TOKENS } from "./INSPECTOR_INCIDENT_APPEND_TOKENS";
+import { INSPECTOR_INCIDENT_IDENTITIES } from "./INSPECTOR_INCIDENT_IDENTITIES";
+import { INSPECTOR_REPORTS } from "./INSPECTOR_REPORTS";
+import { createInspectorReportStore } from "./createInspectorReportStore";
 import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
 import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
 import { disposeInspectorDiagnosticLog } from "./disposeInspectorDiagnosticLog";
@@ -138,6 +142,114 @@ describe("observeInspectorDiagnostics", (): void => {
         ? [[incident.episode.samples, incident.episode.last.outputFrame, incident.episode.worst.finding.witness.rank]]
         : [],
     );
+
+  test("an instant remains new through hit, clean and restored hit before a known neighbor", () => {
+    const { log, incidents } = logged();
+    observeInspectorDiagnostics(log, packet(frame(2), [finding(1)]), still);
+    observeInspectorDiagnostics(log, packet(frame(3), []), still);
+    for (const hits of [[finding(8)], [], [finding(4)]])
+      observeInspectorDiagnostics(log, packet(frame(1), hits), still);
+    observeInspectorDiagnostics(log, packet(frame(2), [finding(2)]), still);
+    observeInspectorDiagnostics(log, packet(frame(3), []), still);
+    assert.deepEqual(spans(incidents), [[2, 2, 4]]);
+  });
+
+  test("a corrected clean closure replaces the earlier span in one visit", () => {
+    const { log, incidents } = logged();
+    for (const index of [1, 2]) observeInspectorDiagnostics(log, packet(frame(index), [finding(index)]), still);
+    observeInspectorDiagnostics(log, packet(frame(3), []), still);
+    assert.deepEqual(spans(incidents), [[2, 2, 2]]);
+    for (const rank of [9, 3]) observeInspectorDiagnostics(log, packet(frame(3), [finding(rank)]), still);
+    observeInspectorDiagnostics(log, packet(frame(4), []), still);
+    assert.deepEqual(spans(incidents), [[2, 2, 2], [3, 3, 3]]);
+    const groups = groupInspectorIncidents(incidents);
+    assert.equal(groups.length, 1);
+    assert.deepEqual(groups[0]!.visits.map(({ order }) => order), [0]);
+    assert.equal(groups[0]!.visits[0]!.incident, incidents.at(-1));
+  });
+
+  test("revising the first playing sample to paused keeps the following exact frame linked", () => {
+    const { log, incidents } = logged();
+    observeInspectorDiagnostics(log, packet(frame(1), [finding(7)]), { playing: true, jump: 1 });
+    observeInspectorDiagnostics(log, packet(frame(1), [finding(1)]), still);
+    observeInspectorDiagnostics(log, packet(frame(2), [finding(2)]), still);
+    observeInspectorDiagnostics(log, packet(frame(3), []), still);
+    assert.deepEqual(spans(incidents), [[2, 2, 2]]);
+    const closed = incidents.at(-1)!;
+    assert.ok(closed.kind === "episode");
+    assert.equal(closed.basis, "frames");
+    assert.equal(closed.episode.first.finding.witness.rank, 1);
+    assert.equal(groupInspectorIncidents(incidents)[0]!.visits.length, 1);
+  });
+
+  test("a revised opening uses the last playback mode without borrowing the previous span", () => {
+    const { log, incidents } = logged();
+    const playing = { playing: true, jump: 0 };
+    for (const index of [1, 2, 3]) observeInspectorDiagnostics(log, packet(frame(index), [finding(index)]), playing);
+    for (const index of [3, 4]) observeInspectorDiagnostics(log, packet(frame(index), [finding(index)]), still);
+    observeInspectorDiagnostics(log, packet(frame(5), []), still);
+    assert.deepEqual(spans(incidents), [[2, 2, 2], [2, 4, 4]]);
+    assert.deepEqual(incidents.flatMap((entry) => entry.kind === "episode" ? [entry.basis] : []), ["playback", "frames"]);
+    assert.equal(groupInspectorIncidents(incidents)[0]!.visits.length, 2);
+  });
+
+  test("disposal reports both rejected closures once and clears the log", () => {
+    const errors = [new Error("hand"), new Error("foot")];
+    const closed: string[] = [];
+    const log = createInspectorDiagnosticLog({
+      diagnosticIncident: (entry) => {
+        if (entry.kind === "episode") {
+          closed.push(entry.episode.first.finding.key);
+          throw errors[closed.length - 1];
+        }
+      },
+    });
+    for (const index of [1, 2])
+      observeInspectorDiagnostics(log, packet(frame(index), [finding(1), finding(2, { key: "foot" })]), still);
+    assert.throws(() => disposeInspectorDiagnosticLog(log), (error) => {
+      assert.ok(error instanceof AggregateError);
+      assert.deepEqual(error.errors, errors);
+      return true;
+    });
+    disposeInspectorDiagnosticLog(log);
+    assert.deepEqual(closed, ["hand", "foot"]);
+    assert.equal(log.active.size, 0);
+    assert.equal(log.seen.size, 0);
+    assert.equal(log.base, undefined);
+  });
+
+  for (const count of [8, 16])
+    test(`publishes one immutable snapshot per batch for ${count} incident openings and closures`, () => {
+      const store = createInspectorReportStore();
+      const kind = INSPECTOR_REPORTS.incidents;
+      const log = createInspectorDiagnosticLog({ diagnosticIncident: store.appendIncident });
+      const snapshots: (typeof kind.initial)[] = [];
+      const unsubscribe = store.subscribe(kind, () => { snapshots.push(store.read(kind)); });
+      const findings = Array.from({ length: count }, (_, index) => finding(index, { key: "hand" + index }));
+      for (const index of [1, 2, 3])
+        store.batchIncidents(() => observeInspectorDiagnostics(log, packet(frame(index), index === 3 ? [] : findings), still));
+      unsubscribe();
+      assert.deepEqual(snapshots.map((snapshot) => snapshot.length), [count, 2 * count]);
+      const [before, after] = snapshots;
+      assert.ok(before && after);
+      assert.equal(store.read(kind), after);
+      const token = INSPECTOR_INCIDENT_APPEND_TOKENS.get(after);
+      assert.ok(token);
+      assert.equal(token.previous, INSPECTOR_INCIDENT_APPEND_TOKENS.get(before));
+      assert.equal(token.depth, 2);
+      assert.equal(token.visits, count);
+      assert.equal(Object.values(token).some(Array.isArray), false);
+      for (const [index, opening] of before.entries()) {
+        const closure = after[count + index]!;
+        assert.ok(opening.kind === "first" && closure.kind === "episode");
+        assert.equal(after[index], opening);
+        const identity = INSPECTOR_INCIDENT_IDENTITIES.get(opening.observation);
+        assert.ok(identity);
+        assert.equal(INSPECTOR_INCIDENT_IDENTITIES.get(closure.episode.first), identity);
+      }
+      assert.equal(groupInspectorIncidents(after).length, count);
+      assert.equal(groupInspectorIncidents(before).every(({ visits }) => visits[0]!.incident.kind === "first"), true);
+    });
 
   test("holds a run while its instant is unfinished, and goes on with it when a later packet does", (): void => {
     const { log, incidents } = logged();

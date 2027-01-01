@@ -64,7 +64,12 @@ export function declareCannonPart(input: {
     sites.vent = AutoMovieArchetypeContact.point({
       frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.sum([0.25, ventStep]), ventStep], [0, Math.SQRT1_2, -Math.SQRT1_2], [1, 0, 0]),
     });
-    return buildAssembly({ parts, sites, totalKg: input.kg ?? 1670 });
+    return buildAssembly({
+      parts,
+      sites,
+      ports: { mouth: AutoMovieArchetypeLocalFrame.port(sites.mouth.frame, "support") },
+      totalKg: input.kg ?? 1670,
+    });
   }
   if (kind === "swivelGun") {
     parts.gun = {

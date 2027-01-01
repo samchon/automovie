@@ -95,7 +95,7 @@ function declareLever(params: AutoMovieArchetypeControl.ILeverPartParams): IAuto
             root: AutoMovieArchetypePart.use(
               AutoMovieArchetypePart.frame(
                 {
-                  origin: { frame: place([0, 0, 0]), accepts: "base" },
+                  origin: { frame: place([0, 0, 0]), accepts: "both" },
                   ball: { frame: place([0, length, 0]), accepts: "support" },
                   knob: { frame: knobSite.frame, accepts: "support" },
                 },

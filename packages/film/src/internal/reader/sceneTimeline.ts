@@ -17,7 +17,7 @@ export function sceneTimeline(
   const { grounds } = staging;
   const root = grounds.size === 1
     ? grounds.values().next().value
-    : grounds.size === 0 ? environment?.id : undefined;
+    : grounds.size === 0 && !staging.shadowedGround ? environment?.id : undefined;
   const states = motion.environmentStates;
   return root !== undefined && states?.length && declaration
     ? stages.timeline(declaration, root, states, visit)

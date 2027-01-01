@@ -1,14 +1,16 @@
-import type { IAutoMovieStagingGroup, IAutoMovieStagingInstant } from "@automovie/interface";
+import type { IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingInstant } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { after } from "../../statement/after";
 import { at } from "../../statement/at";
+import { shifted } from "../../statement/shifted";
+import { onPart } from "../../statement/onPart";
+import { borneAt } from "./borneAt";
 import { numberOf } from "./numberOf";
 import { secondsOf } from "./secondsOf";
 
-test("Format authored number failures only when the staging assertion rejects the input", () => {
-  const count = 8;
+test.each([8, 16])("Format authored number failures only when the staging assertion rejects the input, %i phases", (count) => {
   let reads = 0, formats = 0;
   const period = {
     type: "sum" as const,
@@ -43,8 +45,7 @@ test("Format authored number failures only when the staging assertion rejects th
   assert.deepEqual([direct, [reads, formats]], [[count, 0], [2 * count, 0]]);
 });
 
-test("a ladder of moments reads every bound once for all requested times", (): void => {
-  const count = 8;
+test.each([8, 16])("a ladder of %i moments reads every bound once for all requested times", (count): void => {
   let reads = 0;
   const moments = Array.from({ length: count }, (_, index): IAutoMovieStagingInstant => ({
     type: "instant", id: String(index),
@@ -58,6 +59,10 @@ test("a ladder of moments reads every bound once for all requested times", (): v
   for (const [index, moment] of moments.entries())
     assert.equal(clock(moment.id), (index + 1) / 4);
   assert.equal(clock(at(String(count - 1), 1)), count / 4 + 1);
+  assert.equal(reads, count);
+  reads = 0;
+  const reverse = secondsOf({ type: "group", id: "ladder", statements: [{ type: "instant", id: "begin" }, ...moments] });
+  for (let i = count - 1; i >= 0; --i) assert.equal(reverse(String(i)), (i + 1) / 4);
   assert.equal(reads, count);
 });
 
@@ -139,4 +144,87 @@ test("a shared instant resolves in each enclosing group and each independent clo
   assert.equal(first("right/done"), 2.25);
   assert.equal(clock(3)("left/done"), 3.25);
   assert.equal(first("left/done"), 1.25);
+});
+
+test("a pass beginning at its own lower bound never retains the provisional start", () => {
+  const mark = { ...at("mark"), pass: 0 };
+  for (const first of [mark, at("start")]) {
+    const clock = secondsOf({
+      type: "group", id: "outer", statements: [
+        { type: "instant", id: "begin" },
+        { type: "instant", id: "start", bounds: [{ after: at("begin"), least: 1 }, { after: mark, least: 0 }] },
+        {
+          type: "cycle", id: "steps", from: at("start"), period: { least: 2, most: 2 },
+          until: { type: "passes", count: 2 }, members: [{
+            phase: 0, statements: [
+              after("mark", { type: "edge", statement: "steps", side: "begin" }, 0),
+              after("held", {
+                type: "between", from: { type: "edge", statement: "steps", side: "begin" },
+                to: { type: "edge", statement: "steps", side: "end" }, share: 1.25, passed: "cycle",
+              }, 0),
+            ],
+          }],
+        },
+      ],
+    });
+    assert.equal(clock(first), 1);
+    assert.equal(clock("start"), 1);
+    assert.equal(clock(mark), 1);
+    assert.equal(clock({ ...at("held"), pass: 0 }), 3.5);
+    assert.equal(clock({ ...at("held"), pass: 1 }), 5);
+    assert.throws(() => clock({ ...mark, pass: 2 }), /invalid pass/);
+    assert.equal(clock(mark), 1);
+  }
+});
+
+test("invalid clock inputs cannot publish a partial answer", () => {
+  let reads = 0;
+  const clock = secondsOf({ type: "group", id: "bad", statements: [
+    { type: "instant", id: "begin" },
+    { type: "instant", id: "next", get bounds() { ++reads; return [{ after: at("begin"), least: 2 }]; } },
+  ] });
+  for (const invalid of [NaN, Infinity, -Infinity]) {
+    assert.throws(() => clock({ type: "between", from: at("next"), to: at("begin"), share: invalid }), /share/);
+    assert.throws(() => clock({ type: "between", from: at("next"), to: at("begin"), share: 0, of: invalid }), /share/);
+    assert.throws(() => clock({ type: "between", from: at("next"), to: at("begin", invalid), share: 0 }), /offset/);
+  }
+  assert.equal(reads, 9);
+  assert.equal(clock("next"), 2);
+  assert.equal(clock("next"), 2);
+  assert.equal(reads, 10);
+});
+
+test("bearing begins at the member phase plus the edge offset and ends without a lookahead", () => {
+  const contact = {
+    type: "relation", meet: "frames", a: { type: "world" }, b: shifted(onPart("a", "heel")),
+    during: {
+      type: "interval",
+      from: { type: "edge", statement: "step", side: "begin", offset: 0.125 },
+      to: { type: "edge", statement: "step", side: "end", offset: -0.125 },
+    },
+  } as const;
+  const bearing = (from: IAutoMovieInstantReference) => borneAt({
+    type: "group", id: "walk", statements: [
+      { type: "instant", id: "begin" },
+      after("before", at("begin"), 0.625 - 5e-7), after("down", at("begin"), 0.625),
+      after("last", at("begin"), 2.375 - 5e-7), after("off", at("begin"), 2.375),
+      { type: "group", id: "walks", statements: [{ type: "group", id: "way", statements: [{
+        type: "cycle", id: "step", from: at("begin"), period: { least: 1, prefers: 2, most: 3 },
+        until: { type: "passes", count: 1 }, members: [{
+          phase: 0.25, statements: [{ ...contact, during: { ...contact.during, from }, id: "first" }, { ...contact, id: "duplicate" }],
+        }],
+      }] }] },
+    ],
+  }, "a", ["walks"]);
+  assert.throws(() => bearing({ ...contact.during.from, statement: "other" }), /different cycle/);
+  assert.throws(() => bearing({ ...contact.during.from, offset: NaN }), /nonfinite edge/);
+  for (const whole of [-1, 0, Infinity, NaN])
+    assert.throws(() => bearing({
+      type: "between", from: contact.during.from, to: contact.during.to, share: -0.5, of: whole,
+    }), /invalid pass total/);
+  const read = bearing(contact.during.from);
+  assert.deepEqual(read("before"), []);
+  assert.deepEqual(read("down"), ["heel", "heel"]);
+  assert.deepEqual(read("last"), ["heel", "heel"]);
+  assert.deepEqual(read("off"), []);
 });

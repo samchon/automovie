@@ -1,6 +1,7 @@
 import { AutoMovieGeometryEnvironment } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieEnvironmentRouteGraph,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -33,6 +34,8 @@ export function prepareCrossingRoute(
       links,
       ...(body === undefined ? {} : { body }),
     });
+  const order = new Map(links.map(({ id }, index) => [id, index] as const));
+  const singleLink = links.length === 1;
 
   function evaluateAt(
     from: string,
@@ -40,16 +43,17 @@ export function prepareCrossingRoute(
     second: number,
     side: AutoMovieCompilerSide | undefined,
     state: prepareCrossingRoute.ITimedState,
-  ): AutoMovieGeometryEnvironment.IJoinedRouteResult {
+  ): AutoMovieGeometryEnvironment.IJoinedRouteGraph {
+    const riding = state.riding;
     const ridingTable: prepareRidingPlaces.IPosedTable | null =
-      state.riding !== undefined ? state.riding.tableAt(second, side) : null;
-    return prepared.routeAt({
+      riding !== undefined ? riding.tableAt(second, side) : null;
+    return prepared.graphAt({
       from,
       to,
       state: {
         portFrame: (occurrenceId: string, portalId: string) => {
-          if (state.riding !== undefined) {
-            const rest = state.riding.restPortFrame(occurrenceId, portalId);
+          if (riding !== undefined) {
+            const rest = riding.restPortFrame(occurrenceId, portalId);
             if (rest !== undefined) {
               return ridingTable !== null
                 ? ridingTable.portFrame(occurrenceId, rest)
@@ -58,17 +62,13 @@ export function prepareCrossingRoute(
           }
           return state.portFrame?.(occurrenceId, portalId, second, side);
         },
-        ...(state.controlValue === undefined
-          ? {}
-          : {
-              controlValue: (name: string) =>
-                state.controlValue!(name, second, side),
-            }),
+        controlValue: (name: string) => state.controlValue?.(name, second, side),
       },
     });
   }
 
   return {
+    portalId: (occurrenceId, portalId) => prepared.portalId(occurrenceId, portalId),
     cross(
       request: prepareCrossingRoute.ICrossRequest,
     ): prepareCrossingRoute.ICrossResult {
@@ -78,7 +78,6 @@ export function prepareCrossingRoute(
         interval,
         stepSeconds,
         breakpoints = [],
-        state,
       } = request;
       const span: number = interval.end - interval.start;
       const rawSteps: number = span / stepSeconds;
@@ -99,50 +98,132 @@ export function prepareCrossingRoute(
         span < Infinity &&
         stepSeconds > 0 &&
         stepSeconds < Infinity &&
-        rawSteps > 0 &&
-        rawSteps < Infinity &&
+        Math.max(1, Math.ceil(rawSteps)) + 2 * breakpoints.length < 0xffff_ffff &&
         validBreakpoints
       ) {
-        // Build ordered evaluation instants covering the entire half-open interval
-        // [start, end): start, every interior breakpoint, uniform interior steps,
-        // and the left-limit at `end` (closing boundary of the half-open crossing).
-        const instantSet: Map<number, AutoMovieCompilerSide | undefined> =
-          new Map();
-        instantSet.set(interval.start, "right");
-        for (const bp of breakpoints) {
-          if (bp > interval.start && bp < interval.end && !instantSet.has(bp)) {
-            instantSet.set(bp, "right");
+        const ambiguous = prepared.isAmbiguousPortalId(from) ? from
+          : prepared.isAmbiguousPortalId(to) ? to : undefined;
+        if (ambiguous !== undefined)
+          return {
+            admitted: false,
+            verdict: "refused",
+            continuousCertified: false,
+            route: null,
+            instantsEvaluated: 0,
+            edgesRead: 0,
+            refusals: [{
+              atSecond: interval.start,
+              linkId: "",
+              kind: "missing-port",
+              measured: null,
+              limit: null,
+              message: `Ambiguous portal "${ambiguous}". Resolve the occurrence and portal with portalId.`,
+            }],
+          };
+        const state = request.state;
+        const steps = Math.max(1, Math.ceil(rawSteps));
+        const cuts = [...new Set(breakpoints.filter((t) => t > interval.start && t < interval.end))]
+          .sort((a, b) => a - b);
+        // Merge the grid with authored discontinuities. Both limits matter at
+        // an interior cut. The opening and closing have only one owner each.
+        function* instants(): Generator<readonly [number, AutoMovieCompilerSide | undefined]> {
+          yield [interval.start, "right"];
+          let previous = interval.start;
+          let cut = 0;
+          for (let i = 1; i <= steps; ++i) {
+            const product = span * i;
+            const t = i === steps ? interval.end : interval.start +
+              (product < Infinity ? product / steps : span * (i / steps));
+            while (cut < cuts.length && cuts[cut]! <= t) {
+              previous = cuts[cut++]!;
+              yield [previous, "left"];
+              yield [previous, "right"];
+            }
+            if (t > previous && t < interval.end) {
+              yield [t, undefined];
+              previous = t;
+            }
           }
+          yield [interval.end, "left"];
         }
-        const steps: number = Math.max(1, Math.ceil(rawSteps));
-        for (let i: number = 1; i < steps; ++i) {
-          const t: number = interval.start + (span * i) / steps;
-          if (t > interval.start && t < interval.end && !instantSet.has(t)) {
-            instantSet.set(t, undefined);
-          }
-        }
-        const ordered: {
-          readonly second: number;
-          readonly side: AutoMovieCompilerSide | undefined;
-        }[] = [...instantSet.entries()]
-          .sort((a, b): number => a[0] - b[0])
-          .map(([second, side]) => ({ second, side }));
-        // Always check the left-limit at `end` so a link that closes or drifts out
-        // of reach before the crossing completes is caught cleanly.
-        ordered.push({ second: interval.end, side: "left" });
 
         const refusals: prepareCrossingRoute.ITimedRefusal[] = [];
+        type Edge = IAutoMovieEnvironmentRouteGraph.ILink;
+        // Unchanged distances need no per-instant history.
+        type Change = { readonly index: number; readonly second: number; readonly length: number };
+        const histories = new Map<Edge, Change[]>();
+        const common = new Map<string, Edge[]>();
+        let singleCrossing = false;
+        let first: AutoMovieGeometryEnvironment.IJoinedRouteGraph | undefined;
         let bestPortals: readonly string[] | null = null;
         let bestConnectors: readonly string[] | null = null;
-        let maxLength: number = 0;
-        let totalEdgesRead: number = 0;
-        let instantsEvaluated: number = 0;
-
-        for (const { second, side } of ordered) {
-          ++instantsEvaluated;
-          const answer: AutoMovieGeometryEnvironment.IJoinedRouteResult =
-            evaluateAt(from, to, second, side, state);
+        let maxLength = 0;
+        let totalEdgesRead = 0;
+        let instantsEvaluated = 0;
+        let lostAt: number | undefined;
+        let path: ReturnType<typeof AutoMovieGeometryEnvironment.routeJoinedSpaces> | undefined;
+        function route(joined: AutoMovieGeometryEnvironment.IJoinedRouteGraph) {
+          const answer = AutoMovieGeometryEnvironment.routeJoinedSpaces({ joined, from, to });
           totalEdgesRead += answer.edgesRead;
+          return answer;
+        }
+
+        for (const [second, side] of instants()) {
+          ++instantsEvaluated;
+          const joined = evaluateAt(from, to, second, side, state);
+          let answer: ReturnType<typeof route>;
+          if (!first) {
+            first = joined;
+            for (const [origin, edges] of joined.dynamicOutgoing ?? [])
+              common.set(origin, [...edges]);
+            // A settled path visits each portal once. With one origin or
+            // one bidirectional link it can include at most one moving leg.
+            singleCrossing = common.size === 1 || singleLink;
+            answer = route(joined);
+            path = answer;
+          } else if (refusals.length || lostAt !== undefined || from === to) {
+            answer = route(joined);
+          } else {
+            // Static adjacency is shared. A path survives until a directed
+            // edge disappears. Search again only when the intersection shrinks.
+            let changed = false;
+            for (const [origin, edges] of common) {
+              const next = joined.dynamicOutgoing?.get(origin);
+              const only = next?.[0];
+              const current = next && next.length > 1
+                ? new Map(next.map((edge) => [edge.connectorId, edge] as const))
+                : undefined;
+              let count = 0;
+              for (const edge of edges) {
+                const candidate = current ? current.get(edge.connectorId)
+                  : only?.connectorId === edge.connectorId ? only : undefined;
+                if (candidate && candidate.to === edge.to) {
+                  edges[count++] = edge;
+                  const history = histories.get(edge);
+                  const previous = history?.at(-1)?.length ?? edge.length;
+                  if (singleCrossing ? candidate.length > previous : candidate.length !== previous) {
+                    const change = { index: instantsEvaluated - 1, second, length: candidate.length };
+                    if (history && singleCrossing) history[0] = change;
+                    else if (history) history.push(change);
+                    else histories.set(edge, [change]);
+                  }
+                } else {
+                  histories.delete(edge);
+                  changed = true;
+                }
+              }
+              if (count === 0) common.delete(origin);
+              else edges.length = count;
+            }
+            if (!changed) continue;
+            // Only the adjacency survives the intersection. The first
+            // instant's link refusals are not findings about this route.
+            path = route({ ...first, dynamicOutgoing: common, refusals: [] });
+            if (path.reachable) continue;
+            lostAt = second;
+            // Keep the ordinary ordered refusals if an instant is disconnected.
+            answer = route(joined);
+          }
           if (!answer.reachable) {
             if (answer.refusals.length === 0) {
               refusals.push({
@@ -165,47 +246,87 @@ export function prepareCrossingRoute(
                 });
               }
             }
-            continue;
           }
-          if (bestPortals === null) {
-            bestPortals = answer.portals;
-            bestConnectors = answer.connectors;
-          }
-          if (answer.length > maxLength) maxLength = answer.length;
         }
 
-        // Evaluate forwarded Compiler/Kinematics continuous verdicts on demanded
-        // traversed inter-space links in exact declaration order.
         const traversedInterSpaceLinks: string[] = [];
-        if (bestConnectors !== null) {
-          const usedSet: Set<string> = new Set(bestConnectors);
-          for (const spec of links) {
-            if (usedSet.has(spec.id)) traversedInterSpaceLinks.push(spec.id);
+        if (first && path && !refusals.length) {
+          if (!path.reachable) {
+            const atSecond = lostAt ?? interval.start;
+            const overflow = path.refusals.find((row) => row.kind === "length");
+            refusals.push(overflow ? { ...overflow, atSecond } : {
+              atSecond, linkId: "", kind: "missing-port",
+              measured: null, limit: null,
+              message: "No single route remains available throughout the crossing.",
+            });
+          } else {
+            bestPortals = path.portals;
+            bestConnectors = path.connectors;
+            const legs = path.connectors.map((id, index) => {
+              const origin = path!.portals[index]!;
+              const target = path!.portals[index + 1]!;
+              const matches = (edge: Edge): boolean => edge.connectorId === id && edge.to === target;
+              const dynamic = common.get(origin)?.find(matches);
+              if (dynamic) traversedInterSpaceLinks.push(id);
+              const edge = dynamic ?? first!.outgoing.get(origin)!.find(matches)!;
+              return { length: edge.length, changes: histories.get(edge), cursor: 0 };
+            });
+            // Sum in traversal order only at instants where a distance changes.
+            maxLength = path.length;
+            // The index distinguishes both sides of a cut. Keep its real
+            // clock too, since added breakpoints need not lie on the grid.
+            let next: Change | undefined;
+            for (const leg of legs) {
+              const change = leg.changes?.[0];
+              if (change && (!next || change.index < next.index)) next = change;
+            }
+            while (next) {
+              const instant: Change = next;
+              next = undefined;
+              let length = 0;
+              for (const leg of legs) {
+                const change = leg.changes?.[leg.cursor];
+                if (change?.index === instant.index) {
+                  leg.length = change.length;
+                  ++leg.cursor;
+                }
+                length += leg.length;
+                const following = leg.changes?.[leg.cursor];
+                if (following && (!next || following.index < next.index)) next = following;
+              }
+              // Individually representable leg lengths can overflow in sum.
+              if (length === Infinity) {
+                refusals.push({
+                  atSecond: instant.second, linkId: "", kind: "length",
+                  measured: null, limit: Number.MAX_VALUE,
+                  message: `Travel from ${from} to ${to} exceeds the representable length.`,
+                });
+                break;
+              }
+              maxLength = Math.max(maxLength, length);
+            }
+            if (!refusals.length) traversedInterSpaceLinks.sort((a, b) => order.get(a)! - order.get(b)!);
           }
         }
 
         let continuousRefused: boolean = false;
         let continuousUndecided: boolean = false;
-        let allContinuouslyOpen: boolean =
-          traversedInterSpaceLinks.length === 0 ||
-          state.continuousVerdict !== undefined;
-
-        if (
-          refusals.length === 0 &&
-          bestPortals !== null &&
-          state.continuousVerdict !== undefined
-        ) {
+        const proof = !refusals.length && traversedInterSpaceLinks.length ? state.continuousVerdict : undefined;
+        let allContinuouslyOpen: boolean = traversedInterSpaceLinks.length === 0 || proof !== undefined;
+        if (proof !== undefined) {
           for (const linkId of traversedInterSpaceLinks) {
             const verdictEntry:
               | prepareCrossingRoute.ILinkContinuousVerdict
-              | undefined = state.continuousVerdict(linkId, interval);
+              | undefined = proof.call(state, linkId, interval);
             if (verdictEntry === undefined) {
               allContinuouslyOpen = false;
               continue;
             }
-            if (verdictEntry.verdict === "refused") {
+            const verdict = verdictEntry?.verdict;
+            if (verdict === "open") continue;
+            allContinuouslyOpen = false;
+            if (verdict === "refused") {
               continuousRefused = true;
-              allContinuouslyOpen = false;
               refusals.push({
                 atSecond: verdictEntry.bracket?.[0] ?? interval.start,
                 linkId,
@@ -216,9 +337,8 @@ export function prepareCrossingRoute(
                   verdictEntry.message ??
                   `Continuous verdict refused link "${linkId}" over [${interval.start}, ${interval.end}).`,
               });
-            } else if (verdictEntry.verdict === "undecided") {
+            } else if (verdict === "undecided") {
               continuousUndecided = true;
-              allContinuouslyOpen = false;
               refusals.push({
                 atSecond: verdictEntry.bracket?.[0] ?? interval.start,
                 linkId,
@@ -228,6 +348,16 @@ export function prepareCrossingRoute(
                 message:
                   verdictEntry.message ??
                   `Continuous verdict undecided for link "${linkId}" over [${interval.start}, ${interval.end}).`,
+              });
+            } else {
+              continuousUndecided = true;
+              refusals.push({
+                atSecond: interval.start,
+                linkId,
+                kind: "control",
+                measured: null,
+                limit: null,
+                message: `Invalid continuous verdict for link "${linkId}".`,
               });
             }
           }
@@ -305,7 +435,7 @@ export namespace prepareCrossingRoute {
   export interface ILinkContinuousVerdict {
     readonly verdict: CrossingVerdict;
     readonly bracket?: readonly [number, number];
-    readonly kind?: AutoMovieGeometryEnvironment.IJoinedLinkRefusal["kind"];
+    readonly kind?: Exclude<AutoMovieGeometryEnvironment.IJoinedLinkRefusal["kind"], "length">;
     readonly measured?: number | null;
     readonly limit?: number | null;
     readonly message?: string;
@@ -379,6 +509,8 @@ export namespace prepareCrossingRoute {
   }
 
   export interface IHandle {
+    /** Resolve a declared literal pair in this preparation, independently of its current availability. */
+    readonly portalId: (occurrenceId: string, portalId: string) => string | undefined;
     cross(request: ICrossRequest): ICrossResult;
   }
 }

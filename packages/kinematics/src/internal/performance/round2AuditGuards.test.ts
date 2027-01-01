@@ -519,6 +519,10 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
     assert.equal(keptGaps.length, 0, "distant inexact kept pair and missing pair produce no gaps");
     assert.equal(moveAccesses, 0, "distant inexact kept pair must trigger 0 moveFrameColumns/Jacobians");
     assert.equal(keptFindings.length, 1, "missing body finding must be preserved");
+    const reversed: unknown[] = [];
+    assert.deepEqual(readSolids(scene, solids, [3, 2], 0.2, reversed as never[]), []);
+    assert.deepEqual(reversed, keptFindings);
+    assert.equal(moveAccesses, 0);
 
     // 2. Two exact bounded buckets sharing a pair trigger 1 physics batch and 1 Jacobian for that pair.
     const shared = solids.pairs[0]!.pair;

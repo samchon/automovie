@@ -91,6 +91,10 @@ describe("step records", () => {
       }
       await run("blocked", "renamed");
       assert.deepEqual(calls, ["prior", "blocked", "renamed"]);
+      assert.ok(written.every((entry) => entry.worker === process.pid));
+      assert.deepEqual(written.flatMap(({ finished, attempt }) =>
+        finished ? [[attempt, finished.id, finished.state]] : []),
+      [[1, "prior", "fail"], [2, "blocked", "fail"]]);
       assert.deepEqual(written.map(({ phase, attempt, id }) => [attempt, phase, id]), [
         [1, "loading", undefined], [1, "hooks", task.suite!.id],
         [1, "test", "prior"], [1, "body", "prior"], [1, "hooks", task.suite!.id],

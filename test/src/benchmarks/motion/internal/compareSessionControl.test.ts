@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IMotionRow } from "../IMotionRow.ts";
+import { comparedFields } from "./comparedFields.ts";
 import { compareSessionControl } from "./compareSessionControl.ts";
 import { digest } from "./digest.ts";
 import { sessionTrace } from "./sessionTrace.ts";
@@ -32,6 +33,18 @@ function request(counted: boolean, z = 0, closedZ = 0): IMotionRow {
     ...(counted && { work: { "pose.localHit": 1 } }),
   };
 }
+
+test("profile parity retains live and closed reads even when output hashes agree", () => {
+  const clean = request(false);
+  const fields = (row: IMotionRow) => Object.fromEntries(
+    [...comparedFields(clean, row)].map((key) => [key, row[key]]),
+  );
+  assert.deepEqual(fields({ ...request(false), releaseMs: 41 }), fields(clean));
+  for (const changed of [request(false, -0), request(false, 0, -0), { ...clean, closed: undefined }]) {
+    assert.equal(changed.outputHash, clean.outputHash);
+    assert.notDeepEqual(fields(changed), fields(clean));
+  }
+});
 
 test("session accounting compares public output despite different internal probe events", () => {
   const reference = request(false);

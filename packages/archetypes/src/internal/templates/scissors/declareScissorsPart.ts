@@ -63,9 +63,9 @@ export function declareScissorsPart(
   const upperBladeMount = AutoMovieArchetypeLocalFrame.turns([0, 0, halfLength], []);
   const upperFrame = AutoMovieArchetypePart.frame({
     base: { frame: identity, accepts: "both" },
-    fingerMount: { frame: thumbFrame, accepts: "base" },
-    shankMount: { frame: identity, accepts: "base" },
-    bladeMount: { frame: upperBladeMount, accepts: "base" },
+    fingerMount: { frame: thumbFrame, accepts: "support" },
+    shankMount: { frame: identity, accepts: "support" },
+    bladeMount: { frame: upperBladeMount, accepts: "support" },
     thumbRing: { frame: thumbFrame, accepts: "both" },
     cutEdge: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, halfLength], []), accepts: "both" },
     tip: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, blade], []), accepts: "both" },
@@ -101,10 +101,10 @@ export function declareScissorsPart(
   });
   const rootFrame = AutoMovieArchetypePart.frame({
     base: { frame: identity, accepts: "both" },
-    pivotMount: { frame: identity, accepts: "base" },
-    fingerMount: { frame: AutoMovieArchetypeLocalFrame.turns([xRing, 0, zRing], []), accepts: "base" },
-    shankMount: { frame: identity, accepts: "base" },
-    bladeMount: { frame: lowerBladeMount, accepts: "base" },
+    pivotMount: { frame: identity, accepts: "support" },
+    fingerMount: { frame: AutoMovieArchetypeLocalFrame.turns([xRing, 0, zRing], []), accepts: "support" },
+    shankMount: { frame: identity, accepts: "support" },
+    bladeMount: { frame: lowerBladeMount, accepts: "support" },
     fingerRing: { frame: AutoMovieArchetypeLocalFrame.turns([xRing, 0, zRing], []), accepts: "both" },
     cutEdge: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, halfLength], []), accepts: "both" },
     tip: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, blade], []), accepts: "both" },

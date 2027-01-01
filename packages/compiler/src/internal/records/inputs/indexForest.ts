@@ -1,8 +1,10 @@
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
+import { admissionBytes } from "./admissionBytes";
 import { advanceDurability } from "./advanceDurability";
 import { collectionKey } from "./collectionKey";
+import type { measureEdit } from "./measureEdit";
 import { orderedIndex } from "./orderedIndex";
 import { reviseCollection } from "./reviseCollection";
 
@@ -12,6 +14,7 @@ export function indexForest(
   roots: ReadonlyMap<string, IRoot>,
   stamp: number,
   admissions: IForest["admissions"] = previous.admissions,
+  meter?: ReturnType<typeof measureEdit>,
 ): IForest {
   const groups: Map<string, Map<string, IMember>> = new Map();
   const changed: IRoot[] = [];
@@ -33,7 +36,8 @@ export function indexForest(
       changed.push(root);
       if (before !== undefined) changed.push(before);
     }
-    bytes += root.bytes;
+    const items = admissions.size ? admissions.get(key) : undefined;
+    bytes += items ? root.bytes + admissionBytes(items, meter) : root.bytes;
   }
   for (const [key, before] of previous.roots)
     if (!roots.has(key)) changed.push(before);

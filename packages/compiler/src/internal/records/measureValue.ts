@@ -243,7 +243,7 @@ export function measureValue(
     const previous = backings?.get(buffer);
     if (previous) {
       const kind = AutoMovieGeometryPlainContentOperations.PLAIN_BUFFERS.get(brand);
-      if (kind && !kind.settle && equalBinaries(new Uint8Array(previous), new Uint8Array(buffer), trial?.debit)) {
+      if (kind && !kind.settle && equalBinaries(new Uint8Array(previous), new Uint8Array(buffer), trial?.debit.bind(trial))) {
         const view = kind.create(previous);
         if (ArrayBuffer.isView(view) && Object.getPrototypeOf(view) === Object.getPrototypeOf(item)) {
           Object.preventExtensions(view);

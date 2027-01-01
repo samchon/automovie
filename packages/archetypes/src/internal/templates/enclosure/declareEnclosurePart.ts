@@ -31,22 +31,9 @@ function withDemand(
   demand: IAutoMoviePartSlot.IDemand & { readonly mount: string },
 ): IAutoMoviePartUse {
   const source = asUse(part);
-  const prior = source.slot?.demand;
   return {
     ...source,
-    slot: {
-      ...source.slot,
-      demand: prior === undefined
-        ? demand
-        : {
-            ...prior,
-            ...demand,
-            ...(prior.ports && { ports: { ...prior.ports, ...demand.ports } }),
-            ...(prior.controls && { controls: { ...prior.controls, ...demand.controls } }),
-            ...(prior.sites && { sites: { ...prior.sites, ...demand.sites } }),
-            ...(prior.maxSize && { maxSize: { ...prior.maxSize, ...demand.maxSize } }),
-          },
-    },
+    slot: AutoMovieArchetypePart.slot(source.slot, demand),
   };
 }
 

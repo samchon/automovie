@@ -197,7 +197,7 @@ export function declareTargetPart(input: {
       depth: layer,
     };
     const mountPort = `ring${index + 1}Mount`;
-    extraPorts[mountPort] = { frame: AutoMovieArchetypeLocalFrame.turns([0, middle, layerCenterZ], []), accepts: "base" };
+    extraPorts[mountPort] = { frame: AutoMovieArchetypeLocalFrame.turns([0, middle, layerCenterZ], []), accepts: "support" };
     for (const [usesMap, joinsMap, paintName] of [
       [evenUses, evenJoins, painted[0]],
       [oddUses, oddJoins, painted[1]!],

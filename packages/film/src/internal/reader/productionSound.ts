@@ -285,6 +285,10 @@ export function productionSound(
     const horiz: number = AutoMovieGeometryMath.hypot(dx, dz);
     return horiz > 1e-6 ? horiz : Math.max(dy, 1e-6);
   }
+  const framesByStage = new WeakMap<
+    IAutoMovieCompiledEnvironment,
+    ReadonlyMap<string, IAutoMovieRigidTransform>
+  >();
   function derivePlaceResponse(
     play: IShotReader,
     sample: Pick<
@@ -307,15 +311,17 @@ export function productionSound(
     if (handle === null) return {};
     const posedPlacements: ReadonlySet<string> | undefined =
       play.posedPlacementsAt?.(second, side);
-    let activePlacements: Map<string, IAutoMovieRigidTransform> | undefined;
     const activePlacementFrame = (placementId: string): IAutoMovieRigidTransform | undefined => {
-      if (activePlacements === undefined) {
-        work?.debit("operations");
-        activePlacements = new Map(
-          (activeStage?.placements ?? []).map(({ id, frame }) => [id, frame] as const),
-        );
+      if (!activeStage) return undefined;
+      let frames = framesByStage.get(activeStage);
+      if (!frames) {
+        const indexed = new Map<string, IAutoMovieRigidTransform>();
+        work?.debit("operations", activeStage.placements.length);
+        for (const { id, frame } of activeStage.placements) indexed.set(id, frame);
+        framesByStage.set(activeStage, indexed);
+        frames = indexed;
       }
-      return activePlacements.get(placementId);
+      return frames.get(placementId);
     };
     const dynamicFillScale: preparePlaceAcoustics.DynamicFillScale = (
       placementId: string,

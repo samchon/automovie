@@ -115,24 +115,15 @@ export function applySpaceSlots(
     const localRotation: IAutoMovieQuaternion =
       occurrence.localRotation ?? occurrence.worldFrame.rotation;
     const aligned = prepared?.get(key);
-    const outcome = aligned ?? checkPartSlot(
-      occurrence.compiled,
+    const outcome = checkPartSlot(
+      aligned?.source ?? occurrence.compiled,
       entry.slot,
       localRotation,
       entry.at,
       measureExtent,
+      aligned?.compiled,
     );
-    if (aligned) {
-      for (const error of aligned.errors)
-        errors.push({ ...error, segments: [...entry.at, ...error.segments] });
-      const maxSize = entry.slot.demand?.maxSize;
-      if (maxSize !== undefined) {
-        const measured = checkPartSlot(
-          occurrence.compiled, { demand: { maxSize } }, localRotation, entry.at, measureExtent,
-        );
-        errors.push(...measured.errors);
-      }
-    } else if (outcome.errors.length > 0) errors.push(...outcome.errors);
+    errors.push(...outcome.errors);
     let nextWorldFrame: IAutoMovieTransform = occurrence.worldFrame;
     let nextPartFrame = occurrence.partFrame;
     if (outcome.mountPort !== undefined) {

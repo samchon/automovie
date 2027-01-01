@@ -548,7 +548,7 @@ export async function openRenderCheckpoint(
           try {
             let target: string;
             let metadata: IFlow;
-            let inherited: Float32Array | undefined;
+            let inherited: Float32Array | null | undefined;
             let drawing: Promise<Float32Array> | undefined;
             try {
               if (index === null)
@@ -579,7 +579,8 @@ export async function openRenderCheckpoint(
                   checkMount();
                   return kept;
                 }
-                if (!staged) keptFlows.delete(index);
+                // Keep the index until a new flow commits. A different endpoint
+                // may still be readable if drawing or publication fails.
               }
               const source = manifest.keys && await borrow();
               if (source?.covers(index, seconds) && source.covers(following, next)) {
@@ -742,7 +743,7 @@ function validManifest(manifest: IManifest): boolean {
   });
 }
 
-function decodeFlow(bytes: Buffer, target: string, metadata: IFlow): Float32Array {
+function decodeFlow(bytes: Buffer, target: string, metadata: IFlow): Float32Array | null {
   const stored = unpack<IFlow>(bytes, target);
   const padding = stored.metadata.aligned === true
     ? flowPadding(bytes.length - stored.pixels.length)
@@ -751,13 +752,15 @@ function decodeFlow(bytes: Buffer, target: string, metadata: IFlow): Float32Arra
     stored.metadata.identity !== metadata.identity ||
     stored.metadata.index !== metadata.index ||
     !Object.is(stored.metadata.seconds, metadata.seconds) ||
-    !Object.is(stored.metadata.next, metadata.next) ||
+    !Number.isFinite(stored.metadata.next) || stored.metadata.next <= stored.metadata.seconds ||
     stored.metadata.width !== metadata.width ||
     stored.metadata.height !== metadata.height ||
     stored.pixels.length !== padding + metadata.width * metadata.height * 8 ||
     stored.pixels.subarray(0, padding).some((value) => value !== 0)
   )
     throw new Error(`Render checkpoint flow identity mismatch in ${target}`);
+  // A valid flow for another interval stays committed until replacement succeeds.
+  if (!Object.is(stored.metadata.next, metadata.next)) return null;
   // Each read owns its bytes. An unaligned header still needs an aligned copy.
   const pixels = stored.pixels.subarray(padding);
   return pixels.byteOffset % Float32Array.BYTES_PER_ELEMENT === 0

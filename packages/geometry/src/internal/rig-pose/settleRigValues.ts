@@ -44,12 +44,15 @@ export function settleRigValues(
     ({ rest }) => rest,
   );
   const stated: Set<number> = new Set();
+  let requestedTwists: Map<number, number> | undefined;
   let index = 0;
   for (const { coordinate, value } of pose.values) {
     const number: number = numberOf(coordinate);
     record?.(number, index++);
     if (number < 0) continue;
     values[number] = value;
+    if (coordinates[number]?.motion === "twist")
+      (requestedTwists ??= new Map()).set(number, value);
     stated.add(number);
   }
   const { followers, order, cyclic }: IFollowerOrder = orderOf(stated);
@@ -61,8 +64,13 @@ export function settleRigValues(
   }
   hold(stated);
   follow(new Set());
+  // Shared ranges may deliberately give back some of a requested twist.
+  requestedTwists = undefined;
   const gave: ReadonlySet<number> = giveSumsBack(rig, values);
-  if (gave.size > 0) follow(gave);
+  if (gave.size > 0) {
+    hold(gave);
+    follow(gave);
+  }
   return values;
 
   function cut(number: number): boolean {
@@ -81,10 +89,15 @@ export function settleRigValues(
         x: roomOf(rig, x, values),
         y: roomOf(rig, x + 1, values),
       };
-      values.set(
-        holdSwing(ballOf(rig, x), bounds, values[x]!, values[x + 1]!),
-        x,
-      );
+      const ball = ballOf(rig, x);
+      values.set(holdSwing(ball, bounds, values[x]!, values[x + 1]!), x);
+      // The feasible twist belongs to the projected swing, including follower swings.
+      if (ball.twistBySwing?.length && coordinates[x + 2]?.motion === "twist") {
+        // Projection may also widen the range. A provisional cut must not
+        // discard a requested twist admitted at the final swing.
+        values[x + 2] = requestedTwists?.get(x + 2) ?? values[x + 2]!;
+        cut(x + 2);
+      }
     });
   }
 

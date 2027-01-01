@@ -97,3 +97,17 @@ test("tells the load that is left over where the system has no definite answer",
   assert.ok(left > 0 && left <= 1, `share ${left}`);
   assert.ok(solution.every(Number.isFinite));
 });
+
+test("tiny screened loads retain their displacement and original residual across solves", () => {
+  const tiny = 1e-200;
+  const solve = prepareSkinPoisson(Int32Array.of(0), Int32Array.of(0), Int32Array.of(0),
+    new Int32Array(), new Float64Array(), Float64Array.of(tiny), Float64Array.of(tiny), 1e-9)();
+  for (const amount of [1, 0, -2, 1]) {
+    const rhs = Float64Array.of(amount * tiny, 0, 0);
+    const out = new Float64Array(3);
+    assert.equal(solve(rhs, out), 0);
+    assert.ok(Math.abs(out[0]! - amount) <= 1e-9);
+    assert.ok(Math.abs(tiny * out[0]! - rhs[0]!) / tiny <= 1e-9);
+    assert.deepEqual([...out.slice(1)], [0, 0]);
+  }
+});

@@ -85,8 +85,9 @@ test("reuses a verified motion entry bundle and prepared value across 8 and 16 l
     const source: string = `"use prepared";\nrequire("node:fs").appendFileSync(${JSON.stringify(runs)}, "x");\nexports.default = { value: 1 };\n`;
     fs.writeFileSync(entry, source);
     const plugin = createMotionTrackPlugin(root, 1, async () => "sdk");
+    const watched = new Set<string>();
     const load = (): Promise<string> => (plugin.load as (id: string) => Promise<string>).call(
-      { addWatchFile: (): void => undefined },
+      { addWatchFile: (file: string): void => { watched.add(file); } },
       entry,
     );
     const builds = (): number => fs.statSync(count).size;
@@ -105,6 +106,22 @@ test("reuses a verified motion entry bundle and prepared value across 8 and 16 l
       assert.notEqual(changed, first);
       assert.equal(builds(), 3);
       assert.equal(fs.readFileSync(runs, "utf8"), "xx");
+      const data = path.join(root, "value.json");
+      fs.writeFileSync(data, "1");
+      fs.writeFileSync(entry, source.replace("value: 1",
+        `value: JSON.parse(require("node:fs").readFileSync(${JSON.stringify(data)}, "utf8"))`));
+      const external = await load();
+      assert.ok(watched.has(data));
+      watched.clear();
+      assert.equal(await load(), external);
+      assert.ok(watched.has(data));
+      const compiled = builds();
+      fs.writeFileSync(data, "2");
+      const modified = await load();
+      assert.notEqual(modified, external);
+      assert.equal(await load(), modified);
+      assert.equal(builds(), compiled);
+      assert.equal(fs.readFileSync(runs, "utf8"), "xxxx");
     } finally {
       await (plugin.closeBundle as () => Promise<void>)();
     }

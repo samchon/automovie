@@ -95,7 +95,8 @@ export function readPartProducts(
       unavailable.push("ports", "controls");
       return { ports: null, controls: null };
     }
-    const ports = [...new Set(listPublicNames(use.part, "ports"))];
+    const sites = places?.filter((place) => place.kind === undefined).map(({ id }) => id);
+    const ports = [...new Set(listPublicNames(use.part, "ports", sites))];
     const controls = [...listPublicNames(use.part, "controls")];
     const reader = take(compiler.parts.prepare(ID, { ports, controls }));
     if (reader === null) {

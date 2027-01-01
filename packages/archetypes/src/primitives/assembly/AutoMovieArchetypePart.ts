@@ -183,9 +183,9 @@ export namespace AutoMovieArchetypePart {
     return declarePartModel(id, root, location);
   }
 
-  /** State one slot capability demand and optional caller name map. */
-  export function slot(input?: IAutoMoviePartSlot): IAutoMoviePartSlot {
-    return declarePartSlot(input);
+  /** Add a receiver demand while preserving earlier constraints and their name maps. */
+  export function slot(input?: IAutoMoviePartSlot, receiver?: IAutoMoviePartSlot.IDemand): IAutoMoviePartSlot {
+    return declarePartSlot(input, receiver);
   }
 
   /** Normalize a colour swatch or partial appearance into one occurrence coat. */

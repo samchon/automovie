@@ -119,9 +119,9 @@ export function declareFieldHockeyStickPart(input: {
   const handleMount = AutoMovieArchetypeLocalFrame.turns([0, foot, AutoMovieArchetypeMeasure.product([-1, gripR])], []);
   const ports: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    mount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
-    arcMount: AutoMovieArchetypeLocalFrame.port(arcMount, "base"),
-    handleMount: AutoMovieArchetypeLocalFrame.port(handleMount, "base"),
+    mount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
+    arcMount: AutoMovieArchetypeLocalFrame.port(arcMount, "support"),
+    handleMount: AutoMovieArchetypeLocalFrame.port(handleMount, "support"),
     grip: AutoMovieArchetypeLocalFrame.port(gripSite.frame, "support"),
     blade: AutoMovieArchetypeLocalFrame.port(bladeSite.frame, "support"),
   };

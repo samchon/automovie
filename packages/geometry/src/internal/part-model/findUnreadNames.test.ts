@@ -1425,16 +1425,16 @@ describe("Unread names across referenced models", (): void => {
     assert.deepEqual(unreadOf(binding("paired"), models), []);
   });
 
-  test("the share and course of a reference read the assembly around it, and its slot the use first", (): void => {
+  test("the share, course and receiver size of a reference read the enclosing assembly first", (): void => {
     const amount = { dimension: "amount" } as const;
     const rows: readonly {
-      readonly unit: "" | "m"; readonly own: boolean; readonly extra: Omit<IAutoMoviePartUse, "part">;
+      readonly unit: "" | "m"; readonly extra: Omit<IAutoMoviePartUse, "part">;
     }[] = [
-      { unit: "", own: false, extra: { share: amount } },
-      { unit: "", own: false, extra: { course: { shape: { type: "line", along: "x", align: "min", length: 2 }, count: amount } } },
-      { unit: "m", own: true, extra: { slot: { demand: { maxSize: { x: amount } } } } },
+      { unit: "", extra: { share: amount } },
+      { unit: "", extra: { course: { shape: { type: "line", along: "x", align: "min", length: 2 }, count: amount } } },
+      { unit: "m", extra: { slot: { demand: { maxSize: { x: amount } } } } },
     ];
-    for (const { unit, own, extra } of rows) {
+    for (const { unit, extra } of rows) {
       const house = (values: Pick<IAutoMoviePartUse, "values">): IAutoMoviePartUse => ({
         draw: { family: "house", units: { amount: unit }, fixed: { amount: 3 } },
         part: around({ tile: reference("tile", { ...extra, ...values }) }),
@@ -1442,7 +1442,7 @@ describe("Unread names across referenced models", (): void => {
       const models = { tile: { part: boxLeaf() } };
       assert.deepEqual(unreadOf(house({}), models), []);
       assert.deepEqual(unreadOf(house({ values: { amount: 2 } }), models), [
-        own ? size("root", "draw", "fixed", "amount") : size("root", "part", "uses", "tile", "values", "amount"),
+        size("root", "part", "uses", "tile", "values", "amount"),
       ]);
     }
   });
@@ -1840,4 +1840,19 @@ describe("Unread names against controls written by hand", (): void => {
     assert.deepEqual(names(edited), names(read(0.2, false, true)));
     assert.deepEqual(read(width, false, false), first);
   });
+});
+
+test("a slot expression consumes its enclosing name and falls back only without that name", () => {
+  const models = { tile: { part: boxLeaf() } };
+  for (const [parent, local] of [[0.1, 0.3], [0.3, 0.1], [undefined, 0.3]] as const) {
+    const root: IAutoMoviePartUse = {
+      ...(parent !== undefined && { draw: { family: "house", units: { amount: "m" }, fixed: { amount: parent } } }),
+      part: around({ tile: reference("tile", {
+        values: { amount: local },
+        slot: { demand: { maxSize: { x: { dimension: "amount" } } } },
+      }) }),
+    };
+    assert.deepEqual(unreadOf(root, models), parent === undefined ? [] :
+      [size("root", "part", "uses", "tile", "values", "amount")]);
+  }
 });

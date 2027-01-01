@@ -1,3 +1,4 @@
+import { AutoMovieRecoveryObservation } from "../../observation/AutoMovieRecoveryObservation";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -45,6 +46,38 @@ describe("observeRecoverySlabs", (): void => {
     savedSections: [saved],
     slabPairs: [],
   };
+
+  test("rebinds both triangular ports after an empty miss and preserves native face multiplicity", () => {
+    const upper = { ...saved, coordinateMm: 2, observationIdentity: "upper",
+      sourceLineage: [{ ...closed, coordinateMm: 2 }] };
+    const request = { ...input, savedSections: [saved, upper], slabPairs: [{ beforeMm: 1, afterMm: 2 }] };
+    const observe = AutoMovieRecoveryObservation.observeSlabs;
+    const baseline = observe(request);
+    assert.ok(baseline.value);
+    const slab = baseline.value.slabs[0]!;
+    // The base is below both planes. Each of the three remaining faces
+    // contributes a quadrilateral between the two triangular end cycles.
+    assert.deepEqual(slab.boundsMm, [1, 2]);
+    assert.equal(slab.components.length, 1);
+    assert.equal(slab.components[0]!.cycles.length, 2);
+    assert.deepEqual([...slab.components[0]!.sourceTriangleIds].sort(), [1, 2, 3]);
+    assert.deepEqual(slab.ports.map(({ side, status, exactSourceTriangleIds }) =>
+      [side, status, [...exactSourceTriangleIds].sort()]), [
+      ["before", "unique-component", [1, 2, 3]], ["after", "unique-component", [1, 2, 3]],
+    ]);
+    const retry = observe({ ...request, savedSections: [{ ...saved, sourceLineage: [] }, saved, upper] });
+    assert.ok(!retry.success && retry.value);
+    assert.deepEqual(retry.errors.map(({ path }) => path), ["$input.savedSections[0]"]);
+    assert.deepEqual(retry.value.slabs, baseline.value.slabs);
+    assert.deepEqual(retry.value.sections, baseline.value.sections);
+    for (const ordinal of [0.25, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
+      const malformed = observe({ ...input, savedSections: [{ ...saved, sourceLineage: [{
+        ...closed, publication: { success: true, type: "closed", loopIndex: ordinal, curveName: "tet" },
+      }] }] });
+      assert.ok(!malformed.success && malformed.value === null);
+      assert.match(malformed.errors[0]!.reason, /caller curve reference/u);
+    }
+  });
 
   test("indexes faces outside the saved cut only once for both slab and contour queries", (): void => {
     for (const count of [8, 16]) {

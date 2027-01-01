@@ -71,13 +71,13 @@ export function declareShavingRazorPart(
   const suppliedHandle = params.handle !== undefined;
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    handleMount: { frame: alongZ, accepts: "base" },
+    handleMount: { frame: alongZ, accepts: "support" },
     cartridgeMount: {
       frame: AutoMovieArchetypeLocalFrame.turns(
         [0, 0, AutoMovieArchetypeMeasure.sum([handleLength, AutoMovieArchetypeMeasure.product([0.5, headLength])])],
         [{ axis: "z", degrees: 90 }],
       ),
-      accepts: "base",
+      accepts: "support",
     },
   };
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = suppliedHandle
@@ -110,10 +110,7 @@ export function declareShavingRazorPart(
         : ("part" in params.handle
             ? AutoMovieArchetypePart.use(params.handle.part, {
                 ...params.handle,
-                slot: {
-                  ...(params.handle.slot ?? {}),
-                  demand: { mount: "base", sites: { grip: { surface: "point" } } },
-                },
+                slot: AutoMovieArchetypePart.slot(params.handle.slot, { mount: "base", sites: { grip: { surface: "point" } } }),
               })
             : AutoMovieArchetypePart.use(params.handle, {
                 slot: { demand: { mount: "base", sites: { grip: { surface: "point" } } } },

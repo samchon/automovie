@@ -49,19 +49,7 @@ const xRoll = (xyz: Pt) => AutoMovieArchetypeLocalFrame.facing(xyz, [1, 0, 0], [
 
 function fitSlot(part: CoasterCarSlot, required: IAutoMoviePartSlot.IDemand): IAutoMoviePartUse {
   const use = "part" in part ? part : AutoMovieArchetypePart.use(part);
-  const demand = use.slot?.demand;
-  return {
-    ...use,
-    slot: {
-      ...use.slot,
-      demand: {
-        ...demand,
-        mount: demand?.mount ?? required.mount,
-        ports: { ...required.ports, ...demand?.ports },
-        sites: { ...required.sites, ...demand?.sites },
-      },
-    },
-  };
+  return { ...use, slot: AutoMovieArchetypePart.slot(use.slot, required) };
 }
 
 /** Declare a single-seat coaster car on four rolling wheels with optional latched lap bar and clearance constraints. */
@@ -95,7 +83,7 @@ export function declareCoasterCarPart(data: IData, params: ICoasterCarPartInput 
   const floorTop = 0.5 * build.floor;
   const seatX = neg(seatAside);
   const weightOf = (share: number): IAutoMoviePartLeaf["element"]["weight"] =>
-    params.mass !== undefined ? { type: "allocated", share } : { type: "drawing" };
+    params.mass !== undefined ? { type: "allocated", share } : { type: "allocated", density: 0 };
 
   const installFrame = AutoMovieArchetypePart.frame(
     {
@@ -221,7 +209,6 @@ export function declareCoasterCarPart(data: IData, params: ICoasterCarPartInput 
     material: "nylon",
   });
 
-  // Note: uses.install keeps the wheel-room & doorway clearance draw rules active only on non-empty numeric bindings.
   const constraints = [
     { terms: { floorHeight: 1, wheelDiameter: -1 }, minimum: build.floor + build.wheelRoom.above, reason: "The wheels turn under the floor." },
     { terms: { length: 0.5, boardingDepth: -0.5 }, minimum: build.front + build.boardingAhead, reason: "The way in ends behind the car's front." },
@@ -234,23 +221,15 @@ export function declareCoasterCarPart(data: IData, params: ICoasterCarPartInput 
 
   const uses: Record<string, IAutoMoviePartUse> = {
     install: AutoMovieArchetypePart.use(installFrame, {
+      bindings: {
+        wheelDiameter, floorHeight, length, boardingDepth,
+        ...(stockSeat ? { width, seatWidth, seatDepth, seatAside } : {}),
+      },
       draw: {
         family: "coasterWheelRoom",
         units: {
           wheelDiameter: "m", floorHeight: "m", length: "m", boardingDepth: "m",
           ...(stockSeat ? { width: "m", seatWidth: "m", seatDepth: "m", seatAside: "m" } as const : {}),
-        },
-        fixed: {
-          wheelDiameter: typeof wheelDiameter === "number" ? wheelDiameter : ref.wheelDiameter,
-          floorHeight: typeof floorHeight === "number" ? floorHeight : ref.floorHeight,
-          length: typeof length === "number" ? length : ref.length,
-          boardingDepth: typeof boardingDepth === "number" ? boardingDepth : ref.boardingDepth,
-          ...(stockSeat ? {
-            width: typeof width === "number" ? width : ref.width,
-            seatWidth: typeof seatWidth === "number" ? seatWidth : ref.seatWidth,
-            seatDepth: typeof seatDepth === "number" ? seatDepth : ref.seatDepth,
-            seatAside: typeof seatAside === "number" ? seatAside : ref.seatAside,
-          } : {}),
         },
         constraints,
         ...(stockSeat ? {
@@ -318,7 +297,10 @@ export function declareCoasterCarPart(data: IData, params: ICoasterCarPartInput 
       base: "frame",
       uses: {
         frame: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(
-          { pivot: AutoMovieArchetypeLocalFrame.port(xRoll([0, neg(armRise), overReach]), "base") },
+          {
+            pivot: AutoMovieArchetypeLocalFrame.port(xRoll([0, neg(armRise), overReach]), "both"),
+            origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "support"),
+          },
           { grip: AutoMovieArchetypeContact.grip({ frame: idFrame(), length: span, radius: build.bar }) },
         )),
         left: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
@@ -335,9 +317,9 @@ export function declareCoasterCarPart(data: IData, params: ICoasterCarPartInput 
         })),
       },
       joins: {
-        left: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "pivot"), AutoMovieArchetypePart.ref("left", "origin")),
-        right: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "pivot"), AutoMovieArchetypePart.ref("right", "origin")),
-        bar: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "pivot"), AutoMovieArchetypePart.ref("bar", "origin")),
+        left: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "origin"), AutoMovieArchetypePart.ref("left", "origin")),
+        right: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "origin"), AutoMovieArchetypePart.ref("right", "origin")),
+        bar: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "origin"), AutoMovieArchetypePart.ref("bar", "origin")),
       },
       ports: { pivot: AutoMovieArchetypePart.ref("frame", "pivot") },
       sites: { grip: AutoMovieArchetypePart.ref("frame", "grip") },

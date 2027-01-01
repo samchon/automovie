@@ -21,6 +21,7 @@ import { flyFrame } from "./flyFrame";
 import { layStart } from "./layStart";
 import { measurePassing } from "./measurePassing";
 import { placeLooseLinks } from "./placeLooseLinks";
+import { prepareLagMover } from "./prepareLagMover";
 import { prepareLoose } from "./prepareLoose";
 import { prepareNearing } from "./prepareNearing";
 import { preparePointTravel } from "./preparePointTravel";
@@ -144,6 +145,67 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
       mass: null,
     };
   }
+
+  test.each(["standing", "speed", "rounding"])("single carried frame matches ordinary storage after %s", (mode) => {
+    const end = 1 / 1024;
+    const place = stillCurve("place", [0, 0, 0]);
+    place.coefficients[1] = 1;
+    const one = prepareLoose(createFindingReport("standing-frame"), {
+      bodies: [{
+        body: 0, rig: makePinnedTriangleRig(Uint32Array.of(0)), loose: [0], shape: [],
+        pieces: {
+          body: 0, interval: { start: 0, end }, holder: -1, place,
+          attitude: stillCurve("attitude", [0, 0, 1, 0]), coordinates: [], still: new Float64Array(0),
+        },
+      }],
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end }, start: [], most: 1e9,
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const span = prepareSpan(one, 0, end, state);
+    const frame = stepFrame(one, span, state, 0, end, false, { left: 1e9 });
+    assert.ok(frame && !frame.fault);
+    const states = [0, end].map((second) => {
+      const places = Float64Array.of(second, -0, 0, second - 1, 0, 0, second, 0, 1);
+      const speeds = Float64Array.of(1, 0, 0, 1, 0, 0, 1, 0, 0);
+      // The last point alone rejects the rest test or the rounded knot.
+      if (mode === "rounding") places[8] = 2 ** 15 + 2 ** -9;
+      else if (second === end) {
+        places[8]! += 2 ** -20;
+        if (mode === "speed") speeds[8] = 1;
+      }
+      return { ...frame.states[0]!, second, places, speeds };
+    });
+    const spans = [[{ ...frame, states }]];
+    const original = states.map(({ places, speeds }) => [places.slice(), speeds.slice()]);
+    const expected = storeStates(one, spans, one, null);
+    const reads: [number, string][] = [];
+    const movers = one.movers.map((mover) => {
+      const reader = prepareLagMover(mover, new Float64Array(32));
+      return { ...reader, readFrame(t: number, side: "left" | "right", out: Float64Array) {
+        reads.push([t, side]);
+        reader.readFrame!(t, side, out);
+      } };
+    });
+    const scratch = new Float64Array(21).fill(Infinity);
+    let retired = 0;
+    const actual = storeStates({ ...one, movers }, spans, one, null, {
+      scratch, retire: () => { ++retired; },
+    });
+    scratch.fill(-1);
+    assert.deepEqual(reads, [[0, "right"], [end, "left"]]);
+    assert.equal(retired, mode === "standing" ? 0 : 1);
+    assert.deepEqual(actual, expected);
+    assert.deepEqual(states.map(({ places, speeds }) => [places, speeds]), original);
+    const block = actual[0]![0]!;
+    assert.equal(block.places.length, mode === "standing" ? 9 : 18);
+    if (mode === "standing") {
+      assert.equal(block.places[8], 1 + 2 ** -20);
+      assert.ok(block.error >= 2 ** -20);
+      assert.ok(block.speeds.every((x) => Object.is(x, 0)));
+    }
+  });
 
   test.each([8, 16])("retains all %i mesh steps of a translating clamp before fitting", (count): void => {
     const end: number = count / 960;

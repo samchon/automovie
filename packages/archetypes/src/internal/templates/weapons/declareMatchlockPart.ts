@@ -89,6 +89,8 @@ export function declareMatchlockPart(input: {
   const panY = add(0.004, panRise);
   const serpZ = sub(stockLength, lockBehind);
   const pivotX = mul(lockSide, -1);
+  // The hinge maps local +X to the barrel direction and local -Z upward.
+  const matchStart = [sub(panZ, serpZ), 0, -0.012] as const;
   const triggerY = -0.045;
   const triggerZ = 0.34;
   const parts: Record<string, Part> = {
@@ -120,7 +122,7 @@ export function declareMatchlockPart(input: {
       sites: {
         cock: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []) }),
         serpentine: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []) }),
-        match: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0.06, 0, -0.012], []) }),
+        match: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns(matchStart, []) }),
         ...(hasLock ? {
           jaw: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, 0, -0.04], []) }),
         } : {}),
@@ -128,7 +130,8 @@ export function declareMatchlockPart(input: {
     },
     match: {
       shape: { type: "tube", stations: [{ y: 0, outer: cordRadius }, { y: add(matchTail, 0.032), outer: cordRadius }] },
-      frame: AutoMovieArchetypeLocalFrame.turns([mul(lockSide, -1), 0.012, panZ], [{ axis: "x", degrees: 90 }]),
+      carrier: "serpentine",
+      frame: AutoMovieArchetypeLocalFrame.turns(matchStart, [{ axis: "z", degrees: -90 }]),
       material: "cord", color: input.colors?.cord ?? "#3b2a1e", weight: weigh(CORD),
     },
     trigger: {
@@ -139,7 +142,7 @@ export function declareMatchlockPart(input: {
       sites: {
         trigger: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []) }),
         triggerFace: AutoMovieArchetypeContact.point({
-          frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, -1, 0], [1, 0, 0]),
+          frame: AutoMovieArchetypeLocalFrame.facing([0, mul(triggerHeight, -0.5), 0], [0, -1, 0], [1, 0, 0]),
         }),
       },
     },

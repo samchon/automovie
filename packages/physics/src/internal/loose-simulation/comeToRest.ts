@@ -52,7 +52,8 @@ export function comeToRest(
   const totalFrames: number = Math.ceil(60 * longest);
   for (let frame: number = 0; frame < totalFrames; ++frame) {
     const frameStart: number = start + frame / 60;
-    const stop: number = start + (frame + 1) / 60;
+    const stop: number = start + Math.min(longest, (frame + 1) / 60);
+    if (stop <= frameStart) continue;
     const beforeStep: ILooseState = state;
     const read: ILooseFrame | null = stepFrame(
       one,
@@ -151,6 +152,8 @@ export function comeToRest(
     }
     prevResidual = stepDelta;
   }
+  // A rounded final frame boundary may leave no positive projection step.
+  state = lastProjected;
   const fastest: number = maxLinearSpeed(state);
   return { state, moves: fastest, since, frames };
 }

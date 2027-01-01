@@ -56,19 +56,12 @@ export function prepareGroundMembership(
       ground.rule.kind === "constant" || ground.rule.kind === "plane";
     const slopeX: number = ground.rule.kind === "plane" ? ground.rule.slopeX : 0;
     const slopeZ: number = ground.rule.kind === "plane" ? ground.rule.slopeZ : 0;
-    const originHeight: number =
-      ground.rule.kind === "plane"
-        ? ground.rule.originHeight
-        : ground.rule.kind === "constant"
-          ? ground.rule.value
-          : 0;
+    const constant = ground.rule.kind === "constant";
+    const origin = ground.rule.kind === "plane" ? ground.rule.originHeight : 0;
     const planeNormal: IAutoMovieVector3 | null = isPlanar
       ? upwardNormal(-slopeX, 1, -slopeZ)
       : null;
-    const planeOrigin: IAutoMovieVector3 | null =
-      isPlanar && planeNormal !== null
-        ? { x: 0, y: originHeight, z: 0 }
-        : null;
+    let planeOrigin: IAutoMovieVector3 | undefined;
     return {
       index,
       surfaceId: ground.surfaceId,
@@ -77,8 +70,13 @@ export function prepareGroundMembership(
       rule,
       isPlanar: isPlanar && planeNormal !== null,
       planeNormal,
-      planeOrigin,
-      originHeight,
+      get planeOrigin(): IAutoMovieVector3 | null {
+        if (planeNormal === null) return null;
+        return (planeOrigin ??= { x: 0, y: this.originHeight, z: 0 });
+      },
+      get originHeight(): number {
+        return constant ? rule.height(0, 0) : origin;
+      },
       slopeX,
       slopeZ,
     };

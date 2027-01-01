@@ -17,11 +17,17 @@ function opponent(entry: IAutoMovieStagingOpponent): string {
 }
 
 /** Keep witnesses from the finished report. A compiler finding can cover many passes or omit an untested check. */
-export function motionChecks(report: Pick<IAutoMovieStagingReport, "statements" | "limits" | "pairs">): string[] {
+export function motionChecks(
+  report: Pick<IAutoMovieStagingReport, "statements" | "limits" | "pairs">,
+  counts?: { passed: number; failed: number; unverified: number },
+): string[] {
   const checks: string[] = [];
   function record(source: string | IAutoMovieStagingAddress, answer: IAutoMovieStagingAnswer, wish = false): void {
     const state = AutoMovieKinematicsStagingPlaying.judge(answer, wish);
-    if (state === null || (state === "passed" && !answer.hidden?.length)) return;
+    if (state === null) return;
+    // Count each answer once, even if it needs no text or has several witnesses.
+    if (counts !== undefined) ++counts[state];
+    if (state === "passed" && !answer.hidden?.length) return;
     const { interval, part, outcome, worst } = answer;
     const address = [
       typeof source === "string" ? source : occurrence(source),

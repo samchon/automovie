@@ -90,7 +90,7 @@ export function declareUmbrellaPart(
     leaf: IAutoMoviePartLeaf,
     at: ReturnType<typeof AutoMovieArchetypeLocalFrame.turns>,
   ): void => {
-    ports[`${name}Mount`] = { frame: at, accepts: "base" };
+    ports[`${name}Mount`] = { frame: at, accepts: "support" };
     uses[name] = AutoMovieArchetypePart.use(leaf);
     joins[name] = AutoMovieArchetypePart.fixed(
       AutoMovieArchetypePart.ref("root", `${name}Mount`),
@@ -144,14 +144,16 @@ export function declareUmbrellaPart(
       ),
     );
   }
-  // Compiler builds no members when the stated rib count violates draw.limits.ribs.
-  const ribCount = typeof ribs === "number" && ribs >= 3 && ribs % 1 === 0 ? ribs : 0;
+  // Reserve the root and runner, then a rib, a stretcher and each open canopy gore.
+  const mostRibs = Math.floor((0xffff_ffff - Object.keys(uses).length - 2) / (open ? 3 : 2));
+  const ribCount = Number.isInteger(ribs) && ribs >= 3 && ribs <= mostRibs ? ribs : 0;
   const runnerRest: M = AutoMovieArchetypeMeasure.difference(notch, open ? openDrop : closedDrop);
   const runnerFrame = open
     ? AutoMovieArchetypeLocalFrame.turns([0, runnerRest, 0], [{ axis: "x", degrees: 180 }])
     : AutoMovieArchetypeLocalFrame.turns([0, runnerRest, 0], []);
-  ports.runnerMount = { frame: runnerFrame, accepts: "base" };
+  ports.runnerMount = { frame: runnerFrame, accepts: "support" };
   const runnerSolid = AutoMovieArchetypeTurned.solid({
+    grips: { runner: { at: AutoMovieArchetypeMeasure.product([0.5, build.runner]), length: build.runner, radius: hub } },
     matter: matter("plastic", colors.metal, 1200),
     stations: [
       { y: 0, radius: hub, bore: build.shaftRadius },
@@ -198,7 +200,7 @@ export function declareUmbrellaPart(
         ...(open ? [{ axis: "y" as const, degrees: opening }] : []),
       ],
     );
-    ports[`ribMount${i}`] = { frame: mount, accepts: "base" };
+    ports[`ribMount${i}`] = { frame: mount, accepts: "support" };
     uses[`rib${i}`] = AutoMovieArchetypePart.use(ribLeaf);
     joins[`rib${i}`] = AutoMovieArchetypePart.hinge(
       AutoMovieArchetypePart.ref("root", `ribMount${i}`),
@@ -222,7 +224,7 @@ export function declareUmbrellaPart(
           ...(open ? [{ axis: "x" as const, degrees: 180 }, { axis: "z" as const, degrees: stretcherAngle }] : []),
         ],
       ),
-      accepts: "base",
+      accepts: "support",
     };
     uses[`stretcher${i}`] = AutoMovieArchetypePart.use(stretcherLeaf);
     joins[`stretcher${i}`] = AutoMovieArchetypePart.hinge(
@@ -261,7 +263,7 @@ export function declareUmbrellaPart(
       });
       ports[`canopyMount${i}`] = {
         frame: AutoMovieArchetypeLocalFrame.turns([0, notch, 0], []),
-        accepts: "base",
+        accepts: "support",
       };
       uses[`canopy${i}`] = AutoMovieArchetypePart.use(goreLeaf);
       joins[`canopy${i}`] = AutoMovieArchetypePart.fixed(
@@ -312,7 +314,7 @@ export function declareUmbrellaPart(
       model: { value: modelName, options: { classic: {}, exec: {} } },
     },
     limits: {
-      ribs: AutoMovieArchetypeDraw.limitCount<"ribs">(3, "Three or more ribs enclose the canopy."),
+      ribs: AutoMovieArchetypeDraw.limitCount<"ribs">(3, "Three or more ribs enclose the canopy.", mostRibs),
       length: AutoMovieArchetypeDraw.limitPositive<"length">("m", "Umbrella length must be positive."),
       canopy: AutoMovieArchetypeDraw.limitPositive<"canopy">("m", "Canopy span must be positive."),
       gripDiameter: AutoMovieArchetypeDraw.limitPositive<"gripDiameter">("m", "Grip diameter must be positive."),
@@ -326,6 +328,7 @@ export function declareUmbrellaPart(
     ports: { base: AutoMovieArchetypePart.ref("root", "base") },
     sites: {
       grip: AutoMovieArchetypePart.ref("root", "grip"),
+      runner: AutoMovieArchetypePart.ref("runner", "runner"),
       ...(open ? { canopy: AutoMovieArchetypePart.ref("root", "canopy") } : {}),
     },
     ...(kg === undefined ? {} : { totalKg: kg }),

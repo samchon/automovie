@@ -6,10 +6,14 @@ const LEAST: number = 1 / 1_073_741_824;
  *
  * @param matrix Row by row. It is written over.
  * @param right It becomes the solution.
+ * @param pivots Private scratch with one entry per row.
  */
-export function solveSmall(matrix: Float64Array, right: Float64Array): void {
+export function solveSmall(
+  matrix: Float64Array,
+  right: Float64Array,
+  pivots: Float64Array = new Float64Array(right.length),
+): void {
   const size: number = right.length;
-  const pivots: Float64Array = new Float64Array(size);
   for (let k: number = 0; k < size; ++k)
     pivots[k] = matrix[(size +
     1) *

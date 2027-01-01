@@ -188,7 +188,7 @@ async function prepareInputs(
   const target: string = nodeTarget(path.join(benchmarkRoot, "test"));
   const expanded = await expandOverlay(
     workload.name === "reach"
-      ? [...overlay, "b6195a79fa1^:packages/compiler/src/internal/test/trial/"]
+      ? [...overlay, "b6195a79fa1e7477da4c2ed200d2f7224de0aa7d^:packages/compiler/src/internal/test/trial/"]
       : overlay,
   );
   const { markWorkload } = await import("./internal/markWorkload.ts");
@@ -226,6 +226,7 @@ async function prepareInputs(
     for (const plan of inputs) {
       const { input } = plan;
       try {
+        let modes: Readonly<Record<string, string>> | undefined;
         const work = await runInput(
           workload,
           load.value,
@@ -248,8 +249,9 @@ async function prepareInputs(
                   elapsedMs: performance.now() - before,
                 })
             : undefined,
+          (observed) => { modes = observed; },
         );
-        if (work) print("work-total", { workload: workload.name, input, work });
+        if (work) print("work-total", { workload: workload.name, input, work, modes });
       } catch (error: unknown) {
         printError(
           {

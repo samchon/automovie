@@ -12,7 +12,6 @@ import { minimatch } from "minimatch";
 import { test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
-import { publicEntryOperations } from "./testSupport/independentOperations/publicEntryOperations.ts";
 import { reconcileEvidence } from "./testSupport/evidenceReconciliation/reconcileEvidence.ts";
 
 const PACKAGES: readonly string[] = [
@@ -26,7 +25,17 @@ async function configuration(name: string): Promise<IEvidenceConfig> {
 
 test("independent public operations, entry graph, mirrors and clauses reconcile with the evidence graph", async (): Promise<void> => {
   const root = findWorkspaceRoot(process.cwd());
+  const failures: string[] = [];
   for (const name of PACKAGES) {
+    try {
+      await checkPackage(name);
+    } catch (error) {
+      failures.push(name + " " + (error instanceof Error ? error.stack ?? error.message : String(error)));
+    }
+  }
+  assert.deepEqual(failures, [], failures.join("\n"));
+
+  async function checkPackage(name: string): Promise<void> {
     const home = path.join(root, "packages", name);
     const config = await configuration(name);
     const plan = createEvidenceConfigPlan(config, path.join(home, "evidence.config.ts"));
@@ -34,7 +43,55 @@ test("independent public operations, entry graph, mirrors and clauses reconcile 
     const reconciled = reconcileEvidence(home, config, analysis);
     const { classification } = reconciled;
     // Collect local mismatches before asserting the clean-graph gate.
-    const entry = publicEntryOperations(home);
+    const entry = reconciled.publicEntry;
+    if (name === "geometry" || name === "physics" || name === "kinematics") {
+      const methods: string[] = [];
+      function requireBranch(namespace: string, owners: string[]) {
+        const branch = entry.exposures.find((item) => item.name === namespace);
+        assert.ok(branch?.value, namespace);
+        for (const owner of owners) assert.ok(branch.operations.includes(owner), owner);
+        methods.push(...owners);
+        return branch;
+      }
+      if (name === "geometry") {
+        const face = "src/skinning/boxMeshFace.ts#boxMeshFace";
+        const mesh = requireBranch("AutoMovieGeometryMeshFollow", [
+          ...["box", "find", "frame", "local", "measure", "prepare", "prepareSheet", "spread"]
+            .map((method) => "src/skinning/AutoMovieGeometryMeshFollow.ts#" + method),
+          face,
+        ]);
+        assert.equal(mesh.aliases?.get("box.face"), face);
+        assert.ok(!entry.exposures.some((item) => item.name === "boxMeshFace"));
+        requireBranch("AutoMovieGeometryEnvironment", [
+          ...["portalId", "isAmbiguousPortalId", "graphAt", "at", "routeAt"]
+            .map((method) => "IPreparedJoinedEnvironmentLinks." + method),
+          "IJoinedLinkState.portFrame", "IJoinedLinkState.controlValue", "IJoinedRouteAnswer.route",
+          "prepareJoinedEnvironmentLinks", "joinEnvironmentLinks", "routeJoinedSpaces",
+        ].map((method) => "src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment." + method));
+        requireBranch("AutoMovieGeometryModel", ["src/model/AutoMovieGeometryModel.ts#AutoMovieGeometryModel.transformMassProperties"]);
+        requireBranch("AutoMovieGeometryMeshReduction", ["debit", "reserve"].map((method) =>
+          "src/geometry/mesh/AutoMovieGeometryMeshReduction.ts#AutoMovieGeometryMeshReduction.IWork." + method));
+      } else if (name === "kinematics") {
+        requireBranch("AutoMovieKinematicsPhaseCut", ["src/services/AutoMovieKinematicsPhaseCut.ts#AutoMovieKinematicsPhaseCut.bindAttachments"]);
+        requireBranch("AutoMovieKinematicsRigMaking", ["src/services/AutoMovieKinematicsRigMaking.ts#AutoMovieKinematicsRigMaking.siteNames"]);
+      } else requireBranch("AutoMoviePhysicsDressing",
+        ["bindDressingFit", "coverDressing", "installGarmentWear", "placeDressingLayers", "prepareDressingCoverage"]
+          .map((method) => "src/garment/" + method + ".ts#" + method));
+      for (const method of methods) {
+        assert.ok(reconciled.classification.expectedOwners.includes(method), method);
+        const answers = reconciled.mirrors.answers.filter((answer) => answer.owner === method);
+        const actual = answers.map((answer) => [answer.target, answer.kind, answer.status])
+          .sort(([a], [b]) => String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0);
+        const expected = [
+          "calculation-accuracy-and-efficiency", "ownership-and-demand", "reuse-and-preparation",
+        ].map((slug) => [".agents/skills/contracts/clauses.md#" + slug, "evidence", "true"]);
+        try {
+          assert.deepEqual(actual, expected);
+        } catch (error) {
+          failures.push(name + " " + method + " " + String(error));
+        }
+      }
+    }
     assert.deepEqual(entry.problems, [], `${name}: public entry graph`);
     assert.equal(reconciled.graphClean, true, `${name}: graph gate ${JSON.stringify(reconciled.graphDiagnostics)}`);
     assert.deepEqual(reconciled.problems, [], `${name}: reconciliation problems`);
@@ -59,6 +116,10 @@ test("independent public operations, entry graph, mirrors and clauses reconcile 
       });
       assert.ok(applicable, `${name}: sanctioned entry exclusion ${owner} is selected then excluded by one active claim`);
     }
+    const exposed = new Set(entry.exposures.filter((exposure) => exposure.value)
+      .flatMap((exposure) => exposure.operations));
+    assert.deepEqual(classification.sanctionedEntryExclusions.filter((owner) => exposed.has(owner)), [],
+      name + ": a configured exclusion cannot certify a public operation");
     assert.equal(classification.trueAnswers.length, reconciled.expectedAnswerCount,
       `${name}: one true answer per host and clause`);
     assert.equal(reconciled.mirrors.owners.length, classification.expectedOwners.length, `${name}: mirror owners`);
@@ -82,7 +143,8 @@ function workflowProblems(workflow: string): string[] {
   }
   for (const line of jobLines) {
     const jobCondition = /^ {4}if:\s*(.+)$/u.exec(line);
-    if (jobCondition !== null && /^(?:false|\$\{\{\s*false\s*\}\})$/u.test(jobCondition[1]!.trim()))
+    if (/^ {4}continue-on-error:/u.test(line)) problems.push("evidence job may continue on error");
+    if (jobCondition !== null)
       problems.push("evidence job is disabled");
   }
   const steps: string[][] = [];
@@ -96,13 +158,29 @@ function workflowProblems(workflow: string): string[] {
   for (const step of evidenceSteps)
     for (const line of step) {
       const condition = /^ {8}if:\s*(.+)$/u.exec(line);
-      if (condition !== null && /^(?:false|\$\{\{\s*false\s*\}\})$/u.test(condition[1]!.trim()))
+      if (condition !== null)
         problems.push("pnpm evidence step is disabled");
       if (/^ {8}(?:- )?continue-on-error:\s*true\s*$/u.test(line))
         problems.push("pnpm evidence step may continue on error");
     }
   if (!steps.some((step) => step.some((line) => /^ {6}(?:- )?run:\s*pnpm install\s*$/u.test(line))))
     problems.push("pnpm install step is missing");
+  for (const command of ["pnpm install", "pnpm evidence", "Check test citations in satisfied declaration clauses"]) {
+    const selected = steps.filter((step) => step.some((line) =>
+      line.trim() === "- run: " + command || line.trim() === "- name: " + command));
+    if (selected.length !== 1) {
+      problems.push("missing or repeated step " + command);
+      continue;
+    }
+    const step = selected[0]!;
+    for (const line of step) {
+      if (/^ {8}continue-on-error:/u.test(line)) problems.push(command + " can ignore failures");
+      if (/^ {8}if:/u.test(line) && line.trim() !== "if: ${{ !cancelled() }}")
+        problems.push(command + " can be skipped");
+    }
+    if (command.startsWith("Check") && !step.some((line) => line.includes("await statementCitationErrors(")))
+      problems.push("citation checks are missing");
+  }
   return problems;
 }
 
@@ -145,6 +223,14 @@ test("the evidence job selects the six contract packages and names the omitted o
     "  evidence:\n",
     "  evidence:\n    if: false\n",
   )).includes("evidence job is disabled"));
+  for (const change of [
+    workflow.replace("  evidence:\n", "  evidence:\n    continue-on-error: true\n"),
+    workflow.replace("  evidence:\n", "  evidence:\n    if: ${{ 1 == 2 }}\n"),
+    workflow.replace("run: pnpm install", "run: pnpm install\n        if: false"),
+    workflow.replace("if: ${{ !cancelled() }}", "if: ${{ 1 == 2 }}"),
+    workflow.replace("await statementCitationErrors(", "await ignored("),
+    workflow.replace("run: pnpm evidence", "run: pnpm evidence\n        continue-on-error: ${{ true }}"),
+  ]) assert.ok(workflowProblems(change).length > 0);
   const targets = /const names = \[([^\]]+)\];/u.exec(workflow);
   assert.ok(targets, "workflow names its citation targets");
   const targetNames = targets[1]!.split(",").map((item) => item.trim().replaceAll('"', "")).sort();

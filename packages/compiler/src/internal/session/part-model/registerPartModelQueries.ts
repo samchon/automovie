@@ -68,10 +68,18 @@ import { visitRestingSolids } from "./visitRestingSolids";
  * and the same seed. A seed counts only where the model draws from it.
  */
 export function registerPartModelQueries(
-  registry: IAutoMovieCompilerRegistry & Pick<IDatabase, "seen">,
+  registry: IAutoMovieCompilerRegistry & Pick<IDatabase, "seen"> & Partial<Pick<IDatabase, "store">>,
 ): IPartModelQueries {
   type Finding = IAutoMovieModelReader.Finding;
   type Relative = IAutoMovieCompilerRegistry.IRelative<Finding>;
+  function groupMeter(): ((count: number) => void) | undefined {
+    const trial = registry.store?.activeTrial;
+    if (!trial) return undefined;
+    return (count) => {
+      // An observing trial records excess without interrupting the expansion.
+      if (!trial.debit("occurrences", count)) trial.checkpoint?.("expanding part groups");
+    };
+  }
   const activeMounts = new Set<string>();
 
   const drawQuery = openPartQuery<
@@ -279,7 +287,7 @@ export function registerPartModelQueries(
         success: true,
         value: raw?.part === undefined || raw.part === null
           ? null
-          : projectPartStructure(raw, createPartGroupReader()),
+          : projectPartStructure(raw, createPartGroupReader(groupMeter())),
       };
     },
   });
@@ -367,10 +375,13 @@ export function registerPartModelQueries(
         drawn: record.drawn,
         ...readers,
       });
-      return joined(
-        context.observe ? context.observe("partModel.assemblePart", assemble) : assemble(),
-        [boundTold, told],
+      const made = context.observe ? context.observe("partModel.assemblePart", assemble) : assemble();
+      if (made.value === null || !record.root.slot) return joined(made, [boundTold, told]);
+      const outcome = checkPartSlot(
+        made.value, record.root.slot, { x: 0, y: 0, z: 0, w: 1 }, ["root"],
+        AutoMovieGeometryModel.prepareSlotExtent(),
       );
+      return joined(mount(made, outcome, ["root"]), [boundTold, told, { errors: outcome.errors, warnings: [] }]);
     },
   });
 
@@ -427,7 +438,7 @@ export function registerPartModelQueries(
       return {
         success: true,
         value: root?.part === undefined || root.part === null ? null : readPartFacts(root, (part) =>
-          JSON.stringify(selectPart(context, part.id, part.scope, enclosing))),
+          JSON.stringify(selectPart(context, part.id, part.scope, enclosing)), groupMeter()),
       };
     },
   });
@@ -624,6 +635,29 @@ export function registerPartModelQueries(
     },
   }));
 
+  function mount(
+    made: ReturnType<typeof AutoMovieGeometryModel.assemblePart>,
+    outcome: ISlotCheckOutcome,
+    at: readonly string[],
+  ): ReturnType<typeof AutoMovieGeometryModel.assemblePart> {
+    try {
+      const value = outcome.mountPort
+        ? rebaseCompiledPart(outcome.compiled, outcome.mountPort)
+        : outcome.compiled;
+      return value === made.value ? made : { ...made, value };
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      // Geometry prefixes a space use with its occurrence on return.
+      const finding: Relative = {
+        domain: "compiler", producer: "partModel.slot", severity: "error", kind: "range",
+        path: "", segments: [...at, "slot", "demand", "mount"], sources: [], iterations: [],
+        value: null, expected: "Mass properties representable in the receiving frame",
+        reason: error.message, fix: "Reduce the mass or dimensions of the mounted part.",
+      };
+      return { ...made, success: false, value: null, errors: [...(made.success ? [] : made.errors), finding] };
+    }
+  }
+
   function placeLocal(
     context: IAutoMovieCompilerQueryContext,
     root: IAutoMoviePartUse,
@@ -729,15 +763,14 @@ export function registerPartModelQueries(
           });
           if (made.value === null) return made;
           // The rotation relative to the receiver is known only after placement.
-          const { maxSize: _maxSize, ...requirements } = slot.demand ?? {};
+          // Map the receiver now. Validate all demands together once placement is known.
           const outcome = checkPartSlot(
-            made.value, { ...slot, demand: requirements }, { x: 0, y: 0, z: 0, w: 1 }, [], measureExtent,
+            made.value,
+            { ...slot, prior: [], demand: slot.demand?.mount === undefined ? {} : { mount: slot.demand.mount } },
+            { x: 0, y: 0, z: 0, w: 1 }, [], measureExtent,
           );
           mounts.set(key, outcome);
-          const value = outcome.mountPort
-            ? rebaseCompiledPart(outcome.compiled, outcome.mountPort)
-            : outcome.compiled;
-          return { ...made, value };
+          return mount(made, outcome, []);
         },
         scaleOf: (path) => bound.scaleAt(path),
         replacedPaths: replaced,
@@ -866,6 +899,7 @@ export function registerPartModelQueries(
     return {
       told: { errors, warnings },
       models: {
+        visitGroup: groupMeter(),
         draw: (...input) => drawQuery(context, { input }).value,
         measure: (mount, source, names) => carrier(mount, source, names)?.measured,
         select: (id, explicit) => selectPart(context, id, explicit, enclosing),
@@ -881,6 +915,10 @@ export function registerPartModelQueries(
           }
           return outline;
         },
+        drawn: (id, given, owners) =>
+          bindQuery(context, {
+            input: { ...partKey(id, owners), ...(given !== undefined && { given }) },
+          }).value?.drawn,
         dropped: (id, given, owners) =>
           bindQuery(context, {
             input: { ...partKey(id, owners), ...(given !== undefined && { given }) },
@@ -1320,14 +1358,7 @@ export function registerPartModelQueries(
         [],
         AutoMovieGeometryModel.prepareSlotExtent(),
       );
-      const mounted =
-        outcome.mountPort !== undefined
-          ? rebaseCompiledPart(outcome.compiled, outcome.mountPort)
-          : outcome.compiled;
-      const next = mounted === assembledWithLook.value
-        ? assembledWithLook
-        : { ...assembledWithLook, value: mounted };
-      return joined(next, [bound, told, { errors: outcome.errors, warnings: [] }]);
+      return joined(mount(assembledWithLook, outcome, []), [bound, told, { errors: outcome.errors, warnings: [] }]);
     },
   }));
 

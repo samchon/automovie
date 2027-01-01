@@ -354,6 +354,24 @@ describe("What two held frames do between two readings", (): void => {
     assert.deepEqual([quiet.found.faults, quiet.poses], [[], 3]);
   });
 
+  test("partial turn within sixty degrees on two axes needs no subdivision and a crossing is detected", () => {
+    const range = { type: "bounded", least: -60, most: 60 } as const;
+    const hold = { x: OPEN, y: OPEN, z: OPEN, turnX: range, turnY: OPEN, turnZ: range };
+    for (const sign of [-1, 1]) {
+      const still = wave(0);
+      still.coefficients[0] = sign * 45;
+      const quiet = look([still, null], hold);
+      assert.deepEqual(quiet.found.faults, []);
+      assert.equal(quiet.found.parts![0]!.unproved, undefined);
+      assert.ok(quiet.poses <= 3);
+      const crossing = wave(sign * 0.3);
+      crossing.coefficients[0] = sign * 60;
+      const { found } = look([crossing, null], hold);
+      assert.equal(found.faults.length, 1);
+      assert.ok(sign * found.faults[0]!.remains.value > 0.27);
+    }
+  });
+
   test("a partial turn close to half a turn needs a check on the far side", () => {
     const curve = wave(0.3);
     curve.coefficients[0] = 179.95;

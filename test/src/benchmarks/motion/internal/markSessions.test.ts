@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import { resolve } from "node:path";
+import { runInNewContext } from "node:vm";
 import { test } from "vitest";
 
 import { digest } from "./digest.ts";
@@ -23,7 +25,8 @@ test("session accounting instruments the complete physical owner set before acce
   include("compiler/src/internal/records", {
     runRecord: 5, workOf: 1, register: 1, keepAnswer: 1, testRecord: 2, inputHolds: 2,
     digestSelection: 2, recordHolds: 1,
-    measureValue: 9, ownInput: 1, replaceOwners: 2, createSharedStore: 2, createDatabase: 2,
+    measureValue: 9, ownInput: 1, replaceOwners: 6, chargeMetadata: 3, chargeRecord: 1,
+    indexParts: 1, keepValue: 1, releaseKept: 1, createSharedStore: 2, createDatabase: 2,
     lendAnswer: 1, shareLists: 8,
   });
   include("compiler/src/internal/staging-compilation", { registerPasses: 3 });
@@ -60,12 +63,19 @@ test("session accounting instruments the complete physical owner set before acce
   const markedRegister = markSessions().instrument(registerFile, source(registerFile));
   assert.match(markedRegister, /pose-input[\s\S]+result = find\(request[\s\S]+pose-answer/u);
   assert.match(markedRegister, /pose-answer.*answer, version: asked\.version, serial: record\.serial, borrowed/u);
+  assert.ok(markedRegister.indexOf("pose-answer") < markedRegister.indexOf("noteAsked(request, result.record)"));
   const bindFile = "packages/kinematics/src/internal/target-solving/bindPoses.ts";
   const markedBind = markSessions().instrument(bindFile, source(bindFile));
   assert.equal(markedBind.split('kind: "pose-widened"').length, 3);
   const placedFile = "packages/physics/src/internal/clearance/proveOverTime.ts";
   const markedPlaced = markSessions().instrument(placedFile, source(placedFile));
   assert.equal(markedPlaced.split('name: "clearance.poses"').length, 4);
+  assert.match(markedPlaced, /if \(end !== start\) \{ ownerProbe\.publish\([^;]+; \+\+placed; \}/u);
+  const measure = "packages/compiler/src/internal/records/measureValue.ts";
+  const measured = markSessions().instrument(measure, source(measure));
+  assert.match(measured, /"ownership.listVisits"[^;]*;\s*if \(direct\)/u);
+  assert.equal(measured.split("observeBinaryCopy(ownBinary(item, store))").length, 4);
+  assert.doesNotMatch(measured, /observeBinaryCopy\(kind\.create/u);
   const inputFile = "packages/compiler/src/internal/records/ownInput.ts";
   const current = source(inputFile);
   const legacy = current.replace("function ownDeclaration(", "function oldDeclaration(")
@@ -328,4 +338,136 @@ test("session accounting distinguishes reused cubic extrema, uncovered pieces, d
   assert.throws(() => finish({ ...reused, "ranges.raw": 2 }), /enclosure/u);
   assert.throws(() => finish({ ...reused, "ranges.hit": 0 }), /enclosure/u);
   assert.throws(() => finish({ ...reused, "ranges.lookup": 0 }), /lookup/u);
+});
+
+test("the split lookup publishes only successful pose answers while the request is in scope", () => {
+  const file = "packages/compiler/src/internal/records/register.ts";
+  const raw = source(file);
+  const body = raw.slice(raw.indexOf("let result: ReturnType<typeof find>;"),
+    raw.indexOf("if (record.retry && frame.edges)"));
+  assert.ok(body.includes("noteAsked(request, result.record)"));
+  const marked = markSessions().instrument(file, body).split("import * as openProbe")[0]!;
+  const failure = new Error("lookup failed");
+  for (const borrowed of [false, true]) {
+    for (const fail of [false, true]) {
+      const seen: { kind: string; value: { version: string; borrowed?: boolean } }[] = [];
+      const counters: string[] = [];
+      const answer = { pose: 7 };
+      const invoke = () => runInNewContext(stripTypeScriptTypes(marked) + "\nanswer;", {
+        request: {}, frame: {}, query: { name: "stagingCompilation.pose" },
+        key: { input: { unit: "u", props: {} } }, store: { traces: [] },
+        readInput: () => ({ version: "requested" }),
+        find: () => {
+          if (fail) throw failure;
+          return { record: { serial: 3, version: "recorded" }, answer, borrowed };
+        },
+        noteAsked: () => {},
+        sessionProbe: { publish: (event: typeof seen[number]) => seen.push(event) },
+        ownerProbe: { publish: (event: { name: string }) => counters.push(event.name) },
+      });
+      if (fail) assert.throws(invoke, (error: unknown) => error === failure);
+      else assert.equal(invoke(), answer);
+      assert.deepEqual(counters, ["pose.lookup"]);
+      assert.deepEqual(seen.map(({ kind }) => kind), fail ? ["pose-input"] : ["pose-input", "pose-answer"]);
+      assert.ok(seen.every(({ value }) => value.version === "requested"));
+      if (!fail) assert.equal(seen[1]!.value.borrowed, borrowed);
+    }
+  }
+});
+
+test("link and owner byte counters preserve conditional resizes, releases and zero deltas", () => {
+  const file = "packages/compiler/src/internal/records/replaceOwners.ts";
+  const original = source(file);
+  const marked = markSessions().instrument(file, original);
+  assert.equal(marked.split('name: "store.chargedBytes"').length, 8);
+  assert.equal(marked.split('name: "store.removedBytes"').length, 8);
+  for (const site of [
+    "store.bytes += bytes - held.bytes;",
+    "store.bytes -= held.bytes;",
+    "store.bytes += bytes;",
+    "store.bytes += (children.size - 1) * 16;",
+    "store.bytes -= (held.direct.size - 1) * 16;",
+    "store.bytes -= (held.children.size - 1) * 16;",
+  ]) {
+    for (const changed of [original.replace(site, ""), original + "\n" + site])
+      assert.throws(() => markSessions().instrument(file, changed), /Unexpected byte accounting/u);
+  }
+});
+
+test("actual owner changes charge each link once and release the last reference", () => {
+  const marker = markSessions();
+  const bundle = ["replaceOwners", "releaseKept"].map((name) => {
+    const file = "packages/compiler/src/internal/records/" + name + ".ts";
+    const code = marker.instrument(file, source(file));
+    return code.slice(code.indexOf("export function " + name), code.indexOf("import * as openProbe"))
+      .replace("export function", "function");
+  }).join("\n");
+  for (const size of [8, 16]) {
+    const events: { name: string; amount: number }[] = [];
+    const replace: (store: object, before: Map<object, number>, after: Map<object, number>) => void =
+      runInNewContext(stripTypeScriptTypes(bundle) + "\nreplaceOwners", {
+        ownerProbe: { publish: (value: typeof events[number]) => events.push(value) },
+      });
+    const store = { bytes: 0, peak: 0, charges: new Map(), kept: new Map(), opaqueKept: new Map() };
+    const root = {};
+    const children = new Map<object, number>([[root, 24]]);
+    for (let i = 0; i < size; ++i) children.set({}, 8);
+    const empty = new Map<object, number>();
+    const first = new Map([[root, 24]]);
+    const larger = new Map([[root, 40]]);
+    store.kept.set(root, { owners: children });
+    const initial = 24 + size * (8 + 16);
+    replace(store, empty, first);
+    assert.equal(store.bytes, initial);
+    replace(store, first, larger);
+    assert.equal(store.bytes, initial + 16);
+    replace(store, empty, larger);
+    replace(store, larger, empty);
+    assert.equal(store.bytes, initial + 16);
+    replace(store, larger, first);
+    assert.equal(store.bytes, initial);
+    replace(store, first, empty);
+    assert.equal(store.bytes, 0);
+    assert.equal(store.charges.size, 0);
+    assert.equal(store.peak, initial + 16);
+    for (const field of ["store.chargedBytes", "store.removedBytes"])
+      assert.equal(events.reduce((sum, event) => sum + (event.name === field ? event.amount : 0), 0), initial + 16);
+  }
+});
+
+test("only completed copies count for repeated full and offset views", () => {
+  const file = "packages/compiler/src/internal/records/measureValue.ts";
+  const marked = markSessions().instrument(file, source(file));
+  const start = marked.indexOf("function snapshotView(");
+  const end = marked.indexOf("function visitList(", start);
+  assert.ok(start >= 0 && end > start);
+  const observer = marked.slice(marked.indexOf("function observeBinaryCopy("), marked.indexOf("import * as openProbe"));
+  const program = stripTypeScriptTypes("let backings;\n" + marked.slice(start, end) + observer + "\nsnapshotView");
+  for (const size of [8, 16]) {
+    const events: { name: string; amount: number }[] = [];
+    const snapshot: (view: Uint8Array) => Uint8Array = runInNewContext(program, {
+      ArrayBuffer, Uint8Array, store: {}, trial: undefined,
+      ownerProbe: { publish: (event: typeof events[number]) => events.push(event) },
+      readView: (view: Uint8Array) => ({ buffer: view.buffer, byteLength: view.byteLength,
+        byteOffset: view.byteOffset, brand: "Uint8Array" }),
+      bufferByteLength: (buffer: ArrayBuffer) => buffer.byteLength,
+      equalBinaries: (a: Uint8Array, b: Uint8Array) => a.every((value, i) => value === b[i]),
+      ownBinary: (view: Uint8Array) => view.slice(),
+      AutoMovieGeometryPlainContentOperations: { PLAIN_BUFFERS: new Map([
+        ["Uint8Array", { create: (buffer: ArrayBuffer) => new Uint8Array(buffer) }],
+      ]) },
+    });
+    const original = new Uint8Array(size);
+    const first = snapshot(original);
+    assert.notEqual(first.buffer, original.buffer);
+    assert.equal(snapshot(new Uint8Array(original.buffer)).buffer, first.buffer);
+    assert.notEqual(snapshot(new Uint8Array(size)).buffer, first.buffer);
+    assert.equal(snapshot(original.subarray(1)).length, size - 1);
+    original[0] = 1;
+    assert.equal(snapshot(original)[0], 1);
+    assert.equal(first[0], 0);
+    assert.deepEqual(events.filter((event) => event.name === "ownership.binaryBytes").map((event) => event.amount),
+      [size, size, size - 1, size]);
+    assert.equal(events.filter((event) => event.name === "ownership.binaryCopies").length, 4);
+  }
 });

@@ -6,7 +6,7 @@ import type { IBundleStore } from "./IBundleStore";
 import type { IPageArchiveProgram } from "./IPageArchiveProgram";
 import { PAGE_ARCHIVE_REPORT } from "./PAGE_ARCHIVE_REPORT";
 import { bundlePageArchivePreparation } from "./bundlePageArchivePreparation";
-import { keepBundledRecord } from "./keepBundledScript";
+import { keepBundledRecord } from "./keepBundledRecord";
 import { resolvePrepareEsbuild } from "./resolvePrepareEsbuild";
 
 /**
@@ -41,10 +41,10 @@ export async function readPageArchiveProgram(
         const resolved = await resolve(root, entry);
         if (!resolved.success) throw new Error(resolved.message);
         const { esbuild, buildRoot } = resolved;
-        const key: string = `${buildRoot}\0${entry}\0${esbuild.version}`;
+        const key: string = JSON.stringify([root, buildRoot, entry, esbuild.version, "node-cjs-es2022", PAGE_ARCHIVE_REPORT]);
         const kept: string = path.join(
           readProductionLayout(root).cache("archive-programs"),
-          `${hashText(`${key}\0${esbuild.version}`).slice(-64)}.json`,
+          `${hashText(key).slice(-64)}.json`,
         );
         const record = await keepBundledRecord(kept, replace, (tell) =>
           bundlePageArchivePreparation(

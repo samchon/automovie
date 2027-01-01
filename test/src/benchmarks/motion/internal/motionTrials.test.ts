@@ -8,6 +8,7 @@ import type { IMotionRow } from "../IMotionRow.ts";
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { InputFailure } from "./InputFailure.ts";
 import { compareRows } from "./compareRows.ts";
+import { countWork } from "./countWork.ts";
 import { expandOverlay } from "./expandOverlay.ts";
 import { groupCases } from "./groupCases.ts";
 import { markCast } from "./markCast.ts";
@@ -16,6 +17,7 @@ import { numbersOf } from "./numbersOf.ts";
 import { planInputs } from "./planInputs.ts";
 import { runInput } from "./runInput.ts";
 import { summarizeCpuProfile } from "./summarizeCpuProfile.ts";
+import { validWorkTotal } from "./validWorkTotal.ts";
 
 test("only counted garment fits, sessions and explicitly counted cast corrections mark their bundles", async () => {
   for (const name of ["cast", "garment-fit", "sessions"])
@@ -464,7 +466,7 @@ test("a missing counter fails its request and repeat even when hashes agree", ()
   );
   assert.deepEqual(
     groups.map(({ faults }) => faults),
-    [[], ["head, trial 2 has no positive count for pose.execute"]],
+    [[], ["head, trial 2 has no positive count for pose.execute (reported 0)"]],
   );
   for (const timing of [{}, { wallMs: 1 }, { wallMs: 1, cpuMs: -1 }]) {
     const failed = compareRows(
@@ -508,6 +510,21 @@ test("session accounting counts work, current retained bytes and a high-water ma
   const total = await runInput(workload, undefined, plan, 0, ["calls"],
     one => reports.push(one), error => assert.fail(error));
   assert.deepEqual(total, { calls: 5, peak: 8, held: 0 });
+  const modes = { calls: "add", peak: "peak", held: "set" };
+  assert.ok(validWorkTotal(reports, total, modes));
+  assert.ok(validWorkTotal(reports, { ...total, calls: 6 }, modes));
+  for (const invalid of [{}, { ...total, peak: 7 }, { ...total, calls: 4 }, { ...total, held: -1 }])
+    assert.equal(validWorkTotal(reports, invalid, modes), false);
+  assert.equal(validWorkTotal(reports, {}, {}), false);
+  assert.equal(validWorkTotal(reports, total, { ...modes, peak: "add" }), false);
+  const counter = countWork();
+  counter.add("held", 0, "set");
+  assert.deepEqual(counter.modes(), { held: "set" });
+  assert.throws(() => counter.add("held", 1), /changed aggregation/u);
+  const failures: string[] = [];
+  await runInput(workload, undefined, plan, 0, ["held"], () => {},
+    (error, label) => failures.push(label + " " + error.message));
+  assert.deepEqual(failures, ["repeat The count held reported 0, expected a positive integer"]);
   assert.deepEqual(reports.map(one => one.work), [
     { calls: 3, held: 3, peak: 8 }, { calls: 2, held: 0, peak: 2 },
   ]);

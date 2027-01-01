@@ -1,5 +1,5 @@
 import type { IMeshBind } from "./IMeshBind";
-import { frameMeshFace } from "./frameMeshFace";
+import { frameMeshFace } from "./operations/frameMeshFace";
 
 /**
  * Bind a place to one face of the neutral skin by the shares of the nearest

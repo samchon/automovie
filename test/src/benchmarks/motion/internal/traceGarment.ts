@@ -6,6 +6,7 @@ import { GARMENT_CHANNEL } from "./GARMENT_CHANNEL.ts";
 /** Read the synchronous compiler requests of one counted trial. Only unmarked trials give comparison times. */
 export function traceGarment<T>(
   run: () => T,
+  refusedBeforeWeight?: (value: T) => boolean,
 ): { value: T; stages: traceGarment.IStage[] } {
   const events: { event: Event; time: number }[] = [];
   const record = (event: unknown): void => {
@@ -57,7 +58,7 @@ export function traceGarment<T>(
   }
   assert(!active, "Unfinished garment stage");
   assert(
-    stages.some(({ phase }) => phase === "weight"),
+    stages.some(({ phase }) => phase === "weight") || refusedBeforeWeight?.(value),
     "No garment was weighed",
   );
   return { value, stages };

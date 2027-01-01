@@ -78,4 +78,7 @@ test.each(["mesh", "fixed"])("the one solver of sheets brings a sleeve to rest o
   // 4.56e9 operations. Steps that leave contacts unsettled take 3.70e9, but let a sheet through itself. Those that begin
   // again in a shorter time that shortens nothing, and turn with equations from before many contacts changed, take 9.65e9.
   assert.ok(work < 5e9, detail);
+  assert.ok(work > 0 && budget.left >= 0, detail);
+  assert.ok(places.every(Number.isFinite), detail);
+  assert.ok(gaps.some((gap) => Number.isFinite(gap)), detail);
 });

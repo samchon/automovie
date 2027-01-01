@@ -24,7 +24,9 @@ export function declareBeamPart(input: AutoMovieArchetypeBeam.IInput): IAutoMovi
     ],
     matter: {
       ...input.matter,
-      weight: { type: "density", kgPerM3: input.density },
+      weight: input.massKg === undefined
+        ? { type: "density", kgPerM3: input.density }
+        : { type: "measured", kg: input.massKg },
     },
     ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
   });

@@ -352,9 +352,9 @@ export function solveSpan(
     };
     // Interior seconds come in order. Index the fixed neighbours once and take the last
     // newly solved knot when it lies nearer on the left.
-    const guide = firsts !== null && seconds.length > 1 && relevantUnder.length > 0 &&
+    const guide = firsts !== null &&
       span.statements.some((index) => staging.statements[index]!.statement.type === "relation")
-      ? guideContact(timed, span) : null;
+      ? guideContact(timed, span, seconds.length > 1 && relevantUnder.length > 0) : null;
     const fixed = firsts === null || (travel === null && !guide) ? [] : [
       ...firsts, ...seconds.flatMap((second) => knownBySecond.get(second) ?? []),
     ].sort((a, b) => a.second - b.second);
@@ -595,7 +595,7 @@ export function solveSpan(
           passes, staging, pieces, framePieces, bodies: participants ?? staging.bodies.keys(), second, side: "right",
         });
         if (!there.success) return there;
-        interiorNear = guide(prior, following, there.value);
+        interiorNear = guide(prior, following, there.value, second, openNow);
       }
       const recent = knots.at(-1);
       const left = recent && (!prior || recent.second > prior.second)

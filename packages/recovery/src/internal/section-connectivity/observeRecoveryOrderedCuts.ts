@@ -51,7 +51,7 @@ export function observeRecoveryOrderedCuts(
   const inverse: Map<number, number> = new Map();
   for (let i: number = 0; i < input.originalTriangleIds.length; i++) {
     const id: number = input.originalTriangleIds[i]!;
-    if (id < 0 || inverse.has(id))
+    if (!Number.isSafeInteger(id) || id < 0 || inverse.has(id))
       throw new Error("Original face mapping is not a complete injection");
     inverse.set(id, i);
   }

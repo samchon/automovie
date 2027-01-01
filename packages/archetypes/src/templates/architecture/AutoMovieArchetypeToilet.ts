@@ -175,6 +175,6 @@ export namespace AutoMovieArchetypeToilet {
    * The `lid` counts from shut on the ring, 0, up to `open`, where it stands at rest.
    */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return declareToiletPart(params);
+    return declareToiletPart(BANDS, params);
   }
 }

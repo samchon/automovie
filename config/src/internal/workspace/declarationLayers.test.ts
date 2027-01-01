@@ -50,6 +50,8 @@ function violations(project: Project, src: string, unchecked: Set<string>): stri
   const checker = project.checker;
   const errors: string[] = [];
   const visited = new Set<number>();
+  const delegates = new Set<number>();
+  const internalCalls: { id: number; path: string }[] = [];
   const active = new Map<number, number>();
   const chain: string[] = [];
 
@@ -85,11 +87,21 @@ function violations(project: Project, src: string, unchecked: Set<string>): stri
         reference = checker.getPropertyOfType(checker.getTypeAtLocation(parent.parent), name.text);
       if (!reference) continue;
       const target = resolve(reference);
-      if (target.id === self.id || target.flags & SymbolFlags.Module &&
+      if (target.id === self.id && !(ts.isCallExpression(parent) && parent.expression === name)) continue;
+      if (target.flags & SymbolFlags.Module &&
         (ts.isPropertyAccessExpression(parent) || ts.isQualifiedName(parent))) continue;
       result.set(target.id, target);
     }
     return [...result.values()];
+  }
+
+  function computed(node: ts.Node): boolean {
+    if (ts.isCallExpression(node) || ts.isNewExpression(node) || ts.isArrowFunction(node) ||
+        ts.isFunctionExpression(node) || ts.isMethodDeclaration(node) || ts.isBinaryExpression(node))
+      return true;
+    let found = false;
+    node.forEachChild((child) => { if (!found) found = computed(child); });
+    return found;
   }
 
   function delegate(node: ts.FunctionDeclaration | ts.MethodDeclaration, layer: keyof typeof layers): void {
@@ -102,6 +114,7 @@ function violations(project: Project, src: string, unchecked: Set<string>): stri
       const symbol = checker.getSymbolAtLocation(call.expression);
       const body = symbol && resolve(symbol);
       if (body && body.flags & SymbolFlags.Function) {
+        delegates.add(body.id);
         visit(body, ["internal/" + layer]);
         return;
       }
@@ -124,16 +137,36 @@ function violations(project: Project, src: string, unchecked: Set<string>): stri
       chain.push(file + "#" + target.name);
       if (!folder || (allowed && !allowed.includes(folder))) report("Forbidden dependency");
       else if (start !== undefined) {
+        const loop = chain.slice(delegates.has(target.id) ? Math.max(0, start - 1) : start);
         if (target.flags & (SymbolFlags.Function | SymbolFlags.Method) &&
-          chain.slice(start).some((step) => step.startsWith("templates/"))) report("Template cycle");
+          loop.some((step) => step.startsWith("templates/"))) report("Template cycle");
+        else if (target.flags & (SymbolFlags.Function | SymbolFlags.Method) &&
+          loop.some((step) => step.startsWith("primitives/"))) report("Primitive cycle");
       } else if (!visited.has(target.id) && !ts.isModuleDeclaration(node)) {
         active.set(target.id, chain.length - 1);
         const next = layers[layer ?? (folder === "internal/templates" ? "templates" : "primitives")];
         if (layer && (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node))) {
           for (const type of references(node, target, node.body)) visit(type, next);
           delegate(node, layer);
-        } else if (layer && ts.isVariableDeclaration(node)) report("Expected one delegated call");
-        else for (const reference of references(node, target)) visit(reference, next);
+        } else if (layer && ts.isVariableDeclaration(node) &&
+          (checker.getTypeOfSymbol(target).getCallSignatures().length > 0 ||
+            (node.initializer && (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer)))))
+          report("Expected one delegated call");
+        else {
+          if (layer && ts.isVariableDeclaration(node) && node.initializer && computed(node.initializer))
+            report("Computed public data");
+          for (const reference of references(node, target)) {
+            if (folder.startsWith("internal/") && (reference.flags & SymbolFlags.Function)) {
+              const destination = reference.valueDeclaration?.resolve()?.getSourceFile();
+              if (destination && relative(destination.fileName).startsWith(folder + "/"))
+                internalCalls.push({
+                  id: reference.id,
+                  path: [...chain, relative(destination.fileName) + "#" + reference.name].join(" -> "),
+                });
+            }
+            visit(reference, next);
+          }
+        }
         active.delete(target.id);
         visited.add(target.id);
       }
@@ -151,7 +184,8 @@ function violations(project: Project, src: string, unchecked: Set<string>): stri
     if (target.flags & (SymbolFlags.Module | SymbolFlags.Class)) {
       for (const child of checker.getExportsOfModule(target)) start(child);
     } else if (target.flags & (SymbolFlags.Function | SymbolFlags.Method | SymbolFlags.Variable)) {
-      unchecked.delete(relative(source.fileName).split("/")[0]!);
+      if (!(target.flags & SymbolFlags.Variable) || checker.getTypeOfSymbol(target).getCallSignatures().length)
+        unchecked.delete(relative(source.fileName).split("/")[0]!);
       visit(target);
     }
   }
@@ -163,6 +197,8 @@ function violations(project: Project, src: string, unchecked: Set<string>): stri
     assert.ok(module, file);
     for (const symbol of checker.getExportsOfModule(module)) start(symbol);
   }
+  for (const call of internalCalls)
+    if (delegates.has(call.id)) errors.push("Private builder dependency: " + call.path);
   for (const folder of unchecked) errors.push("No public operation in " + folder);
   return errors;
 }
@@ -324,4 +360,46 @@ test("a folder named core cannot grant a subject permission", () => {
   assert.deepEqual(build('import { cart } from "../../core/cart"; export function build(x: number) { return cart(x); }', {
     "core/cart.ts": "export function cart(x: number) { return x; }",
   }), ["Forbidden dependency: " + route + " -> core/cart.ts#cart"]);
+});
+
+test("checks public data dependencies separately from callable delegation", () => {
+  assert.deepEqual(build("export function build(x: number) { return x; }", {
+    "templates/Options.ts": "export const KINDS = ['left', 'right'] as const;",
+  }), []);
+  const bad = build("export function build(x: number) { return x; }", {
+    "templates/Options.ts": 'import { declareCartPart } from "../internal/primitives/cart"; export const KINDS = [declareCartPart(1)];',
+  });
+  assert.ok(bad.includes("Forbidden dependency: templates/Options.ts#KINDS -> internal/primitives/cart.ts#declareCartPart"));
+});
+
+test("a cycle of two primitive delegates cannot escape the template cycle guard", () => {
+  const errors = inspect("archetypes", {
+    "primitives/A.ts": 'import { first } from "../internal/primitives/first"; export function a(x: number) { return first(x); }',
+    "primitives/B.ts": 'import { second } from "../internal/primitives/second"; export function b(x: number) { return second(x); }',
+    "internal/primitives/first.ts": 'import { b } from "../../primitives/B"; export function first(x: number) { return b(x); }',
+    "internal/primitives/second.ts": 'import { a } from "../../primitives/A"; export function second(x: number) { return a(x); }',
+  });
+  assert.ok(errors.some((message) => message.startsWith("Primitive cycle: ") &&
+    message.includes("primitives/A.ts#a") && message.includes("primitives/B.ts#b")));
+});
+
+test("rejects a private sibling delegate even inside the same layer", () => {
+  const errors = build('import { other } from "./other"; export function build(x: number) { return other(x); }', {
+    "templates/Other.ts": 'import { other } from "../internal/templates/other"; export function make(x: number) { return other(x); }',
+    "internal/templates/other.ts": "export function other(x: number) { return x; }",
+  });
+  assert.deepEqual(errors, ["Private builder dependency: " + route + " -> internal/templates/other.ts#other"]);
+});
+
+test("data alone cannot stand for public operations or hide a calculation", () => {
+  assert.deepEqual(inspect("archetypes", { "primitives/Data.ts": "export const value = 1;" }),
+    ["No public operation in primitives"]);
+  assert.deepEqual(build("export function build(x: number) { return x; }", {
+    "templates/Data.ts": "export const value = 2 * 3;",
+  }), ["Computed public data: templates/Data.ts#value"]);
+});
+
+test("a directly recursive delegate is a cycle", () => {
+  const errors = build("export function build(x: number): number { return build(x); }");
+  assert.ok(errors.some((line) => line.includes("internal/templates/build.ts#build -> internal/templates/build.ts#build")));
 });

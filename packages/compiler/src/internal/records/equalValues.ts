@@ -1,9 +1,16 @@
-import type { IAutoMovieCompilerJobRequest } from "../../session";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 import { comparePairs } from "./comparePairs";
 import { equalBinaries } from "./equalBinaries";
 
-type Debit = IAutoMovieCompilerJobRequest.ITrial["debit"];
+type Debit = IAutoMovieWorkObserver["debit"];
 type Same = (left: unknown, right: unknown) => boolean;
+
+/** Pay for both reads before evaluating either argument of the comparison. */
+function chargePair(debit: Debit | undefined): void {
+  debit?.("operations");
+  debit?.("traversed", 16);
+}
 
 /**
  * Walk two plain values together up to the first difference. Numbers are equal to
@@ -20,6 +27,7 @@ export function equalValues(before: unknown, after: unknown, aliases?: boolean, 
   const reverse: Map<object, object> | undefined = aliases ? new Map() : undefined;
   const common: object[] | undefined = aliases ? [] : undefined;
   let replacements: number = 0;
+  chargePair(debit);
   if (!same(before, after)) return false;
   // Compare the contents of a common object only if the answer could
   // actually be kept. A different scalar often follows a large list.
@@ -30,8 +38,6 @@ export function equalValues(before: unknown, after: unknown, aliases?: boolean, 
   return true;
 
   function same(left: unknown, right: unknown): boolean {
-    debit?.("operations");
-    debit?.("traversed", 16);
     if (Object.is(left, right) && (!aliases || left === null || typeof left !== "object")) return true;
     if (
       !left ||
@@ -68,9 +74,9 @@ function compare(
 ): boolean {
   if (Array.isArray(before))
     return Array.isArray(after) &&
-    equalLists(before, after, same);
+    equalLists(before, after, same, debit);
   if (before instanceof Map)
-    return after instanceof Map && equalMaps(before, after, same);
+    return after instanceof Map && equalMaps(before, after, same, debit);
   if (ArrayBuffer.isView(before) || before instanceof ArrayBuffer)
     return (ArrayBuffer.isView(after) ||
       after instanceof ArrayBuffer) &&
@@ -87,35 +93,47 @@ function compare(
   const names: string[] = Object.keys(left);
   const count: number = Object.keys(right).length;
   debit?.("operations", names.length + count);
-  return names.length === count
-    && names.every((name) => Object.hasOwn(right, name) && same(left[name], right[name]));
+  if (names.length !== count) return false;
+  for (const name of names) {
+    if (!Object.hasOwn(right, name)) return false;
+    chargePair(debit);
+    if (!same(left[name], right[name])) return false;
+  }
+  return true;
 }
 
 function equalMaps(
   before: ReadonlyMap<unknown, unknown>,
   after: ReadonlyMap<unknown, unknown>,
   same: Same,
+  debit: Debit | undefined,
 ): boolean {
-  if (before.size !== after.size) return false;
+  const size = before.size;
+  if (size !== after.size) return false;
   const left = before.entries();
   const right = after.entries();
-  for (;;) {
+  for (let i = 0; i < size; ++i) {
+    // Advancing both iterators reads the values together with the keys.
+    chargePair(debit);
+    chargePair(debit);
     const a = left.next();
     const b = right.next();
-    if (a.done || b.done) return a.done === b.done;
-    if (!same(a.value[0], b.value[0]) || !same(a.value[1], b.value[1]))
-      return false;
+    if (a.done || b.done || !same(a.value[0], b.value[0])) return false;
+    if (!same(a.value[1], b.value[1])) return false;
   }
+  return true;
 }
 
 function equalLists(
   before: readonly unknown[],
   after: readonly unknown[],
   same: Same,
+  debit: Debit | undefined,
 ): boolean {
   const length: number = before.length;
   if (length !== after.length) return false;
   for (let i: number = 0; i < length; ++i) {
+    chargePair(debit);
     const part: unknown = before[i];
     if (!same(part, after[i])) return false;
     if (

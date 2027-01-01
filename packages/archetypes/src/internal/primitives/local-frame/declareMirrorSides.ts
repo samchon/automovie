@@ -47,48 +47,41 @@ export function declareMirrorSides(input: AutoMovieArchetypeLocalFrame.IMirrorIn
     sourceFor({ of: name }).offset = offset;
   }
 
+  const conditions = new Map(Object.entries(input.conditions ?? {}));
   const descriptors: Descriptor[] = [];
   const seen = new Set<string>();
+  const named = new Set<string>();
   const addDescriptor = (coordinate: Coordinate, factor: number, offset: number): void => {
     const key = keyOf(coordinate);
     if (seen.has(key)) return;
     seen.add(key);
-    descriptors.push({ coordinate, factor, offset });
+    named.add(coordinate.of);
+    const other = paired.get(coordinate.of);
+    const enabled = conditions.get(coordinate.of) ??
+      (other === undefined ? undefined : conditions.get(other));
+    descriptors.push({ coordinate, factor, offset, ...(enabled === undefined ? {} : { enabled }) });
   };
   for (const key of sourceOrder) {
+    if (seen.has(key)) continue;
     const source = sources.get(key)!;
     const imageOf = paired.get(source.coordinate.of) ?? source.coordinate.of;
-    addDescriptor(source.coordinate, source.factor, source.offset);
-    if (imageOf === source.coordinate.of) continue;
-    const image: Coordinate = source.coordinate.axis === undefined
-      ? { of: imageOf }
-      : { of: imageOf, axis: source.coordinate.axis };
-    addDescriptor(image, source.factor, -source.factor * source.offset);
+    const image: Coordinate = { ...source.coordinate, of: imageOf };
+    const reverse = sources.get(keyOf(image));
+    const factor = reverse?.factor === -1 ? -1 : source.factor;
+    // An explicit shift on either side determines the inverse unless both were stated.
+    const forward = source.coordinate.axis === undefined && Object.hasOwn(input.offsets ?? {}, source.coordinate.of);
+    const backward = image.axis === undefined && Object.hasOwn(input.offsets ?? {}, imageOf);
+    const offset = forward || !backward ? source.offset : -factor * reverse!.offset;
+    addDescriptor(source.coordinate, factor, offset);
+    if (imageOf !== source.coordinate.of)
+      addDescriptor(image, factor, backward ? reverse!.offset : -factor * offset);
   }
 
-  for (const [name, condition] of Object.entries(input.conditions ?? {})) {
-    const imageOf = paired.get(name);
-    let matched: boolean = false;
-    for (const descriptor of descriptors) {
-      if (descriptor.coordinate.of === name ||
-        (imageOf !== undefined && descriptor.coordinate.of === imageOf)) {
-        descriptor.enabled = condition;
-        matched = true;
-      }
-    }
-    if (matched) continue;
-    const names = imageOf === undefined || imageOf === name ? [name] : [name, imageOf];
-    for (const of of names) {
-      const coordinate: Coordinate = { of };
-      const key = keyOf(coordinate);
-      const existing = descriptors.find((descriptor) => keyOf(descriptor.coordinate) === key);
-      if (existing !== undefined) {
-        existing.enabled = condition;
-        continue;
-      }
-      seen.add(key);
-      descriptors.push({ coordinate, factor: 1, offset: 0, enabled: condition });
-    }
+  for (const name of conditions.keys()) {
+    if (named.has(name)) continue;
+    addDescriptor({ of: name }, 1, 0);
+    const other = paired.get(name);
+    if (other !== undefined) addDescriptor({ of: other }, 1, 0);
   }
 
   const values: IAutoMovieModelDeclaration.IBind<IAutoMovieRigSymmetry.IValue, string>[] =

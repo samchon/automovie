@@ -137,7 +137,8 @@ export function createContext(
   }
   function observe<T>(name: string, operation: () => T): T {
     check();
-    store.activeTrial?.debit("operations");
+    const trial = store.activeTrial;
+    if (trial && !trial.debit("operations")) trial.checkpoint?.(`calling ${name}`);
     if (!store.observe) return operation();
     return observeWork(
       store,
@@ -147,7 +148,10 @@ export function createContext(
         entry: frame.entry,
         revision: frame.forest.revision,
       },
-      operation,
+      () => {
+        trial?.checkpoint?.(`calling ${name}`);
+        return operation();
+      },
     );
   }
   const context: IWorkspaceContext = {
@@ -171,9 +175,9 @@ export function createContext(
       },
     }),
     ...(store.activeTrial && {
-      [RESERVE_COPY](bytes: number) {
+      [RESERVE_COPY](bytes: number, output?: boolean) {
         check();
-        return reserveCopy(store, bytes);
+        return reserveCopy(store, bytes, output);
       },
       work() {
         check();

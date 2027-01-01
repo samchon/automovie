@@ -61,6 +61,7 @@ describe("The attitude that a body states where its support ends", (): void => {
   for (const jumping of JUMPING_BODIES)
     test(`${jumping.name} gets every pose at the height to which its mass has moved it`, (): void => {
       const pitches: IPitches = jump(jumping);
+      assert.ok(pitches.heights.length > 0, "the preview must actually place a target");
       for (const { second, posed, played } of pitches.heights)
         near(posed, played, TRIAL_SETTING.tolerance.distance, `${second} s ${JSON.stringify(pitches.heights)}`);
     });

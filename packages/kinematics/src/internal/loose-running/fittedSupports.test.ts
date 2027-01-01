@@ -60,7 +60,7 @@ describe("Fitted sheet support", () => {
     part: layer.id, layer: layer.id, carrier: "carrier", during: spanOf(atMoment("on"), atMoment("off")), closes: 0.25,
   };
   const declare = (
-    passes: IPasses, fittings: readonly IAutoMovieStagingBody.IFitting[] = [fitting], wearer = rig,
+    passes: IPasses, fittings: readonly IAutoMovieStagingBody.IFitting[] = [fitting], wearer = rig, extra = false,
   ) =>
     readDeclaration({
       passes, rig: () => ({ success: true, value: sheet }),
@@ -70,23 +70,126 @@ describe("Fitted sheet support", () => {
         bodies: [
           { ...placeBody("cloth", sheet, {}, true), rig: reference, fittings },
           placeBody("carrier", wearer, {}, true),
+          ...(extra ? [placeBody("weight", rig, { place: { ...TRIAL_ORIGIN, position: { x: 10, y: 0, z: 0 } } })] : []),
         ],
       },
     });
-  const plan = (passes: IPasses, fittings?: readonly IAutoMovieStagingBody.IFitting[], wearer = rig) => {
+  const plan = (passes: IPasses, fittings?: readonly IAutoMovieStagingBody.IFitting[], wearer = rig, extra = false) => {
     const timed = acceptStaged(setTimes({
-      passes, ...acceptStaged(declare(passes, fittings, wearer)), ways: [], state: { durations: [], limits: new Map(), wanted: [] },
+      passes, ...acceptStaged(declare(passes, fittings, wearer, extra)), ways: [], state: { durations: [], limits: new Map(), wanted: [] },
     }));
     const place = (body: number, x: number, start: number, end: number): IAutoMovieResolvedPieces => ({
       body, interval: { start, end }, holder: -1, place: standCurve("place", [x, 0, 0], { start, end }),
       attitude: standCurve("attitude", [0, 0, 0, 1], { start, end }), coordinates: [], still: new Float64Array(),
     });
     const pieces = [place(0, 0, 0, 1), place(1, 2, 0, 0.5), place(1, 5, 0.5, 1)];
-    const [request] = acceptStaged(groupLoose(timed, { pieces }));
+    if (extra) pieces.push(place(2, 10, 0, 1));
+    const request = acceptStaged(groupLoose(timed, { pieces })).find((one) =>
+      one.members.some(({ part }) => part.body === 0 && part.loose === 0));
     assert.ok(request && request.leaders.includes(1));
     assert.deepEqual(moverOfLoose(timed, request.members[0]!.part), { by: "simulation", from: 0.25 });
     return { timed, request, pieces };
   };
+
+  test.each(["read", "report", "average", "partial", "world", "cache"] as const)(
+    "support reservations survive adoption and unwind on %s",
+    (phase) => {
+      let live = 0;
+      let peak = 0;
+      let reads = 0;
+      let drops = 0;
+      let allocations = 0;
+      const fault = new Error(phase);
+      const reserve = (bytes: number) => {
+        if (bytes === 72 && ++allocations === (phase === "average" ? 1 : phase === "world" ? 2 : -1))
+          throw fault;
+        live += bytes;
+        peak = Math.max(peak, live);
+        let held = true;
+        return () => {
+          assert.ok(held);
+          held = false;
+          live -= bytes;
+        };
+      };
+      const warning = stagingFinding({
+        kind: "missing", severity: "warning", segments: ["layer"], value: layer.id,
+        expected: "A panel", reason: "Incomplete panel.", fix: "Complete the panel.",
+      });
+      const { timed, request, pieces } = plan({
+        ...bindPasses(), reserve,
+        fitLayer: () => ({ success: true, value: {
+          layer, rig: { rig, root: TRIAL_ORIGIN },
+          read() {
+            ++reads;
+            if (phase === "read") throw fault;
+            const vertices = Float32Array.from(layer.surface.mesh.positions);
+            const value = phase === "partial" && reads === 1
+              ? new Proxy(vertices, {
+                  get(target, key) {
+                    if (key === "4") throw fault;
+                    return Reflect.get(target, key, target);
+                  },
+                })
+              : vertices;
+            return { success: true, value, warnings: [warning] };
+          },
+          release() {
+            ++drops;
+            // Four row indices and three counts survive every read. On success
+            // the nine doubles of the adopted seam must already coexist with them.
+            assert.equal(live, phase === "cache" || phase === "world" || reads > 1 ? 100 : 28);
+          },
+        } }),
+      });
+      const releases: (() => void)[] = [];
+      try {
+        const [support] = fittedSupports(timed, pieces, request.members, { start: 0, end: 1 }, () => {
+          if (phase === "report") throw fault;
+        }, releases);
+        assert.ok(support);
+        assert.equal(live, 28);
+        if (phase === "cache") {
+          const first = support.read(0.5, "before");
+          const next = support.read(0.5, "after");
+          assert.equal(first?.[0], 2);
+          assert.equal(next?.[0], 5);
+          assert.equal(peak, 172);
+          assert.equal(live, 100);
+        } else assert.throws(() => support.read(0.5, "before"), (error) => error === fault);
+        assert.deepEqual([reads, drops], [1, 1]);
+        if (phase === "average" || phase === "partial" || phase === "world") {
+          assert.equal(live, phase === "world" ? 100 : 28);
+          assert.equal(support.read(0.5, "before")?.[0], 2);
+          assert.equal(support.read(0.5, "after")?.[0], 5);
+          assert.deepEqual([reads, drops], phase === "world" ? [1, 1] : [2, 2]);
+          assert.deepEqual([live, peak], [100, 172]);
+        }
+      } finally {
+        for (const release of releases) release();
+      }
+      assert.equal(live, 0);
+    },
+  );
+
+  test("a later fit refusing its index unwinds the first before any simulation", () => {
+    const failure = new Error("second support");
+    let live = 0;
+    const { timed, request, pieces } = plan({
+      ...bindPasses(),
+      reserve(bytes) {
+        assert.equal(bytes, 28);
+        if (live) throw failure;
+        live += bytes;
+        return () => { live -= bytes; };
+      },
+      fitLayer: () => ({ success: true, value: {
+        layer, rig: { rig, root: TRIAL_ORIGIN }, read: () => assert.fail("partial setup"),
+      } }),
+    }, [fitting, { ...fitting, during: spanOf(atMoment("off"), atMoment("end")) }]);
+    assert.throws(() => simulateLoose(timed, { pieces }, request, 1, null), (error) => error === failure);
+    assert.equal(live, 0);
+  });
 
   test("keeps support time, scope, seam means and both sides of a moving carrier", () => {
     let fits = 0;
@@ -119,11 +222,20 @@ describe("Fitted sheet support", () => {
   test("a carrier joint changes the sewn shape while the dressing keeps the same sheet", () => {
     const wearer = drawRig([-1, 0]);
     const bends: number[] = [];
+    const adopted: number[] = [];
+    let live = 0;
+    let peak = 0;
     const vertices = Float32Array.from(layer.surface.mesh.positions);
     const { timed, request, pieces } = plan({
       ...bindPasses(),
+      reserve(bytes) {
+        live += bytes;
+        peak = Math.max(peak, live);
+        return () => { live -= bytes; };
+      },
       fitLayer: () => ({ success: true, value: {
         layer, rig: { rig: wearer, root: TRIAL_ORIGIN },
+        release: () => adopted.push(live),
         read(posed) {
           const bend = posed.values[0]!;
           bends.push(bend);
@@ -138,7 +250,8 @@ describe("Fitted sheet support", () => {
       still: Float64Array.of(0),
       coordinates: [standCurve("scalar", [piece.interval.start ? 32 : 0], piece.interval)],
     });
-    const [fit] = fittedSupports(timed, posed, request.members, { start: 0, end: 1 }, ({ reason }) => assert.fail(reason));
+    const releases: (() => void)[] = [];
+    const [fit] = fittedSupports(timed, posed, request.members, { start: 0, end: 1 }, ({ reason }) => assert.fail(reason), releases);
     assert.ok(fit);
     const flat = fit.read(0.375, "after");
     assert.deepEqual(fit.read(0.5, "before"), flat);
@@ -149,6 +262,13 @@ describe("Fitted sheet support", () => {
     vertices.fill(0);
     assert.deepEqual(fit.read(0.625, "after"), bent);
     assert.equal(bends.length, 2);
+    // Four rows, three counts, one cached angle, nine sewn coordinates.
+    assert.deepEqual(adopted, [108, 108]);
+    assert.equal(live, 108);
+    // An unchanged pose coexists with its cached angle and nine world coordinates.
+    assert.equal(peak, 108 + 8 + 72);
+    for (const release of releases) release();
+    assert.equal(live, 0);
   });
 
   test("keeps the first overlapping fit across a cut and admits the next adjacent fit", () => {
@@ -242,17 +362,38 @@ describe("Fitted sheet support", () => {
   test("passes the same sheet to Physics before, during and after the fit", () => {
     const base = bindPasses();
     const intervals: number[][] = [];
-    const { timed, request, pieces: [cloth, carrier] } = plan({
+    const expiries: (number | undefined)[] = [];
+    const liveAtEntry: number[] = [];
+    let live = 0;
+    let draws = 0;
+    let releases = 0;
+    let lagged = 0;
+    const passes: IPasses = {
       ...base,
+      reserve(bytes) {
+        live += bytes;
+        return () => { live -= bytes; };
+      },
+      followLoose(unit, props) {
+        if (live === 28) ++lagged;
+        return base.followLoose(unit, props);
+      },
       fitLayer: () => ({ success: true, value: {
         layer, rig: { rig, root: TRIAL_ORIGIN },
-        read: () => ({ success: true, value: Float32Array.from(layer.surface.mesh.positions, (v, i) => i % 3 === 2 ? 0.125 : v) }),
+        read() {
+          ++draws;
+          return { success: true, value: Float32Array.from(layer.surface.mesh.positions, (v, i) => i % 3 === 2 ? 0.125 : v) };
+        },
+        release() { ++releases; },
       } }),
       simulateLoose(unit, props) {
+        liveAtEntry.push(live);
         intervals.push([props.interval.start, props.interval.end, props.supports?.length ?? 0]);
+        expiries.push(props.releasedSupportAt);
         return base.simulateLoose(unit, props);
       },
-    });
+    };
+    const { timed, request, pieces: [cloth, carrier] } = plan(passes);
     const interval = { start: 0, end: 1 };
     const pieces = [cloth!, {
       ...carrier!, interval, place: standCurve("place", [2, 0, 0], interval),
@@ -263,7 +404,69 @@ describe("Fitted sheet support", () => {
     const first = run(0.25, null);
     const held = run(0.75, first);
     const released = run(1, held);
+    assert.equal(first.releasedSupportAt, undefined);
+    assert.equal(held.releasedSupportAt, 0.75);
+    assert.equal(released.releasedSupportAt, undefined);
+    assert.deepEqual(expiries, [undefined, 0.75]);
     assert.deepEqual(intervals, [[0.25, 0.75, 1], [0.75, 1, 0]]);
+    assert.deepEqual([live, draws, releases], [0, 1, 1]);
+    assert.deepEqual(liveAtEntry, [28, 0]);
+    // Physics cuts at the end of a fit internally. An independent rigid member
+    // leaving the run at that instant also causes a second Kinematics stage.
+    const grouped = plan(passes, [fitting], rig, true);
+    const weight = grouped.pieces.find(({ body }) => body === 2);
+    assert.ok(weight);
+    const on = grouped.timed.schedule.seconds.indexOf(0.25);
+    const off = grouped.timed.schedule.seconds.indexOf(0.75);
+    assert.ok(on >= 0 && off >= 0);
+    const sheetMembers = grouped.request.members.filter(({ part }) => part.body === 0);
+    assert.deepEqual(sheetMembers, request.members);
+    const together: typeof grouped.request = {
+      ...grouped.request, forced: 0.25,
+      members: [...sheetMembers, { part: { body: 2, link: null, loose: null }, from: on, to: off }],
+    };
+    const groupRun = (until: number, before: Parameters<typeof simulateLoose>[4]) =>
+      acceptStaged(simulateLoose(grouped.timed, { pieces: [...pieces, weight] }, together, until, before));
+    const whole = groupRun(1, null);
+    assert.deepEqual(expiries.slice(2), [undefined, undefined]);
+    assert.deepEqual(intervals.slice(2), [[0.25, 0.75, 1], [0.75, 1, 0]]);
+    assert.deepEqual(liveAtEntry.slice(2), [28, 100]);
+    assert.deepEqual([live, draws, releases], [0, 2, 2]);
+    // The weight becomes a second led solid at release. The independent
+    // sheet keeps its original clock and sees only the carrier.
+    assert.equal(whole.end.length, 1);
+    const { memory, ...state } = whole.end[0]!;
+    const { memory: single, ...alone } = released.end[0]!;
+    assert.deepEqual(state, alone);
+    assert.deepEqual([...memory.slice(4, 6)], [0.75, 2]);
+    assert.deepEqual([...single.slice(4, 6)], [0.75, 1]);
+    assert.deepEqual(memory.slice(0, 4), single.slice(0, 4));
+    assert.deepEqual(memory.slice(6), single.slice(6));
+    const prior = lagged;
+    simulateLoose(timed, { pieces }, { ...request, forced: 1 }, 0.75, null);
+    assert.ok(lagged > prior);
+    assert.deepEqual([live, draws, releases], [0, 2, 2]);
+    const uninterrupted = run(1, null);
+    assert.deepEqual(intervals.slice(4), [[0.25, 1, 1]]);
+    assert.deepEqual(uninterrupted.end, released.end);
+    assert.deepEqual([live, draws, releases], [0, 3, 3]);
+    const weightHeld = groupRun(0.75, null);
+    const weightReleased = groupRun(1, weightHeld);
+    assert.deepEqual(expiries.slice(4), [undefined, undefined, undefined]);
+    assert.deepEqual(weightReleased.end, whole.end);
+    const sheetParts = (run: typeof whole) => run.loose.flatMap(({ body, parts }) => body === 0 ? parts : []);
+    const split = [...sheetParts(weightHeld), ...sheetParts(weightReleased)];
+    assert.ok(split.length >= 2);
+    assert.deepEqual(sheetParts(whole), split);
+    assert.deepEqual([live, draws, releases], [0, 4, 4]);
+    // Identical incoming memory without evidence of an expiring fit
+    // must retain its earlier clock. No support reader is active here.
+    const { releasedSupportAt, ...withoutExpiry } = held;
+    assert.equal(releasedSupportAt, 0.75);
+    const ordinary = run(1, withoutExpiry);
+    assert.equal(expiries.at(-1), undefined);
+    assert.deepEqual([...ordinary.end[0]!.memory.slice(4, 6)], [0.5, 1]);
+    assert.deepEqual([live, draws, releases], [0, 4, 4]);
     for (const one of [first, held, released]) assert.deepEqual(one.end.map(({ part }) => part), [request.members[0]!.part]);
     for (const one of [held, released]) {
       const expected = [2, 0, 0.125, 3, 0, 0.125, 2, 1, 0.125];

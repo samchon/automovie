@@ -132,13 +132,121 @@ test("retires one abandoned environment group per membership change and disposes
   watched!.eachDisposed(1);
 });
 
+test("refreshes ordered warnings, restores the last good second and retires after a throwing detach", () => {
+  const base = createTestProduction([{ shot: "stage", duration: 4 }]);
+  const model = createModel();
+  const issue = (reason: string) => ({
+    path: ["stage", reason], kind: "constraint", severity: "warning", reason,
+  });
+  const production = Object.assign(Object.create(base) as IAutoMovieProductionReader, {
+    layer(entryId: string, seconds: number) {
+      if (seconds === 2) return {
+        success: false, value: null, errors: [issue("first"), issue("second")], warnings: [issue("extra")],
+      };
+      return {
+        success: true, warnings: seconds === 3 ? [] : [issue(seconds === 0 ? "opening" : "late")],
+        value: {
+          type: "play", entryId,
+          view: {
+            shotId: "stage", shotSecond: seconds, media: [],
+            draws: [{ placement: "stand", model }], instances: [],
+          },
+        },
+      };
+    },
+  });
+  const scene = new THREE.Scene();
+  const groups = prepareFilmEnvironmentDrawGroups(production, scene);
+  const messages = (second: number) => {
+    groups.place(second);
+    return groups.diagnostics().findings.map(({ message }) => message);
+  };
+  assert.deepEqual(messages(0), ["opening"]);
+  const root = scene.getObjectByName("environment:draw-groups:play-0")!;
+  const watched = watchDisposal(root);
+  assert.ok(watched.geometries.length > 0);
+  assert.deepEqual(messages(1), ["late"]);
+  assert.deepEqual(messages(2), ["first", "second", "extra"]);
+  assert.equal(root.visible, false);
+  assert.deepEqual(messages(1), ["late"]);
+  assert.equal(root.visible, true);
+  assert.deepEqual(messages(3), []);
+  const failure = new Error("detach");
+  root.addEventListener("removed", (): void => { throw failure; });
+  assert.throws(() => groups.dispose(), (error: unknown): boolean => error === failure);
+  groups.dispose();
+  watched.eachDisposed(1);
+  assert.equal(root.parent, null);
+});
+
+test("separates practical cue tuples and reapplies after a throwing cut restore", () => {
+  const base = createTestProduction([{ shot: "panel", duration: 2 }, { shot: "cut", duration: 2 }]);
+  const source = createModel();
+  const draws = ["panel", "panel\0slot"].map((placement, i) => ({
+    placement,
+    model: {
+      ...source, id: "panel-" + i,
+      materials: [
+        { ...source.materials[0]!, id: "red", baseColor: { r: 1, g: 0, b: 0, a: 1, hex: null } },
+        { ...source.materials[0]!, id: "green", baseColor: { r: 0, g: 1, b: 0, a: 1, hex: null } },
+      ],
+      parts: [{ ...source.parts[0]!, id: i === 0 ? "slot\0face" : "face", material: "red" }],
+    },
+  }));
+  const production = Object.assign(Object.create(base) as IAutoMovieProductionReader, {
+    layer(entryId: string, seconds: number) {
+      const draw = draws[seconds < 1 ? 0 : 1]!;
+      return { success: true, value: { type: "play", entryId, view: {
+        shotId: "panel", shotSecond: seconds, draws, instances: [],
+        practicalSurfaces: [{ node: draw.placement, part: draw.model.parts[0]!.id, material: "green" }],
+      } } };
+    },
+  });
+  const scene = new THREE.Scene();
+  const groups = prepareFilmEnvironmentDrawGroups(production, scene);
+  try {
+    groups.place(0.5);
+    const panels = draws.map(({ placement }) => {
+      const face = scene.getObjectByName(placement)?.getObjectByProperty("type", "Mesh");
+      assert.ok(face instanceof THREE.Mesh);
+      return face;
+    });
+    const colors = () => panels.map((face) => face.material.color.getHexString());
+    assert.deepEqual(colors(), ["00ff00", "ff0000"]);
+    groups.place(1.5);
+    assert.deepEqual(colors(), ["ff0000", "00ff00"]);
+    groups.place(0.5);
+    assert.deepEqual(colors(), ["00ff00", "ff0000"]);
+    const face = panels[0]!;
+    let material: THREE.Material = face.material;
+    const fault = new Error("restore");
+    Object.defineProperty(face, "material", {
+      configurable: true, get: () => material,
+      set(value: THREE.Material) { material = value; throw fault; },
+    });
+    assert.throws(() => groups.place(2.5), (error) => error === fault);
+    Object.defineProperty(face, "material", { configurable: true, writable: true, value: material });
+    assert.deepEqual(colors(), ["ff0000", "ff0000"]);
+    groups.place(0.5);
+    assert.deepEqual(colors(), ["00ff00", "ff0000"]);
+  } finally {
+    groups.dispose();
+  }
+});
+
 test("keeps mounted resources through a failed mount and disposes them once on close", () => {
   const model: IAutoMovieModel = { ...createModel(), id: "mount-failure-model" };
   const base = createTestProduction([{ shot: "a", duration: 2 }, { shot: "b", duration: 2 }]);
+  const refused: string[] = [];
   const production: IAutoMovieProductionReader = Object.assign(Object.create(base) as IAutoMovieProductionReader, {
     layer(entryId: string, seconds: number) {
       if (entryId === "play-1") {
-        return { success: false as const, value: null, errors: [] };
+        refused.push(entryId);
+        return {
+          success: false as const, value: null,
+          errors: ["mount", "draw"].map((reason) => ({ path: ["layer"], reason })),
+          warnings: [{ path: ["layer"], reason: "late" }],
+        };
       }
       const placement = "a-1";
       return {
@@ -177,9 +285,17 @@ test("keeps mounted resources through a failed mount and disposes them once on c
   const watched = watchDisposal(mounted);
   try {
     groups.place(1.5);
+    assert.deepEqual(refused, []);
+    watched.eachDisposed(0);
+    assert.equal(mounted.visible, true);
+    groups.place(2.5);
+    assert.deepEqual(refused, ["play-1"]);
+    assert.deepEqual(groups.diagnostics().findings.map(({ message }) => message), ["mount", "draw", "late"]);
+    assert.equal(mounted.visible, false);
     watched.eachDisposed(0);
     assert.ok(mounted.parent !== null, "the previously mounted entry keeps its resources");
     groups.place(0.5);
+    assert.deepEqual(groups.diagnostics().findings, []);
     watched.eachDisposed(0);
     assert.equal(mounted.visible, true);
   } finally {

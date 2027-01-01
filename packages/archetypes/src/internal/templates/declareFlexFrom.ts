@@ -2,7 +2,6 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
-  IAutoMoviePartSlot,
   IAutoMoviePartUse,
   IAutoMovieRigChannel,
 } from "@automovie/interface";
@@ -101,20 +100,9 @@ function asUse(
 ): IAutoMoviePartUse {
   const source: IAutoMoviePartUse = "part" in part ? part : AutoMovieArchetypePart.use(part);
   if (demand === undefined) return source;
-  const prior: IAutoMoviePartSlot["demand"] = source.slot?.demand;
   return {
     ...source,
-    slot: {
-      ...source.slot,
-      demand: prior === undefined ? demand : {
-        ...prior,
-        ...demand,
-        ...(prior.ports && { ports: { ...prior.ports, ...demand.ports } }),
-        ...(prior.controls && { controls: { ...prior.controls, ...demand.controls } }),
-        ...(prior.sites && { sites: { ...prior.sites, ...demand.sites } }),
-        ...(prior.maxSize && { maxSize: { ...prior.maxSize, ...demand.maxSize } }),
-      },
-    },
+    slot: AutoMovieArchetypePart.slot(source.slot, demand),
   };
 }
 

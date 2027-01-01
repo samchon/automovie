@@ -126,8 +126,8 @@ export function declareLacrosseCrossePart(input: {
   const sites = { pocket: pocketSite, scoop: scoopSite, grip: gripSite, blade: bladeSite };
   const ports: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    mount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
-    shaftMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, throatY, 0], []), "base"),
+    mount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
+    shaftMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, throatY, 0], []), "support"),
   };
   for (const [name, site] of Object.entries(sites)) ports[name] = AutoMovieArchetypeLocalFrame.port(site.frame, "support");
   const frame = AutoMovieArchetypePart.frame(ports, sites);
@@ -223,7 +223,7 @@ export function declareLacrosseCrossePart(input: {
           bag: {
             [tie]: AutoMovieArchetypeLocalFrame.port(
               AutoMovieArchetypeLocalFrame.quaternion([lx, 0, y], SPORT_FRAMES.Y_TO_POS_Z),
-              "base",
+              "support",
             ),
           },
         },

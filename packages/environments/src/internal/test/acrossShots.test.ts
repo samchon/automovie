@@ -115,6 +115,33 @@ test("one repeated door edit changes only that occurrence fresh and retained", (
   assert.deepEqual(read(retained, repeatedEnv(["near", "far"])), before);
 });
 
+test("an earlier reader retains its occurrence identities through reorder, failure and undo", () => {
+  using owner = new AutoMovieCompiler();
+  const original = repeatedEnv(["near", "far"]);
+  const held = owner.environment.compile(original);
+  assert.ok(held.success);
+  const snapshot = () => {
+    const display = owner.environment.display(held.value);
+    const collisions = owner.environment.collisionWorld(held.value);
+    assert.ok(display.success && collisions.success);
+    return {
+      placements: held.value.placements.map(({ id, path, iterations, frame }) => ({ id, path, iterations, frame })),
+      draws: display.value.map(({ placement }) => placement),
+      shapes: [...collisions.value.anchored, ...collisions.value.movable].map(({ entryId, id }) => ({ entryId, id })),
+    };
+  };
+  const before = structuredClone(snapshot());
+  assert.equal(before.draws.length, 4);
+  assert.deepEqual(before.placements.map(({ iterations }) => iterations), [[0], [0], [1], [1]]);
+  for (const declaration of [
+    repeatedEnv(["far", "near"], 1), repeatedEnv(["near", "far"], 0, 0.4, true), original,
+  ]) {
+    using fresh = new AutoMovieCompiler();
+    assert.deepEqual(read(owner, declaration), read(fresh, declaration));
+    assert.deepEqual(snapshot(), before);
+  }
+});
+
 test("renamed, reordered, omitted and faulty occurrences keep valid siblings drawable", () => {
   using retained = new AutoMovieCompiler();
   const base = read(retained, repeatedEnv(["near", "far"]));
@@ -151,18 +178,19 @@ test("repeated definitions share one layout and keep distinct placement, draw an
   const make = (keys: readonly string[]) => repeatedEnv(keys);
   for (const keys of [["near", "far"], ["near", "far", "left", "right"]] as const) {
     const counted = createWorkCounter();
-    const shot = read(counted.compiler, make(keys));
+    using owner = counted.compiler;
+    const shot = read(owner, make(keys));
     assert.deepEqual(shot.errors, []);
     const work = counted.take("environment.");
     for (const name of ["environment.layout", "environment.elements", "environment.solids"])
       assert.ok((work[name] ?? 0) <= 1, JSON.stringify(work));
-    assert.deepEqual(read(counted.compiler, make(keys)), shot);
+    assert.deepEqual(read(owner, make(keys)), shot);
     assert.deepEqual(counted.take("environment."), {});
-    const editedShot = read(counted.compiler, repeatedEnv(keys, 2, 0.8));
+    const editedShot = read(owner, repeatedEnv(keys, 2, 0.8));
     const editWork = counted.take("environment.");
     for (const name of ["environment.layout", "environment.elements", "environment.solids"])
       assert.ok((editWork[name] ?? 0) <= 1, JSON.stringify(editWork));
-    assert.deepEqual(read(counted.compiler, make(keys)), shot);
+    assert.deepEqual(read(owner, make(keys)), shot);
     const undoWork = counted.take("environment.");
     for (const name of ["environment.layout", "environment.elements", "environment.solids"])
       assert.ok((undoWork[name] ?? 0) <= 1, JSON.stringify(undoWork));
@@ -192,20 +220,20 @@ test("repeated definitions share one layout and keep distinct placement, draw an
     assert.equal(controlElements.length, keys.length);
     assert.ok(controlLayouts.length > (work["environment.layout"] ?? 0));
     assert.ok(controlElements.length > (work["environment.elements"] ?? 0));
-    counted.compiler.close();
   }
 });
 
 test("a repeated spine shares one layout across N and 2N cells while keeping cell paths", () => {
   for (const keys of [["a", "b"], ["a", "b", "c", "d"]] as const) {
     const counted = createWorkCounter();
+    using owner = counted.compiler;
     const space = AutoMovieEnvironmentSpine.compose({
       id: "line",
       cells: { name: "row", keys, space: doorCell() },
       spacing: 2,
       course: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 2 * (keys.length - 1) }] },
     });
-    const result = counted.compiler.environment.compile({ type: "environment", id: "yard", entries: [], space });
+    const result = owner.environment.compile({ type: "environment", id: "yard", entries: [], space });
     assert.ok(result.success, JSON.stringify(!result.success && result.errors));
     const work = counted.take("environment.");
     assert.ok((work["environment.layout"] ?? 0) <= 1, JSON.stringify(work));
@@ -214,7 +242,7 @@ test("a repeated spine shares one layout across N and 2N cells while keeping cel
       result.value!.placements.filter(({ path }) => path.at(-1) === "door").map(({ path }) => path[1]),
       keys,
     );
-    const repeat = counted.compiler.environment.compile({ type: "environment", id: "yard", entries: [], space });
+    const repeat = owner.environment.compile({ type: "environment", id: "yard", entries: [], space });
     assert.ok(repeat.success);
     assert.deepEqual(counted.take("environment."), {});
   }

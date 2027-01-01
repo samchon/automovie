@@ -70,10 +70,12 @@ export interface IPasses {
    */
   readonly debit?: (
     resource: "attempts" | "renewals" | "drafts" | "retimes" | "boundaries" |
-      "occurrences" | "dependencies" | "operations",
+      "occurrences" | "dependencies" | "operations" | "traversed",
     count?: number,
     unresolved?: () => string,
   ) => void;
+  /** Reserve live storage before allocation and return its release. */
+  readonly reserve?: (bytes: number) => () => void;
   /** Observe a switch to the conservative path before it starts. */
   readonly onFallback?: () => void;
 
@@ -99,6 +101,8 @@ export interface IPasses {
   ) => IAutoMovieStagingResult<{
     readonly layer: IAutoMovieModelProducts.ILayer;
     readonly rig: IAutoMovieSkinRig;
+    /** Release the fitted output after each read, including a failed read. */
+    readonly release?: () => void;
     readonly read: (
       posed: AutoMovieGeometryRigPoseOperations.IPosedRig,
     ) => IAutoMovieStagingResult<Float32Array, null>;

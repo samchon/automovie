@@ -74,6 +74,9 @@ export namespace IInspectorDiagnosticLog {
 
     /** Opening observation of each finding at this instant, kept across revisions. */
     readonly openings: Map<string, IAutoMovieInspectionDiagnostics.IObservation>;
+
+    /** New evidence at this instant survives even an intervening clean revision. */
+    readonly observed: Set<string>;
   }
 
   /**

@@ -6,10 +6,24 @@ import * as path from "node:path";
 import { describe, test } from "vitest";
 import { pathToFileURL } from "node:url";
 
+import { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
 import { importProductionCheckEntry } from "../../production-check/importProductionCheckEntry.mjs";
 import { withProductionImports } from "./withProductionImports";
 
 describe("withProductionImports", () => {
+  test("the public importModule resolves an absolute entry and propagates a missing dependency", async () => {
+    await withProduction(async (root) => {
+      const entry = path.join(root, "public entry.mjs");
+      const missing = path.join(root, "missing.mjs");
+      fs.writeFileSync(entry, 'export { answer } from "./typed";');
+      fs.writeFileSync(path.join(root, "typed.ts"), "export const answer: number = 31;");
+      fs.writeFileSync(missing, 'export { answer } from "./absent";');
+      const loaded = await AutoMovieHostProduction.importModule<{ answer: number }>(root, entry);
+      assert.equal(loaded.answer, 31);
+      await assert.rejects(AutoMovieHostProduction.importModule(root, missing), { code: "ERR_MODULE_NOT_FOUND" });
+    });
+  });
+
   test("resolves an admitted specifier of its importing file to the admitted path during the load only", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const entry: string = path.join(root, "entry.mjs");

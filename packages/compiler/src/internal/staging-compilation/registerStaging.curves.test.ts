@@ -474,6 +474,16 @@ test("Prove zero bearing work for an empty public load request", () => {
   assert.ok(replay.success);
   assert.deepEqual(replay.value, []);
   assert.equal(runs.length, beforeEmpty);
+  const held = compiler.staging.prepareLoads({ staging: loadedStaging.id });
+  assert.ok(held.success);
+  assert.deepEqual(held.value.read({ second: 1, side: "left" }), atLiftLeft.value);
+  assert.ok(compiler.replace([emptyStaging]).success);
+  assert.ok(!compiler.staging.prepareLoads({ staging: loadedStaging.id }).success);
+  assert.deepEqual(held.value.read({ second: 1, side: "right" }), [null]);
+  compiler.close();
+  assert.deepEqual(held.value.read({ second: 0.5, side: "right" }), active.value);
+  assert.deepEqual(held.value.read({ second: 1, side: "left" }), atLiftLeft.value);
+  assert.deepEqual(held.value.read({ second: 1, side: "right" }), [null]);
 });
 
 test("Prove which passes a declared stroke requires before the first seek", () => {

@@ -28,7 +28,7 @@ export function recordUnits(
   testLimitMs: number = STEP_LIMIT_MS,
 ): NonNullable<ViteUserConfig["test"]> {
   const stepLimitMs: number = Math.max(STEP_LIMIT_MS, testLimitMs);
-  const limitMs: number = Math.max(FILE_LIMIT_MS, stepLimitMs);
+  const limitMs: number = FILE_LIMIT_MS;
   return {
     pool: {
       name: "limited-forks",
@@ -59,7 +59,7 @@ export function recordUnits(
               file,
               ...(replayed ? { id: step!.id, test: step!.name } : {}),
               state: "not finished",
-              stop: { ...limit, phase: step?.phase ?? "loading", enteredAt: step?.enteredAt },
+              stop: { ...limit, worker: step?.worker, phase: step?.phase ?? "loading", enteredAt: step?.enteredAt },
               reason,
             });
           },

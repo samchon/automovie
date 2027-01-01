@@ -249,10 +249,9 @@ export function prepareEnvironmentDrawGroups(props: {
     publicationTemplates.clear();
     templates.length = 0;
     sets.clear();
-    root.clear();
-
     // Strict reverse dependency order: proxies -> LODs -> instances -> owned materials -> templates.
     const ops: (() => void)[] = [
+      ...root.children.map((child) => (): void => void child.removeFromParent()),
       ...proxiesToDispose.map(
         (proxy: IImageProxy): (() => void) =>
           (): void =>
@@ -263,12 +262,11 @@ export function prepareEnvironmentDrawGroups(props: {
           (): void =>
             lod.dispose(),
       ),
-      ...instancesToDispose.map(
-        (entry): (() => void) =>
-          (): void => {
-            entry.group.removeFromParent();
-            entry.instance.dispose();
-          },
+      ...instancesToDispose.flatMap(
+        (entry): (() => void)[] => [
+          (): void => void entry.group.removeFromParent(),
+          (): void => entry.instance.dispose(),
+        ],
       ),
       ...materialsToDispose.map(
         (material: THREE.Material): (() => void) =>

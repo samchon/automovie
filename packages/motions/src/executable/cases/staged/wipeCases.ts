@@ -46,13 +46,11 @@ function edgeWipe(name: string, width: number): IStagedCase {
         placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
         placeBox({ id: "table", half, mass: null, at: { x: 0, y: half.y, z: 0.65 } }),
       ],
-      statements: [AutoMovieMotionContact.slide({
+      statements: [AutoMovieMotionContact.trace({
         id: "wipes", from: STAGE_START, a: onPart("table", "top"), b: onPart("arm", "tip"),
         arrives: 1, lasts: 1, stance: UNSTATED, hold: { ...OPEN_TURNS, ...ON_FACE },
-        way: {
-          points: [{ place: { x: -half.x, y: 0, z: 0 } }, { place: { x: half.x, y: 0, z: 0 } }],
-          attitude: { type: "free" }, pace: { type: "eased" },
-        },
+        places: [{ place: { along: -1, unit: "share" } }, { place: { along: 1, unit: "share" } }],
+        attitude: { type: "free" }, pace: { type: "eased" },
       })],
     }),
   };

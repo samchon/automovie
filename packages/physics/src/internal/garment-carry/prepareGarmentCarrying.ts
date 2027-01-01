@@ -112,7 +112,9 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
       under: [{ touch: bearer, gap: cloth.clearance, solid: true }],
     });
     const errors = [...stated?.errors ?? [], ...found];
-    const bound: ReturnType<typeof follow> = follow(chart, anchors);
+    // A held opening keeps the carrier position through relaxation. Bind
+    // those particles to the chosen face even when a hinge cuts a grid cell.
+    const bound: ReturnType<typeof follow> = follow(chart, anchors, cloth.held);
     if (!bound.success)
       return errors.length
         ? { success: false, errors: [...bound.errors, ...errors], value: null }

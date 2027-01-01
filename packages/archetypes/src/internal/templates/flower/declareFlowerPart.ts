@@ -75,7 +75,7 @@ export function declareFlowerPart(
 
   const rootPorts: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    stemMount: { frame: identity, accepts: "base" },
+    stemMount: { frame: identity, accepts: "support" },
   };
   const root = AutoMovieArchetypePart.frame(rootPorts);
 
@@ -145,7 +145,7 @@ export function declareFlowerPart(
           { axis: "y", degrees: bearing },
           { axis: "x", degrees: -form.leafRise },
         ]),
-        accepts: "base",
+        accepts: "support",
       };
       uses[`leaf${i}`] = AutoMovieArchetypePart.use(bladeLeaf);
       joins[`leaf${i}`] = AutoMovieArchetypePart.fixed(

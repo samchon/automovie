@@ -99,11 +99,11 @@ export function declareVacuumCleanerPart(
       base: { frame: identity, accepts: "both" },
       leftMount: {
         frame: AutoMovieArchetypeLocalFrame.turns([0, diff(wheelAt, half(wheelWidth)), 0], []),
-        accepts: "base",
+        accepts: "support",
       },
       rightMount: {
         frame: AutoMovieArchetypeLocalFrame.turns([0, neg(sum(wheelAt, half(wheelWidth))), 0], []),
-        accepts: "base",
+        accepts: "support",
       },
     };
     const frame = AutoMovieArchetypePart.frame(framePorts);
@@ -206,25 +206,25 @@ export function declareVacuumCleanerPart(
     const frame = AutoMovieArchetypePart.frame(
       {
         base: { frame: identity, accepts: "both" },
-        wandMount: { frame: identity, accepts: "base" },
-        canisterMount: { frame: canisterMount, accepts: "base" },
-        uprightFrontMount: { frame: identity, accepts: "base" },
-        uprightBackMount: { frame: identity, accepts: "base" },
-        crossTopMount: { frame: identity, accepts: "base" },
-        crossCrownMount: { frame: identity, accepts: "base" },
+        wandMount: { frame: identity, accepts: "support" },
+        canisterMount: { frame: canisterMount, accepts: "support" },
+        uprightFrontMount: { frame: identity, accepts: "support" },
+        uprightBackMount: { frame: identity, accepts: "support" },
+        crossTopMount: { frame: identity, accepts: "support" },
+        crossCrownMount: { frame: identity, accepts: "support" },
         knuckleMount: {
           frame: AutoMovieArchetypeLocalFrame.turns(
             [localX(axis), 0, localZ(neck)],
             [{ axis: "z", degrees: 90 }],
           ),
-          accepts: "base",
+          accepts: "support",
         },
         triggerMount: {
           frame: AutoMovieArchetypeLocalFrame.turns(
             [localX(triggerCenter), 0, localZ(triggerAt)],
             [{ axis: "z", degrees: 90 }],
           ),
-          accepts: "base",
+          accepts: "support",
         },
       },
       { grip },
@@ -290,15 +290,15 @@ export function declareVacuumCleanerPart(
       base: { frame: identity, accepts: "both" },
       headMount: {
         frame: AutoMovieArchetypeLocalFrame.turns([0, half(headHeight), 0], []),
-        accepts: "base",
+        accepts: "support",
       },
       wheelMount: {
         frame: AutoMovieArchetypeLocalFrame.turns([0, wheel, neck], [{ axis: "z", degrees: -90 }]),
-        accepts: "base",
+        accepts: "support",
       },
       neckMount: {
         frame: AutoMovieArchetypeLocalFrame.turns([0, axis, neck], [{ axis: "z", degrees: -90 }]),
-        accepts: "base",
+        accepts: "support",
       },
     },
     {

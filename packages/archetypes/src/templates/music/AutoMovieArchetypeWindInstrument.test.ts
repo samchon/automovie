@@ -237,3 +237,21 @@ test("wind instruments enforce kind-specific fit constraints and typed build ove
     /Only an option that is not chosen has this measurement\./,
   );
 });
+
+test("trumpet body finish is independent of flute finish and mass", () => {
+  const trumpet = AutoMovieArchetypeWindInstrument.part({
+    kind: "trumpet", colors: { trumpet: { body: "#d8dbe0" }, flute: { tube: "#a83c32" } },
+  });
+  const lead = trumpet.uses.leadPipe!.part;
+  assert.ok(lead.type === "leaf");
+  assert.equal(lead.element.color, "#d8dbe0");
+  readObjects({ trumpet }, ({ weigh }) => assert.ok(Math.abs(weigh("trumpet").mass - 1.1) < 1e-9));
+});
+
+test("each main saxophone key must independently clear the bell", () => {
+  for (const name of ["leftKey1", "leftKey2", "leftKey3", "rightKey1", "rightKey2", "rightKey3"] as const)
+    refusePart(
+      AutoMovieArchetypeWindInstrument.part({ kind: "saxophone", build: { saxophone: { keys: { [name]: 0.45 } } } }),
+      /The keys lie above the bell\./,
+    );
+});

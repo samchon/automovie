@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
   AutoMovieGeometryPlanarGeometry,
   AutoMovieGeometrySurfaceGroundOperations,
 } from "@automovie/geometry";
@@ -74,8 +75,7 @@ function liftPlace(
     times: Float64Array.from(place.times),
     coefficients: level,
   };
-  // The metres only space the reads, so two of them can lie farther apart than asked by no more than
-  // the error of the length. Where the length overflows, the lifted way is refused as well.
+  // Keep the length-based sampling density, and bound each parameter step by its peak speed.
   const { metres }: IWayMetres = measureWay(curve, tolerance, work);
   const spots: ISpot[] = [];
   let left: number | null = null;
@@ -103,11 +103,33 @@ function liftPlace(
       place.times[piece + 1]!,
     ];
     const length: number = metres[piece + 1]! - metres[piece]!;
-    const parts: number = length > 0
-      ? Math.min(MOST_PARTS, Math.ceil((READS * length) / span))
-      : 1;
-    for (let part: number = 0; part < parts; ++part)
-      pass(piece, at + ((next - at) * part) / parts);
+    const duration = next - at;
+    const speed = (axis: number): number => {
+      const { least, greatest } = AutoMovieGeometryCubicPieceOperations.cubicRange(
+        level, 12 * piece + 4 * axis, 0, duration, 1,
+      );
+      return Math.max(-least, greatest);
+    };
+    const travel = duration * AutoMovieGeometryMath.hypot(speed(0), speed(2));
+    const needed = Math.max(1, Math.ceil((READS * length) / span), Math.ceil(travel / span));
+    const parts = Number.isFinite(needed) ? Math.min(MOST_PARTS, needed) : MOST_PARTS;
+    let unresolved = !(needed <= MOST_PARTS);
+    for (let part = 0; part < parts; ++part) {
+      const second = at + duration * (part / parts);
+      if (second >= next || (spots.length && second <= spots[spots.length - 1]!.at)) {
+        unresolved = true;
+        continue;
+      }
+      pass(piece, second);
+    }
+    if (unresolved)
+      findings.push(tellWay({
+        kind: "undecided",
+        value: [at, next],
+        expected: "Ground readings spaced at most one body span apart",
+        reason: `The ground cannot be resolved in ${MOST_PARTS} representable steps on this piece.`,
+        fix: "Split the way into shorter pieces.",
+      }, ["course", "onto"]));
   }
   pass(place.times.length - 2, place.times.at(-1)!);
   if (left !== null)

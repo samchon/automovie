@@ -1966,6 +1966,24 @@ describe("scene mount film collision", () => {
     assert.ok(film.incidents.some((entry) => entry.kind === "episode"));
   });
 
+  test("a missing observer clears the mounted witness once and reverse seek restores it", async () => {
+    for (const listen of [true, false]) {
+      const film = await record(true, async ({ clock, playhead }) => {
+        await clock.run(16);
+        for (const [index, frame] of [1, 2, 3, 4, 1].entries()) {
+          playhead.seek(frame / FPS);
+          await clock.run(16 * (index + 2));
+        }
+      }, undefined, undefined, undefined, { absentFrom: 3 / FPS, listen });
+      assert.deepEqual(film.packets.map(({ time }) => time.filmTime), [0, 1 / FPS, 2 / FPS, 3 / FPS, 1 / FPS]);
+      assert.deepEqual(film.packets[3], { scope: "gap", time: { filmTime: 3 / FPS }, coverage: [], findings: [] });
+      assert.deepEqual(film.pictures.map(({ cubes }) => cubes.length), [0, 1, 1, 0, 0, 1]);
+      assert.deepEqual(film.incidents.flatMap((entry) => entry.kind === "episode" ? [entry.episode.samples] : []),
+        listen ? [2] : []);
+      if (!listen) assert.deepEqual(film.incidents, []);
+    }
+  });
+
   test("draws the film observer's collision witness at the measured time, after backward seeks too", async (): Promise<void> => {
     const films: readonly ICollisionRecording[] = [await record(false), await record(true)];
     const [baseline, film] = films as readonly [ICollisionRecording, ICollisionRecording];
@@ -2124,6 +2142,7 @@ describe("scene mount film collision", () => {
     open?: string,
     budget?: () => number | undefined,
     gapSecond?: number,
+    observer?: { absentFrom: number; listen: boolean },
   ): Promise<ICollisionRecording> {
     const scene: THREE.Scene = new THREE.Scene();
     const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
@@ -2180,16 +2199,18 @@ describe("scene mount film collision", () => {
     };
     const playhead = new AutoMovieViewerInspectorPlayhead();
     const report = Object.assign(new InspectorMountRecording.Report(), {
-      diagnosticIncident: (entry: IAutoMovieViewerInspectorScene.IIncident): void => {
-        incidents.push(entry);
-      },
+      ...(observer?.listen === false ? {} : {
+        diagnosticIncident: (entry: IAutoMovieViewerInspectorScene.IIncident): void => {
+          incidents.push(entry);
+        },
+      }),
       diagnostics: (packet: IAutoMovieInspectionDiagnostics): void => {
         packets.push(packet);
       },
     });
     let mounted: IAutoMovieViewerInspectorScene | undefined;
     try {
-      const rawInstance: IAutoMovieRenderDrawScene = observe
+      const originalInstance: IAutoMovieRenderDrawScene = observe
         ? await AutoMovieRenderFilm.subject(FILM, { ...timing, create: async () => production }).create()
         : {
             ...timing,
@@ -2198,6 +2219,16 @@ describe("scene mount film collision", () => {
             seek: async (seconds: number): Promise<void> => production.seek(seconds),
             dispose: production.dispose,
           };
+      const rawInstance = observer ? { ...originalInstance } : originalInstance;
+      if (observer) {
+        const inspect = rawInstance.inspectPlaced;
+        const seek = originalInstance.seek.bind(originalInstance);
+        rawInstance.seek = async (seconds) => {
+          await seek(seconds);
+          if (seconds >= observer.absentFrom) delete rawInstance.inspectPlaced;
+          else if (inspect) rawInstance.inspectPlaced = inspect;
+        };
+      }
       const baseInspectPlaced = rawInstance.inspectPlaced;
       const withBudget: IAutoMovieRenderDrawScene =
         budget === undefined || baseInspectPlaced === undefined

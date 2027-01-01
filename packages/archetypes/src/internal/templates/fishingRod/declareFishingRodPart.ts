@@ -66,10 +66,10 @@ export function declareFishingRodPart(
   };
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    handleMount: { frame: identity, accepts: "base" },
+    handleMount: { frame: identity, accepts: "support" },
     blankMount: {
       frame: AutoMovieArchetypeLocalFrame.turns([0, gripLength, 0], [{ axis: "z", degrees: -90 }]),
-      accepts: "base",
+      accepts: "support",
     },
   };
   const root = AutoMovieArchetypePart.frame(ports, rootSites);
@@ -104,7 +104,7 @@ export function declareFishingRodPart(
     const demand = { mount: "base", sites: { grip: { surface: "point" as const } } };
     if (!("part" in part)) return AutoMovieArchetypePart.use(part, { slot: { demand } });
     const { part: inner, ...rest } = part;
-    return AutoMovieArchetypePart.use(inner, { ...rest, slot: { ...(rest.slot ?? {}), demand } });
+    return AutoMovieArchetypePart.use(inner, { ...rest, slot: AutoMovieArchetypePart.slot(rest.slot, demand) });
   };
   const fixed: Partial<Record<"length" | "shaftDiameter" | "gripLength" | "blankDiameter" | "bend", number>> = {};
   if (typeof length === "number") fixed.length = length;

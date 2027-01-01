@@ -1,10 +1,16 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieArchetypeBook } from "@automovie/archetypes";
 import assert from "node:assert/strict";
+import * as THREE from "three";
 import { test } from "vitest";
 
+import { NamedView } from "../../stage/NamedView";
+import { ViewReach } from "../../stage/ViewReach";
+import { viewAngles } from "../../stage/viewAngles";
 import { GalleryAddress } from "../GalleryAddress";
 import type { IGalleryCatalogue } from "../structures/IGalleryCatalogue";
 import { ArchetypeRegistry } from "./ArchetypeRegistry";
+import { GalleryArchetype } from "./GalleryArchetype";
 import { GalleryCatalogue } from "./GalleryCatalogue";
 
 const SUBJECT = "createPanel";
@@ -12,6 +18,41 @@ const ALIASES: NonNullable<IGalleryCatalogue["aliases"]> = [
   { id: "createFrame", variants: [{ id: "plain", subject: SUBJECT, variant: "" }] },
   { id: "createWall", variants: [{ id: "panel", subject: SUBJECT, variant: "" }] },
 ];
+
+test("part and namespace dispatchers resolve both saved paths to one visible registered panel", () => {
+  const panel = {
+    part: AutoMovieArchetypeBook.part, REFERENCE: { width: 3 },
+    create: () => assert.fail("the dispatcher must use the registered part"),
+  };
+  const frame = {
+    part: () => panel.part(), CHOICES: { kind: ["plain"] },
+    PRODUCERS: { plain: panel.part },
+  };
+  const wall = {
+    part: () => panel.part(), CHOICES: { kind: ["panel"] },
+    PRODUCERS: { panel },
+  };
+  for (const bindings of [
+    { AutoMovieArchetypeFrame: frame, AutoMovieArchetypeWall: wall, AutoMovieArchetypePanel: panel },
+    { AutoMovieArchetypePanel: panel, AutoMovieArchetypeFrame: frame, AutoMovieArchetypeWall: wall },
+  ]) {
+    const registry = ArchetypeRegistry.register(bindings);
+    const catalogue = GalleryCatalogue.catalogue(registry.families());
+    assert.deepEqual(catalogue.groups.flatMap(({ subjects }) => subjects.map(({ id }) => id)), [SUBJECT]);
+    assert.deepEqual(catalogue.aliases, ALIASES);
+    const root = registry.get(SUBJECT)!;
+    for (const id of ["createFrame.plain", "createWall.panel"]) {
+      const child = registry.get(id);
+      assert.ok(child);
+      assert.equal(child.id, id);
+      assert.equal(child.call, root.call);
+      assert.deepEqual(child.reference, { width: 3 });
+      assert.deepEqual(child.call({}), root.call({}));
+    }
+    for (const name of ["constructor", "toString", "__proto__", "missing"])
+      assert.equal(registry.get("createWall." + name), undefined);
+  }
+});
 const CATALOGUE: IGalleryCatalogue = {
   groups: [{ name: "architecture", subjects: [{
     id: SUBJECT, label: "Panel", group: "architecture", variantKey: "", variants: [],
@@ -38,6 +79,27 @@ test("saved links admit only finite decimal values without losing the subject or
     }, invalid);
   }
   assert.deepEqual(GalleryAddress.decode("?subject=missing&seed=4", CATALOGUE), GalleryAddress.initial(CATALOGUE));
+});
+
+test("saved zero and prototype-named axes survive as own values without invoking inherited axes", () => {
+  const decoded = GalleryAddress.decode(
+    "?subject=createWall&variant=panel&seed=0&seed=4&move.x=3&move.x=0&move.x=bad&move.__proto__=2&move.constructor=1",
+    CATALOGUE,
+  );
+  assert.equal(decoded.seed, 0);
+  assert.deepEqual(decoded.state, { x: 0, ["__proto__"]: 2, constructor: 1 });
+  assert.equal(Object.getPrototypeOf(decoded.state), Object.prototype);
+  assert.deepEqual(GalleryAddress.decode(GalleryAddress.encode(decoded), CATALOGUE), decoded);
+
+  const request = { subject: "createBook", variant: "", seed: 0, state: {}, affordances: true };
+  const inherited = Object.create({ hinge: 9999 }) as Record<string, number>;
+  const book = GalleryArchetype.build({ ...request, state: inherited });
+  if (!book.success) assert.fail(JSON.stringify(book.errors));
+  const explicit = GalleryArchetype.build({ ...request, state: { hinge: 9999 } });
+  assert.ok(!explicit.success && explicit.value !== null);
+  const zero = GalleryArchetype.build({ ...request, state: { hinge: 0 } });
+  if (!zero.success) assert.fail(JSON.stringify(zero.errors));
+  assert.deepEqual(zero.value.archetype.parts, book.value.archetype.parts);
 });
 
 test("resolves saved dispatcher aliases to their displayed subject", () => {
@@ -68,6 +130,54 @@ test("stops reading groups after resolving the first displayed subject", () => {
     });
     assert.equal(request.subject, first.id);
     assert.equal(reads, 1);
+  }
+});
+
+test("Resolve saved gallery links and verify real family and camera choices", () => {
+  const families = ArchetypeRegistry.families();
+  const owners = families.flatMap(({ factories }) => factories);
+  assert.ok(owners.length > 0);
+  for (const owner of owners) assert.equal(ArchetypeRegistry.get(owner.id)?.call, owner.call);
+  const catalogue = GalleryCatalogue.catalogue(families);
+  const request = GalleryAddress.decode("?subject=createBook&seed=7&move.page=90", catalogue);
+  assert.equal(request.subject, "createBook");
+  assert.equal(request.state["page"], 90);
+  const compiler = new AutoMovieCompiler();
+  try {
+    const first = GalleryArchetype.build(request, compiler);
+    const second = GalleryArchetype.build(GalleryAddress.decode(GalleryAddress.encode(request), catalogue), compiler);
+    assert.ok(first.success && second.success);
+    const model = first.value.archetype;
+    const point = (id: string): THREE.Vector3 => {
+      const place = model.affordances.find((entry) => entry.id === id);
+      assert.ok(place, id);
+      const { x, y, z } = place.frame.translation;
+      return new THREE.Vector3(x, y, z);
+    };
+    const pivot = point("page");
+    const edge = point("page-edge");
+    const width = AutoMovieArchetypeBook.REFERENCE.width;
+    assert.ok(Math.abs(pivot.distanceTo(edge) - width) < 1e-12);
+    const expected = [[45, 20], [0, 0], [90, 0], [180, 0], [270, 0], [0, 90]];
+    const camera = new THREE.PerspectiveCamera(35, 4 / 3);
+    const distance = ViewReach.whole(camera, width);
+    ViewReach.fitDepth(camera, width, distance);
+    for (const [index, name] of NamedView.NAMES.entries()) {
+      const angles = viewAngles(name);
+      assert.deepEqual([angles.azimuth, angles.elevation], expected[index]);
+      ViewReach.stand(camera, pivot, angles, distance);
+      camera.updateMatrixWorld();
+      const local = edge.clone().applyMatrix4(camera.matrixWorldInverse);
+      assert.ok(-local.z > camera.near && -local.z < camera.far, name);
+      assert.ok(Math.abs(local.distanceTo(pivot.clone().applyMatrix4(camera.matrixWorldInverse)) - width) < 1e-12, name);
+      assert.deepEqual(model.affordances, second.value.archetype.affordances);
+    }
+    assert.equal(ViewReach.cell(1 - Number.EPSILON / 2), 0.1);
+    assert.equal(ViewReach.cell(1), 1);
+    model.reader.close?.();
+    second.value.archetype.reader.close?.();
+  } finally {
+    compiler.close();
   }
 });
 
@@ -192,6 +302,35 @@ test("historical dispatcher order and saved addresses decode through the real ca
     assert.deepEqual(decodedMissing, {
       subject: "createHorse", variant: "", seed: null, state: {}, affordances: true,
     });
+});
+
+test("installed saved quadrupeds build the selected horse and sled dog with their own mass", () => {
+  const catalogue = GalleryCatalogue.catalogue();
+  const session = new AutoMovieCompiler();
+  try {
+    for (const [kind, subject, variant] of [["horse", "createHorse", ""], ["dog", "createDog", "sled"]] as const) {
+      const saved = GalleryAddress.decode("?subject=createQuadruped&variant=" + kind + "&seed=7", catalogue);
+      assert.deepEqual(GalleryAddress.decode(GalleryAddress.encode(saved), catalogue), saved);
+      const target = GalleryArchetype.build({ subject, variant, seed: 7, state: {}, affordances: true });
+      if (!target.success) assert.fail(JSON.stringify(target.errors));
+      const expected = target.value.archetype;
+      assert.ok(expected.body && expected.body.mass > 0, kind);
+      for (const request of [saved, GalleryAddress.decode(GalleryAddress.encode(saved), catalogue)]) {
+        const result = GalleryArchetype.build(request, session);
+        if (!result.success) assert.fail(JSON.stringify(result.errors));
+        const actual = result.value.archetype;
+        assert.deepEqual(actual.body, expected.body, kind);
+        assert.deepEqual(actual.dimensions, expected.dimensions, kind);
+        assert.deepEqual(actual.parts, expected.parts, kind);
+        assert.deepEqual(actual.materials, expected.materials, kind);
+        assert.deepEqual(actual.affordances, expected.affordances, kind);
+        assert.deepEqual(result.value.view.joints, target.value.view.joints, kind);
+        assert.deepEqual(result.value.view.affordances, target.value.view.affordances, kind);
+      }
+    }
+  } finally {
+    session.close();
+  }
 });
 
 test("builds saved dispatcher variants against their independently selected targets", (): void => {

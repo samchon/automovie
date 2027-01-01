@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoverySourceLineage,
 } from "../contracts";
 
+import { AutoMovieRecoveryObservation } from "../../observation/AutoMovieRecoveryObservation";
 import { extractRecoveryMeshSections } from "./extractRecoveryMeshSections";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
@@ -26,6 +27,15 @@ describe("extractRecoveryMeshSections", (): void => {
     sourceOrientationSign: 1,
     cornerDegrees: 45,
   };
+
+  test("keeps the saved registration after the caller reuses both input axes", () => {
+    const source = structuredClone(input);
+    const sections = requireRecoveryValue(extractRecoveryMeshSections(source));
+    source.axis[2] = -1;
+    source.reference[0] = -1;
+    assert.deepEqual(sections.policy.axis, [0, 0, 1]);
+    assert.deepEqual(sections.policy.reference, [1, 0, 0]);
+  });
 
   test("cuts mid-step stations and both sides of the flat foot, and ends in the apex", (): void => {
     const sections: IAutoMovieRecoveryMeshSections = requireRecoveryValue(extractRecoveryMeshSections(input));
@@ -59,7 +69,7 @@ describe("extractRecoveryMeshSections", (): void => {
       for (let k: number = 1; k < rows.length; k++) assert.ok(rows[k - 1][0] <= rows[k][0]);
   });
 
-  test("reports unrepresentable station order before observing ambiguous addresses", (): void => {
+  function collidingStations(): IAutoMovieRecoveryInput {
     const successor: number = 1 + Number.EPSILON;
     const stepMm: number = 2 * successor;
     const vertices: [number, number, number][] = [];
@@ -83,44 +93,94 @@ describe("extractRecoveryMeshSections", (): void => {
       ...quad(top[1]!, top[2]!, top[5]!, top[4]!),
       ...quad(midRight[0]!, midRight[1]!, top[5]!, top[2]!),
     ];
+    return { ...input, verticesMm: vertices, triangles, stepMm, maxSections: 64 };
+  }
+
+  test("reports unrepresentable station order before observing ambiguous addresses", (): void => {
+    // The half-step and the upper side of the ledge at 1 mm both
+    // require the very next binary64 address above 1.
     const progress: string[] = [];
-    const result = extractRecoveryMeshSections({
-      ...input,
-      verticesMm: vertices,
-      triangles,
-      stepMm,
-      maxSections: 64,
-    }, (phase: string): undefined => {
+    const result = extractRecoveryMeshSections(collidingStations(), (phase: string): undefined => {
       progress.push(phase);
       return undefined;
     });
     assert.equal(result.success, false);
-    assert.ok(result.value !== null);
+    assert.equal(result.value, null);
     assert.deepEqual(result.errors.map(({ path }) => path), ["$input.stepMm"]);
     assert.match(result.errors[0]!.reason, /representable strict ordering/u);
-    assert.ok(progress.includes("sections"));
-    assert.ok(result.value.loft.sections.length >= 2);
-    const prefix = extractRecoveryMeshSections({
-      ...input,
-      verticesMm: vertices,
-      triangles,
-      stepMm,
-      maxSections: 64,
-    }, undefined, 2);
+    assert.deepEqual(progress, []);
+  });
+
+  test("refuses the full colliding station plan before publishing observations", () => {
+    const progress: string[] = [];
+    const lineage: IAutoMovieRecoverySourceLineage[] = [];
+    const result = AutoMovieRecoveryObservation.observeMesh(collidingStations(), {
+      onProgress: (phase: string): void => { progress.push(phase); },
+      onSourceLineage: record => { lineage.push(record); },
+    });
+    assert.equal(result.success, false);
+    assert.equal(result.value, null);
+    assert.equal(result.type, "refused");
+    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.stepMm"]);
+    assert.deepEqual(lineage, []);
+    assert.deepEqual(progress, []);
+  });
+
+  test("admits the five unique addresses but refuses the sixth before the first callback", () => {
+    const source = collidingStations();
+    const calls: number[] = [];
+    const observe = (sectionLimit: number) => AutoMovieRecoveryObservation.observeMesh(source, {
+      sectionLimit,
+      onProgress: (phase, completed) => { if (phase === "sections") calls.push(completed); },
+      onSourceLineage: () => { calls.push(-1); },
+    });
+    const failed = observe(6);
+    assert.ok(!failed.success && failed.value === null);
+    assert.equal(failed.type, "refused");
+    assert.deepEqual(failed.errors.map(({ path }) => path), ["$input.stepMm"]);
+    const noCalls: number[] = [];
+    assert.deepEqual(calls, noCalls);
+    const prefix = observe(5);
+    assert.ok(prefix.value);
+    assert.equal(prefix.type, "partial");
+    assert.deepEqual(prefix.value.loft.sections.map(section => section.coordinateMm),
+      [-(1 + Number.EPSILON), 0, Number.MIN_VALUE, 1, 1 + Number.EPSILON]);
+    assert.equal(prefix.value.coverage?.plannedSections, 9);
+    assert.deepEqual(calls.filter(n => n >= 0), [0, 1, 2, 3, 4, 5]);
+    assert.ok(calls.includes(-1));
+    calls.length = 0;
+    assert.deepEqual(observe(6), failed);
+    assert.deepEqual(calls, noCalls);
+  });
+
+  test("observes an explicitly requested prefix ending before the collision", () => {
+    const progress: string[] = [];
+    const prefix = extractRecoveryMeshSections(collidingStations(), (phase: string): undefined => {
+      progress.push(phase);
+      return undefined;
+    }, 2);
     assert.equal(prefix.success, true);
+    assert.ok(progress.includes("sections"));
     assert.equal(prefix.value.loft.sections.length, 2);
     assert.ok(prefix.value.coverage !== undefined && prefix.value.coverage.plannedSections > 2);
-    const cancelled = extractRecoveryMeshSections({
-      ...input,
-      verticesMm: vertices,
-      triangles,
-      stepMm,
-      maxSections: 64,
-    }, (phase: string, completed: number): ReturnType<typeof recoveryCancellation> | undefined =>
-      phase === "sections" && completed === 1 ? recoveryCancellation("sections") : undefined);
+  });
+
+  test("returns no checkpoint when cancelled after only one station", () => {
+    const cancelled = extractRecoveryMeshSections(collidingStations(), (phase: string, completed: number): ReturnType<typeof recoveryCancellation> | undefined =>
+      phase === "sections" && completed === 1 ? recoveryCancellation("sections") : undefined, 2);
     assert.equal(cancelled.success, false);
     assert.equal(cancelled.value, null);
     assert.deepEqual(cancelled.errors.map(({ path }) => path), ["sections"]);
+  });
+
+  test("retains the internal checkpoint when cancellation follows two valid stations", () => {
+    const cancelled = extractRecoveryMeshSections(input, (phase: string, completed: number): ReturnType<typeof recoveryCancellation> | undefined =>
+      phase === "sections" && completed === 2 ? recoveryCancellation("sections") : undefined);
+    assert.equal(cancelled.success, false);
+    assert.ok(cancelled.value !== null);
+    assert.deepEqual(cancelled.errors.map(({ path }) => path), ["sections"]);
+    assert.deepEqual(cancelled.value.loft.sections.map(section => section.coordinateMm), [-0.5, 0]);
+    assert.equal(cancelled.value.coverage?.plannedSections, 7);
   });
 
   test("leaves out a triangle with a missing corner and keeps the source numbers of the others", (): void => {

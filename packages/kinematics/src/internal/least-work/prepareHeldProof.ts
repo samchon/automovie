@@ -369,7 +369,23 @@ function fitTurn(
     }
     if (tolerance === Infinity) return null;
     const worst = Math.sqrt(squared);
-    return (greatest) => worst + 180 * (chordRest(greatest, span) + BOUND_ROUNDING) / tolerance <= 1;
+    return (greatest) => {
+      if (worst + 180 * (chordRest(greatest, span) + BOUND_ROUNDING) / tolerance <= 1) return true;
+      // The chord estimate can overstate even a constant component by pi/2.
+      // Bound the short vector from the first frame instead. Its length
+      // includes the free axes, so a turn through 180 cannot change branch.
+      const change = 180 * ((1 + BOUND_ROUNDING) * span * greatest[1]! + BOUND_ROUNDING);
+      const short = turnAt(from.second);
+      if (!short || !(Math.hypot(short[0]!, short[1]!, short[2]!) + change < 180)) return false;
+      let excess = 0;
+      for (const [axis, row] of last.entries()) {
+        if (!row) continue;
+        const value = short[axis]!;
+        const miss = missOf(row, value - change, value + change);
+        excess += miss * miss;
+      }
+      return Math.sqrt(excess) <= tolerance;
+    };
   }
   const one: ITurn | null = halfTurn(first);
   const other: ITurn | null = halfTurn(last);

@@ -14,8 +14,9 @@ export function waysAt(
   if (ways.length === 0) return [];
   const result: AutoMovieKinematicsStatementMeasuring.IWay[] = [];
   for (let i: number = 0; i < ways.length; ++i) {
-    const { way, interval, place, attitude } = ways[i]!;
+    const { way, interval, carried } = ways[i]!;
     if (interval.start > second || second > interval.end) continue;
+    const { place, attitude } = carried ?? ways[i]!;
     result.push({
       statement: way.statement,
       ...readFrameCurves(

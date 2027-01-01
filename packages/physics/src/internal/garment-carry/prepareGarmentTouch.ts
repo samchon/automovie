@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshFollow, AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
+import { AutoMovieGeometryBinary64Operations, AutoMovieGeometryMeshFollow, AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentSolver,
   IAutoMovieMeshQueryHierarchy,
@@ -33,7 +33,6 @@ export function prepareGarmentTouch(
   let positions: ArrayLike<number> = neutral;
   let snapshot: Float64Array | undefined;
   const normals: Float64Array = new Float64Array(neutral.length);
-  const shares: Float64Array = new Float64Array(3);
   const marks: Uint32Array = new Uint32Array(indices.length / 3);
   let stamp: number = 0;
   pose(neutral);
@@ -184,41 +183,11 @@ export function prepareGarmentTouch(
     z: number,
     place: Float64Array,
   ): number {
-    let [face, least] = [
-      from,
-      AutoMovieGeometryMeshFollow.measure(indices, positions, from, x, y, z, shares),
-    ];
-    let [a, b, c] = [shares[0]!, shares[1]!, shares[2]!];
     beginVisit();
-    marks[from] = stamp;
-    for (let last: number = -1; last !== face;) {
-      last = face;
-      for (let corner: number = 0; corner < 3; ++corner) {
-        const row: number = indices[3 * last + corner]!;
-        for (let i: number = starts[row]!; i < starts[row + 1]!; ++i) {
-          const next: number = faces[i]!;
-          if (marks[next] === stamp) continue;
-          marks[next] = stamp;
-          const distance: number = AutoMovieGeometryMeshFollow.measure(
-            indices,
-            positions,
-            next,
-            x,
-            y,
-            z,
-            shares,
-          );
-          if (offsets) {
-            const gap: number = Math.sqrt(distance) - offsets[next]!;
-            const best: number = Math.sqrt(least) - offsets[face]!;
-            if (gap > best || (gap === best && next >= face)) continue;
-          } else if (distance > least || (distance === least && next >= face)) continue;
-          [face, least] = [next, distance];
-          [a, b, c] = [shares[0]!, shares[1]!, shares[2]!];
-        }
-      }
-    }
-    return read(face, a, b, c, least, x, y, z, place);
+    const found = AutoMovieGeometryMeshFollow.local(
+      sheet, positions, from, [x, y, z], marks, stamp, offsets,
+    );
+    return read(found.face, ...found.shares, found.distance, x, y, z, place);
   }
 
   function any(
@@ -233,9 +202,13 @@ export function prepareGarmentTouch(
       indices,
       positions,
       [x, y, z],
-      reach * reach,
+      // This is the search radius. A downward-rounded square must not
+      // exclude a support inside the watch before its distance is read.
+      AutoMovieGeometryBinary64Operations.upperProduct(reach, reach),
       offsets,
       extra,
+      0,
+      reach,
     );
     return found
       ? read(found.face, ...found.shares, found.distance, x, y, z, place)

@@ -72,3 +72,40 @@ describe("readAccessor typed-array fast paths", (): void => {
     }, 0), expected);
   });
 });
+
+test.each([0, 1])("decodes literal little-endian bytes at offset %i into independent arrays", (offset: number): void => {
+  const bytes = Uint8Array.of(
+    0, 0, 192, 63, 0, 0, 0, 128, 1, 0, 0, 0,
+    4, 3, 2, 1, 0, 128, 255, 127,
+  );
+  const storage = new Uint8Array(offset + bytes.length + 1).fill(91);
+  const payload = storage.subarray(offset, offset + bytes.length);
+  payload.set(bytes);
+  const source = {
+    accessors: [
+      { type: "VEC3", count: 1, componentType: 5126, bufferView: 0 },
+      { type: "SCALAR", count: 1, componentType: 5125, bufferView: 1 },
+      { type: "VEC2", count: 1, componentType: 5122, normalized: true, bufferView: 2 },
+    ],
+    bufferViews: [
+      { buffer: 0, byteLength: 12 },
+      { buffer: 0, byteOffset: 12, byteLength: 4 },
+      { buffer: 0, byteOffset: 16, byteLength: 4 },
+    ],
+    payloads: [payload],
+  };
+  const floats = readAccessorFloat32(source, 0);
+  const integers = readAccessorUint32(source, 1);
+  const normalized = readAccessorFloat32(source, 2);
+  assert.deepEqual(floats, Float32Array.of(1.5, -0, 2 ** -149));
+  assert.deepEqual(integers, Uint32Array.of(0x01020304));
+  assert.deepEqual(normalized, Float32Array.of(-1, 1));
+  floats[0] = 99;
+  integers[0] = 33;
+  assert.deepEqual(payload, bytes);
+  payload.fill(0);
+  assert.deepEqual(floats, Float32Array.of(99, -0, 2 ** -149));
+  assert.deepEqual(integers, Uint32Array.of(33));
+  assert.deepEqual(normalized, Float32Array.of(-1, 1));
+  assert.equal(storage.at(-1), 91);
+});

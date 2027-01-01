@@ -12,6 +12,9 @@ export interface IUnitStep {
   /** When the step began, in milliseconds since the epoch. */
   at: number;
 
+  /** The fork that emitted the step. Older ledgers may lack it. */
+  worker?: number;
+
   /** One-based file attempt. A replay starts a fresh attempt. */
   attempt?: number;
 
@@ -34,5 +37,7 @@ export interface IUnitStep {
     name: string;
     /** Vitest's result and metadata, including the individual attempts and their errors. */
     data: string;
+    /** Outcome recorded before the parent receives a reporter event. */
+    state?: "pass" | "fail";
   };
 }

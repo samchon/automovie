@@ -240,7 +240,7 @@ export function declareHighJumpPart(input: {
   };
   const isOwned = (key: HJDim): boolean => key in ownedLimits;
   addNum("height", height);
-  addNum("span", input.span ?? (hasKind ? undefined : stock.span));
+  addNum("span", input.span ?? (!hasKind || (kind === "highJump" && holds === stock.holds) ? stock.span : undefined));
   addNum("setback", input.setback ?? (hasKind && kind === "poleVault" ? undefined : stock.setback));
   addNum("length", hasKind ? input.length : ("length" in input ? input.length : undefined));
   addNum("diameter", input.diameter ?? (hasKind ? undefined : stock.diameter));

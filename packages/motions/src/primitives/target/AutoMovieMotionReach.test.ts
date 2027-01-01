@@ -12,7 +12,7 @@ import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertEventOrder } from "../../internal/test/staging/assertEventOrder";
 import { assertMissed } from "../../internal/test/staging/assertMissed";
 import { assertNear } from "../../internal/test/staging/assertNear";
-import { assertOnlyMissed } from "../../internal/test/staging/assertOnlyMissed";
+import { assertOnlyMissed, drawForMisses } from "../../internal/test/staging/assertOnlyMissed";
 import { assertPositionWish } from "../../internal/test/staging/assertPositionWish";
 import { assertRelationWindow } from "../../internal/test/staging/assertRelationWindow";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
@@ -450,7 +450,7 @@ describe("An end that comes to targets", (): void => {
       assert.ok(gazeMiss(reached, "arm", "tip", target, 0.8, "y") <= 2.5, `${sign} side within its cone`);
       assert.ok(sign * reached.value("arm", "turn", 0.8) > 0, `${sign} side turns toward the target`);
       const sideways: IAutoMovieVector3 = { x: sign * 2, y: 0.6, z: 0 };
-      const missed = drawActs({
+      const missed = drawForMisses({
         seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN })],
         statements: [AutoMovieMotionReach.look({
           id: "sideways", from: STAGE_START, frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: worldAt(sideways),
@@ -458,7 +458,7 @@ describe("An end that comes to targets", (): void => {
         })],
       });
       assertMissed(missed, "deg", "sideways/way/points");
-      assertOnlyMissed(missed, "deg", "sideways/way/points");
+      assertOnlyMissed(missed, "deg", "warning", "sideways/way/points");
       assertNear(missed.played.value("arm", "turn", 0.8), 0, "turn excluded", 0.05);
       assert.ok(gazeMiss(missed.played, "arm", "tip", sideways, 0.8, "y") > 60);
       const answer = missed.played.report.statements.find(({ statement }) => statement.path.join("/") === "sideways/way/points")
@@ -703,7 +703,7 @@ describe("An end that comes to targets", (): void => {
   });
 
   test("a target inside of a body from which the arm keeps apart is told as missed", (): void => {
-    const impossible = drawActs({
+    const impossible = drawForMisses({
       seconds: 1.5,
       bodies: [
         placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
@@ -716,7 +716,7 @@ describe("An end that comes to targets", (): void => {
     });
     // The margin is kept, so the target is what is given up.
     assert.deepEqual(listMissed(impossible.played), ["inWall/way/arrives"]);
-    assertOnlyMissed(impossible, "m", "inWall/way/arrives");
+    assertOnlyMissed(impossible, "m", "warning", "inWall/way/arrives");
   });
 });
 

@@ -1,3 +1,4 @@
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -44,3 +45,21 @@ test("closes both fingers of a robot arm together", (): void =>
 
 test("refuses a robot arm with fingers of no length", (): void =>
   refusePart(AutoMovieArchetypeRobotArm.part({ fingerLength: 0 }), /positive/));
+
+test("robot finger length binds through an enclosing draw without a second root", () => {
+  const arm = AutoMovieArchetypeRobotArm.part({ fingerLength: { dimension: "reach" } });
+  assert.deepEqual(arm.bindings?.fingerLength, { dimension: "reach" });
+  for (const reach of [0.08, 0.1, 0.08]) {
+    const wrapped = AutoMovieArchetypePart.assemble({
+      base: "arm",
+      draw: { family: "workcell", units: { reach: "m" }, fixed: { reach } },
+      uses: { arm: AutoMovieArchetypePart.use(arm) },
+      joins: {},
+      ports: { grip: AutoMovieArchetypePart.ref("arm", "grip") },
+    });
+    readPart(wrapped, (part) => {
+      part.stands("grip", [0, 0.91 - reach, 0.55], [0, -1, 0]);
+      assert.ok(Math.abs(part.weigh().mass - 65) < 1e-9);
+    });
+  }
+});

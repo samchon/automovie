@@ -29,28 +29,35 @@ export function checkPartSlot(
   localRotation: IAutoMovieQuaternion,
   at: Path,
   measureExtent: ReturnType<typeof AutoMovieGeometryModel.prepareSlotExtent>,
+  mapped?: IAutoMovieGeometryPartCompiled,
 ): ISlotCheckOutcome {
   const errors: Finding[] = [];
-  const demand = slot.demand;
-  const names = slot.names;
-  let mountPort: IAutoMovieGeometryPartCompiled.IPort | undefined;
+  const mount = slot.demand?.mount;
+  const ports = slot.names?.ports;
+  const target = mount !== undefined && ports && Object.hasOwn(ports, mount) ? ports[mount] : mount;
+  const mountPort = target !== undefined && Object.hasOwn(compiled.ports, target)
+    ? compiled.ports[target] : undefined;
+  for (const [index, constraint] of (slot.prior ?? []).entries())
+    check(constraint, [...at, "slot", "prior", index]);
+  check(slot, [...at, "slot"]);
+  mapped ??= slot.names ? remapCompiledNames(compiled, slot.names) : compiled;
+  return { source: compiled, compiled: mapped, mountPort, errors };
 
-  if (demand !== undefined) {
+  function check({ demand, names }: IAutoMoviePartSlot, path: Path): void {
+    if (!demand) return;
     let publishedPorts: readonly string[] | undefined;
     // 1. Mount port check.
     if (demand.mount !== undefined) {
       const targetName: string = names?.ports && Object.hasOwn(names.ports, demand.mount)
         ? names.ports[demand.mount]!
         : demand.mount;
-      if (Object.hasOwn(compiled.ports, targetName)) {
-        mountPort = compiled.ports[targetName]!;
-      } else {
+      if (!Object.hasOwn(compiled.ports, targetName)) {
         const available = Object.keys(compiled.ports);
         publishedPorts = available;
         errors.push(
           slotFinding(
             "reference",
-            [...at, "slot", "demand", "mount"],
+            [...path, "demand", "mount"],
             targetName,
             `A published port matching slot mount "${demand.mount}"`,
             `Slot mount "${demand.mount}" requires port "${targetName}", which is not published by this filling. Published ports: ${listNames(available)}.`,
@@ -75,7 +82,7 @@ export function checkPartSlot(
           errors.push(
             slotFinding(
               "reference",
-              [...at, "slot", "demand", "ports", role],
+              [...path, "demand", "ports", role],
               targetName,
               `A published port matching slot role "${role}"`,
               `Slot port "${role}" requires port "${targetName}", which is not published by this filling. Published ports: ${listNames(available)}.`,
@@ -90,7 +97,7 @@ export function checkPartSlot(
           errors.push(
             slotFinding(
               "conflict",
-              [...at, "slot", "demand", "ports", role, "accepts"],
+              [...path, "demand", "ports", role, "accepts"],
               port.accepts,
               `A port accepting "${req.accepts}"`,
               `Slot port "${role}" (mapped to "${targetName}") requires accepts "${req.accepts}", but filling port accepts "${port.accepts}".`,
@@ -115,7 +122,7 @@ export function checkPartSlot(
           errors.push(
             slotFinding(
               "reference",
-              [...at, "slot", "demand", "sites", role],
+              [...path, "demand", "sites", role],
               targetName,
               `A published site matching slot role "${role}"`,
               `Slot site "${role}" requires site "${targetName}", which is not published by this filling. Published sites: ${listNames(available)}.`,
@@ -143,7 +150,7 @@ export function checkPartSlot(
           errors.push(
             slotFinding(
               "conflict",
-              [...at, "slot", "demand", "sites", role, "surface"],
+              [...path, "demand", "sites", role, "surface"],
               actualSurface ?? null,
               `A site with surface "${req.surface}"`,
               `Slot site "${role}" (mapped to "${targetName}") requires surface "${req.surface}", but filling site has "${actualSurface ?? "none"}".`,
@@ -166,7 +173,7 @@ export function checkPartSlot(
           errors.push(
             slotFinding(
               "reference",
-              [...at, "slot", "demand", "controls", role],
+              [...path, "demand", "controls", role],
               targetName,
               `A published control matching slot role "${role}"`,
               `Slot control "${role}" requires control "${targetName}", which is not published by this filling. Published controls: ${listNames(available)}.`,
@@ -181,7 +188,7 @@ export function checkPartSlot(
           errors.push(
             slotFinding(
               "conflict",
-              [...at, "slot", "demand", "controls", role, "unit"],
+              [...path, "demand", "controls", role, "unit"],
               control.unit,
               `A control with unit "${req.unit}"`,
               `Slot control "${role}" (mapped to "${targetName}") requires unit "${req.unit}", but filling control has unit "${control.unit}".`,
@@ -217,7 +224,7 @@ export function checkPartSlot(
               errors.push(
                 slotFinding(
                   "range",
-                  [...at, "slot", "demand", "maxSize", axis],
+                  [...path, "demand", "maxSize", axis],
                   measured,
                   `At most ${formatMetres(bound)} m along slot ${axis.toUpperCase()}`,
                   `Filling extent along slot ${axis.toUpperCase()} is ${formatMetres(measured)} m, exceeding slot bound ${formatMetres(bound)} m.`,
@@ -230,9 +237,6 @@ export function checkPartSlot(
       }
     }
   }
-
-  const mapped: IAutoMovieGeometryPartCompiled = names ? remapCompiledNames(compiled, names) : compiled;
-  return { compiled: mapped, mountPort, errors };
 }
 
 function remapCompiledNames(
@@ -242,10 +246,43 @@ function remapCompiledNames(
   const ports = remapRecord(compiled.ports, names.ports);
   const sites = remapRecord(compiled.sites, names.sites);
   const controls = remapRecord(compiled.controls, names.controls);
-  const sceneAffordances = compiled.scene.affordances
-    ? remapAffordances(compiled.scene.affordances, names.sites)
-    : compiled.scene.affordances;
-  const modelAffordances = remapAffordances(compiled.model.affordances, names.sites);
+  const aliases = sites === compiled.sites ? undefined : Object.fromEntries(
+    Object.entries(names.sites ?? {}).filter(([role, target]) =>
+      role !== target && Object.hasOwn(compiled.sites, target)),
+  );
+  let sceneJointIds = compiled.sceneJointIds;
+  let sceneAffordances = compiled.scene.affordances;
+  if (aliases && sceneAffordances) {
+    // Generated joint names yield to physical sites. Move the carrier and
+    // every rider together, retaining the original joint for pose lookup.
+    const moved = new Map<string, string>();
+    let taken: Set<string> | undefined;
+    for (const place of sceneAffordances) {
+      if (place.kind === undefined || !Object.hasOwn(aliases, place.id)) continue;
+      taken ??= new Set([...sceneAffordances.map(({ id }) => id), ...Object.keys(aliases)]);
+      let suffix = 1;
+      while (taken.has(`${place.id}#${suffix}`)) ++suffix;
+      const name = `${place.id}#${suffix}`;
+      taken.add(name);
+      moved.set(place.id, name);
+    }
+    if (moved.size) {
+      const ids = { ...sceneJointIds };
+      for (const [id, name] of moved) {
+        setOwnProperty(ids, name, Object.hasOwn(ids, id) ? ids[id] : id);
+        delete ids[id];
+      }
+      sceneJointIds = ids;
+      sceneAffordances = sceneAffordances.map((place) => {
+        const id = moved.get(place.id);
+        const rides = place.rides === undefined ? undefined : moved.get(place.rides);
+        return id === undefined && rides === undefined ? place :
+          { ...place, id: id ?? place.id, ...(rides !== undefined && { rides }) };
+      });
+    }
+    sceneAffordances = remapAffordances(sceneAffordances, aliases);
+  }
+  const modelAffordances = remapAffordances(compiled.model.affordances, aliases);
   if (
     ports === compiled.ports &&
     sites === compiled.sites &&
@@ -256,6 +293,7 @@ function remapCompiledNames(
     return compiled;
   return {
     ...compiled,
+    ...(sceneJointIds && { sceneJointIds }),
     ports,
     sites,
     controls,

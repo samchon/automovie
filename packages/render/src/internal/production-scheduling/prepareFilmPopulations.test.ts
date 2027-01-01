@@ -68,9 +68,10 @@ function film(
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1000);
   camera.position.z = 60;
   const asked: string[] = [];
-  const state = { fails: false };
+  const state = { fails: false, shared: false };
   const populations = prepareFilmPopulations({
     scene, camera, height: 720, production, playAt: preparePlacedPlay(production),
+    hasLayer: () => state.shared,
     readLayer: (entryId, seconds): Layer => {
       asked.push(entryId);
       const at = production.layerClock(state.fails ? "nothing" : entryId, seconds);
@@ -161,6 +162,11 @@ describe("prepareFilmPopulations", (): void => {
     populations.place(2);
     assert.deepEqual(groups(), []);
     assert.ok(populations.diagnostics().findings.length > 0);
+    state.shared = true;
+    populations.place(2.5);
+    assert.deepEqual(groups(), []);
+    assert.deepEqual(populations.diagnostics().findings, []);
+    state.shared = false;
     state.fails = false;
     populations.place(3);
     assert.equal(groups().length, 1);

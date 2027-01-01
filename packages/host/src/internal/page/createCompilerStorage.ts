@@ -2,12 +2,11 @@ import type { IAutoMovieCompilerJobRequest, IAutoMovieCompilerStorage } from "@a
 import type { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes } from "node:crypto";
 import {
-  mkdir,
+  lstat,
   mkdtemp,
   open,
   rename,
   rm,
-  stat,
   utimes,
   writeFile,
   type FileHandle,
@@ -15,14 +14,18 @@ import {
 import * as path from "node:path";
 
 import { hashText } from "../file/hashText";
-import { readErrorCode } from "../file/readErrorCode";
 import { isReadOnlyError } from "../file/isReadOnlyError";
+import { readErrorCode } from "../file/readErrorCode";
+import { assertUnlinkedDirectory } from "../publication/assertUnlinkedDirectory";
+import { preparePublicationGuard } from "../publication/preparePublicationGuard";
+import { verifyPublicationGuard } from "../publication/verifyPublicationGuard";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { releaseRenderOutput } from "../render/releaseRenderOutput";
 import { reserveRenderOutput } from "../render/reserveRenderOutput";
 import type { IPageArchiveTrimmer } from "./IPageArchiveTrimmer";
 import { createPageArchiveTrimmer } from "./createPageArchiveTrimmer";
 import { readPageArchiveLimit } from "./readPageArchiveLimit";
+import { withArchiveTicket } from "./withArchiveTicket";
 
 /**
  * Stage opaque compiler objects and serialize conditional publication across
@@ -53,10 +56,10 @@ export function createCompilerStorage(
     request: IAutoMovieCompilerStorage.IWrite,
   ): Promise<boolean> {
     signal?.throwIfAborted();
-    await mkdir(folder, { recursive: true });
+    await assertUnlinkedDirectory(folder, { root, create: true });
     const target: string = file(request.address);
     const reservation: string = target + ".lock";
-    const staging: string = await mkdtemp(path.join(folder, ".render-"));
+    const staging: string = await mkdtemp(path.join(folder, `.render-${process.pid}x`));
     const stage: string = path.join(staging, "object");
     let ticket: string | undefined;
     async function install(): Promise<boolean> {
@@ -66,11 +69,13 @@ export function createCompilerStorage(
         if (readErrorCode(error) === "AUTOMOVIE_RESERVED") return false;
         throw error;
       }
+      const guard = await preparePublicationGuard({ root, parent: folder, targets: [target] });
       const header = { payload: false, ...(signal && { signal }) };
       const trial = trials?.getStore();
       const release = trial?.reserve(GENERATION_BYTES);
       try {
         trial?.debit("traversed", GENERATION_BYTES + request.bytes.length);
+        trial?.checkpoint?.("compiler storage write");
         await writeFile(stage, [randomBytes(GENERATION_BYTES), request.bytes], {
           flag: "wx",
           signal,
@@ -78,10 +83,15 @@ export function createCompilerStorage(
       } finally {
         release?.();
       }
-      // A trim can retire an object while the new bytes are being staged.
+      // Compare only after staging, while holding the destination ticket.
       const current = await readObject(target, header, false, trial);
       if ((current?.generation ?? null) !== request.expected) return false;
       signal?.throwIfAborted();
+      await verifyPublicationGuard(guard);
+      signal?.throwIfAborted();
+      const accepted = request.current?.() ?? true;
+      signal?.throwIfAborted();
+      if (!accepted) return false;
       await rename(stage, target);
       return true;
     }
@@ -132,6 +142,7 @@ async function readObject(
   trial?: IAutoMovieCompilerJobRequest.ITrial,
 ): Promise<IAutoMovieCompilerStorage.IReadResult | null> {
   signal?.throwIfAborted();
+  trial?.checkpoint?.("compiler storage open");
   let handle: FileHandle;
   try {
     handle = await open(file, "r");
@@ -139,14 +150,17 @@ async function readObject(
     if (readErrorCode(error) === "ENOENT") return null;
     throw error;
   }
+  const failures: unknown[] = [];
   let dropHead: (() => void) | undefined;
   let dropBytes: (() => void) | undefined;
   try {
     const original: Awaited<ReturnType<FileHandle["stat"]>> = await handle.stat();
+    if (!original.isFile()) throw new Error("Expected a regular compiler object.");
     const length: number = original.size;
     const header: number = Math.min(length, GENERATION_BYTES);
     dropHead = trial?.reserve(header);
     trial?.debit("traversed", header);
+    trial?.checkpoint?.("compiler generation read");
     const head: Buffer = Buffer.alloc(header);
     await readBytes(handle, head, 0, signal);
     const generation: string = head.toString("hex");
@@ -156,45 +170,52 @@ async function readObject(
     if (!metadata) {
       dropBytes = trial?.reserve(size);
       trial?.debit("traversed", size);
+      trial?.checkpoint?.("compiler payload read");
     }
     const bytes: Uint8Array | null = metadata ? null : new Uint8Array(size);
     if (bytes !== null) await readBytes(handle, bytes, head.length, signal);
     if (renew) {
-      // Renew the generation we actually read, never a newer replacement.
-      const now = new Date();
+      // A writer checks its destination timestamps under this same ticket.
+      // Never renew a different generation on Windows' path-only fallback.
       try {
-        await handle.utimes(now, now);
+        await withArchiveTicket(file, false, async () => {
+          signal?.throwIfAborted();
+          const now = new Date();
+          try {
+            await handle.utimes(now, now);
+          } catch (error) {
+            if (!isReadOnlyError(error)) throw error;
+            const current = await lstat(file);
+            signal?.throwIfAborted();
+            if (current.isFile() && current.dev === original.dev &&
+                current.ino === original.ino && current.size === original.size)
+              await utimes(file, now, now);
+          }
+        });
       } catch (error) {
-        const code: unknown = readErrorCode(error);
-        if (code === "ENOENT") {
-          // The generation was already dropped.
-        } else if (!isReadOnlyError(error)) throw error;
-        else {
-          // Windows refuses futime on a read-only handle. Renew the path only
-          // while it still names the generation this handle read.
-          const current = await stat(file).catch((): null => null);
-          if (
-            current !== null &&
-            current.dev === original.dev &&
-            current.ino === original.ino &&
-            current.size === original.size
-          )
-            await utimes(file, now, now).catch((cause: unknown): void => {
-              if (readErrorCode(cause) !== "ENOENT" && !isReadOnlyError(cause))
-                throw cause;
-            });
-        }
+        if (readErrorCode(error) !== "ENOENT" && !isReadOnlyError(error)) throw error;
       }
     }
     signal?.throwIfAborted();
     return { generation, size, bytes };
+  } catch (cause) {
+    failures.push(cause);
+    throw cause;
   } finally {
     try {
       await handle.close();
-    } finally {
-      dropHead?.();
-      dropBytes?.();
+    } catch (cause) {
+      failures.push(cause);
     }
+    for (const release of [dropHead, dropBytes])
+      try {
+        release?.();
+      } catch (cause) {
+        failures.push(cause);
+      }
+    if (failures.length > 1)
+      throw new AggregateError(failures, "Compiler storage read failed.", { cause: failures[0] });
+    if (failures.length) throw failures[0];
   }
 }
 

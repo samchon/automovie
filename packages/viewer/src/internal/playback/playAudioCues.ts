@@ -40,8 +40,8 @@ export function playAudioCues(
         clearTimeout(handle as ReturnType<typeof setTimeout>);
       },
     };
-    const sources: AudioBufferSourceNode[] = [];
-    const nodes: AudioNode[] = [];
+    const sources = new Set<AudioBufferSourceNode>();
+    const nodes = new Set<AudioNode>();
     let timer: unknown = null;
     let hasTimer: boolean = false;
     let stopped: boolean = false;
@@ -55,60 +55,78 @@ export function playAudioCues(
     function stop(): void {
       if (stopped) return;
       stopped = true;
-      clearPendingTimer();
-      for (const source of sources) {
-        try {
-          source.stop();
-        } catch {
-          // A source that already ended has nothing to stop.
-        }
-      }
-      AutoMovieRenderSceneRenderMode.restoreState(
-        nodes.map(
-          (node: AudioNode): (() => void) => (): void => node.disconnect(),
-        ),
-      );
+      const live = [...sources];
+      const connected = [...nodes];
+      sources.clear();
+      nodes.clear();
+      AutoMovieRenderSceneRenderMode.restoreState([
+        clearPendingTimer,
+        ...live.map((source) => (): void => {
+          try {
+            source.stop();
+          } catch {
+            // A source that already ended has nothing to stop.
+          }
+        }),
+        ...live.map((source) => (): void => { source.onended = null; }),
+        ...connected.map((node) => (): void => node.disconnect()),
+      ]);
     }
-    function scheduleStart(start: AutoMovieViewerAudio.IStart, deferred: boolean): void {
+    function scheduleStart(start: AutoMovieViewerAudio.IStart, deferred: boolean, buffer: AudioBuffer): void {
       const when: number = now + start.delay;
       let startAt: number = when;
       let offset: number = start.offset;
       let duration: number = start.duration;
-      if (deferred && context.currentTime > when) {
-        const late: number = context.currentTime - when;
+      const current = deferred ? context.currentTime : when;
+      if (current > when) {
+        const late: number = current - when;
         const skipped: number = late * start.playbackRate;
         if (skipped >= duration) return;
-        startAt = context.currentTime;
+        startAt = current;
         offset += skipped;
         duration -= skipped;
       }
       const source: AudioBufferSourceNode = context.createBufferSource();
-      nodes.push(source);
-      source.buffer = decoded[start.asset]!.buffer;
+      nodes.add(source);
+      source.buffer = buffer;
       source.playbackRate.value = start.playbackRate;
       const gain: GainNode = context.createGain();
-      nodes.push(gain);
+      nodes.add(gain);
       gain.gain.value = start.gain;
       const panner: StereoPannerNode = context.createStereoPanner();
-      nodes.push(panner);
+      nodes.add(panner);
       panner.pan.value = start.pan;
       source.connect(gain).connect(panner).connect(context.destination);
       source.start(startAt, offset, duration);
-      sources.push(source);
+      sources.add(source);
+      // A long transport can stay alive well past the end of a short cue.
+      // Retire its graph immediately and leave stop responsible for live cues.
+      source.onended = (): void => {
+        if (!sources.delete(source)) return;
+        nodes.delete(source);
+        nodes.delete(gain);
+        nodes.delete(panner);
+        AutoMovieRenderSceneRenderMode.restoreState([
+          (): void => { source.onended = null; },
+          (): void => source.disconnect(),
+          (): void => gain.disconnect(),
+          (): void => panner.disconnect(),
+        ]);
+      };
     }
     try {
-      if (lookahead === Infinity || starts.length <= 1) {
-        for (const start of starts) scheduleStart(start, false);
+      if (lookahead === Infinity || starts.length === 0) {
+        for (const start of starts) scheduleStart(start, false, decoded[start.asset]!.buffer);
         return stop;
       }
-      const ordered: readonly AutoMovieViewerAudio.IStart[] = starts
+      const ordered = starts
         .map((start: AutoMovieViewerAudio.IStart, index: number) => ({ start, index }))
         .sort((a, b): number =>
           a.start.delay !== b.start.delay
             ? a.start.delay - b.start.delay
             : a.index - b.index,
         )
-        .map(({ start }) => start);
+        .map(({ start }) => ({ start, buffer: decoded[start.asset]!.buffer }));
       let cursor: number = 0;
       function pump(deferred: boolean): void {
         hasTimer = false;
@@ -117,17 +135,23 @@ export function playAudioCues(
         const referenceNow: number = Math.max(now, context.currentTime);
         const horizon: number = referenceNow + lookahead;
         while (cursor < ordered.length) {
-          const entry: AutoMovieViewerAudio.IStart = ordered[cursor]!;
+          const { start: entry, buffer } = ordered[cursor]!;
           if (now + entry.delay > horizon) break;
-          scheduleStart(entry, deferred);
+          scheduleStart(entry, deferred, buffer);
           ++cursor;
         }
         if (cursor < ordered.length && !stopped) {
-          const nextWhen: number = now + ordered[cursor]!.delay;
+          const nextWhen: number = now + ordered[cursor]!.start.delay;
           const wakeAt: number = nextWhen - lookahead * 0.5;
           const waitMs: number = Math.max(0, (wakeAt - context.currentTime) * 1000);
+          timer = scheduler.set((): void => {
+            try {
+              pump(true);
+            } catch (error) {
+              AutoMovieRenderSceneRenderMode.restoreState([stop], { error });
+            }
+          }, waitMs);
           hasTimer = true;
-          timer = scheduler.set((): void => pump(true), waitMs);
         }
       }
       pump(false);

@@ -10,6 +10,7 @@ import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCourse } from "../../../templates/mechanisms/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeBandRoll } from "../../../primitives/physics/AutoMovieArchetypeBandRoll";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
@@ -190,7 +191,7 @@ export function declareBicyclePart(params: IBicyclePartInput = {}): IAutoMoviePa
   const bar = (owner: string, useId: string, r: E, from: Pt, to: Pt, matter: AutoMovieArchetypeMatter.Matter, drawing: IAutoMoviePartLeaf["drawing"] = EASED_ROD) =>
     addLeaf(owner, useId, { type: "strut", from: anchor(from), to: anchor(to), radius: r }, matter, idFrame(), drawings?.[useId] ?? drawing);
   const acrossTube = (owner: string, useId: string, outer: E, inner: E, at: Pt, hw: E, matter: AutoMovieArchetypeMatter.Matter, drawing: IAutoMoviePartLeaf["drawing"] = EASED_ROD) =>
-    addLeaf(owner, useId, { type: "tube", stations: [{ y: 0, outer, inner }, { y: prod(2, hw), outer, inner }] }, matter, AutoMovieArchetypeLocalFrame.facing([diff(at[0], hw), at[1], at[2]], [1, 0, 0]), drawings?.[useId] ?? drawing);
+    addLeaf(owner, useId, { type: "tube", stations: [{ y: 0, outer, inner }, { y: prod(2, hw), outer, inner }] }, matter, AutoMovieArchetypeLocalFrame.facing([diff(at[0], hw), at[1], at[2]], [1, 0, 0], [0, 0, 1]), drawings?.[useId] ?? drawing);
 
   // Body frame tubes & saddle.
   acrossTube("body", "bottomBracket", prod(form.tubes.bracket, tube), diff(prod(form.tubes.bracket, tube), frameWall), bracket, sum(beside, stay), frameM);
@@ -261,14 +262,14 @@ export function declareBicyclePart(params: IBicyclePartInput = {}): IAutoMoviePa
     addLeaf(spin, hubId, { type: "tube", stations: [{ y: 0, outer: hubR, inner: axleR }, { y: hubLen, outer: hubR, inner: axleR }] }, metalM, hubFrame, drawings?.[hubId] ?? EASED_ROD);
     const spokeId = `wheel-${which}-spoke`;
     frames[spin]![`m-${spokeId}`] = AutoMovieArchetypeLocalFrame.port(wFrame, "support");
-    uses[spokeId] = AutoMovieArchetypePart.use(
-      AutoMovieArchetypePart.leaf({
-        element: { ...spokeM, shape: { type: "strut", from: anchor([0, 0, 0]), to: anchor([0, rimInner, 0]), radius: half(spokeDiameter) } },
+    uses[spokeId] = AutoMovieArchetypePart.use(AutoMovieArchetypeCourse.part({
+      member: AutoMovieArchetypePart.leaf({
+        element: { ...spokeM, shape: { type: "strut", from: anchor([0, 0, 0]), to: anchor([0, 0, rimInner]), radius: half(spokeDiameter) } },
         ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
       }),
-      { course: { shape: { type: "circle" }, count: spokes, least: 3 } },
-    );
-    joins[spokeId] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(spin, `m-${spokeId}`), AutoMovieArchetypePart.ref(spokeId, "origin"));
+      course: { shape: { type: "circle" }, count: spokes, least: 3 },
+    }));
+    joins[spokeId] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(spin, `m-${spokeId}`), AutoMovieArchetypePart.ref(spokeId, "base"));
     joins[spin] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref(owner, `${spin}Pivot`), AutoMovieArchetypePart.ref(spin, "root"), "endless");
     controls[spin] = { joint: spin };
     pubPorts[`${spin}Mark`] = AutoMovieArchetypePart.ref(spin, `${spin}Mark`);

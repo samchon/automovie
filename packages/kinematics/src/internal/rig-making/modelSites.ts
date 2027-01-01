@@ -24,8 +24,8 @@ import { siteTurns } from "./siteTurns";
  *
  * A contact that is a joint itself stands on the link that the joint moves, any other
  * one on the link that carries it. A joint whose contact states nothing for a site gives
- * none, because the link of the same id is the same frame. A site whose id a link has
- * already is called `<id>#contact`.
+ * none, because the link of the same id is the same frame. Sites that would shadow a
+ * link append `#contact` until the name is free.
  *
  * A contact without a surface gets the face that its part has there, and a point where that
  * part has none. One warning names all of them. What a contact is for decides nothing here.

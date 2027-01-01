@@ -573,16 +573,19 @@ describe("Exercises by their names", (): void => {
       ["takeoff1", beat("takeoff1"), "left"], ["landed1", beat("landed1"), "right"],
       ["absorbed1-left", beat("absorbed1"), "left"], ["absorbed1-right", beat("absorbed1"), "right"],
       ["end", beat("end"), "right"],
-      ...(support === "left"
-        ? [["still", beat("still"), "left"], ["loaded1", beat("loaded1"), "left"],
-          ["landed1", beat("landed1"), "left"], ["end", beat("end"), "left"]] as const
-        : [["takeoff1", beat("takeoff1"), "right"]] as const),
-      ["still-loaded1", (beat("still") + beat("loaded1")) / 2, support],
-      ["loaded1-takeoff1", (beat("loaded1") + beat("takeoff1")) / 2, support],
-      ["landed1-absorbed1", (beat("landed1") + beat("absorbed1")) / 2, support],
-      ["absorbed1-end", (beat("absorbed1") + beat("end")) / 2, support],
+      ["still", beat("still"), "left"], ["loaded1", beat("loaded1"), "left"],
+      ["landed1", beat("landed1"), "left"], ["end", beat("end"), "left"],
+      ["takeoff1", beat("takeoff1"), "right"],
+      ...(["left", "right"] as const).flatMap((side) => [
+        ["still-loaded1", (beat("still") + beat("loaded1")) / 2, side],
+        ["loaded1-takeoff1", (beat("loaded1") + beat("takeoff1")) / 2, side],
+        ["landed1-absorbed1", (beat("landed1") + beat("absorbed1")) / 2, side],
+        ["absorbed1-end", (beat("absorbed1") + beat("end")) / 2, side],
+      ] as const),
     ];
     const edge = samples.map(([name, second, side]) => {
+      const bearing = !(name === "landed1" && side === "left" || name === "takeoff1" && side === "right");
+      assert.equal(active(second, side), bearing, `${lead} ${name} ${side}`);
       const { position, rotation } = played.frame("a", toes, second, side);
       const width = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });
       const corners = outline.map(({ x, z }) => {
@@ -601,6 +604,8 @@ describe("Exercises by their names", (): void => {
     const failures: string[] = [];
     const widthLimit = Math.sin(0.5 * Math.PI / 180);
     for (const { beat: name, side, slope, pairs, supporting, corners } of edge) {
+      assert.equal(pairs.length, 2);
+      assert.ok(pairs.flat().every((corner) => Object.values(corner).every(Number.isFinite)), `${lead} ${name} ${side}`);
       if (pairs.some((pair) => pair.length !== 2 || pair[0]!.localX * pair[1]!.localX >= 0)) failures.push(`${lead}-lead ${name} ${side} patch pairs do not have two opposite-x endpoints: ${JSON.stringify(pairs)}`);
       if (supporting.length !== 2) failures.push(`${lead}-lead ${name} ${side} supporting edge has ${supporting.length} endpoints: ${JSON.stringify(supporting)}`);
       const low = Math.min(...corners);

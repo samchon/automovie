@@ -22,6 +22,8 @@ import { cutStaged } from "../internal/test/cutStaged";
 import { readStaged } from "../internal/test/readStaged";
 import { relateBodies } from "../internal/test/relateBodies";
 import { standBodies } from "../internal/test/standBodies";
+import { createPersonGlass } from "../internal/test/trial/createPersonGlass";
+import { withTimed } from "../internal/test/trial/withTimed";
 import { AutoMovieKinematicsHolderReading } from "./AutoMovieKinematicsHolderReading";
 import { AutoMovieKinematicsMotionPlaying } from "./AutoMovieKinematicsMotionPlaying";
 import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
@@ -42,6 +44,36 @@ const holdersOf = (related: relateBodies.IRelated, body: number): readonly (stri
     .map((one) => related.staging.statements[one.holder]?.address.path[0] ?? null);
 
 describe("Who holds a body", (): void => {
+  for (const [height, mass] of [[1.75, 70], [1.55, 52]] as const)
+    for (const variant of ["base", "bare"] as const)
+      test(`glass handover separates active grips and the carrying frame at ${height} m with ${variant}`, () => {
+        withTimed(createPersonGlass(height, mass, variant), ({ staging, schedule }) => {
+          const glass = staging.bodies.findIndex(({ id }) => id === "glass");
+          const rows = acceptStaged(AutoMovieKinematicsHolderReading.read({ staging, schedule }))
+            .filter(({ body }) => body === glass);
+          const name = (index: number) => staging.statements[index]?.address.path.at(-1) ?? null;
+          const holders = ["tableA", "rightHolds", "leftHolds", "tableB"];
+          for (const [second, active, expected] of [
+            [0.6, ["tableA"], "tableA"],
+            [1.235, ["tableA", "rightHolds"], "tableA"],
+            [1.8, ["rightHolds"], "rightHolds"],
+            [2.5, ["rightHolds", "leftHolds"], null],
+            [3.5, ["leftHolds"], "leftHolds"],
+            // Table B leaves yaw open. The whole grip still determines the carrying frame.
+            [4.405, ["leftHolds", "tableB"], "leftHolds"],
+            [5, ["tableB"], "tableB"],
+          ] as const) {
+            const phase = schedule.phases.findIndex(({ interval }) => interval.start <= second && second < interval.end);
+            const row = rows.find((entry) => entry.phase === phase);
+            assert.ok(row, String(second));
+            const relations = Array.from(schedule.phases[phase]!.relations, name);
+            assert.deepEqual(holders.filter((id) => relations.includes(id)), active);
+            assert.equal(name(row.holder), expected, String(second));
+            assert.deepEqual(Array.from(row.relations, name), expected === null ? active : [expected]);
+          }
+        });
+      });
+
   const read = (declared: IAutoMovieStaging, last: number): readonly [staging: IAutoMovieResolvedStaging, held: readonly AutoMovieKinematicsHolderReading.IHeld[]] => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(declared));
     return [staging, acceptStaged(AutoMovieKinematicsHolderReading.read({ staging, schedule: cutStaged(staging, last) }))];

@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
+import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieInstantReference,
   IAutoMovieResolvedRig,
@@ -20,6 +20,8 @@ import { acceptStaged } from "../test/acceptStaged";
 import { listWrongValues } from "../test/listWrongValues";
 import { stageSixLegged } from "../test/stageSixLegged";
 import { valueAt } from "../test/valueAt";
+import { mendText } from "./mendText";
+import { readMended } from "./readMended";
 import { readStaging } from "./readStaging";
 
 const at = (id: string, offset?: number): IAutoMovieInstantReference => ({ type: "instant", id, ...(offset === undefined ? {} : { offset }) });
@@ -45,6 +47,69 @@ function mended(staging: IAutoMovieStaging): { readonly errors: Extract<Answer, 
 }
 
 const idsOf = ({ statements }: IAutoMovieResolvedStaging): readonly string[] => statements.map(({ address }) => address.path.join("/"));
+
+test("a long repair chain distinguishes signed zeros even when every serialized row is identical", () => {
+  const rows = Array.from({ length: 24 }, () => -0);
+  let reads = 0;
+  const result = readMended({ rows }, {
+    read(text) {
+      ++reads;
+      const report = AutoMovieGeometryRigReadingOperations.openReport("rows");
+      const index = text.rows.findIndex((value) => Object.is(value, -0));
+      if (index >= 0)
+        AutoMovieGeometryRigReadingOperations.checkNumber(report, ["rows", index], -1, { least: 0 });
+      return { report, value: text.rows };
+    },
+    propose: (_, finding) => [{ at: finding.segments, to: 0 }],
+    order: ["rows"], isLeft: () => true,
+  });
+  assert.equal(reads, 25);
+  assert.deepEqual(result.value, Array(24).fill(0));
+  assert.deepEqual(result.errors.map(({ segments }) => segments), rows.map((_, i) => ["rows", i]));
+  assert.deepEqual(result.leftOut, []);
+  assert.ok(rows.every((value) => Object.is(value, -0)));
+});
+
+test("a missing child in a mixed repair does not shift later findings or become an omission", () => {
+  const declared = { rows: [-1, -2, 3] };
+  const repair = () => readMended(declared, {
+    read(text) {
+      const report = AutoMovieGeometryRigReadingOperations.openReport("rows");
+      if (text.rows[0]! < 0)
+        AutoMovieGeometryRigReadingOperations.checkNumber(report, ["rows", 0], text.rows[0]!, { least: 0 });
+      if (text.rows.length === 3)
+        AutoMovieGeometryRigReadingOperations.checkNumber(report, ["absent"], -3, { least: 0 });
+      return { report, value: text.rows };
+    },
+    propose: (_, finding) => [{ at: finding.segments }],
+    order: ["rows"], isLeft: () => true,
+  });
+  const result = repair();
+  assert.deepEqual(result.value, [3]);
+  assert.deepEqual(result.leftOut, [["rows", 0], ["rows", 1]]);
+  assert.deepEqual(result.errors.map(({ segments }) => segments), [["rows", 0], ["rows", 1], ["absent"]]);
+  assert.deepEqual(result.warnings, []);
+  assert.deepEqual(repair(), result);
+  assert.deepEqual(declared, { rows: [-1, -2, 3] });
+});
+
+test("remedies distinguish signed zero, missing and own undefined without changing prototypes", () => {
+  const before = { rows: [0], value: -0 };
+  const after = mendText(before, [
+    { at: ["rows", 0], to: -0 }, { at: ["value"], to: 0 },
+    { at: ["missing"], to: undefined }, { at: ["__proto__"], to: { own: true } },
+  ]);
+  assert.deepEqual(after.rows, [-0]);
+  assert.equal(after.value, 0);
+  assert.equal(Object.hasOwn(after, "missing"), true);
+  assert.deepEqual(Object.getOwnPropertyDescriptor(after, "__proto__")?.value, { own: true });
+  assert.equal(Object.getPrototypeOf(after), Object.prototype);
+  assert.equal(mendText(after, [{ at: ["missing"], to: undefined }]), after);
+  assert.deepEqual(mendText(after, [
+    { at: ["rows", 0], to: 0 }, { at: ["value"], to: -0 }, { at: ["missing"] }, { at: ["__proto__"] },
+  ]), before);
+  assert.deepEqual(before, { rows: [0], value: -0 });
+});
 
 describe("Reading without what cannot be read", (): void => {
   test("a statement that names nothing known is left out, and the others are read", (): void => {

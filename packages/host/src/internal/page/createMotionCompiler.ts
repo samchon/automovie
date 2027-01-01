@@ -3,7 +3,7 @@ import {
   type IAutoMovieCompilerBundle,
   type IAutoMovieCompilerStorage,
 } from "@automovie/compiler";
-import { AutoMovieGeometryPicture } from "@automovie/geometry";
+import { AutoMovieGeometryPicture, AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
 import type * as Esbuild from "esbuild";
 import { createRequire } from "node:module";
 import * as path from "node:path";
@@ -75,7 +75,7 @@ export function createMotionCompiler(props: {
       await AutoMovieCompiler.refresh(identity, async (): Promise<Uint8Array> => {
         const output: Esbuild.BuildResult<{ write: false; metafile: true }> = await esbuild.build({
           absWorkingDir: root, entryPoints: [resolve()], bundle: true, write: false,
-          platform: "node", format: "cjs", metafile: true, logLevel: "silent",
+          platform: "node", format: "cjs", target: "es2022", metafile: true, logLevel: "silent",
         });
         inputs = Object.keys(output.metafile.inputs).map((
           file: string,
@@ -85,6 +85,7 @@ export function createMotionCompiler(props: {
     if (!refreshed.success)
       throw new Error(JSON.stringify(refreshed.errors), { cause: refreshed.errors });
     const built: IAutoMovieCompilerBundle = refreshed.value;
+    if (inputs.length === 0) throw new Error("Compiler build supplied no inputs.");
     bytes = built.bytes;
     return { identity, compilerDigest: built.compilerDigest, inputs };
   }
@@ -164,6 +165,7 @@ export function createMotionCompiler(props: {
     bundleBytes: Uint8Array,
     expected: string | null,
   ): Promise<void> {
+    if ((await sdkIdentity()) !== identity) return;
     const { bundle: address } = addresses(identity);
     try {
       await storage.store({
@@ -186,6 +188,8 @@ export function createMotionCompiler(props: {
       return { program: programOf(known), inputs: known.inputs };
     },
     async load() {
+      if (bytes !== null && loaded?.compilerDigest === known!.compilerDigest)
+        await storeBundle(known!.identity, bytes, null);
       if (
         loaded === undefined || loaded.compilerDigest !== known!.compilerDigest
       ) {
@@ -253,9 +257,10 @@ function validKnown(value: unknown, identity: string): value is IKnownCompiler {
   return (
     known.identity === identity &&
     typeof known.compilerDigest === "string" &&
-    known.compilerDigest.length > 0 &&
+    AutoMovieGeometrySha256DigestPattern.test(known.compilerDigest) &&
     Array.isArray(known.inputs) &&
-    known.inputs.every((input: unknown): boolean => typeof input === "string")
+    known.inputs.length > 0 &&
+    known.inputs.every((input: unknown): boolean => typeof input === "string" && path.isAbsolute(input))
   );
 }
 
@@ -269,4 +274,4 @@ function programOf({ compilerDigest }: IKnownCompiler): string {
 }
 
 /** The bundling options that decide the executable bytes. */
-const BUNDLE_OPTIONS: string = "node-cjs-es2022-metafile";
+const BUNDLE_OPTIONS: string = "node-cjs-es2022-metafile-v2";

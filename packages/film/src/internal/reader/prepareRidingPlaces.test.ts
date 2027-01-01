@@ -173,3 +173,22 @@ describe("prepareRidingPlaces carriersForPath", (): void => {
     }
   });
 });
+
+test("a moved riding space keeps its path after an earlier space disappears", () => {
+  const quay = { id: "quay", path: ["quay"] as const, frame: at(0), surfaces: [] };
+  const ship = { id: "ship", path: ["ship"] as const, frame: at(12), surfaces: [] };
+  const dock = { id: "dock", path: ["dock"] as const, frame: at(40), surfaces: [] };
+  const rest = { ...STAGE, spaces: [quay, ship, dock] };
+  const riding = prepareRidingPlaces(VESSEL, rest);
+  assert.ok(riding);
+  const moved: ISceneReader.IMoved[] = [{
+    placement: { path: HULL.part, iterations: [] }, root: at(15),
+    carried: ({ id }) => id === "mount" ? at(16) : null,
+  }];
+  for (const spaces of [[ship, dock], [dock], rest.spaces, [ship, dock]]) {
+    const posed = riding.poseAt(moved, { ...rest, spaces });
+    assert.deepEqual(posed.stage?.spaces.map((s) => [s.id, s.frame?.position.x]),
+      spaces.map((s) => [s.id, s === ship ? 17 : s.frame.position.x]));
+  }
+  assert.equal(ship.frame.position.x, 12);
+});

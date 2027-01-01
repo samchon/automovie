@@ -8,11 +8,11 @@ import { sharedBytes } from "./sharedBytes";
 export function sampleSession(
   trial: IAutoMovieCompilerJobRequest.ITrial | undefined,
   store: IStore,
-  memory: () => IMemory,
+  memory: (trial?: IAutoMovieCompilerJobRequest.ITrial) => IMemory,
   finishing: boolean = false,
 ): void {
   if (!trial) return;
-  const { retained, peak, inputs, pinned } = memory();
+  const { retained, peak, inputs, pinned } = memory(trial);
   const roots = inputs + pinned;
   store.trialOwner ??= Object.freeze({});
   store.trialRoots = roots;

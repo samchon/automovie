@@ -206,6 +206,10 @@ function cachedMaskColors(
     existing.mask === mask &&
     existing.ownerColor === ownerColor &&
     existing.capacity === capacity &&
+    (Array.isArray(originalMaterial)
+      ? originalMaterial.length === existing.originals.length &&
+        originalMaterial.every((material, i) => material === existing.originals[i])
+      : existing.originals.length === 1 && existing.originals[0] === originalMaterial) &&
     sameSlots(existing.slots, slots)
   )
     return existing.attribute;
@@ -221,7 +225,7 @@ function cachedMaskColors(
     new THREE.InstancedBufferAttribute(array, 3);
   attribute.needsUpdate = true;
   const originals: readonly THREE.Material[] = Array.isArray(originalMaterial)
-    ? [...new Set(originalMaterial)]
+    ? originalMaterial.slice()
     : [originalMaterial];
   const savedSlots: Int32Array = Int32Array.from(slots);
   const entry: ICachedMaskColors = {
@@ -232,12 +236,15 @@ function cachedMaskColors(
     attribute,
     originals,
     release: (): void => {
+      if (byMesh?.get(instanced) !== entry) return;
+      byMesh.delete(instanced);
+      instanced.removeEventListener("dispose", entry.release);
       for (const material of originals)
         material.removeEventListener("dispose", entry.release);
-      if (byMesh?.get(instanced) === entry) byMesh.delete(instanced);
       attribute.dispose();
     },
   };
+  instanced.addEventListener("dispose", entry.release);
   for (const material of originals)
     material.addEventListener("dispose", entry.release);
   byMesh.set(instanced, entry);

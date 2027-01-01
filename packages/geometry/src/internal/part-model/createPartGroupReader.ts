@@ -13,7 +13,7 @@ type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Findin
  * its child's generated exports before that child binds. Only the binding
  * of the child reports its findings, at each occurrence's own path.
  */
-export function createPartGroupReader() {
+export function createPartGroupReader(debit?: (count: number) => void) {
   let known: Map<IAutoMoviePartAssembly, {
     readonly part: IAutoMoviePartAssembly;
     readonly findings: readonly Finding[];
@@ -27,10 +27,15 @@ export function createPartGroupReader() {
     if (!expanded) {
       known.set(assembly, null);
       const findings: Finding[] = [];
-      const part = expandPartGroups(assembly, (entry) => findings.push(entry),
-        (child) => known!.get(child) === null ? undefined : read(child));
-      expanded = { part, findings };
-      known.set(assembly, expanded);
+      try {
+        const part = expandPartGroups(assembly, (entry) => findings.push(entry),
+          (child) => known!.get(child) === null ? undefined : read(child), debit);
+        expanded = { part, findings };
+        known.set(assembly, expanded);
+      } catch (error) {
+        known.delete(assembly);
+        throw error;
+      }
     }
     if (tell) for (const finding of expanded.findings) tell(finding);
     return expanded.part;

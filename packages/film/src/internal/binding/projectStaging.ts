@@ -65,9 +65,11 @@ export function projectStaging(
   const models: IBinding["models"][number][] = [];
   const replaces: Map<string, IAutoMovieStagingBody.IPlacement> = new Map();
   const grounds: Set<string> = new Set();
+  let shadowedGround = false;
   for (const { id, rig, replaces: placement } of member.field(
     "bodies",
   )!.value) {
+    if (id === environment?.id) shadowedGround = true;
     if (!clockOnly && isDrawn(rig))
       models.push({ id, selection: findScope(context, rig.target, rig, eachOwner(selection)) });
     if (placement) {
@@ -90,6 +92,7 @@ export function projectStaging(
       selection,
       replaces,
       grounds,
+      ...(shadowedGround && !grounds.size ? { shadowedGround } : {}),
       tolerance: member.field("tolerance")!.value,
     },
   };

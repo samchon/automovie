@@ -1,4 +1,4 @@
-/** Name of the viewer mesh drawing one flame cue (`flame:<node>/<cue id>`). */
+/** The last slash separates the node path from the escaped flame cue id. */
 export function flameNodeName(node: string, cue: string): string {
-  return `flame:${node}/${cue}`;
+  return `flame:${node}/${cue.replaceAll("%", "%25").replaceAll("/", "%2F")}`;
 }

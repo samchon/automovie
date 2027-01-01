@@ -78,9 +78,11 @@ export function registerStaging(
     motion: IAutoMovieStagedMotion,
     continues: IAutoMovieStagedState | null | undefined,
     timed: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "schedule">,
+    replacements?: readonly IAutoMovieStagedMotion.IReplacement[],
   ) => {
     readonly motion: IAutoMovieStagedMotion;
     readonly findings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
+    readonly timedLayouts?: boolean;
     readonly layoutOf?: (
       bodyId: string,
       second: number,
@@ -151,6 +153,7 @@ export function registerStaging(
   // completely on `database.close()` with zero closure-retained payloads and zero
   // cross-session sharing (`opaque: true`, non-shareable).
   interface IPlayedContentInput {
+    readonly attachmentPairs?: ICompilationInput["attachmentPairs"];
     readonly unit: string;
     readonly staging: IAutoMovieStaging;
     readonly continues: IAutoMovieStagedState | null;
@@ -175,6 +178,7 @@ export function registerStaging(
     }) => plan);
   type Played = ReturnType<typeof save>;
   interface IEdition {
+    readonly attachmentPairs?: ICompilationInput["attachmentPairs"];
     readonly number: number;
     readonly supports?: readonly IAutoMovieStagingRidingSupport[];
     readonly decorated?: true;
@@ -187,19 +191,23 @@ export function registerStaging(
     context: IAutoMovieCompilerQueryContext,
     before: Played | null | undefined,
     input: Omit<AutoMovieKinematicsStagingPlaying.IProps, "passes" | "before" | "rig" | "inspect">,
+    attachmentPairs?: ICompilationInput["attachmentPairs"],
   ): IAutoMovieStagingResult<Played, Played | null> => {
-    const services = passes(context);
+    const services = passes(context, attachmentPairs);
     // A binding can disappear when a request returns to the inline path.
     // Check both directions before lending any legs, looks or solved targets.
     const previous = before ? editions.get(before) : undefined;
     const prior = previous?.supports;
     const supports = input.ridingSupports;
     const compatible = prior === supports ||
-      (prior !== undefined && supports !== undefined && equalValues(prior, supports));
+      (prior !== undefined && supports !== undefined && equalValues(prior, supports, false, services.debit));
     // An edit can change the fitted targets without changing the neutral rig.
     // Only the database can certify the old fit through its recorded reads.
     const fitted = input.staging.bodies.some((body) => body.fittings?.length);
-    const lent = before && compatible && !fitted && !previous?.fitted
+    const samePairs = previous?.attachmentPairs === attachmentPairs ||
+      (previous?.attachmentPairs !== undefined && attachmentPairs !== undefined &&
+        equalValues(previous.attachmentPairs, attachmentPairs, false, services.debit));
+    const lent = before && samePairs && compatible && !fitted && !previous?.fitted
       ? mapPlayback(before, (plan) => ({ ...plan, passes: services }))
       : null;
     const runPlay = () => AutoMovieKinematicsStagingPlaying.play({
@@ -220,6 +228,7 @@ export function registerStaging(
         number: ++edition,
         ...(fitted && { fitted }),
         ...(supports?.length && { supports }),
+        ...(attachmentPairs && { attachmentPairs }),
       });
       return value;
     };
@@ -278,7 +287,7 @@ export function registerStaging(
         ...(input.ridingSupports !== undefined && input.ridingSupports.length > 0
           ? { ridingSupports: input.ridingSupports }
           : {}),
-      });
+      }, input.attachmentPairs);
     },
   });
 
@@ -415,6 +424,7 @@ export function registerStaging(
               resolvedStaging.bodies[i]?.start !== undefined).map(({ id }) => id)
           : undefined;
         const normalizedContinues = continues ?? null;
+        const attachmentPairs = installed && "id" in request ? request.attachmentPairs : undefined;
         const boundRiding = ("id" in request ? request.ridingSupports : undefined) ??
           resolveRidingSupports?.(context, resolvedStaging);
         const ridingSupports =
@@ -438,6 +448,7 @@ export function registerStaging(
               demand,
               ...(placementStarts?.length && { placementStarts }),
               ...(ridingSupports !== undefined ? { ridingSupports } : {}),
+              ...(attachmentPairs && { attachmentPairs }),
             }, before)
           : play(context, before, {
               staging: resolvedStaging,
@@ -471,7 +482,7 @@ export function registerStaging(
           if (!(hasSets || hasInherited || stagingForAxes.bodies.some(
             ({ rig }) => rig.type === "reference" && rig.target === "environment",
           ))) return { value, axes: undefined };
-          const axes = resolveEnvironmentAxes(context, stagingForAxes, value.motion, continues, timed);
+          const axes = resolveEnvironmentAxes(context, stagingForAxes, value.motion, continues, timed, replacements);
           if (!axes) return { value, axes: undefined };
           let next = value;
           if (axes.motion !== value.motion) {
@@ -496,7 +507,7 @@ export function registerStaging(
           currentAxes = applied.axes;
           axisFindings = applied.axes?.findings ?? [];
         }
-        if (finalValue !== null && currentAxes && replacements?.length) {
+        if (finalValue !== null && resolveEnvironmentAxes && replacements?.length) {
           const groundInfos = currentStaging.bodies
             .filter(({ id, rig }) =>
               rig.type === "reference" && rig.target === "environment" &&
@@ -521,6 +532,10 @@ export function registerStaging(
             let failed = false;
             for (const ground of groundInfos) {
               let layout = axes.layoutOf?.(ground.body, referenceSecond, "right") ?? null;
+              if (layout === null && axes.timedLayouts) {
+                failed = true;
+                continue;
+              }
               if (layout === null) {
                 const base = axes.baseLayoutOf?.(ground.body) ?? null;
                 if (base === null) {
@@ -532,13 +547,16 @@ export function registerStaging(
               const expanded = ground.expanded(claim);
               const paths: readonly (readonly string[])[] =
                 expanded === claim.path ? [claim.path] : [expanded, claim.path];
-              for (const placement of layout.placements) {
-                if (!paths.some((path) =>
-                  path.length === placement.path.length &&
-                  path.every((segment, i) => segment === placement.path[i]))) continue;
-                if (placement.iterations.length !== claim.iterations.length ||
-                  !placement.iterations.every((iteration, i) => iteration === claim.iterations[i])) continue;
-                matches.push({ ground: ground.body, placement });
+              for (const path of paths) {
+                const before = matches.length;
+                for (const placement of layout.placements) {
+                  if (path.length !== placement.path.length ||
+                      !path.every((segment, i) => segment === placement.path[i])) continue;
+                  if (placement.iterations.length !== claim.iterations.length ||
+                      !placement.iterations.every((iteration, i) => iteration === claim.iterations[i])) continue;
+                  matches.push({ ground: ground.body, placement });
+                }
+                if (matches.length !== before) break;
               }
             }
             return { failed, matches };
@@ -622,7 +640,7 @@ export function registerStaging(
                 continue;
               }
               const match = found.matches[0]!;
-              const key = JSON.stringify([match.placement.path, match.placement.iterations]);
+              const key = JSON.stringify([match.ground, match.placement.path, match.placement.iterations]);
               const prior = claimedActive.get(key);
               if (prior !== undefined) {
                 reject(
@@ -709,13 +727,14 @@ export function registerStaging(
               break;
             }
             const nextStaging: IAutoMovieStaging = { ...currentStaging, bodies };
+            const replaySupports = resolveRidingSupports?.(context, nextStaging);
             const replay = play(context, undefined, {
               staging: nextStaging,
               continues: normalizedContinues,
               demand,
               ...(nextPlacementStarts?.length ? { placementStarts: nextPlacementStarts } : {}),
-              ...(ridingSupports !== undefined ? { ridingSupports } : {}),
-            });
+              ...(replaySupports?.length ? { ridingSupports: replaySupports } : {}),
+            }, attachmentPairs);
             if (replay.value === null) {
               replacements.splice(0, replacements.length, ...nextReplacements);
               placementStarts = nextPlacementStarts;
@@ -803,11 +822,12 @@ export function registerStaging(
     },
   });
 
+  type LoadSnapshot = { readonly source: AutoMovieKinematicsLoadReading.IPrepareProps | null };
   const loadReader = props.records.record<
     Request,
-    IAutoMovieCompilerStaging.ILoadReader,
+    LoadSnapshot,
     AutoMovieStagingFindingKind,
-    IAutoMovieCompilerStaging.ILoadReader | null
+    LoadSnapshot | null
   >({
     name: "stagingCompilation.loadReader",
     opaque: true,
@@ -826,18 +846,8 @@ export function registerStaging(
       const { motion, timed } = value;
       const source = timed === undefined || motion.relations.length === 0
         ? null
-        : { ...timed, motion };
-      const prepared = source && AutoMovieKinematicsLoadReading.prepare(source);
-      const reader: IAutoMovieCompilerStaging.ILoadReader = {
-        read: ({ second, side }) =>
-          prepared === null ? [] : prepared.read(second, side),
-      };
-      // Charge the reader's actual inputs. Keeping the whole played answer
-      // here would pin its correction rounds and previous edition after eviction.
-      if (source) Object.defineProperty(reader, LOAD_SOURCE, {
-        value: source,
-        enumerable: false,
-      });
+        : { staging: timed.staging, schedule: timed.schedule, motion };
+      const reader: LoadSnapshot = { source };
       return drawn.success
         ? {
             success: true,
@@ -864,7 +874,21 @@ export function registerStaging(
       const found = findStaging(context, request, producer);
       if (!found.success) return found;
     }
-    return reader;
+    if (!reader.value) return {
+      success: false, value: null, errors: reader.success ? [] : reader.errors,
+      ...(reader.warnings && { warnings: reader.warnings }),
+    };
+    // Only immutable inputs live in the record. Each caller owns its lazy
+    // occurrence index and bearing state, independently of session lifetime.
+    const { source } = reader.value;
+    const prepared = source && producer !== "staging.loads"
+      ? AutoMovieKinematicsLoadReading.prepare(source) : null;
+    const value: IAutoMovieCompilerStaging.ILoadReader = {
+      read: ({ second, side }) => prepared
+        ? prepared.read(second, side)
+        : source ? AutoMovieKinematicsLoadReading.read({ ...source, second, side }) : [],
+    };
+    return { ...reader, value };
   };
 
   const playedRequestOf = (
@@ -1100,9 +1124,6 @@ export function registerStaging(
     },
   };
 }
-
-/** Attach the retained load inputs to their reader for opaque byte accounting. */
-const LOAD_SOURCE: unique symbol = Symbol("loadSource");
 
 function sameRigidFrame(a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform): boolean {
   return Object.is(a.position.x, b.position.x) &&

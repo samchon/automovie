@@ -66,6 +66,9 @@ export function eliminateRows(
         column] /
         left[row * size +
         column];
+      // This column has left the pivot search. Retain the multiplier
+      // for projections requested after conflict resolution.
+      if (pivotedOut) left[i * size + column] = factor;
       if (factor === 0) continue;
       for (const j of openColumns)
         left[i * size +
@@ -83,22 +86,43 @@ export function eliminateRows(
     }
   }
 
-  const solution: Float64Array = new Float64Array(size * count);
-  for (let at: number = rows.length - 1; at >= 0; --at)
-    for (let k: number = 0; k < count; ++k) {
-      let value: number = right[rows[at] * count + k];
-      for (let later: number = at + 1; later < rows.length; ++later)
-        value -=
-          left[rows[at] * size +
-          columns[later]] * solution[columns[later] * count +
-          k];
-      solution[columns[at] * count +
-        k] =
-        value / left[rows[at] * size +
-        columns[at]];
+  function substitute(values: Float64Array, width: number): Float64Array {
+    const answer = new Float64Array(size * width);
+    for (let at = rows.length - 1; at >= 0; --at) {
+      const row = rows[at]!;
+      const column = columns[at]!;
+      for (let k = 0; k < width; ++k) {
+        let value = values[row * width + k]!;
+        for (let later = at + 1; later < rows.length; ++later) {
+          const next = columns[later]!;
+          value -= left[row * size + next]! * answer[next * width + k]!;
+        }
+        answer[column * width + k] = value / left[row * size + column]!;
+      }
     }
+    for (let i = 0; i < answer.length; ++i)
+      answer[i] *= scale[Math.floor(i / width)]!;
+    return answer;
+  }
+  function solveMore(values: Float64Array, width: number): Float64Array {
+    // A spare row never contributes to a pivot. Only replay the rows
+    // that survived the conflict pass, in the original arithmetic order.
+    for (let at = 0; at < rows.length; ++at) {
+      const row = rows[at]!;
+      for (let k = 0; k < width; ++k)
+        values[row * width + k] *= scale[row]! || 1;
+      for (let prior = 0; prior < at; ++prior) {
+        const factor = left[row * size + columns[prior]!]!;
+        if (factor === 0) continue;
+        for (let k = 0; k < width; ++k)
+          values[row * width + k] -= factor * values[rows[prior]! * width + k]!;
+      }
+    }
+    return substitute(values, width);
+  }
   return {
-    solution: solution.map((value, at) => value * scale[Math.floor(at / count)]),
+    solution: substitute(right, count),
+    ...(pivotedOut && { solveMore }),
     spare: [...openRows].map((row) => ({
       row,
       by: by[row],

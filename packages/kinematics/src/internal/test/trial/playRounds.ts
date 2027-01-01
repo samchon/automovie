@@ -12,7 +12,9 @@ import { layWays } from "../../way-playing/layWays";
 import { bindPasses } from "../bindPasses";
 
 /** Play a staging until no step asks for other times, with everything that was asked on the way. */
-export function playRounds(staging: IAutoMovieStaging): {
+export function playRounds(staging: IAutoMovieStaging, observe?: (passes: IPasses) => IPasses): {
+  readonly checked: IPlayed["checked"];
+  readonly playedWays: ITimed["ways"];
   readonly timed: ITimed;
   readonly movement: IPlayed["movement"];
   /** What the played movement does not hold. */
@@ -21,7 +23,8 @@ export function playRounds(staging: IAutoMovieStaging): {
   readonly detail: string;
 } {
   const told: string[] = [];
-  const passes: IPasses = { ...bindPasses(), tell: ({ reason }) => { told.push(reason); } };
+  const base: IPasses = { ...bindPasses(), tell: ({ reason }) => { told.push(reason); } };
+  const passes = observe?.(base) ?? base;
   const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Every body states its rig in place."); } }));
   const ways = valueOf(layWays({ passes, ...declared }));
   const solve = (state: IPassState): IAutoMovieStagingResult<ITimed> => setTimes({ passes, ...declared, ways, state });
@@ -40,7 +43,7 @@ export function playRounds(staging: IAutoMovieStaging): {
       const curves = movement.pieces.map(({ interval, coordinates }) =>
         [interval, coordinates.map((one) => one === null ? null : [[...one.times], [...one.coefficients]])]);
       const misses = violations.map(({ of, interval, remains, certain }) => [of, interval, remains, certain]);
-      return { timed, movement, violations, detail: JSON.stringify({ told, misses, rounds, curves }) };
+      return { timed, movement, checked: answer.checked, playedWays: answer.timed.ways, violations, detail: JSON.stringify({ told, misses, rounds, curves }) };
     }
     ({ timed, state } = answer);
   }

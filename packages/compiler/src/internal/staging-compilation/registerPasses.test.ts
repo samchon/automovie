@@ -325,7 +325,8 @@ describe("The recorded passes of a compilation", (): void => {
     }
   });
 
-  test.each([1, 1 / 60])("lag charges its own point scratch once across trials for %s seconds", (end) => {
+  test.each([[1, "bytes"], [1 / 60, "bytes"], [1, "operations"], [1 / 60, "operations"],
+    [1, "reuse"], [1 / 60, "reuse"]] as const)("lag charges its own point scratch once across trials for %s seconds (%s)", (end, check) => {
     const rig = AutoMovieKinematicsRigAdmission.admit({ rig: {
       type: "rig", id: "line", materials: [{ id: "rope" }], links: [{ id: "root", mass: null, solids: [] }],
       loose: [{
@@ -348,7 +349,19 @@ describe("The recorded passes of a compilation", (): void => {
       tolerance: { distance: 0.001, time: 0.001, angle: 0.1 },
     };
     const first = createJobTrial();
-    let active = first;
+    const acquired: number[] = [];
+    const released: number[] = [];
+    let active: ReturnType<typeof createJobTrial> = {
+      ...first,
+      reserve(size, kind) {
+        const release = first.reserve(size, kind);
+        const index = acquired.push(size) - 1;
+        return () => {
+          released.push(index);
+          release();
+        };
+      },
+    };
     const session = open(undefined, () => active);
     try {
       const readLag = () => session.ask((passes) => passes.followLoose("line", input));
@@ -358,9 +371,18 @@ describe("The recorded passes of a compilation", (): void => {
       const before = first.usage();
       // The carrier frame, its values and rates overlap seven error rows for three points.
       const bytes = (18 + 14 + 7 * 3) * Float64Array.BYTES_PER_ELEMENT;
-      assert.deepEqual([before.allocated, before.peak.live, before.live], [bytes, bytes, 0]);
-      assert.ok(before.spent.operations > 0);
-      if (end === 1 / 60) assert.equal(before.spent.operations, 1 + 3 * (1 + 2));
+      assert.deepEqual([...released].sort((a, b) => a - b), acquired.map((_, i) => i));
+      assert.equal(before.live, 0);
+      if (check === "bytes") {
+        assert.equal(acquired.reduce((sum, size) => sum + size, 0), bytes, JSON.stringify({ acquired, released, before }));
+        assert.deepEqual([before.allocated, before.peak.live, before.live], [bytes, bytes, 0]);
+        return;
+      }
+      if (check === "operations") {
+        assert.ok(before.spent.operations > 0);
+        if (end === 1 / 60) assert.equal(before.spent.operations, 1 + 3 * (1 + 2));
+        return;
+      }
       active = createJobTrial();
       const empty = active.usage();
       assert.deepEqual(readLag(), actual);
@@ -657,6 +679,72 @@ describe("The recorded passes of a compilation", (): void => {
     }
   });
 
+  test.each([false, true])("same loose unit distinguishes a released support across edit and undo (trial %s)", (metered) => {
+    const rest = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
+    const rig = AutoMovieKinematicsRigAdmission.admit({ rig: {
+      type: "rig", id: "panel", materials: [{ id: "cloth" }],
+      links: [{ id: "root", mass: null, solids: [] }],
+      loose: [{
+        type: "sheet", id: "sleeve", material: "cloth", fixed: [], damping: 0,
+        thickness: 0.001, density: 0.3, stretch: 100, shear: 40, bend: 0,
+        rest, triangles: Uint32Array.of(0, 1, 2),
+      }],
+    } });
+    assert.ok(rig.success);
+    const carrier = AutoMovieKinematicsRigAdmission.admit({ rig: createBlockRig({
+      id: "carrier", half: { x: 0.01, y: 0.01, z: 0.01 }, mass: 1, sites: [],
+    }) });
+    assert.ok(carrier.success);
+    const during = { start: 0.25, end: 0.75 };
+    let reads = 0;
+    const input: AutoMoviePhysicsLooseSimulation.IProps = {
+      bodies: [{ body: 0, rig: rig.value, loose: [0], shape: [], pieces: {
+        body: 0, interval: { start: 0, end: 1 }, holder: -1, place: null, attitude: null,
+        coordinates: [], still: new Float64Array(0),
+      } }, { body: 1, rig: carrier.value, loose: [], shape: [], pieces: {
+        body: 1, interval: { start: 0, end: 1 }, holder: -1, coordinates: [], still: new Float64Array(0),
+        place: { kind: "place", width: 3, times: Float64Array.of(0, 1),
+          coefficients: Float64Array.of(2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
+        attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, 1),
+          coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
+      } }],
+      interval: during, gravity: origin.position, start: [], most: 1e8,
+      tolerance: { distance: 0.001, time: 0.001, angle: 0.1 },
+      led: [], holds: [], changes: [], laws: [], contacts: [],
+      supports: [{ statement: 0, body: 0, part: 0, during, closes: 0.25, read() {
+        ++reads;
+        return rest.map((v, i) => i % 3 === 2 ? 0.125 : v);
+      } }],
+    };
+    const simulate = AutoMoviePhysicsLooseSimulation.simulate;
+    const whole = simulate({ ...input, interval: { start: during.start, end: 1 } });
+    const held = simulate(input);
+    assert.ok(held.success && whole.success && reads > 0);
+    const count = reads;
+    const resume = { ...input, interval: { start: during.end, end: 1 }, start: held.value.end };
+    const expired = simulate(resume);
+    assert.ok(expired.success);
+    assert.deepEqual(expired.value.end, whole.value.end);
+    const session = open(undefined, metered ? createJobTrial() : undefined);
+    try {
+      for (const marked of [false, false, true, true, false]) {
+        const props = { ...resume, supports: [], ...(marked && { releasedSupportAt: during.end }) };
+        const actual = session.ask((passes) => passes.simulateLoose("same", props));
+        assert.deepEqual(actual, simulate(structuredClone(props)));
+        assert.ok(actual.success);
+        const state = actual.value.end[0]!;
+        assert.deepEqual([...state.memory.slice(4, 6)], [marked ? 0.75 : 0.5, 1]);
+        assert.deepEqual(state.places, Float64Array.of(0, 0, 0.125, 1, 0, 0.125, 0, 1, 0.125));
+        if (marked) assert.deepEqual(actual.value.end, whole.value.end);
+      }
+      assert.equal(reads, count);
+      assert.deepEqual([session.count("execute", "loose"), session.count("reuse", "loose"),
+        session.count("service", "loose")], [2, 3, 0]);
+    } finally {
+      session.close();
+    }
+  });
+
   test.each([false, true])("fitted sheet supports read the current target and never enter a content key (trial %s)", (metered) => {
     const trial = createJobTrial();
     const rest = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 0, 1);
@@ -736,6 +824,60 @@ describe("The recorded passes of a compilation", (): void => {
       assert.equal(session.count("service", "loose"), 4);
       assert.equal(session.count("execute", "loose"), 1);
       assert.equal(session.count("reuse", "loose"), 1);
+      if (metered) {
+        for (const failure of ["none", "read", "hold"]) {
+          const trace: string[] = [];
+          const worlds = new Map<ArrayBufferLike, number>();
+          const guarded = open(undefined, {
+            ...trial,
+            hold(buffer) {
+              const index = worlds.get(buffer);
+              if (index === undefined) return trial.hold(buffer);
+              trace.push("hold " + index);
+              if (index === 1 && failure === "hold") throw new Error("world refused");
+              const release = trial.hold(buffer);
+              return () => {
+                trace.push("drop " + index);
+                release();
+              };
+            },
+          });
+          try {
+            const props = input(1);
+            const support = props.supports![0]!;
+            const simulate = () => guarded.ask((passes) => passes.simulateLoose("sheet", {
+              ...props,
+              supports: [{
+                ...support,
+                read(second, side) {
+                  if (worlds.size === 1 && failure === "read") throw new Error("world lost");
+                  const world = support.read(second, side);
+                  assert.ok(world);
+                  worlds.set(world.buffer, worlds.size);
+                  return world;
+                },
+              }],
+            }));
+            if (failure === "none") {
+              assert.ok(simulate().success);
+              assert.ok(worlds.size >= 2);
+              const expected = ["hold 0"];
+              for (let i = 1; i < worlds.size; ++i)
+                expected.push("hold " + i, "drop " + (i - 1));
+              expected.push("drop " + (worlds.size - 1));
+              assert.deepEqual(trace, expected);
+            } else {
+              assert.throws(simulate, failure === "read" ? /world lost/ : /world refused/);
+              assert.deepEqual(trace, failure === "read"
+                ? ["hold 0", "drop 0"]
+                : ["hold 0", "hold 1", "drop 0"]);
+            }
+            assert.equal(trial.usage().live, 0);
+          } finally {
+            guarded.close();
+          }
+        }
+      }
     } finally {
       session.close();
     }
@@ -1899,6 +2041,45 @@ describe("The recorded passes of a compilation", (): void => {
     }
   });
 
+  const budgets = [[8, 0], [16, 0], [8, 16], [16, 16]] as const;
+  test.each(budgets)("pose comparison stops before an unpaid staging read after %i repeated solves with %i bytes", (n, allowance) => {
+    const trial = createJobTrial({}, "bounded");
+    const session = open(undefined, trial);
+    try {
+      const staging = structuredClone(openStaging(session, 30).staging);
+      const values = staging.bodies[0]!.start!.values;
+      const rest = values[0]!;
+      let reads = 0;
+      session.ask((passes) => {
+        for (let i = 0; i < n; ++i) {
+          values[0] = i === n - 2 ? 1 : rest;
+          const current = i % 2 ? structuredClone(staging) : staging;
+          const input = poseInput(current, Float64Array.of(0));
+          const expected = AutoMovieKinematicsPoseSolve.solve(structuredClone(input));
+          const actual = passes.solvePose("compare/" + i, input);
+          assert.ok(actual.success);
+          assert.deepEqual(actual, expected);
+        }
+        const last = { ...staging, get cycles() { ++reads; return staging.cycles; } };
+        // With one pair paid the first field is the first unpaid read.
+        const first = Object.keys(staging)[0]! as keyof typeof staging;
+        if (first !== "cycles")
+          Object.defineProperty(last, first, { enumerable: true, get() { ++reads; return staging[first]; } });
+        const before = session.count("execute", "pose");
+        const { limits, spent } = trial.usage();
+        const remaining = limits.traversed - spent.traversed;
+        assert.ok(trial.debit("traversed", remaining - allowance));
+        assert.throws(() => passes.solvePose("compare/refused", poseInput(last, Float64Array.of(0))), TrialExhausted);
+        assert.equal(reads, 0);
+        assert.equal(session.count("execute", "pose"), before);
+        assert.equal(trial.usage().exceeded, "traversed");
+      });
+      assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+    } finally {
+      session.close();
+    }
+  });
+
   test("poseFor prepares poseSurfaces once across N and 2N pose solves with rounds > 0 on the same staging", () => {
     for (const count of [8, 16] as const) {
       const session = open();
@@ -2137,4 +2318,124 @@ describe("The recorded passes of a compilation", (): void => {
       }
     }
   });
+});
+
+test("flight proof callbacks retain receivers and terminal laws through release and refuse before work", () => {
+  const calls: string[] = [];
+  const zero = { terms: [0], rest: 0 };
+  const wrench = { force: 2, moment: 0 };
+  const gravity = { x: 0, y: -9.81, z: 0 };
+  const terminal: AutoMoviePhysicsInfluencePreparing.IReader = {
+    jumps: [], even: false, freeFrom: 2, evenFrom: 1,
+    dissipative: true, buoyancy: 0, buoyancyGravity: gravity,
+    limits: [], pushes: [],
+    enclosure: {
+      changes: { knots: [1], read() {
+        assert.equal(this, terminal.enclosure!.changes);
+        calls.push("changes");
+        return { force: zero, moment: zero };
+      } },
+      varies: { knots: [1], read() {
+        assert.equal(this, terminal.enclosure!.varies);
+        calls.push("varies");
+        return { ...wrench, driving: wrench };
+      } },
+    },
+    size: {
+      knots: [],
+      most() { assert.equal(this, terminal.size); calls.push("most"); return 2; },
+      range() { assert.equal(this, terminal.size); calls.push("range"); return [0, 2]; },
+    },
+    read() { calls.push("force"); },
+    release() { assert.equal(this, terminal); calls.push("terminal"); return this; },
+  };
+  const source: AutoMoviePhysicsInfluencePreparing.IReader = {
+    jumps: [1], even: false, limits: [],
+    pushes: [{
+      second: 1, statement: 3,
+      read() { calls.push("push"); },
+      enclosure() { assert.equal(this, source.pushes[0]); calls.push("impulse"); return wrench; },
+    }],
+    read() { calls.push("force"); },
+    release() { assert.equal(this, source); calls.push("release"); return terminal; },
+  };
+  const state = new Float64Array(13);
+  const out = new Float64Array(6);
+  const pace = { speed: 1, turning: 0, acceleration: 0, twist: 0 };
+  const apart = { place: 1, turn: 0, speed: 0, turning: 0 };
+  const sample = (reader: AutoMoviePhysicsInfluencePreparing.IReader) => [
+    () => reader.read(0, state, out),
+    () => reader.pushes[0]!.read(state, out),
+    () => reader.pushes[0]!.enclosure!(state, apart),
+    () => reader.release(3),
+  ];
+  const proof = (reader: AutoMoviePhysicsInfluencePreparing.IReader) => [
+    () => reader.enclosure!.changes.read(0, 1, state, state, { place: [1], turn: [0] }),
+    () => reader.enclosure!.varies.read(0, 1, state, pace, apart),
+    () => reader.size!.most(0, 1, state, pace),
+    () => reader.size!.range!(0, 1, state, pace, apart),
+  ];
+  const trial = createJobTrial();
+  const measured = measureFlightForces(source, trial);
+  assert.equal(measured.pushes[0]!.enclosure!(state, apart), wrench);
+  const after = measured.release(3);
+  assert.equal(after.release(3), after);
+  assert.deepEqual([after.freeFrom, after.evenFrom, after.dissipative, after.buoyancy, after.buoyancyGravity],
+    [2, 1, true, 0, gravity]);
+  for (const invoke of proof(after)) invoke();
+  assert.deepEqual(calls, ["impulse", "release", "terminal", "changes", "varies", "most", "range"]);
+  assert.equal(trial.usage().spent.operations, 7);
+  calls.length = 0;
+  for (const group of [sample, proof]) {
+    const refused = measureFlightForces(group === sample ? source : terminal,
+      createJobTrial({ operations: 0 }, "bounded"));
+    for (const invoke of group(refused)) assert.throws(invoke, /measuring flight forces/);
+  }
+  assert.deepEqual(calls, []);
+});
+
+test.each([10, 20])("a free flight split by one impulse retains two arcs over %i seconds", (end) => {
+  const trial = createJobTrial();
+  const session = open(undefined, trial);
+  const samples: number[] = [];
+  const outside: AutoMoviePhysicsInfluencePreparing.IReader = {
+    even: true, freeFrom: 0, jumps: [1], limits: [],
+    pushes: [{
+      statement: 1, second: 1,
+      read(_state, out) { out.set([2, 0, 0, 0, 0, 0]); },
+      varies: () => ({ force: 0, moment: 0 }),
+    }],
+    read(second, _state, out) { samples.push(second); out.fill(0); },
+    release: () => outside,
+  };
+  const input: AutoMoviePhysicsFlight.IProps = {
+    body: {
+      body: 0, mass: 1, solids: [],
+      shape: [{
+        second: 0, centre: origin.position, inner: origin.position,
+        inertia: Float64Array.of(1, 1, 1, 0, 0, 0),
+      }],
+    },
+    outside, gravity: origin.position, interval: { start: 0, end },
+    tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+    start: { place: origin.position, attitude: still, velocity: { x: 1, y: 0, z: 0 }, turning: origin.position },
+    wishes: [], solids: [],
+  };
+  try {
+    const actual = session.ask((passes) => passes.fly("impulse", input));
+    assert.ok(actual.success);
+    const calls = samples.splice(0);
+    assert.deepEqual(actual, AutoMoviePhysicsFlight.fly(input));
+    assert.deepEqual(calls, samples);
+    const place = actual.value.pieces.place!;
+    assert.deepEqual([...place.times], [0, 1, end]);
+    const point = new Float64Array(3);
+    for (const second of [end, 1, 0.5, 1.5]) {
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(place, second, "right", point);
+      assert.ok(nclose(point[0]!, second + 2 * Math.max(0, second - 1), 1e-9));
+    }
+    assert.equal(trial.usage().live, 0);
+  } finally {
+    session.close();
+  }
 });

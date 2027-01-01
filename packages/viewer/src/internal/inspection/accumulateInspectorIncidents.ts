@@ -1,11 +1,7 @@
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorIncidentAccumulator } from "./IInspectorIncidentAccumulator";
 import type { IInspectorIncidentAppendToken } from "./IInspectorIncidentAppendToken";
-import type { IInspectorIncidentGroupState } from "./IInspectorIncidentGroupState";
-import { findingKey } from "./findingKey";
-import { inspectorIncidentIdentityOf } from "./inspectorIncidentIdentityOf";
+import { appendInspectorIncident } from "./appendInspectorIncident";
 import { readInspectorIncidentAppendToken } from "./readInspectorIncidentAppendToken";
 
 /**
@@ -56,29 +52,7 @@ export function accumulateInspectorIncidents(
     const incident: IAutoMovieViewerInspectorScene.IIncident = incidents[order]!;
     if (order === 0) firstIncident = incident;
     lastIncident = incident;
-    const first: IAutoMovieInspectionDiagnostics.IObservation =
-      incident.kind === "first" ? incident.observation : incident.episode.first;
-    const { finding } = first;
-    const id: string = findingKey(finding);
-    let entry: IInspectorIncidentGroupState | undefined =
-      state.groups.get(id);
-    if (entry === undefined) {
-      entry = { id, finding, visits: [], opened: new Map() };
-    } else {
-      // A map keeps insertion order, so the finding reported last goes last.
-      state.groups.delete(id);
-    }
-    const identity: object = inspectorIncidentIdentityOf(first);
-    const existing: number | undefined = entry.opened.get(identity);
-    if (existing === undefined) {
-      const slot: number = entry.visits.length;
-      entry.visits.push({ order, incident });
-      if (incident.kind === "first") entry.opened.set(identity, slot);
-    } else {
-      entry.visits[existing] = { order: entry.visits[existing]!.order, incident };
-      if (incident.kind !== "first") entry.opened.delete(identity);
-    }
-    state.groups.set(id, entry);
+    appendInspectorIncident(state.groups, incident, order);
     state.items.push(incident);
   }
   state.count = incidents.length;

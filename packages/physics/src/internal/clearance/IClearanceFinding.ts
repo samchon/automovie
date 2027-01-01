@@ -14,5 +14,7 @@ export interface IClearanceFinding {
   fault: string | null;
   /** Excess of the deepest breach, or 0. */
   deepest: number;
+  /** Deepest admitted reading retained if a later shape fails. */
+  observed?: AutoMoviePhysicsClearanceProof.IWorst;
   readonly spans: AutoMoviePhysicsClearanceProof.ISpan[];
 }

@@ -1,3 +1,4 @@
+import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
 import type { IMember } from "./inputs/IMember";
 import type { IRootEdit } from "./inputs/IRootEdit";
@@ -9,22 +10,31 @@ export function measureChangeOwners(
   trial: IStore["activeTrial"],
 ): void {
   const index = store.ownerIndex;
-  if (!index) return;
-  const pending = new Set(index.pending);
+  if (!index || !trial) return;
+  const pending = new Set<IRecord>();
+  const releases: (() => void)[] = [];
+  const charge = (count = 1): void => {
+    if (!trial.debit("dependencies", count)) trial.checkpoint?.("accepting an edit");
+  };
   const changed = (member: IMember): void => {
-    trial?.debit("dependencies");
+    charge();
     const users = index.byMember.get(member);
     if (!users) return;
-    trial?.debit("dependencies", users.length);
+    charge(users.length);
     for (const record of users) {
-      if (pending.has(record)) continue;
+      if (index.pending.has(record) || pending.has(record)) continue;
+      charge(record.edges.length + record.lent.length);
+      releases.push(trial.reserve(8));
       pending.add(record);
-      trial?.debit("dependencies", record.edges.length + record.lent.length);
     }
   };
-  for (const { before, after } of edits) {
-    if (!before || !after || before.node.type !== after.node.type) return;
-    changed(before.node);
-    for (const child of before.children) changed(child);
+  try {
+    for (const { before, after } of edits) {
+      if (!before || !after || before.node.type !== after.node.type) return;
+      changed(before.node);
+      for (const child of before.children) changed(child);
+    }
+  } finally {
+    for (const release of releases) release();
   }
 }

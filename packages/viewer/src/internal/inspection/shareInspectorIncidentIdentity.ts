@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
-import { INSPECTOR_INCIDENT_IDENTITIES } from "./inspectorIncidentIdentities";
+import { INSPECTOR_INCIDENT_IDENTITIES } from "./INSPECTOR_INCIDENT_IDENTITIES";
 import { inspectorIncidentIdentityOf } from "./inspectorIncidentIdentityOf";
 
 /** Give a revised observation the grouping token of the earlier opening. */

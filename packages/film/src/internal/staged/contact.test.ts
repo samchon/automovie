@@ -144,3 +144,25 @@ test("a touch is made of the solid that lies nearest wherever its link stands", 
   const turned: Float64Array = Float64Array.of(0, 5, 0, 0, 0, 0, 1, 0, 0.6, 0, 1, 0, 0, 0);
   assert.equal(made(turned, { x: 0, y: 0.6, z: -0.2 }), "rubber");
 });
+
+test("contact findings distinguish literal slashes and hashes from path and pass separators", () => {
+  const address = { path: ["a/b", "hold"] as const, passes: [2] };
+  const motion = {
+    bodies: [], relations: [{ ...relation("hold", 0, 1), statement: address }], events: [],
+  };
+  const report: NonNullable<Parameters<typeof declaredContact>[1]> = {
+    statements: [
+      { path: ["a", "b", "hold"] as const, passes: [2] },
+      { path: ["a/b", "hold#2"] as const, passes: [] },
+      address,
+    ].map((statement, i) => ({
+      statement, unread: [], assumed: [], removed: null,
+      answers: [{ interval: { start: 0, end: 0 }, part: null, worst: 0,
+        outcome: { type: "nearest", remains: { value: i + 1, unit: "m" }, against: [] } }],
+    })),
+  };
+  assert.equal(declaredContact(motion, report, [cup, table], 2, { start: 1, end: 3 }),
+    "The motion has no contact of cup and table. a/b/hold#2 was answered with nearest, 3 m short.");
+  assert.equal(declaredContact(motion, { statements: report.statements.slice(0, 2) },
+    [cup, table], 2, { start: 1, end: 3 }), "The motion has no contact of cup and table.");
+});

@@ -53,8 +53,8 @@ export function declareScrewdriverPart(
   });
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    handleMount: { frame: identity, accepts: "base" },
-    shankMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, gripLength, 0], []), accepts: "base" },
+    handleMount: { frame: identity, accepts: "support" },
+    shankMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, gripLength, 0], []), accepts: "support" },
   };
   const suppliedHandle = params.handle !== undefined;
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
@@ -78,7 +78,7 @@ export function declareScrewdriverPart(
     const demand = { mount: "base", sites: { grip: { surface: "point" as const } } };
     if (!("part" in part)) return AutoMovieArchetypePart.use(part, { slot: { demand } });
     const { part: inner, ...rest } = part;
-    return AutoMovieArchetypePart.use(inner, { ...rest, slot: { ...(rest.slot ?? {}), demand } });
+    return AutoMovieArchetypePart.use(inner, { ...rest, slot: AutoMovieArchetypePart.slot(rest.slot, demand) });
   };
   return AutoMovieArchetypePart.assemble({
     base: "root",

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { onPart } from "../../../internal/statement/onPart";
 import { after } from "../../../internal/statement/after";
@@ -25,6 +25,19 @@ import { AutoMovieMotionReaction } from "./AutoMovieMotionReaction";
 useStageCompiler();
 
 const GROUND_TOP = onPart("ground", "top");
+
+// Both heel/toe pairs meet ground with friction stated on only one side.
+function footWarnings(statement: number) {
+  return [0, 1, 2, 3].map((index) => ({
+    domain: "compiler", producer: "AutoMovieKinematicsStagingReading.read",
+    kind: "missing", severity: "warning", value: 0.62, sources: [], iterations: [],
+    segments: ["statements", statement, "statements", 4, "statements", 0, "statements", 6, "statements", index, "friction"],
+    path: `$.statements[${statement}].statements[4].statements[0].statements[6].statements[${index}].friction`,
+    expected: "A friction of both sides",
+    reason: `Only one side of "touch${index}" states a friction. Its 0.62 is assumed for the pair.`,
+    fix: "State the friction of the material on the other side, or that of this relation.",
+  }));
+}
 
 describe("Reactions of a person: give, stagger, and fall", (): void => {
   test.each([
@@ -145,17 +158,19 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
       assertNear(preferred(name), second, name, 0.001);
       assertNear(played.second(`flinches/${name}`), second + extension, name, 0.001);
     }
-    // The original 0.5 s hip threshold conflicts with the reported preference contract:
-    // the rise answer carries interval [0.2, given] and residual given - 0.5, so the given
-    // beat moves to given > 0.5 and 0.5 s lies before the peak. Independent evidence is
-    // the preference answer above; the 0.5 s sample is checked for partial give and the
-    // original -0.01 threshold is checked at given and leaves separately.
+    // A later preferred beat does not change the displacement required at the original instant.
     const hipAt = (second: number) => played.frame("a", null, second).position;
-    const hips = JSON.stringify([0, 0.5, given, leaves, end].map((t) => [t, hipAt(t)]));
-    assert.ok(hipAt(0.5).z < hipAt(0).z - 0.001, `hips begin to give at 0.5 s: ${hips}`);
-    assert.ok(hipAt(given).z < hipAt(0).z - 0.001, `hips give back at given ${given}: ${hips}`);
-    assert.ok(hipAt(leaves).z < hipAt(0).z - 0.01, `hips give back at leaves ${leaves}: ${hips}`);
-    assert.ok(hipAt(leaves).z <= hipAt(given).z + 0.001, `hips hold their give from given to leaves: ${hips}`);
+    const hips = JSON.stringify({
+      positions: [0, 0.5, given, leaves, end].map((t) => [t, hipAt(t)]),
+      goals: played.report.statements.filter(({ statement }) =>
+        ["flinches/way/goes/way/rootAt1", "flinches/way/goes/way/rootAt2"].includes(statement.path.join("/"))),
+      warnings: drawn.warnings,
+    });
+    // Keep the later hold, recovery and warning checks visible if the original instant misses.
+    expect.soft(hipAt(0.5).z, `hips begin to give at 0.5 s: ${hips}`).toBeLessThan(hipAt(0).z - 0.01);
+    expect.soft(hipAt(given).z, `hips give back at given ${given}: ${hips}`).toBeLessThan(hipAt(0).z - 0.001);
+    expect.soft(hipAt(leaves).z, `hips give back at leaves ${leaves}: ${hips}`).toBeLessThan(hipAt(0).z - 0.01);
+    expect.soft(hipAt(leaves).z, `hips hold their give from given to leaves: ${hips}`).toBeLessThanOrEqual(hipAt(given).z + 0.001);
     const recovery = played.report.statements.find(({ statement }) => statement.path.join("/") === "flinches/way/goes/way/rootAt3");
     assert.ok(recovery && recovery.answers.length > 0);
     assertNear(played.frame("a", null, end).position.z, played.frame("a", null, 0).position.z, () => JSON.stringify({
@@ -170,7 +185,11 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
     assertJoined(played, "a", [null, "chest"], ["flinches/given", "flinches/leaves", "flinches/end"]);
     // The preferred warning names the given instant whose numeric rise was extended.
     const riseWarnings = drawn.warnings.filter(({ kind, reason }) => kind === "missed" && reason.includes("flinches/way/goes/given"));
-    assert.ok(riseWarnings.length > 0, JSON.stringify(drawn.warnings.map(({ kind, reason }) => [kind, reason])));
+    assert.deepEqual(riseWarnings.map(({ severity, value }) => [severity, value]), [["warning", extension]]);
+    assert.equal(riseWarnings[0]!.producer, "AutoMovieKinematicsFindingPlacing.write");
+    assert.equal(riseWarnings[0]!.path, "$.statements[1].statements[4].statements[0].statements[2]");
+    assert.match(riseWarnings[0]!.reason, /^The instant flinches\/way\/goes\/given is missed by /);
+    assert.deepEqual(drawn.warnings, [...riseWarnings, ...footWarnings(1)], JSON.stringify(drawn.warnings));
   });
 
   test("a feasible reaction meets its preferred rise without extension", () => {
@@ -181,6 +200,7 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
     });
     const feasibleDrawn = drawActs({ bodies: [body], statements: [feasible] });
     assert.deepEqual(feasibleDrawn.errors, []);
+    assert.deepEqual(feasibleDrawn.warnings, footWarnings(1));
     const feasiblePlayed = feasibleDrawn.played;
     const feasibleRise = feasiblePlayed.report.statements.find(({ statement }) => statement.path.join("/") === "flinches/way/goes/given");
     assert.ok(feasibleRise && feasibleRise.answers.every(({ part, outcome }) => part !== "prefers" || outcome.type === "met"));
@@ -204,6 +224,10 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
     const stillPreference = still?.answers.find(({ part }) => part === "prefers");
     const stillOutcome = stillPreference?.outcome;
     if (stillPreference === undefined || stillOutcome?.type !== "nearest" || stillOutcome.remains.unit !== "s") assert.fail(JSON.stringify(still?.answers));
+    assert.equal(stillPreference.wish, true);
+    assert.deepEqual([...hardDrawn.errors], []);
+    assert.deepEqual(hardDrawn.warnings.filter(({ reason }) => /^The instant flinches\/way\/goes\/still is missed by /.test(reason))
+      .map(({ severity, kind, value }) => [severity, kind, value]), [["warning", "missed", stillOutcome.remains.value]]);
     assertNear(stillPreference.interval.start, 0, "still notice interval start");
     assertNear(stillPreference.interval.end, hardDrawn.played.second("flinches/way/goes/still"), "still notice interval end");
     assert.ok(stillOutcome.remains.value < -0.001, `still preference gives signed seconds residual ${stillOutcome.remains.value}`);
@@ -219,6 +243,13 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
     assert.ok(hardDrawn.played.frame("a", null, 0.7).position.z < hardDrawn.played.frame("a", null, 0).position.z, "hard play still moves the hips toward the way");
     assert.ok(hardDrawn.played.second("flinches/way/goes/still") < 0.2 - 0.001,
       `the still notice gives way: ${hardDrawn.played.second("flinches/way/goes/still")}`);
+    // Keep every undecided interval visible with its producer and full authored path.
+    const [notice, ...remaining] = hardDrawn.warnings;
+    assert.deepEqual([notice?.kind, notice?.severity, notice?.value],
+      ["missed", "warning", stillOutcome.remains.value], JSON.stringify(hardDrawn.warnings));
+    assert.equal(notice?.producer, "AutoMovieKinematicsFindingPlacing.write");
+    assert.equal(notice?.path, "$.statements[2].statements[4].statements[0].statements[1]");
+    assert.deepEqual(remaining, footWarnings(2), JSON.stringify(hardDrawn.warnings));
   });
 
   test("a cut in a lean releases the four foot contacts and keeps the three recovery cues", () => {

@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { intervalGap } from "./intervalGap";
 
@@ -50,7 +51,8 @@ export function segmentBoxBound(
     box.max.z,
   );
   const squared: number = x * x + y * y + z * z;
-  if (!(squared > 0)) return -Infinity;
+  // A subnormal square can round upward by more than the weld allowance.
+  if (!(squared >= MINIMUM_NORMAL_BINARY64) || squared === Infinity) return -Infinity;
   const apart: number = Math.sqrt(squared);
   // The near side of the box lies no farther out than the segment and the way to it.
   const reach: number = apart + Math.max(

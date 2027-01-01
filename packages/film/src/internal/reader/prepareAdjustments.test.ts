@@ -94,3 +94,19 @@ test("a track that turns nothing is told and left out, and the others stay", ():
 test("a shot that turns nothing has nothing to read", (): void => {
   assert.equal(prepareAdjustments(SHOT, 2).value, null);
 });
+
+test("a continuous lens reaches the cut while ISO holds its preceding step", () => {
+  const before = 1.5 - 2 ** -52;
+  const read = prepareAdjustments({ ...SHOT, adjustments: [
+    turn("/lens/focalLength", [before, 1.5], [50, 25]),
+    turn("/exposure/iso", [before, 1.5], [100, 400], "step"),
+  ] }, 2);
+  assert.ok(read.success);
+  for (const [time, side, focal, iso] of [
+    [1.5, "right", 25, 400], [1.5, "left", 25, 100],
+    [before, "right", 50, 100], [1.5, "left", 25, 100],
+  ] as const) {
+    const value = read.value(time, side);
+    assert.deepEqual([value.lens.focalLength, value.exposure.iso], [focal, iso]);
+  }
+});

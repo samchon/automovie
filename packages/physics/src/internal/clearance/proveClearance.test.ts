@@ -361,11 +361,12 @@ test("swept apart candidates retain intervening turns, first and deepest breache
 
 test("swept apart candidates fall through at the travel cutoff and keep containment and closed loops direct", (): void => {
   const grounds: IClearanceGrounds = rails(1, 1, 1);
-  for (const offset of [0.12, 0.22 - Number.EPSILON, 0.22]) {
+  for (const offset of [0.12, 0.22 - Number.EPSILON, AutoMovieGeometryMath.adjacentFloat64(0.22, false), 0.22]) {
     const [, before, after] = compareWalk(grounds, passage(1, offset));
     assert.equal(after.exact, before.exact);
     assert.equal(after.candidates, 2);
   }
+  compareWalk(grounds, passage(1, AutoMovieGeometryMath.adjacentFloat64(0.22, true)));
   const sweep: AutoMoviePhysicsClearanceProof.IAsked = passage(1, 0.5);
   const [, , still] = compareWalk(grounds, { ...sweep, domain: [{ from: 0, to: 0 }] });
   assert.equal(still.exact, 0);

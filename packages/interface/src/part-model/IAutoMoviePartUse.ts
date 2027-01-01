@@ -61,12 +61,16 @@ export interface IAutoMoviePartUse extends IAutoMoviePartLaws {
   readonly choices?: Readonly<Record<string, string>>;
 
   /**
-   * Replaces the referenced root or assembly draw. The occurrence's seed,
-   * values and choices override the effective draw's corresponding inputs.
+   * Replaces the referenced root or assembly draw together with the
+   * assembly bindings belonging to it. The occurrence's seed, values and
+   * choices override the effective draw's corresponding inputs.
    */
   readonly draw?: IAutoMovieModelDraw;
 
-  /** Typed expressions binding local named quantities from the enclosing draw. */
+  /**
+   * Bind local quantities from the enclosing draw in the effective target
+   * units. These bindings override assembly bindings before explicit values.
+   */
   readonly bindings?: Readonly<Record<string, IAutoMovieModelDeclaration.IExpression<string>>>;
 
   /**
@@ -99,6 +103,27 @@ export interface IAutoMoviePartUse extends IAutoMoviePartLaws {
    * @exclusiveMinimum 0
    */
   readonly share?: IAutoMovieModelDeclaration.IExpression<string>;
+
+  /**
+   * Give an allocated leaf the density of one measured leaf in the same
+   * enclosing assembly. Its mass in kilograms is the source mass times the
+   * ratio of their solid volumes (this leaf over the source, both in m³).
+   * Charge it before dividing any remaining assembly mass. The source
+   * retains its full mass.
+   *
+   * Start at the assembly containing this use. Each segment is one literal
+   * occurrence label, including `name[key]` for a keyed copy or `name` followed
+   * directly by the decimal key for a course with `first`. A slash inside a
+   * label does not separate segments. The path must resolve to exactly one
+   * active leaf with measured kilograms and positive volume. Another density
+   * reference cannot supply the measurement.
+   *
+   * Requires a leaf of positive volume with `{ type: "allocated" }` and no
+   * {@link share} on the use. A missing or ambiguous source, an unmeasured
+   * source or a standalone root gives a finding. Omission keeps the part's
+   * own mass rule.
+   */
+  readonly densityFrom?: readonly [string, ...string[]];
 
   /**
    * Optional constant positive finite uniform scale factor applied to this occurrence's

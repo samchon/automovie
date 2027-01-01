@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerJobRequest } from "@automovie/compiler";
 import type { IAutoMovieRenderDrawFrameTransport } from "@automovie/render";
 
 import { findAvailableLoopbackPort } from "../internal/page/findAvailableLoopbackPort";
@@ -15,6 +16,9 @@ export namespace AutoMovieHostPage {
 
   /** Input for serving a subject draw page. */
   export interface IServeDrawPageInput {
+    /** Supply a separate trial for each resolved archive request through final delivery. */
+    beginArchiveTrial?: () => IAutoMovieCompilerJobRequest.ITrial;
+
     /** Production directory used to resolve the subject module. */
     root: string;
 

@@ -591,7 +591,7 @@
 {"target":"AutoMovieEnvironmentRoom.plannedRoom","owner":"AC39","variants":["default"],"uses":[]},
 {"target":"AutoMovieEnvironmentFeature.prop","owner":"AC39","variants":["default"],"uses":["motions"]},
 {"target":"AutoMovieEnvironmentRoom.roomSpace","owner":"AC39","variants":["default"],"uses":["motions"]},
-{"target":"AC39:CoasterCar.part","owner":"AC39","variants":["restraint=true"],"uses":["motions"]},
+{"target":"AC39:CoasterCar.part","owner":"AC39","variants":["default","restraint=true"],"uses":["motions"]},
 {"target":"AutoMovieEnvironmentRide.trackedRide","owner":"AC39","variants":["default"],"uses":["motions"]},
 {"target":"AutoMovieEnvironmentRide.trackedRideSpace","owner":"AC39","variants":["default"],"uses":["motions"]},
 {"target":"IAutoMovieEnvironmentBuildingFootprint","owner":"AC39","variants":["default"],"uses":[]},

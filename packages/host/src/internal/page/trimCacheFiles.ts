@@ -4,14 +4,14 @@ import { readErrorCode } from "../file/readErrorCode";
 export async function trimCacheFiles(
   files: { readonly file: string; readonly size: number; readonly at: number }[],
   limit: number,
-  remove: (file: string) => Promise<void>,
+  remove: (file: string) => Promise<void | boolean>,
 ): Promise<number> {
   let sum: number = files.reduce((total, { size }): number => total + size, 0);
   if (sum <= limit) return sum;
   for (const { file, size } of files.sort((a, b): number => a.at - b.at)) {
     if (sum <= 0.8 * limit) break;
     try {
-      await remove(file);
+      if (await remove(file) === false) continue;
     } catch (error) {
       const code: string | undefined = readErrorCode(error);
       if (code === "EBUSY" || code === "EPERM" || code === "EACCES") continue;

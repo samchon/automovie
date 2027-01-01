@@ -192,6 +192,7 @@ describe("A body that goes on when something is decided", (): void => {
     const pieces = played.played.movement.pieces;
     const block = played.timed.staging.bodies.findIndex(({ id }) => id === "block");
     assertSameBits(pieces, control.played.movement.pieces, block, [0.5, 1, 1.5], ["left", "right"]);
+      assertSameBits(pieces, control.played.movement.pieces, block, [1.75, 2], ["left"]);
     assertKnotSides({
       pieces, staging: played.timed.staging, passes: played.timed.passes, body: block,
       seconds: [0.5, 1, 1.5, 2, 3],

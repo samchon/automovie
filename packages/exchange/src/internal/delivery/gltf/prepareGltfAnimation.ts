@@ -89,25 +89,6 @@ export function prepareGltfAnimation(
       },
     );
     pending.targets.push({ name, tracks: targets });
-    // A node that the first clip opens hidden is hidden in the file at rest as well.
-    const switches: IGltfTrack[] = snapshot || span !== clips[0]
-      ? []
-      : tracks.filter(
-          ({ channel }): boolean => channel.path === "scale" && channel.interpolation === "STEP",
-        );
-    if (switches.length)
-      pending.defaults.push((): void => {
-        const rows = binding.sample!(span.start, "at");
-        // The film compiler reads the same instant again and reports what is wrong with it.
-        if ("domain" in rows) return;
-        for (const { slot, node } of switches) {
-          const scale: ArrayLike<number> | undefined = rows[slot];
-          if (
-            scale && Array.from(scale).every((value: number): boolean => value === 0)
-          )
-            asset.nodes[node]!.scale = [0, 0, 0];
-        }
-      });
     pending.clips.push((plan): IAutoMovieExportError | null => {
       const animation: IGltfAnimation = { name, channels: [], samplers: [] };
       const inputs: Map<number, { times: ArrayLike<number>; accessor: number }[]> =
@@ -148,7 +129,7 @@ export function prepareGltfAnimation(
         } else for (const [row, channel] of planned.entries()) {
           const encoded: Float32Array = Float32Array.from(channel.times);
           // Joined shots add their start second before rounding to the file clock.
-          const times: ArrayLike<number> = pending.editorial ? channel.times : encoded;
+          const times: ArrayLike<number> = pending.joined ? channel.times : encoded;
           const hash: number = hashFloat32Times(encoded);
           const bucket: { times: ArrayLike<number>; accessor: number }[] | undefined =
             inputs.get(hash);

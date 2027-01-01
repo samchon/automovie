@@ -204,6 +204,8 @@ export function declareBallPart(input: {
   const rebound = kind === undefined || input.restitution !== undefined ? undefined : REBOUNDS[kind];
   const hasDiameter = input.diameter !== undefined;
   const hasCircumference = input.circumference !== undefined;
+  const fromCircumference = hasCircumference ||
+    (!hasDiameter && sport !== undefined && defaults?.circumference !== undefined);
   const diameter = hasCircumference
     ? AutoMovieArchetypeMeasure.ratio(input.circumference!, Math.PI)
     : input.diameter ?? defaults?.diameter ?? AutoMovieArchetypeMeasure.ratio(defaults?.circumference ?? 0.69, Math.PI);
@@ -243,7 +245,7 @@ export function declareBallPart(input: {
     if (key === "wall" && fixed.wall === undefined) continue;
     limits[key] ??= AutoMovieArchetypeDraw.limitPositive<BallDim>(BALL_UNITS[key], REASONS[key]);
   }
-  if (!disc && !hasDiameter && !hasCircumference) {
+  if (!disc && !hasDiameter && !fromCircumference) {
     limits.diameter ??= AutoMovieArchetypeDraw.limitPositive<BallDim>("m", REASONS.diameter);
   }
   const foreignLimits: Partial<Record<BallDim, ReturnType<typeof AutoMovieArchetypeDraw.limitPositive<BallDim>>>> = {};
@@ -260,7 +262,7 @@ export function declareBallPart(input: {
     limits,
     ...(!disc
       ? {
-          laws: hasCircumference
+          laws: fromCircumference
             ? { diameter: AutoMovieArchetypeMeasure.ratio({ dimension: "circumference" }, Math.PI) }
             : { circumference: AutoMovieArchetypeMeasure.product([Math.PI, { dimension: "diameter" }]) },
         }
@@ -346,6 +348,7 @@ export function declareBallPart(input: {
   const answer = restitution !== undefined || rolling !== undefined;
   return AutoMovieArchetypePart.assemble({
     base: "ball",
+    ground: AutoMovieArchetypePart.ground({ stands: true }),
     draw,
     uses: { ball: AutoMovieArchetypePart.use(leaf) },
     joins: {},

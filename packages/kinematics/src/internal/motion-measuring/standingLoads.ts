@@ -14,8 +14,10 @@ export function standingLoads(
 ): Pick<AutoMovieKinematicsLoadReading.IReader, "read"> | null {
   if (!hasStandingLoads(context)) return null;
   const { phases } = context.schedule;
-  const answers: (ReturnType<AutoMovieKinematicsLoadReading.IReader["read"]> | undefined)[] =
-    Array.from({ length: phases.length }, (): undefined => undefined);
+  type Row = ReturnType<AutoMovieKinematicsLoadReading.IReader["read"]>;
+  type Answer = NonNullable<Row[number]>;
+  // Retain only active slots. The public reader still returns one independent entry per relation.
+  const answers = new Map<number, { size: number; active: [number, Answer][] }>();
   return {
     read: (second, side) => {
       let low: number = 0;
@@ -24,20 +26,24 @@ export function standingLoads(
         const middle: number = (low + high) >> 1;
         const interval = phases[middle]!.interval;
         if (holdsAt(interval, second, side)) {
-          let cached = answers[middle];
+          let cached = answers.get(middle);
           if (cached === undefined) {
-            cached = read(interval.start, "right");
-            answers[middle] = cached;
+            const row = read(interval.start, "right");
+            const active: [number, Answer][] = [];
+            for (const [index, answer] of row.entries())
+              if (answer !== null) active.push([index, answer]);
+            cached = { size: row.length, active };
+            answers.set(middle, cached);
           }
-          return cached.map((answer) =>
-            answer === null ? null
-              : answer.type === "unknown" ? { ...answer }
-                : {
-                    type: "loaded",
-                    force: { ...answer.force },
-                    point: { ...answer.point },
-                    moment: { ...answer.moment },
-                  });
+          const row = new Array<Answer | null>(cached.size).fill(null);
+          for (const [index, answer] of cached.active)
+            row[index] = answer.type === "unknown" ? { ...answer } : {
+              type: "loaded",
+              force: { ...answer.force },
+              point: { ...answer.point },
+              moment: { ...answer.moment },
+            };
+          return row;
         }
         if (
           second < interval.start || (second === interval.start && side === "left")

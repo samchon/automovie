@@ -5,9 +5,18 @@ import { certifyProjectedMeshError } from "../../internal/mesh-reduction/certify
 import { compactReduced } from "../../internal/mesh-reduction/compactReduced";
 import { prepareCertifiedReduction } from "../../internal/mesh-reduction/prepareCertifiedReduction";
 import { reduceMesh } from "../../internal/mesh-reduction/reduceMesh";
+import { reduceMeshWithWork } from "../../internal/mesh-reduction/reduceMeshWithWork";
 
 /** Draw a dense surface with fewer of its own vertices. */
 export namespace AutoMovieGeometryMeshReduction {
+  /** Limits supplied by the owner of one reduction. Refusals propagate to that owner. */
+  export interface IWork {
+    /** Hold bytes of live typed scratch until the returned release is called. */
+    readonly reserve: (bytes: number) => () => void;
+    /** Charge logical reduction steps and the bytes of the source streams. */
+    readonly debit: (resource: "operations" | "traversed", count?: number) => void;
+  }
+
   /** The kept part of a mesh. */
   export interface IReduced {
     /** Source vertex of each kept one, in the source's order. */
@@ -137,12 +146,16 @@ export namespace AutoMovieGeometryMeshReduction {
    * @param indices Vertex triples of its faces.
    * @param error Largest distance of a source vertex from the reduced surface, in the unit
    *   of the positions.
+   * @param work Optional source traversal, operation and scratch limits. The caller owns
+   *   storage of the returned ordinary arrays.
    */
   export function reduce(
     positions: ArrayLike<number>,
     indices: ArrayLike<number>,
     error: number,
+    work?: IWork,
   ): IReduced {
+    if (work) return reduceMeshWithWork(positions, indices, error, work);
     return compactReduced(positions.length / 3, reduceMesh(positions, indices, error));
   }
 

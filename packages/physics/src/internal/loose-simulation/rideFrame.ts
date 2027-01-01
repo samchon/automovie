@@ -326,9 +326,8 @@ function keepPose(
   const { move } = movers[mover];
   // The mover's curves are asked for once for the cuts, the bounds and the still checks.
   const curves = { place: move.place, attitude: move.attitude };
-  const way: IFlightWay = rideSolid(move, own, start, end);
-  const quiet: IFlightWay = rideSolid(curves, own, start, end);
-  const turns: boolean = !standsWithin(curves.attitude, start, end);
+  const way: IFlightWay = rideSolid(curves, own, start, end);
+  const turns: boolean = !way.cubicCentre;
   const goes: boolean = turns || !standsWithin(curves.place, start, end);
   // Request-local sample cache shared across cutWay and bearRide on certified C1-continuous spans.
   const cached: Map<number, Float64Array> = new Map();
@@ -336,8 +335,6 @@ function keepPose(
     ...way,
     // Without a turn the pieces of the mover are cubics of the body as well.
     step: turns ? way.step : Infinity,
-    carry: quiet.carry,
-    pace: quiet.pace,
     read: (second, out, side): void => {
       if (side === undefined) {
         const hit: Float64Array | undefined = cached.get(second);
@@ -351,7 +348,7 @@ function keepPose(
         cached.set(second, out.slice());
         return;
       }
-      quiet.read(second, out, side);
+      way.read(second, out, side);
       if (!turns) out.set(own.subarray(3, 7), 3);
       if (!goes) out.set(own.subarray(0, 3), 0);
     },

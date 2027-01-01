@@ -40,6 +40,7 @@ import type { IForest } from "./inputs/IForest";
 import type { IRoot } from "./inputs/IRoot";
 import type { IRootEdit } from "./inputs/IRootEdit";
 import type { InputKinds } from "./inputs/InputKinds";
+import { admissionBytes } from "./inputs/admissionBytes";
 import { admitRoot } from "./inputs/admitRoot";
 import { emptyForest } from "./inputs/emptyForest";
 import { measureEdit } from "./inputs/measureEdit";
@@ -54,6 +55,7 @@ import { ownerForests } from "./ownerForests";
 import { publicationCopies } from "./publicationCopies";
 import { register } from "./register";
 import { replaceOwners } from "./replaceOwners";
+import { releaseAll } from "./releaseAll";
 import { requestTrial } from "./requestTrial";
 import { sampleSession } from "./sampleSession";
 import { sharedBytes } from "./sharedBytes";
@@ -87,77 +89,74 @@ export function createDatabase(
   let writing: boolean = false;
   let closed: boolean = false;
 
-  function memory(): IMemory {
-    if (!pinMemory) {
-      let pinned = 0;
-      let seen: Set<IRoot> | undefined;
-      for (const [forest, { entry }] of snapshots) {
-        const current = entries.get(entry);
-        if (current?.roots === forest.roots) continue;
-        for (const root of forest.roots.values()) {
-          if (current?.roots.get(root.key) === root || seen?.has(root)) continue;
-          seen ??= new Set();
-          seen.add(root);
-          pinned += root.bytes;
-        }
-      }
-      pinMemory = { pinned, snapshots: snapshots.size };
-    }
+  function memory(trial?: IStore["activeTrial"]): IMemory {
+    pinMemory ??= { pinned: pinnedBytes(trial), snapshots: snapshots.size };
     return { retained: store.bytes, peak: store.peak, inputs, ...pinMemory };
   }
 
-  function releasedByOwners(owners: ReadonlyMap<object, number>): number {
+  function releasedByOwners(owners: ReadonlyMap<object, number>, trial: NonNullable<IStore["activeTrial"]>): number {
     const refs = new Map<object, number>();
-    const released = new Set<object>();
+    const releases: (() => void)[] = [];
     const pending: object[] = [];
     let bytes = 0;
     const take = (owner: object): void => {
+      if (!trial.debit("dependencies")) trial.checkpoint?.("accepting an edit");
       const held = store.charges.get(owner);
       if (!held) return;
-      let ref = refs.get(owner);
-      if (ref === undefined) {
-        ref = held.references;
-        refs.set(owner, ref);
-      }
-      if (--ref > 0) {
-        refs.set(owner, ref);
-        return;
-      }
-      if (released.has(owner)) return;
-      released.add(owner);
+      const prior = refs.get(owner);
+      if (prior === 0) return;
+      if (prior === undefined) releases.push(trial.reserve(16));
+      const remaining = (prior ?? held.references) - 1;
+      refs.set(owner, remaining);
+      if (remaining > 0) return;
       bytes += held.bytes;
       if (held.direct) bytes += (held.direct.size - 1) * 16;
       if (held.children && held.children.size > 1) {
         bytes += (held.children.size - 1) * 16;
+        releases.push(trial.reserve(8 * (held.children.size - 1)));
         for (const child of held.children.keys())
           if (child !== owner) pending.push(child);
       }
     };
-    for (const owner of owners.keys()) take(owner);
-    while (pending.length) take(pending.pop()!);
-    return bytes;
+    try {
+      for (const owner of owners.keys()) take(owner);
+      while (pending.length) take(pending.pop()!);
+      return bytes;
+    } finally {
+      releaseAll(releases);
+    }
   }
 
-  function projectedMemory(entry: string, next: IForest, nextInputs: number, released: number): IMemory {
+  function pinnedBytes(trial?: IStore["activeTrial"], replacement?: { entry: string; next: IForest }): number {
+    // Sampling after close or refusal must still settle the session. During
+    // admission a refused scan must stop before the generation is installed.
+    function visit(): void {
+      if (trial && !trial.debit("dependencies") && replacement)
+        trial.checkpoint?.("measuring pinned declarations");
+    }
     let pinned = 0;
-    let seen: Set<IRoot> | undefined;
+    let seen: Set<object> | undefined;
     for (const [forest, { entry: owner }] of snapshots) {
-      const current = owner === entry ? next : entries.get(owner);
+      visit();
+      const current = owner === replacement?.entry ? replacement.next : entries.get(owner);
+      if (current?.admissions !== forest.admissions) {
+        for (const [key, items] of forest.admissions) {
+          visit();
+          if (current?.admissions.get(key) === items || seen?.has(items)) continue;
+          (seen ??= new Set()).add(items);
+          pinned += admissionBytes(items);
+        }
+      }
       if (current?.roots === forest.roots) continue;
       for (const root of forest.roots.values()) {
+        visit();
         if (current?.roots.get(root.key) === root || seen?.has(root)) continue;
         seen ??= new Set();
         seen.add(root);
         pinned += root.bytes;
       }
     }
-    return {
-      retained: store.bytes - released,
-      peak: store.peak,
-      inputs: nextInputs,
-      pinned,
-      snapshots: snapshots.size,
-    };
+    return pinned;
   }
 
   function idle(): void {
@@ -166,40 +165,47 @@ export function createDatabase(
   }
 
   function snapshot(entry: string): IForest | undefined {
-    if (closed) return undefined;
-    const identity = identify?.(entry);
-    if (identity) {
-      const current: string = describeSession(identity);
+    try {
       if (closed) return undefined;
-      store.bundle ??= current;
-      if (store.changedBundle || current !== store.bundle) {
-        invalidate();
-        return undefined;
+      const identity = identify?.(entry);
+      if (identity) {
+        const current: string = describeSession(identity);
+        if (closed) return undefined;
+        store.bundle ??= current;
+        if (store.changedBundle || current !== store.bundle) {
+          invalidate();
+          return undefined;
+        }
       }
-    }
-    let forest: IForest | undefined = entries.get(entry);
-    if (!forest) {
-      forest = emptyForest(openKinds(), ++store.stamps, store.brands);
-      entries.set(entry, forest);
-    }
-    const digest: string | undefined = identity?.productionDigest;
-    if (digest !== undefined && digest !== forest.production?.digest) {
-      // An external module can change without submitting a declaration edit.
-      // Disconnect the previous generation before a new caller can join it.
-      const obsolete: AbortController | undefined = forest.jobs;
-      forest.production = { digest };
-      delete forest.jobs;
-      if (obsolete) {
-        obsolete.abort();
-        return entries.get(entry);
+      let forest: IForest | undefined = entries.get(entry);
+      if (!forest) {
+        forest = emptyForest(openKinds(), ++store.stamps, store.brands);
+        entries.set(entry, forest);
       }
+      const digest: string | undefined = identity?.productionDigest;
+      if (digest !== undefined && digest !== forest.production?.digest) {
+        // An external module can change without submitting a declaration edit.
+        // Disconnect the previous generation before a new caller can join it.
+        const obsolete: AbortController | undefined = forest.jobs;
+        forest.production = { digest };
+        delete forest.jobs;
+        if (obsolete) {
+          obsolete.abort();
+          return entries.get(entry);
+        }
+      }
+      return forest;
+    } catch (error) {
+      if (active?.frame?.edges) active.frame.reads.caught = true;
+      for (const trace of store.traces) trace.complete = false;
+      throw error;
     }
-    return forest;
   }
 
   function submit(
     entry: string,
     change: readonly IAutoMovieDeclaration[] | IAutoMovieCompilerEdit,
+    replaceCollection?: "part-model",
   ): ReturnType<IDatabase["submit"]> {
     idle();
     const current: IForest | undefined = snapshot(entry);
@@ -212,12 +218,14 @@ export function createDatabase(
     }
     if (!current) return stale();
     const generation = current.production;
-    const trial = requestTrial(store);
-    trial?.debit("operations");
-    const meter = trial && measureEdit(trial);
-    if (trial) sampleSession(trial, store, memory);
+    let trial: IStore["activeTrial"];
+    let meter: ReturnType<typeof measureEdit> | undefined;
     writing = true;
     try {
+      trial = requestTrial(store);
+      meter = trial && measureEdit(trial);
+      meter?.debit("operations");
+      if (trial) sampleSession(trial, store, memory);
       const edits: IRootEdit[] = [];
       const next: ReturnType<typeof stage> = stage(
         current,
@@ -225,6 +233,7 @@ export function createDatabase(
         ++store.stamps,
         edits,
         meter,
+        replaceCollection,
       );
       if (closed || (store.codeVersion &&
           (snapshot(entry) !== current || current.production !== generation))) return stale();
@@ -235,6 +244,7 @@ export function createDatabase(
       const ownersChanged = next.value !== current && !Array.isArray(change) &&
         current.admissions === next.value.admissions;
       if (ownersChanged && trial) measureChangeOwners(store, edits, trial);
+      let projectedPins: number | undefined;
       const projectedInputs = next.value === current ? inputs : inputs + next.value.bytes - current.bytes;
       if (trial) {
         // Accepted root bytes include the copied binary data that the edit meter held.
@@ -249,21 +259,25 @@ export function createDatabase(
         const overlay = next.value !== current && !snapshots.has(current)
           ? overlayOwners.get(current)
           : undefined;
-        const overlayBytes = overlay ? releasedByOwners(overlay) : 0;
+        const overlayBytes = overlay ? releasedByOwners(overlay, trial) : 0;
         const released = indexBytes + overlayBytes;
-        const projected = projectedMemory(entry, next.value, projectedInputs, released);
-        const base = projected.inputs + projected.pinned + (store.trialWorkspace ?? 0) - sharedBytes(store);
-        const settled = base + projected.retained;
+        projectedPins = next.value === current ? memory(trial).pinned :
+          pinnedBytes(trial, { entry, next: next.value });
+        const base = projectedInputs + projectedPins + (store.trialWorkspace ?? 0) - sharedBytes(store);
+        const settled = base + store.bytes - released;
         // New inputs and the old index/overlays overlap until retirement.
         const transient = settled + released;
         store.trialOwner ??= Object.freeze({});
         trial.sample("retained", settled, store.trialOwner, transient);
       }
       trial?.checkpoint?.("accepting an edit");
+      if (closed || (trial && store.codeVersion &&
+          (snapshot(entry) !== current || current.production !== generation))) return stale();
       entries.set(entry, next.value);
       if (next.value !== current) {
         inputs += next.value.bytes - current.bytes;
-        if (snapshots.size && next.value.roots !== current.roots) pinMemory = undefined;
+        if (snapshots.size && (next.value.roots !== current.roots || next.value.admissions !== current.admissions))
+          pinMemory = projectedPins === undefined ? undefined : { pinned: projectedPins, snapshots: snapshots.size };
         if (Array.isArray(change) || current.admissions !== next.value.admissions) forgetOwners(store);
         else if (ownersChanged) changeOwners(store, edits, undefined);
         store.isEdited = true;
@@ -284,8 +298,11 @@ export function createDatabase(
     } finally {
       writing = false;
       if (closed) clearStore();
-      meter?.release();
-      if (trial) sampleSession(trial, store, memory);
+      try {
+        meter?.release();
+      } finally {
+        if (trial) sampleSession(trial, store, memory);
+      }
     }
   }
 
@@ -319,8 +336,16 @@ export function createDatabase(
         pinMemory = undefined;
       }
     }
-    if (store.trial) sampleSession(requestTrial(store), store, memory);
-    markHandle(store.handles, source);
+    try {
+      if (store.trial) sampleSession(requestTrial(store), store, memory);
+      markHandle(store.handles, source);
+    } catch (error) {
+      if (current && pins.delete(source) && --snapshots.get(current)!.readers === 0) {
+        snapshots.delete(current);
+        pinMemory = undefined;
+      }
+      throw error;
+    }
     return source;
   }
 
@@ -480,7 +505,6 @@ export function createDatabase(
         active = request;
         if (trial) {
           store.activeTrial = trial;
-          sampleSession(trial, store, memory);
         }
         store.peak = store.bytes;
         // After opening or complete eviction no answer predates this request.
@@ -491,6 +515,7 @@ export function createDatabase(
       let result: IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | AutoMovieCompilerFindingKind>, Fallback | null> | undefined;
       let refused: IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | AutoMovieCompilerFindingKind>, Fallback | null> | undefined;
       try {
+        if (!outer && trial) sampleSession(trial, store, memory);
         const seen: IPlace = layOver(request, place, laid);
         const trackedAdmissions = seen.forest.admissions.size > 0
           ? collectAdmissions(seen.forest, trial, publication)
@@ -588,6 +613,7 @@ export function createDatabase(
         store.traces.push(collector);
         let value: Value;
         try {
+          trial?.checkpoint?.("starting a dependency trace");
           value = operation(owner!);
         } finally {
           store.traces.pop();
@@ -596,7 +622,10 @@ export function createDatabase(
             let checked = false;
             try {
               for (const [observed, generation] of collector.sources) {
-                trial?.debit("dependencies");
+                if (trial && !trial.debit("dependencies") && trial.checkpoint) {
+                  collector.complete = false;
+                  break;
+                }
                 const current = snapshot(typeof observed === "string" ? observed : observed.entry);
                 const latest = typeof observed === "string"
                   ? current?.production ?? current?.stamp
@@ -626,12 +655,16 @@ export function createDatabase(
           if (parent !== undefined) {
             if (!collector.complete) parent.complete = false;
             if (parent.depth === collector.depth) {
-              trial?.debit("dependencies", collector.inputs.size + collector.recordDigests.size);
-              for (const token of collector.inputs) parent.inputs.add(token);
-              for (const digest of collector.recordDigests) parent.recordDigests.add(digest);
+              if (trial && !trial.debit("dependencies", collector.inputs.size + collector.recordDigests.size) && trial.checkpoint)
+                parent.complete = false;
+              else {
+                for (const token of collector.inputs) parent.inputs.add(token);
+                for (const digest of collector.recordDigests) parent.recordDigests.add(digest);
+              }
             }
           }
         }
+        trial?.checkpoint?.("checking a dependency trace");
         if (!collector.complete) {
           return { value, dependency: { complete: false, digest: null } };
         }
@@ -640,8 +673,9 @@ export function createDatabase(
         try {
           trial?.debit("operations", slots);
           trial?.debit("traversed", slots * 8);
+          trial?.checkpoint?.("sorting a dependency trace");
           const compare = trial ? (a: string, b: string) => {
-            trial.debit("operations");
+            if (!trial.debit("operations")) trial.checkpoint?.("sorting a dependency trace");
             return AutoMovieGeometryText.compareCodeUnits(a, b);
           } : AutoMovieGeometryText.compareCodeUnits;
           const digest = digestContent([
@@ -729,13 +763,16 @@ export function createDatabase(
       active = undefined;
       if (store.ordinarySlots) delete store.ordinarySlots;
       const trial = store.activeTrial;
-      if (store.trialCopies) {
-        for (const release of store.trialCopies.pending) release();
-        delete store.trialCopies;
-      }
+      const copies = store.trialCopies;
+      delete store.trialCopies;
       if (trial) store.activeTrial = undefined;
+      let failure: { error: unknown } | undefined;
+      if (copies) for (const release of copies.pending) {
+        try { release(); } catch (error) { failure ??= { error }; }
+      }
       if (closed) clearStore();
       if (trial) sampleSession(trial, store, memory, true);
+      if (failure) throw failure.error;
     }
   }
 

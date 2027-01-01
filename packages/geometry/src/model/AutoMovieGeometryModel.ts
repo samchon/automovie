@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieCompiledModel,
+  IAutoMovieRigidTransform,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
@@ -14,6 +16,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { transformMassProperties as placeMass } from "../internal/physical-inertia/transformMassProperties";
 import * as holdsChoiceModule from "../internal/family/holdsChoice";
 import { prepareCompiledPart } from "../internal/model-compiler/prepareCompiledPart";
 import { readPartCarrier } from "../internal/model-compiler/readPartCarrier";
@@ -65,6 +68,18 @@ import type { IAutoMovieGeometryUnreadNamesInput } from "./IAutoMovieGeometryUnr
 
 /** Model compilation and immutable pose readers for one compiler registry. */
 export namespace AutoMovieGeometryModel {
+  /**
+   * Place a materialized centre and its symmetric tensor in a parent frame.
+   * Translation moves the centre only. The moment reference moves with it.
+   * @throws RangeError when a transformed entry cannot be represented.
+   */
+  export function transformMassProperties(
+    properties: IAutoMovieCompiledModel.IMassProperties,
+    shift: IAutoMovieRigidTransform,
+  ): IAutoMovieCompiledModel.IMassProperties {
+    return placeMass(properties, shift);
+  }
+
   /** Read a mount from the carrier provider of this request, if the provider has one. */
   export function carry(
     service: IAutoMovieCompilerModel,
@@ -116,7 +131,13 @@ export namespace AutoMovieGeometryModel {
   /** Name the panels, runs and ports of a garment before reading or cutting its chart. */
   export const expandGarmentGroups = expandGarmentGroupsModule.expandGarmentGroups;
 
-  /** Share the generated declarations between parents and children in one tree walk. */
+  /**
+   * Share generated declarations between parents and children in one tree walk.
+   *
+   * The optional debit receives each dense ordinal count before expansion,
+   * or one per visited sparse ordinal or count-only body. A refusal aborts
+   * the expansion without caching a partial declaration.
+   */
   export const createPartGroupReader = createPartGroupReaderModule.createPartGroupReader;
 
   /** Expand one assembly's declared member groups before resolving its children. */
@@ -230,6 +251,8 @@ export namespace AutoMovieGeometryModel {
    * Evaluate an expression of a part over bound values and their units.
    *
    * @param expectedUnit The unit that the place of the expression needs. Absent, any will do.
+   * @param fallback Resolve a quantity only if neither the enclosing value nor
+   *   its unit is declared. The filling supplies the value and unit together.
    * @returns The number, or a finding where a quantity is not bound or its unit does not fit.
    */
   export function evaluatePartExpression(
@@ -237,13 +260,14 @@ export namespace AutoMovieGeometryModel {
     values: Readonly<Record<string, number>>,
     units: Readonly<Record<string, string>>,
     expectedUnit?: string,
+    fallback?: (name: string) => { readonly value: number; readonly unit?: string } | undefined,
   ): IAutoMovieResult<
     number,
     IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
     number | null
   > {
     return modelResult("model.bind", (): number =>
-      evaluatePartExpressionModule.evaluatePartExpression(expression, values, units, expectedUnit));
+      evaluatePartExpressionModule.evaluatePartExpression(expression, values, units, expectedUnit, undefined, fallback));
   }
 
   /**

@@ -25,8 +25,7 @@ export function readMended<Text extends object, Value>(
   const lost: Map<string, AutoMovieGeometryRigReadingOperations.IReadingFinding> = new Map<string, AutoMovieGeometryRigReadingOperations.IReadingFinding>();
   const done: Set<string> = new Set<string>();
   let text: Text = declared;
-  let seen: Set<string> | undefined;
-  for (let round: number = 0;; ++round) {
+  for (;;) {
     const { report, value } = read(text);
     if (report.errors.length === 0) return close(value, report);
     const faults: readonly (readonly [AutoMovieGeometryRigReadingOperations.IReadingFinding, AutoMovieGeometryRigReadingOperations.IReadingRemedy | undefined])[] = orderFindings(report.errors, text, order).map(
@@ -72,10 +71,11 @@ export function readMended<Text extends object, Value>(
     }
     if (ended) return close(null, report);
     const gone: readonly AutoMovieGeometryRigReadingOperations.ReadingPath[] = remedies.flatMap(
-      (one): readonly AutoMovieGeometryRigReadingOperations.ReadingPath[] => ("to" in one
+      (one): readonly AutoMovieGeometryRigReadingOperations.ReadingPath[] => ("to" in one || !present(one.at)
         ? []
         : [locate(one.at)]),
     );
+    const previousSize = done.size;
     remedies.forEach(
       (one: AutoMovieGeometryRigReadingOperations.IReadingRemedy): void => void done.add(keyOf(one)),
     );
@@ -90,16 +90,10 @@ export function readMended<Text extends object, Value>(
       }
     }
     const mended: Text = mendText(text, remedies);
-    // A remedy that leaves the authored text unchanged cannot mend a synthetic path
-    // (such as an expanded oscillation key). No further round can make progress.
-    if (mended === text) return close(null, report);
-    // A long rewrite that revisits a text it wrote has entered a cycle and cannot end.
-    if (round >= 16) {
-      const signature: string = JSON.stringify(mended);
-      seen ??= new Set<string>();
-      if (seen.has(signature)) return close(null, report);
-      seen.add(signature);
-    }
+    // Each remedy consumes a distinct operation at an original address. Even when a
+    // generated child is absent, the next reading may still omit its owning statement.
+    if (done.size === previousSize) return close(null, report);
+    if (mended === text) continue;
     text = mended;
     if (uniqueGone.length > 0) {
       for (let i: number = 0; i < uniqueGone.length; ++i)
@@ -141,6 +135,16 @@ export function readMended<Text extends object, Value>(
     return leftOut.length === 0
       ? finding
       : { ...finding, segments: locate(finding.segments) };
+  }
+
+  /** A change elsewhere in the same reading cannot remove a missing child. */
+  function present(at: AutoMovieGeometryRigReadingOperations.ReadingPath): boolean {
+    let parent: unknown = text;
+    for (const segment of at) {
+      if (parent === null || typeof parent !== "object" || !Object.hasOwn(parent, segment)) return false;
+      parent = (parent as Readonly<Record<string, unknown>>)[segment];
+    }
+    return true;
   }
 
   /** The same place can be left out once and written once. */

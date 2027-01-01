@@ -89,7 +89,7 @@ export function declareCuePart(input: {
     const mountName = `${name}Mount`;
     ports[mountName] = AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.quaternion([fromX, butt, 0], SPORT_FRAMES.Y_TO_POS_X_ROLL),
-      "base",
+      "support",
     );
     uses[name] = AutoMovieArchetypePart.use(leaf);
     joins[name] = AutoMovieArchetypePart.fixed(

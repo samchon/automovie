@@ -44,10 +44,10 @@ export interface IRecoveryPhotoCalibrationPolicy {
   readonly minimumSupport: number;
 
   /**
-   * Probability with which the board consensus shall have drawn four corners of
-   * its own support. Trials stop once the samples that fixed a homography reach
-   * it for the support found so far. Without it all allowed trials run unless
-   * every corner fits.
+   * Target probability of drawing four members of the final support under
+   * independent uniform sampling. This does not guarantee a nonsingular
+   * homography. Only draws that fix a homography advance the stopping count.
+   * Without a target all allowed trials run unless every corner fits.
    *
    * @minimum 0
    * @maximum 1

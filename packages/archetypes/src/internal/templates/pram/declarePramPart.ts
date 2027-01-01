@@ -11,6 +11,7 @@ import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCourse } from "../../../templates/mechanisms/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeBandRoll } from "../../../primitives/physics/AutoMovieArchetypeBandRoll";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
@@ -334,16 +335,16 @@ export function declarePramPart(params: IPramPartInput = {}): IAutoMoviePartAsse
     addLeaf(spin, "hub", { type: "tube", stations: [{ y: 0, outer: hubR, inner: tube }, { y: wheelWidth, outer: hubR, inner: tube }] }, rimM, nearFrame);
     const spokeId = `${spin}-spoke`;
     frames[spin]![`m-${spokeId}`] = AutoMovieArchetypeLocalFrame.port(wFrame, "support");
-    uses[spokeId] = AutoMovieArchetypePart.use(
-      AutoMovieArchetypePart.leaf({
-        element: { ...spokeM, shape: { type: "strut", from: anchor([0, 0, 0]), to: anchor([0, rimInner, 0]), radius: half(spokeDiameter) } },
+    uses[spokeId] = AutoMovieArchetypePart.use(AutoMovieArchetypeCourse.part({
+      member: AutoMovieArchetypePart.leaf({
+        element: { ...spokeM, shape: { type: "strut", from: anchor([0, 0, 0]), to: anchor([0, 0, rimInner]), radius: half(spokeDiameter) } },
         ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
       }),
-      { course: { shape: { type: "circle" }, count: spokes, least: 3 } },
-    );
+      course: { shape: { type: "circle" }, count: spokes, least: 3 },
+    }));
     joins[spokeId] = AutoMovieArchetypePart.fixed(
       AutoMovieArchetypePart.ref(spin, `m-${spokeId}`),
-      AutoMovieArchetypePart.ref(spokeId, "origin"),
+      AutoMovieArchetypePart.ref(spokeId, "base"),
     );
     joins[spin] = AutoMovieArchetypePart.hinge(
       AutoMovieArchetypePart.ref(owner, `${spin}Pivot`),

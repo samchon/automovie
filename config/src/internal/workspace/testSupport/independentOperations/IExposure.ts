@@ -6,4 +6,6 @@ export interface IExposure {
   readonly value: boolean;
   readonly type: boolean;
   readonly operations: readonly string[];
+  /** Public member paths bound directly to imported function definitions. */
+  readonly aliases?: ReadonlyMap<string, string>;
 }

@@ -4,6 +4,8 @@ import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovie
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeOutline } from "../../../primitives/shapes/AutoMovieArchetypeOutline";
+import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { buildAssembly } from "./buildAssembly";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
@@ -16,6 +18,13 @@ const sub = (a: Measure, b: Measure): Measure => AutoMovieArchetypeMeasure.diffe
 interface IBuild {
   readonly bore?: number;
   readonly calibre?: number;
+  readonly release?: number;
+  readonly revolverBore?: number;
+  readonly chambers?: number;
+  readonly chamber?: number;
+  readonly cylinder?: number;
+  readonly windage?: number;
+  readonly wall?: number;
   readonly barrel?: number;
   readonly slide?: { readonly rack?: number; readonly behind?: number };
   readonly trigger?: { readonly travel?: number };
@@ -31,6 +40,7 @@ export function declareHandgunPart(input: {
   readonly width?: Measure;
   readonly height?: Measure;
   readonly barrel?: Measure;
+  readonly ball?: Measure;
   readonly triggerTravel?: Measure;
   readonly kg?: Measure;
   readonly load?: Measure;
@@ -41,19 +51,29 @@ export function declareHandgunPart(input: {
   const defaults = {
     fullSize: { length: 0.202, height: 0.139, width: 0.03, mass: 0.708, barrel: 0.114 },
     compact: { length: 0.185, height: 0.128, width: 0.03, mass: 0.67, barrel: 0.1 },
-    revolver: { length: 0.33, height: 0.14, width: 0.04, mass: 1.15666, barrel: 0.19 },
-    flintlock: { length: 0.397, height: 0.14, width: 0.04, mass: 1.17945, barrel: 0.2286 },
+    revolver: { length: 0.33, height: 5.5 * 0.0254, width: 0.04, mass: 1.15666, barrel: 0.19 },
+    flintlock: { length: 0.397, height: 0.14, width: 0.04, mass: 1.16, barrel: 0.2286 },
   }[frame]!;
+  const baseKg = input.kg ?? defaults.mass;
+  const totalKg = input.loaded === true && input.load !== undefined
+    ? addMeasure(baseKg, input.load)
+    : baseKg;
   const build: IBuild = input.build ?? {};
   const length = input.length ?? defaults.length;
   const height = input.height ?? defaults.height;
   const width = input.width ?? defaults.width;
   const bore = build.bore ?? 0.015;
-  const calibre = build.calibre ?? 0.009;
-  const barrelRadius = build.barrel ?? 0.0075;
+  const ball = input.ball ?? 0.016;
+  const calibre = frame === "revolver" ? build.revolverBore ?? 0.0115
+    : frame === "flintlock" ? addMeasure(ball, build.windage ?? 0.0006)
+      : build.calibre ?? 0.009;
+  const barrelRadius = frame === "flintlock"
+    ? addMeasure(mul(calibre, 0.5), build.wall ?? 0.004)
+    : build.barrel ?? 0.0075;
   const behind = build.slide?.behind ?? 0.02;
   const rack = build.slide?.rack ?? 0.04;
   const triggerTravel = input.triggerTravel ?? build.trigger?.travel ?? 0.0125;
+  const freed = mul(triggerTravel, build.release ?? 0.5);
   const colors = {
     steel: input.colors?.steel ?? "#2c2f33",
     grip: input.colors?.grip ?? "#2c2f33",
@@ -102,7 +122,7 @@ export function declareHandgunPart(input: {
       sites: {
         trigger: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []) }),
         triggerFace: AutoMovieArchetypeContact.point({
-          frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, -1, 0], [1, 0, 0]),
+          frame: AutoMovieArchetypeLocalFrame.facing([0, -0.01, 0], [0, -1, 0], [1, 0, 0]),
         }),
       },
     };
@@ -179,30 +199,48 @@ export function declareHandgunPart(input: {
       };
     }
   } else if (frame === "revolver") {
-    const centerY = sub(height, 0.03);
-    const pitch = 0.0147;
+    const pitch = build.chamber ?? 0.0136;
+    const centerY = sub(sub(height, bore), pitch);
+    const diameter = build.chambers ?? 0.012;
+    const cylinder = build.cylinder ?? 0.04;
     const full = build.hammerTravel?.full ?? ((1.75 * 0.0254) / 0.045) * (180 / Math.PI);
     const cylinderFrame = AutoMovieArchetypeLocalFrame.facing([0, centerY, 0.07], [0, 0, 1], [1, 0, 0]);
+    const rear = mul(cylinder, -0.5);
+    const holes: AutoMovieArchetypeOutline.Ring[] = [];
     const cylinderSites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>> = {};
     for (let index = 1; index <= 6; index += 1) {
-      const angle = ((index - 1) * Math.PI) / 3;
-      const cx = -pitch * Math.sin(angle);
-      const cy = pitch * Math.cos(angle);
-      cylinderSites[`chamber${index}`] = AutoMovieArchetypeContact.point({
-        frame: AutoMovieArchetypeLocalFrame.turns([cx, 0, -cy], []),
+      const angle = (index - 1) * 60;
+      const cx = mul(AutoMovieArchetypeMeasure.sin(angle), -pitch);
+      const cy = mul(AutoMovieArchetypeMeasure.cos(angle), pitch);
+      holes.push(AutoMovieArchetypeOutline.bore({ diameter, middle: [cx, cy] }));
+      cylinderSites[`chamber${index}`] = AutoMovieArchetypeContact.round({
+        frame: AutoMovieArchetypeLocalFrame.facing([cx, cy, rear], [0, 0, -1], [1, 0, 0]),
+        radius: mul(diameter, 0.5),
       });
       partSites[`chamber${index}`] = AutoMovieArchetypePart.ref("cylinder", `chamber${index}`);
       if (input.loaded === true) {
         parts[`round${index}`] = {
-          shape: { type: "tube", stations: [{ y: 0, outer: 0.0045 }, { y: 0.032, outer: 0.0045 }] },
-          frame: AutoMovieArchetypeLocalFrame.turns([cx, -0.02, AutoMovieArchetypeMeasure.sum([centerY, cy])], [{ axis: "x", degrees: 90 }]),
+          carrier: "cylinder",
+          shape: { type: "tube", stations: [{ y: 0, outer: mul(diameter, 0.48) }, { y: mul(cylinder, 0.95), outer: mul(diameter, 0.48) }] },
+          frame: AutoMovieArchetypeLocalFrame.facing([cx, cy, rear], [0, 0, 1], [1, 0, 0]),
           material: "brass", color: colors.rounds, weight: { type: "drawing" },
         };
       }
     }
     parts.cylinder = {
-      shape: { type: "tube", stations: [{ y: 0, outer: 0.022 }, { y: 0.045, outer: 0.022 }] },
+      shape: {
+        type: "extrusion",
+        outer: AutoMovieArchetypeOutline.oval({ width: 0.044, height: 0.044 }),
+        holes,
+        depth: cylinder,
+      },
       frame: cylinderFrame,
+      ports: {
+        base: AutoMovieArchetypeLocalFrame.port(
+          AutoMovieArchetypeLocalFrame.facing([0, 0, rear], [0, 0, 1], [1, 0, 0]),
+          "base",
+        ),
+      },
       material: "steel", color: colors.steel, weight: { type: "allocated" },
       motion: { type: "hinge", range: "endless", control: "cylinder", drive: "follower" },
       sites: cylinderSites,
@@ -237,9 +275,9 @@ export function declareHandgunPart(input: {
       parts,
       sites,
       partSites,
-      totalKg: input.kg ?? defaults.mass,
+      totalKg,
       rig: {
-        couplings: [{
+        couplings: [AutoMovieArchetypeCoupling.notch({ id: "hammerSear", drawn: "hammer", by: "trigger", freed, notches: [mul(full, 1 / 1.75), full] }), {
           type: "table",
           id: "hammerCylinder",
           leader: { of: "hammer" },
@@ -284,21 +322,21 @@ export function declareHandgunPart(input: {
     });
     if (input.loaded === true) {
       parts.ball = {
-        shape: { type: "sphere", radius: 0.008 },
+        shape: { type: "sphere", radius: mul(ball, 0.5) },
         at: [0, sub(height, bore), sub(muzzle, 0.015)],
         material: "lead", color: colors.ball, weight: { type: "drawing" },
       };
     }
   }
   addSights(-0.01, sub(length, 0.047), height);
-  const ammunition = frame === "fullSize" ? 0.237 : frame === "compact" ? 0.185 : 0;
-  const load = input.loaded === true ? (input.load ?? ammunition) : 0;
-  const baseKg = input.kg ?? defaults.mass;
   return buildAssembly({
     parts,
     sites,
     partSites,
-    totalKg: frame === "fullSize" || frame === "compact" ? addMeasure(baseKg, load) : baseKg,
+    ...(frame === "flintlock" ? {
+      rig: { couplings: [AutoMovieArchetypeCoupling.notch({ id: "cockSear", drawn: "cock", by: "trigger", freed, notches: [55] })] },
+    } : {}),
+    totalKg,
   });
 }
 

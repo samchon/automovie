@@ -10,6 +10,7 @@ import type {
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCourse } from "../../../templates/mechanisms/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import type { AutoMovieArchetypeCrib } from "../../../templates/furniture/AutoMovieArchetypeCrib";
@@ -201,21 +202,22 @@ export function declareCribPart(
     ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
   });
   const addSlats = (name: string, span: Measure, count: number, along: "x" | "z", at: Point): void => {
-    uses[name] = AutoMovieArchetypePart.use(slatLeaf, {
+    uses[name] = AutoMovieArchetypePart.use(AutoMovieArchetypeCourse.part({
+      member: { ...slatLeaf, ...(drawings?.[`body-${name}`] === undefined ? {} : { drawing: drawings[`body-${name}`] }) },
       course: {
         shape: { type: "line", along, align: "min", length: span, space: "around" },
         count,
         first: 0,
       },
-      ...(drawings?.[`body-${name}`] === undefined ? {} : { drawing: drawings[`body-${name}`] }),
-    });
+
+    }));
     bodyPorts[`${name}Mount`] = AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.quaternion(at, [0, 0, 0, 1]),
       "support",
     );
     joins[name] = AutoMovieArchetypePart.fixed(
       AutoMovieArchetypePart.ref("body", `${name}Mount`),
-      AutoMovieArchetypePart.ref(name, "origin"),
+      AutoMovieArchetypePart.ref(name, "base"),
     );
   };
   addSlats("leftSlats", length, sideSlats, "z", [sideX, support, AutoMovieArchetypeMeasure.product([-1, z])]);

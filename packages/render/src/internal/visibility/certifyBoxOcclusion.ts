@@ -104,6 +104,15 @@ const SHRINK: number = 1 / 256;
 const DEPTH_STEPS: number = 2 ** 24;
 const DIVISIONS: number = 6;
 
+/** Three scales a culling sphere by the longest column. Shear can stretch it farther. */
+function orthogonalAxes(matrix: THREE.Matrix4): boolean {
+  const x = new THREE.Vector3().setFromMatrixColumn(matrix, 0).normalize();
+  const y = new THREE.Vector3().setFromMatrixColumn(matrix, 1).normalize();
+  const z = new THREE.Vector3().setFromMatrixColumn(matrix, 2).normalize();
+  return Math.max(Math.abs(x.dot(y)), Math.abs(x.dot(z)), Math.abs(y.dot(z))) <=
+    16 * Number.EPSILON;
+}
+
 function readView(camera: THREE.Camera): IView | null {
   if (
     camera.reversedDepth ||
@@ -111,6 +120,7 @@ function readView(camera: THREE.Camera): IView | null {
   )
     return null;
   updateWorldPlacement(camera);
+  if (!orthogonalAxes(camera.matrixWorld)) return null;
   const world: readonly number[] = camera.matrixWorld.elements;
   for (let column: number = 0; column < 3; ++column) {
     const length: number = new THREE.Vector3()
@@ -119,8 +129,11 @@ function readView(camera: THREE.Camera): IView | null {
     if (!(Math.abs(length - 1) < 1e-6)) return null;
   }
   const m: readonly number[] = camera.projectionMatrix.elements;
-  if (m[2] !== 0 || m[6] !== 0) return null;
+  if (!m.every(Number.isFinite) || m[2] !== 0 || m[6] !== 0 ||
+      m[3] !== 0 || m[7] !== 0 || m[0] === 0 || m[5] === 0 ||
+      m[1] !== 0 || m[4] !== 0) return null;
   const perspective: boolean = m[11] === -1 && m[15] === 0;
+  if (perspective && (m[12] !== 0 || m[13] !== 0)) return null;
   if (!perspective && !(m[11] === 0 && m[15] === 1 && m[8] === 0 && m[9] === 0))
     return null;
   const near: number = perspective
@@ -158,7 +171,10 @@ function readOccluder(
   if (
     !materials.every(
       (material: THREE.Material): boolean =>
-        material.visible && stockOpaqueDepthMaterial(material),
+        // Mixed culling can remove both the entry and exit face of a ray.
+        material.side === materials[0]!.side &&
+        material.visible &&
+        stockOpaqueDepthMaterial(material),
     )
   )
     return null;
@@ -182,6 +198,7 @@ function readOccluder(
   updateWorldPlacement(mesh);
   const determinant: number = mesh.matrixWorld.determinant();
   if (!Number.isFinite(determinant) || determinant === 0) return null;
+  if (mesh.frustumCulled && !orthogonalAxes(mesh.matrixWorld)) return null;
   // Three culls by this sphere, so a sphere short of the box may skip the wall.
   const sphere: THREE.Sphere | null = geometry.boundingSphere;
   const local: readonly THREE.Vector3[] = readBoxCorners(box);
@@ -189,7 +206,7 @@ function readOccluder(
     sphere !== null &&
     !local.every(
       (point: THREE.Vector3): boolean =>
-        sphere.center.distanceTo(point) <= sphere.radius * (1 + 1e-6),
+        sphere.center.distanceTo(point) <= sphere.radius,
     )
   )
     return null;
@@ -417,15 +434,18 @@ function readBoxCorners(box: THREE.Box3): THREE.Vector3[] {
 
 const POSITION_BOXES: WeakMap<
   THREE.BufferAttribute,
-  { readonly version: number; readonly box: THREE.Box3 | null }
+  { readonly array: THREE.TypedArray; readonly version: number; readonly box: THREE.Box3 | null }
 > = new WeakMap();
 
 /** The box of every stored position, reread when the attribute's version moves. */
 function readPositionBox(geometry: THREE.BufferGeometry): THREE.Box3 | null {
   const position = geometry.getAttribute("position");
-  if (!(position instanceof THREE.BufferAttribute)) return null;
+  if (!(position instanceof THREE.BufferAttribute) ||
+      !(position.array instanceof Float32Array) ||
+      position.gpuType !== THREE.FloatType || position.itemSize !== 3 ||
+      position.normalized || position.array.length !== 3 * position.count) return null;
   const known = POSITION_BOXES.get(position);
-  if (known !== undefined && known.version === position.version)
+  if (known !== undefined && known.version === position.version && known.array === position.array)
     return known.box;
   const read: THREE.Box3 = new THREE.Box3().setFromBufferAttribute(position);
   const box: THREE.Box3 | null =
@@ -440,6 +460,6 @@ function readPositionBox(geometry: THREE.BufferGeometry): THREE.Box3 | null {
     )
       ? read
       : null;
-  POSITION_BOXES.set(position, { version: position.version, box });
+  POSITION_BOXES.set(position, { array: position.array, version: position.version, box });
   return box;
 }

@@ -358,7 +358,7 @@ describe("AutoMovieRenderSceneLayout.prepareEnvironmentDrawGroups (#8760)", (): 
                 },
                 draws,
                 instances: [],
-                ridingPlacementDeltas,
+                ...(productionSecond === 0.5 ? {} : { ridingPlacementDeltas }),
                 surfaceGraphics: [],
                 practicalSurfaces: [],
                 flames: [],
@@ -422,6 +422,10 @@ describe("AutoMovieRenderSceneLayout.prepareEnvironmentDrawGroups (#8760)", (): 
       camera.updateMatrixWorld(true);
       const hit = AutoMovieRenderInspection.pick({ scene, camera, point: { u: 0.5, v: 0.5 } });
       assert.equal(hit.hits[0]?.attributes.find((a) => a.id === "node")?.value, "kit/a");
+      await subject.seek(0.5);
+      assert.deepEqual(readWorld("kit/a").pos.toArray(), aRest.pos.toArray());
+      await subject.seek(1.0);
+      assert.deepEqual(readWorld("kit/a").pos.toArray(), aRide.pos.toArray());
 
       // 3. Insert earlier entry kit/lead at t = 1.5, remove at t = 2.0, then seek backward to t = 0.25 (reset):
       //    kit/a stays composed by occurrence identity and returns to exact restA; kit/b stays fixed.

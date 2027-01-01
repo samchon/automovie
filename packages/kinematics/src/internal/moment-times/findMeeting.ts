@@ -100,7 +100,18 @@ export function findMeeting(
     const endSlack = to === interval.end && tolerance > 0 ? tolerance / 4 : 0;
     return bound > maxMeetingCover(goers, to, endSlack);
   };
-  // A reading that the halving of a span has already taken at the next second.
+  const unresolvedEarliest = (
+    lowSecond: number,
+    highSecond: number,
+  ): StagedFinding =>
+    stagedFinding("AutoMovieKinematicsMeetingTime.find", {
+      kind: "undecided",
+      value: [lowSecond, highSecond],
+      expected: "A readable target across the crossing bracket",
+      reason: `The target could not be read inside [${lowSecond} s, ${highSecond} s], so the earliest crossing is undecided. The feasible reading at ${highSecond} s is returned.`,
+      fix: "Ensure the target is readable throughout the interval.",
+    });
+  // A reading already taken at the next second while halving a span.
   let pending: ReturnType<typeof target> | undefined;
   let probes: number = 0;
   for (;;) {
@@ -150,17 +161,9 @@ export function findMeeting(
           : jumps || change === Infinity
             ? second
             : before.second + (second - before.second) * (before.left / change);
-      const unresolvedEarliest = (
-        lowSecond: number,
-        highSecond: number,
-      ): StagedFinding =>
-        stagedFinding("AutoMovieKinematicsMeetingTime.find", {
-          kind: "undecided",
-          value: [lowSecond, highSecond],
-          expected: "A readable target across the crossing bracket",
-          reason: `The target could not be read inside [${lowSecond} s, ${highSecond} s], so the earliest crossing is undecided. The feasible reading at ${highSecond} s is returned.`,
-          fix: "Ensure the target is readable throughout the interval.",
-        });
+      // Rounding a secant onto the infeasible endpoint must not turn it into a meeting.
+      if (!props.standing && before !== null && !(met > before.second && met <= second))
+        met = second;
       let there: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = props.standing || met === second
         ? read
         : readTarget(met);
@@ -306,7 +309,7 @@ export function findMeeting(
       nextReady,
     );
     // The entire window was already tried above. Reaching this line means it was not excluded.
-    let found: number | undefined;
+    let found: AutoMovieKinematicsMeetingTime.IMeeting | undefined;
     let stepBound: number | null | undefined;
     if (!props.standing && nextSecond > second && (nextSecond === nextCut || !excluded(stepBound = boundOf(second, nextSecond), nextSecond))) {
       // Without an enclosure nothing speaks of the seconds between two readings.
@@ -336,14 +339,23 @@ export function findMeeting(
           }
           ++probes;
           const probed: ReturnType<typeof target> = readTarget(middle);
-          if (!probed.success) return answer(nearest, probed.errors);
-          const reach: number = AutoMovieGeometryMath.hypot(
+          if (!probed.success) {
+            if (found !== undefined)
+              return answer(found, [...probed.errors, unresolvedEarliest(from, found.second)]);
+            return answer(nearest, probed.errors);
+          }
+          const distance: number = AutoMovieGeometryMath.hypot(
             probed.value.at.x - origin.x,
             probed.value.at.y - origin.y,
             probed.value.at.z - origin.z,
-          ) - joinCovers(goers, middle, probed.value.recedes);
+          );
+          const coveredAt = joinCovers(goers, middle, probed.value.recedes);
+          const reach: number = distance - coveredAt;
+          const residual = distance - Math.max(0, coveredAt);
+          if (residual < least || (residual === least && middle < nearest.second))
+            [nearest, least] = [{ second: middle, at: probed.value.at }, residual];
           if (reach <= 0) {
-            found = middle;
+            found = { second: middle, at: probed.value.at };
             pending = probed;
             open.length = 0;
             open.push([from, middle]);
@@ -352,7 +364,7 @@ export function findMeeting(
       }
     }
     before = { second, left };
-    second = found ?? nextSecond;
+    second = found?.second ?? nextSecond;
   }
 }
 

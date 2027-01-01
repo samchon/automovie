@@ -48,6 +48,12 @@ export function measureGuideCuts(
       continue;
     }
     const arc = measureGuideArc([row], template.points, template.points[0]!, template.points[0]!, work);
+    // An unrepresentable intersection is not a measurement at any tolerance.
+    if (arc.miss === Infinity) {
+      findings.push(recoveryFinding(`${pathPrefix}[${i}].pointsMm`, "refused",
+        "The ray intersection is outside the representable range."));
+      continue;
+    }
     errorsMm.push({ stationMm: row.stationMm, errorMm: arc.miss });
     maximum = maximum === null ? arc.miss : Math.max(maximum, arc.miss);
     if (arc.miss > toleranceMm)

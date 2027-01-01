@@ -345,6 +345,50 @@ describe("AutoMovieArchetypeCoasterCar.part", (): void => {
     }
   });
 
+  test("removing the restraint removes its grip and restoring the pivot restores travel", () => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      for (const restraint of [true, false, true]) {
+        const car = AutoMovieArchetypePart.model("car", coasterCar({ mass: 320, width: 1.3, restraint }));
+        requireFixture(compiler.parts.replace([car]));
+        const ref = { type: "reference", target: "part-model", id: "car" } as const;
+        const sites = requireFixture(compiler.model.product(ref, { type: "affordances" }));
+        assert.equal(sites.filter(({ id }) => id === "restraintBar").length, restraint ? 1 : 0);
+        if (!restraint) continue;
+        const posed = requireFixture(compiler.model.prepare(car, { tables: ["pose"], sites: ["restraintBar"] }));
+        try {
+          const grip = (angle: number) => {
+            const pose = requireFixture(posed.read({ type: "pose", state: { restraint: [angle] } }));
+            const bars = pose.affordances.filter(({ id }) => id === "restraintBar");
+            assert.equal(bars.length, 1);
+            return bars[0]!.frame.translation;
+          };
+          const rest = grip(0), half = grip(15), raised = grip(30);
+          const chord = (a: typeof rest, b: typeof rest) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+          assert.ok(chord(rest, half) > 0.001);
+          assert.ok(nclose(chord(rest, half), chord(half, raised), 1e-6));
+          assert.ok(nclose(chord(rest, raised), 2 * Math.cos(Math.PI / 24) * chord(rest, half), 1e-6));
+          assert.deepEqual(grip(0), rest);
+        } finally {
+          posed.close();
+        }
+        const reader = requireFixture(compiler.parts.prepare("car", { ports: ["base"], controls: ["restraint", "restraintRelease"] }));
+        try {
+          const closed = requireFixture(reader.pose({ restraint: 0, restraintRelease: 0 }));
+          const open = requireFixture(reader.pose({ restraint: 30, restraintRelease: 1 }));
+          assert.equal(closed.values.restraint, 0);
+          assert.ok(nclose(open.values.restraint!, 30, 1e-6));
+          assert.deepEqual(open.ports.base, closed.ports.base);
+          assert.deepEqual(requireFixture(reader.pose({ restraint: 0, restraintRelease: 0 })), closed);
+        } finally {
+          reader.close();
+        }
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("reports wheels too large to turn under the floor", (): void => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {

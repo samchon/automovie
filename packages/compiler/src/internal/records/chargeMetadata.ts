@@ -5,6 +5,8 @@ import { sampleWorking } from "./sampleWorking";
 /** Acquire or release a reference to storage used by a lazy encoding. */
 export function chargeMetadata(store: IStore, owner: object, bytes?: number): void {
   const held = store.charges.get(owner);
+  const shared = store.trialShared?.bytes;
+  const previous = store.bytes;
   if (bytes === undefined) {
     if (held && --held.references === 0) {
       store.charges.delete(owner);
@@ -20,5 +22,16 @@ export function chargeMetadata(store: IStore, owner: object, bytes?: number): vo
     store.bytes += bytes;
     store.peak = Math.max(store.peak, store.bytes);
   }
-  if (store.activeTrial) sampleWorking(store);
+  try {
+    if (store.activeTrial) sampleWorking(store);
+  } catch (error) {
+    // A failed acquisition has no owner to drop it later.
+    if (bytes !== undefined) {
+      if (held) --held.references;
+      else store.charges.delete(owner);
+      store.bytes = previous;
+      if (store.trialShared && shared !== undefined) store.trialShared.bytes = shared;
+    }
+    throw error;
+  }
 }

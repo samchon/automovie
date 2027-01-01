@@ -93,7 +93,7 @@ export function declarePotLidPart(
 
   const rig = AutoMovieArchetypePart.frame({
     floor: {
-      accepts: "support",
+      accepts: "both",
       frame: { type: "facing", xyz: [0, 0, 0], out: [0, 1, 0], along: [1, 0, 0] },
     },
     plateMount: {

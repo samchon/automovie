@@ -1,3 +1,4 @@
+import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type { IAutoMovieGarmentFabric } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -15,14 +16,23 @@ const leather: IAutoMovieGarmentFabric = {
 };
 
 /** One square metre of each cloth, two triangles a panel, with the ply counts given by triangle. */
-function dressed(stacks: readonly number[], faces: readonly number[] | undefined) {
+function dressed(stacks: readonly number[], faces: readonly number[] | undefined, override = true) {
   const square = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
   const flat = [...square, ...square.map(({ x, y }) => ({ x: x + 2, y }))];
   const indices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7];
   const panels = flat.map((_, i) => (i < 4 ? "own" : "other"));
+  const thickness = AutoMovieGeometryGarment.measureThickness(
+    { panels, indices } as Parameters<typeof AutoMovieGeometryGarment.measureThickness>[0],
+    { panels: [{ id: "own" }, { id: "other", fabric: override ? leather : undefined }] } as unknown as Parameters<typeof AutoMovieGeometryGarment.measureThickness>[1],
+    cotton.thickness,
+  );
+  if (override) assert.deepEqual(Array.from(thickness.faces!), [0.001, 0.001, 0.002, 0.002]);
+  else assert.equal(thickness.faces, undefined);
+  assert.equal(thickness.maximum, override ? 0.002 : cotton.thickness);
+  assert.equal(thickness.stacks, undefined);
   const masses = new Array<number>(8).fill(0);
   for (let face = 0; face < 4; ++face) {
-    const density = face < 2 ? cotton.density : leather.density;
+    const density = !override || face < 2 ? cotton.density : leather.density;
     // Each corner takes a third of its triangle, half a square metre, at its ply count.
     for (let corner = 0; corner < 3; ++corner) masses[indices[3 * face + corner]!]! += (stacks[face]! * density) / 6;
   }
@@ -35,10 +45,10 @@ function dressed(stacks: readonly number[], faces: readonly number[] | undefined
     "dressed",
     undefined,
     [],
-    { base: cotton.thickness, stacks, faces } as unknown as Parameters<typeof writeGarmentSheet>[7],
+    (faces === undefined ? thickness : { base: cotton.thickness, stacks, faces }) as unknown as Parameters<typeof writeGarmentSheet>[7],
     new Map([
       ["own", { fabric: undefined, x: 1, y: 0 }],
-      ["other", { fabric: leather, x: 1, y: 0 }],
+      ["other", { fabric: override ? leather : undefined, x: 1, y: 0 }],
     ]) as unknown as Parameters<typeof writeGarmentSheet>[8],
   );
 }
@@ -59,6 +69,15 @@ function measured(
     });
   });
 }
+
+test("all-base panels need neither face thickness nor ply arrays before or after an override", () => {
+  const expected = Array.from({ length: 4 }, () => [0.001, 0.2, 800, 600, 30, 2e-5]);
+  const base = () => measured(dressed([1, 1, 1, 1], undefined, false));
+  assert.deepEqual(base(), expected);
+  assert.deepEqual(measured(readCarriedMatter(cotton, undefined, undefined)), expected);
+  assert.equal(measured(dressed([1, 1, 1, 1], undefined))[2]![0], leather.thickness);
+  assert.deepEqual(base(), expected);
+});
 
 test("a panel has the same matter when it is dressed and when it is carried", (): void => {
   const carried = readCarriedMatter(cotton, [{ from: 2, count: 2, fabric: leather }], undefined);

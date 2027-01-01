@@ -27,6 +27,7 @@ import {
   AutoMovieKinematicsFindingPlacing,
   AutoMovieKinematicsMotionBounding,
   AutoMovieKinematicsMotionPlaying,
+  AutoMovieKinematicsRigMaking,
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
@@ -642,7 +643,8 @@ export function evaluateEnvironmentAxisChanges(
       if (other.type === "body") {
         const otherBody = bodyById.get(other.body);
         if (!otherBody || !bodyExistsAt(otherBody, second)) continue;
-        if (other.body === envBodyId && other.frame !== undefined && changedFrames.has(other.frame)) continue;
+        if (other.body === envBodyId && other.surface === undefined &&
+            other.frame !== undefined && changedFrames.has(other.frame)) continue;
         return true;
       }
     }
@@ -808,24 +810,33 @@ export function evaluateEnvironmentAxisChanges(
     readonly site: string;
     missing: boolean;
   }[]>();
-  const rigNames = new Map<string, Map<string, string>>();
+  const rigNames = new Map<string, Readonly<Record<string, string>>>();
   for (const relation of relations) {
     for (const { frame, path } of [relation.a, relation.b]) {
-      if (frame.type !== "body" || frame.frame === undefined || !envBodies.has(frame.body)) continue;
+      if (frame.type !== "body" || frame.surface !== undefined ||
+          frame.frame === undefined || !envBodies.has(frame.body)) continue;
       let names = rigNames.get(frame.body);
       if (!names) {
-        const rig = selected.bodies.find((body) => body.id === frame.body)?.rig.rig;
+        const rig: AutoMovieKinematicsRigMaking.IMade | undefined =
+          selected.bodies.find((body) => body.id === frame.body)?.rig.rig;
         if (!rig) continue;
-        const links = new Set(rig.links.map(({ id }) => id));
-        names = new Map();
-        for (const { id, surface } of rig.sites ?? []) {
-          if (surface.type !== "point") continue;
-          const raw = id.endsWith("#contact") ? id.slice(0, -8) : id;
-          names.set(id, links.has(raw) ? raw : id);
+        names = rig.publishedPoints;
+        // Only older rigs lack the allocation made when the anchors were published.
+        if (names === undefined) {
+          const layout = baseLayoutOf(frame.body);
+          const published = layout && anchors(layout);
+          if (!published) continue;
+          const ids = AutoMovieKinematicsRigMaking.siteNames(
+            rig.links.map(({ id }) => id), published.keys(),
+          );
+          const points = new Set(rig.sites?.filter(({ surface }) => surface.type === "point").map(({ id }) => id));
+          const legacy: Record<string, string> = Object.create(null);
+          for (const [raw, id] of ids) if (points.has(id)) legacy[id] = raw;
+          names = legacy;
         }
         rigNames.set(frame.body, names);
       }
-      const site = names.get(frame.frame);
+      const site = Object.hasOwn(names, frame.frame) ? names[frame.frame] : undefined;
       if (site === undefined) continue;
       let row = uses.get(frame.body);
       if (!row) uses.set(frame.body, (row = []));
@@ -1258,6 +1269,7 @@ export function evaluateEnvironmentAxisChanges(
     layoutCompiles,
     sample: prepareStateReader(timeline, bySnapshot, occurrences),
     layoutOf: (bodyId: string, second: number, side?: AutoMovieCompilerSide) => {
+      if (!occurrences.has(bodyId)) return baseLayoutOf(bodyId);
       const active = sampleEnvironmentState(timeline, second, side);
       if (!active) return null;
       return bySnapshot.get(active.choices)?.get(bodyId) ?? null;

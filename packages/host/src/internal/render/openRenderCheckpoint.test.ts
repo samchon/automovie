@@ -716,6 +716,10 @@ describe("openRenderCheckpoint", () => {
       const other: Float32Array = await reopened.session.flow({ ...call, next: 0.75 }, "flow");
       assert.deepEqual([...other], new Array(8).fill(0.75));
       assert.deepEqual(second.flows, [0.25]);
+      assert.deepEqual([...reopened.receipt.redrawn], []);
+      await damageFlow(path.join(root, "retained", "flow-1.bin"));
+      assert.deepEqual(await reopened.session.flow(call, "flow"), measured);
+      assert.deepEqual(second.flows, [0.25, 0.25]);
       assert.deepEqual(reopened.receipt.redrawn.map(({ file }) => path.basename(file)), ["flow-1.damaged"]);
       assert.match(reopened.receipt.redrawn[0]!.reason, /flow identity mismatch/u);
       await assert.rejects(
@@ -759,17 +763,56 @@ describe("openRenderCheckpoint", () => {
 
       const second = drawSession();
       const reopened = await open(root, "1", second.open);
+      const flowFile = path.join(root, "retained", "flow-1.bin");
+      await damageFlow(flowFile);
       const other = await reopened.session.flow({ ...call, next: 0.75 }, "flow");
       assert.deepEqual([...other], new Array(8).fill(0.75));
       assert.deepEqual(second.flows, [0.25]);
       assert.deepEqual(reopened.receipt.redrawn.map(({ file }) => path.basename(file)),
         ["flow-1.damaged"]);
       assert.match(reopened.receipt.redrawn[0]!.reason, /flow identity mismatch/u);
+      await damageFlow(flowFile);
       const back = await reopened.session.flow(call, "flow");
       assert.deepEqual([...back], new Array(8).fill(0.5));
       assert.deepEqual(second.flows, [0.25, 0.25]);
       assert.deepEqual(reopened.receipt.redrawn.map(({ file }) => path.basename(file)),
         ["flow-1.damaged", "flow-1.damaged.1"]);
+      assert.match(reopened.receipt.redrawn[1]!.reason, /flow identity mismatch/u);
+      await reopened.session.close();
+    });
+  });
+
+  test("keeps a valid committed endpoint through failed and successful alternate draws", async () => {
+    await withRoot(async (root) => {
+      const call = { seconds: 0.25, next: 0.5, width: 2, height: 2 };
+      const initial = drawSession();
+      const first = await open(root, "1", initial.open);
+      assert.deepEqual(await first.session.flow(call, "flow"), new Float32Array(8).fill(0.5));
+      assert.deepEqual(initial.flows, [0.25]);
+      assert.deepEqual(first.receipt.redrawn, []);
+      await first.session.close();
+      const file = path.join(root, "retained", "flow-1.bin");
+      const saved = await fs.readFile(file);
+      const failing = await open(root, "1", async () => ({
+        ...await drawSession().open(),
+        flow: async () => { throw new Error("draw failed"); },
+      }));
+      await assert.rejects(failing.session.flow({ ...call, next: 0.75 }, "flow"), /draw failed/u);
+      assert.deepEqual(await fs.readFile(file), saved);
+      assert.deepEqual(await failing.session.flow(call, "flow"), new Float32Array(8).fill(0.5));
+      assert.deepEqual(failing.receipt.redrawn, []);
+      await failing.session.close();
+      const second = drawSession();
+      const reopened = await open(root, "1", second.open);
+      for (const next of [0.75, 0.5]) {
+        const actual = await reopened.session.flow({ ...call, next }, "flow");
+        assert.deepEqual(actual, new Float32Array(8).fill(next));
+        assert.deepEqual(reopened.receipt.redrawn, []);
+        assert.deepEqual((await fs.readFile(file)).subarray(-actual.byteLength),
+          Buffer.from(new Float32Array(8).fill(next).buffer));
+      }
+      assert.deepEqual(second.flows, [0.25, 0.25]);
+      assert.deepEqual(reopened.receipt.redrawn, []);
       await reopened.session.close();
     });
   });
@@ -1593,6 +1636,20 @@ describe("openRenderCheckpoint", () => {
     );
   }
 });
+
+/** Retain the digest format but give the flow an impossible endpoint. */
+async function damageFlow(flowFile: string): Promise<void> {
+  const original = await fs.readFile(flowFile);
+  const end = 68 + original.readUInt32BE(64);
+  const metadata = AutoMovieCompiler.decode(original.subarray(68, end)) as IAutoMovieDrawFlowCall;
+  const encoded = AutoMovieCompiler.encode({ ...metadata, next: -1 });
+  const header = Buffer.alloc(4);
+  header.writeUInt32BE(encoded.length);
+  const payload = Buffer.concat([header, encoded, original.subarray(end)]);
+  await fs.writeFile(flowFile, Buffer.concat([
+    Buffer.from(createHash("sha256").update(payload).digest("hex")), payload,
+  ]));
+}
 
 /** A 2 by 2, 4 fps draw session that records its opens, draws and closes. */
 function drawSession(): {

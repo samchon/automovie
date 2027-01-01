@@ -382,11 +382,10 @@ export function prepareGarmentSettle(props: {
     // Retain the whole query, so that each repair reads only its moved faces.
     for (let turn: number = 0;; ++turn) {
       const { crossings } = meet(positions, { retain: true });
-      // Every stitch is read on the returned places, after the last projection.
-      if (crossings.length === 0) return Math.max(movement, missed(positions));
-      if (turn === PARTS) {
+      if (crossings.length === 0 || turn === PARTS) {
+        const residual = Math.max(movement, missed(positions), contactMiss(positions));
         for (const { triangle, other } of crossings) pierced?.(triangle, other);
-        return Math.max(movement, missed(positions));
+        return residual;
       }
       const around: number[] = surround(crossings);
       const moved: Set<number> = new Set(around);
@@ -402,6 +401,33 @@ export function prepareGarmentSettle(props: {
         },
       });
       movement = Math.max(movement, finish(positions, last, moved));
+    }
+  }
+
+  /** A final push can undo another sample's clearance, even at a held opening. */
+  function contactMiss(positions: Float64Array): number {
+    if (!under.length && !opposite) return 0;
+    aside.clear.fill(-1);
+    look(positions, every);
+    let most = 0;
+    for (const i of every) {
+      locate(positions, i);
+      for (const { planes, on, gaps, rise } of under) {
+        if (on[i]) most = Math.max(most, planeMiss(planes, i, gaps[i]!));
+        if (i >= middle && rise.on[i - middle])
+          most = Math.max(most, riseMiss(positions, rise, i));
+      }
+      const face = aside.faces[i]!;
+      if (face >= 0) measure(under[0]!.touch, face, skinGap(i), i);
+      const stop = opposite?.get(i);
+      if (stop) measure(stop.touch, stop.face, stop.gap, i);
+    }
+    return most;
+
+    function measure(touch: IGarmentTouch, face: number, gap: number, i: number): void {
+      if (touch.near(face, spot[0]!, spot[1]!, spot[2]!, place) >= gap) return;
+      keep(aside.planes, i);
+      most = Math.max(most, planeMiss(aside.planes, i, gap));
     }
   }
 
@@ -435,7 +461,10 @@ export function prepareGarmentSettle(props: {
       const y = positions[b + 1]! - positions[a + 1]!;
       const z = positions[b + 2]! - positions[a + 2]!;
       const length = lengths[i]!;
-      if (Math.abs(x * x + y * y + z * z - length * length) > converged * (2 * length + converged))
+      const square = x * x + y * y + z * z;
+      const upper = length + converged;
+      const lower = length - converged;
+      if (square > upper * upper || (lower > 0 && square < lower * lower))
         return true;
     }
     return false;
@@ -590,9 +619,12 @@ export function prepareGarmentSettle(props: {
         let distance: number = solid
           ? touch.near(own[i]!, x, y, z, place)
           : touch.any(x, y, z, watch, place);
+        // The global query already tested the unrounded radius. Only a
+        // local walk (including the fallback below) still needs the watch.
+        const admitted = !solid && distance !== Infinity;
         if (!solid && distance === Infinity && own[i]! >= 0)
           distance = touch.near(own[i]!, x, y, z, place);
-        if (distance < watch) {
+        if (admitted || distance < watch) {
           if (!solid) gaps[i] = Math.min(reach + place[6]! + plyAt(i), rooms[i]!);
           on[i] = 1;
           keep(planes, i);
@@ -717,12 +749,12 @@ export function prepareGarmentSettle(props: {
     }
   }
 
-  /** Move a face off the point that stands out farthest below it. */
-  function raise(
+  /** Metres still missing at the barycentric contact below a face. */
+  function riseMiss(
     positions: Float64Array,
     { gaps, shares, planes }: Record<"gaps" | "shares" | "planes", Float64Array>,
     i: number,
-  ): void {
+  ): number {
     const face: number = i - middle;
     const offset: number = 4 * face;
     let short: number = gaps[face]! + planes[offset + 3]!;
@@ -734,14 +766,32 @@ export function prepareGarmentSettle(props: {
           axis]! * positions[3 * samples[3 * i +
           corner]! +
           axis]!;
+    return short;
+  }
+
+  /** Move a face off the point that stands out farthest below it. */
+  function raise(
+    positions: Float64Array,
+    rise: Record<"gaps" | "shares" | "planes", Float64Array>,
+    i: number,
+  ): void {
+    const short = riseMiss(positions, rise, i);
     if (short <= 0) return;
+    const offset = 4 * (i - middle);
     for (let corner: number = 0; corner < 3; ++corner)
       for (let axis: number = 0; axis < 3; ++axis)
         positions[3 * samples[3 * i +
           corner]! +
           axis]! +=
-          short * planes[offset +
+          short * rise.planes[offset +
           axis]!;
+  }
+
+  /** Signed shortage at the last located sample. */
+  function planeMiss(planes: Float64Array, i: number, gap: number): number {
+    const at = 4 * i;
+    return gap + planes[at + 3]! -
+      (planes[at]! * spot[0]! + planes[at + 1]! * spot[1]! + planes[at + 2]! * spot[2]!);
   }
 
   function lift(
@@ -753,12 +803,7 @@ export function prepareGarmentSettle(props: {
   ): boolean {
     locate(positions, i);
     const at: number = 4 * i;
-    const short: number = gap + planes[at + 3]! -
-      (planes[at]! * spot[0]! +
-        planes[at +
-        1]! * spot[1]! +
-        planes[at +
-        2]! * spot[2]!);
+    const short = planeMiss(planes, i, gap);
     if (short <= 0) return false;
     for (let part: number = partsOf(i) - 1; part >= 0; --part) {
       const base: number = 3 * samples[3 * i + part]!;

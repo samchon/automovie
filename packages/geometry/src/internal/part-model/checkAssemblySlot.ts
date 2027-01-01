@@ -41,12 +41,26 @@ export function checkAssemblySlot<
   units: Readonly<Record<string, string>>,
   at: readonly (string | number)[],
   issues: ModelIssues,
+  filling?: {
+    readonly values: Readonly<Record<string, number>>;
+    readonly units: Readonly<Record<string, string>>;
+  },
 ): void {
-  const demand = slot.demand;
-  const names = slot.names;
-  let mountPort: TPort | undefined;
+  let cachedExtent: ReturnType<typeof restExtent> | null | undefined;
+  const mount = slot.demand?.mount;
+  const receiver = mount === undefined ? undefined : subtree.ports.get(
+    slot.names?.ports && Object.hasOwn(slot.names.ports, mount) ? slot.names.ports[mount]! : mount,
+  );
+  for (const [index, prior] of slot.prior?.entries() ?? [])
+    check(prior.demand, prior.names, [...at, "slot", "prior", index, "demand"]);
+  const { demand, names } = slot;
+  if (demand) check(demand, names, [...at, "slot", "demand"]);
 
-  if (demand !== undefined) {
+  function check(
+    demand: IAutoMoviePartSlot.IDemand,
+    names: IAutoMoviePartSlot["names"],
+    path: readonly (string | number)[],
+  ): void {
     // 1. Mount port check.
     if (demand.mount !== undefined) {
       const targetName: string =
@@ -54,14 +68,12 @@ export function checkAssemblySlot<
           ? names.ports[demand.mount]!
           : demand.mount;
       const found = subtree.ports.get(targetName);
-      if (found !== undefined) {
-        mountPort = found;
-      } else {
+      if (found === undefined) {
         const available: readonly string[] = [...subtree.ports.keys()];
         issues.tell(
           "model.assembly",
           "reference",
-          [...at, "slot", "demand", "mount"],
+          [...path, "mount"],
           `Slot mount "${demand.mount}" requires port "${targetName}", which is not published by this filling. Published ports: ${listNames(available)}.`,
           targetName,
         );
@@ -82,7 +94,7 @@ export function checkAssemblySlot<
           issues.tell(
             "model.assembly",
             "reference",
-            [...at, "slot", "demand", "ports", role],
+            [...path, "ports", role],
             `Slot port "${role}" requires port "${targetName}", which is not published by this filling. Published ports: ${listNames(available)}.`,
             targetName,
           );
@@ -92,7 +104,7 @@ export function checkAssemblySlot<
           issues.tell(
             "model.assembly",
             "conflict",
-            [...at, "slot", "demand", "ports", role, "accepts"],
+            [...path, "ports", role, "accepts"],
             `Slot port "${role}" (mapped to "${targetName}") requires accepts "${req.accepts}", but filling port accepts "${port.accepts}".`,
             port.accepts,
           );
@@ -113,7 +125,7 @@ export function checkAssemblySlot<
           issues.tell(
             "model.assembly",
             "reference",
-            [...at, "slot", "demand", "sites", role],
+            [...path, "sites", role],
             `Slot site "${role}" requires site "${targetName}", which is not published by this filling. Published sites: ${listNames(available)}.`,
             targetName,
           );
@@ -124,7 +136,7 @@ export function checkAssemblySlot<
           issues.tell(
             "model.assembly",
             "conflict",
-            [...at, "slot", "demand", "sites", role, "surface"],
+            [...path, "sites", role, "surface"],
             `Slot site "${role}" (mapped to "${targetName}") requires surface "${req.surface}", but filling site has "${actualSurface ?? "none"}".`,
             actualSurface ?? null,
           );
@@ -145,7 +157,7 @@ export function checkAssemblySlot<
           issues.tell(
             "model.assembly",
             "reference",
-            [...at, "slot", "demand", "controls", role],
+            [...path, "controls", role],
             `Slot control "${role}" requires control "${targetName}", which is not published by this filling. Published controls: ${listNames(available)}.`,
             targetName,
           );
@@ -155,7 +167,7 @@ export function checkAssemblySlot<
           issues.tell(
             "model.assembly",
             "conflict",
-            [...at, "slot", "demand", "controls", role, "unit"],
+            [...path, "controls", role, "unit"],
             `Slot control "${role}" (mapped to "${targetName}") requires unit "${req.unit}", but filling control has unit "${control.unit}".`,
             control.unit,
           );
@@ -173,49 +185,52 @@ export function checkAssemblySlot<
         const bound: number | undefined =
           typeof raw === "number"
             ? raw
-            : issues.attempt("model.bind", [...at, "slot", "demand", "maxSize", axis], () =>
-                evaluatePartExpression(raw, values, units, "m"),
-              );
+            : issues.attempt("model.bind", [...path, "maxSize", axis], () => {
+                // The receiver owns a named bound. Only an absent name can
+                // come from the filling, including a locally declared root.
+                return evaluatePartExpression(raw, values, units, "m", undefined, filling);
+              });
         if (bound !== undefined) axes.push([axis, bound]);
       }
       if (axes.length > 0) {
-        const parts = subtree.measureParts();
-        const rot: IAutoMovieQuaternion | null = mountPort
-          ? inverse(mountPort.frame.rotation)
-          : null;
-        const oriented =
-          rot !== null
-            ? parts.map((p) => ({
-                geometry: p.geometry,
-                transform: {
-                  translation: rotateVector(rot, p.transform.translation),
-                  rotation: multiply(rot, p.transform.rotation),
-                  scale: p.transform.scale,
-                },
-              }))
-            : parts;
-        if (oriented.length > 0) {
-          const extent = restExtent(oriented);
-          if (extent !== null) {
-            const spans: ReturnType<typeof slotSpans> = slotSpans(extent);
-            // The spans lose digits with the distance of the parts from the slot, not with their size.
-            const rounding: number = weldDistance(
-              Math.max(
-                Math.abs(extent.min.x), Math.abs(extent.min.y), Math.abs(extent.min.z),
-                Math.abs(extent.max.x), Math.abs(extent.max.y), Math.abs(extent.max.z),
-              ),
-            );
-            for (const [axis, bound] of axes) {
-              const measured: number = spans[axis];
-              if (measured > bound + rounding) {
-                issues.tell(
-                  "model.assembly",
-                  "range",
-                  [...at, "slot", "demand", "maxSize", axis],
-                  `Filling extent along slot ${axis.toUpperCase()} is ${formatMetres(measured)} m, exceeding slot bound ${formatMetres(bound)} m.`,
-                  measured,
-                );
-              }
+        if (cachedExtent === undefined) {
+          const parts = subtree.measureParts();
+          const rot: IAutoMovieQuaternion | null = receiver
+            ? inverse(receiver.frame.rotation)
+            : null;
+          const oriented =
+            rot !== null
+              ? parts.map((p) => ({
+                  geometry: p.geometry,
+                  transform: {
+                    translation: rotateVector(rot, p.transform.translation),
+                    rotation: multiply(rot, p.transform.rotation),
+                    scale: p.transform.scale,
+                  },
+                }))
+              : parts;
+          cachedExtent = oriented.length ? restExtent(oriented) : null;
+        }
+        const extent = cachedExtent;
+        if (extent !== null) {
+          const spans: ReturnType<typeof slotSpans> = slotSpans(extent);
+          // The spans lose digits with the distance of the parts from the slot, not with their size.
+          const rounding: number = weldDistance(
+            Math.max(
+              Math.abs(extent.min.x), Math.abs(extent.min.y), Math.abs(extent.min.z),
+              Math.abs(extent.max.x), Math.abs(extent.max.y), Math.abs(extent.max.z),
+            ),
+          );
+          for (const [axis, bound] of axes) {
+            const measured: number = spans[axis];
+            if (measured > bound + rounding) {
+              issues.tell(
+                "model.assembly",
+                "range",
+                [...path, "maxSize", axis],
+                `Filling extent along slot ${axis.toUpperCase()} is ${formatMetres(measured)} m, exceeding slot bound ${formatMetres(bound)} m.`,
+                measured,
+              );
             }
           }
         }
@@ -228,7 +243,7 @@ export function checkAssemblySlot<
   if (names?.ports) aliasMap(subtree.ports, names.ports);
   // A failed explicit mapping cannot bind the slot to a different port
   // just because that port happens to bear the role's name.
-  if (demand?.mount !== undefined && !mountPort) subtree.ports.delete(demand.mount);
+  if (demand?.mount !== undefined && !receiver) subtree.ports.delete(demand.mount);
   if (names?.sites) aliasMap(subtree.sites, names.sites);
   if (names?.controls) aliasMap(subtree.controls, names.controls);
 }

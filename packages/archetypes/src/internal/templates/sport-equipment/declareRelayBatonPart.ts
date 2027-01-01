@@ -57,7 +57,7 @@ export function declareRelayBatonPart(input: {
   const frame = AutoMovieArchetypePart.frame(
     {
       base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-      mount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+      mount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
       grip: AutoMovieArchetypeLocalFrame.port(grip.frame, "support"),
       front: AutoMovieArchetypeLocalFrame.port(front.frame, "support"),
       back: AutoMovieArchetypeLocalFrame.port(back.frame, "support"),

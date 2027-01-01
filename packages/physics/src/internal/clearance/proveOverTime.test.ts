@@ -102,6 +102,33 @@ test("ordered sphere proofs bracket exact squared gaps with either carrier and o
   }
 });
 
+test("only stationary exclusive equality certifies a full opening in both orders", () => {
+  for (const extra of [0, 2 ** -55]) {
+    const bodies = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [sphere(0, 0, 0.875), sphere(2, 0, 0.125 + extra)].map((solid) => ({
+        parent: -1, line: null, solids: [solid],
+      })),
+    });
+    assert.ok(bodies.success);
+    const ask = AutoMoviePhysicsClearanceProof.prepare()(bodies.value);
+    for (const travel of [0, 4, 0]) {
+      const pieces = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+        ask, pairs: [{ a: 1, b: 0 }, { a: 0, b: 1 }], gap: 1,
+        domain: { from: 0, to: 1 }, slacks: [1 / 1024], resolution: 1 / 64, most: () => 2,
+        place: (_, out) => out.set([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]),
+        vary: ([a], [b], out) => { out.fill(0); out[3] = travel * (b! - a!); },
+      });
+      const rows = [0, 1];
+      assert.deepEqual(pieces.blocked.map(({ start, end, pair }) => [start, end, pair]),
+        extra && !travel ? rows.map((pair) => [0, 1, pair]) : []);
+      assert.deepEqual((pieces.points ?? []).map(({ start, end, pair, worst }) =>
+        [start, end, pair, worst.gapUpperBound, worst.gapUpperBoundExclusive]),
+      extra && travel ? rows.map((pair) => [0, 0, pair, 1, true]) : []);
+      assert.deepEqual(pieces.undecided, travel
+        ? rows.map((pair) => ({ start: 0, end: 1, pair, reason: "budget" })) : []);
+    }
+  }
+});
 test("strict projected shortfalls survive stationary copies, box proofs and opening cutoffs", () => {
   const tick = 2 ** -55;
   for (const shift of [0, tick]) {
@@ -150,7 +177,9 @@ test("strict projected shortfalls survive stationary copies, box proofs and open
           ask, pairs, place, vary, domain: { from: 0, to: 1 }, resolution: 1,
           gap: 1, slacks: [2 ** -10], most: () => most,
         });
-        assert.deepEqual(pieces.blocked.map(({ start, end, pair, worst, gapUpperBound }) =>
+        const interrupted = most === 1 ? pieces.points ?? [] : pieces.blocked;
+        if (most === 1) assert.deepEqual(pieces.blocked, []);
+        assert.deepEqual(interrupted.map(({ start, end, pair, worst, gapUpperBound }) =>
           [start, end, pair, gapUpperBound, worst.gapUpperBoundExclusive]),
         shift ? [0, 1].map((pair) => [0, most - 1, pair, 1, true]) : []);
         assert.equal(pieces.undecided.length, most === 1 ? 2 : 0);

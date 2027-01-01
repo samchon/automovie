@@ -42,7 +42,9 @@ export function prepareSkinReadback(
   );
   const pixels: Float32Array = new Float32Array(side * side * 4);
   const camera: THREE.Camera = new THREE.Camera();
-  const clear: THREE.Color = new THREE.Color();
+  // Visitors can start another read before giving back the current triples.
+  const nested: Float32Array[] = [];
+  let depth: number = 0;
   let sentinel: number = 0;
   let disposed: boolean = false;
 
@@ -57,6 +59,7 @@ export function prepareSkinReadback(
     const face: number = renderer.getActiveCubeFace();
     const level: number = renderer.getActiveMipmapLevel();
     const alpha: number = renderer.getClearAlpha();
+    const clear: THREE.Color = new THREE.Color();
     renderer.getClearColor(clear);
     const auto: boolean = renderer.autoClear;
     const restore: (() => void)[] = [
@@ -70,12 +73,16 @@ export function prepareSkinReadback(
         renderer.setClearColor(clear, alpha);
       },
     ];
+    const slot: number = depth++;
     try {
       renderer.setRenderTarget(target);
       renderer.autoClear = false;
       renderer.setClearColor(0, 0);
-      for (const { part, mesh, points, positions } of pieces) {
-        const outLength: number = positions.length;
+      for (const { part, mesh, points, positions: output } of pieces) {
+        const outLength: number = output.length;
+        const positions: Float32Array = slot === 0
+          ? output
+          : (nested[slot - 1] ??= new Float32Array(count * 3)).subarray(0, outLength);
         if (outLength === 0) {
           visit(part, mesh, positions);
           continue;
@@ -111,6 +118,8 @@ export function prepareSkinReadback(
       }
     } catch (error) {
       restoreRenderModeState(restore, { error });
+    } finally {
+      --depth;
     }
     restoreRenderModeState(restore);
   }
@@ -139,8 +148,11 @@ export function prepareSkinReadback(
     dispose(): void {
       if (disposed) return;
       disposed = true;
-      target.dispose();
-      for (const piece of pieces) piece.points.material.dispose();
+      nested.length = 0;
+      restoreRenderModeState([
+        (): void => target.dispose(),
+        ...pieces.map((piece): (() => void) => (): void => piece.points.material.dispose()),
+      ]);
     },
   };
 }

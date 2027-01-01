@@ -42,6 +42,25 @@ test("every member with tests runs in exactly one lane", (): void => {
   assert.deepEqual(lanes.engine!.map(({ name }) => name),
     ["@automovie/geometry", "@automovie/kinematics", "@automovie/physics"]);
   const suites = stepScript(workflow, "Run the unit suites of each package");
+  assert.equal(workflow.match(/pnpm @filters /gu)?.length, 1);
+  assert.match(suites, /pnpm @filters -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test\s+exit \$LASTEXITCODE/u);
+  const original = stepScript(workflow, "Fetch the original Archetypes declarations");
+  assert.match(workflow, /Fetch the original Archetypes declarations\s+if: \$\{\{ matrix\.suite == 'archetypes' \}\}/u);
+  const required = [
+    "$original = 'b889fb0634907c8bdd89702b0487e532a4f14909'",
+    "git fetch --no-tags --depth=1 origin $original",
+    'if ($LASTEXITCODE -ne 0) { throw "Cannot fetch $original" }',
+    "$actual = git rev-parse --verify 'FETCH_HEAD^{commit}'",
+    'if ($LASTEXITCODE -ne 0 -or $actual -ne $original) { throw "Unexpected revision $actual" }',
+    'git cat-file -e "${original}:packages/archetypes/src"',
+    "exit $LASTEXITCODE",
+  ];
+  assert.deepEqual(original.trim().split(/\r?\n/u), required);
+  assert.match(stepScript(workflow, "Recap unit verdicts by package"), /for await \(const .* of /u);
+  assert.match(original, /\$original = 'b889fb0634907c8bdd89702b0487e532a4f14909'/u);
+  assert.match(original, /git fetch --no-tags --depth=1 origin \$original\s+if \(\$LASTEXITCODE -ne 0\)/u);
+  assert.match(original, /\$actual -ne \$original/u);
+  assert.match(original, /git cat-file -e "\$\{original\}:packages\/archetypes\/src"\s+exit \$LASTEXITCODE/u);
   const commands = suites.split(/\r?\n/u).map((line) => line.trim())
     .filter((line) => line.startsWith("pnpm @filters "));
   assert.equal(commands.length, 1);
@@ -51,6 +70,9 @@ test("every member with tests runs in exactly one lane", (): void => {
   assert.equal(suites.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).at(-1),
     "exit $LASTEXITCODE");
   const recap = stepScript(workflow, "Recap unit verdicts by package");
+  assert.match(recap, /const elapsed = readUnitElapsed\(path\.join\(directory, member\)\)/u);
+  assert.match(recap, /console\.log\("Unit", member, "\|", result, "\|", elapsed\)/u);
+  assert.match(recap, /summary\.push\([^\n]*member[^\n]*elapsed[^\n]*result/u);
   const elapsed = /const\s+(\w+)\s*=\s*readUnitElapsed\s*\(\s*path\.join\(/u.exec(recap)?.[1];
   assert.ok(elapsed, "recap reads the elapsed unit time for each member");
   assert.match(recap, new RegExp(`console\\.log\\([^\\n]*\\b${elapsed}\\b`, "u"));

@@ -12,6 +12,7 @@ import { test } from "vitest";
 import { AutoMovieFilmFrameClock } from "../../operations/AutoMovieFilmFrameClock";
 import { PLAIN_WRITER } from "../test/delivery/PLAIN_WRITER";
 import { deliveryOperations } from "./deliveryOperations";
+import { deliveryTrackError } from "./deliveryTrackError";
 
 const BINDING: IAutoMovieFilmDeliveryPlan.IBinding = {
   type: "node", node: 1, property: "translation", entryId: "move", path: ["move", "model", "rig", "translation"],
@@ -147,4 +148,81 @@ test("a capture that runs out of samples or fails still ends in a finding", (): 
   } }] } });
   assert.ok(!broken.success);
   assert.deepEqual(broken.errors.map(({ reason }) => reason), ["The rig is gone."]);
+});
+
+test("STEP capture owns each trimmed opening and charges four vector reads per span", () => {
+  const { captureDelivery } = deliveryOperations(new AutoMovieFilmFrameClock());
+  for (const count of [1, 8, 16]) {
+    const names = Array.from({ length: count }, (_, i) => "take-" + i);
+    const calls: string[] = [];
+    const row = new Float64Array(3);
+    const clip: IAutoMovieExportSource.IClip = {
+      id: "move", duration: count + 1,
+      channels: [{ source: ["model", "rig"], path: "scale", interpolation: "STEP",
+        times: Array.from({ length: count + 2 }, (_, i) => i) }],
+      sample(t, side) {
+        calls.push(t + side);
+        row.fill(side === "before" ? t - 1 : t);
+        return [row];
+      },
+    };
+    const run = (samples: number) => captureDelivery(slide({
+      generation: { clips: [clip] },
+      request: { limits: { ...REQUEST.limits, samples },
+        evaluation: { type: "clips", clips: names.map((name, i) => ({ id: "move", name, start: i + 1, end: i + 2 })) } },
+      bindings: names.map((entryId) => ({ type: "node", node: 1, property: "scale", entryId,
+        path: [entryId, "model", "rig", "scale"] })),
+    }), { ...PLAIN_WRITER, prepareTrack: () => (value) => (value as Float64Array).subarray(0) });
+    const expected = names.flatMap((_, i) => [i + 1 + "at", i + 1 + "after", i + 2 + "at", i + 2 + "before"]);
+    const taken = run(4 * count);
+    assert.ok(taken.success);
+    assert.deepEqual(calls, expected);
+    row.fill(-1);
+    assert.equal(taken.value.takes.length, count);
+    for (const [i, take] of taken.value.takes.entries()) {
+      assert.deepEqual(take.rows.map((values) => values[0]![0]), [i + 1, i + 1, i + 2, i + 1]);
+      assert.deepEqual(take.tracks[0]!.channels[0]!.values[0], [i + 1, i + 1, i + 1]);
+    }
+    calls.length = 0;
+    const short = run(4 * count - 1);
+    assert.ok(!short.success);
+    assert.deepEqual(short.errors.map(({ kind, value }) => [kind, value]), [["capacity", 4 * count]]);
+    assert.deepEqual(calls, expected.slice(0, -1));
+  }
+});
+
+test("keeps earlier warnings and stops reading the failed clip across named spans", () => {
+  const { captureDelivery } = deliveryOperations(new AutoMovieFilmFrameClock());
+  for (const failure of ["binding", "revision", "throw"] as const) {
+    const calls: string[] = [];
+    const clip: IAutoMovieExportSource.IClip = {
+      ...CLIP, breaks: [], sample(t, side) {
+        calls.push(t + side);
+        if (failure === "throw") throw new Error("lost source");
+        return deliveryTrackError(failure, "slide", t, "readable", "lost source", "restore");
+      },
+    };
+    const names = ["first", "bad", "again"];
+    const result = captureDelivery(slide({
+      generation: { clips: [{ ...CLIP, id: "ok", breaks: [] }, clip] },
+      request: { evaluation: { type: "clips", clips: names.map((name, i) =>
+        ({ id: i ? "move" : "ok", start: 0, end: 1, name })) } },
+      bindings: names.map((entryId) => ({ ...BINDING, entryId, path: [entryId, "model", "rig", "translation"] })),
+    }), { ...PLAIN_WRITER, prepareTrack(props) {
+      props.tell(deliveryTrackError("loss", "slide", 0, "exact", "rounded", "change"));
+      return PLAIN_WRITER.prepareTrack(props);
+    } });
+    assert.deepEqual(calls, ["0at"]);
+    const warnings = result.warnings?.map(({ kind, segments }) => [kind, segments[0]]);
+    if (failure === "binding") {
+      assert.ok(result.success);
+      assert.deepEqual(result.value.takes.map((take) => take.tracks.length), [1, 0, 0]);
+      assert.deepEqual(warnings, [["loss", "first"], ["loss", "bad"], ["binding", "bad"]]);
+    } else {
+      assert.ok(!result.success);
+      assert.deepEqual(warnings, [["loss", "first"], ["loss", "bad"]]);
+      assert.deepEqual(result.errors.map(({ kind, segments }) => [kind, segments]),
+        failure === "throw" ? [["binding", ["delivery"]]] : [["revision", ["bad"]]]);
+    }
+  }
 });

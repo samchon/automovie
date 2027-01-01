@@ -121,6 +121,7 @@ export namespace GalleryCatalogue {
     const replacements: IGalleryCatalogue.IAliasVariant[] = [];
     const used: Map<string, Set<string>> = new Map();
     for (const id of list) {
+      if (!Object.hasOwn(made.producers, id)) return undefined;
       const selected: IProducer | undefined = made.producers[id];
       if (selected === undefined || selected.call === made.call) return undefined;
       const subject: string | undefined = subjects.get(selected.call);

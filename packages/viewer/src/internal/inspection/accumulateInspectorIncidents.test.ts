@@ -4,6 +4,13 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorIncidentGroup } from "./IInspectorIncidentGroup";
+import { INSPECTOR_REPORTS } from "./INSPECTOR_REPORTS";
+import { INSPECTOR_INCIDENT_COUNT } from "./INSPECTOR_INCIDENT_COUNT";
+import { INSPECTOR_INCIDENT_GROUPS } from "./INSPECTOR_INCIDENT_GROUPS";
+import { INSPECTOR_PANELS } from "../inspection-ui/INSPECTOR_PANELS";
+import { readInspectorHeading } from "../inspection-ui/readInspectorHeading";
+import { createPanelContext } from "../test/viewer/createPanelContext";
+import { createInspectorReportStore } from "./createInspectorReportStore";
 import { accumulateInspectorIncidents } from "./accumulateInspectorIncidents";
 import { createInspectorIncidentAccumulator } from "./createInspectorIncidentAccumulator";
 import { readInspectorIncidentAppendToken } from "./readInspectorIncidentAppendToken";
@@ -77,6 +84,49 @@ function tracked(
 }
 
 describe("accumulateInspectorIncidents", (): void => {
+  for (const count of [1000, 2000])
+    test(`the diagnostics heading and grouped subscriber consume ${count} individual appends without copying raw prefixes`, () => {
+      const store = createInspectorReportStore();
+      const panel = INSPECTOR_PANELS.find(({ id }) => id === "diagnostics")!;
+      const context = createPanelContext(store);
+      const heading = () => readInspectorHeading(panel, context);
+      assert.deepEqual(heading().reads, [{ kind: INSPECTOR_INCIDENT_COUNT, value: 0 }]);
+      let headings = 0;
+      let draws = 0;
+      const stopHeading = store.subscribe(heading().reads[0]!.kind, () => {
+        ++headings;
+        assert.equal(heading().note, `${headings} reported`);
+      });
+      const stopGroups = store.subscribe(INSPECTOR_INCIDENT_GROUPS, () => {
+        ++draws;
+        const groups = store.read(INSPECTOR_INCIDENT_GROUPS)!;
+        assert.equal(store.read(INSPECTOR_INCIDENT_GROUPS), groups);
+        assert.equal(groups[0]!.visits[0]!.order, Math.min(count, draws) - 1);
+      });
+      const items = Array.from({ length: count }, (_, index) => tracked(first(observed("hand", index))));
+      for (const item of items) store.appendIncident(item.incident);
+      assert.equal(items.reduce((sum, item) => sum + item.reads(), 0), 4 * count);
+      const before = store.read(INSPECTOR_INCIDENT_GROUPS)!;
+      const raw = store.read(INSPECTOR_REPORTS.incidents);
+      assert.equal(readInspectorIncidentAppendToken(raw)?.depth, 1);
+      const last = raw.at(-1)!;
+      assert.ok(last.kind === "first");
+      store.appendIncident(episode(last.observation));
+      assert.equal(draws, count + 1);
+      assert.equal(headings, count);
+      assert.equal(before[0]!.visits[0]!.incident.kind, "first");
+      assert.equal(store.read(INSPECTOR_INCIDENT_GROUPS)![0]!.visits[0]!.incident.kind, "episode");
+      assert.equal(raw.length, count);
+      stopHeading();
+      stopGroups();
+      store.publish(INSPECTOR_REPORTS.incidents, [first(observed("foot", 3))]);
+      assert.equal(heading().note, "1 reported");
+      assert.equal(store.read(INSPECTOR_INCIDENT_GROUPS)![0]!.finding.key, "foot");
+      store.clear();
+      assert.deepEqual(store.read(INSPECTOR_INCIDENT_GROUPS), []);
+      assert.equal(heading().note, "none reported");
+    });
+
   test("folds only appended incidents and preserves group and visit order", (): void => {
     const state = createInspectorIncidentAccumulator();
     const hand = tracked(first(observed("hand", 1)));
@@ -225,6 +275,53 @@ describe("accumulateInspectorIncidents", (): void => {
       ["c", "a"],
     );
   });
+
+  test("retains the latest finding and reuses only unchanged group snapshots", () => {
+    const state = createInspectorIncidentAccumulator();
+    const hand = observed("hand", 1);
+    const foot = observed("foot", 2);
+    const latest = { time: { filmTime: 3 }, finding: { ...hand.finding, message: "Later", witness: { rank: 7 } } };
+    const initial = [first(hand), first(foot)];
+    accumulateInspectorIncidents(state, initial);
+    const previous = readInspectorIncidentGroups(state);
+    accumulateInspectorIncidents(state, [...initial, first(latest)]);
+    const current = readInspectorIncidentGroups(state);
+    assert.equal(current[1], previous[0]);
+    assert.notEqual(current[0], previous[1]);
+    assert.equal(current[0]!.finding, latest.finding);
+    assert.deepEqual(current[0]!.visits.map(({ order }) => order), [2, 0]);
+    assert.equal(previous[1]!.finding, hand.finding);
+    assert.deepEqual(previous[1]!.visits.map(({ order }) => order), [0]);
+  });
+
+  for (const count of [1000, 2000])
+    for (const subscribed of [false, true])
+      test(`materializes ${count} queued incidents only on demand with subscriber ${subscribed}`, () => {
+        const store = createInspectorReportStore();
+        const kind = INSPECTOR_REPORTS.incidents;
+        const items = Array.from({ length: count }, (_, index) => tracked(first(observed("hand", index))));
+        let notifications = 0;
+        const unsubscribe = subscribed ? store.subscribe(kind, () => { ++notifications; }) : undefined;
+        for (const item of items) store.appendIncident(item.incident);
+        assert.equal(notifications, subscribed ? count : 0);
+        assert.equal(items.reduce((sum, item) => sum + item.reads(), 0), 2 * count);
+        const published = store.read(kind);
+        assert.equal(readInspectorIncidentAppendToken(published)?.depth, 1);
+        assert.equal(readInspectorIncidentAppendToken(published)?.visits, count);
+        assert.equal(store.read(kind), published);
+        for (const item of items) item.reset();
+        const state = createInspectorIncidentAccumulator();
+        accumulateInspectorIncidents(state, published);
+        const groups = readInspectorIncidentGroups(state);
+        assert.equal(groups.length, 1);
+        assert.equal(groups[0]!.visits.length, count);
+        assert.equal(groups[0]!.visits[0]!.order, count - 1);
+        assert.equal(items.reduce((sum, item) => sum + item.reads(), 0), 2 * count);
+        unsubscribe?.();
+        store.clear();
+        assert.equal(store.read(kind), kind.initial);
+        assert.equal(published.length, count);
+      });
 
   test("folds a thousand producer-appended incidents with linear input array reads", (): void => {
     const state = createInspectorIncidentAccumulator();

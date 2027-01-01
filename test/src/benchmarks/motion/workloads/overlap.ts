@@ -54,7 +54,7 @@ export const overlap: IMotionWorkload<loadCast.ISource> = {
       const staging: IAutoMovieStaging = passBy(compiler, source, model, aside);
       const inputHash: string = digest([model, staging]);
       const { value: compiled, timing } = measure(() => compiler.staging.compile({ staging }));
-      const findings: readonly unknown[] = compiled.success ? [] : compiled.errors;
+      const findings: unknown[] = [...(compiled.success ? [] : compiled.errors), ...(compiled.warnings ?? [])];
       if (compiled.value === null)
         return { outcome: "refused", inputHash, errors: findings };
 
@@ -75,7 +75,7 @@ export const overlap: IMotionWorkload<loadCast.ISource> = {
         Math.abs(found - depth) <= staging.tolerance.distance,
         `The overlap is told to be ${found} m deep and is ${depth} m deep`,
       );
-      const told: string | undefined = [...findings as readonly { readonly reason: string }[], ...(compiled.warnings ?? [])]
+      const told: string | undefined = (findings as readonly { readonly reason: string }[])
         .map(({ reason }): string => reason)
         .find((reason: string): boolean => [LEFT, RIGHT, `${second} s`].every((
           part: string,
@@ -94,6 +94,7 @@ export const overlap: IMotionWorkload<loadCast.ISource> = {
     }, observe));
   },
   required: () => ["events", "found", "told", "compile"],
+  exact: true,
   compare: compareEvents,
 };
 

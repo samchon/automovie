@@ -33,8 +33,10 @@ export function fittedSupports(
   members: readonly ILooseRequest.IMember[],
   interval: IAutoMovieMotionInterval,
   tell: (finding: IPasses.IFinding) => void,
+  releases?: (() => void)[],
 ): readonly Support[] {
   if (interval.start >= interval.end) return [];
+  const reserve = releases && passes.reserve;
   const supports: Support[] = [];
   for (const { part: { body, loose } } of members) {
     const { rig, fittings } = staging.bodies[body]!;
@@ -94,51 +96,115 @@ export function fittedSupports(
         continue;
       }
       const points = sewnPoints(topology, support.fastened ?? [], { cut, ties: [] });
+      const size = topology.particles.length;
+      const count = Math.floor(sheet.rest.length / 3);
+      const bytes = (size + count) * Uint32Array.BYTES_PER_ELEMENT;
+      passes.debit?.("operations", 2 * size);
+      passes.debit?.("traversed", bytes);
+      const dropIndex = reserve?.(bytes);
+      let dropValues: (() => void) | undefined;
+      let dropSewn: (() => void) | undefined;
+      releases?.push(() => {
+        dropSewn?.();
+        dropValues?.();
+        dropIndex?.();
+      });
       const rows = Uint32Array.from(topology.particles, (particle) => points[particle]!);
       const counts = new Uint32Array(sheet.rest.length / 3);
       for (const point of rows) ++counts[point]!;
       if (counts.includes(0) || rows.some((point) => point >= counts.length)) {
+        releases?.pop()?.();
         missing(`The sewn points of "${layer}" do not match the ${counts.length} points of the sheet.`);
         continue;
       }
-      const drawn = prepareDrawnRig(staging.bodies[carrier]!.rig, reader.rig);
+      const carrierRig = staging.bodies[carrier]!.rig;
+      const drawn = prepareDrawnRig(carrierRig, reader.rig);
       const local = AutoMovieGeometryRigidTransform.inverse(drawn.root);
       let values: Float64Array | undefined;
       let sewn: Float64Array | null = null;
       supports.push({
         statement: -1, body, part: loose, during, ...(closes !== undefined && { closes }),
         read(second, side) {
-          const placed = readPose({
-            passes, staging, pieces, bodies: [carrier], second, side: side === "before" ? "left" : "right",
-          });
-          report(placed);
-          const pose = placed.value?.bodies[0];
-          if (!pose) return null;
-          // Moving the whole body does not change the fit in model space.
-          if (!values || !pose.values.every((value, i) => Object.is(value, values![i]))) {
-            const answer = reader.read(drawn.pose(pose.values));
-            report(answer);
-            values = pose.values;
-            const vertices = answer.value;
-            sewn = null;
-            if (!vertices || vertices.length !== 3 * rows.length) return null;
-            // Match writeGarmentSheet's average. A later fit can reuse the
-            // vertex buffer, so keep only the sewn points of this pose.
-            sewn = new Float64Array(3 * counts.length);
-            for (const [row, point] of rows.entries())
-              for (let axis = 0; axis < 3; ++axis)
-                sewn[3 * point + axis]! += vertices[3 * row + axis]! / counts[point]!;
+          // The new joint values coexist with the cached pose until comparison.
+          let dropPose = reserve?.(carrierRig.coordinates.length * Float64Array.BYTES_PER_ELEMENT);
+          try {
+            const placed = readPose({
+              passes, staging, pieces, bodies: [carrier], second, side: side === "before" ? "left" : "right",
+            });
+            report(placed);
+            const pose = placed.value?.bodies[0];
+            if (!pose) return null;
+            // Moving the whole body does not change the fit in model space.
+            let same = values !== undefined && pose.values.length === values.length;
+            for (let i = 0; same && i < pose.values.length; ++i) {
+              passes.debit?.("operations", 1);
+              passes.debit?.("traversed", 2 * Float64Array.BYTES_PER_ELEMENT);
+              same = Object.is(pose.values[i], values![i]);
+            }
+            if (!same) {
+              const posed = drawn.pose(pose.values);
+              try {
+                const answer = reader.read(posed);
+                report(answer);
+                // Invalidate the old fit before freeing it. A refused reservation
+                // or interrupted average must leave the same pose retryable.
+                values = undefined;
+                dropValues?.();
+                dropValues = undefined;
+                sewn = null;
+                dropSewn?.();
+                dropSewn = undefined;
+                const vertices = answer.value;
+                if (!vertices || vertices.length !== 3 * rows.length) {
+                  // A completed negative reading is reusable, unlike an interrupted one.
+                  values = pose.values;
+                  dropValues = dropPose;
+                  dropPose = undefined;
+                  return null;
+                }
+                // Match writeGarmentSheet's average before releasing the fitted vertices.
+                passes.debit?.("operations", vertices.length);
+                passes.debit?.("traversed", vertices.byteLength);
+                const release = reserve?.(3 * counts.length * Float64Array.BYTES_PER_ELEMENT);
+                try {
+                  const next = new Float64Array(3 * counts.length);
+                  for (const [row, point] of rows.entries())
+                    for (let axis = 0; axis < 3; ++axis)
+                      next[3 * point + axis]! += vertices[3 * row + axis]! / counts[point]!;
+                  sewn = next;
+                  dropSewn = release;
+                  values = pose.values;
+                  dropValues = dropPose;
+                  dropPose = undefined;
+                } catch (error) {
+                  release?.();
+                  throw error;
+                }
+              } finally {
+                reader.release?.();
+              }
+            }
+            if (!sewn) return null;
+            const world = AutoMovieGeometryRigidTransform.preparePoint(AutoMovieGeometryRigidTransform.prepareCompose(pose.root)(local));
+            passes.debit?.("operations", sewn.length);
+            passes.debit?.("traversed", sewn.byteLength);
+            const dropWorld = reserve?.(sewn.byteLength);
+            try {
+              const result = new Float64Array(sewn.length);
+              for (let i = 0; i < result.length; i += 3) {
+                const { x, y, z } = world(vectorAt(sewn, i));
+                result[i] = x;
+                result[i + 1] = y;
+                result[i + 2] = z;
+              }
+              return result;
+            } finally {
+              // The simulation caller holds the returned buffer on adoption.
+              dropWorld?.();
+            }
+          } finally {
+            dropPose?.();
           }
-          if (!sewn) return null;
-          const world = AutoMovieGeometryRigidTransform.preparePoint(AutoMovieGeometryRigidTransform.prepareCompose(pose.root)(local));
-          const result = new Float64Array(sewn.length);
-          for (let i = 0; i < result.length; i += 3) {
-            const { x, y, z } = world(vectorAt(sewn, i));
-            result[i] = x;
-            result[i + 1] = y;
-            result[i + 2] = z;
-          }
-          return result;
         },
       });
     }

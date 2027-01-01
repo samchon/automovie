@@ -8,10 +8,11 @@ import type { IAutoMovieCameraImport } from "../../motion/IAutoMovieCameraImport
 import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import { ImportFault } from "../fault/ImportFault";
 import { takePart } from "../fault/takePart";
-import type { IGltfStructure } from "../gltf/IGltfStructure";
 import { accessorAt } from "../gltf/accessor/accessorAt";
 import { readAccessor } from "../gltf/accessor/readAccessor";
-import { readAnimationTimes } from "../gltf/animation/readAnimationTimes";
+import { admitAnimationValues } from "../gltf/animation/admitAnimationValues";
+import type { IReadAnimationChannelProps } from "../gltf/animation/IReadAnimationChannelProps";
+import { readAnimationChannel } from "../gltf/animation/readAnimationChannel";
 import { integerIndex } from "../gltf/properties/integerIndex";
 import { object } from "../gltf/properties/object";
 import { optionalName } from "../gltf/properties/optionalName";
@@ -23,7 +24,7 @@ import { openGltfMotion } from "../motion-import/gltf/openGltfMotion";
 import { recordMotionReading } from "../motion-import/recordMotionReading";
 
 const CAMERA_POINTER_PATTERN: RegExp =
-  /^\/cameras\/(\d+)\/(perspective|orthographic)\/(yfov|aspectRatio|znear|zfar|xmag|ymag)$/u;
+  /^\/cameras\/(0|[1-9]\d*)\/(perspective|orthographic)\/(yfov|aspectRatio|znear|zfar|xmag|ymag)$/u;
 
 interface IParsedCameraEntry {
   readonly index: number;
@@ -54,7 +55,7 @@ export function readGltfCameraImport(
   const opened: IGltfMotionSource = openGltfMotion(bytes, options);
   const { structure, resources, findings }: IGltfMotionSource = opened;
 
-  // 1. Parse top-level glTF cameras[] and optional sensor/distortion/clock extras.
+  // Parse top-level glTF cameras[] and optional sensor/distortion/clock extras.
   const rawCameras: Record<string, unknown>[] = readRecords(
     structure.document.cameras,
     "cameras",
@@ -70,7 +71,7 @@ export function readGltfCameraImport(
     if (entry !== null) parsedCameras.set(i, entry);
   }
 
-  // 2. Identify camera-bearing nodes and their ancestor chains so unrelated rig
+  // Identify camera-bearing nodes and their ancestor chains so unrelated rig
   //    animation channels are never decoded.
   const cameraNodes: ICameraNodeRef[] = [];
   const cameraChainIndices: Set<number> = new Set();
@@ -105,19 +106,6 @@ export function readGltfCameraImport(
     }
   }
 
-  // 3. Parse KHR_animation_pointer lens tracks before readMotionParts so we know
-  //    which pointer channels belong to cameras and avoid spurious node-channel faults.
-  const lensTracksByCamera: Map<number, IAutoMovieCameraImport.ILensTrack[]> =
-    new Map();
-  const consumedPointerPaths: Set<string> = new Set();
-  readCameraLensTracks(
-    structure,
-    parsedCameras,
-    lensTracksByCamera,
-    consumedPointerPaths,
-    findings,
-  );
-
   if (cameraNodes.length === 0) {
     return {
       reading: recordMotionReading("gltf", bytes, null, resources, findings),
@@ -126,31 +114,20 @@ export function readGltfCameraImport(
     };
   }
 
-  // 4. Reuse Exchange's standard node hierarchy and pose animation reader, restricted
-  //    to nodes in camera ancestor chains.
-  const motionFindings: IAutoMovieGltfInspection.IFinding[] = [];
+  // Read both kinds of channel in source order on the same accessor clock.
+  const lenses: Map<number, Map<number, IAutoMovieCameraImport.ILensTrack[]>> = new Map();
   const { nodes, takes } = readMotionParts(
     structure,
-    motionFindings,
+    findings,
     cameraChainIndices,
+    (props: IReadAnimationChannelProps): IAutoMovieTrack[] =>
+      readCameraPointer(props, parsedCameras, cameraChainIndices, lenses),
   );
-  for (const finding of motionFindings) {
-    if (
-      consumedPointerPaths.has(finding.path) ||
-      (finding.path.endsWith(".target") &&
-        consumedPointerPaths.has(finding.path.slice(0, -".target".length)))
-    ) {
-      continue;
-    }
-    findings.push(finding);
-  }
 
   const nodeById: Map<string, (typeof nodes)[number]> = new Map();
   for (const node of nodes) nodeById.set(node.id, node);
 
-  // 5. Assemble one ICamera per node referencing a valid camera declaration.
-  // Each camera owns its mutable tracks and nested records; only tracks and
-  // clock arrays shared by nodes of the same camera are copied per camera.
+  // A camera owns its mutable tracks, even across common animated ancestors.
   const resolved: {
     readonly entry: IParsedCameraEntry;
     readonly nodeIndex: number;
@@ -168,7 +145,7 @@ export function readGltfCameraImport(
     const parentChain: IAutoMovieCameraImport.INodeRest[] = [];
     const chainIds: Set<string> = new Set();
     let cursor: (typeof nodes)[number] | undefined = targetNode;
-    while (cursor !== undefined) {
+    while (cursor !== undefined && cursor.matrix === null) {
       parentChain.push({
         id: cursor.id,
         name: cursor.name,
@@ -178,6 +155,13 @@ export function readGltfCameraImport(
       });
       chainIds.add(cursor.id);
       cursor = cursor.parent === null ? undefined : nodeById.get(cursor.parent);
+    }
+    if (cursor !== undefined) {
+      findings.push({
+        path: `nodes[${nodeIndex}].camera`,
+        reason: `The camera was left out because nodes[${cursor.index}].matrix cannot be represented by its pose tracks.`,
+      });
+      continue;
     }
     parentChain.reverse();
     resolved.push({
@@ -189,22 +173,50 @@ export function readGltfCameraImport(
       chainIds,
     });
   }
-  const matchedTracks: IAutoMovieTrack[][] = resolved.map(
-    ({ chainIds }): IAutoMovieTrack[] => {
-      const list: IAutoMovieTrack[] = [];
-      for (const take of takes) {
-        for (const track of take.tracks) {
-          if (
-            track.channel.kind === "node" &&
-            chainIds.has(track.channel.node) &&
-            track.channel.path !== "weights"
-          )
-            list.push(track);
+  // Index the actual occurrences, including cameras sharing a declaration.
+  const byNode: Map<string, number[]> = new Map();
+  const byCamera: Map<number, number[]> = new Map();
+  const matchedTracks: IAutoMovieTrack[][] = [];
+  const lensSources: IAutoMovieCameraImport.ILensTrack[][] = [];
+  const selected: Map<number, number> = new Map();
+  for (const [index, { chainIds, cameraIndex }] of resolved.entries()) {
+    for (const id of chainIds) {
+      const owners: number[] | undefined = byNode.get(id);
+      if (owners) owners.push(index);
+      else byNode.set(id, [index]);
+    }
+    const owners: number[] | undefined = byCamera.get(cameraIndex);
+    if (owners) owners.push(index);
+    else byCamera.set(cameraIndex, [index]);
+    matchedTracks.push([]);
+    lensSources.push([]);
+  }
+  for (const [index, take] of takes.entries()) {
+    const skipped: Set<number> = new Set();
+    const accept: (camera: number) => boolean = (camera: number): boolean => {
+      const first: number | undefined = selected.get(camera);
+      if (first === undefined) selected.set(camera, index);
+      else if (first !== index) {
+        if (!skipped.has(camera)) {
+          skipped.add(camera);
+          findings.push({
+            path: `animations[${index}]`,
+            reason: `Camera node ${resolved[camera]!.nodeIndex} uses animations[${first}]. This separate take was left out.`,
+          });
         }
+        return false;
       }
-      return list;
-    },
-  );
+      return true;
+    };
+    for (const track of take.tracks) {
+      if (track.channel.kind !== "node" || track.channel.path === "weights") continue;
+      for (const camera of byNode.get(track.channel.node) ?? [])
+        if (accept(camera)) matchedTracks[camera]!.push(track);
+    }
+    for (const [id, tracks] of lenses.get(index) ?? [])
+      for (const camera of byCamera.get(id) ?? [])
+        if (accept(camera)) lensSources[camera] = tracks;
+  }
   const trackUses: Map<IAutoMovieTrack, number> = new Map();
   const timesUses: Map<readonly number[], Set<number>> = new Map();
   for (let camera: number = 0; camera < matchedTracks.length; ++camera) {
@@ -218,25 +230,17 @@ export function readGltfCameraImport(
       users.add(camera);
     }
   }
-  const nodesPerCamera: Map<number, number> = new Map();
-  for (const { cameraIndex } of resolved)
-    nodesPerCamera.set(cameraIndex, (nodesPerCamera.get(cameraIndex) ?? 0) + 1);
-  const lensSources: readonly (readonly IAutoMovieCameraImport.ILensTrack[])[] =
-    resolved.map(({ cameraIndex }): readonly IAutoMovieCameraImport.ILensTrack[] =>
-      lensTracksByCamera.get(cameraIndex) ?? [],
-    );
   const lensTrackUses: Map<IAutoMovieCameraImport.ILensTrack, number> = new Map();
-  const lensTimesUses: Map<readonly number[], Set<number>> = new Map();
   for (let camera: number = 0; camera < lensSources.length; ++camera) {
     for (const track of lensSources[camera]!) {
       lensTrackUses.set(
         track,
         (lensTrackUses.get(track) ?? 0) + 1,
       );
-      let users: Set<number> | undefined = lensTimesUses.get(track.times);
+      let users: Set<number> | undefined = timesUses.get(track.times);
       if (users === undefined) {
         users = new Set();
-        lensTimesUses.set(track.times, users);
+        timesUses.set(track.times, users);
       }
       users.add(camera);
     }
@@ -279,16 +283,18 @@ export function readGltfCameraImport(
       isolateLensTracks(
         lensSources[camera]!,
         lensTrackUses,
-        lensTimesUses,
+        timesUses,
+        sharedTimes,
       );
 
     const keyTimeSet: Set<number> = new Set();
-    for (const track of poseTracks) {
-      for (const t of track.times) keyTimeSet.add(t);
-    }
-    for (const track of lensTracks) {
-      for (const t of track.times) keyTimeSet.add(t);
-    }
+    const seen: Set<readonly number[]> = new Set();
+    for (const tracks of [poseTracks, lensTracks])
+      for (const { times } of tracks) {
+        if (seen.has(times)) continue;
+        seen.add(times);
+        for (const t of times) keyTimeSet.add(t);
+      }
     const keyTimes: number[] = [...keyTimeSet].sort(
       (a: number, b: number): number => a - b,
     );
@@ -309,7 +315,7 @@ export function readGltfCameraImport(
       });
     }
 
-    const sharedCamera: boolean = (nodesPerCamera.get(validCameraIndex) ?? 1) > 1;
+    const sharedCamera: boolean = byCamera.get(validCameraIndex)!.length > 1;
     cameras.push({
       id: entry.id,
       name: entry.name,
@@ -353,8 +359,8 @@ function isolateLensTracks(
   tracks: readonly IAutoMovieCameraImport.ILensTrack[],
   trackUses: ReadonlyMap<IAutoMovieCameraImport.ILensTrack, number>,
   timesUses: ReadonlyMap<readonly number[], ReadonlySet<number>>,
+  sharedTimes: Map<readonly number[], number[]>,
 ): readonly IAutoMovieCameraImport.ILensTrack[] {
-  const sharedTimes: Map<readonly number[], number[]> = new Map();
   return tracks.map((track): IAutoMovieCameraImport.ILensTrack => {
     const timesUsers: number = timesUses.get(track.times)?.size ?? 1;
     let times: readonly number[] = track.times;
@@ -383,6 +389,14 @@ function parseCameraEntry(
   findings: IAutoMovieGltfInspection.IFinding[],
 ): IParsedCameraEntry | null {
   const path: string = `cameras[${index}]`;
+  function derived(value: number, property: string): number | null {
+    if (value > 0 && value < Infinity) return value;
+    findings.push({
+      path: `${path}.perspective`,
+      reason: `The derived ${property} is outside the positive finite range and was left out.`,
+    });
+    return null;
+  }
   const name: string | null = optionalName(raw.name, path, findings);
   const type: unknown = raw.type;
   const extras: Record<string, unknown> | null =
@@ -471,17 +485,17 @@ function parseCameraEntry(
       declaredAspect !== null
         ? declaredAspect
         : declaredSensorWidthMm !== null && sensorHeightMm !== null
-          ? declaredSensorWidthMm / sensorHeightMm
+          ? derived(declaredSensorWidthMm / sensorHeightMm, "aspect ratio")
           : null;
     const sensorWidthMm: number | null =
       declaredSensorWidthMm !== null
         ? declaredSensorWidthMm
         : sensorHeightMm !== null && aspectRatio !== null
-          ? sensorHeightMm * aspectRatio
+          ? derived(sensorHeightMm * aspectRatio, "sensor width")
           : null;
     const focalLengthMm: number | null =
       sensorHeightMm !== null
-        ? sensorHeightMm / (2 * AutoMovieGeometryMath.tan(yfov / 2))
+        ? derived(sensorHeightMm / (2 * AutoMovieGeometryMath.tan(yfov / 2)), "focal length")
         : null;
 
     return {
@@ -553,6 +567,14 @@ function parseCameraEntry(
       return null;
     }
 
+    const aspectRatio: number = xmag / ymag;
+    if (!(aspectRatio > 0 && aspectRatio < Infinity)) {
+      findings.push({
+        path: `${path}.orthographic`,
+        reason: "The orthographic aspect ratio is outside the positive finite range. The camera was left out.",
+      });
+      return null;
+    }
     return {
       index,
       id: `camera_${index}`,
@@ -560,7 +582,7 @@ function parseCameraEntry(
       lens: {
         type: "orthographic",
         yfov: null,
-        aspectRatio: xmag / ymag,
+        aspectRatio,
         xmag,
         ymag,
         znear,
@@ -583,128 +605,90 @@ function parseCameraEntry(
   return null;
 }
 
-function readCameraLensTracks(
-  structure: IGltfStructure,
-  parsedCameras: ReadonlyMap<number, IParsedCameraEntry>,
-  tracksByCamera: Map<number, IAutoMovieCameraImport.ILensTrack[]>,
-  consumedPointerPaths: Set<string>,
-  findings: IAutoMovieGltfInspection.IFinding[],
-): void {
-  for (let animIdx: number = 0; animIdx < structure.animations.length; ++animIdx) {
-    const rawAnim: unknown = structure.animations[animIdx];
-    if (typeof rawAnim !== "object" || rawAnim === null) continue;
-    const anim = rawAnim as Record<string, unknown>;
-    const animPath: string = `animations[${animIdx}]`;
-    const channels: unknown[] = Array.isArray(anim.channels) ? anim.channels : [];
-    const samplers: unknown[] = Array.isArray(anim.samplers) ? anim.samplers : [];
-    const clocks: Map<unknown, number[] | string> = new Map();
-
-    for (let chIdx: number = 0; chIdx < channels.length; ++chIdx) {
-      const chPath: string = `${animPath}.channels[${chIdx}]`;
-      const rawCh: unknown = channels[chIdx];
-      if (typeof rawCh !== "object" || rawCh === null) continue;
-      const channel = rawCh as Record<string, unknown>;
-      const rawTarget: unknown = channel.target;
-      if (typeof rawTarget !== "object" || rawTarget === null) continue;
-      const target = rawTarget as Record<string, unknown>;
-      if (target.path !== "pointer") continue;
-      const exts: unknown = target.extensions;
-      if (typeof exts !== "object" || exts === null) continue;
-      const ptrExt: unknown = (exts as Record<string, unknown>).KHR_animation_pointer;
-      if (typeof ptrExt !== "object" || ptrExt === null) continue;
-      const pointer: unknown = (ptrExt as Record<string, unknown>).pointer;
-      if (typeof pointer !== "string") continue;
-
-      const match: RegExpExecArray | null = CAMERA_POINTER_PATTERN.exec(pointer);
-      if (match === null) continue;
-
-      const cameraIndex: number = Number(match[1]!);
-      const lensKind: string = match[2]!;
-      const property = match[3]! as IAutoMovieCameraImport.ILensTrack["property"];
-      const parsed: IParsedCameraEntry | undefined = parsedCameras.get(cameraIndex);
-      if (parsed === undefined || parsed.lens.type !== lensKind) {
-        findings.push({
-          path: `${chPath}.target.extensions.KHR_animation_pointer.pointer`,
-          reason: `Camera pointer ${JSON.stringify(pointer)} does not match an admitted ${lensKind} camera.`,
-        });
-        consumedPointerPaths.add(chPath);
-        continue;
-      }
-
-      const track: IAutoMovieCameraImport.ILensTrack | null = takePart(
-        findings,
-        (): IAutoMovieCameraImport.ILensTrack => {
-          integerIndex(channel.sampler, samplers.length, `${chPath}.sampler`, true);
-          const samplerIdx: number = channel.sampler as number;
-          const samplerPath: string = `${animPath}.samplers[${samplerIdx}]`;
-          const sampler: Record<string, unknown> = object(
-            samplers[samplerIdx],
-            samplerPath,
-          );
-          const interpolation: IAutoMovieTrack["interpolation"] =
-            motionInterpolation(
-              sampler.interpolation,
-              `${samplerPath}.interpolation`,
-              findings,
-            );
-          const cachedClock: number[] | string | undefined = clocks.get(
-            sampler.input,
-          );
-          if (typeof cachedClock === "string")
-            throw new ImportFault(`${samplerPath}.input`, cachedClock);
-          let times: number[];
-          if (cachedClock !== undefined) {
-            times = cachedClock;
-          } else {
-            try {
-              times = readAnimationTimes(
-                structure.source,
-                sampler.input,
-                `${samplerPath}.input`,
-              );
-              clocks.set(sampler.input, times);
-            } catch (error) {
-              if (error instanceof ImportFault)
-                clocks.set(sampler.input, error.reason);
-              throw error;
-            }
-          }
-          const outAccessor: Record<string, unknown> = accessorAt(
-            structure.source.accessors,
-            sampler.output,
-            `${samplerPath}.output`,
-          );
-          if (outAccessor.type !== "SCALAR" || outAccessor.componentType !== 5126) {
-            throw new ImportFault(
-              `${samplerPath}.output`,
-              "Camera lens track output must be a float SCALAR accessor.",
-            );
-          }
-          const expectedCount: number =
-            interpolation === "cubicspline" ? times.length * 3 : times.length;
-          if (outAccessor.count !== expectedCount) {
-            throw new ImportFault(
-              `${samplerPath}.output`,
-              `Expected ${expectedCount} scalar lens values for ${times.length} keys.`,
-            );
-          }
-          const values: number[] = Array.from(
-            readAccessor(structure.source, sampler.output as number),
-          );
-          return { property, times, values, interpolation };
-        },
-        null,
-        `Camera lens channel ${chIdx} was left out.`,
-      );
-      consumedPointerPaths.add(chPath);
-      if (track !== null) {
-        const list: IAutoMovieCameraImport.ILensTrack[] | undefined =
-          tracksByCamera.get(cameraIndex);
-        if (list !== undefined) list.push(track);
-        else tracksByCamera.set(cameraIndex, [track]);
-      }
-    }
+function readCameraPointer(
+  props: IReadAnimationChannelProps,
+  cameras: ReadonlyMap<number, IParsedCameraEntry>,
+  ancestors: ReadonlySet<number>,
+  lenses: Map<number, Map<number, IAutoMovieCameraImport.ILensTrack[]>>,
+): IAutoMovieTrack[] {
+  const { structure, path, take, samplers, moved, findings } = props;
+  const channel: Record<string, unknown> = object(props.channel, path);
+  const target: Record<string, unknown> = object(channel.target, `${path}.target`);
+  const at: string = `${path}.target.extensions.KHR_animation_pointer`;
+  if (target.path !== "pointer" || target.node !== undefined)
+    throw new ImportFault(`${path}.target`, "An animation pointer requires path pointer and no node.");
+  const extensions: Record<string, unknown> = object(target.extensions, `${path}.target.extensions`);
+  const pointer: unknown = object(extensions.KHR_animation_pointer, at).pointer;
+  if (typeof pointer !== "string")
+    throw new ImportFault(`${at}.pointer`, "Expected an animation pointer.");
+  const pose: RegExpExecArray | null =
+    /^\/nodes\/(0|[1-9]\d*)\/(translation|rotation|scale)$/u.exec(pointer);
+  if (pose) {
+    const node: number = Number(pose[1]);
+    integerIndex(node, structure.nodes.length, `${at}.pointer`, true);
+    if (!ancestors.has(node)) return [];
+    return [readAnimationChannel({
+      ...props,
+      channel: { ...channel, target: { node, path: pose[2] } },
+    })];
   }
+  const match: RegExpExecArray | null = CAMERA_POINTER_PATTERN.exec(pointer);
+  if (!match)
+    throw new ImportFault(`${at}.pointer`, `Unsupported camera pointer ${JSON.stringify(pointer)}.`);
+  const id: number = Number(match[1]);
+  const kind: string = match[2]!;
+  const property: IAutoMovieCameraImport.ILensTrack["property"] =
+    match[3]! as IAutoMovieCameraImport.ILensTrack["property"];
+  const entry: IParsedCameraEntry | undefined = cameras.get(id);
+  const raw: unknown = (structure.document.cameras as unknown[] | undefined)?.[id];
+  if (
+    !entry || entry.lens.type !== kind ||
+    (kind === "perspective"
+      ? property === "xmag" || property === "ymag"
+      : property === "yfov" || property === "aspectRatio") ||
+    entry.lens[property] === null ||
+    object(object(raw, at)[kind], at)[property] !== entry.lens[property]
+  )
+    throw new ImportFault(`${at}.pointer`, `No admitted lens property at ${pointer}.`);
+  if (moved.has(pointer))
+    throw new ImportFault(path, `An earlier channel already moves ${pointer}.`);
+  integerIndex(channel.sampler, samplers.length, `${path}.sampler`, true);
+  const index: number = channel.sampler as number;
+  const samplerPath: string = `${props.samplerPath}[${index}]`;
+  const sampler: Record<string, unknown> = object(samplers[index], samplerPath);
+  const interpolation: IAutoMovieTrack["interpolation"] = motionInterpolation(
+    sampler.interpolation, `${samplerPath}.interpolation`, findings,
+  );
+  const times: number[] = props.clock(sampler.input, `${samplerPath}.input`);
+  const output: string = `${samplerPath}.output`;
+  const accessor: Record<string, unknown> = accessorAt(
+    structure.source.accessors, sampler.output, output,
+  );
+  if (accessor.type !== "SCALAR" || accessor.componentType !== 5126 || accessor.normalized === true)
+    throw new ImportFault(output, "Camera lens track output must be a float SCALAR accessor.");
+  const cubic: boolean = interpolation === "cubicspline";
+  const count: number = times.length * (cubic ? 3 : 1);
+  if (accessor.count !== count)
+    throw new ImportFault(output, `Expected ${count} scalar lens values for ${times.length} keys.`);
+  const values: number[] = Array.from(readAccessor(structure.source, sampler.output as number));
+  admitAnimationValues(values, output);
+  const zero: boolean = kind === "orthographic" && property === "znear";
+  for (let place: number = cubic ? 1 : 0; place < values.length; place += cubic ? 3 : 1) {
+    const value: number = values[place]!;
+    if ((zero ? value >= 0 : value > 0) && (property !== "yfov" || value < Math.PI))
+      continue;
+    throw new ImportFault(output, `Invalid ${property} sample at ${place}.`);
+  }
+  moved.add(pointer);
+  let group: Map<number, IAutoMovieCameraImport.ILensTrack[]> | undefined = lenses.get(take);
+  if (!group) {
+    group = new Map();
+    lenses.set(take, group);
+  }
+  const list: IAutoMovieCameraImport.ILensTrack[] = group.get(id) ?? [];
+  list.push({ property, times, values, interpolation });
+  group.set(id, list);
+  return [];
 }
 
 function readRequiredPositive(

@@ -43,16 +43,18 @@ const SWAY = 0.3;
 const STAMPS: Readonly<Record<string, (
   source: ISource,
   observe: IMotionWorkload.ITrial["observe"],
+  evidence: { declaration?: unknown; warnings: unknown[] },
 ) => Stamp>> = {
   /** A closed carton, one rigid part without a skeleton. */
-  box: ({ archetypes, compiler: source, render }: ISource, observe): Stamp => {
-    const model = withCompiler(source, (compiler: Compiler.AutoMovieCompiler) => compiler.model.product(
-      declareArchetype(archetypes, "Box", "carton", {
-        seed: 1,
-        part: { width: 0.4, height: 0.3, depth: 0.3, kg: 0.6 },
-      }),
-      { type: "scene" },
-    ), observe);
+  box: ({ archetypes, compiler: source, render }: ISource, observe, evidence): Stamp => {
+    const declaration = declareArchetype(archetypes, "Box", "carton", {
+      seed: 1,
+      part: { width: 0.4, height: 0.3, depth: 0.3, kg: 0.6 },
+    });
+    evidence.declaration = declaration;
+    const model = withCompiler(source, (compiler: Compiler.AutoMovieCompiler) =>
+      compiler.model.product(declaration, { type: "scene" }), observe);
+    if (model.warnings) evidence.warnings.push(...model.warnings);
     if (!model.success) throw new Error(JSON.stringify(model.errors));
     const template = render.AutoMovieRenderPreparedModel.prepare(model.value);
     return (): IFigure => {
@@ -64,7 +66,9 @@ const STAMPS: Readonly<Record<string, (
   person: (
     { compiler: source, human, person, render }: ISource,
     observe,
+    evidence,
   ): Stamp => {
+    evidence.declaration = person;
     const { model, contacts } = withCompiler(source, (
       compiler: Compiler.AutoMovieCompiler,
     ) => {
@@ -76,6 +80,7 @@ const STAMPS: Readonly<Record<string, (
         { id },
       ) => id));
       if (!pairs.success) throw new Error(JSON.stringify(pairs.errors));
+      evidence.warnings.push(...(polygon.warnings ?? []), ...(rig.warnings ?? []), ...(pairs.warnings ?? []));
       return { model: polygon.value, contacts: pairs.value };
     }, observe);
     const template = render.AutoMovieRenderPreparedModel.prepare(model);
@@ -123,7 +128,8 @@ export const collisionWorld: IMotionWorkload<ISource> = {
   ): Promise<void> {
     const { three, render } = source;
     const count: number = Number(input.count);
-    const stamp: Stamp = STAMPS[input.subject!]!(source, observe);
+    const evidence: { declaration?: unknown; warnings: unknown[] } = { warnings: [] };
+    const stamp: Stamp = STAMPS[input.subject!]!(source, observe, evidence);
     const columns: number = Math.ceil(Math.sqrt(count));
     // Golden-ratio phases offset by the seed, so neighbours never sway together.
     const phases: number[] = Array.from({ length: count }, (
@@ -194,8 +200,9 @@ export const collisionWorld: IMotionWorkload<ISource> = {
       const [first, ...kept] = spent;
       report({
         outcome: "measured",
-        inputHash: digest([input, phases, FRAMES, FPS, SPACING, SWAY]),
+        inputHash: digest([input, seed, evidence.declaration, phases, FRAMES, FPS, SPACING, SWAY]),
         outputHash: digest(findings),
+        findings: evidence.warnings,
         frames: FRAMES,
         firstInspectMs: first,
         inspect: {
@@ -206,5 +213,6 @@ export const collisionWorld: IMotionWorkload<ISource> = {
       mounted.dispose();
     }
   },
-  required: () => ["outputHash", "firstInspectMs", "inspect"],
+  exact: true,
+  required: () => ["findings", "outputHash", "firstInspectMs", "inspect"],
 };

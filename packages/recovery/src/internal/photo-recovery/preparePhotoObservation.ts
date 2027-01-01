@@ -60,5 +60,5 @@ export function preparePhotoObservation(
   }
   return errors.length === 0
     ? { success: true, value: view }
-    : { success: false, value: view, errors };
+    : { success: false, value: visible.size || view.mask ? view : null, errors };
 }

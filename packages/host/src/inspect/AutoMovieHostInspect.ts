@@ -1,3 +1,5 @@
+import type { IAutoMovieCompilerJobRequest } from "@automovie/compiler";
+
 import { formatInspectorUrl } from "../internal/inspect/formatInspectorUrl";
 import { serveInspectorPage } from "../internal/inspect/serveInspectorPage";
 
@@ -5,6 +7,9 @@ import { serveInspectorPage } from "../internal/inspect/serveInspectorPage";
 export namespace AutoMovieHostInspect {
   /** Inputs to start a Vite inspector page. */
   export interface IServePageProps {
+    /** Supply a separate trial for each resolved archive request through final delivery. */
+    beginArchiveTrial?: () => IAutoMovieCompilerJobRequest.ITrial;
+
     /** Production directory used to resolve the subject module. */
     root: string;
 

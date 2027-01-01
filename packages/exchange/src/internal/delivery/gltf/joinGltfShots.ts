@@ -1,3 +1,5 @@
+import type { IDelayedClock } from "../track/IDelayedClock";
+import { planDeliveryClock } from "../track/planDeliveryClock";
 import type { IGltfAnimation } from "./IGltfAnimation";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfChannelTarget } from "./IGltfChannelTarget";
@@ -30,6 +32,7 @@ export function joinGltfShots(
   name: IGltfAsset["name"],
   end: number,
   limit: number,
+  measured?: WeakMap<ArrayLike<number>, IDelayedClock>,
 ): IGltfJoin | null {
   const file: IGltfAsset = {
     name,
@@ -409,38 +412,11 @@ export function joinGltfShots(
     return view;
   }
 
-  /** Round the times of one shot to float32 on the file clock and coalesce collisions. */
   function planDelay(times: ArrayLike<number>, lead: number): IDelayedClock {
-    const unique: number[] = [];
-    const runs: [number, number][] = [];
-    let dropped: number = 0;
-    let firstDroppedAt: number = 0;
-    let firstMergedTo: number = 0;
-    for (let i: number = 0; i < times.length; ++i) {
-      const second: number = lead + times[i]!;
-      const rounded: number = Math.fround(second);
-      const error: number = Math.abs(rounded - second);
-      if (error > drift.seconds) drift = { seconds: error, at: second };
-      if (unique.length > 0 && rounded <= unique[unique.length - 1]!) {
-        if (dropped === 0) {
-          firstDroppedAt = lead + times[runs[runs.length - 1]![1]]!;
-          firstMergedTo = unique[unique.length - 1]!;
-        }
-        runs[runs.length - 1]![1] = i;
-        ++dropped;
-      } else {
-        unique.push(rounded);
-        runs.push([i, i]);
-      }
-    }
-    return {
-      originalCount: times.length,
-      times: Float32Array.from(unique),
-      runs,
-      dropped,
-      firstDroppedAt,
-      firstMergedTo,
-    };
+    const cached = measured?.get(times);
+    const plan = cached?.lead === lead ? cached : planDeliveryClock(times, lead);
+    if (plan.drift.seconds > drift.seconds) drift = plan.drift;
+    return plan;
   }
 
   /** Switch the node of a shot on and off, unless it stays as it is at second zero. */
@@ -518,15 +494,6 @@ export function joinGltfShots(
         mergedTo: delayed.firstMergedTo,
       });
   }
-}
-
-interface IDelayedClock {
-  readonly originalCount: number;
-  readonly times: Float32Array;
-  readonly runs: readonly (readonly [first: number, last: number])[];
-  readonly dropped: number;
-  readonly firstDroppedAt: number;
-  readonly firstMergedTo: number;
 }
 
 /** The table and the index at the head of an address. */

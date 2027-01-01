@@ -94,9 +94,9 @@ export function declareForestAxePart(
         [0, halfEdge, AutoMovieArchetypeMeasure.difference(eyeZ, pollInset)],
         [],
       ),
-      accepts: "base",
+      accepts: "support",
     },
-    handleMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, edge, 0], []), accepts: "base" },
+    handleMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, edge, 0], []), accepts: "support" },
   };
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
     edge: AutoMovieArchetypeContact.face({
@@ -123,7 +123,7 @@ export function declareForestAxePart(
     const demand = { mount: "base", sites: { grip: { surface: "point" as const } } };
     if (!("part" in part)) return AutoMovieArchetypePart.use(part, { slot: { demand } });
     const { part: inner, ...rest } = part;
-    return AutoMovieArchetypePart.use(inner, { ...rest, slot: { ...(rest.slot ?? {}), demand } });
+    return AutoMovieArchetypePart.use(inner, { ...rest, slot: AutoMovieArchetypePart.slot(rest.slot, demand) });
   };
   const fixed: Partial<Record<"length" | "edge" | "headLength" | "headThickness" | "handleDiameter", number>> = {};
   if (typeof length === "number") fixed.length = length;

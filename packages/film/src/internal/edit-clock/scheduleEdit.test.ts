@@ -254,8 +254,16 @@ test("Reduce plain edit work while keeping layer shares and matte keys exact", (
       assert.equal(scheduled.value.frames[i]!.entries.length, 1);
     }
     assert.ok(oldRateReads >= 2 * (frameCount - 1), `oldRateReads=${oldRateReads}`);
+    assert.equal(oldPlayReads, 2 * frameCount);
     assert.ok(oldPlayReads > optimizedBound,
       `oldPlayReads=${oldPlayReads} must exceed the optimized bound ${optimizedBound} for N=${frameCount}`);
+    // The previous ordinary frame path also had to publish its source.
+    for (const frame of scheduled.value.frames) {
+      const source = oldSpan.entry.play;
+      assert.ok(source);
+      assert.equal(frame.sources[0]!.shotId, source.shotId);
+    }
+    assert.ok(oldPlayReads >= 3 * frameCount);
   }
 
   // 2. 30000/1001 edit with an off-grid cut, a gap, and a crossDissolve transition preserves every frame bit-for-bit.

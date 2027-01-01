@@ -754,7 +754,8 @@ describe("Speeds after an impact", (): void => {
     // impulses and differs from the single-wall solution.
     const shares: number[] = [];
     for (const scale of [1, 1e-3]) {
-      const trapped = ask({
+      const request: AutoMoviePhysicsImpact.IProps = {
+        joins: [], pushes: [],
         bodies: [
           ball(1, AutoMovieGeometryVector3.create(0, 0), AutoMovieGeometryVector3.create(0, 0), 0.1),
           { ...ball(1, AutoMovieGeometryVector3.create(0, 1 * scale), AutoMovieGeometryVector3.create(0, -0.2), 0.1), body: 1, root: "keeps" },
@@ -764,7 +765,8 @@ describe("Speeds after an impact", (): void => {
           touch(side(1, 0, false), side(0, 0, true), AutoMovieGeometryVector3.create(0, -0.1), answer(0, 0, false), AutoMovieGeometryVector3.create(0, 1)),
           touch(side(2, 0, false), side(0, 0, true), AutoMovieGeometryVector3.create(0, 0.1), answer(0, 0, false), AutoMovieGeometryVector3.create(0, -1)),
         ],
-      });
+      };
+      const trapped = ask(request);
       assert.equal(trapped.success, false);
       const finding = trapped.errors.find(({ kind }) => kind === "undecided");
       assert.ok(finding && finding.reason.includes("still approach"), finding?.reason);
@@ -784,6 +786,38 @@ describe("Speeds after an impact", (): void => {
       const independent = closing / scale;
       assert.ok(Math.abs(share - independent) <= 1e-6,
         `share=${share}, bodyY=${bodyY}, independent=${independent}`);
+      const mirrored = ask({ ...request, touches: [...request.touches].reverse() });
+      assert.ok(!mirrored.success && mirrored.value);
+      assert.deepEqual(mirrored.errors.map(({ kind }) => kind), ["undecided"]);
+      const speed = mirrored.value.bodies[0]!.linear.y;
+      near(Number(mirrored.errors[0]!.value), Math.max(scale + speed, scale - speed) / scale, 1e-6);
+      near(speed, -bodyY, 1e-6 * scale);
+      assert.deepEqual(ask(request), trapped);
+      // At a capped solve the unit mass still receives the vector sum of
+      // the two pushes. The retained walls have no tangential motion.
+      for (const order of [request.touches, [...request.touches].reverse()]) {
+        const sliding = ask({
+          ...request,
+          bodies: [ball(1, AutoMovieGeometryVector3.create(4 * scale)), ...request.bodies.slice(1)],
+          touches: order.map((contact) => ({ ...contact, response: answer(0, 0.001, false) })),
+        });
+        assert.ok(!sliding.success && sliding.value);
+        assert.deepEqual(sliding.errors.map(({ kind }) => kind), ["undecided"]);
+        const body = sliding.value.bodies[0]!;
+        const pushes = sliding.value.touches;
+        assert.equal(pushes.length, 2);
+        near(body.linear.y, pushes[0]!.impulse.y + pushes[1]!.impulse.y, 1e-12 * scale);
+        near(body.linear.x, 4 * scale + pushes[0]!.impulse.x + pushes[1]!.impulse.x, 1e-12 * scale);
+        for (const [index, hit] of pushes.entries()) {
+          const lever = order[index]!.point;
+          const relative = body.linear.x - spin(body.angular).z * lever.y;
+          assert.ok(relative > 0);
+          assert.equal(hit.kind, "slides");
+          near(hit.slip.x, relative, 1e-12 * scale);
+          assert.ok(hit.impulse.x < 0);
+          near(-hit.impulse.x, 0.001 * Math.abs(hit.impulse.y), 1e-12 * scale);
+        }
+      }
       // Single wall answers: the ball is carried at the wall speed, with no failure.
       const single = resolve({
         bodies: [

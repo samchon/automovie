@@ -6,6 +6,7 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
+import type { AutoMovieKinematicsPhaseCut } from "../../services/AutoMovieKinematicsPhaseCut";
 import { sayAddress } from "../moment-times/sayAddress";
 import { saySeconds } from "../moment-times/saySeconds";
 import type { IGroupSpan } from "./IGroupSpan";
@@ -20,8 +21,8 @@ import { isMovedWithin } from "./isMovedWithin";
  * no fall is meant.
  *
  * It concerns a body that is not fixed and has no coordinate, because it cannot move
- * itself. The fall is meant when a relation that ends it states how it begins, or when
- * something else moves the body meanwhile.
+ * itself. The fall is meant when a relation states how it begins, when something
+ * moves the body meanwhile, or when the same attachment releases and retakes it.
  */
 export function checkHolders(
   { bodies, statements }: IAutoMovieResolvedStaging,
@@ -31,6 +32,7 @@ export function checkHolders(
     | readonly (readonly [body: number, moment: number])[]
     | undefined
   )[],
+  attachments?: ReadonlyMap<string, AutoMovieKinematicsPhaseCut.IAttachmentPair | undefined>,
 ): readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] {
   const spans: readonly (IGroupSpan | null)[] = holdingStatementSpans ?? statements.map(
     (statement: IAutoMovieResolvedStatement): IGroupSpan | null =>
@@ -66,17 +68,36 @@ export function checkHolders(
     const order = holders[body].sort(([a, one], [b, other]): number => one.from - other.from || a - b);
     if (order.length < 2) return [];
     const begins = new Set<number>();
+    let released: Map<string, number> | undefined;
+    let returningFrom: Map<number, number> | undefined;
     for (const [number, span] of order) {
-      const { statement } = statements[number];
-      if (statement.type === "relation" && statement.begin !== undefined)
-        begins.add(span.from);
+      const { statement, address, frames } = statements[number];
+      if (statement.type !== "relation") continue;
+      if (statement.begin !== undefined) begins.add(span.from);
+      if (!attachments || span.single || statement.meet !== "frames" || statement.lead !== 1 ||
+        address.path.length !== 1 || address.passes.length !== 0 ||
+        address.path[0] !== statement.id) continue;
+      const attachment = attachments.get(statement.id);
+      if (!attachment || attachment.base !== id || !frames[1] ||
+        !frameNeeds(frames[1]).some(([base, moment]) => base === body && moment < 0)) continue;
+      // A gap starts at the latest release of any holder. Keep every tied
+      // pair eligible, even when an unrelated statement comes first.
+      released ??= new Map();
+      const previous = released.get(attachment.pair);
+      if (previous !== undefined && previous < span.from) {
+        returningFrom ??= new Map();
+        returningFrom.set(span.from, Math.max(previous, returningFrom.get(span.from) ?? -1));
+      }
+      if (previous === undefined || previous < span.to)
+        released.set(attachment.pair, span.to);
     }
     let last: readonly [statement: number, span: IGroupSpan] | null = null;
     for (const next of order) {
       const [index, { from }]: readonly [number, IGroupSpan] = next;
       if (last !== null && from > last[1].to) {
         const [before, { to }]: readonly [number, IGroupSpan] = last;
-        const meant: boolean = begins.has(from) || (moved ??= isMovedWithin(statements, spans))(body, to, from);
+        const meant: boolean = begins.has(from) || returningFrom?.get(from) === to ||
+          (moved ??= isMovedWithin(statements, spans))(body, to, from);
         if (!meant)
           errors.push(cutFinding({
             kind: "missing",

@@ -299,6 +299,27 @@ describe("a worker with a limit for each file", () => {
     assert.deepEqual(processes.map(played), [[FIRST, HANGS], [HANGS, LAST]]);
   });
 
+  test("replacement steps share one absolute file deadline and the next file still runs", async () => {
+    vi.setSystemTime(1000);
+    const scene = await play([HANGS, LAST], undefined, {
+      id: "first", nextId: "second", passes: false, limitMs: FAR * 3 / 4,
+    });
+    try {
+      const response = await finish(scene.end);
+      assert.deepEqual(scene.limits, [
+        { kind: "step", attempt: 1, deadline: 46000, limitMs: 45000, elapsedMs: 45000 },
+        { kind: "file", attempt: 2, deadline: 61000, limitMs: FAR, elapsedMs: FAR },
+      ]);
+      assert.deepEqual(scene.open, [["a case", true], ["another case", false]]);
+      assert.deepEqual(scene.processes.map(played), [[HANGS], [HANGS], [LAST]]);
+      assert.deepEqual(messages(response), [
+        `${HANGS} was stopped after its limit of ${FAR} ms in "another case" and counts as failed.`,
+      ]);
+    } finally {
+      await scene.worker.stop();
+    }
+  });
+
   test("two different stopped steps each restart the file once and leave the next file intact", async (): Promise<void> => {
     const scene = await play([FIRST, HANGS, LAST], undefined, { id: "A", nextId: "B", passes: true });
     try {

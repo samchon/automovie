@@ -47,5 +47,6 @@ export function searchIllinoisRoot(
     b,
     Number.MIN_VALUE,
     iterations,
+    false,
   ).search;
 }

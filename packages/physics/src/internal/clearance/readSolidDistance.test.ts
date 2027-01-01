@@ -280,7 +280,8 @@ test.each([
       if (wide(kept) <= exact) {
         ++below;
         if (prove(kept, 1).type === "below") ++wrong.below;
-        if (open(kept).blocked.length > 0) ++wrong.blocked;
+        const safe = open(kept);
+        if (safe.blocked.length > 0 || safe.points?.length) ++wrong.blocked;
       }
       const shut = open(read + 1e-9);
       assert.equal(shut.blocked.length, 1);

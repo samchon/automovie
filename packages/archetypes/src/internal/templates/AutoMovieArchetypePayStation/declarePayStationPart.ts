@@ -141,11 +141,11 @@ export function declarePayStationPart(params: AutoMovieArchetypePayStation.IPart
     const capAssembly = AutoMovieArchetypePart.assemble({
       base: "mount",
       uses: {
-        mount: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ press: { frame: place([0, 0, 0], [0, 0, -1], [1, 0, 0]), accepts: "base" } })),
+        mount: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ press: { frame: place([0, 0, 0], [0, 0, -1], [1, 0, 0]), accepts: "both" } })),
         cap: AutoMovieArchetypePart.use(
           AutoMovieArchetypePart.leaf({
             element: { shape: { type: "tube", stations: [{ y: 0, outer: button.radius }, { y: button.proud, outer: button.radius }] }, material: "composite", color: colors.button, weight: { type: "allocated", share: 1 } },
-            ports: { origin: { frame: place([0, button.proud, 0], [0, -1, 0], [1, 0, 0]), accepts: "base" } },
+            ports: { origin: { frame: place([0, button.proud, 0], [0, -1, 0], [1, 0, 0]), accepts: "base" }, [faceSiteName]: { frame: faceSite.frame, accepts: "support" } },
             sites: { [faceSiteName]: faceSite },
             drawing: BUTTON_DRAWING,
           }),

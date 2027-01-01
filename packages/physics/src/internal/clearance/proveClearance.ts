@@ -387,14 +387,26 @@ export function proveClearance(
   ): AutoMoviePhysicsClearanceProof.IAnswer {
     const { least, admitted, unbound, fault, spans } = findings[index]!;
     const { gap }: IClearancePair = tested[index]!;
-    if (fault !== null)
-      return { pair: number, type: "untested", least: -Infinity, spans: [], reason: fault };
+    if (fault !== null) {
+      // The time walk records its pending siblings at the fault, preserving
+      // previously certified gaps. A box walk can stop on an interior pose.
+      const retained = time ? joinUnproven(spans, true) : [...spans];
+      if (!time)
+        retained.push({
+          from: Float64Array.from(domain, (range) => range.from),
+          to: Float64Array.from(domain, (range) => range.to),
+          least: -Infinity, cause: "unsupported",
+          worst: findings[index]!.observed ?? null,
+          missed: { from: null, to: null },
+        });
+      return { pair: number, type: "untested", least: -Infinity, spans: retained, reason: fault };
+    }
     if (unbound)
       return {
         pair: number,
         type: "untested",
         least: -Infinity,
-        spans: domain.length === 1 ? joinUnproven(spans, true) : [],
+        spans: domain.length === 1 ? joinUnproven(spans, true) : spans,
         reason: "No bound of the motion of these two links exists.",
       };
     if (!admitted)
@@ -409,7 +421,7 @@ export function proveClearance(
       type,
       least: lowerSum(least, gap),
       spans: domain.length === 1
-        ? joinUnproven(spans, until === "each" && !whole)
+        ? joinUnproven(spans, until !== "first")
         : spans,
       reason: reasonOf(type, whole),
     };

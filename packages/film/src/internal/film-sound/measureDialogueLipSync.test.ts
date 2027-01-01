@@ -560,3 +560,31 @@ describe("measureDialogueLipSync", (): void => {
     assert.equal(unrelated, 0);
   });
 });
+
+test("reads the union of staged PCM windows once across a long gap", () => {
+  const pcm = Float32Array.from({ length: 200 * 2000 }, (_, i) => Math.floor(i / 2000) % 2);
+  const hits = new Uint32Array(200);
+  const counted = new Proxy(pcm, {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) {
+        const frame = Math.floor(Number(key) / 2000);
+        hits[frame] = hits[frame]! + 1;
+      }
+      return Reflect.get(target, key, target);
+    },
+  });
+  const receipt = createLineReceipt("voice", pcm);
+  const read = (samples: Float32Array) => AutoMovieFilmSound.measureDialogueLipSync({
+    lines: [{ line: { id: "voice", language: "en", text: "voice", speaker: "a", startFrame: 0, endFrame: 200 }, receipt, samples }],
+    speakers: [180, 10, 12].map((startFrame, i) => ({
+      speaker: "a", actor: String(i), startFrame, endFrame: startFrame + 4,
+    })),
+    plan: { fps: 24, sampleRate: 48000, totalFrames: 200 },
+    drawn: Array.from({ length: 200 }, (_, i) => [i % 2, i % 2, i % 2]),
+  });
+  const result = read(counted);
+  assert.deepEqual(result, read(pcm));
+  assert.deepEqual(result.map((r) => r.actor), ["0", "1", "2"]);
+  for (let i = 0; i < hits.length; ++i)
+    assert.equal(hits[i], (i >= 4 && i < 22) || (i >= 174 && i < 190) ? 2000 : 0);
+});

@@ -58,7 +58,7 @@ export function declareWoodworkingToolPart(
     leaf: ReturnType<typeof AutoMovieArchetypePart.leaf>,
     at: ReturnType<typeof AutoMovieArchetypeLocalFrame.turns>,
   ): void => {
-    ports[`${name}Mount`] = { frame: at, accepts: "base" };
+    ports[`${name}Mount`] = { frame: at, accepts: "support" };
     uses[name] = AutoMovieArchetypePart.use(leaf);
     joins[name] = AutoMovieArchetypePart.fixed(
       AutoMovieArchetypePart.ref("root", `${name}Mount`),
@@ -137,7 +137,7 @@ export function declareWoodworkingToolPart(
       const id = `leaf${i}`;
       ports[`${id}Mount`] = {
         frame: AutoMovieArchetypeLocalFrame.turns([0, caseY, bladeStart], [{ axis: "x", degrees: 90 }]),
-        accepts: "base",
+        accepts: "support",
       };
       uses[id] = AutoMovieArchetypePart.use(bladeLeaf);
       const share = (i + 1) / leafCount;
@@ -172,7 +172,7 @@ export function declareWoodworkingToolPart(
         [0, AutoMovieArchetypeMeasure.sum([caseHeight, 0.0025]), AutoMovieArchetypeMeasure.product([0.5, caseLength])],
         [{ axis: "x", degrees: 90 }],
       ),
-      accepts: "base",
+      accepts: "support",
     };
     uses.button = AutoMovieArchetypePart.use(buttonLeaf);
     joins.bladeLock = AutoMovieArchetypePart.slide(
@@ -283,9 +283,9 @@ export function declareWoodworkingToolPart(
           options: { sandingBlock: {}, measuringTape: {}, chisel: {} },
         },
       },
-      limits: {
+      limits: kind === "measuringTape" ? {
         leaves: AutoMovieArchetypeDraw.limitCount<"leaves">(1, "A measuring tape needs between 1 and 64 leaves.", 64),
-      },
+      } : {},
     }),
   });
 }

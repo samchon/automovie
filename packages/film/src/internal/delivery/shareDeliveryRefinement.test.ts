@@ -4,6 +4,34 @@ import { test } from "vitest";
 import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { shareDeliveryRefinement } from "./shareDeliveryRefinement";
 
+test("does not borrow a rounded midpoint after adjacent foreign probe failures", (): void => {
+  const right: number = 9.25;
+  const left: number = right - 2 ** -23;
+  const grid: number[] = [left + 2 ** -25, left + 2 ** -24];
+  const target: IDeliveryTrack = {
+    channel: {
+      source: ["model", "m", "part", "p"], path: "weights",
+      interpolation: "sampled", times: [left, right],
+    },
+    metric: "weight", measure: "component", tolerance: 0.07, width: 1,
+    keys: new Map([[left, [0]], [right, [0]]]),
+    residual: 0.01, witness: right - 2 ** -25,
+  };
+  const collisions: number[] = [];
+  assert.equal(shareDeliveryRefinement(
+    [target], 8, new Map(grid.map((time) => [time, [Float64Array.of(1)]])),
+    grid, new Map(), new Map(), [left, right],
+    () => assert.fail("A peer cannot split adjacent encoded keys"),
+    undefined, (track, pivot) => {
+      assert.equal(track, target);
+      collisions.push(pivot);
+    },
+  ), null);
+  assert.deepEqual(collisions, [right - 2 ** -24]);
+  assert.equal(target.residual, 0.01);
+  assert.equal(target.witness, right - 2 ** -25);
+});
+
 test.each([32, 64])("inspects only the split among %i shared intervals", (count): void => {
   const keys = new Map<number, number[]>();
   const samples = new Map<number, Float64Array[]>();

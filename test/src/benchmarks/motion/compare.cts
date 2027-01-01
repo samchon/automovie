@@ -43,6 +43,7 @@ interface IVersion {
 
 /** What one process of the runner printed. */
 interface ITrial extends groupCases.ITrial {
+  readonly totals: readonly { work: unknown; modes: unknown }[];
   readonly profile: summarizeCpuProfile.ISummary | undefined;
 
   /** What stopped the process or one of its inputs. */
@@ -158,6 +159,10 @@ async function runTrial(
   const rows: IMotionRow[] = [];
   const errors: string[] = [];
   let loaded = false;
+  const counted = options.includes("--count") || options.includes("--owner-counts") || options.includes("--cast-counts");
+  const totals: { work: unknown; modes: unknown }[] = [];
+  const { validWorkTotal } = await import("./internal/validWorkTotal.ts");
+  let firstRow = 0;
   let profile: ITrial["profile"];
   for await (
     const line of
@@ -184,7 +189,6 @@ async function runTrial(
       loaded = true;
       const { expandOverlay } = await import("./internal/expandOverlay.ts");
       const names = options.flatMap((flag, i) => flag === "--count" ? [options[i + 1]!] : []);
-      const counted = names.length > 0 || options.includes("--owner-counts") || options.includes("--cast-counts");
       const overlays = version.options.flatMap((flag, i) =>
         flag === "--overlay" ? [version.options[i + 1]!] : []);
       const settings = {
@@ -195,11 +199,12 @@ async function runTrial(
           input, labels: labels.map((label) => label ?? null),
         })),
         overlay: await expandOverlay(workload === "reach"
-          ? [...overlays, "b6195a79fa1^:packages/compiler/src/internal/test/trial/"]
+          ? [...overlays, "b6195a79fa1e7477da4c2ed200d2f7224de0aa7d^:packages/compiler/src/internal/test/trial/"]
           : overlays),
         counts: counted ? names : null,
         castCounts: options.includes("--cast-counts"),
         target: nodeTarget(path.join(head, "test")),
+        esbuild: (require("esbuild") as { version: string }).version,
         seed: Number(options[options.indexOf("--seed") + 1]),
         node: process.version,
         v8: process.versions.v8,
@@ -211,11 +216,24 @@ async function runTrial(
           errors.push(`different ${key}: expected ${JSON.stringify(expected)}, received ${JSON.stringify(fields[key])}`);
     }
     if (stage === "row") rows.push(fields as unknown as IMotionRow);
+    if (stage === "work-total") {
+      const index = totals.length;
+      const work = fields.work;
+      if (!counted || !plans[index] || fields.workload !== workload ||
+          !isDeepStrictEqual(fields.input, plans[index]!.input) ||
+          rows.length - firstRow !== plans[index]!.labels.length ||
+          !validWorkTotal(rows.slice(firstRow), work, fields.modes))
+        errors.push("unexpected or invalid work total for input " + index);
+      else totals.push({ work, modes: fields.modes });
+      firstRow = rows.length;
+    }
     if (stage === "error") errors.push(JSON.stringify(fields));
     if (stage === "cpu-profile")
       profile = fields as unknown as summarizeCpuProfile.ISummary;
   }
   const status: string | undefined = await exit;
+  if (counted && totals.length !== plans.length)
+    errors.push("expected " + plans.length + " complete input totals, received " + totals.length);
   if (status === undefined && !loaded) errors.push("missing module load");
   record({ type: "exit", ...trial, status: status ?? "done" });
   // A row that was not measured also ends the process with 1, and its own case judges it.
@@ -223,7 +241,7 @@ async function runTrial(
     errors.length !== 0 || rows.some(({ outcome }: IMotionRow): boolean => outcome !== "measured")
   );
   if (status !== undefined && !explained) errors.push(status);
-  return { version: version.name, repeat, rows, profile, errors };
+  return { version: version.name, repeat, rows, profile, errors, totals };
 }
 
 /** A pair on either side of equality leaves the direction undecided. */
@@ -369,6 +387,7 @@ async function main(): Promise<void> {
   );
   const { readWorkloads } = await import("./internal/readWorkloads.ts");
   const { compareTrials: judge } = await import("./internal/compareTrials.ts");
+  const { comparedFields } = await import("./internal/comparedFields.ts");
   const { groupCases } = await import("./internal/groupCases.ts");
   const { planInputs } = await import("./internal/planInputs.ts");
   const { expandOverlay } = await import("./internal/expandOverlay.ts");
@@ -447,7 +466,7 @@ async function main(): Promise<void> {
       const counted = values["owner-counts"] || values["cast-counts"] || values.count.length !== 0;
       // Clean controls use the same versions, seed and input order in fresh
       // processes. They never contribute samples to either measured series.
-      const controls = (name === "sessions" || name === "formations") && counted
+      const controls = counted
         ? await Promise.all(versions.map((version) =>
             runTrial(version, name, plans, inputs, 1, brief, true)))
         : undefined;
@@ -462,8 +481,32 @@ async function main(): Promise<void> {
           (repeat % 2 === 1 ? versions : [...versions].reverse())
             .map((version: IVersion): Promise<ITrial> => runTrial(version, name, plans, options, repeat, brief)),
         ));
-      for (const trial of trials) note(name, trial);
-      const failed = [...(controls ?? []), ...trials].some((trial) => trial.errors.length !== 0);
+      for (const trial of trials) {
+        note(name, trial);
+        if (counted) {
+          const first = trials.find((item) => item.version === trial.version)!;
+          if (!isDeepStrictEqual(first.totals, trial.totals))
+            summary.errors.push(name + " " + trial.version + " changed total work at repeat " + trial.repeat);
+        }
+      }
+      if (values.profile) {
+        const trial = await runTrial(versions[1], name, plans, [...inputs, "--profile"], 0);
+        note(name, trial);
+        const reference = (controls ?? trials).find((item) => item.version === "head")!;
+        if (!trial.profile || trial.rows.length !== reference.rows.length)
+          summary.errors.push(name + " incomplete profile or changed row count");
+        else {
+          for (const [index, row] of trial.rows.entries()) {
+            const clean = reference.rows[index]!;
+            for (const key of comparedFields(clean, row))
+              if (!isDeepStrictEqual(clean[key], row[key]))
+                summary.errors.push(name + " profile row " + index + " changed " + key);
+          }
+          if (summary.errors.length === 0)
+            summary.profiles.push({ workload: name, profile: trial.profile });
+        }
+      }
+      const failed = summary.errors.length !== 0 || [...(controls ?? []), ...trials].some((trial) => trial.errors.length !== 0);
       const started = performance.now();
       if (brief) record({ type: "comparison-start", workload: name });
       const reader = await comparisonReader(workload, comparator, async () =>
@@ -498,18 +541,7 @@ async function main(): Promise<void> {
       }
       if (brief)
         record({ type: "comparison-end", elapsedMs: performance.now() - started });
-      if (values.profile) {
-        const trial: ITrial = await runTrial(
-          versions[1],
-          name,
-          plans,
-          [...inputs, "--profile"],
-          0,
-        );
-        note(name, trial);
-        if (trial.profile !== undefined)
-          summary.profiles.push({ workload: name, profile: trial.profile });
-      }
+
     }
     succeeded = summary.errors.length === 0 && summary.cases.length !== 0 &&
       summary.cases.every(({ verdict }: ICompared): boolean => verdict.status !== "fault");

@@ -671,6 +671,29 @@ describe("The first meeting with a moving target", (): void => {
     assert.ok(Number(far.errors[0]?.value) >= 1 && Number(far.errors[0]?.value) <= 1 + 1 / 4096);
   });
 
+  test("a stationary arrival spends both ramps and cruises only beyond two metres", () => {
+    // With acceleration and braking 2, the speed triangle has height t until the cap.
+    for (const [x, expected] of [[0.5, 1], [1.5, Math.sqrt(3)], [2, 2], [3, 2.5]] as const) {
+      const met = acceptStaged(AutoMovieKinematicsMeetingTime.find({
+        target: () => ({ success: true, value: { at: { x, y: 0, z: 0 }, recedes: 0 } }),
+        goers: [plain({ start: 0, speed: 2, acceleration: 2, braking: 2 })],
+        interval: { start: 0, end: 3 }, step: 1 / 60, tolerance: 1e-5,
+      }));
+      assert.deepEqual(met.at, { x, y: 0, z: 0 });
+      assert.ok(Math.abs(met.second - expected) <= 1e-5);
+      const peak = Math.min(2, met.second);
+      const ramp = peak / 2;
+      assert.ok(x <= peak * (met.second - ramp) + 1e-9);
+    }
+    // Accelerate for one second then brake for half a second to match the
+    // target's 1 m/s. The two distances are 1 and 0.75 metres.
+    const moving = acceptStaged(meet(even(0.25, 0, 1, 0, 1),
+      [plain({ speed: 2, acceleration: 2, braking: 2 })], 0, 1e-5));
+    assert.ok(Math.abs(moving.second - 1.5) <= 1e-5);
+    assert.ok(Math.abs(moving.at.x - 1.75) <= 1e-5);
+    assert.ok(Math.abs(2 - 2 * (moving.second - 1) - 1) <= 2e-5);
+  });
+
   test("acceleration-to-cap roots and two-horizon stationary misses keep ordered evidence", (): void => {
     const stationary = (x: number): AutoMovieKinematicsMeetingTime.IReadTarget => () => ({
       success: true, value: { at: { x, y: 0, z: 0 }, recedes: 0 },

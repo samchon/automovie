@@ -19,13 +19,14 @@ interface ISpanCursor {
 }
 
 /**
- * Play the written curve at every observed instant between the keys.
+ * Play the written curve at observed instants, including original keys when
+ * the file clock has moved or merged them.
  *
  * The declared law is checked apart from the rounding of the file. A straight turn
  * keeps its law on the exact arc, which the file means, and on the normalized chord
  * that the playback of the engine takes for near ends.
  */
-export function replayTrack(track: IMeasuredTrack): {
+export function replayTrack(track: IMeasuredTrack, includeKeys: boolean = false): {
   /** Null where no observation differs. */
   readonly worst: ITrackWitness | null;
   /** Whether the file differs by more than another order of the same arithmetic. */
@@ -55,7 +56,8 @@ export function replayTrack(track: IMeasuredTrack): {
   let second: number | null = null;
   let changed: boolean = false;
   let contradiction: number | null = null;
-  for (const [time, value] of track.observed) if (!own.has(time)) check(time, value);
+  for (const [time, value] of track.observed)
+    if (includeKeys || !own.has(time)) check(time, value);
   return {
     worst: second === null ? null : { maximum, second },
     changed,
@@ -69,7 +71,7 @@ export function replayTrack(track: IMeasuredTrack): {
     const leftTime: number = timeCursor.leftTime;
     const rightTime: number = timeCursor.rightTime;
     const duration: number = rightTime - leftTime;
-    const ratio: number = duration === 0
+    const ratio: number = duration === 0 || elapsed <= leftTime
       ? 0
       : (elapsed - leftTime) / duration;
     if (interpolation === "STEP")
@@ -103,14 +105,14 @@ export function replayTrack(track: IMeasuredTrack): {
         width * right,
         ratio,
       );
-    if (!sampled && !agrees(time, observed)) contradiction ??= time;
+    if (!sampled && !own.has(time) && !agrees(time, observed)) contradiction ??= time;
     const residual: number = measureChannelDifference(measure, actual, observed);
     // Two exact evaluations of the same packed affine segment can round
     // differently in binary64. Preserve the encoding status only on exact
     // agreement with an equivalent evaluation order. Keep every residual
     // in the budget, including the smaller ones after a larger witness.
     if (residual > 0 && !changed) {
-      changed = interpolation !== "LINEAR" || turns ||
+      changed = times.length !== seconds.length || interpolation !== "LINEAR" || turns ||
         seconds[left]! - start !== leftTime || seconds[right]! - start !== rightTime;
       for (let k: number = 0; k < width && !changed; ++k) {
         const x: number = data[left * width + k]!;

@@ -420,21 +420,88 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
   addPost("post-port-aft-stern", 1, edge(sternWidth), sternZ);
   addPost("post-port-fore-stem", 1, edge(stemWidth), stemZ);
 
-  if (!form.oars) {
+  const groups: IAutoMoviePartAssembly.IGroup[] = [];
+  const boundPosts = [params.straight ?? params.length, params.gate, params.postSpacing]
+    .some((value) => value !== undefined && typeof value !== "number");
+  if (!form.oars && boundPosts) {
+    // The enclosing draw decides the span and the number of intervals.
+    const span = (id: string, sign: 1 | -1, start: E, run: E): void => {
+      const mount = `m-${id}`;
+      frames.body![mount] = AutoMovieArchetypeLocalFrame.port(
+        idFrame([prod(sign, edge(beam)), freeboard, start]), "support",
+      );
+      const post = AutoMovieArchetypePart.leaf({
+        element: {
+          ...hullMat(colors.rail),
+          shape: { type: "strut", from: anchor([0, 0, 0]), to: anchor([0, railHeight, 0]), radius: railRadius },
+        },
+        ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
+        ...(drawings?.[id] === undefined ? {} : { drawing: drawings[id] }),
+      });
+      uses[id] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.assemble({
+        base: "start",
+        uses: {
+          start: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+            origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base"),
+          })),
+          post: AutoMovieArchetypePart.course(AutoMovieArchetypePart.use(post), {
+            shape: { type: "line", along: "z", align: "min", length: run, space: "between" },
+            spacing: { most: s("postSpacing") },
+            least: 2,
+          }),
+        },
+        joins: {},
+        ports: { origin: AutoMovieArchetypePart.ref("start", "origin") },
+      }));
+      joins[id] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", mount), AutoMovieArchetypePart.ref(id, "origin"));
+      railPostIds.push(id);
+    };
+    const sideRun = half(diff(straight, gate));
+    span("post-starboard", -1, neg(half(straight)), straight);
+    span("post-port-aft", 1, neg(half(straight)), sideRun);
+    span("post-port-fore", 1, half(gate), sideRun);
+  } else if (!form.oars) {
     const lenNum = typeof params.length === "number" ? params.length : kindDefaults.length;
     const straightNum = typeof params.straight === "number" ? params.straight : (2 / 3) * lenNum;
     const gateNum = typeof params.gate === "number" ? params.gate : (HULL_REF.gate ?? 1.4);
     const spacingNum = typeof params.postSpacing === "number" ? params.postSpacing : (HULL_REF.postSpacing ?? 1.5);
+    const spans: { prefix: string; sign: 1 | -1; fromZ: number; toZ: number; steps: number }[] = [];
     const addSpan = (prefix: string, sign: 1 | -1, fromZ: number, toZ: number) => {
-      let steps = 1;
-      while (steps * spacingNum < toZ - fromZ) steps += 1;
-      for (let k = 0; k <= steps; k++) {
-        addPost(`${prefix}-${k}`, sign, edge(beam), fromZ + (toZ - fromZ) * (k / steps));
-      }
+      // The draw reports invalid spacing. The terminal post also needs a copy key.
+      if (!(spacingNum > 0 && spacingNum < Infinity)) return;
+      const span = toZ - fromZ;
+      // Preserve the original product comparison at rounded pitch boundaries.
+      const estimate = span <= spacingNum ? 1 : Math.ceil(span / spacingNum);
+      const steps = estimate > 1 && (estimate - 1) * spacingNum >= span
+        ? estimate - 1
+        : estimate * spacingNum < span ? estimate + 1 : estimate;
+      spans.push({ prefix, sign, fromZ, toZ, steps });
     };
     addSpan("post-starboard", -1, -0.5 * straightNum, 0.5 * straightNum);
     addSpan("post-port-aft", 1, -0.5 * straightNum, -0.5 * gateNum);
     addSpan("post-port-fore", 1, 0.5 * gateNum, 0.5 * straightNum);
+    // The three rows share a single list of fitted parts and a single use map.
+    const available = 0xffff_ffff - Math.max(railPostIds.length, Object.keys(uses).length + Object.keys(frames).length);
+    const postCount = spans.reduce((total, row) => total + row.steps + 1, 0);
+    const oversizedSpan = spans.some(({ steps }) => !(steps >= 1 && steps < 0xffff_ffff));
+    if (!oversizedSpan && postCount > available)
+      groups.push({
+        count: { name: "railPosts", value: postCount, least: 1, most: available, reason: "The three rails share one list of fitted parts." },
+        index: "post",
+      });
+    for (const { prefix, sign, fromZ, toZ, steps } of spans) {
+      if (!(steps >= 1 && steps < 0xffff_ffff)) {
+        groups.push({
+          count: { name: prefix, value: steps, least: 1, most: 0xffff_fffe, reason: "The rail includes both end posts." },
+          index: "post",
+        });
+        continue;
+      }
+      if (oversizedSpan || postCount > available) continue;
+      for (let k = 0; k <= steps; k++) {
+        addPost(`${prefix}-${k}`, sign, edge(beam), fromZ + (toZ - fromZ) * (k / steps));
+      }
+    }
   }
   fits.push({ parts: railPostIds, depth: railRadius });
 
@@ -470,9 +537,28 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
   if (form.sails) {
     const rig = params.masts ?? build.masts.map(({ at, height, yards }) => ({ at: prod(at, length), height: prod(height, beam), yards }));
     const { top: topShare, taper: taperShare, span: spanShare, over, strap } = build.sails;
+    // Each yard publishes three sites. A yielding sail needs three pins in addition to the yard join.
+    const most = Math.min(
+      Math.floor((0xffff_ffff - Object.keys(pubSites).length) / 3),
+      Math.floor((0xffff_ffff - Object.keys(joins).length - rig.length) / (params.sheet === undefined ? 2 : 4)),
+    );
+    const yards = rig.reduce((n, m) =>
+      Number.isInteger(m.yards) && m.yards >= 0 && m.yards <= most ? n + m.yards : n, 0);
+    if (yards > most)
+      groups.push({
+        count: { name: "yards", value: yards, least: 0, most, reason: "All masts share the ship's joins and sites." },
+        index: "yard",
+      });
     rig.forEach((m, mi) => {
       addNamedLeaf("body", `mast-${mi}`, { type: "strut", from: anchor([0, freeboard, m.at]), to: anchor([0, sum(freeboard, m.height), m.at]), radius: mastRadius }, spruceM(colors.spars));
-      if (m.yards <= 0) return;
+      if (!Number.isInteger(m.yards) || m.yards < 0 || m.yards > most) {
+        groups.push({
+          count: { name: `masts.${mi}.yards`, value: m.yards, least: 0, most, reason: "A mast carries a whole number of yards." },
+          index: "yard",
+        });
+        return;
+      }
+      if (yards > most || m.yards === 0) return;
       const step = ratio(diff(prod(topShare, m.height), sailFoot), m.yards);
       const mz = sum(m.at, mastRadius, yardRadius);
       for (let yi = 0; yi < m.yards; yi++) {
@@ -577,7 +663,15 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
     const saddleIds: string[] = [];
     const oarIds: string[] = [];
 
-    for (let bi = 0; bi < benches; bi++) {
+    // Nine leaves and two articulated frames per side share the use map.
+    const most = Math.floor((0xffff_ffff - Object.keys(uses).length - Object.keys(frames).length) / 22);
+    const wholeBenches = Number.isInteger(benches) && benches >= 0 && benches <= most;
+    if (!wholeBenches)
+      groups.push({
+        count: { name: "benches", value: benches, least: 0, most, reason: "Rowers sit on whole benches." },
+        index: "bench",
+      });
+    for (let bi = 0; wholeBenches && bi < benches; bi++) {
       const bz = sum(benchFirst, prod(bi, benchPitch));
       const frontZ = diff(bz, half(benchDepth));
       const lockZ = diff(frontZ, lockAft);
@@ -712,13 +806,20 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
     addNamedLeaf("helmWheel", "helm-hub", { type: "tube", stations: [{ y: 0, outer: h.hub, inner: h.axle }, { y: h.hubLength, outer: h.hub, inner: h.axle }] }, oakM(colors.helm), wFrame);
     const spokeId = "helm-spoke";
     frames.helmWheel![`m-${spokeId}`] = AutoMovieArchetypeLocalFrame.port(wFrame, "support");
-    uses[spokeId] = AutoMovieArchetypePart.use(
-      AutoMovieArchetypePart.leaf({
-        element: { ...oakM(colors.helm), shape: { type: "strut", from: anchor([0, 0, 0]), to: anchor([0, rimI, 0]), radius: h.spoke } },
-        ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
-      }),
-      { course: { shape: { type: "circle" }, count: h.spokes, least: 3 } },
-    );
+    uses[spokeId] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.assemble({
+      base: "hub",
+      uses: {
+        hub: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+          origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base"),
+        })),
+        spoke: AutoMovieArchetypePart.course(AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+          element: { ...oakM(colors.helm), shape: { type: "strut", from: anchor([h.hub, 0, 0]), to: anchor([rimI, 0, 0]), radius: h.spoke } },
+          ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
+        })), { shape: { type: "circle" }, count: h.spokes, least: 3 }),
+      },
+      joins: {},
+      ports: { origin: AutoMovieArchetypePart.ref("hub", "origin") },
+    }));
     joins[spokeId] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("helmWheel", `m-${spokeId}`), AutoMovieArchetypePart.ref(spokeId, "origin"));
     frameSites.helmWheel = { helmRim: AutoMovieArchetypeContact.round({ frame: wFrame, radius: diff(wR, 0.5 * (h.tyre + h.rim)) }) };
     joins.helmWheel = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", "helmWheelPivot"), AutoMovieArchetypePart.ref("helmWheel", "root"), [neg(wheelTurn), wheelTurn], { home: 0 });
@@ -749,6 +850,7 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
     controls,
     fits,
     relations,
+    ...(groups.length === 0 ? {} : { groups }),
     ...(form.helm === "oar" ? {} : { counts: { spokes: { count: build.helm.spokes, least: 3, reason: "Three spokes hold a rim round its hub." } } }),
     rig: {
       ...(form.helm === "oar"

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieDialogueSpeakerBinding,
   IAutoMovieFilmSound,
   IAutoMovieMixFilmSound,
   IAutoMovieResult,
@@ -32,6 +33,19 @@ export function placeFilmDialogue(
   const warnings: IAutoMovieVideoEncodingError[] = [];
   const known: Set<string> = new Set();
   let sampleClock: ReturnType<typeof prepareSoundSampleClock> | undefined;
+  let groups: Map<string, IAutoMovieDialogueSpeakerBinding[]> | undefined;
+  function speakersFor(name: string): readonly IAutoMovieDialogueSpeakerBinding[] {
+    if (!groups) {
+      groups = new Map();
+      for (const binding of sound.speakers) {
+        const { speaker } = binding;
+        const group = groups.get(speaker);
+        if (group) group.push(binding);
+        else groups.set(speaker, [binding]);
+      }
+    }
+    return groups.get(name) ?? [];
+  }
   for (const [index, line] of sound.lines.entries()) {
     const path: string = `$input.sound.lines[${index}]`;
     if (known.has(line.id)) {
@@ -100,7 +114,7 @@ export function placeFilmDialogue(
       if (line.startFrame >= totalFrames) return;
       samples = samples.subarray(
         0,
-        Math.floor((totalFrames - line.startFrame) / clock.fps * clock.sampleRate),
+        sampleClock.at(totalFrames) - sampleClock.at(line.startFrame),
       );
       endFrame = totalFrames;
     }
@@ -110,7 +124,7 @@ export function placeFilmDialogue(
     );
     if (
       spoken.speaker !== undefined &&
-      bindDialogueSpeakers(spoken, sound.speakers).length === 0
+      bindDialogueSpeakers(spoken, speakersFor(spoken.speaker)).length === 0
     )
       warnings.push({
         ...filmSoundFinding(

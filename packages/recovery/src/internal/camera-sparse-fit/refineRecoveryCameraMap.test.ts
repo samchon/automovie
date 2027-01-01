@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type {
   IAutoMovieRecoveryCameraView,
   IAutoMovieRecoveryMapJointResult,
@@ -8,10 +8,10 @@ import type {
   IAutoMovieRecoveryMapPose,
 } from "../contracts";
 
+import * as projection from "../camera-calibration/projectRecoveryMapPoint";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
-import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import { evaluateRecoveryScenePoint } from "../camera-scene/evaluateRecoveryScenePoint";
 import { prepareRecoveryMapEvaluation } from "./prepareRecoveryMapEvaluation";
 import { refineRecoveryCameraMap } from "./refineRecoveryCameraMap";
@@ -55,6 +55,35 @@ describe("refineRecoveryCameraMap", (): void => {
       assert.equal(evaluate(state, 0.01, 0, 0, () => false), null);
     }
     assert.deepEqual(rejected, [0, 0]);
+  });
+
+  test("pixel-only rejection leaves derivatives to accepted camera states", () => {
+    for (const count of [8, 16]) {
+      const state = { poses: fixture.poses, landmarks: landmarks(0.1, count) };
+      const evaluate = prepareRecoveryMapEvaluation(intrinsics, policy.lossScalePx);
+      const calls = vi.spyOn(projection, "projectRecoveryMapPoint");
+      try {
+        assert.equal(evaluate(state, 0.01, 0, 0, () => true), null);
+        assert.equal(calls.mock.calls.length, 0);
+        // A full derivative evaluation of the same rejected state would
+        // differentiate three observations per point.
+        for (const landmark of state.landmarks)
+          for (const { viewIndex } of landmark.observations)
+            assert.ok(projection.projectRecoveryMapPoint(state.poses[viewIndex]!, landmark.point, intrinsics[viewIndex]!));
+        assert.equal(calls.mock.calls.length, count * 3);
+        calls.mockClear();
+        const fit = requireRecoveryValue(refineRecoveryCameraMap(
+          fixture.poses, landmarks(0, count), intrinsics, policy, budget, () => undefined,
+        ));
+        assert.equal(fit.report.termination, "gradient");
+        assert.equal(fit.report.observationCount, 3 * count);
+        assert.ok(calls.mock.calls.length > 0 && calls.mock.calls.length <= count * 3);
+        for (const { id, point } of fit.landmarks)
+          assert.ok(near(point, fixture.points[id]!, 1e-4));
+      } finally {
+        calls.mockRestore();
+      }
+    }
   });
 
   test("stops on the gradient at the exact state after one poll", (): void => {
@@ -177,7 +206,7 @@ describe("refineRecoveryCameraMap", (): void => {
     }));
     function errors(map: Pick<IAutoMovieRecoveryMapJointResult, "poses" | "landmarks">): number[] {
       return map.landmarks.flatMap(({ point, observations }): number[] => observations.map(({ viewIndex, pixel }): number => {
-        const [x, y] = projectRecoveryMapPoint(map.poses[viewIndex]!, point, intrinsics[viewIndex]!)!.pixel;
+        const [x, y] = projection.projectRecoveryMapPoint(map.poses[viewIndex]!, point, intrinsics[viewIndex]!)!.pixel;
         return Math.hypot(x - pixel[0], y - pixel[1]);
       }));
     }

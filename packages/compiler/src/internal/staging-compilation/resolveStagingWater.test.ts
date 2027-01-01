@@ -232,6 +232,8 @@ for (const waves of [
       const surface = query.surfaceAt(x, z, second);
       assert.ok(surface);
       assert.ok(Math.abs(surface.level - (1 + particle.y)) < 0.0001);
+      assert.ok(Math.abs(surface.level - (1 + read(6 - z, x - 2).height)) < 0.0001,
+        JSON.stringify({ x, z, second, particle, surface }));
       assert.deepEqual(query.mediumAt({ x, y: 0, z }, second), MEDIUM);
       assert.equal(query.mediumAt({ x, y: -2, z }, second), null);
       assert.equal(query.mediumAt({ x: x + 3, y: 0, z }, second), null);

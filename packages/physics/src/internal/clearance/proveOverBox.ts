@@ -239,7 +239,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
           from: box.from,
           to: box.to,
           least: -Infinity,
-          worst: null,
+          worst: witness(index, box.from, box.to),
           missed: UNREAD,
         }, "unsupported"));
       }
@@ -286,9 +286,10 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
   // Whether these hold any admitted pose is not known, and they are clear if they do.
   if (!admitted)
     for (const box of [...waiting].reverse()) leaveOpen(box, false);
-  for (const finding of findings)
-    finding.admitted =
-    admitted || finding.spans.length > 0;
+  for (const [index, finding] of findings.entries()) {
+    finding.admitted = admitted || finding.spans.length > 0;
+    if (worst[index]) finding.observed = worst[index]!;
+  }
   return stack.length === 0 && (admitted || waiting.length === 0);
 
   function leaveOpen({ from, to, pairs: left }: IBox, unknown: boolean): void {
@@ -341,7 +342,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
         from,
         to,
         least: -Infinity,
-        worst: null,
+        worst: witness(index, from, to),
         missed: UNREAD,
       }, "unsupported"));
       return true;
@@ -356,7 +357,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
         from,
         to,
         least: -Infinity,
-        worst: null,
+        worst: witness(index, from, to),
         missed: UNREAD,
       }, "unsupported"));
       return true;
@@ -390,7 +391,7 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
         from,
         to,
         least: -Infinity,
-        worst: null,
+        worst: witness(index, from, to),
         missed: UNREAD,
       }, "unresolved"));
       return true;

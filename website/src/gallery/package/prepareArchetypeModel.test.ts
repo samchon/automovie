@@ -160,6 +160,98 @@ describe("prepareArchetypeModel.pose", (): void => {
     }
   });
 
+  for (const registered of [false, true])
+    test(`the ${registered ? "registered" : "inline"} book keeps scene aliases, default mass and detached readers`, () => {
+      const declaration = AutoMovieArchetypePart.model("book", AutoMovieArchetypePart.use(
+        AutoMovieArchetypeBook.part(), {
+          slot: {
+            demand: { sites: { bookmark: {}, grip: {} } },
+            names: { sites: { bookmark: "page-edge", grip: "face" } },
+          },
+        },
+      ));
+      const executed: string[] = [];
+      const session = new AutoMovieCompiler({
+        observe({ type, name }) { if (type === "execute") executed.push(name); },
+      });
+      const readers: IAutoMoviePreparedModelReader[] = [];
+      try {
+        const model = (() => {
+          try {
+            if (registered) assert.ok(session.replace([declaration]).success);
+            const source = registered ? { target: "part-model", id: "book" } as const : declaration;
+            // Preparing by source selects the provider. A publication already
+            // owns its mass and cannot expose an eager mass query here.
+            executed.length = 0;
+            const direct = session.model.prepare(source, {
+              tables: ["pose"], sites: [], poseAffordances: "scene",
+            });
+            if (!direct.success) assert.fail(JSON.stringify(direct.errors));
+            readers.push(direct.value);
+            assert.deepEqual(executed.filter((name) => name === "partModel.mass" || name === "partModel.bodyMass"), []);
+            const publication = session.model.compile(source);
+            if (!publication.success) assert.fail(JSON.stringify(publication.errors));
+            assert.ok(executed.includes("partModel.mass"));
+            const standard = session.model.prepare(publication.value, { tables: ["pose"], sites: [] });
+            if (!standard.success) assert.fail(JSON.stringify(standard.errors));
+            readers.push(standard.value);
+            const projected = session.model.prepare(publication.value, {
+              tables: ["pose"], sites: [], poseAffordances: "scene",
+            });
+            if (!projected.success) assert.fail(JSON.stringify(projected.errors));
+            readers.push(projected.value);
+            const prepared = prepareArchetypeModel(declaration, session);
+            if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+            readers.push(prepared.value.reader as IAutoMoviePreparedModelReader);
+            return prepared.value;
+          } finally {
+            session.close();
+          }
+        })();
+        assert.ok(model.body && Math.abs(model.body.mass - 0.25) < 1e-12);
+        const ids = model.affordances.map(({ id }) => id);
+        assert.deepEqual([...ids].sort(), ["bookmark", "cover", "cover-edge", "edge", "face", "grip", "hinge", "page", "page-edge"]);
+        assert.equal(ids.at(-1), "bookmark");
+        const frames = [];
+        for (const page of [0, 90, 9999, 0]) {
+          const request = { type: "pose", state: { page: [page] } } as const;
+          const standard = readers[1]!.read(request);
+          const scene = model.reader.read(request);
+          assert.deepEqual(readers[0]!.read(request), scene);
+          assert.deepEqual(readers[2]!.read(request), scene);
+          assert.equal(standard.success, page !== 9999);
+          assert.equal(scene.success, standard.success);
+          if (!standard.success && !scene.success) assert.deepEqual(scene.errors, standard.errors);
+          assert.deepEqual(scene.warnings, standard.warnings);
+          assert.ok(standard.value && scene.value);
+          assert.deepEqual(scene.value.parts, standard.value.parts);
+          assert.deepEqual(standard.value.affordances.map(({ id }) => id), ids.filter((id) => !["cover", "hinge", "page"].includes(id)));
+          assert.deepEqual(scene.value.affordances.map(({ id }) => id), ids);
+          const places = new Map(scene.value.affordances.map((place) => [place.id, place]));
+          assert.deepEqual(places.get("bookmark"), { ...places.get("page-edge"), id: "bookmark" });
+          assert.deepEqual(places.get("grip"), { ...places.get("face"), id: "grip" });
+          if (page === 0 || page === 90) {
+            // The 133 mm page swings about the spine at half thickness.
+            const point = places.get("bookmark")!.frame.translation;
+            const x = page === 0 ? 0.0665 : -0.0665;
+            const y = page === 0 ? 0.012 : 0.145;
+            assert.ok(Math.hypot(point.x - x, point.y - y, point.z) < 1e-12,
+              JSON.stringify({ registered, page, point }));
+          }
+          frames.push(places.get("bookmark")!.frame);
+        }
+        assert.notDeepEqual(frames[0], frames[1]);
+        assert.deepEqual(frames[0], frames[3]);
+      } finally {
+        for (const reader of readers) reader.close();
+      }
+      for (const reader of readers) {
+        const stale = reader.read({ type: "pose", state: {} });
+        assert.ok(!stale.success && stale.value === null);
+        assert.equal(stale.errors[0]!.kind, "stale");
+      }
+    });
+
   test("compiles and poses a part-model declaration", (): void => {
     const declaration = AutoMovieArchetypePart.model(
       "book",
@@ -176,5 +268,15 @@ describe("prepareArchetypeModel.pose", (): void => {
     const posedValue = posed.value;
     assert.ok(posedValue !== null);
     assert.notDeepEqual(posedValue.parts, preparedModel.parts);
+    const ids = preparedModel.affordances.map(({ id }) => id);
+    assert.deepEqual([...ids].sort(), ["cover", "cover-edge", "edge", "face", "grip", "hinge", "page", "page-edge"]);
+    assert.deepEqual(posedValue.affordances.map(({ id }) => id), ids);
+    const partial = prepareArchetypeModel.pose(preparedModel, { hinge: [9999] });
+    assert.ok(!partial.success && partial.value !== null);
+    assert.deepEqual(partial.value.affordances.map(({ id }) => id), ids);
+    const recovered = prepareArchetypeModel.pose(partial.value, { hinge: [0] });
+    if (!recovered.success) assert.fail(JSON.stringify(recovered.errors));
+    assert.deepEqual(recovered.value.affordances.map(({ id }) => id), ids);
+    assert.deepEqual(recovered.value.parts, preparedModel.parts);
   });
 });

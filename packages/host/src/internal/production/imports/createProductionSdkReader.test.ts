@@ -115,6 +115,38 @@ describe("createProductionSdkReader", (): void => {
     }
   });
 
+  test("a linked SDK resolves a slash-delimited manifest entry to one native file", async () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "automovie-sdk-entry-")));
+    const name = "@automovie/nested";
+    const link = path.join(root, "node_modules", name);
+    const sdk = path.join(root, "linked SDK");
+    const entry = path.join(sdk, "lib", "nested", "main.js");
+    try {
+      fs.mkdirSync(path.dirname(link), { recursive: true });
+      fs.mkdirSync(path.dirname(entry), { recursive: true });
+      fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ dependencies: { [name]: "1.0.0" } }));
+      fs.writeFileSync(path.join(sdk, "package.json"), JSON.stringify({
+        name, version: "1.0.0", main: "./lib/nested/main.js",
+      }));
+      fs.symlinkSync(sdk, link, "junction");
+      const reads: string[] = [];
+      const identify = () => readProductionSdkIdentity(root, "production", async (file) => {
+        reads.push(file);
+        return hashPresentFile(file);
+      });
+      fs.writeFileSync(entry, "export default 1;");
+      const original = await identify();
+      fs.writeFileSync(entry, "export default 2;");
+      assert.notEqual(await identify(), original);
+      fs.writeFileSync(entry, "export default 1;");
+      assert.equal(await identify(), original);
+      assert.deepEqual(reads.filter((file) => file.endsWith("main.js")), [entry, entry, entry]);
+    } finally {
+      if (fs.existsSync(link)) fs.unlinkSync(link);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test("observes working-tree edits immediately, invalidates on HEAD change, and recovers from errors", async (): Promise<void> => {
     const temp: string = fs.mkdtempSync(
       path.join(os.tmpdir(), "automovie-sdk-reader-"),

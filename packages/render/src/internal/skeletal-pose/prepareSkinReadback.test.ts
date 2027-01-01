@@ -8,13 +8,13 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderSkinReadback } from "../../scene/skeletal/AutoMovieRenderSkinReadback";
 import { isMorphRegionMesh } from "../scene-assembly/isMorphRegionMesh";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import type { ISparseMorphUniforms } from "./ISparseMorphUniforms";
 import type { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { createSkinReadbackPiece } from "./createSkinReadbackPiece";
-import { prepareSkinReadback } from "./prepareSkinReadback";
 import { readSparseMorphUniforms } from "./readSparseMorphUniforms";
 
 /** A rig of one link, which carries the whole skin. */
@@ -127,7 +127,7 @@ describe("prepareSkinReadback", (): void => {
   test("syncs sparse morph uniforms per piece, advances rolling sentinel without full zeroing, unpacks unrolled RGBA->RGB and rejects stale coverage", (): void => {
     const prepared = prepareSceneModel(createMultiRegionModel("linear", 4));
     const instance = prepared.instantiate();
-    const reader = prepareSkinReadback(instance.model);
+    const reader = AutoMovieRenderSkinReadback.prepare(instance.model);
     try {
       const part: PosedSkinnedMesh = instance.model.parts.get("body") as PosedSkinnedMesh;
       const child: PosedSkinnedMesh = part.children.find(isMorphRegionMesh)!;
@@ -135,6 +135,8 @@ describe("prepareSkinReadback", (): void => {
       child.morphTargetInfluences![0] = 0.25;
 
       const sentinelsSeen: number[] = [];
+      const targets = new Set<THREE.WebGLRenderTarget>();
+      const programs = new Set<THREE.ShaderMaterial>();
       const readModesSeen: number[] = [];
       const syncedPosTextures: THREE.DataArrayTexture[] = [];
       const readDims: [number, number][] = [];
@@ -145,6 +147,8 @@ describe("prepareSkinReadback", (): void => {
       let autoClear: boolean = true;
       let lastPoints: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial> | null = null;
       let simulateStaleAlpha: boolean = false;
+      let face: number = 4;
+      let level: number = 2;
 
       const fakeRenderer = {
         get autoClear(): boolean {
@@ -154,11 +158,13 @@ describe("prepareSkinReadback", (): void => {
           autoClear = value;
         },
         getRenderTarget: (): THREE.WebGLRenderTarget | null => currentTarget,
-        getActiveCubeFace: (): number => 0,
-        getActiveMipmapLevel: (): number => 0,
+        getActiveCubeFace: (): number => face,
+        getActiveMipmapLevel: (): number => level,
         getClearAlpha: (): number => clearAlpha,
         getClearColor: (out: THREE.Color): THREE.Color => out.copy(clearColor),
-        setRenderTarget: (t: THREE.WebGLRenderTarget | null): void => {
+        setRenderTarget: (t: THREE.WebGLRenderTarget | null, f = 0, mip = 0): void => {
+          face = f;
+          level = mip;
           currentTarget = t;
         },
         setClearColor: (color: number | THREE.Color, alpha?: number): void => {
@@ -169,6 +175,7 @@ describe("prepareSkinReadback", (): void => {
         render: (object: THREE.Object3D): void => {
           const pts = object as THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
           lastPoints = pts;
+          programs.add(pts.material);
           const s: number = pts.material.uniforms.sentinel!.value as number;
           sentinelsSeen.push(s);
           readModesSeen.push(pts.material.uniforms.readMode!.value as number);
@@ -184,10 +191,11 @@ describe("prepareSkinReadback", (): void => {
           buffer: Float32Array,
         ): void => {
           readDims.push([w, h]);
+          targets.add(_rt);
           const sentinel: number = lastPoints!.material.uniforms.sentinel!.value as number;
           const count: number = lastPoints!.geometry.getAttribute("position").count;
           for (let v: number = 0; v < count; ++v) {
-            buffer[4 * v] = v + 0.25;
+            buffer[4 * v] = lastPoints!.material.uniforms.readMode!.value === 1 ? -1 : v + 0.25;
             buffer[4 * v + 1] = v + 0.5;
             buffer[4 * v + 2] = v + 0.75;
             buffer[4 * v + 3] = simulateStaleAlpha && v === count - 1 ? sentinel - 1 : sentinel;
@@ -230,6 +238,24 @@ describe("prepareSkinReadback", (): void => {
       assert.deepEqual(sentinelsSeen, [1, 2, 3, 4]);
       assert.deepEqual(readModesSeen, [0, 0, 1, 1]);
 
+      const fault = new Error("nested visitor");
+      let visits: number = 0;
+      reader.read(fakeRenderer, (_id, _mesh, positions): void => {
+        const saved = positions.slice();
+        const outerTarget = currentTarget;
+        assert.throws(() => reader.readNormals(fakeRenderer, (_name, _part, normals): void => {
+          ++visits;
+          assert.equal(normals[0], -1);
+          assert.deepEqual(positions, saved);
+          throw fault;
+        }), (error: unknown): boolean => error === fault);
+        assert.equal(currentTarget, outerTarget);
+        assert.deepEqual([face, level, autoClear, clearAlpha], [0, 0, false, 0]);
+        assert.deepEqual(positions, saved);
+      });
+      assert.equal(visits, 2);
+      assert.deepEqual([face, level, clearColor.getHex(), clearAlpha], [4, 2, 0x123456, 0.75]);
+
       // Stale alpha from a previous piece (sentinel - 1) is rejected loudly.
       simulateStaleAlpha = true;
       assert.throws(
@@ -243,6 +269,23 @@ describe("prepareSkinReadback", (): void => {
       assert.equal(clearColor.getHex(), 0x123456);
       assert.equal(clearAlpha, 0.75);
       assert.equal(autoClear, true);
+      assert.deepEqual([face, level], [4, 2]);
+      simulateStaleAlpha = false;
+      const recovered: number[][] = [];
+      reader.read(fakeRenderer, (_id, _mesh, xyz): void => { recovered.push(Array.from(xyz)); });
+      assert.deepEqual(recovered, visited.map(([, , xyz]) => xyz));
+      assert.equal(targets.size, 1);
+      assert.equal(programs.size, 2);
+      const failed = new Error("release readback target");
+      let retired: number = 0;
+      for (const target of targets)
+        target.addEventListener("dispose", (): void => { throw failed; });
+      for (const program of programs)
+        program.addEventListener("dispose", (): void => { ++retired; });
+      assert.throws(() => reader.dispose(), (error: unknown): boolean => error === failed);
+      reader.dispose();
+      assert.equal(retired, 2);
+      assert.throws(() => reader.read(fakeRenderer, () => {}), /already disposed/u);
       initialTarget.dispose();
     } finally {
       reader.dispose();

@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { AutoMovieRecoveryGuideFitting } from "../../guides";
 import type { IDirection } from "./IDirection";
 import type { IGuideArc } from "./IGuideArc";
@@ -29,9 +31,13 @@ export function measureGuideArc(
   const first: number = angleAfter(template, start.angle);
   const span: number = angleSpan(start.angle, end.angle);
 
-  function check(d: IDirection, a: number, b: number): void {
+  function check(d: IDirection, a: number, b: number, other: IDirection = d): void {
     ++work.boundaryChecks;
-    const miss: number = a > 0 && b > 0 ? Math.abs(a - b) : Infinity;
+    let miss: number = Infinity;
+    if (a > 0 && a < Infinity && b > 0 && b < Infinity)
+      miss = d.x === other.x && d.y === other.y
+        ? Math.abs(a - b)
+        : AutoMovieGeometryMath.hypot(d.x * a - other.x * b, d.y * a - other.y * b);
     if (miss > result.miss) {
       result.miss = miss;
       result.witness = d;
@@ -62,7 +68,9 @@ export function measureGuideArc(
         i = (i + 1) % points.length;
         after = points[i]!;
       }
-      check(b, rb, chordRadius(before, before.radiusMm, after, after.radiusMm, b));
+      if (b.angle === after.angle) check(b, rb, after.radiusMm, after);
+      else if (b.angle === before.angle) check(b, rb, before.radiusMm, before);
+      else check(b, rb, chordRadius(before, before.radiusMm, after, after.radiusMm, b));
       if (last) break;
       if (after.angle === b.angle) {
         before = after;

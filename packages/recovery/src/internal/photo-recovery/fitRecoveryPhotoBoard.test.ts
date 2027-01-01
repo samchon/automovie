@@ -2,6 +2,7 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { requiredRecoveryCameraTrials } from "../image-calibration/requiredRecoveryCameraTrials";
 import { sampleRecoveryCameraIndices } from "../image-calibration/sampleRecoveryCameraIndices";
 import type { IRecoveryPhotoBoardBudget } from "./IRecoveryPhotoBoardBudget";
 import type { IRecoveryPhotoCalibrationPolicy } from "./IRecoveryPhotoCalibrationPolicy";
@@ -61,6 +62,61 @@ test("an asked sampling confidence ends the trials and keeps the consensus", () 
   assert.ok(reads < unstopped / 2, `${reads} of ${unstopped} site reads`);
 });
 
+test("retains the circular board control across inclusive confidence endpoints", () => {
+  const sites: AutoMovieVector2Tuple[] = [[5, 0], [4, 3], [3, 4], [0, 5], [-3, 4], [-4, 3], [-5, 0], [0, -5]];
+  function run(confidence?: number) {
+    let reads = 0;
+    const fit = fitRecoveryPhotoBoard(viewCorners(sites, () => ++reads), 0,
+      confidence === undefined ? policy : { ...policy, samplingConfidence: confidence }, budget);
+    return { fit, reads };
+  }
+  const all = run(), zero = run(0), middle = run(0.75), certain = run(1);
+  for (const { fit } of [all, certain]) {
+    assert.deepEqual(fit.rejected, [7]);
+    assert.equal(fit.corners.length, 7);
+  }
+  for (const { fit } of [zero, middle]) {
+    assert.ok(fit.corners.length >= 4);
+    assert.equal(fit.corners.length + fit.rejected.length, 8);
+  }
+  assert.ok(zero.reads < all.reads);
+  assert.ok(middle.reads <= all.reads);
+  assert.equal(certain.reads, all.reads);
+});
+
+test("a complete-data trial cannot claim random sampling confidence on partial support", () => {
+  const corners: IRecoveryPhotoCorner[] = [];
+  for (let i = 0; i < 24; i++) {
+    const angle = i * Math.PI / 12;
+    const x = Math.cos(angle), y = Math.sin(angle);
+    corners.push({ site: [x, y], pixel: [600 + 100 * x, 500 + 100 * y] });
+  }
+  corners.push({ site: [0, 0], pixel: [604, 500] });
+  const fit = fitRecoveryPhotoBoard(corners, 0, { ...policy, samplingConfidence: 0.75 },
+    { ...budget, maxObservations: 25, maxResectionTrials: 1 });
+  assert.deepEqual(fit.rejected, [24]);
+  // Of C(25,4) draws, 21/25 exclude the single bad corner.
+  assert.deepEqual(fit.exhausted, { draws: 0, usable: 0, required: 1 });
+});
+
+test("four good corners and a usable four-corner model are different sampling events", () => {
+  let draws = 0, good = 0, usable = 0, goodUsable = 0;
+  // Five sites on one line and three in general position. Only site 7 is wrong.
+  for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++)
+    for (let c = b + 1; c < 8; c++) for (let d = c + 1; d < 8; d++) {
+      ++draws;
+      if (d < 7) ++good;
+      if (c < 5) continue;
+      ++usable;
+      if (d < 7) ++goodUsable;
+    }
+  assert.deepEqual([draws, good, usable, goodUsable], [70, 35, 35, 10]);
+  assert.equal(requiredRecoveryCameraTrials(8, 7, 4, 0.75), 2);
+  assert.equal(requiredRecoveryCameraTrials(8, 7, 4, 0.75 + Number.EPSILON), 3);
+  assert.equal(1 - (1 - good / draws) * (1 - good / draws), 0.75);
+  assert.ok(1 - (1 - goodUsable / usable) * (1 - goodUsable / usable) < 0.75);
+});
+
 test("keeps ordered accepted corners and exact rejected indices for any bad corner", () => {
   const sites: AutoMovieVector2Tuple[] = [[5, 0], [4, 3], [3, 4], [0, 5], [-3, 4], [-4, 3], [-5, 0], [0, -5]];
   for (const badAt of [2, 7]) {
@@ -118,6 +174,10 @@ test("accepts inclusive sampling confidence endpoints with one wrong corner", ()
   // Confidence 0 needs one successful random draw; 0.75 needs two; 1 never stops by confidence.
   assert.equal(zero.reads, 16 + 12 + 7 + 8);
   assert.equal(middle.reads, 16 + 24 + 7 + 8);
+  assert.equal(zero.fit.exhausted, undefined);
+  assert.equal(middle.fit.exhausted, undefined);
+  assert.equal(certain.fit.exhausted?.draws, budget.maxResectionTrials - 1);
+  assert.equal(certain.fit.exhausted?.required, Infinity);
   assert.equal(certain.reads, all.reads);
   assert.ok(zero.reads < middle.reads && middle.reads < all.reads);
   // Accepted members satisfy the support gate under the fitted homography.

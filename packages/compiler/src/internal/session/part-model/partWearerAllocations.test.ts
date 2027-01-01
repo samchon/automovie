@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMeshReduction } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieDressing,
@@ -5,7 +6,7 @@ import type {
   IAutoMoviePartModel,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { AutoMovieCompilerCore } from "../../../core";
 import { createJobTrial } from "../../job/createJobTrial";
@@ -75,8 +76,27 @@ test("provider allocations are reserved before allocation and released after the
   assert.ok(trial.usage().peak.live >= slots);
   assert.equal(trial.usage().live, 0);
   reserves.length = 0;
+  using calls = vi.spyOn(AutoMovieGeometryMeshReduction, "reduce");
   const skin = compiler.model.product(dressing, { type: "wearerSkin", deviation: 0 });
   assert.ok(skin.success);
+  assert.equal(calls.mock.calls.length, 1);
+  const [positions, indices, deviation, work] = calls.mock.calls[0]!;
+  assert.ok(work);
+  assert.equal(deviation, 0);
+  const vertices = positions.length / 3;
+  const faces = indices.length / 3;
+  // Two index lists, face heads, four vertex tables, counters, flags,
+  // eleven quadric coefficients per vertex and three witness weights.
+  const scratch = 4 * (7 * faces + 5 * vertices) + vertices + 8 * (11 * vertices + 3);
+  const output = 8 * (vertices + indices.length);
+  const first = reserves.indexOf(output);
+  const temporary = reserves.indexOf(scratch, first + 1);
+  assert.ok(first >= 0 && temporary > first);
+  assert.ok(reserves.indexOf(4 * vertices, temporary + 1) > temporary);
+  assert.ok(trial.usage().peak.live >= output + scratch);
+  assert.equal(trial.usage().live, 0);
+  assert.deepEqual(compiler.model.product(dressing, { type: "wearerSkin", deviation: 0 }), skin);
+  assert.equal(calls.mock.calls.length, 1);
   assert.deepEqual(skin, ordinary.model.product(dressing, { type: "wearerSkin", deviation: 0 }));
   const reduced = 8 * (Math.ceil(carrier.value.positions.length / 3) + carrier.value.indices.length);
   assert.ok(reserves.includes(reduced), `missing wearer skin reserve ${reduced} in ${reserves.join(",")}`);

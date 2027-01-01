@@ -23,11 +23,19 @@ export function joinUnproven(
       before === undefined ||
       before.to[0] !== span.from[0] ||
       (separateUnfinished && (before.least === -Infinity || span.least === -Infinity)) ||
+      before.below !== span.below ||
+      (separateUnfinished && !span.below && (before.worst !== null || span.worst !== null)) ||
       before.cause !== span.cause
     )
       joined.push(span);
     else {
+      const ceiling = span.below ? Math.max(before.ceiling!, span.ceiling!) : undefined;
+      const exclusive = ceiling !== undefined &&
+        (before.ceiling !== ceiling || before.ceilingExclusive) &&
+        (span.ceiling !== ceiling || span.ceilingExclusive);
       const merged: AutoMoviePhysicsClearanceProof.ISpan = {
+        ...(ceiling !== undefined && { below: true, ceiling }),
+        ...(exclusive && { ceilingExclusive: true as const }),
         from: before.from,
         to: span.to,
         least: Math.min(before.least, span.least),

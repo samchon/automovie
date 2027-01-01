@@ -64,7 +64,9 @@ export async function evaluateProductionCheck(
     // What an abort broke off says nothing about the check.
     await checkInterruption(context.signal);
     if (run.retained === false) return run.outcome;
-    if ((await sign()) !== signature)
+    const current = await sign();
+    await checkInterruption(context.signal);
+    if (current !== signature)
       return {
         state: "stale",
         message: text.changed,
@@ -84,6 +86,7 @@ export async function evaluateProductionCheck(
       file,
       `${JSON.stringify(receipt)}\n`,
       run.outcome.state === "failed",
+      context.signal,
     );
     return { evidence, ...run.outcome };
   }

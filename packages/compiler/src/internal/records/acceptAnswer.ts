@@ -32,7 +32,7 @@ export function acceptAnswer(
   // A settled answer gives the same values at every read, so an equal one goes before anything
   // of it is walked for the store. Of any other one compare the snapshot. Comparing the raw
   // result first would call an accessor twice whenever this record actually changed.
-  const debit = store.activeTrial?.debit;
+  const debit = store.activeTrial?.debit.bind(store.activeTrial);
   if (before && query.settled && !query.opaque && equalValues(before, answer, query.frozen, debit))
     return before;
   const fresh: IFresh = query.opaque
@@ -119,7 +119,7 @@ interface IFresh {
 function equalObjects(query: IQuery, before: IAnswer, after: IAnswer, trial: IStore["activeTrial"]): boolean {
   return query.equals !== undefined && before.success && after.success &&
     before.value !== null && after.value !== null &&
-    equalValues({ ...before, value: null }, { ...after, value: null }, false, trial?.debit) &&
+    equalValues({ ...before, value: null }, { ...after, value: null }, false, trial?.debit.bind(trial)) &&
     query.equals(before.value, after.value);
 }
 

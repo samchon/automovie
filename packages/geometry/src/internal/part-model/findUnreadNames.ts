@@ -421,8 +421,14 @@ export function findUnreadNames(
       ownNodesOut,
     } = occurrence;
 
-    const use: IAutoMoviePartUse = !original.draw && original.part.type === "assembly" && original.part.draw
-      ? { ...original, draw: original.part.draw } : original;
+    const assembly = !original.draw && original.part.type === "assembly" ? original.part : undefined;
+    const use: IAutoMoviePartUse = assembly
+      ? { ...original, draw: assembly.draw, bindings: assembly.bindings
+          ? { ...assembly.bindings, ...original.bindings } : original.bindings }
+      : original;
+    const bindingPath = (name: string): Path => assembly?.bindings &&
+      Object.hasOwn(assembly.bindings, name) && !Object.hasOwn(original.bindings ?? {}, name)
+      ? [...at, "part", "bindings", name] : [...at, "bindings", name];
     const ownSeed = (): number | undefined =>
       occurrence.givenSeed?.() ?? copy?.value.seed ?? use.seed ?? use.draw?.seed;
     let derivedSeed: number | undefined;
@@ -635,7 +641,8 @@ export function findUnreadNames(
           (givenValues !== undefined && Object.hasOwn(givenValues, dim));
         const reportable: boolean =
           !given || hasLocalDrawDeclaration(draw, dim, optionDeclaredPath);
-        const path: Path = selection && declPath[at.length] === "draw"
+        const path: Path = declPath[at.length] === "bindings" ? bindingPath(dim)
+          : selection && declPath[at.length] === "draw"
           ? [...at, "draw", ...selection.source(declPath.slice(at.length + 1))]
           : declPath;
         const id: number = addSizeNode(dim, path, reportable);
@@ -683,7 +690,7 @@ export function findUnreadNames(
       for (const [name, expr] of Object.entries(use.bindings)) {
         let nodeId: number | undefined = ownMap.get(name);
         if (nodeId === undefined) {
-          nodeId = addSizeNode(name, [...at, "bindings", name], true);
+          nodeId = addSizeNode(name, bindingPath(name), true);
           ownMap.set(name, nodeId);
         }
         const targetNode: ISizeNode = sizeNodes[nodeId]!;
@@ -728,11 +735,18 @@ export function findUnreadNames(
       for (const [name, nodeId] of ownMap) ownNodesOut.set(name, nodeId);
     }
 
-    // The assembly around the use reads its share and course with its own sizes. The greatest
-    // size of the slot reads those of the use first.
+    // A receiving bound reads the enclosing draw before any filling override.
     if (use.share !== undefined) readPayload(use.share, sizeScope);
-    if (use.slot?.demand?.maxSize !== undefined)
-      readPayload(use.slot.demand.maxSize, localScope);
+    if (use.slot) {
+      const bound = (payload: unknown): void => {
+        if (payload !== undefined) collectExpressionDims(payload, (name) => {
+          const id = resolveSizeId(sizeScope, name) ?? ownMap.get(name);
+          if (id !== undefined) sizeNodes[id]!.consumed = true;
+        });
+      };
+      for (const prior of use.slot.prior ?? []) bound(prior.demand.maxSize);
+      bound(use.slot.demand?.maxSize);
+    }
     if (copy === undefined && use.course !== undefined)
       readPayload(use.course, sizeScope);
 
@@ -802,10 +816,9 @@ export function findUnreadNames(
     // A model that is itself a reference hands the others on, where they decide the same.
     if (params.replacesDraw)
       target = { ...target, draw: undefined, part: target.part.type === "assembly"
-        ? { ...target.part, draw: undefined } : target.part };
-    else if (!target.draw && target.part.type === "assembly" && target.part.draw)
-      target = { ...target, draw: target.part.draw };
-    const units = target.draw?.units ?? {};
+        ? { ...target.part, draw: undefined, bindings: undefined } : target.part };
+    const targetDraw = target.draw ?? (target.part.type === "assembly" ? target.part.draw : undefined);
+    const units = targetDraw?.units ?? {};
     const handsOn: boolean = target.part.type === "reference";
     const givenNames: ReadonlySet<string> = new Set(
       [...bridgeOwn.keys()]
@@ -820,7 +833,7 @@ export function findUnreadNames(
       if (visitedRefs.has(refId)) revisited = true;
       visitedRefs.add(refId);
       activeRefs.add(refId);
-      const seeded: boolean = target.seed !== undefined || target.draw?.seed !== undefined;
+      const seeded: boolean = target.seed !== undefined || targetDraw?.seed !== undefined;
       try {
         const before = occurrenceReads;
         const targetAt: Path = ["references", refId, "root"];

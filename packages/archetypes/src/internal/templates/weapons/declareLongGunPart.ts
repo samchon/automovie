@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePart
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 import { buildAssembly } from "./buildAssembly";
 
@@ -88,6 +89,12 @@ export function declareLongGunPart(input: {
       at: [0, -0.05, AutoMovieArchetypeMeasure.product([0.35, length])],
       material: "steel", color: steel, weight: { type: "allocated" },
       motion: { type: "slide", range: [0, 0.006], control: "trigger" },
+      sites: {
+        trigger: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []) }),
+        triggerFace: AutoMovieArchetypeContact.point({
+          frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0.003], [0, 0, 1], [0, 1, 0]),
+        }),
+      },
     },
   };
   const sites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>> = {
@@ -110,12 +117,6 @@ export function declareLongGunPart(input: {
     }),
     frontSight: AutoMovieArchetypeContact.point({
       frame: AutoMovieArchetypeLocalFrame.turns([0, 0.016, AutoMovieArchetypeMeasure.product([0.96, barrel])], []),
-    }),
-    trigger: AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.turns([0, -0.05, AutoMovieArchetypeMeasure.product([0.35, length])], []),
-    }),
-    triggerFace: AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.facing([0, -0.05, AutoMovieArchetypeMeasure.product([0.35, length])], [0, 0, 1], [0, 1, 0]),
     }),
   };
   if (kind === "carbine") {
@@ -277,6 +278,10 @@ export function declareLongGunPart(input: {
     sites,
     ports,
     partPorts,
+    partSites: {
+      trigger: AutoMovieArchetypePart.ref("trigger", "trigger"),
+      triggerFace: AutoMovieArchetypePart.ref("trigger", "triggerFace"),
+    },
     totalKg: input.kg ?? preset?.mass ?? defaults.mass,
   });
 }

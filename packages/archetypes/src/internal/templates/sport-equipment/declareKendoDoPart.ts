@@ -97,14 +97,14 @@ export function declareKendoDoPart(input: {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
     plateMount: AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.quaternion([0, plateMidY, back], SPORT_FRAMES.Y_TO_POS_Z),
-      "base",
+      "support",
     ),
     chestMount: AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.quaternion(
         [0, AutoMovieArchetypeMeasure.sum([foot, plateHeight, AutoMovieArchetypeMeasure.product([0.5, chestHeight])]), back],
         SPORT_FRAMES.Y_TO_POS_Z,
       ),
-      "base",
+      "support",
     ),
   };
   for (const [name, site] of Object.entries(sites)) ports[name] = AutoMovieArchetypeLocalFrame.port(site.frame, "support");

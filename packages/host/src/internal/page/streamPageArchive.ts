@@ -27,12 +27,21 @@ export async function streamPageArchive(
     if (bytesRead === 0) throw new Error("Truncated archive");
     position += bytesRead;
     const written: Promise<void> = new Promise((resolve, reject) => {
-      response.once("close", resolve);
-      response.write(buffer.subarray(0, bytesRead), (error) => {
-        response.off("close", resolve);
+      function finish(error?: Error | null): void {
+        response.off("close", finish);
+        response.off("error", finish);
         if (error) reject(error);
         else resolve();
-      });
+      }
+      response.once("close", finish);
+      response.once("error", finish);
+      try {
+        response.write(buffer.subarray(0, bytesRead), finish);
+      } catch (error) {
+        response.off("close", finish);
+        response.off("error", finish);
+        reject(error);
+      }
     });
     await written;
   }

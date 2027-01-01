@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelDeclaration,
   IAutoMovieModelReader,
+  IAutoMoviePartSlot,
   IAutoMoviePartSpace,
 } from "@automovie/interface";
 
@@ -1034,15 +1035,22 @@ export function bindPartSpaceQuantities(
         return measured.value;
       }
       // The receiver belongs to this layout. The filling owns its other expressions.
-      if ("part" in record && record.slot && typeof record.slot === "object" &&
-        "demand" in record.slot && record.slot.demand && typeof record.slot.demand === "object" &&
-        "maxSize" in record.slot.demand) {
-        const demand = record.slot.demand;
-        path.push("slot", "demand", "maxSize");
-        const maxSize = visitNode(demand.maxSize, "m");
-        path.length -= 3;
-        if (maxSize !== demand.maxSize)
-          return { ...record, slot: { ...record.slot, demand: { ...demand, maxSize } } };
+      if ("part" in record && record.slot && typeof record.slot === "object") {
+        const slot = record.slot as IAutoMoviePartSlot;
+        const bind = (demand: IAutoMoviePartSlot.IDemand, ...prefix: (string | number)[]) => {
+          if (!demand.maxSize) return demand;
+          path.push("slot", ...prefix, "demand", "maxSize");
+          const maxSize = visitNode(demand.maxSize, "m");
+          path.length -= 3 + prefix.length;
+          return maxSize === demand.maxSize ? demand : { ...demand, maxSize };
+        };
+        const prior = slot.prior?.map((item, index) => {
+          const demand = bind(item.demand, "prior", index);
+          return demand === item.demand ? item : { ...item, demand };
+        });
+        const demand = slot.demand && bind(slot.demand);
+        if (demand !== slot.demand || prior?.some((item, index) => item !== slot.prior?.[index]))
+          return { ...record, slot: { ...slot, ...(prior && { prior }), ...(demand && { demand }) } };
       }
       // Keep other part payloads, compiler references, nested declarations and raw meshes opaque.
       if (

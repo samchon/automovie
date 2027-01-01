@@ -61,13 +61,20 @@ test("opposing non-answering contacts report the independent remaining approach 
     prepareContact(0, Float64Array.of(1), 0, law),
     prepareContact(1, Float64Array.of(1), 0, law),
   ];
-  for (const scale of [1, 1e-3]) {
+  for (const scale of [1, 1e-3]) for (const reverse of [false, true]) {
     const speeds = Float64Array.of(-scale, -scale);
     const scales = Float64Array.of(scale, scale);
     const pushes = new Float64Array(2);
     const residual: IImpactResidual = { max: 0 };
-    const rest = resolveRounds({ rows: [], inverse, speeds, scales }, contacts, pushes, residual);
-    const independent = Math.max(...speeds.map((speed, row) => -speed / scales[row]!));
+    const rest = resolveRounds({ rows: [], inverse, speeds, scales },
+      reverse ? [...contacts].reverse() : contacts, pushes, residual);
+    // A unit mass gains the signed difference of the two impulses.
+    // The walls each keep their initial speed, regardless of solver scaling.
+    const velocity = pushes[0]! - pushes[1]!;
+    const independent = 1 + Math.abs(velocity) / scale;
+    assert.deepEqual(scales, Float64Array.of(scale, scale));
+    assert.deepEqual(speeds, Float64Array.of(velocity - scale, -velocity - scale));
+    assert.ok(Math.abs(rest - Math.max(...speeds.map((speed, row) => -speed / scales[row]!))) <= 1e-12);
     assert.ok(rest > 1 / 1000, `rest=${rest}`);
     assert.ok(Math.abs(rest - independent) <= 1e-12, `rest=${rest}, independent=${independent}`);
     assert.ok(pushes.every((value) => Number.isFinite(value)));

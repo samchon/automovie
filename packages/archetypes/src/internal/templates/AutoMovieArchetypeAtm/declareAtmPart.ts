@@ -194,14 +194,14 @@ export function declareAtmPart(params: AutoMovieArchetypeAtm.IPartParams = {}): 
     });
     const capLeaf = AutoMovieArchetypePart.leaf({
       element: { shape: { type: "box", width: keypad.cap, height: keypad.proud, depth: keypad.cap }, material: "composite", color: capColor, weight: { type: "allocated", share: 1 } },
-      ports: { press: { frame: place([0, mul([0.5, keypad.proud]), 0], [0, -1, 0], [1, 0, 0]), accepts: "base" } },
+      ports: { press: { frame: place([0, mul([0.5, keypad.proud]), 0], [0, -1, 0], [1, 0, 0]), accepts: "base" }, [faceSiteName]: { frame: faceSite.frame, accepts: "support" } },
       sites: { [faceSiteName]: faceSite },
       drawing: KEY_DRAWING,
     });
     const keyAssembly = AutoMovieArchetypePart.assemble({
       base: "mount",
       uses: {
-        mount: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ press: { frame: place([0, 0, 0], [0, -1, 0], [1, 0, 0]), accepts: "base" } })),
+        mount: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ press: { frame: place([0, 0, 0], [0, -1, 0], [1, 0, 0]), accepts: "both" } })),
         cap: AutoMovieArchetypePart.use(capLeaf),
       },
       joins: { cap: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("mount", "press"), AutoMovieArchetypePart.ref("cap", "press")) },

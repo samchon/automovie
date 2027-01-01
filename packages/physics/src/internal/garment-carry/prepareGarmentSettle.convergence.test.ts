@@ -643,8 +643,61 @@ describe("Garment settle full relaxation and invalidation controls", (): void =>
     }
   });
 
-  test("a moving wall wakes, moves, releases and restores a piece like a fresh replay", (): void => {
-    const count: number = 8;
+  test.each([8, 16])("changing the weld of two panels among %i agrees with eager relaxation and undo", (count) => {
+    function solve(welded: boolean, lazy: boolean) {
+      const source = makePieces(count);
+      // The second panel touches the first along x=.02. A coincident
+      // seam transfers no load until its two particles are shared.
+      const rest = Array.from(source.rest);
+      rest[12] = rest[21] = 0.02;
+      rest[15] = rest[18] = 0.04;
+      if (welded) rest.splice(12, 12, 0.04, 0, 0, 0.04, 0.02, 0);
+      const chart = Float64Array.from(rest);
+      const indices = source.indices.map((p) => !welded || p < 4 ? p :
+        p < 8 ? [1, 4, 5, 2][p - 4]! : p - 2);
+      const flat = indices.map((p) => ({ x: chart[3 * p]!, y: chart[3 * p + 1]! }));
+      const pairs = edgeSides(indices);
+      const sheet = prepareCarriedSheet({ fabric, indices, flat, held: [], ties: [] }, chart, pairs,
+        lazy ? {
+          pairs,
+          deformed: (places, rows) => rows.some((row) => {
+            const a = 3 * pairs[2 * row]!, b = 3 * pairs[2 * row + 1]!;
+            return places[a]! - places[b]! !== chart[a]! - chart[b]!;
+          }),
+        } : undefined);
+      assert.deepEqual(sheet.errors, []);
+      const places = chart.slice();
+      places[0] = places[9] = -0.005;
+      const { opened, limits } = openedFaces(2 * count);
+      const move = sheet.begin(places.slice(), limits);
+      const turns: number[] = [];
+      for (let i = 0; i < 10; ++i) turns.push(move(places, []).turns);
+      assert.ok(places[3]! - places[0]! < 0.025);
+      if (!welded && lazy) assert.deepEqual(places.slice(12), chart.slice(12));
+      for (let face = 0; face < (welded ? 4 : 2); ++face) {
+        const at = 3 * face;
+        const limit = prepareGarmentFaceLimit(chart,
+          [indices[at]!, indices[at + 1]!, indices[at + 2]!],
+          [flat[at]!, flat[at + 1]!, flat[at + 2]!], 0.98 * 0.5);
+        assert.ok(limit);
+        assert.ok(measureGarmentStretch(places, limit).most <= limit.limit + 1e-9);
+      }
+      return { places, opened, turns };
+    }
+    const initial = solve(false, true);
+    for (const welded of [true, false]) {
+      const sparse = solve(welded, true);
+      const eager = solve(welded, false);
+      assert.deepEqual(sparse.opened, welded ? [0, 1, 2, 3] : [0, 1]);
+      assert.equal(new Set(eager.opened).size, 2 * count);
+      assert.deepEqual(sparse.turns, eager.turns);
+      for (const [i, value] of sparse.places.entries())
+        assert.ok(Math.abs(value - eager.places[i]!) <= 1e-12);
+      if (!welded) assert.deepEqual(sparse, initial);
+    }
+  });
+
+  test.each([8, 16])("a moving wall wakes, moves, releases and restores a piece like a fresh replay at %i", (count): void => {
     const { rest, indices, flat } = makePieces(count);
     const posed = poseFirst(rest);
     const sides: Uint32Array = edgeSides(indices);
@@ -675,8 +728,8 @@ describe("Garment settle full relaxation and invalidation controls", (): void =>
       { offset: 0, on: false, turns: 200 },
       { offset: 0.03, on: true, turns: 12 },
     ];
-    const fresh = (prefix: number): { places: Float64Array; opened: number[]; turns: number[] } => {
-      const sheet = prepareCarriedSheet({ fabric, indices, flat, held: [], ties: [] }, rest, sides, {
+    const fresh = (prefix: number, eager = false): { places: Float64Array; opened: number[]; turns: number[] } => {
+      const sheet = prepareCarriedSheet({ fabric, indices, flat, held: [], ties: [] }, rest, sides, eager ? undefined : {
         pairs: sides,
         deformed: (places, rows) => rows.some((row) => Math.abs(apart(places, row) - apart(rest, row)) > 1e-9),
       });
@@ -702,6 +755,8 @@ describe("Garment settle full relaxation and invalidation controls", (): void =>
     const liveMove = sheet.begin(posed.slice(), liveOpened.limits);
     const live = posed.slice();
     const liveTurns: number[] = [];
+    const eager = fresh(stages.length - 1, true);
+    assert.equal(new Set(eager.opened).size, 2 * count);
     for (let s: number = 0; s < stages.length; ++s) {
       const stage = stages[s]!;
       const wall = wallAt(stage.offset, stage.on);
@@ -731,6 +786,10 @@ describe("Garment settle full relaxation and invalidation controls", (): void =>
         assert.ok(live[14]! > -1e-4, `stage ${s}: point 4 fell to ${live[14]}`);
       }
     }
+    assert.ok(eager.opened.length > liveOpened.opened.length);
+    assert.deepEqual(liveTurns, eager.turns);
+    for (const [i, value] of live.entries())
+      assert.ok(Math.abs(value - eager.places[i]!) <= 1e-12);
   });
 
   test("a support pose change between settlements follows the moved skin", (): void => {

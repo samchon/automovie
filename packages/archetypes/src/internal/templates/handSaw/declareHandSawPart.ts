@@ -106,9 +106,9 @@ export function declareHandSawPart(
     base: { frame: identity, accepts: "both" },
     bladeMount: {
       frame: AutoMovieArchetypeLocalFrame.turns([0, halfBlade, 0], []),
-      accepts: "base",
+      accepts: "support",
     },
-    handleMount: { frame: identity, accepts: "base" },
+    handleMount: { frame: identity, accepts: "support" },
   };
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
     face: AutoMovieArchetypeContact.face({
@@ -131,7 +131,7 @@ export function declareHandSawPart(
     const demand = { mount: "base", sites: { grip: { surface: "point" as const } } };
     if (!("part" in part)) return AutoMovieArchetypePart.use(part, { slot: { demand } });
     const { part: inner, ...rest } = part;
-    return AutoMovieArchetypePart.use(inner, { ...rest, slot: { ...(rest.slot ?? {}), demand } });
+    return AutoMovieArchetypePart.use(inner, { ...rest, slot: AutoMovieArchetypePart.slot(rest.slot, demand) });
   };
   const fixed: Partial<Record<"length" | "blade" | "bladeWidth" | "gripDiameter" | "teeth", number>> = {
     teeth: rawTeeth,

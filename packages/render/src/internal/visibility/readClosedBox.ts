@@ -16,11 +16,23 @@ export function readClosedBox(
   const position = geometry.getAttribute("position");
   if (
     !(position instanceof THREE.BufferAttribute) ||
+    !(position.array instanceof Float32Array) ||
+    position.gpuType !== THREE.FloatType ||
     position.itemSize !== 3 ||
     position.normalized
   )
     return null;
   const index: THREE.BufferAttribute | null = geometry.index;
+  // WebGL2 takes the largest unsigned element as a primitive restart even
+  // when the position buffer has a vertex at that address.
+  let restart: number = Infinity;
+  if (index !== null) {
+    if (index.itemSize !== 1 || index.normalized) return null;
+    if (index.array instanceof Uint8Array) restart = 0xff;
+    else if (index.array instanceof Uint16Array) restart = 0xffff;
+    else if (index.array instanceof Uint32Array) restart = 0xffffffff;
+    else return null;
+  }
   if ((index === null ? position.count : index.count) !== CORNERS) return null;
   if (geometry.drawRange.start !== 0 || !(geometry.drawRange.count >= CORNERS))
     return null;
@@ -29,7 +41,7 @@ export function readClosedBox(
   const points: THREE.Vector3[] = [];
   for (let at: number = 0; at < CORNERS; ++at) {
     const vertex: number = index === null ? at : index.getX(at);
-    if (vertex >= position.count) return null;
+    if (vertex === restart || vertex >= position.count) return null;
     const point: THREE.Vector3 = new THREE.Vector3().fromBufferAttribute(
       position,
       vertex,

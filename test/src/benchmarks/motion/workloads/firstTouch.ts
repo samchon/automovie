@@ -64,12 +64,12 @@ export const firstTouch: IMotionWorkload<ISource> = {
       const stage: createTouchStage.IStage = createTouchStage(compiler, source, input.case!);
       const inputHash: string = digest([stage, FPS, MARGIN]);
       const compiled = compiler.staging.compile({ staging: stage.staging });
-      const findings: readonly unknown[] = compiled.success ? [] : compiled.errors;
+      const findings: unknown[] = [...(compiled.success ? [] : compiled.errors), ...(compiled.warnings ?? [])];
       if (compiled.value === null)
         return { outcome: "refused", inputHash, errors: findings };
 
       const { motion } = compiled.value;
-      const travels: ReadonlyMap<string, readonly ITraveller[]> = follow(source, motion);
+      const travels: ReadonlyMap<string, readonly ITraveller[]> = follow(source, motion, findings);
       const [body, others] = [travels.get(stage.subject)!, travels.get(stage.counterpart)!];
       // The row holds the work of the search alone, without the staging before it.
       workSinceLast?.();
@@ -77,6 +77,7 @@ export const firstTouch: IMotionWorkload<ISource> = {
         body.reduce((best: ITouch | null, link: ITraveller): ITouch | null => {
           const found = compiler.environment.firstTouch({ body: link, others, margin: MARGIN });
           assert.ok(found.success, found.success ? "" : JSON.stringify(found.errors));
+          if (found.warnings) findings.push(...found.warnings);
           return found.value !== null && (best === null || found.value.time < best.time) ? found.value : best;
         }, null));
       const work = workSinceLast?.();
@@ -105,6 +106,7 @@ export const firstTouch: IMotionWorkload<ISource> = {
     }, observe));
   },
   required: () => ["events", "search"],
+  exact: true,
   compare: compareEvents,
 };
 
@@ -112,6 +114,7 @@ export const firstTouch: IMotionWorkload<ISource> = {
 function follow(
   { kinematics }: ISource,
   motion: IAutoMovieStagedMotion,
+  findings: unknown[],
 ): ReadonlyMap<string, readonly ITraveller[]> {
   const reader = kinematics.AutoMovieKinematicsMotionPlaying.prepare({
     motion,
@@ -120,6 +123,7 @@ function follow(
     reader.success,
     reader.success ? "" : JSON.stringify(reader.errors),
   );
+  if (reader.warnings) findings.push(...reader.warnings);
   const samples: readonly IAutoMovieStagedSample[] = playbackTimes(motion.interval.end, FPS).map(
     (second: number): IAutoMovieStagedSample => reader.value.read({ second }),
   );

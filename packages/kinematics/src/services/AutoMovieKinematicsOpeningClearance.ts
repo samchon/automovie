@@ -42,6 +42,8 @@ export namespace AutoMovieKinematicsOpeningClearance {
 
   /** One proven continuous clearance breach span inside `[from, to)`. */
   export interface IBlockedPiece extends IAutoMovieMotionInterval {
+    /** Declaration order of the pair within this motion segment. */
+    readonly order?: number;
     readonly pair: readonly [string, string];
     readonly witness: readonly [IAutoMoviePartFrame, IAutoMoviePartFrame];
     readonly gapUpperBound: number;
@@ -58,6 +60,8 @@ export namespace AutoMovieKinematicsOpeningClearance {
   export interface IResult {
     readonly admitted: boolean;
     readonly minimumLowerBound: number;
+    /** Isolated obstructions with equal start and end, separate from blocked durations. */
+    readonly points?: readonly IBlockedPiece[];
     readonly blocked: readonly IBlockedPiece[];
     readonly undecided: readonly IUndecidedPiece[];
     readonly errors: readonly IAutoMovieError[];

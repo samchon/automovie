@@ -95,6 +95,52 @@ test("clothes that were fitted in a stance are drawn there in that stance", (): 
   close(middleOf(drawn(scene, "layer.patch/stud", [])), [0, 1.5, 0.12]);
 });
 
+test.each([179.5, 179.9, 170, 90, 0])("reports actual cloth and stud displacement after a %s degree bend", (value) => {
+  const strip: IAutoMovieMesh = {
+    ...skin, skin: {
+      method: "linear", influences: 2, joints: ["trunk", "arm"],
+      boneIndices: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1],
+      weights: [1, 0, 1, 0, 0.5, 0.5, 0.5, 0.5, 0, 1, 0, 1],
+    },
+  };
+  const model: IAutoMovieModel = {
+    ...wearer, parts: [{ ...wearer.parts[0]!, geometry: { type: "mesh", mesh: strip } }],
+  };
+  const stance = [{ ...bent, value }];
+  const places = [0, 1.1, 0, 0.5, 1.1, 0, 0, 1.05, 0];
+  const fitted = dressed(places);
+  const reference = dressingScene("outfit", layers, fitted, prepareDressingWearer(model, strip.positions)!);
+  const support = prepareDressingWearer(model, drawn(model, "body", stance), stance);
+  assert.ok(support);
+  const warnings: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
+  const scene = dressingScene("outfit", layers, fitted, support, (warning) => warnings.push(warning));
+  const ids = ["layer.patch", "layer.patch/stud"];
+  const limited = value > 170;
+  assert.deepEqual(warnings.map(({ severity, kind, segments, value }) => [severity, kind, segments, value]),
+    limited ? ids.map((id) => ["warning", "undecided", ["layers", 0, "garment"], id]) : []);
+  for (const [index, id] of ids.entries()) {
+    const wanted = index === 0 ? places : drawn(reference, id, []);
+    const actual = drawn(scene, id, stance);
+    assert.equal(actual.length, wanted.length);
+    let miss = 0;
+    for (let i = 0; i < actual.length; i += 3)
+      miss = Math.max(miss, Math.hypot(actual[i]! - wanted[i]!, actual[i + 1]! - wanted[i + 1]!, actual[i + 2]! - wanted[i + 2]!));
+    if (!limited) {
+      close(actual, wanted);
+      continue;
+    }
+    const mm = /is ([0-9.e+-]+) mm/u.exec(warnings[index]!.reason);
+    assert.ok(mm && Math.abs(Number(mm[1]) / 1000 - miss) < 1e-9, warnings[index]!.reason);
+    if (index === 0) {
+      // The two equally weighted links contract the transverse plane by cos(angle/2).
+      // Below 1/32 the gain-16 damping envelope peaks at 1/1024.
+      const scale = Math.cos(value * Math.PI / 360);
+      assert.ok(Math.abs(miss - 0.1 / (1 + 1024 * scale * scale)) < 1e-9, String(miss));
+      assert.ok(miss >= 0.1 * (1 - 16 * scale) - 1e-9);
+    }
+  }
+});
+
 test("a limited skin inverse reports the miss separately for cloth and solid", () => {
   const fitted = dressed([0, 1.5, 0.1, 0.5, 1.5, 0.1, 0, 2, 0.1]);
   const worn = prepareDressingWearer(wearer, skin.positions)!;

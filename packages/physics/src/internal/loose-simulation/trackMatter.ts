@@ -11,6 +11,7 @@ import { readMover } from "./readMover";
  * World tracks can read each accepted step in place. Only a change of axes needs writable copies.
  *
  * @param mover Number of the link among what leads, or -1 for the world.
+ * @param framesRead Both carrier frames already read for a rejected single-frame standing fit.
  */
 export function trackMatter(
   { movers }: ILooseCase,
@@ -18,6 +19,7 @@ export function trackMatter(
   mover: number,
   spans: readonly (readonly ILooseFrame[])[],
   workspace?: ILooseWorkspace,
+  framesRead?: readonly Float64Array[],
 ): readonly ILooseTrack[] {
   return spans.flatMap((frames, span) => frames.map((
     { start, end, states, jumps },
@@ -33,23 +35,25 @@ export function trackMatter(
       workspace?.work.debit("operations", count);
       const own: Float64Array = places.slice(from, to);
       const rates: Float64Array = speeds.slice(from, to);
-      enterFrame(readMover(movers[mover], null, second, at === 0 ? "right" : "left"), own, rates);
+      enterFrame(framesRead?.[at] ?? readMover(movers[mover], null, second, at === 0 ? "right" : "left"), own, rates);
       return { second, places: own, speeds: rates };
     }),
   })));
 }
 
 /** Write places and speeds of the world as those that a frame in motion sees. */
-function enterFrame(
+export function enterFrame(
   frame: Float64Array,
   places: Float64Array,
   speeds: Float64Array,
 ): void {
-  const [wx, wy, wz]: readonly number[] = [frame[15], frame[16], frame[17]];
+  const wx = frame[15];
+  const wy = frame[16];
+  const wz = frame[17];
   for (let at: number = 0; at < places.length; at += 3) {
-    const [x, y, z]: readonly number[] = [0, 1, 2].map(
-      (axis) => places[at + axis] - frame[axis],
-    );
+    const x = places[at] - frame[0];
+    const y = places[at + 1] - frame[1];
+    const z = places[at + 2] - frame[2];
     const u: number = speeds[at] - frame[12] - (wy * z - wz * y);
     const v: number = speeds[at + 1] - frame[13] - (wz * x - wx * z);
     const w: number = speeds[at + 2] - frame[14] - (wx * y - wy * x);

@@ -126,10 +126,10 @@ export function prepareFilmEnvironmentDrawGroups(
     IAutoMovieModel,
     { readonly template: IAutoMovieRenderPreparedModel; refs: number }
   > = new Map();
-  const pooledPublications: Map<
+  let pooledPublications: WeakMap<
     IAutoMovieModelPublication,
     IAutoMovieModel | undefined
-  > = new Map();
+  > = new WeakMap();
   const templatePool = {
     acquireModel(
       model: IAutoMovieModel,
@@ -150,7 +150,13 @@ export function prepareFilmEnvironmentDrawGroups(
       --existing.refs;
       if (existing.refs <= 0) {
         pooledModels.delete(model);
-        existing.template.dispose();
+        const variants = practicalMaterialCache.get(model);
+        practicalMaterialCache.delete(model);
+        if (variants === undefined) existing.template.dispose();
+        else restoreRenderModeState([
+          ...Array.from(variants.values(), (material) => (): void => material.dispose()),
+          (): void => existing.template.dispose(),
+        ]);
       }
     },
     resolvePublication(
@@ -595,17 +601,11 @@ export function prepareFilmEnvironmentDrawGroups(
    * Lighting digest without reading lazy `flame.mesh` getters (#9047).
    */
   function viewLightingDigest(view: IAutoMovieFilmView): string {
-    const flames =
-      view.flames === undefined || view.flames.length === 0
-        ? null
-        : view.flames.map((flame: IAutoMovieFilmView.IFlame) => ({
-            id: flame.id,
-            node: flame.node,
-            visible: flame.visible,
-            translucent: flame.translucent,
-            frame: flame.frame,
-            emission: flame.emission,
-          }));
+    const flames = (view.flames ?? [])
+      .filter((flame) => flame.visible)
+      .map(({ id, node, translucent, frame, emission }) => ({
+        id, node, translucent, frame, emission,
+      }));
     return JSON.stringify({
       lighting: view.lighting ?? null,
       flames,
@@ -642,12 +642,12 @@ export function prepareFilmEnvironmentDrawGroups(
   }
 
   function restoreEntryPractical(entryId: string): void {
+    entryPracticalDigest.delete(entryId);
     const restore = entryPracticalRestore.get(entryId);
     if (restore !== undefined) {
       entryPracticalRestore.delete(entryId);
       restore();
     }
-    entryPracticalDigest.delete(entryId);
   }
 
   function syncPracticalSurfaces(
@@ -662,16 +662,13 @@ export function prepareFilmEnvironmentDrawGroups(
     for (const cue of rawCues) {
       if (groups.occurrences.has(cue.node)) ownedCues.push(cue);
     }
-    const digest: string = ownedCues
-      .map(
-        (cue: IAutoMovieFilmView.ISurface): string =>
-          `${cue.node}\0${cue.part}\0${cue.slot ?? ""}\0${cue.material}`,
-      )
-      .join("\n");
+    const digest: string = JSON.stringify(
+      ownedCues.map(({ node, part, slot, material }) => [node, part, slot, material]),
+    );
     if (entryPracticalDigest.get(entryId) === digest) return;
     restoreEntryPractical(entryId);
     if (ownedCues.length === 0) {
-      entryPracticalDigest.set(entryId, "");
+      entryPracticalDigest.set(entryId, digest);
       return;
     }
     const modelsByNode: Map<string, IAutoMovieModel> | undefined =
@@ -756,7 +753,6 @@ export function prepareFilmEnvironmentDrawGroups(
   ): void {
     const deltas: Readonly<Record<string, IAutoMovieRigidTransform>> | undefined =
       view.ridingPlacementDeltas;
-    if (deltas === undefined) return;
     if (entryLastRidingDeltas.get(entryId) === deltas) return;
     entryLastRidingDeltas.set(entryId, deltas);
 
@@ -770,7 +766,7 @@ export function prepareFilmEnvironmentDrawGroups(
 
     // Reset previously moved occurrences to their rest frame (#8921).
     for (const prevId of movedIds) {
-      if (Object.hasOwn(deltas, prevId)) continue;
+      if (deltas !== undefined && Object.hasOwn(deltas, prevId)) continue;
       const occ = groups.occurrences.get(prevId);
       if (occ !== undefined) {
         const rest: IAutoMovieRigidTransform =
@@ -784,6 +780,7 @@ export function prepareFilmEnvironmentDrawGroups(
     }
 
     // Compose owner-supplied rigid deltas onto each occurrence's rest frame (#8921).
+    if (deltas === undefined) return;
     for (const [id, delta] of Object.entries(deltas)) {
       const occ = groups.occurrences.get(id);
       if (occ === undefined) continue;
@@ -813,16 +810,18 @@ export function prepareFilmEnvironmentDrawGroups(
     entryId: string,
     groups: IEnvironmentDrawGroups | null,
   ): void {
-    disposeEntryFlames(entryId);
-    restoreEntryPractical(entryId);
-    if (groups !== null) {
-      managedRoots.delete(groups.root);
-      groups.root.removeFromParent();
-      groups.dispose();
-    }
+    if (groups !== null) managedRoots.delete(groups.root);
     entryDrawModels.delete(entryId);
     entryMovedRidingIds.delete(entryId);
     entryLastRidingDeltas.delete(entryId);
+    entryLastPracticalCues.delete(entryId);
+    entryLightingDigests.delete(entryId);
+    restoreRenderModeState([
+      (): void => disposeEntryFlames(entryId),
+      (): void => restoreEntryPractical(entryId),
+      (): void => void groups?.root.removeFromParent(),
+      (): void => groups?.dispose(),
+    ]);
   }
 
   function touchEntryLru(
@@ -831,25 +830,32 @@ export function prepareFilmEnvironmentDrawGroups(
   ): void {
     mountedByEntry.delete(entryId);
     mountedByEntry.set(entryId, groups);
+    evictExcessRetainedEntries();
   }
 
   function evictExcessRetainedEntries(): void {
-    let retainedCount: number = 0;
-    for (const groups of mountedByEntry.values()) {
-      if (groups !== null) ++retainedCount;
+    if (mountedByEntry.size <= MAX_RETAINED_ENTRY_ROOTS) return;
+    for (const candidateId of mountedByEntry.keys()) {
+      if (mountedByEntry.size <= MAX_RETAINED_ENTRY_ROOTS) break;
+      if (candidateId === activeEntry) continue;
+      forgetEntry(candidateId);
     }
-    if (retainedCount <= MAX_RETAINED_ENTRY_ROOTS) return;
-    for (const [candidateId, candidateGroups] of [...mountedByEntry.entries()]) {
-      if (retainedCount <= MAX_RETAINED_ENTRY_ROOTS) break;
-      if (candidateGroups === null || candidateId === activeEntry) continue;
-      mountedByEntry.delete(candidateId);
-      retireEntryGroup(candidateId, candidateGroups);
-      entryLayoutKeys.delete(candidateId);
-      entryLastSeconds.delete(candidateId);
-      entryLightingDigests.delete(candidateId);
-      entryRestFrames.delete(candidateId);
-      --retainedCount;
-    }
+  }
+
+  function forgetEntry(entryId: string): void {
+    const groups = mountedByEntry.get(entryId) ?? null;
+    mountedByEntry.delete(entryId);
+    entryLayoutKeys.delete(entryId);
+    entryLastSeconds.delete(entryId);
+    entryRestFrames.delete(entryId);
+    entryLastMedia.delete(entryId);
+    entryDiagnostics.delete(entryId);
+    entryTracksLayout.delete(entryId);
+    entryTracksMedia.delete(entryId);
+    entryTracksRiding.delete(entryId);
+    entryTracksPractical.delete(entryId);
+    entryTracksFlames.delete(entryId);
+    retireEntryGroup(entryId, groups);
   }
 
   function mountEntryFromView(
@@ -932,7 +938,14 @@ export function prepareFilmEnvironmentDrawGroups(
           }),
     });
 
-    if (previousGroups !== null) retireEntryGroup(entryId, previousGroups);
+    if (previousGroups !== null) {
+      mountedByEntry.delete(entryId);
+      try {
+        retireEntryGroup(entryId, previousGroups);
+      } catch (error) {
+        restoreRenderModeState([(): void => groups.dispose()], { error });
+      }
+    }
 
     if (groups.occurrences.size === 0 && groups.root.children.length === 0) {
       groups.dispose();
@@ -943,9 +956,6 @@ export function prepareFilmEnvironmentDrawGroups(
     }
 
     groups.root.name = `environment:draw-groups:${entryId}`;
-    managedRoots.add(groups.root);
-    scene.add(groups.root);
-
     const modelsByNode: Map<string, IAutoMovieModel> = new Map();
     for (const draw of unmountedDraws) {
       if (groups.occurrences.has(draw.placement)) {
@@ -956,9 +966,10 @@ export function prepareFilmEnvironmentDrawGroups(
     entryLayoutKeys.set(entryId, layoutKey);
     const lightingDigest: string = proxyViews?.lightingDigest ?? "";
     if (lightingDigest.length > 0) entryLightingDigests.set(entryId, lightingDigest);
-    entryLastSeconds.set(entryId, seconds);
+    entryLastSeconds.delete(entryId);
     touchEntryLru(entryId, groups);
-    evictExcessRetainedEntries();
+    managedRoots.add(groups.root);
+    scene.add(groups.root);
 
     const tracksRiding: boolean = view.ridingPlacementDeltas !== undefined;
     entryTracksRiding.set(entryId, tracksRiding);
@@ -984,6 +995,7 @@ export function prepareFilmEnvironmentDrawGroups(
         (Boolean(view.environment) || (stagedBodyObjects?.(entryId)?.size ?? 0) > 0);
       entryTracksLayout.set(entryId, tracksLayout);
     }
+    entryLastSeconds.set(entryId, seconds);
     return { groups, visible: true };
   }
 
@@ -1042,7 +1054,7 @@ export function prepareFilmEnvironmentDrawGroups(
         layerResult,
       );
       if (groups !== null) groups.root.visible = false;
-      entryLastMedia.set(entryId, undefined);
+      // Retain the last successful media with its timestamp for a reverse seek.
       syncSceneMedia(undefined);
       if (hasLiveProxy && groups !== null) {
         for (const proxy of groups.proxies) {
@@ -1056,6 +1068,8 @@ export function prepareFilmEnvironmentDrawGroups(
       }
       return { groups, visible: false };
     }
+    lastDiagnostics = projectInspectionResult("environment-draw-groups", layerResult);
+    entryDiagnostics.set(entryId, lastDiagnostics);
     entryLastSeconds.set(entryId, seconds);
     const view: IAutoMovieFilmView = layerResult.value.view;
     entryLastMedia.set(entryId, view.media);
@@ -1186,8 +1200,17 @@ export function prepareFilmEnvironmentDrawGroups(
         lastDiagnostics = { findings: [], coverage: [] };
         return;
       }
-      const current = ensureEntry(entryId, seconds);
-      if (current.groups !== null) current.groups.root.visible = current.visible;
+      try {
+        const current = ensureEntry(entryId, seconds);
+        if (current.groups !== null) current.groups.root.visible = current.visible;
+      } catch (error) {
+        // A throwing writer can leave a partially updated group. A layer
+        // refusal instead returns normally and preserves its last good state.
+        restoreRenderModeState([
+          (): void => forgetEntry(entryId),
+          (): void => syncSceneMedia(undefined),
+        ], { error });
+      }
     },
     diagnostics(): Pick<
       IAutoMovieInspectionDiagnostics,
@@ -1217,43 +1240,49 @@ export function prepareFilmEnvironmentDrawGroups(
       for (const [entryId, groups] of mountedByEntry.entries()) {
         ops.push((): void => retireEntryGroup(entryId, groups));
       }
-      for (const byId of practicalMaterialCache.values()) {
-        for (const mat of byId.values()) {
-          ops.push((): void => mat.dispose());
-        }
-      }
-      for (const pooled of pooledModels.values()) {
-        ops.push((): void => pooled.template.dispose());
-      }
-      mountedByEntry.clear();
-      practicalMaterialCache.clear();
-      pooledModels.clear();
-      pooledPublications.clear();
-      syncSceneMedia(undefined);
-      entryLayoutKeys.clear();
-      entryTracksLayout.clear();
-      entryRestFrames.clear();
-      entryDrawModels.clear();
-      entryLightingDigests.clear();
-      entryLastSeconds.clear();
-      entryTracksRiding.clear();
-      entryTracksMedia.clear();
-      entryLastMedia.clear();
-      entryTracksPractical.clear();
-      entryLastPracticalCues.clear();
-      entryPracticalRestore.clear();
-      entryPracticalDigest.clear();
-      entryTracksFlames.clear();
-      entryFlames.clear();
-      entryMovedRidingIds.clear();
-      entryLastRidingDeltas.clear();
-      entryDiagnostics.clear();
-      managedRoots.clear();
-      lastDiagnostics = { findings: [], coverage: [] };
-      activeEntry = null;
+      // Retiring a group releases its template references. Only orphans remain.
+      ops.push((): void => {
+        const remaining: (() => void)[] = [];
+        for (const byId of practicalMaterialCache.values())
+          for (const mat of byId.values())
+            remaining.push((): void => mat.dispose());
+        for (const { template } of pooledModels.values())
+          remaining.push((): void => template.dispose());
+        pooledModels.clear();
+        restoreRenderModeState(remaining);
+      });
+      ops.push((): void => syncSceneMedia(undefined));
+      ops.push(clearEntries);
       restoreRenderModeState(ops);
     },
   };
+
+  function clearEntries(): void {
+    mountedByEntry.clear();
+    practicalMaterialCache.clear();
+    pooledPublications = new WeakMap();
+    entryLayoutKeys.clear();
+    entryTracksLayout.clear();
+    entryRestFrames.clear();
+    entryDrawModels.clear();
+    entryLightingDigests.clear();
+    entryLastSeconds.clear();
+    entryTracksRiding.clear();
+    entryTracksMedia.clear();
+    entryLastMedia.clear();
+    entryTracksPractical.clear();
+    entryLastPracticalCues.clear();
+    entryPracticalRestore.clear();
+    entryPracticalDigest.clear();
+    entryTracksFlames.clear();
+    entryFlames.clear();
+    entryMovedRidingIds.clear();
+    entryLastRidingDeltas.clear();
+    entryDiagnostics.clear();
+    managedRoots.clear();
+    lastDiagnostics = { findings: [], coverage: [] };
+    activeEntry = null;
+  }
 }
 
 /** What a play shows at its sampled seconds, and its light at the mount. */

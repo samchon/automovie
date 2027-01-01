@@ -18,6 +18,7 @@ import { createReadTable } from "./createReadTable";
 import { describeSession } from "./describeSession";
 import { digestContent } from "./digestContent";
 import { payloadView } from "./inputs/payloadView";
+import { releaseAll } from "./releaseAll";
 import { readArchive } from "./readArchive";
 import { requestTrial } from "./requestTrial";
 import { rowKey } from "./rowKey";
@@ -138,7 +139,9 @@ export async function keepResult<
     try {
       trial?.dispatch("reads");
       trial?.checkpoint?.("reading a stored archive");
-      const stored = await storage.read(address);
+      const read = storage.read;
+      if (!isCurrent()) return stale("The declarations changed before the storage read.");
+      const stored = await read.call(storage, address);
       if (stored !== null) {
         // Capture the generation with its payload. The host can reuse its
         // result object while the request runs or another writer publishes.
@@ -180,16 +183,16 @@ export async function keepResult<
   const rows: readonly IArchiveRow[] = payload ? readArchive(payload, (reason) => {
     damaged = true;
     warn(reason);
-  }, trial) : [];
+  }, trial, held?.allocate, held?.expand) : [];
   if (held) {
-    for (const row of rows) held.take(row.answer);
     held.decoded();
+    for (const row of rows) held.take(row.answer);
   }
   payload = undefined;
   const saved: Map<string, IArchiveRow[]> = new Map();
   const table: IArchive["table"] = createReadTable();
   for (const row of rows) {
-    trial?.debit("dependencies");
+    if (trial && !trial.debit("dependencies")) trial.checkpoint?.("indexing archive rows");
     const key: string = archiveKey(row.name, row.version);
     let bucket: IArchiveRow[] | undefined = saved.get(key);
     if (!bucket) {
@@ -209,7 +212,7 @@ export async function keepResult<
     const keys = new Map<IArchiveRow, string>();
     const unique = new Map<string, IArchiveRow | null>();
     for (const row of bucket) {
-      trial?.debit("dependencies", 1 + row.reads.length);
+      if (trial && !trial.debit("dependencies", 1 + row.reads.length)) trial.checkpoint?.("indexing archive rows");
       const address: string = rowKey(row, table);
       const previous: IArchiveRow | null | undefined = unique.get(address);
       if (previous === undefined) {
@@ -263,6 +266,7 @@ export async function keepResult<
       trial.dispatch("fallbacks");
     }
     trial?.checkpoint?.("running a stored result");
+    if (!isCurrent()) return stale("The declarations changed before the request ran.");
     made = run.call(request);
   } finally {
     store.keptTrial = previousTrial;
@@ -273,6 +277,7 @@ export async function keepResult<
     return stale("The declarations changed while the request ran.", made);
   if (!made.success && (made.value === null || made.value === undefined)) {
     trial?.checkpoint?.("delivering a stored archive");
+    if (!isCurrent()) return stale("The declarations changed before delivery.", made);
     return { ...made, value: null, ...beside(made.warnings) };
   }
 
@@ -282,21 +287,21 @@ export async function keepResult<
     warn("The result asked the session for nothing that can be stored.");
   } else if (isRead) {
     const askedBuckets: Set<string> = new Set();
-    trial?.debit("dependencies", archive.asked.size);
+    if (trial && !trial.debit("dependencies", archive.asked.size)) trial.checkpoint?.("indexing archive rows");
     for (const row of archive.asked.values())
       askedBuckets.add(archiveKey(row.name, row.version));
     let warmMismatch = false;
     const known: Map<string, Uint8Array> = new Map();
     const encoded: Map<string, Uint8Array> = new Map();
     for (const bucketKey of askedBuckets) {
-      trial?.debit("dependencies");
+      if (trial && !trial.debit("dependencies")) trial.checkpoint?.("indexing archive rows");
       const bucket = lookup(bucketKey);
       if (!bucket) continue;
       const keys = checked?.get(bucket);
       for (let i: number = 0; i < bucket.length; ++i) {
         const row: IArchiveRow = bucket[i]!;
         const prior = keys?.get(row);
-        trial?.debit("dependencies", prior === undefined ? 1 + row.reads.length : 1);
+        if (trial && !trial.debit("dependencies", prior === undefined ? 1 + row.reads.length : 1)) trial.checkpoint?.("indexing archive rows");
         const key = prior ?? rowKey(row, table);
         const asked = archive.asked.get(key);
         if (!asked || known.has(key)) continue;
@@ -356,26 +361,31 @@ export async function keepResult<
       // before transferring the bytes to the conditional writer.
       if (!isCurrent())
         return stale("The declarations changed while the result was encoded.", made);
+      let vetoed = false;
+      const current = (): boolean => {
+        if (!vetoed && !isCurrent()) vetoed = true;
+        return !vetoed;
+      };
       try {
         trial?.dispatch("publications");
         trial?.debit("traversed", length);
         trial?.checkpoint?.("publishing a stored archive");
-        if (
-          await storage.store({ address, expected: expectedGeneration, bytes })
-        )
-          size = length;
-        else warn("Another process wrote the stored result first.");
+        const write = storage.store;
+        if (!current()) return stale("The declarations changed before publication.", made);
+        const accepted = await write.call(storage, { address, expected: expectedGeneration, bytes, current });
+        if (accepted) size = length;
+        else if (!vetoed) warn("Another process wrote the stored result first.");
       } catch (error) {
         if (error instanceof TrialExhausted) throw error;
         warn(`The result could not be stored: ${String(error)}.`);
       }
-      if (!isCurrent())
+      if (!current())
         return stale("The declarations changed while the result was stored.", made);
     }
   }
-  if (isRestored && !isCurrent())
-    return stale("The declarations changed while the stored result was verified.", made);
   trial?.checkpoint?.("delivering a stored archive");
+  if (!isCurrent())
+    return stale("The declarations changed while the stored result was verified.", made);
   const kept: Omit<IAutoMovieCompilerKeepRequest.IKept<never>, "value"> = {
     type: isRestored ? "restored" : "rebuilt",
     address,
@@ -398,20 +408,30 @@ export async function keepResult<
 /** Exact byte-for-byte equality between two Uint8Array payloads. */
 function sameBytes(left: Uint8Array, right: Uint8Array, trial?: IAutoMovieCompilerJobRequest.ITrial): boolean {
   if (left.byteLength !== right.byteLength) return false;
-  let index = 0;
-  while (index < left.byteLength && left[index] === right[index]) ++index;
-  const same = index === left.byteLength;
-  const compared = same ? index : index + 1;
-  trial?.debit("operations", compared);
-  trial?.debit("traversed", 2 * compared);
-  return same;
+  for (let index = 0; index < left.byteLength; ++index) {
+    if (trial) {
+      if (!trial.debit("operations")) trial.checkpoint?.("comparing archived bytes");
+      if (!trial.debit("traversed", 2)) trial.checkpoint?.("comparing archived bytes");
+    }
+    if (left[index] !== right[index]) return false;
+  }
+  return true;
 }
 
 /** The envelope overlaps its decoded rows. A pending writer can still read the published bytes. */
 function holdArchive(trial: IAutoMovieCompilerJobRequest.ITrial) {
   let release: (() => void) | undefined;
   const rows: (() => void)[] = [];
+  const decoding: (() => void)[] = [];
   return {
+    allocate(length: number): void {
+      trial.checkpoint?.("decoding a stored archive", length);
+      decoding.push(trial.reserve(length));
+    },
+    expand(length: number): void {
+      trial.checkpoint?.("expanding archive reads", length);
+      rows.push(trial.reserve(length));
+    },
     copy(length: number): void {
       trial.debit("operations", length);
       trial.debit("traversed", length);
@@ -422,12 +442,12 @@ function holdArchive(trial: IAutoMovieCompilerJobRequest.ITrial) {
       rows.push(trial.hold(view.buffer));
     },
     decoded(): void {
-      release?.();
+      if (release) decoding.push(release);
       release = undefined;
+      releaseAll(decoding);
     },
     [Symbol.dispose](): void {
-      release?.();
-      for (const drop of rows) drop();
+      releaseAll(release ? [release] : [], decoding, rows);
     },
   };
 }

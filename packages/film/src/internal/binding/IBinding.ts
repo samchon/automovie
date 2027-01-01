@@ -89,6 +89,8 @@ export namespace IBinding {
     readonly replaces: ReadonlyMap<string, IAutoMovieStagingBody.IPlacement>;
     /** Ids of the bodies that are the environment of the scene itself. */
     readonly grounds: ReadonlySet<string>;
+    /** A body already owns the environment's fallback id in another role or scope. */
+    readonly shadowedGround?: boolean;
   }
 
   /** A staging with its compilation. */

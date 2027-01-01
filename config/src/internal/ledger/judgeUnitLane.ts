@@ -1,5 +1,6 @@
 import { describeUnits } from "./describeUnits.ts";
 import type { IUnitRow } from "./IUnitRow";
+import type { IUnitStep } from "./IUnitStep";
 
 interface IMember {
   folder: string;
@@ -10,6 +11,7 @@ interface IMember {
 
 interface IReport {
   recap?: string;
+  steps?: readonly IUnitStep[];
   rows: IUnitRow[];
   collected: { file: string; cases: { id: string; test: string }[] }[];
 }
@@ -74,8 +76,59 @@ export function judgeUnitLane(
     }
     for (const file of files)
       if (!selected.has(file) || !finished.has(file)) errors.push(name + ": missing result for " + file);
-    for (const [key, title] of cases)
-      if (!seen.has(key)) errors.push(name + ": missing case " + title);
+    const started = new Map<string, IUnitStep>();
+    const latest = new Map<string, IUnitStep>();
+    const history = new Map<string, string[]>();
+    const failed = new Set<string>();
+    const ended = new Map<string, string>();
+    for (const step of report.steps ?? []) {
+      const identity = step.file + "#" + step.id;
+      if (step.phase === "body" || step.phase === "restored" || step.phase === "stopped") {
+        const title = step.file + " > " + step.name;
+        if (cases.get(identity) !== title) {
+          errors.push(name + ": mismatched attempt " + identity + " > " + step.name);
+          continue;
+        }
+        const prior = started.get(identity);
+        if (step.phase === "body") latest.set(identity, step);
+        if (step.phase === "body" && !prior) started.set(identity, step);
+        else {
+          const trail = history.get(identity) ?? [];
+          trail.push(step.phase + " attempt " + step.attempt + ", worker " + step.worker);
+          history.set(identity, trail);
+        }
+      }
+      const terminal = step.finished;
+      if (!terminal?.state) continue;
+      const key = step.file + "#" + terminal.id;
+      if (cases.get(key) !== step.file + " > " + terminal.name) {
+        errors.push(name + ": mismatched terminal " + key + " > " + terminal.name);
+        continue;
+      }
+      const body = latest.get(key);
+      if (body && (body.worker !== step.worker || body.attempt !== step.attempt))
+        errors.push(name + ": callback from another worker or attempt " + key);
+      if (terminal.state === "fail") failed.add(key);
+      if (ended.has(key) && ended.get(key) !== terminal.state)
+        errors.push(name + ": conflicting callback outcomes " + key);
+      ended.set(key, terminal.state);
+    }
+    if (ended.size)
+      for (const row of report.rows)
+        if (row.test !== undefined && row.state === "passed" && failed.has(row.file + "#" + row.id))
+          errors.push(name + ": failed callback reported as passed " + row.file + "#" + row.id);
+    for (const [key, title] of cases) {
+      if (seen.has(key)) continue;
+      const entry = started.get(key);
+      const attempt = entry?.attempt;
+      const result = failed.has(key) ? "fail" : ended.get(key);
+      const detail = !report.steps ? "" : " [" + key + ", " +
+        (attempt === undefined ? "no recorded body" : "attempt " + attempt) +
+        (entry?.worker === undefined ? "" : ", worker " + entry.worker) +
+        (result === undefined ? "" : ", finished " + result) +
+        (history.has(key) ? ", " + history.get(key)!.join(", ") : "") + "]";
+      errors.push(name + ": missing case " + title + detail);
+    }
     if (!empty && !seen.size) errors.push(name + ": no cases ran");
     const { recap } = describeUnits(report.rows);
     if (!recap.endsWith(" | 0 suite errors")) errors.push(name + ": " + recap);

@@ -64,7 +64,7 @@ export function declareMopPart(
   });
   const padFrame = AutoMovieArchetypePart.frame({
     base: { frame: tiltFrame, accepts: "both" },
-    rollMount: { frame: rollFrame, accepts: "base" },
+    rollMount: { frame: rollFrame, accepts: "support" },
   });
   const padUnit = AutoMovieArchetypePart.assemble({
     base: "frame",
@@ -110,8 +110,8 @@ export function declareMopPart(
     : { grip, upperGrip: upper, lowerGrip: lower };
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    tiltMount: { frame: tiltFrame, accepts: "base" },
-    shaftMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, shaftBottom, 0], []), accepts: "base" },
+    tiltMount: { frame: tiltFrame, accepts: "support" },
+    shaftMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, shaftBottom, 0], []), accepts: "support" },
   };
   const root = AutoMovieArchetypePart.frame(ports, rootSites);
   const handleDemand = {
@@ -131,10 +131,7 @@ export function declareMopPart(
           "part" in params.handle ? params.handle.part : params.handle,
           {
             ...("part" in params.handle ? params.handle : {}),
-            slot: {
-              ...("part" in params.handle ? (params.handle.slot ?? {}) : {}),
-              demand: handleDemand,
-            },
+            slot: AutoMovieArchetypePart.slot("part" in params.handle ? params.handle.slot : undefined, handleDemand),
           },
         ),
   };

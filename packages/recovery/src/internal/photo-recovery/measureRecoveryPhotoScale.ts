@@ -75,13 +75,13 @@ export function measureRecoveryPhotoScale(
       tell(`$input.distances[${i}]`, "The measured ratio is outside the representable range.");
       continue;
     }
-    const uncertaintyRatio: number = uncertaintyM === null ? 0 : uncertaintyM / span;
-    if (!(uncertaintyRatio >= 0 && uncertaintyRatio < Infinity && representable(uncertaintyRatio))) {
-      tell(`$input.distances[${i}]`, "The error bound is outside the representable range.");
-      continue;
-    }
-    const least: number = ratio - uncertaintyRatio,
-      most: number = ratio + uncertaintyRatio;
+    // Apply the length interval before division so nearly equal endpoints
+    // do not cancel after two independent quotients have rounded.
+    const bound: number = uncertaintyM ?? 0;
+    const least: number = (distanceM - bound) / span;
+    const sum: number = distanceM + bound;
+    // The sum may overflow even though the quotient is representable.
+    const most: number = sum === Infinity ? ratio + bound / span : sum / span;
     if (!(least > 0 && least < Infinity && most > 0 && most < Infinity &&
       representable(least) && representable(most))) {
       tell(`$input.distances[${i}]`, "The error bound is outside the representable range.");
@@ -116,6 +116,13 @@ export function measureRecoveryPhotoScale(
           : null;
     if (against !== null)
       tell("$input.distances", `The length "${against.source}" contradicts the stated unit of the sites.`);
+  }
+  // Within the rounding allowance we cannot establish a contradiction,
+  // but a reversed interval still supplies no common bounds.
+  if (lower !== null && upper !== null && lower.value > upper.value) {
+    tell("$input.distances", "Rounding leaves no representable common scale interval.");
+    lower = null;
+    upper = null;
   }
   const metresPerUnit: number | null =
     stated ??

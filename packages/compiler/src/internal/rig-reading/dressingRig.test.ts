@@ -321,18 +321,25 @@ describe("The rig of a dressing", (): void => {
           const fit = select(owner);
           assert.ok(fit.success);
           assert.deepEqual(fit.value.layer.cut.topology!.particles, layer.cut.topology!.particles);
-          const posed = fit.value.read(pose);
-          if (owner === "broken") {
-            assert.ok(!posed.success && posed.value === null);
-            assert.deepEqual(posed.errors.map(({ reason }) => reason), ["lost anchor"]);
-            assert.deepEqual(posed.warnings?.map(({ reason }) => reason), ["fold"]);
-          } else {
-            assert.ok(posed.success);
-            const expected = Float32Array.from(positions);
-            expected[0] = Number(owner);
-            assert.deepEqual(posed.value, expected);
-            assert.deepEqual(posed.warnings?.map(({ reason }) => reason), ["sewn"]);
+          assert.ok(fit.value.release);
+          try {
+            const posed = fit.value.read(pose);
+            assert.equal(selected.usage().live, bytes);
+            if (owner === "broken") {
+              assert.ok(!posed.success && posed.value === null);
+              assert.deepEqual(posed.errors.map(({ reason }) => reason), ["lost anchor"]);
+              assert.deepEqual(posed.warnings?.map(({ reason }) => reason), ["fold"]);
+            } else {
+              assert.ok(posed.success);
+              const expected = Float32Array.from(positions);
+              expected[0] = Number(owner);
+              assert.deepEqual(posed.value, expected);
+              assert.deepEqual(posed.warnings?.map(({ reason }) => reason), ["sewn"]);
+            }
+          } finally {
+            fit.value.release();
           }
+          assert.equal(selected.usage().live, 0);
         }
         return { success: true, value: reads };
       });
@@ -350,7 +357,12 @@ describe("The rig of a dressing", (): void => {
             type: "reference", target: "dressing", id: "stand", scope: [{ type: "scene", id }],
           }, layer.id);
           assert.ok(prepared.success);
-          return prepared.value.read(pose);
+          try {
+            return prepared.value.read(pose);
+          } finally {
+            assert.equal(selected.usage().live, bytes);
+            prepared.value.release?.();
+          }
         };
         const returned = readLayer("1");
         assert.ok(returned.success);
@@ -429,6 +441,7 @@ describe("The rig of a dressing", (): void => {
           assert.ok(posed.success);
           assert.deepEqual(posed.value, Float32Array.from(positions));
         } finally {
+          result.value.release?.();
           const written = positions.length * Float32Array.BYTES_PER_ELEMENT + 9 * Float64Array.BYTES_PER_ELEMENT;
           assert.equal(selected.usage().allocated - before, written + (selected === cold ? positions.byteLength : 0));
         }
@@ -496,9 +509,13 @@ describe("The rig of a dressing", (): void => {
           const answer = run({}, (context) => {
             const result = bind(context).fitLayer!({ type: "reference", target: "dressing", id: "stand" }, layer.id);
             assert.ok(result.success);
-            const posed = result.value.read(pose);
-            assert.ok(posed.success);
-            return { success: true as const, value: posed.value };
+            try {
+              const posed = result.value.read(pose);
+              assert.ok(posed.success);
+              return { success: true as const, value: posed.value };
+            } finally {
+              result.value.release?.();
+            }
           });
           assert.ok(answer.success);
           return answer.value;

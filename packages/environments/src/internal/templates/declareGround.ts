@@ -1,4 +1,8 @@
-import type { IAutoMovieEnvironmentEntryPlaced, IAutoMoviePartSpace } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentEntryPlaced,
+  IAutoMovieEnvironmentGroundPoint,
+  IAutoMoviePartSpace,
+} from "@automovie/interface";
 
 import { AutoMovieEnvironmentSite } from "../../primitives/AutoMovieEnvironmentSite";
 import type { AutoMovieEnvironmentGround } from "../../templates/ground/AutoMovieEnvironmentGround";
@@ -9,6 +13,24 @@ export function declareGround(
 ): IAutoMoviePartSpace {
   const { id, seed, frame, axes, choices, location, terrain, paths, landmarks } = props;
   const terrainId: string = "ground";
+  const amenities = new Array<IAutoMovieEnvironmentGroundPoint>(landmarks.length);
+  const entries = landmarks.map((
+    { point, content, by, when, location: source }, index,
+  ): IAutoMovieEnvironmentEntryPlaced => {
+    const name = point.id;
+    amenities[index] = point;
+    return {
+      type: "place",
+      id: name,
+      ...(when === undefined ? {} : { when }),
+      ...(source === undefined ? {} : { location: source }),
+      content,
+      place: {
+        on: [terrainId, "amenities", name],
+        ...(by === undefined ? {} : { by }),
+      },
+    };
+  });
   return AutoMovieEnvironmentSite.terrain({
     id,
     layoutId: id,
@@ -18,23 +40,7 @@ export function declareGround(
     ...(axes === undefined ? {} : { axes }),
     ...(choices === undefined ? {} : { choices }),
     ...(location === undefined ? {} : { location }),
-    terrain: {
-      ...terrain,
-      paths,
-      amenities: landmarks.map(({ point }) => point),
-    },
-    entries: landmarks.map((
-      { point, content, by, when, location: source },
-    ): IAutoMovieEnvironmentEntryPlaced => ({
-      type: "place",
-      id: point.id,
-      ...(when === undefined ? {} : { when }),
-      ...(source === undefined ? {} : { location: source }),
-      content,
-      place: {
-        on: [terrainId, "amenities", point.id],
-        ...(by === undefined ? {} : { by }),
-      },
-    })),
+    terrain: { ...terrain, paths, amenities },
+    entries,
   });
 }

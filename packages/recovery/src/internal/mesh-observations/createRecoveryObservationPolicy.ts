@@ -5,8 +5,8 @@ export function createRecoveryObservationPolicy(
   input: IAutoMovieRecoveryInput,
 ): Omit<IAutoMovieRecoveryInput, "verticesMm" | "triangles"> {
   return {
-    axis: input.axis,
-    reference: input.reference,
+    axis: [...input.axis],
+    reference: [...input.reference],
     stepMm: input.stepMm,
     toleranceMm: input.toleranceMm,
     chordToleranceMm: input.chordToleranceMm,

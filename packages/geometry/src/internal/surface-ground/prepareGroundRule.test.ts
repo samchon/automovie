@@ -104,3 +104,19 @@ describe("prepareGroundRule", () => {
     assert.deepEqual(reads, preparedReads);
   });
 });
+
+test("constant readers acquire one independent snapshot on first demand", () => {
+  let reads = 0;
+  let value = 1;
+  const prepare = () => prepareGroundRule({ kind: "constant", get value() { ++reads; return value; } });
+  const held = prepare();
+  assert.equal(reads, 0);
+  assert.equal(held.height(0, 1), 1);
+  value = 2;
+  assert.deepEqual(held.sample(3, 4), { height: 1, normal: { x: 0, y: 1, z: 0 } });
+  assert.equal(reads, 1);
+  assert.equal(prepare().sample(3, 4).height, 2);
+  value = 1;
+  assert.equal(prepare().height(3, 4), 1);
+  assert.equal(reads, 3);
+});

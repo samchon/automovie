@@ -1,3 +1,4 @@
+import type { AutoMovieKinematicsPhaseCut } from "@automovie/kinematics";
 import type {
   IAutoMovieCompilerOwner,
   IAutoMovieStagedState,
@@ -20,6 +21,9 @@ export interface ICompilationInput {
 
   /** Optional consumer demand narrowing horizon, tolerance, outputs or report. */
   readonly demand?: IAutoMovieStagingDemand;
+
+  /** Only root relations synthesized by the part scene, never authored metadata. */
+  readonly attachmentPairs?: readonly AutoMovieKinematicsPhaseCut.IAttachmentPair[];
 
   /** Part scenes can bind different carriers to identical staged bodies. */
   readonly ridingSupports?: readonly IAutoMovieStagingRidingSupport[];

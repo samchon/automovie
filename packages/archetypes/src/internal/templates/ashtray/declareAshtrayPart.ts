@@ -31,7 +31,7 @@ export function declareAshtrayPart(
   const diameter: Measure = params.diameter ?? figures.diameter ?? 0.1;
   const height: Measure = params.height ?? figures.height ?? 0.03;
   const wall: Measure = params.wall ?? build.wall;
-  const floor: Measure = params.wall ?? build.floor;
+  const floor: Measure = build.floor;
   const notches = { ...build.notches, ...params.notches };
   const authored: boolean =
     params.diameter !== undefined ||
@@ -136,7 +136,7 @@ export function declareAshtrayPart(
               AutoMovieArchetypeMeasure.product([middle, sinNotch]),
             ],
             out: [0, 1, 0],
-            along: [AutoMovieArchetypeMeasure.difference(0, sinNotch), 0, cosNotch],
+            along: [cosNotch, 0, sinNotch],
           },
           surface: {
             type: "rectangle",

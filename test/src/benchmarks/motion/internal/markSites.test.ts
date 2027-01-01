@@ -95,9 +95,9 @@ test("counted operations ignore trivia and quoted copies without accepting extra
       "const {until,\r\n faded}=change;", 'kind: "fade"'],
     ["first-touch", markTouch, touch, "let time: number = mover!.start; let next: number = until;",
       "let time:number=mover! .start; let next:number=until;", "touch.gaps"],
-    ["sessions", markSessions, "packages/compiler/src/internal/records/replaceOwners.ts",
-      "store.bytes -= held.bytes; store.bytes += bytes;",
-      "store .bytes-=held.bytes;store.bytes /* added */ +=bytes;", "store.chargedBytes"],
+    ["sessions", markSessions, "packages/compiler/src/internal/records/keepValue.ts",
+      "store.bytes += bytes;",
+      "store.bytes /* added */ +=bytes;", "store.chargedBytes"],
   ] as const) {
     assert.equal(await markWorkload(name, undefined, true), undefined);
     for (const size of [8, 16]) {
@@ -140,4 +140,44 @@ test("counted operations reject mixed generations and repeated owners", () => {
   mixed.instrument("packages/geometry/src/internal/solid-travel/surfaceInterval.ts",
     "const a: IAutoMovieRigidTransform = first.place(time);");
   assert.throws(mixed.finish);
+});
+
+test("the historical landing and renewal calls preserve their original argument lists", () => {
+  const file = movement + "span-correcting/solveSpan.ts";
+  const prior = [
+    "if (landing && second === cut) {",
+    'const rated = solveSecond(timed, { unit, second, pieces, plan, near: entry.value, rated: "right", });',
+    "}",
+    "const target: IPosedTarget | undefined = targetAt.get(second);",
+    "const rated: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, props);",
+    "const knot: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, props);",
+  ].join("\n");
+  assert.equal(markCast().instrument(file, prior).split("castKnot(solveSecond)").length, 4);
+  const reach = markReach().instrument(file, prior);
+  assert.equal(reach.split("targetAt.has(second)").length, 2);
+  assert.equal(reach.split("target: target !== undefined").length, 3);
+  for (const create of [markCast, markReach]) {
+    assert.throws(() => create().instrument(file, prior + "\nconst extra = solveSecond(timed, props);"));
+    assert.throws(() => create().instrument(file, prior.replace("plan, near", "plan, ...reading, near")));
+  }
+  const rounds = movement + "leg-solving/runRounds.ts";
+  const renewal = 'if (best.isRenewed === true) { props.debit?.("renewals"); ++renewals; } else ++rounds;';
+  const marked = markCast().instrument(rounds, renewal);
+  assert.equal(marked.split("castRenewal(rounds)").length, 2);
+  assert.ok(marked.includes('props.debit?.("renewals");'));
+});
+
+test("byte accounting keeps both original owner adjustments through trivia and rejects duplicate adjustments", () => {
+  const file = "packages/compiler/src/internal/records/replaceOwners.ts";
+  const original = readFileSync(resolve(__dirname, "../../../../..", file), "utf8");
+  for (const size of [8, 16]) {
+    const prefix = '// store.bytes -= held.bytes; store.bytes += bytes;\n'.repeat(size);
+    const formatted = original.replace("store.bytes -= held.bytes;", "store .bytes-=held.bytes;")
+      .replace("store.bytes += bytes;", "store.bytes /* added */ +=bytes;");
+    const result = markSessions().instrument(file, prefix + formatted);
+    assert.ok(result.startsWith(prefix));
+    assert.equal(result.split("store.chargedBytes").length, 8);
+    for (const line of ["store.bytes -= held.bytes;", "store.bytes += bytes;"])
+      assert.throws(() => markSessions().instrument(file, prefix + formatted + "\n" + line), /Unexpected byte/u);
+  }
 });

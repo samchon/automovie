@@ -1,5 +1,6 @@
 import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
+import { TrialExhausted } from "../job/TrialExhausted";
 import type { IAnswer } from "./IAnswer";
 import type { IArchiveRow } from "./IArchiveRow";
 import type { IInputEdge } from "./IInputEdge";
@@ -9,6 +10,7 @@ import type { IRequest } from "./IRequest";
 import { archiveKey } from "./archiveKey";
 import { everyDense } from "./everyDense";
 import { inputHolds } from "./inputHolds";
+import { reserveCopy } from "./reserveCopy";
 
 /**
  * Take the answer of an earlier process in place of a run, if everything that it read
@@ -66,8 +68,12 @@ export function restoreAnswer(
     try {
       trial?.dispatch("verifications");
       trial?.debit("traversed", row.answer.byteLength);
-      decoded = AutoMovieGeometryPlainContentOperations.decodePlainContent(row.answer);
+      trial?.checkpoint?.("decoding a stored answer");
+      decoded = AutoMovieGeometryPlainContentOperations.decodePlainContent(
+        row.answer, trial ? (bytes) => reserveCopy(request.store, bytes) : undefined,
+      );
     } catch (error) {
+      if (error instanceof TrialExhausted) throw error;
       request.store.archive?.refused.push(
         `Refused stored answer row "${query.name}" (${row.answer.byteLength} bytes): ${String(error)}.`,
       );

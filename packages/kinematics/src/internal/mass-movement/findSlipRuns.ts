@@ -253,6 +253,7 @@ export function findSlipRuns(
   };
   let before: ISample | null = null;
   let pending: number | null = null;
+  let reversal: number | undefined;
   let pendingRef: IAutoMovieVector3 | null = null;
   for (const [index, sample] of samples.entries()) {
     const isFast: boolean = AutoMovieGeometryVector3.length(sample.slip) > still;
@@ -342,8 +343,18 @@ export function findSlipRuns(
         }
         continue;
       }
-      if (reverses) {
-        close(low.second, sample.second);
+      if (reverses && next.stretch === sample.stretch) {
+        // A slow grid reading can lie on either side of the reversal. Locate the
+        // direction change before joining the two runs, even when it misses the grid.
+        const sign = (one: IAutoMovieVector3): number => AutoMovieGeometryVector3.dot(one, ref) / refLen;
+        const splitAt = sign(sample.slip) === 0
+          ? [sample, sample] as const
+          : sign(sample.slip) > 0
+            ? part(sample, next, sign, (one) => sign(one) > 0)
+            : part(last, sample, sign, (one) => sign(one) > 0);
+        if (!splitAt) return null;
+        reversal = splitAt[1].second;
+        close(low.second, reversal);
         continue;
       }
       if (AutoMovieGeometryVector3.dot(sample.slip, ref) < 0) {
@@ -366,7 +377,8 @@ export function findSlipRuns(
     if (!split) return null;
     const first = split[1]!;
     const previous = runs.at(-1);
-    const from = last && previous?.to === last.second ? last.second : first.second;
+    const from = reversal ?? (last && previous?.to === last.second ? last.second : first.second);
+    reversal = undefined;
     run = { from, first: first.second, parts: first === sample ? [sample] : [first, sample] };
   }
   if (run) {
@@ -380,10 +392,12 @@ export function findSlipRuns(
     let left: number = 0;
     let right: number = knots.length;
     while (left < right) {
+      work?.debit("operations");
       const middle: number = left + Math.floor((right - left) / 2);
       if (knots[middle]! < second) left = middle + 1;
       else right = middle;
     }
+    work?.debit("operations");
     const knot = knots[left] === second || second === low ? knots[left] : knots[left - 1];
     return knot !== undefined && knot >= low && knot <= high && Math.abs(knot - second) <= time
       ? knot

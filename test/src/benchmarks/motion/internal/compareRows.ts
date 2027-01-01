@@ -14,7 +14,7 @@ import type { IMotionWorkload } from "../IMotionWorkload.ts";
  * @param read Loads the modules of the newer version for a workload that compares with them.
  */
 export function compareRows(
-  workload: Pick<IMotionWorkload, "required" | "compare" | "exact">,
+  workload: Pick<IMotionWorkload, "required" | "compare" | "exact" | "comparesByEquality">,
   base: readonly IMotionRow[],
   head: readonly IMotionRow[],
   read: IMotionWorkload.IRead,
@@ -41,6 +41,10 @@ export function compareRows(
       for (const rows of [base, head])
         for (const row of rows.slice(1)) faults.push(...workload.compare(rows[0]!, row, read));
       if (base[0] && head[0]) faults.push(...workload.compare(base[0], head[0], read));
+    } else if (workload.comparesByEquality && base[0] && head[0]) {
+      // Each side has its own budgets. The cross-side invariants are exact equalities.
+      for (const former of base) faults.push(...workload.compare(former, head[0], read));
+      for (const latter of head.slice(1)) faults.push(...workload.compare(base[0], latter, read));
     } else
       for (const former of base)
         for (const latter of head) faults.push(...workload.compare(former, latter, read));

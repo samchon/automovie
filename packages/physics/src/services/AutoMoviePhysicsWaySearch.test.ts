@@ -179,7 +179,7 @@ describe("A way past an obstacle", (): void => {
   const line = (second: number): Point => [2 * second - 2, 0, 0];
 
   describe("way search work", () => {
-    const check = (positions: readonly number[], refused?: "all" | "side" | "first") => {
+    const check = (positions: readonly number[], refused?: "all" | "side" | "first", limit = Infinity) => {
       const seconds = positions.map((_, index) => index);
       const calls: number[] = [];
       const counts = { attempts: 0, renewals: 0, operations: 0 };
@@ -203,6 +203,10 @@ describe("A way past an obstacle", (): void => {
           if (resource !== "operations" && resource !== "attempts" && resource !== "renewals")
             assert.fail(resource);
           counts[resource] += count;
+          if (counts.renewals > limit) {
+            assert.deepEqual(calls.slice(seconds.length), [2, 1, 3]);
+            throw new Error("held renewal refused");
+          }
         },
         reserve: () => assert.fail("unexpected reservation"),
       });
@@ -252,7 +256,10 @@ describe("A way past an obstacle", (): void => {
     });
 
     test("charges a held attempt once and stops charging when it loses", () => {
-      const held = check([0.5, 1.05, 1.1, 0.5, 0.5]);
+      const positions = [0.5, 1.05, 1.1, 0.5, 0.5];
+      assert.throws(() => check(positions, undefined, 0), /held renewal refused/);
+      const held = check(positions, undefined, 1);
+      assert.deepEqual(held, check(positions));
       assert.deepEqual(held.extra, [2, 1, 3, 1, 3]);
       assert.deepEqual(held.counts, { attempts: 2, renewals: 1, operations: 21 });
       assert.equal(held.left, null);

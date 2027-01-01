@@ -101,6 +101,7 @@ export function declareDrawbridgePart(params: AutoMovieArchetypeDrawbridge.IPart
   const leafUses: Record<string, IAutoMoviePartUse> = {
     mount: AutoMovieArchetypePart.use(
       AutoMovieArchetypePart.frame(leafFramePorts, {
+        hinge: AutoMovieArchetypeContact.point({ frame: leafFramePorts.hinge!.frame }),
         top: topSite,
         toe: toeSite,
         leftCorner: leftCornerSite,
@@ -111,12 +112,22 @@ export function declareDrawbridgePart(params: AutoMovieArchetypeDrawbridge.IPart
     leftBeam: AutoMovieArchetypePart.use(oakLeaf({ type: "box", width: beam, height: beamDepth, depth: run }, colors.beams, SILL_DRAWING)),
     middleBeam: AutoMovieArchetypePart.use(oakLeaf({ type: "box", width: beam, height: beamDepth, depth: run }, colors.beams, SILL_DRAWING)),
     rightBeam: AutoMovieArchetypePart.use(oakLeaf({ type: "box", width: beam, height: beamDepth, depth: run }, colors.beams, SILL_DRAWING)),
-    planks: AutoMovieArchetypePart.course(AutoMovieArchetypePart.use(plankLeaf), {
-      shape: { type: "line", along: "z", align: "min", length: run, space: "around" },
-      count: planks,
-      least: 0,
-      first: 1,
-    }),
+    planks: AutoMovieArchetypePart.use(AutoMovieArchetypePart.assemble({
+      base: "start",
+      uses: {
+        start: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+          origin: { frame: place([0, 0, 0]), accepts: "base" },
+        })),
+        plank: AutoMovieArchetypePart.course(AutoMovieArchetypePart.use(plankLeaf), {
+          shape: { type: "line", along: "z", align: "min", length: run, space: "around" },
+          count: planks,
+          least: 1,
+          first: 1,
+        }),
+      },
+      joins: {},
+      ports: { origin: AutoMovieArchetypePart.ref("start", "origin") },
+    })),
   };
   const leafJoins: Record<string, IAutoMoviePartFixed> = {
     pin: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("mount", "pin"), AutoMovieArchetypePart.ref("pin", "origin")),
@@ -137,6 +148,7 @@ export function declareDrawbridgePart(params: AutoMovieArchetypeDrawbridge.IPart
       rightCorner: AutoMovieArchetypePart.ref("mount", "rightCorner"),
     },
     sites: {
+      hinge: AutoMovieArchetypePart.ref("mount", "hinge"),
       top: AutoMovieArchetypePart.ref("mount", "top"),
       toe: AutoMovieArchetypePart.ref("mount", "toe"),
       leftCorner: AutoMovieArchetypePart.ref("mount", "leftCorner"),
@@ -199,6 +211,7 @@ export function declareDrawbridgePart(params: AutoMovieArchetypeDrawbridge.IPart
     controls: { leaf: { joint: "leaf" } },
     ports: {
       base: AutoMovieArchetypePart.ref("sills", "base"),
+      leaf: AutoMovieArchetypePart.ref("leaf", "hinge"),
       heel: AutoMovieArchetypePart.ref("sills", "heel"),
       top: AutoMovieArchetypePart.ref("leaf", "top"),
       toe: AutoMovieArchetypePart.ref("leaf", "toe"),
@@ -206,6 +219,7 @@ export function declareDrawbridgePart(params: AutoMovieArchetypeDrawbridge.IPart
       rightCorner: AutoMovieArchetypePart.ref("leaf", "rightCorner"),
     },
     sites: {
+      leaf: AutoMovieArchetypePart.ref("leaf", "hinge"),
       heel: AutoMovieArchetypePart.ref("sills", "heel"),
       top: AutoMovieArchetypePart.ref("leaf", "top"),
       toe: AutoMovieArchetypePart.ref("leaf", "toe"),

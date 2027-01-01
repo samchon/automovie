@@ -37,6 +37,8 @@ export function prepareFilmPopulations(props: {
   /** Height of the picture, pixels. */
   readonly height: number;
   readonly playAt: ReturnType<typeof preparePlacedPlay>;
+  /** Whether the shared reader already projected this placement's result. */
+  readonly hasLayer?: (entryId: string, seconds: number) => boolean;
   readonly readLayer: (
     entryId: string,
     seconds: number,
@@ -120,12 +122,13 @@ export function prepareFilmPopulations(props: {
       );
       if (!read.success || read.value === null) {
         // The environment tells the refusal of a play that was never read.
-        if (declares.has(entryId))
+        if (!props.hasLayer?.(entryId, seconds) && declares.has(entryId))
           diagnostics = projectInspectionResult("film-populations", read);
         return;
       }
       const { populations, populationsChange, staged } = read.value.view;
       declares.set(entryId, populations !== undefined);
+      settled.delete(entryId);
       if (populations === undefined || populations.length === 0) return;
       if (populationsChange === false)
         settled.set(entryId, { motion: staged.motion, populations });

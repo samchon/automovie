@@ -27,15 +27,16 @@ export function findJoinConflicts(
     const dst: number = row * held;
     for (let k: number = 0; k < held; ++k) matrix[dst + k] = inverse[base + k]!;
   }
-  const { spare }: IEliminatedRows = eliminateRows(
+  const factor: IEliminatedRows = eliminateRows(
     matrix,
     rights,
     held,
     1,
     pivoted,
   );
-  const kept: ISpareRow[] = [...spare];
+  const kept: ISpareRow[] = [...factor.spare];
   return {
+    factor,
     spare: kept,
     pivoted,
     conflict: firstJoinConflict(kept, scales, free, wanted),

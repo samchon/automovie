@@ -28,7 +28,10 @@ export function readGltfMotion(
       path: "animations",
       reason: "The file has no animation, so it gives its nodes without a clip.",
     });
-  const { nodes, takes }: IMotionParts = readMotionParts(structure, findings);
+  const { nodes: inspected, takes } = readMotionParts(structure, findings);
+  const nodes: IMotionParts["nodes"] = inspected.map(
+    ({ id, index, name, parent, transform }) => ({ id, index, name, parent, transform }),
+  );
   const vrmSlots: IHumanoidSlot[] | null =
     format === "gltf" ? readVrmHumanoid(structure, findings) : null;
   const pairs: IAutoMovieMotionImport.IDeclaredPair[] =

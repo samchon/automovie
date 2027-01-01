@@ -1330,6 +1330,49 @@ describe("environment catalog", (): void => {
     assert.deepEqual(read(compiler, false), open);
   });
 
+  test("Network.compose requires the travel manner of each section in both directions", () => {
+    const space = environments.AutoMovieEnvironmentNetwork.compose({
+      id: "transfer", nodes: [west, middle, east],
+      links: [
+        { ...detour[0], width: 1, height: 2, support: "floor" },
+        { ...detour[1], width: 1, height: 2, support: "carrier" },
+      ],
+    });
+    const declaration = environments.AutoMovieEnvironmentLayout.create({ id: "town", entries: [], space });
+    const read = (owner: AutoMovieCompiler, reverse: boolean, ride: boolean) => {
+      const made = owner.environment.compile(declaration);
+      assert.ok(made.success, JSON.stringify(!made.success && made.errors));
+      const graph = owner.environment.routeGraph(made.value);
+      assert.ok(graph.success);
+      const endpoints = ["town/west/wait", "town/east/wait"];
+      if (reverse) endpoints.reverse();
+      const route = owner.environment.linkRoute({
+        environment: made.value, from: endpoints[0]!, to: endpoints[1]!,
+        body: {
+          ...routeCart(0.25, 0.5),
+          ...(ride ? { manners: [{ id: "ride", support: "carrier" as const }] } : {}),
+        },
+      });
+      assert.deepEqual(owner.environment.routeGraph(made.value), graph);
+      if (!route.success) {
+        assert.equal(route.value, null);
+        return route.errors.map(({ kind }) => kind);
+      }
+      assert.equal(route.value.length, 4);
+      return route.value.pieces.map(({ connectorId, manner }) => [connectorId, manner]);
+    };
+    for (const reverse of [false, true]) {
+      const expected = [["first", undefined], ["last", "ride"]];
+      if (reverse) expected.reverse();
+      for (const ride of [true, false, true]) {
+        using fresh = new AutoMovieCompiler();
+        const result = read(compiler, reverse, ride);
+        assert.deepEqual(result, ride ? expected : ["missing-manner"]);
+        assert.deepEqual(read(fresh, reverse, ride), result);
+      }
+    }
+  });
+
   test("Network.compose routes the load by width, headroom and direction through the named ports", () => {
     const read = (owner: AutoMovieCompiler, width: number, height: number, bypass: boolean) => {
       const space = environments.AutoMovieEnvironmentNetwork.compose({
@@ -1468,6 +1511,35 @@ describe("environment catalog", (): void => {
     assert.deepEqual(read(1, 2), sound);
   });
 
+  test("credits imported calls only in the scope where their binding is live", () => {
+    const named = 'import { AutoMovieEnvironmentOpening as Opening } from "@automovie/environments";';
+    const call = "Opening.betweenRooms({});";
+    const name = "AutoMovieEnvironmentOpening.betweenRooms";
+    for (const [source, expected] of [
+      ["for (const Opening of locals) { " + call + " }", []],
+      ["for (const Opening of locals) { " + call + " } " + call, [name]],
+      ["for (const Opening in locals) {} " + call, [name]],
+      ["for (let Opening = local; ready; ready = false) { " + call + " } " + call, [name]],
+      ["function work() { " + call + " function Opening() {} }", []],
+      ["function work() { " + call + " const Opening = local; }", []],
+      ["{ const Opening = local; " + call + " } " + call, [name]],
+      ["let open = Opening.betweenRooms; open = local; open({});", []],
+      ["let open = local; open = Opening.betweenRooms; open({});", [name]],
+      ["let f = Opening.betweenRooms; function never() { f = local; } f({});", [name]],
+      ["let f = local; function never() { f = Opening.betweenRooms; } f({});", []],
+      ["let f = Opening.betweenRooms; function nested() { f = local; f({}); }", []],
+      ["let f = Opening.betweenRooms; f = f({});", [name]],
+      ["function work() { if (false) { var Opening = local; } " + call + " }", []],
+      ["function work() { " + call + " for (var Opening of locals) {} }", []],
+      ["function work() { { var f = Opening.betweenRooms; } var f; f({}); }", [name]],
+      ["function work() { function nested() { var Opening; } " + call + " }", [name]],
+      ["function work() { for (var Opening of locals) {} } " + call, [name]],
+      ["const forward = Opening; const { betweenRooms: cut } = forward; cut({});", [name]],
+    ] as const) {
+      assert.deepEqual([...environmentCalls("scope.ts", named + source)], expected, source);
+    }
+  });
+
   test("records every published function and the files that call it", (): void => {
     assert.deepEqual(names, published(environments));
     assert.deepEqual(
@@ -1540,6 +1612,23 @@ describe("environment catalog", (): void => {
           assert.equal(before.filter(added).length, 0);
         }
         if (key === "lightSets") assert.deepEqual(after, ["night"]);
+        if (name === "AutoMovieEnvironmentFeature.terrain" && key === "plantings") {
+          assert.deepEqual(before, []);
+          assert.equal(after.length, 1);
+          const plants = after[0] as readonly { id: string; prototype: string }[];
+          assert.deepEqual(plants.map(({ prototype }) => prototype), ["stem", "stem", "stem", "stem"]);
+          assert.equal(new Set(plants.map(({ id }) => id)).size, 4);
+        }
+        if (name === "AutoMovieEnvironmentFeature.terrain" && (key === "paths" || key === "amenities")) {
+          const anchors = after as readonly { path: readonly string[]; frame: { position: { x: number; z: number } } }[];
+          const added = anchors.filter(({ path }) => path[1] === key);
+          assert.deepEqual(added.map(({ path, frame: { position } }) => [path, position.x, position.z]),
+            key === "paths" ? [
+              [["unit", "paths", lane.id, "start"], 3, 3],
+              [["unit", "paths", lane.id, "end"], 3, 12],
+            ] : [[["unit", "amenities", "bench"], 3, 4]]);
+          assert.deepEqual(anchors.filter(({ path }) => path[1] !== key), before);
+        }
         if (key === "placement") assert.deepEqual(after, [value]);
         if (key === "ports") {
           assert.deepEqual(before, [3]);
@@ -1561,6 +1650,33 @@ describe("environment catalog", (): void => {
       });
   }
 
+  test("publishes each missing terrain neighbor at its current border index after edits and undo", () => {
+    const { base, stand } = CATALOG.AutoMovieEnvironmentFeature.terrain;
+    const read = (owner: AutoMovieCompiler, reverse: boolean) => stand({
+      ...base,
+      borders: [
+        { edge: "maxX", neighbor: reverse ? ["quay", "east"] : ["pier"], neighborEdge: "minX", heightRule: "self" },
+        { edge: "minX", neighbor: reverse ? ["pier"] : ["quay", "east"], neighborEdge: "maxX", heightRule: "self" },
+      ],
+    }, "borders", owner);
+    const first = read(compiler, false);
+    for (const reverse of [false, true, false]) {
+      const current = read(compiler, reverse);
+      const [row] = current as readonly {
+        findings: readonly { severity: string; producer: string; segments: readonly (string | number)[]; value: unknown; reason: string }[];
+      }[];
+      const pier = [["pier"], 'Terrain "unit" border references missing neighbor "pier"'];
+      const quay = [["quay", "east"], 'Terrain "unit" border references missing neighbor "quay/east"'];
+      assert.deepEqual(row!.findings.filter(({ severity }) => severity === "error")
+        .map(({ producer, segments, value, reason }) => [producer, segments, value, reason]), [
+        ["environment.layout", ["entries", "unit", "content", "borders", 0, "neighbor"], ...(reverse ? quay : pier)],
+        ["environment.layout", ["entries", "unit", "content", "borders", 1, "neighbor"], ...(reverse ? pier : quay)],
+      ]);
+      using fresh = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024, brands: types });
+      assert.deepEqual(current, read(fresh, reverse));
+      if (!reverse) assert.deepEqual(current, first);
+    }
+  });
   test("keeps full ordered fault findings and surviving placements, routes and draws fresh, edited and restored", () => {
     const faults = [
       ["AutoMovieEnvironmentFeature.terrain", "borders"],
@@ -1572,6 +1688,24 @@ describe("environment catalog", (): void => {
       ["AutoMovieEnvironmentLayout.create", "couplings"],
       ["AutoMovieEnvironmentLayout.create", "sights"],
     ] as const;
+    const expectedErrors = {
+      borders: [["environment.layout", ["pier"], []]],
+      hollows: [["environment.layout", ["cellar"], []]],
+      footing: [["environment.layout", 12, []], ["environment.layout", 0, []]],
+      keepClear: [["environment.layout", {
+        id: "stand", relation: { type: "at", at: { x: 0, z: 0 } }, model: { part: block }, prop: {},
+      }, []]],
+      passage: [["model.space", "absent", [["reference", "absent"]]]],
+      openings: [["environment.layout", "missing-slab", []]],
+      couplings: [["environment.layout", {
+        type: "sum", range: { least: 0, most: 0 },
+        terms: [
+          { coordinate: { thing: ["start"], joint: "absent" }, factor: 1 },
+          { coordinate: { thing: ["end"], joint: "swing" }, factor: -1 },
+        ],
+      }, []]],
+      sights: [["environment.sight", [1, 1, 1], []]],
+    };
     const warning = {
       kind: "material",
       severity: "warning",
@@ -1668,7 +1802,10 @@ describe("environment catalog", (): void => {
         readonly stand: (props: unknown, option?: string, owner?: AutoMovieCompiler) => readonly unknown[];
       };
       const before = entry.stand(entry.base, key) as readonly {
-        findings: readonly { producer?: string; kind: string; severity?: string; segments: readonly (string | number)[]; value: unknown; reason: string }[];
+        findings: readonly {
+          producer?: string; kind: string; severity?: string; segments: readonly (string | number)[];
+          value: unknown; reason: string; causes?: readonly { kind: string; value: unknown }[];
+        }[];
         placements: readonly { id: string; path: readonly string[] }[];
         routes: { links: readonly unknown[] | null; findings: readonly { kind: string; reason?: string }[] };
         draws: { placements: readonly string[] | null; findings: readonly { kind: string; reason?: string }[] };
@@ -1679,8 +1816,16 @@ describe("environment catalog", (): void => {
       assert.ok(before[0]!.findings.some(({ producer, kind }) => producer === "environment.finish" && kind === "material"));
       assert.ok(before[0]!.placements.some(({ path }) => path[0] === "neighbor"));
       assert.ok(before[0]!.routes.links !== null && before[0]!.draws.placements !== null);
+      assert.deepEqual(before[0]!.routes.findings, []);
+      assert.deepEqual(before[0]!.draws.findings, []);
       const edited = entry.stand({ ...entry.base, [key]: entry.choices[key] }, key) as typeof before;
       assert.equal(edited.length, 1, name + "." + key);
+      assert.deepEqual(edited[0]!.routes.findings, []);
+      assert.deepEqual(edited[0]!.draws.findings, []);
+      const errors = edited[0]!.findings.filter(({ severity }) => severity === "error");
+      assert.deepEqual(errors.map(({ producer, value, causes }) => [
+        producer, value, causes?.map((cause) => [cause.kind, cause.value]) ?? [],
+      ]), expectedErrors[key], name + "." + key + " producers, published values and causes");
       assert.deepEqual(edited[0]!.findings.filter(({ severity }) => severity === "warning"),
         before[0]!.findings, name + "." + key + " preserves warnings");
       const detail = expectedDetails[key]!;
@@ -1691,10 +1836,13 @@ describe("environment catalog", (): void => {
         detail.placements, name + "." + key + " surviving placements");
       assert.deepEqual(edited[0]!.routes.links, detail.links, name + "." + key + " surviving links");
       assert.deepEqual(edited[0]!.draws.placements, detail.draws, name + "." + key + " surviving draws");
+      assert.deepEqual(entry.stand({ ...entry.base, [key]: entry.choices[key] }, key), edited, name + "." + key + " warm");
       using fresh = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024, brands: types });
       const cold = entry.stand({ ...entry.base, [key]: entry.choices[key] }, key, fresh) as typeof before;
       assert.deepEqual(cold, edited, name + "." + key + " fresh");
       assert.deepEqual(entry.stand(entry.base, key) as typeof before, before, name + "." + key + " restored");
+      using clean = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024, brands: types });
+      assert.deepEqual(entry.stand(entry.base, key, clean), before, name + "." + key + " fresh base");
     }
   });
 });

@@ -156,12 +156,13 @@ export namespace AutoMovieArchetypeWindInstrument {
     readonly [K in Own]: Readonly<Partial<Record<Exclude<keyof (typeof REFERENCE)[K], "mass">, PartMeasure>>> & {
       readonly kind: K;
       readonly build?: Readonly<IBuild>;
+      readonly colors?: { readonly [P in Kind]?: Partial<IColors[P]> };
       readonly kg?: number;
     };
   }[Own];
 
   /** A flute, saxophone or trumpet as a composable part. */
   export function part(params: IPartParams = { kind: "flute" }): IAutoMoviePartAssembly {
-    return declareWindInstrumentPart(params);
+    return declareWindInstrumentPart(params, COLORS);
   }
 }

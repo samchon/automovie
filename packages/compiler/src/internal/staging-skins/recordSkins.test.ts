@@ -1,4 +1,4 @@
-import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
+import { AutoMovieGeometryImplicitSkinning, AutoMovieGeometrySkinKeys } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerFinding,
@@ -17,7 +17,7 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
-import { AutoMovieKinematicsSkinKeys } from "@automovie/kinematics";
+import { AutoMovieKinematicsSkinKeys, AutoMovieKinematicsTieCarrying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
@@ -873,4 +873,107 @@ test("#8707 deformed skin keys stay exact under empty/unrelated/partial/short ca
   assert.deepEqual(terminal, outgoing);
   assert.deepEqual(surfaceAtJump(2, 2), terminal);
   assert.deepEqual(surfaceAtJump(2, 2, "right"), terminal);
+
+  // The middle row straddles the pivot with equal weights. Its raised neighbour
+  // makes the fold change both the positions and the normals near a half turn.
+  const strip = Array.from({ length: 14 }, (_, i) => Math.floor(i / 2));
+  const folded: IAutoMovieSuppliedModel.IGeometry = {
+    ...suppliedTube,
+    source: { type: "asset", model: {
+      ...tubeAsset,
+      parts: [{
+        ...tubeAsset.parts[0]!,
+        geometry: { type: "mesh", mesh: {
+          positions: strip.flatMap((row, i) => [i % 2 ? 0.1 : -0.1, 1 + (row - 3) / 10, row === 2 ? 0.1 : 0]),
+          normals: null,
+          uvs: null,
+          indices: Array.from({ length: 6 }, (_, i) => {
+            const a = 2 * i;
+            return [a, a + 1, a + 2, a + 2, a + 1, a + 3];
+          }).flat(),
+          skin: {
+            method: "linear",
+            joints: ["lower", "upper"],
+            boneIndices: strip.flatMap(() => [0, 1, 0, 0]),
+            weights: strip.flatMap((row) => [1 - row / 6, row / 6, 0, 0]),
+            correctives: {
+              moved: [6, 7],
+              folds: [{
+                center: { x: 0, y: 1, z: 0 }, radius: { x: 0.4, y: 0.4, z: 0.4 },
+                plateau: 0.5, share: 0.5, passes: 1, from: 0.1, to: 1,
+                swings: [{ bone: "upper", parent: "lower", axis: { x: 0, y: 1, z: 0 }, toward: { x: 0, y: 0, z: 1 } }],
+              }],
+            },
+          },
+        } },
+      }],
+    } },
+  };
+  const comparisons: (() => void)[] = [];
+  const residuals = (angle: number) => {
+    const bend: IAutoMovieStaging = {
+      ...staging,
+      statements: staging.statements.map((one) => one.type !== "base" ? one : {
+        ...one,
+        keys: one.keys.map((key, i) => ({
+          ...key, values: [{ of: "fold", axis: "bend", value: i === 1 ? angle : 0, rate: 0 }],
+        })),
+      }),
+    };
+    assert.ok(compiler.replace([folded, bend]).success);
+    const motion = compiler.staging.motion({ staging: bend.id });
+    assert.ok(motion.success);
+    const body = motion.value.bodies.findIndex(({ id }) => id === baseReq.body);
+    assert.ok(body >= 0);
+    const cut = AutoMovieKinematicsSkinKeys.cut({ motion: motion.value, body, interval: { start: 0.99, end: 1 } });
+    const { valuesAt } = AutoMovieKinematicsTieCarrying;
+    const left = valuesAt(motion.value, body, 1, "left")[0]!;
+    const right = valuesAt(motion.value, body, 1, "right")[0]!;
+    const restarted = valuesAt(cut, 0, 1, "left")[0]!;
+    for (const value of [left, right, restarted]) assert.ok(Math.abs(value - angle) <= bend.tolerance.angle);
+    const model = folded.source.model;
+    assert.ok(model.rig);
+    const drawn = AutoMovieKinematicsSkinKeys.follow(motion.value.bodies[body]!.rig, model.rig);
+    const prepared = AutoMovieGeometrySkinKeys.prepareModel(model);
+    assert.equal(prepared.skins.length, 1);
+    const expected = (second: number, values: Float64Array) => {
+      const { missed } = prepared.skins[0]!.solve(drawn.pose(values));
+      return [second, missed?.short, missed?.dulled] as const;
+    };
+    const read = (start: number, end: number, side?: "left" | "right") => {
+      const result = compiler.staging.skins({ ...baseReq, interval: { start, end },
+        ...(side && { demand: { point: { second: start, side } } }) });
+      assert.ok(result.success);
+      assert.equal(result.value.length, 1);
+      return result.value[0]!.keys.map(({ second, surface }) => [second, surface.missed?.short, surface.missed?.dulled] as const);
+    };
+    const pair = read(0.99, 1);
+    const incoming = read(1, 1, "left");
+    const outgoing = read(1, 1, "right");
+    assert.deepEqual(incoming, [expected(1, valuesAt(motion.value, body, 1, "left"))]);
+    assert.deepEqual(outgoing, [expected(1, valuesAt(motion.value, body, 1, "right"))]);
+    assert.deepEqual(pair, [
+      expected(0.99, valuesAt(cut, 0, 0.99, "right")),
+      expected(1, valuesAt(cut, 0, 1, "left")),
+    ]);
+    assert.deepEqual(read(1, 1, "left"), incoming);
+    assert.deepEqual(read(1, 1, "right"), outgoing);
+    assert.deepEqual(read(1, 1), outgoing);
+    assert.deepEqual(read(0, 0), [[0, undefined, undefined]]);
+    assert.deepEqual(read(0.99, 1), pair);
+    const singles = [...read(0.99, 0.99), ...outgoing];
+    comparisons.push(() => assert.deepEqual(pair, singles,
+      JSON.stringify({ left, right, restarted, pair, incoming, outgoing })));
+    return pair;
+  };
+  const collapsed = residuals(179.9);
+  assert.deepEqual(collapsed.map(([time]) => time), [0.99, 1]);
+  for (const [, short, dulled] of collapsed) {
+    assert.ok(short !== undefined && short > 1e-3);
+    assert.ok(dulled !== undefined && dulled > 0.01);
+  }
+  assert.notDeepEqual(collapsed[0]!.slice(1), collapsed[1]!.slice(1));
+  assert.deepEqual(residuals(90), [[0.99, undefined, undefined], [1, undefined, undefined]]);
+  assert.deepEqual(residuals(179.9), collapsed);
+  for (const compare of comparisons) compare();
 });

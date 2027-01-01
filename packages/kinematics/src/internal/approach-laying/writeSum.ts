@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import { isOneSecond } from "../curve-writing/isOneSecond";
@@ -43,7 +43,7 @@ function sumUp(
   allocate: (size: number) => Float64Array,
 ): IAutoMovieStagedCurve {
   work?.debit("operations", anchors.length + placed.reduce((sum, { times }) => sum + times.length, 0));
-  const terms: readonly ICurveTerm[] = joinBends(anchors, placed);
+  const terms: readonly ICurveTerm[] = joinBends(anchors, placed, allocate);
   const width = anchors[0]!.value.length as IAutoMovieStagedCurve["width"];
   const [start, last] = [anchors[0]!.second, anchors.at(-1)!.second];
   const bends = new Map<number, number[]>();
@@ -151,6 +151,7 @@ function sumUp(
 function joinBends(
   anchors: readonly { readonly second: number }[],
   terms: readonly ICurveTerm[],
+  allocate: (size: number) => Float64Array,
 ): readonly ICurveTerm[] {
   const named: Map<number, number> = new Map();
   let next: number = 0;
@@ -163,9 +164,24 @@ function joinBends(
     if (instant === undefined) bend = second;
     named.set(second, instant ?? second);
   }
-  return terms.map((term) =>
-    term.times.every((second) => named.get(second) === second)
-      ? term
-      : { ...term, times: term.times.map((second) => named.get(second)!) },
-  );
+  return terms.map((term) => {
+    if (term.times.every((second) => named.get(second) === second)) return term;
+    const times = term.times.map((second) => named.get(second)!);
+    // Adjacent representations of a bend have no intervening instant.
+    // For a wider move the polynomial still counts from its original
+    // origin, even when the common bend precedes it.
+    let shifted: Float64Array | undefined;
+    const { coefficients, sizes } = term;
+    for (let i = 1; i < times.length - 1; ++i) {
+      const from = term.times[i]!;
+      const to = times[i]!;
+      if (from === to || AutoMovieGeometryMath.adjacentFloat64(from, to > from) === to) continue;
+      if (!shifted) {
+        shifted = allocate(coefficients.length);
+        shifted.set(coefficients);
+      }
+      AutoMovieGeometryCubicPieceOperations.restartCubicPiece(shifted, 4 * i, coefficients, 4 * i, to - from);
+    }
+    return { times, coefficients: shifted ?? coefficients, sizes };
+  });
 }

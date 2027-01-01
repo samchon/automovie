@@ -17,10 +17,11 @@ export function polarRow(row: AutoMovieRecoveryGuideFitting.ISection): IGuideRow
   for (const [u, v] of row.pointsMm) {
     const radiusMm: number = AutoMovieGeometryMath.hypot(u, v);
     // A diagonal can exceed the range of its individual coordinates.
-    if (radiusMm === 0 || radiusMm === Infinity) return null;
+    const valid: boolean = radiusMm > 0 && radiusMm < Infinity;
+    if (!valid) return null;
     const direction: number = AutoMovieGeometryMath.atan2(v, u);
     const angle: number = direction === -Math.PI ? Math.PI : direction;
-    points.push({ angle, x: AutoMovieGeometryMath.cos(angle), y: AutoMovieGeometryMath.sin(angle), radiusMm });
+    points.push({ angle, x: u / radiusMm, y: v / radiusMm, radiusMm });
   }
   let turns: number = 0;
   let clockwise: boolean = false;

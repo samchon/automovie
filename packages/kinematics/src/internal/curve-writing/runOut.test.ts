@@ -18,6 +18,51 @@ import { lineCurve } from "./lineCurve";
 import { runOut } from "./runOut";
 import { standCurve } from "./standCurve";
 
+test.each([-1, 1])("a cut brakes the sum of the joint and its correction in direction %d", (sign) => {
+  const cut = 0.55;
+  const end = 1.5;
+  const limit = 10800;
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "brake", end: atMoment("end"),
+    bodies: [placeBody("row", createRowRig("row", ["hinge"], { acceleration: limit }), {}, true)],
+    statements: [momentAt("begin", 0), momentAt("cut", cut), momentAt("end", end)],
+  });
+  const piece = (curve: IAutoMovieStagedCurve): IAutoMovieResolvedPieces => ({
+    body: 0, holder: -1, interval: { start: curve.times[0]!, end: curve.times.at(-1)! },
+    place: null, attitude: null, coordinates: [curve], still: new Float64Array(1),
+  });
+  // An even brake uses all the acceleration. Fading the residual rate
+  // from the cut would add 4 * 8 / (end - cut) to its magnitude.
+  const h = 1 / 128;
+  const stop = cut + h;
+  const speed = sign * limit * h;
+  const rest = speed * h / 2;
+  const base: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(cut, stop, end),
+    coefficients: Float64Array.of(0, speed, -sign * limit / 2, 0, rest, 0, 0, 0),
+  };
+  const incoming = (v: number) => piece(lineCurve("scalar", 0, cut, [-v * cut], [0]));
+  const result = runOut(timed, {
+    pieces: [incoming(speed + sign * 8)], corrections: [incoming(sign * 8)], raised: [],
+  }, new Set([0]), cut, [piece(base)], []);
+  assert.equal(result.length, 1);
+  const correction = result[0]!.coordinates[0]!;
+  assert.deepEqual([...correction.times], [cut, stop, end]);
+  for (const i of [0, 1]) {
+    const at = 4 * i;
+    const duration = base.times[i + 1]! - base.times[i]!;
+    const combined = (order: number) => base.coefficients[at + order]! + correction.coefficients[at + order]!;
+    for (const t of [0, duration])
+      assert.ok(Math.abs(2 * combined(2) + 6 * t * combined(3)) <= limit);
+    const value = combined(0) + duration * (combined(1) + duration * (combined(2) + duration * combined(3)));
+    const rate = combined(1) + duration * (2 * combined(2) + 3 * duration * combined(3));
+    assert.ok(Math.abs(value - (i === 0 ? rest + sign * 8 * h : rest)) <= 1e-12);
+    assert.ok(Math.abs(rate - (i === 0 ? sign * 8 : 0)) <= 1e-12);
+    assert.ok(Math.abs(combined(0) - (i === 0 ? 0 : rest + sign * 8 * h)) <= 1e-12);
+    assert.ok(Math.abs(combined(1) - (i === 0 ? speed + sign * 8 : sign * 8)) <= 1e-12);
+  }
+});
+
 test("a continuing addition carries the played value and rate once until its next key", () => {
   const layer = (id: string, from: string): IAutoMovieStagingAddition => ({
     type: "addition", id, during: spanOf(atMoment(from), atMoment("end")), ramp: 0,

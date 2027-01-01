@@ -1,3 +1,4 @@
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 import type { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 
@@ -11,12 +12,16 @@ export function provePairs<Pair extends Pick<AutoMoviePhysicsClearanceProof.IPai
   props: IProps<Pair>,
 ): IProven<Pair> {
   const { ask, gap, slacks, resolution, place } = props;
+  // Refined parts may end inside the route. Only its actual end is excluded.
+  const empty: AutoMoviePhysicsClearanceProof.Empty = (from) => from[0] === props.interval.end;
   const rest: IRest<Pair>[] = [];
   let least: number = Infinity;
   let parts: readonly IPart<Pair>[] = [
     { interval: props.interval, pairs: props.pairs },
   ];
   for (const [turn, slack] of slacks.entries()) {
+    const padded = AutoMovieGeometryBinary64Operations.upperSum(gap, 2 * slack);
+    const outside = AutoMovieGeometryBinary64Operations.lowerSum(padded, -slack);
     const open: Map<string, IPart<Pair> & { readonly pairs: Pair[] }> = new Map();
     const leave = (pair: Pair, interval: IAutoMovieMotionInterval): void => {
       const key: string = `${interval.start} ${interval.end}`;
@@ -31,8 +36,10 @@ export function provePairs<Pair extends Pick<AutoMoviePhysicsClearanceProof.IPai
       let placed: number = 0;
       const answers = ask({
         // A proof may fall short by the slack. The second one keeps rounding out of the answer.
-        pairs: pairs.map(({ a, b }) => ({ type: "apart", a, b, gap: gap + 2 * slack })),
+        pairs: pairs.map(({ a, b }) => ({ type: "apart", a, b, gap: padded })),
+        blockedGap: gap,
         domain: [{ from: start, to: end }],
+        empty,
         place: (at, out) => {
           ++placed;
           place(at, out);
@@ -48,18 +55,21 @@ export function provePairs<Pair extends Pick<AutoMoviePhysicsClearanceProof.IPai
       for (const [i, pair] of pairs.entries()) {
         const answer: AutoMoviePhysicsClearanceProof.IAnswer = answers[i]!;
         const { type, spans } = answer;
-        if (type === "clear" && answer.least >= gap)
+        const retain = type === "untested" ||
+          spans.some(({ worst, missed, cause }) => cause === "budget" || cause === "unsupported" ||
+            [missed.from, worst, missed.to].some((sample) => sample !== null &&
+              sample.at[0]! >= props.interval.start && sample.at[0]! < props.interval.end &&
+              (sample.gapUpperBound < gap ||
+                (sample.gapUpperBound === gap && sample.gapUpperBoundExclusive === true))));
+        // Physics compares against the padded gap. A complete lower bound
+        // can prove the actual request even when a pose misses that padding.
+        if (!retain && answer.least >= gap && (type === "clear" || spans.length > 0))
           least = Math.min(least, answer.least);
-        else if (
-          type === "untested" ||
-          turn === slacks.length - 1 ||
-          spans.some(({ worst }) => worst !== null && (worst.gapUpperBound < gap ||
-            (worst.gapUpperBound === gap && worst.gapUpperBoundExclusive === true)))
-        )
+        else if (retain || turn === slacks.length - 1)
           rest.push({ pair, answer, interval, isSpent: placed >= most });
         else if (spans.length === 0) leave(pair, interval);
         else {
-          least = Math.min(least, gap + slack);
+          least = Math.min(least, outside);
           for (const { from, to } of spans)
             leave(pair, { start: from[0]!, end: to[0]! });
         }

@@ -4,10 +4,12 @@ import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
+import type { IDirection } from "./IDirection";
 import type { IGuideArc } from "./IGuideArc";
 import type { IGuideRow } from "./IGuideRow";
 import type { IGuideSite } from "./IGuideSite";
 import type { IRadialPoint } from "./IRadialPoint";
+import { guideDirection } from "./guideDirection";
 import { heightProfile } from "./heightProfile";
 import { measureGuideArc } from "./measureGuideArc";
 import { measureGuideCuts } from "./measureGuideCuts";
@@ -42,8 +44,9 @@ export function discoverGuides(input: AutoMovieRecoveryGuideFitting.IRequest): I
   for (const [i, section] of sections.entries()) {
     const path: string = `$input.sections[${i}]`;
     // A translated pair of stations can span more than the binary64 range.
-    if (i > 0 && (section.stationMm <= sections[i - 1]!.stationMm ||
-      section.stationMm - sections[0]!.stationMm === Infinity))
+    const ordered: boolean = Math.abs(section.stationMm) < Infinity && (i === 0 ||
+      (section.stationMm > sections[i - 1]!.stationMm && section.stationMm - sections[0]!.stationMm < Infinity));
+    if (!ordered)
       errors.push(recoveryAdmissionFinding(path + ".stationMm", section.stationMm, "Increasing stations.",
         "The station interval is reversed, repeated or overflows.", "Use ordered local coordinates."));
     const row: IGuideRow | null = polarRow(section);
@@ -64,7 +67,10 @@ export function discoverGuides(input: AutoMovieRecoveryGuideFitting.IRequest): I
   if (errors.length) return interruptedRecovery(operator, { success: false, value: null, errors });
 
   const reference: IGuideRow = rows[Math.floor(rows.length / 2)]!;
-  const template: IRadialPoint[] = reference.points;
+  // Fit the rays callers will actually decode. Keep the original Cartesian
+  // directions on the measured side to expose losses in angle encoding.
+  const template: IRadialPoint[] = reference.points.map(({ angle, radiusMm }): IRadialPoint =>
+    ({ ...guideDirection(angle), radiusMm }));
   const work: Pick<AutoMovieRecoveryGuideFitting.IFit, "boundaryChecks" | "profileChecks"> = { boundaryChecks: 0, profileChecks: 0 };
   const sites: Map<number, AutoMovieRecoveryGuideFitting.IRay> = new Map();
   for (const { angle, radiusMm } of template) sites.set(angle, { angle, radiusMm });
@@ -74,13 +80,16 @@ export function discoverGuides(input: AutoMovieRecoveryGuideFitting.IRequest): I
   let worst: IGuideArc = arcs[0]!;
   let best: IGuideArc = worst;
   let retained: number = 0;
-  while (worst.miss > toleranceMm && count !== maxGuides) {
-    const { angle, x, y } = worst.witness;
+  while (worst.miss < Infinity && worst.miss > toleranceMm && count !== maxGuides) {
+    const { angle } = worst.witness;
     if (sites.get(angle)?.profile) break;
-    const ray: IRadialPoint = { angle, x, y, radiusMm: radiusAt(template, worst.witness) };
+    const direction: IDirection = guideDirection(angle);
+    const ray: IRadialPoint = { ...direction, radiusMm: radiusAt(template, direction) };
+    if (ray.radiusMm === Infinity) break;
     // Reserve half the discrepancy for height reduction. The final arc check
     // also measures any amplification of the radial scale between guide rays.
     const profile: [number, number][] = heightProfile(rows, ray, toleranceMm / 2, work);
+    if (profile.some(([, radius]): boolean => radius === Infinity)) break;
     const site: IGuideSite = { ...ray, profile };
     sites.set(angle, { angle, radiusMm: ray.radiusMm, profile });
     added.push(angle);

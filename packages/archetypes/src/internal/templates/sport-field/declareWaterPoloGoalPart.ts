@@ -18,7 +18,7 @@ type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Point = readonly [Measure, Measure, Measure];
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, string>;
 
-function strutShape(from: Point, to: Point, radius: Measure): {
+function strutShape(from: Point, to: Point, radius: Measure, along: Point = [1, 0, 0]): {
   readonly shape: Bind<IAutoMoviePartLeaf.Shape>;
   readonly frame: Bind<import("@automovie/interface").IAutoMoviePartDeclaredFrame>;
 } {
@@ -34,7 +34,7 @@ function strutShape(from: Point, to: Point, radius: Measure): {
   );
   return {
     shape: { type: "tube", stations: [{ y: 0, outer: radius }, { y: len, outer: radius }] },
-    frame: AutoMovieArchetypeLocalFrame.facing(from, [dx, dy, dz]),
+    frame: AutoMovieArchetypeLocalFrame.facing(from, [dx, dy, dz], along),
   };
 }
 
@@ -148,7 +148,7 @@ export function declareWaterPoloGoalPart(input: {
       drawing: SPORT_FIELD_DRAWINGS.tubeX,
     },
     rearRail: {
-      ...strutShape([negPostX, build.rear, backZ], [postX, build.rear, backZ], build.stay.radius),
+      ...strutShape([negPostX, build.rear, backZ], [postX, build.rear, backZ], build.stay.radius, [0, 1, 0]),
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },

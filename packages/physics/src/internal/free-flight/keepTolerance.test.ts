@@ -7,6 +7,7 @@ import type { IFlightCase } from "./IFlightCase";
 import type { IFlightEstimate } from "./IFlightEstimate";
 import type { IFlightWay } from "./IFlightWay";
 import type { IFlown } from "./IFlown";
+import { aimFlight } from "./aimFlight";
 import { boundDepth } from "./boundDepth";
 import { boundDrift } from "./boundDrift";
 import { fallFreely } from "./fallFreely";
@@ -149,6 +150,39 @@ describe("boundDrift", (): void => {
   });
 });
 
+test("the last deferred projection uses the odd phase of a two-cycle", () => {
+  // At half the range gravity gives y = T². The moving place has y(0) = y(1) = 1
+  // and y(1/2) = 4. Its transverse offset rules out accepting either projection.
+  const via = { ...PLACE, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(1, 0, 0, 0, 1, 12, -12, 0, 0.125, 0, 0, 0) };
+  const end = { ...PLACE, coefficients: Float64Array.of(2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) };
+  for (const limit of [3, 2, 3]) {
+    let renewals = 0;
+    let attempts = 0;
+    const given = prepare(null, { gravity: { x: 0, y: -8, z: 0 }, work: {
+      debit(resource) {
+        if (resource === "attempts") ++attempts;
+        if (resource === "renewals" && ++renewals > limit) throw new Error("projection renewal");
+      },
+      reserve: () => () => {},
+    } });
+    const run = () => aimFlight(given, {
+      place: { x: 0, y: 0, z: 0 }, attitude: { x: 0, y: 0, z: 0, w: 1 }, velocity: null, turning: null,
+    }, [
+      { type: "place", statement: 1, second: null, at: via },
+      { type: "place", statement: 2, second: null, at: end },
+    ], 0);
+    if (limit === 2) assert.throws(run, /projection renewal/);
+    else {
+      const shot = run();
+      assert.ok(shot.time && "projected" in shot.time);
+      assert.deepEqual(shot.time.projected, [2, 1]);
+      assert.equal(shot.arrival, Math.sqrt(0.5));
+      assert.deepEqual([...given.report.left], [1]);
+    }
+    assert.deepEqual([attempts, renewals], [4, 3]);
+  }
+});
 describe("keepsForces", (): void => {
   const way: IFlightWay = prepareArc({ state: Float64Array.of(0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0), start: 0, end: 1, pull: [0, -G, 0], twist: [0, 0, 0] });
   const spun: IFlightWay = prepareArc({ state: Float64Array.of(0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 2), start: 0, end: 1, pull: [0, -G, 0], twist: [0, 0, 0] });
@@ -218,6 +252,28 @@ describe("What is only estimated of a flight", (): void => {
     assert.equal(own.fineness, tried[1]);
     assert.equal(estimate?.type, "drift");
     assert.deepEqual(told(given), []);
+    for (const limit of [0, 1]) {
+      const sizes: number[] = [];
+      let renewals = 0;
+      const observed = prepare(unknown, {
+        distance: 1e-7, near: 1e-6,
+        work: {
+          debit(resource) {
+            if (resource === "renewals" && ++renewals > limit) throw new Error("drift renewal");
+          },
+          reserve: () => () => {},
+        },
+      });
+      const run = () => keepTolerance(observed, (trial) => {
+        sizes.push(trial.fineness ?? 1);
+        return fallFreely(trial, REST, 0, 0.2);
+      }, (ways) => ({ state: REST, sway: [0, 0, 0], ways }));
+      if (limit === 0) assert.throws(run, /drift renewal/);
+      else assert.deepEqual(run().estimate, estimate);
+      assert.deepEqual(sizes, tried.slice(0, limit + 1));
+      assert.equal(renewals, 1);
+      assert.deepEqual(told(observed), []);
+    }
   });
 
   test("a walk of formulas keeps what it told, and one that is walked again tells the estimate of the last alone", (): void => {
@@ -237,6 +293,29 @@ describe("What is only estimated of a flight", (): void => {
       });
       return { kinds: told(given), walks };
     };
+    for (const limit of [1, 2]) {
+      const sizes: number[] = [];
+      let renewals = 0;
+      const given = prepare(null, { work: {
+        debit(resource) {
+          if (resource === "renewals" && ++renewals > limit) throw new Error("walk renewal");
+        },
+        reserve: () => () => {},
+      } });
+      const step = () => keepSteps(given, flown(true), given.report.open(), (trial) => {
+        sizes.push(trial.fineness!);
+        return flown(true, 0.004);
+      });
+      if (limit === 1) {
+        assert.throws(step, /walk renewal/);
+        assert.deepEqual(told(given), []);
+      } else {
+        step();
+        assert.deepEqual(told(given), ["undecided error"]);
+      }
+      assert.equal(renewals, 2);
+      assert.deepEqual(sizes, [0.5, 0.225].slice(0, limit));
+    }
     assert.deepEqual(run(flown(false), () => flown(true)), { kinds: ["undecided error"], walks: 0 });
     assert.deepEqual(run(flown(true), () => flown(true)), { kinds: ["missing warning", "undecided warning"], walks: 1 });
     // Both walks agree at the ends of their steps, but the steps cut a convex solid by more than counts as met.

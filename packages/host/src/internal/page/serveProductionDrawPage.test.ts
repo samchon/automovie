@@ -1,15 +1,21 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import nodeFs, * as fs from "node:fs";
 import * as http from "node:http";
-import { syncBuiltinESMExports } from "node:module";
+import { createRequire, syncBuiltinESMExports } from "node:module";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test, vi } from "vitest";
 
+import { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
+import { AutoMovieHostInspect } from "../../inspect/AutoMovieHostInspect";
 import { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
+import { withCaptureProduction } from "../test/capture/withCaptureProduction";
+import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
+import type { IPageArchivePlugin } from "./IPageArchivePlugin";
 import { resolvePageArchive } from "./resolvePageArchive";
 import { serveProductionDrawPage } from "./serveProductionDrawPage";
 
@@ -381,10 +387,77 @@ describe("serveProductionDrawPage", () => {
     });
   });
 
+  test.each(["draw", "inspect", "capture"])("%s forwards the archive trial receiver through public serving", async (kind) => {
+    const closed: string[] = [];
+    await withCaptureProduction({ closed, newPage: async () => assert.fail("unexpected page") },
+      async ({ root, module }) => {
+        const vite = createRequire(path.join(root, "package.json"))("vite") as {
+          createServer: (config: IServerConfig) => Promise<object>;
+        };
+        const configs: IServerConfig[] = [];
+        const create = vite.createServer;
+        vite.createServer = async (config) => {
+          configs.push(config);
+          return create(config);
+        };
+        const trials: ReturnType<typeof AutoMovieCompiler.createJobTrial>[] = [];
+        const props = {
+          root, module, vite, props: null, port: null, backend: "software" as const, env: {},
+          beginArchiveTrial() {
+            assert.equal(this, props);
+            const trial = AutoMovieCompiler.createJobTrial();
+            trials.push(trial);
+            return trial;
+          },
+        };
+        const handle = kind === "draw" ? await AutoMovieHostPage.serveDrawPage(props)
+          : kind === "inspect" ? await AutoMovieHostInspect.servePage(props)
+            : await AutoMovieHostCaptureSession.open(props);
+        const server = http.createServer();
+        try {
+          const config = configs[0]!;
+          const plugin = config.plugins.find((item) => item.name === "automovie-archive") as IPageArchivePlugin;
+          plugin.configureServer({ middlewares: { use(route, callback) {
+            assert.equal(route, "/__automovie/archive");
+            server.on("request", callback);
+          } } });
+          await new Promise<void>((resolve) => { server.listen(0, "127.0.0.1", () => resolve()); });
+          const port = (server.address() as net.AddressInfo).port;
+          const host = "127.0.0.1:" + config.server.port;
+          assert.equal(trials.length, 0);
+          for (const body of ["{}", '{"identity":"東京"}']) {
+            const size = Buffer.byteLength(body);
+            const status = await new Promise<number | undefined>((resolve, reject) => {
+              const request = http.request({
+                host: "127.0.0.1", port, path: "/skin/resolved", method: "POST",
+                headers: { host, origin: "http://" + host, "sec-fetch-site": "same-origin",
+                  "content-length": size, connection: "close" },
+              }, (response) => {
+                response.once("end", () => resolve(response.statusCode));
+                response.resume();
+              });
+              request.on("error", reject);
+              request.end(body);
+            });
+            assert.equal(status, 400);
+            const usage = trials.at(-1)!.usage();
+            assert.deepEqual([usage.spent.traversed, usage.peak.live, usage.peakReserved], [size, 4 * size, size]);
+            assert.deepEqual([usage.live, usage.reserved, usage.spent.builds], [0, 0, 0]);
+          }
+          assert.equal(trials.length, 2);
+          assert.notEqual(trials[0], trials[1]);
+        } finally {
+          if (server.listening) await new Promise<void>((resolve) => server.close(() => resolve()));
+          await handle.close();
+        }
+        assert.deepEqual(closed, kind === "capture" ? ["browser", "server"] : ["server"]);
+      });
+  });
+
   test("enables in-memory archive reuse only when reuseArchives is true and clears it on close", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const hash: string = "c".repeat(64);
-      const archive: Buffer = Buffer.alloc(64, 17);
+      const archive = createSkinArchiveFixture("sha256:" + hash, 17);
       const storedPath: string = resolvePageArchive(
         readProductionLayout(root).cache("archive"), "skin", hash, await readProductionSdkIdentity(root, "process"),
       ).file;
@@ -484,6 +557,9 @@ describe("serveProductionDrawPage", () => {
       // Default (opt-in omitted): disk remains authoritative after deletion.
       const uncached = await mountSkinGet(undefined);
       try {
+        fs.writeFileSync(storedPath, Buffer.alloc(64, 17));
+        assert.equal((await uncached.getArchive()).status, 500);
+        fs.writeFileSync(storedPath, archive);
         assert.equal((await uncached.getArchive()).status, 200);
         fs.rmSync(storedPath);
         assert.equal((await uncached.getArchive()).status, 204);

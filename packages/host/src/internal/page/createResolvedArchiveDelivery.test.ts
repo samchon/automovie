@@ -1,4 +1,4 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -50,6 +50,78 @@ test("shares a replacement's peers and supersedes a settled repair while a slow 
   assert.deepEqual(writes, [2, 2, 4, 5, 6, 7]);
   const releaseAll = await acquire(2 * PAGE_ARCHIVE_BYTES);
   releaseAll();
+});
+
+test.each(["ordinary", "observe", "bounded"] as const)(
+  "bounded archive delivery cannot spend a %s peer's repair on an exhausted experiment",
+  async (mode) => {
+    const { signal } = new AbortController();
+    const acquire = createPageArchiveAdmission(signal, 1, PAGE_ARCHIVE_BYTES);
+    const deliver = createResolvedArchiveDelivery(acquire, signal);
+    const exhausted = AutoMovieCompiler.createJobTrial({ operations: 0 }, "bounded");
+    const peer = mode === "ordinary" ? undefined : AutoMovieCompiler.createJobTrial({}, mode);
+    const runs: string[] = [];
+    const writes: number[] = [];
+    const receive = async (result: Awaited<ReturnType<AutoMovieCompiler["runJob"]>>): Promise<void> => {
+      assert.ok(result.success);
+      writes.push(result.value.bytes[0]!);
+    };
+    const first = deliver("same", true, async () => {
+      runs.push("exhausted");
+      exhausted.debit("operations");
+      exhausted.checkpoint!("bounded repair");
+      return { success: true as const, value: { identity: "input", bytes: Uint8Array.of(1) } };
+    }, receive, exhausted, "generation");
+    const repair = () => deliver("same", true, async () => {
+      runs.push("peer");
+      return { success: true as const, value: { identity: "input", bytes: Uint8Array.of(2) } };
+    }, receive, peer, "generation");
+    // Queue both writers before the first dispatch. Only the two peers
+    // have compatible budgets and may share the second reservation.
+    await Promise.all([assert.rejects(first, /operations.*bounded repair/u), repair(), repair()]);
+    assert.deepEqual(runs, ["exhausted", "peer"]);
+    assert.deepEqual(writes, [2, 2]);
+    assert.equal(exhausted.usage().spent.joins, 0);
+    if (peer) assert.equal(peer.usage().spent.joins, 1);
+    for (const trial of [exhausted, peer])
+      if (trial) assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+    const release = await acquire(PAGE_ARCHIVE_BYTES);
+    release();
+  },
+);
+
+test("bounded archive delivery cannot borrow a successful response from an observing owner", async () => {
+  const { signal } = new AbortController();
+  const acquire = createPageArchiveAdmission(signal, 1, PAGE_ARCHIVE_BYTES);
+  const deliver = createResolvedArchiveDelivery(acquire, signal);
+  const observing = AutoMovieCompiler.createJobTrial({}, "observe");
+  const exhausted = AutoMovieCompiler.createJobTrial({ operations: 0 }, "bounded");
+  const runs: string[] = [];
+  const writes: number[] = [];
+  const receive = async (result: Awaited<ReturnType<AutoMovieCompiler["runJob"]>>): Promise<void> => {
+    assert.ok(result.success);
+    writes.push(result.value.bytes[0]!);
+  };
+  const first = deliver("same", false, async () => {
+    runs.push("observed");
+    return { success: true as const, value: { identity: "input", bytes: Uint8Array.of(7) } };
+  }, receive, observing);
+  const ordinary = deliver("same", false, async () => assert.fail("ordinary reader should share"), receive);
+  const last = deliver("same", false, async () => {
+    runs.push("bounded");
+    exhausted.debit("operations");
+    exhausted.checkpoint!("bounded read");
+    return { success: true as const, value: { identity: "input", bytes: Uint8Array.of(9) } };
+  }, receive, exhausted);
+  await Promise.all([first, ordinary, assert.rejects(last, /operations.*bounded read/u)]);
+  assert.deepEqual(runs, ["observed", "bounded"]);
+  assert.deepEqual(writes, [7, 7]);
+  assert.equal(exhausted.usage().spent.joins, 0);
+  assert.equal(exhausted.usage().spent.writes, 0);
+  for (const trial of [observing, exhausted])
+    assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+  const release = await acquire(PAGE_ARCHIVE_BYTES);
+  release();
 });
 
 test("a failed writer releases its reservation for a new delivery", async () => {
@@ -146,4 +218,49 @@ test("shutdown drains pending runs without new starts or writes and releases eac
   await assert.rejects(deliver("c", false, run, async () => { writes++; }), /shutdown/u);
   assert.equal(started, 1);
   assert.equal(writes, 0);
+});
+
+test("a detached writer keeps the backing and admits a queued peer even when release throws", async () => {
+  const signal = new AbortController().signal;
+  const deliver = createResolvedArchiveDelivery(createPageArchiveAdmission(signal, 1, PAGE_ARCHIVE_BYTES), signal);
+  const trial = AutoMovieCompiler.createJobTrial();
+  const releaseError = new Error("drop failed");
+  const writerError = new Error("writer failed");
+  const meter = {
+    ...trial,
+    hold(buffer: ArrayBufferLike) {
+      const drop = trial.hold(buffer);
+      return () => { drop(); throw releaseError; };
+    },
+  };
+  const calls: string[] = [];
+  let finish!: () => void;
+  let enter!: () => void;
+  const slow = new Promise<void>((resolve) => { finish = resolve; });
+  const started = new Promise<void>((resolve) => { enter = resolve; });
+  const run = (key: string) => async () => {
+    calls.push(key);
+    return { success: true as const, value: { identity: key, bytes: Uint8Array.of(1, 2) } };
+  };
+  const first = deliver("a", false, run("a"), async () => {
+    enter();
+    await slow;
+    throw writerError;
+  }, meter);
+  await started;
+  const next = deliver("a", true, run("repair"), async () => {}, undefined, "new");
+  await Promise.resolve();
+  assert.deepEqual(calls, ["a"]);
+  assert.equal(trial.usage().live, 2);
+  assert.equal(trial.usage().reserved, PAGE_ARCHIVE_BYTES);
+  finish();
+  await assert.rejects(first, (error) => {
+    assert.ok(error instanceof AggregateError);
+    assert.deepEqual(error.errors, [writerError, releaseError]);
+    assert.equal(error.cause, writerError);
+    return true;
+  });
+  await next;
+  assert.deepEqual(calls, ["a", "repair"]);
+  assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
 });

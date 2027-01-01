@@ -231,6 +231,20 @@ describe("provePlaced", (): void => {
     assert.ok(seconds.length <= 4 * 500 + 1024);
   });
 
+  test("incoming limits stay measured while an isolated endpoint belongs only to its singleton query", () => {
+    const interval = { start: 0, end: 1 };
+    const { placed } = place([ball("a"), ball("b")], (t) => 0.125 - 0.02 * t, 0.02);
+    const [incoming] = provePlaced(placed, [pairOf()], interval, 0.001);
+    assert.equal(incoming!.breaches.length, 1);
+    const hit = incoming!.breaches[0]!;
+    assert.equal(hit.worst, 1);
+    assert.ok(Math.abs(hit.interval.start - 0.375) <= 0.001 + 1e-12);
+    assert.ok(Math.abs(hit.least - 0.005) <= 1e-12);
+    const [instant] = provePlaced(placed, [pairOf()], { start: 1, end: 1 }, 0.001);
+    assert.deepEqual(instant!.breaches.map(({ interval, worst }) => [interval, worst]), [[{ start: 1, end: 1 }, 1]]);
+    assert.deepEqual(instant!.open, []);
+  });
+
   test("without a bound of the way a pair is untested, at one second it is read", (): void => {
     const { placed } = place([ball("a"), ball("b")], () => 0.4, 0, { vary: (_from, _to, out) => { out.fill(Infinity); } });
     const interval = { start: 0, end: 0.02 };

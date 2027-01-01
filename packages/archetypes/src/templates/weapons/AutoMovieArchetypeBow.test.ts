@@ -141,3 +141,17 @@ test("Bow crossbow crank drives the string and sear catches until the trigger pa
     assertPartPlay(bow, [rest, drawn, rest], "stringSear");
   }
 });
+
+test("crossbow front contact follows the actual twelve millimetre trigger block", () => {
+  for (const spanning of ["stirrup", "cranequin"] as const) {
+    const bow = AutoMovieArchetypeBow.part({ kind: "crossbow", spanning, length: 0.85, triggerTravel: 0.012 });
+    readObjects({ bow }, ({ site, port }) => {
+      for (const trigger of [0, 0.006, 0.012, 0]) {
+        const face = site("bow", "triggerFace", { trigger });
+        const track = port("bow", "joint:trigger", { trigger });
+        assertTriple(face.out, [0, 0, 1], "front normal", 1e-9);
+        assertTriple(face.at, [track.at[0], track.at[1] - 0.015, track.at[2] + 0.006], "front center", 1e-9);
+      }
+    });
+  }
+});

@@ -5,6 +5,20 @@ import { test } from "vitest";
 
 import { NON_BUILDER_MODULES } from "../../../internal/test/foundations/ROOT_IDENTITIES";
 import { GARMENT_MODULES, REPLACEMENT_FIXTURES } from "./replacement/ledger";
+import { CURRENT_PROVIDERS } from "./replacement/currentProviders";
+import { DEFAULT_PRODUCTS } from "./replacement/defaultProducts";
+import { EQUIPMENT_VARIANTS } from "./replacement/equipmentVariants";
+import { PLACE_VARIANTS } from "./replacement/placeVariants";
+import { PROP_VARIANTS } from "./replacement/propVariants";
+import { PUBLIC_PLACES } from "./replacement/publicPlaces";
+import { MECHANISM_OPERATIONS } from "./replacement/mechanismOperations";
+import { WHEEL_OPERATIONS } from "./replacement/wheelOperations";
+import { ASSEMBLY_OPERATIONS } from "./replacement/assemblyOperations";
+import { MEDIA_OPERATIONS } from "./replacement/mediaOperations";
+import { PHYSICS_OPERATIONS } from "./replacement/physicsOperations";
+import { SHAPE_OPERATIONS } from "./replacement/shapeOperations";
+import { SKETCH_OPERATIONS } from "./replacement/sketchOperations";
+import { SUBJECT_OPERATIONS } from "./replacement/subjectOperations";
 
 interface ICall {
   readonly module: string;
@@ -19,6 +33,13 @@ interface IEntry extends ICall {
 }
 
 const records = __dirname;
+const supplement = JSON.parse(fs.readFileSync(path.join(records, "replacement/currentCalls.json"), "utf8")) as {
+  missingModules: { module: string; exportName: string; methods: (string | null)[] }[];
+  corrections: (Pick<ICall, "module" | "exportName" | "method"> & {
+    target: string;
+    current: Pick<ICall, "module" | "exportName" | "method">;
+  })[];
+};
 const inventory = JSON.parse(fs.readFileSync(path.join(records, "archetypeInventory.json"), "utf8")) as IEntry[];
 const baseline = JSON.parse(fs.readFileSync(path.join(records, "archetypeBaseline.json"), "utf8")) as {
   readonly commit: string;
@@ -32,30 +53,104 @@ function near(actual: number, expected: number, what: string): void {
   );
 }
 
+test("the four typed consumers keep their null methods separately from quadruped declarations", () => {
+  const typed = inventory.filter((row) => row.package === "archetypes" && row.method === null &&
+    row.classification !== "retired" && /^(primitives|templates)\//.test(row.module));
+  assert.deepEqual(typed.map(({ target }) => target).sort(), [
+    "AC12:IAutoMovieArchetypeSolid", "AC12:SoundAbsorption", "AC12:Units",
+    "AC34:QuadrupedBody", "AC34:QuadrupedEars", "AC34:QuadrupedEquipment", "AC34:QuadrupedLead",
+    "AC36:UmbrellaRunner",
+  ]);
+  for (const row of typed) {
+    assert.equal(row.module.split("/").at(-1), row.exportName + ".ts");
+    assert.deepEqual(row.variants, ["default"]);
+  }
+});
+
+type PublicFixture = readonly [string, string, string | null, string, () => void];
+const publicFixtures: readonly PublicFixture[] = [
+  ...MECHANISM_OPERATIONS,
+  ...WHEEL_OPERATIONS,
+  ...ASSEMBLY_OPERATIONS,
+  ...MEDIA_OPERATIONS,
+  ...PHYSICS_OPERATIONS,
+  ...SHAPE_OPERATIONS,
+  ...SKETCH_OPERATIONS,
+  ...SUBJECT_OPERATIONS,
+  ...CURRENT_PROVIDERS, ...DEFAULT_PRODUCTS, ...PUBLIC_PLACES, ...PLACE_VARIANTS, ...PROP_VARIANTS, ...EQUIPMENT_VARIANTS,
+];
+
+function providerIdentity([target, name, method, variant]: typeof publicFixtures[number]) {
+  const exportName = name === "IAutoMovieArchetypeSolid" ? name : "AutoMovieArchetype" + name;
+  const rows = inventory.filter((row) => row.target === target && row.exportName === exportName &&
+    row.method === method && row.classification !== "retired" && /^(templates|primitives)\//.test(row.module));
+  assert.equal(rows.length, 1, target);
+  assert.ok(rows[0]!.variants.includes(variant), target);
+  return { module: rows[0]!.module, exportName, method };
+}
+
+test("historical operations resolve to their named public providers", () => {
+  assert.equal(supplement.corrections.length, 16);
+  assert.equal(new Set(supplement.corrections.map((entry) => entry.target)).size, 16);
+  for (const { module, exportName, method, target, current } of supplement.corrections) {
+    const old = inventory.filter((row) => row.module === module && row.exportName === exportName &&
+      row.method === method && row.target === target && row.classification !== "retired");
+    assert.equal(old.length, 1, target);
+    const fixture = CURRENT_PROVIDERS.find(([id]) => id === target);
+    assert.ok(fixture, target);
+    assert.deepEqual(current, providerIdentity(fixture), target);
+  }
+});
+
+for (const fixture of publicFixtures)
+  test("replacement public operation " + fixture[0], () => {
+    providerIdentity(fixture);
+    fixture[4]();
+  });
+
 test("accounts for the migration records, garment history and every implemented executable fixture", () => {
-  assert.equal(baseline.calls.length, 518);
-  assert.equal(inventory.length, 1623);
+  const key = (call: ICall) => JSON.stringify([call.module, call.exportName, call.method]);
+  const originals = new Set(baseline.calls.map(key));
+  assert.equal(baseline.commit, "b889fb0634907c8bdd89702b0487e532a4f14909");
+  assert.equal(baseline.calls.length, 519);
+  assert.equal(originals.size, 519);
+  assert.equal(new Set(baseline.calls.map((call) => call.module)).size, 482);
+  assert.equal(inventory.length, 1624);
+  const indexed = new Map(inventory.map((row) => [key(row), row]));
+  for (const call of baseline.calls) {
+    const entry = indexed.get(key(call));
+    assert.ok(entry, key(call));
+    for (const variant of call.variants) assert.ok(entry.variants.includes(variant), key(call));
+  }
   const archetypeRows = inventory.filter((row) =>
     row.package === "archetypes" && row.classification !== "retired" && row.target !== null);
-  assert.equal(archetypeRows.length, 1127);
+  assert.equal(archetypeRows.length, 1128);
   assert.equal(archetypeRows.filter((row) => row.module.startsWith("models/")).length, 496);
   assert.equal(archetypeRows.filter((row) => row.module.startsWith("templates/") || row.module.startsWith("primitives/")).length, 631);
   assert.equal(new Set(archetypeRows.map((row) => row.target)).size, 603);
-  const originalRows = archetypeRows.filter((row) => row.module.startsWith("models/"));
-  const currentRows = archetypeRows.filter((row) => !row.module.startsWith("models/"));
+  const originalRows = archetypeRows.filter((row) => originals.has(key(row)));
+  const currentRows = archetypeRows.filter((row) => !originals.has(key(row)));
+  assert.equal(originalRows.length, 497);
+  assert.equal(currentRows.length, 631);
+  const car = inventory.filter((row) => row.exportName === "AutoMovieArchetypeCoasterCar");
+  assert.deepEqual(car.map(({ method, target, variants, classification }) =>
+    [method, target, variants, classification]), [
+    ["create", null, ["default", "restraint=true"], "retired"],
+    ["part", "AC39:CoasterCar.part", ["default", "restraint=true"], "replaced"],
+  ]);
   const variants = (rows: readonly IEntry[]) => new Set(rows.flatMap((row) =>
     row.variants.map((variant) => `${row.target}#${variant}`)));
   const originalVariants = variants(originalRows);
   const currentVariants = variants(currentRows);
-  assert.equal(originalVariants.size, 1329);
-  assert.equal(currentVariants.size, 1958);
-  assert.equal(originalRows.reduce((sum, row) => sum + row.variants.length, 0), 1335);
+  assert.equal(originalVariants.size, 1330);
+  assert.equal(currentVariants.size, 1959);
+  assert.equal(originalRows.reduce((sum, row) => sum + row.variants.length, 0), 1336);
   const originalOnly = [...originalVariants].filter((pair) => !currentVariants.has(pair));
   const currentOnly = [...currentVariants].filter((pair) => !originalVariants.has(pair));
   const shared = [...originalVariants].filter((pair) => currentVariants.has(pair));
   assert.equal(originalOnly.length, 211, "211 original-only target/variant pairs must be accounted for");
   assert.equal(currentOnly.length, 840);
-  assert.equal(shared.length, 1118);
+  assert.equal(shared.length, 1119);
 
   // Garment history was excluded from the migration records: list and count every public module.
   assert.equal(GARMENT_MODULES.length, 19);
@@ -82,8 +177,13 @@ test("accounts for the migration records, garment history and every implemented 
   const builderModules = publicModules.filter((module) => !(NON_BUILDER_MODULES as readonly string[]).includes(module));
   assert.equal(publicModules.length, 558);
   assert.equal(builderModules.length, 552);
+  assert.equal(publicModules.filter((module) => !inventory.some((row) => row.module === module)).length, 43);
   const absent = builderModules.filter((module) => !inventory.some((row) => row.module === module));
   assert.equal(absent.length, 41);
+  assert.deepEqual(supplement.missingModules.map(({ module }) => module).sort(),
+    publicModules.filter((module) => !inventory.some((row) => row.module === module)).sort());
+  assert.deepEqual(supplement.missingModules.filter(({ methods }) => methods.some((name) => name !== null))
+    .map(({ module }) => module).sort(), absent.sort());
 
   assert.ok(REPLACEMENT_FIXTURES.length > 0, "the replacement ledger must not be empty");
   const ids = new Set<string>();
@@ -138,6 +238,14 @@ test("accounts for the migration records, garment history and every implemented 
     executionIds.add(valid.executionId);
     assert.deepEqual(valid.errors, [], `${fixture.id} valid errors`);
     assert.ok(valid.solids >= (fixture.valid.expected.minSolids ?? 1), `${fixture.id} valid solids`);
+    assert.ok(valid.solidGroups.length >= (fixture.valid.expected.minSolids ?? 1), `${fixture.id} nonempty solid groups`);
+    if (fixture.target === "AC39:CoasterCar.part") {
+      const groups = valid.solidGroups;
+      const required = ["wheelFrontLeft", "wheelFrontRight", "wheelRearLeft", "wheelRearRight", "floor", "chassis"];
+      const found = required.map((name) => groups.find((id) => id.split(":").includes(name)));
+      assert.ok(found.every((id) => id !== undefined), JSON.stringify(groups));
+      assert.equal(new Set(found).size, required.length);
+    }
     if (fixture.valid.expected.mass !== undefined)
       near(valid.mass ?? Number.NaN, fixture.valid.expected.mass, `${fixture.id} valid mass`);
     if (fixture.valid.expected.width !== undefined)
@@ -160,6 +268,12 @@ test("accounts for the migration records, garment history and every implemented 
         (expected.value === undefined || Object.is(finding.value, expected.value))),
       `${fixture.id}: expected ${JSON.stringify(expected)} in ${JSON.stringify(faulty.errors)}`);
     }
+  }
+
+  for (const fixture of publicFixtures) {
+    providerIdentity(fixture);
+    fixture[4]();
+    coveredTargets.add(fixture[0]);
   }
 
   // Fail on omissions: every non-retired target must have an executable fixture.

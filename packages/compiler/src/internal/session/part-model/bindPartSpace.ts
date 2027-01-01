@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
   IAutoMoviePartCopy,
+  IAutoMoviePartSlot,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
 } from "@automovie/interface";
@@ -280,26 +281,24 @@ function scaleBoundSlotMaxSize(
   use: IAutoMoviePartUse,
   spaceScale: number,
 ): IAutoMoviePartUse {
-  const maxSize = use.slot?.demand?.maxSize;
-  if (spaceScale === 1 || maxSize === undefined) return use;
-  const scaledX = typeof maxSize.x === "number" ? maxSize.x * spaceScale : maxSize.x;
-  const scaledY = typeof maxSize.y === "number" ? maxSize.y * spaceScale : maxSize.y;
-  const scaledZ = typeof maxSize.z === "number" ? maxSize.z * spaceScale : maxSize.z;
-  if (scaledX === maxSize.x && scaledY === maxSize.y && scaledZ === maxSize.z) {
-    return use;
+  const slot = use.slot;
+  if (spaceScale === 1 || !slot) return use;
+  function scale(demand: IAutoMoviePartSlot.IDemand): IAutoMoviePartSlot.IDemand {
+    const maxSize = demand.maxSize;
+    if (!maxSize) return demand;
+    const scaled = { ...maxSize };
+    for (const axis of ["x", "y", "z"] as const) {
+      const value = maxSize[axis];
+      if (typeof value === "number") scaled[axis] = value * spaceScale;
+    }
+    return { ...demand, maxSize: scaled };
   }
   return {
     ...use,
     slot: {
-      ...use.slot!,
-      demand: {
-        ...use.slot!.demand!,
-        maxSize: {
-          ...(scaledX !== undefined ? { x: scaledX } : {}),
-          ...(scaledY !== undefined ? { y: scaledY } : {}),
-          ...(scaledZ !== undefined ? { z: scaledZ } : {}),
-        },
-      },
+      ...slot,
+      ...(slot.prior && { prior: slot.prior.map((item) => ({ ...item, demand: scale(item.demand) })) }),
+      ...(slot.demand && { demand: scale(slot.demand) }),
     },
   };
 }

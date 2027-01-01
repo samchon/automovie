@@ -29,8 +29,11 @@ export function entryFrameNames(
 
 /** A reading owns the index. Only successful names without a surface point are shared. */
 function fixedNames(): NonNullable<IFrameNames["fixed"]> {
-  const bodies = new Map<string, Map<string | undefined, IAutoMovieResolvedFrame>>();
-  return (body, frame, read) => {
+  type Bodies = Map<string, Map<string | undefined, IAutoMovieResolvedFrame>>;
+  const direct: Bodies = new Map();
+  const selected: Partial<Record<"ground" | "patch", Bodies>> = {};
+  return (body, frame, read, surface) => {
+    const bodies = surface === undefined ? direct : (selected[surface] ??= new Map());
     let names = bodies.get(body);
     const known = names?.get(frame);
     if (known) return known;

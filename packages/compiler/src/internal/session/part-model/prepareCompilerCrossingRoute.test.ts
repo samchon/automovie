@@ -65,6 +65,185 @@ function makeGraph(
 }
 
 describe("Compiler continuous crossing-route orchestration (#8813)", (): void => {
+  test("moving length overflow keeps global findings and skips continuous proofs before finite reuse", () => {
+    const warning: IAutoMovieError = {
+      ...finding("unsupported", ["openings", "global"], [], "deck", "A measured clearance",
+        "The deck has no clearance measurement.", "Measure the opening."),
+      severity: "warning",
+    };
+    let bindings = 0;
+    let getters = 0;
+    const handle = AutoMovieCompilerPresentation.prepareCrossingRoute({
+      globalFindings: [warning], spaces: [],
+      links: ["ab", "bc"].map((id) => ({
+        id, fromOccurrence: id[0]!, toOccurrence: id[1]!, fromPortal: "door", toPortal: "door",
+      })),
+      openings: { ab: { type: "pieces", resolve() { ++bindings; return {}; } } },
+    });
+    const cross = (peak: number) => handle.cross({
+      from: "a/door", to: "c/door", interval: { start: 0, end: 1 }, stepSeconds: 0.5,
+      state: {
+        portFrame(owner, _, second) {
+          const x = owner === "b" ? second === 0.5 ? peak : 1 : 0;
+          return { position: { x, y: 0, z: 0 }, rotation: IDENTITY_ROT };
+        },
+        get continuousVerdict() {
+          ++getters;
+          return () => ({ verdict: "open" as const });
+        },
+      },
+    });
+    const overflow = cross(0.75 * Number.MAX_VALUE);
+    assert.deepEqual([overflow.admitted, overflow.continuousCertified, overflow.route], [false, false, null]);
+    assert.deepEqual(overflow.refusals, [{
+      atSecond: 0.5, linkId: "", kind: "length", measured: null, limit: Number.MAX_VALUE,
+      message: "Travel from a/door to c/door exceeds the representable length.",
+    }]);
+    assert.deepEqual(overflow.findings, [warning]);
+    assert.deepEqual([bindings, getters, overflow.openingsBound, overflow.demandedLinks], [0, 0, 0, []]);
+    const finite = cross(2);
+    assert.ok(finite.admitted && finite.route?.maxLength === 4);
+    assert.equal(finite.openingsBound, 1);
+    const reads = getters;
+    assert.ok(reads > 0);
+    assert.deepEqual(cross(0.75 * Number.MAX_VALUE), overflow);
+    assert.equal(getters, reads);
+    assert.deepEqual(cross(2), { ...finite, openingsBound: 0 });
+    assert.equal(bindings, 1);
+    assert.equal(getters, 2 * reads);
+  });
+  test("rejects ambiguous portal endpoints and invalid timing before reading crossing state", () => {
+    const warning: IAutoMovieError = {
+      ...finding("unsupported", ["openings", "deck"], [], "deck", "A measured clearance",
+        "The deck has no clearance measurement.", "Measure the opening."),
+      severity: "warning",
+    };
+    const handle = AutoMovieCompilerPresentation.prepareCrossingRoute({
+      globalFindings: [warning],
+      spaces: [
+        { occurrenceId: "ship/deck", graph: makeGraph("deck", "in", "door", [0, 0, 0], [1, 0, 0]) },
+        { occurrenceId: "ship", graph: makeGraph("ship", "deck/door", "out", [2, 0, 0], [3, 0, 0]) },
+      ],
+      links: [],
+    });
+    const start = "ship/deck/in";
+    const raw = "ship/deck/door";
+    const door = handle.portalId("ship/deck", "door");
+    const other = handle.portalId("ship", "deck/door");
+    assert.ok(door && other && door !== other);
+    assert.equal(handle.portalId("ship", "door"), undefined);
+    let getters = 0;
+    let methods = 0;
+    let tables = 0;
+    const cross = (from: string, to: string, stepSeconds = 0.5) => handle.cross({
+      from, to, stepSeconds, interval: { start: 0, end: 1 },
+      get state() {
+        ++getters;
+        return {
+          riding: {
+            tableAt() { ++tables; return null; },
+            restPortFrame() { ++methods; return undefined; },
+          },
+          portFrame() { ++methods; return undefined; },
+          controlValue() { ++methods; return undefined; },
+          continuousVerdict() { ++methods; return undefined; },
+        };
+      },
+    });
+    for (const [result, kind] of [
+      [cross(start, raw), "missing-port"], [cross(raw, start), "missing-port"],
+      [cross(raw, raw), "missing-port"], [cross(start, door, NaN), "control"],
+    ] as const) {
+      assert.deepEqual([result.admitted, result.verdict, result.route, result.instantsEvaluated, result.edgesRead,
+        result.openingsBound, result.demandedLinks, getters, methods], [false, "refused", null, 0, 0, 0, [], 0, 0]);
+      assert.deepEqual(result.refusals.map((row) => row.kind), [kind]);
+      assert.deepEqual(result.findings, [warning]);
+      assert.equal(tables, 0);
+    }
+    const valid = cross(start, door);
+    assert.ok(valid.admitted);
+    assert.deepEqual(valid.route, { portals: [start, door], connectors: ["ship/deck/deck-corridor"], maxLength: 2 });
+    assert.deepEqual([valid.edgesRead, valid.instantsEvaluated, getters, methods], [1, 3, 1, 0]);
+    assert.deepEqual(valid.refusals, []);
+    assert.deepEqual(valid.findings, [warning]);
+    assert.equal(tables, 3);
+  });
+
+  test("reuses each opening separately while both moving legs and caller proofs change", () => {
+    const resolved: string[] = [];
+    const binding = (id: string): prepareCompilerCrossingRoute.IPiecesBinding => ({
+      type: "pieces", resolve() { resolved.push(id); return {}; },
+    });
+    const handle = AutoMovieCompilerPresentation.prepareCrossingRoute({
+      spaces: ["a", "b", "c"].map((id) => ({
+        occurrenceId: id, graph: makeGraph(id, "in", "out", [0, 0, 0], [1, 0, 0]),
+      })),
+      links: ["ab", "bc"].map((id) => ({
+        id, fromOccurrence: id[0]!, toOccurrence: id[1]!, fromPortal: "out", toPortal: "in",
+        direction: "from-to" as const, reach: 6,
+      })),
+      openings: { ab: binding("ab"), bc: binding("bc") },
+    });
+    function cross(to: string, duration: number, reverse: boolean, aligned: boolean, refused = false) {
+      const calls: string[] = [];
+      const answer = handle.cross({
+        from: "a/out", to, interval: { start: 0, end: 1 }, stepSeconds: 0.5, crossingSeconds: duration,
+        state: {
+          portFrame(occurrence, portal, time) {
+            const i = 2 * (reverse ? 1 - time : time);
+            const x = occurrence === "a" ? -[1, 5, 2][i]! : occurrence === "c"
+              ? 1 + (aligned ? [1, 6, 2] : [6, 1, 3])[i]! : portal === "in" ? 0 : 1;
+            return { position: { x, y: 0, z: 0 }, rotation: IDENTITY_ROT };
+          },
+          continuousVerdict(id) {
+            calls.push(id);
+            return { verdict: refused && id === "bc" ? "refused" : "open" };
+          },
+        },
+      });
+      assert.deepEqual(calls, to === "b/in" ? ["ab"] : ["ab", "bc"]);
+      assert.deepEqual(answer.demandedLinks, calls);
+      assert.equal(answer.instantsEvaluated, 3);
+      assert.equal(answer.verdict, refused ? "refused" : "open");
+      return [answer.route?.maxLength, answer.openingsBound, resolved.splice(0)];
+    }
+    // The 2 m corridor gives totals of 9, 8 and 7. Only the aligned edit attains 13.
+    assert.deepEqual(cross("c/in", 0.5, false, false), [9, 2, ["ab", "bc"]]);
+    assert.deepEqual(cross("c/in", 0.5, true, false), [9, 0, []]);
+    assert.deepEqual(cross("c/in", 0.5, false, true), [13, 0, []]);
+    assert.deepEqual(cross("c/in", 0.5, false, false, true), [undefined, 0, []]);
+    assert.deepEqual(cross("b/in", 0.25, false, false), [5, 1, ["ab"]]);
+    assert.deepEqual(cross("c/in", 0.5, false, false), [9, 1, ["ab"]]);
+  });
+
+  test.each([null, {}, { verdict: "OPEN" }])("an open binding never certifies malformed caller proof %j", (invalid) => {
+    let reads = 0;
+    const handle = AutoMovieCompilerPresentation.prepareCrossingRoute({
+      spaces: ["a", "b"].map((id) => ({
+        occurrenceId: id, graph: makeGraph(id, "in", "out", [0, 0, 0], [1, 0, 0]),
+      })),
+      links: [{ id: "bridge", fromOccurrence: "a", fromPortal: "out", toOccurrence: "b", toPortal: "in", reach: 1 }],
+      openings: { bridge: { type: "pieces", resolve() { ++reads; return {}; } } },
+    });
+    type State = prepareCompilerCrossingRoute.ICrossRequest["state"];
+    const cross = (state: State) => handle.cross({
+      from: "a/out", to: "b/in", interval: { start: 0, end: 1 }, stepSeconds: 0.5, state,
+    });
+    for (const binds of [1, 0]) {
+      const result = cross({ continuousVerdict: () => invalid as unknown as ReturnType<NonNullable<State["continuousVerdict"]>> });
+      assert.equal(result.openingsBound, binds);
+      assert.deepEqual([result.verdict, result.admitted, result.continuousCertified, result.route],
+        ["undecided", false, false, null]);
+      assert.deepEqual(result.refusals, [{
+        atSecond: 0, linkId: "bridge", kind: "control", measured: null, limit: null,
+        message: 'Invalid continuous verdict for link "bridge".',
+      }]);
+    }
+    for (const result of [cross({}), cross({ continuousVerdict: () => undefined })])
+      assert.ok(result.admitted && result.continuousCertified);
+    assert.equal(reads, 1);
+  });
+
   test("intersects continuous reach and doorway windows without caching the caller verdict", () => {
     let reads = 0;
     const handle = AutoMovieCompilerPresentation.prepareCrossingRoute({
@@ -401,4 +580,41 @@ describe("Compiler continuous crossing-route orchestration (#8813)", (): void =>
     assert.equal(tooLong.admitted, false);
     assert.equal(tooLong.verdict, "refused");
   });
+});
+
+test.each([false, true])("exact obstruction cuts possible time before duration filtering, unknown=%s", (unknown) => {
+  let resolves = 0;
+  const reader = AutoMovieCompilerPresentation.prepareCrossingRoute({
+    spaces: [
+      { occurrenceId: "hall", graph: makeGraph("hall", "start", "door", [0, 0, 0], [2, 0, 0]) },
+      { occurrenceId: "deck", graph: makeGraph("deck", "entry", "end", [2.5, 0, 0], [4, 0, 0]) },
+    ],
+    links: [{
+      id: "gate", fromOccurrence: "hall", fromPortal: "door",
+      toOccurrence: "deck", toPortal: "entry", reach: 0.5, direction: "from-to",
+    }],
+    openings: { gate: { type: "pieces", resolve() {
+      ++resolves;
+      return {
+        points: [{ start: 1, end: 1 }, { start: 2, end: 2 }],
+        blocked: [{ start: 0.5, end: 0.5 }],
+        undecided: unknown ? [{ start: 0, end: 2 }] : [],
+      };
+    } } },
+  });
+  const cross = (crossingSeconds: number) => reader.cross({
+    from: "hall/start", to: "deck/end", interval: { start: 0, end: 2 },
+    state: {}, stepSeconds: 0.25, crossingSeconds,
+  });
+  const exact = cross(1);
+  assert.equal(exact.verdict, unknown ? "undecided" : "open");
+  const window = exact.windowsByLink.gate!;
+  const possible = [{ start: 0, end: 1 }, { start: 1 + Number.EPSILON, end: 2 }];
+  assert.deepEqual(window.possibleSpans, possible);
+  assert.deepEqual(window.certainSpans, unknown ? [] : possible);
+  assert.deepEqual(window.possibleWindows, [{ start: 0, end: 1 }]);
+  assert.equal(cross(1).openingsBound, 0);
+  assert.equal(cross(1 + Number.EPSILON).verdict, "refused");
+  assert.equal(cross(1).verdict, exact.verdict);
+  assert.equal(resolves, 3);
 });

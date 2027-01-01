@@ -29,18 +29,11 @@ export function resumeMovement(
   { bodies, finished, loose }: Pick<IOpenedLeg, "bodies" | "finished" | "loose">,
 ): IAutoMovieStagingResult<IMovement> {
   const second: number = timed.schedule.seconds[timed.begin]!;
-  // Bodies whose released loose run ended before this leg go on from their played state; their
-  // finished fade already lies before the leg and is not laid again.
-  const ended: ReadonlySet<number> = new Set(
-    loose.flatMap(({ runs }) => runs.flatMap((run) =>
-      run.interval.end < second
-        ? run.pieces.flatMap(({ body }) => bodies.has(body) ? [body] : [])
-        : [])),
-  );
+  // Rebuild releases in their own layer. A finished piece already includes additions and corrections.
   const stated: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = resumeLaid(
     timed,
     laid.stated,
-    { bodies, finished, ...(finished === null ? {} : { played: finished.pieces }), ended },
+    { bodies, finished },
   );
   if (!stated.success) return stated;
   const front: Omit<IMovement, "pieces" | "slips"> = finished ?? {
@@ -60,10 +53,7 @@ export function resumeMovement(
       ...finished.corrections,
       ...runOut(timed, finished, bodies, second, overlayAdded(stated.value, added), added.parts),
     ],
-    runs: loose.flatMap(({ members, runs }) => runs
-      .filter((run) => !(run.interval.end < second &&
-        run.pieces.length > 0 && run.pieces.every(({ body }) => ended.has(body))))
-      .map((run) => ({ members, run }))),
+    runs: loose.flatMap(({ members, runs }) => runs.map((run) => ({ members, run }))),
     // The leg finds anew where the additions of its bodies want their frames.
     moved: front.moved.filter(({ targets }) => !targets.some(isOfBegun)),
     ...(finished === null ? {} : { resumed: finished.pieces }),

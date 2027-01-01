@@ -18,7 +18,14 @@ export function chordRadius(
   const scale: number = Math.max(ra, rb);
   const left: number = (ra / scale) * (a.x * d.y - a.y * d.x);
   const right: number = (rb / scale) * (d.x * b.y - d.y * b.x);
-  const t: number = left / (left + right);
-  return (1 - t) * ra * (a.x * d.x + a.y * d.y) +
-    t * rb * (b.x * d.x + b.y * d.y);
+  // Form both weights directly. On a long thin chord, subtracting the
+  // larger one from one can lose the entire contribution of the long ray.
+  const sum: number = left + right;
+  if (left > 0 && right > 0) {
+    const x: number = (right / sum) * ra;
+    const y: number = (left / sum) * rb;
+    if (x > 0 && y > 0)
+      return x * (a.x * d.x + a.y * d.y) + y * (b.x * d.x + b.y * d.y);
+  }
+  return Infinity;
 }

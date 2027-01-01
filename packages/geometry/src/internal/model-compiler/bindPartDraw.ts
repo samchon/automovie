@@ -17,6 +17,7 @@ export function bindPartDraw(
   append: (path: readonly string[], draw: IModelDraw) => void,
 ) {
   const draw = use.draw ?? (use.part.type === "assembly" ? use.part.draw : undefined);
+  const bindings = !use.draw && use.part.type === "assembly" ? use.part.bindings : undefined;
   const stated: number | undefined = copy?.seed ?? use.seed ?? draw?.seed;
   if (!draw && !use.bindings && !use.values && !copy?.values && !copy?.choices &&
       use.part.type !== "assembly" && use.part.type !== "reference")
@@ -24,6 +25,16 @@ export function bindPartDraw(
   const seed: number | undefined = stated ?? (inherited === undefined ? undefined
     : deriveNumericSeed(inherited, ...path));
   const local: Record<string, number> = {};
+  for (const [name, expression] of Object.entries(bindings ?? {})) {
+    const bindingPath = [...at, "part", "bindings", name];
+    if (!draw || !Object.hasOwn(draw.units, name)) {
+      issues.tell("model.bind", "reference", bindingPath, `No assembly draw quantity named "${name}".`, name);
+      continue;
+    }
+    const value = issues.attempt("model.bind", bindingPath, () =>
+      evaluatePartExpression(expression, enclosing, units, draw.units[name]));
+    if (value !== undefined) setOwnProperty(local, name, value);
+  }
   for (const [name, expression] of Object.entries(use.bindings ?? {})) {
     const value = issues.attempt("model.bind", [...at, "bindings", name], () =>
       evaluatePartExpression(expression, enclosing, units, draw?.units[name]));
@@ -40,7 +51,7 @@ export function bindPartDraw(
       }, undefined, "axis"), use.draw ? [...at, "draw"] : [...at, "part", "draw"])
     : undefined;
   if (selected) append(path, selected);
-  const values: Record<string, number> = selected || use.bindings || use.values || copy?.values || draw?.fixed
+  const values: Record<string, number> = selected || bindings || use.bindings || use.values || copy?.values || draw?.fixed
     ? { ...enclosing } : enclosing;
   for (const [name, value] of Object.entries(fixed))
     if (typeof value === "number") setOwnProperty(values, name, value);

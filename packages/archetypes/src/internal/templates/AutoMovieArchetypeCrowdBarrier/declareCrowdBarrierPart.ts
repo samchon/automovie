@@ -11,6 +11,7 @@ import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCourse } from "../../../templates/mechanisms/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeFinish } from "../../../primitives/shapes/AutoMovieArchetypeFinish";
 import type { AutoMovieArchetypeCrowdBarrier } from "../../../templates/architecture/AutoMovieArchetypeCrowdBarrier";
@@ -83,19 +84,19 @@ export function declareCrowdBarrierPart(params: AutoMovieArchetypeCrowdBarrier.I
   const uses: Record<string, IAutoMoviePartUse> = {
     "rail-top": AutoMovieArchetypePart.use(rodLeaf(track, radius, color, ROD_DRAWING)),
     "rail-bottom": AutoMovieArchetypePart.use(rodLeaf(track, radius, color, ROD_DRAWING)),
-    pickets: AutoMovieArchetypePart.course(
-      AutoMovieArchetypePart.use(rodLeaf(picketHeight, picketRadius, color)),
-      {
+    pickets: AutoMovieArchetypePart.use(AutoMovieArchetypeCourse.part({
+      member: AutoMovieArchetypePart.use(rodLeaf(picketHeight, picketRadius, color)),
+      course: {
         shape: { type: "line", along: "x", align: "center", length: span, space: "evenly" },
         spacing: { least: spacing },
         first: 1,
       },
-    ),
+    })),
   };
   const joins: Record<string, IAutoMoviePartFixed> = {
     "rail-top": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "rail-top"), AutoMovieArchetypePart.ref("rail-top", "origin")),
     "rail-bottom": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "rail-bottom"), AutoMovieArchetypePart.ref("rail-bottom", "origin")),
-    pickets: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "pickets"), AutoMovieArchetypePart.ref("pickets", "origin")),
+    pickets: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "pickets"), AutoMovieArchetypePart.ref("pickets", "base")),
   };
   for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
     const x: M = mul([0.5 * sign, track]);
@@ -142,7 +143,8 @@ export function declareCrowdBarrierPart(params: AutoMovieArchetypeCrowdBarrier.I
         AutoMovieArchetypeLocalFrame.mirrorSides({
           id: "sides",
           across: "x",
-          pairs: [["foot-left", "foot-right"], ["post-left", "post-right"]],
+          // Only the central rail is a public rig site. The posts and feet are fixed solids.
+          pairs: [],
         }),
       ],
     },

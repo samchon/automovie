@@ -6,7 +6,13 @@ export function readInspectorIncidentGroups(
   state: IInspectorIncidentAccumulator,
 ): IInspectorIncidentGroup[] {
   const result: IInspectorIncidentGroup[] = [];
-  for (const { id, finding, visits } of [...state.groups.values()].reverse())
-    result.push({ id, finding, visits: visits.slice().reverse() });
-  return result;
+  for (const entry of state.groups.values()) {
+    entry.snapshot ??= {
+      id: entry.id,
+      finding: entry.finding,
+      visits: entry.visits.slice().reverse(),
+    };
+    result.push(entry.snapshot);
+  }
+  return result.reverse();
 }

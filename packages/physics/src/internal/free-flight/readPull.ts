@@ -37,7 +37,8 @@ const STIFF: number = 1 / 16;
  *   of a stiff loss in closed form.
  */
 export function readPull(
-  given: Pick<IFlightCase, "body" | "mass" | "gravity" | "outside" | "sway" | "work" | "fineness">,
+  given: Pick<IFlightCase, "body" | "mass" | "gravity" | "outside" | "sway" | "work" | "fineness"> &
+    Partial<Pick<IFlightCase, "report">>,
   state: Float64Array,
   start: number,
   most: number,
@@ -45,6 +46,17 @@ export function readPull(
 ): IPull {
   const { gravity, outside, work } = given;
   work?.debit("operations");
+  // All positive flight requests end at or beyond the next clock tick.
+  // A picture or a stiffness reduction can be narrower than that tick.
+  if (most > 0 && start + most === start) {
+    if (given.report?.once("flight clock"))
+      given.report.tell(
+        "undecided", start, "a flight step that advances the clock",
+        `At second ${start} the requested step of ${most} seconds rounds away. The next representable second is used.`,
+        "Move the clock origin closer to this flight.",
+      );
+    most = AutoMovieGeometryMath.adjacentFloat64(start, true) - start;
+  }
   if (!outside)
     return {
       length: most,
@@ -52,6 +64,8 @@ export function readPull(
       twist: [0, 0, 0],
       stiffError: 0,
     };
+  if (start + least === start)
+    least = AutoMovieGeometryMath.adjacentFloat64(start, true) - start;
   return withFlightScratch(work, (allocate) => predict(given, state, start, most, least, allocate));
 }
 
@@ -70,7 +84,7 @@ function predict(
   const turn = allocate(9);
   const root = allocate(STATE);
   const moment: [number, number, number] = [0, 0, 0];
-  function read(second: number, own: Float64Array, out: Float64Array | number[]): void {
+  function read(second: number, own: Float64Array): void {
     writeRootInto(body, second, own, 1, shape, turn, root);
     outside!.read(second, root, force);
     const x: number = root[0]! - own[0]!;
@@ -82,27 +96,26 @@ function predict(
     const mx: number = force[3]!;
     const my: number = force[4]!;
     const mz: number = force[5]!;
-    out[0] = gravity.x + fx / mass;
-    out[1] = gravity.y + fy / mass;
-    out[2] = gravity.z + fz / mass;
+    force[0] = gravity.x + fx / mass;
+    force[1] = gravity.y + fy / mass;
+    force[2] = gravity.z + fz / mass;
     moment[0] = mx + y * fz - z * fy;
     moment[1] = my + z * fx - x * fz;
     moment[2] = mz + x * fy - y * fx;
     const spin: [number, number, number] = solveInertia(turnInertia(shape, 6, turn), moment);
-    out[3] = spin[0];
-    out[4] = spin[1];
-    out[5] = spin[2];
+    force[3] = spin[0];
+    force[4] = spin[1];
+    force[5] = spin[2];
   }
 
-  const firstReading: number[] = [0, 0, 0, 0, 0, 0];
-  const endReading: number[] = [0, 0, 0, 0, 0, 0];
-  read(start, state, firstReading);
-  const p0: number = firstReading[0]!;
-  const p1: number = firstReading[1]!;
-  const p2: number = firstReading[2]!;
-  const t0: number = firstReading[3]!;
-  const t1: number = firstReading[4]!;
-  const t2: number = firstReading[5]!;
+  // Read all six applied components before reusing the reserved force buffer.
+  read(start, state);
+  const p0: number = force[0]!;
+  const p1: number = force[1]!;
+  const p2: number = force[2]!;
+  const t0: number = force[3]!;
+  const t1: number = force[4]!;
+  const t2: number = force[5]!;
   // A finer flight also shortens the steps that the stiffness limits. On a steady way the residual grows with their square.
   const admitted: number = STIFF * fineness * fineness;
   const next = allocate(STATE);
@@ -130,6 +143,9 @@ function predict(
   const innerY: number = state[11]! - sy;
   const innerZ: number = state[12]! - sz;
 
+  // The clock can round a positive requested length up or down. The force
+  // average and its residual must cover the same time as the predicted state.
+  const earliest = start + least;
   for (let length: number = most;;) {
     const end: number = start + length;
     const seconds: number = end - start;
@@ -199,42 +215,60 @@ function predict(
       next[6] = uw * mw - ux * mx - uy * my - uz * mz;
     }
     // A force that jumps at the end belongs to what comes behind it.
-    read(AutoMovieGeometryMath.adjacentFloat64(end, false), next, endReading);
+    const incoming = AutoMovieGeometryMath.adjacentFloat64(end, false);
+    read(incoming, next);
     const mean = joinReadings(
       p0,
       p1,
       p2,
-      endReading[0]!,
-      endReading[1]!,
-      endReading[2]!,
-      length,
+      force[0]!,
+      force[1]!,
+      force[2]!,
+      seconds,
     );
     const dx: number = next[0]! - ox;
     const dy: number = next[1]! - oy;
     const dz: number = next[2]! - oz;
     const way: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    const residual: number = length * length * mean.rest;
+    const residual: number = seconds * seconds * mean.rest;
     // Halving a step just above the floor would go below it. Try the
     // floor itself before reporting that no admitted length settled.
-    if (residual <= admitted * way || length <= least) {
+    if (residual <= admitted * way || end <= earliest) {
       // An arc turns its change of the turning along with the sway, so what acts at the end is turned back to the begin.
-      const acting: Triple = [endReading[3]!, endReading[4]!, endReading[5]!];
-      const turned: Triple = sway ? turnBack(sway, length, acting) : acting;
-      const meanTwist = joinReadings(t0, t1, t2, turned[0], turned[1], turned[2], length);
+      const acting: Triple = [force[3]!, force[4]!, force[5]!];
+      const turned: Triple = sway ? turnBack(sway, seconds, acting) : acting;
+      const meanTwist = joinReadings(t0, t1, t2, turned[0], turned[1], turned[2], seconds);
+      // Keep the full time variation in the integrator and in step
+      // selection. At the floor, compare two states at the same instant
+      // before attributing the remaining change to spatial stiffness.
+      let spatial = residual;
+      if (residual > STIFF * way) {
+        if (next.every((value, i) => value === state[i])) spatial = 0;
+        else {
+          const x = force[0]!;
+          const y = force[1]!;
+          const z = force[2]!;
+          work?.debit("operations");
+          read(incoming, state);
+          spatial = seconds * seconds * joinReadings(
+            force[0]!, force[1]!, force[2]!, x, y, z, seconds,
+          ).rest;
+        }
+      }
       return {
-        length,
+        length: seconds,
         pull: mean.mean,
         twist: meanTwist.mean,
-        stiffError: residual <= STIFF * way ? 0 : residual,
+        stiffError: spatial <= STIFF * way ? 0 : spatial,
       };
     }
     // Aim straight at the longest step that is admitted.
     const aimed: number = way > 0 && residual > 0
-      ? 0.9 * length * Math.sqrt((admitted * way) / residual)
-      : length / 2;
-    const shortened: number = aimed > 0 && aimed < length / 2
+      ? 0.9 * seconds * Math.sqrt((admitted * way) / residual)
+      : seconds / 2;
+    const shortened: number = aimed > 0 && aimed < seconds / 2
       ? aimed
-      : length / 2;
+      : seconds / 2;
     length = Math.max(shortened, least);
     work?.debit("attempts");
     work?.debit("renewals");

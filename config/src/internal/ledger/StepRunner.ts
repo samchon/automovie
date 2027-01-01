@@ -122,6 +122,7 @@ export default class StepRunner extends TestRunner {
     const record: IUnitStep = {
       file: relativeFile(this.config.root, file.filepath),
       ...step,
+      worker: process.pid,
       attempt: this.attempt,
       at: now(),
     };

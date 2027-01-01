@@ -25,6 +25,12 @@ export function prepareSharedGraphicLayers() {
     readonly drawing: ILayer;
   }>();
   const byKey = new Map<THREE.Group, ILayer[]>();
+  // A fresh group contains plain faces, carried faces, plain seals, then
+  // carried seals. All seals have one renderOrder, regardless of layer.
+  const order = new WeakMap<THREE.Object3D, number>();
+  function rank(node: THREE.Object3D): number {
+    return order.get(node) ?? node.renderOrder;
+  }
   function attach(group: THREE.Group, layer: ILayer): void {
     const list = byKey.get(group);
     if (list) list.push(layer);
@@ -32,9 +38,24 @@ export function prepareSharedGraphicLayers() {
   }
   function address(graphic: Graphic, index: number): string {
     // The index controls colour order and the layer count controls seal order.
-    return JSON.stringify([index, graphic.layers.length, graphic.emission, graphic.layers[index]]);
+    return JSON.stringify(
+      [index, graphic.layers.length, graphic.emission, graphic.layers[index]],
+      (_key: string, value: unknown): unknown => {
+        if (value === null || typeof value !== "object" || Array.isArray(value))
+          return value;
+        const record = value as Record<string, unknown>;
+        return Object.fromEntries(
+          Object.keys(record).sort().map(
+            (key: string): [string, unknown] => [key, record[key]],
+          ),
+        );
+      },
+    );
   }
   return {
+    order(node: THREE.Object3D, position: number): void {
+      order.set(node, position);
+    },
     reuse(graphic: Graphic, index: number, group: THREE.Group): boolean {
       const found = prepared.get(address(graphic, index));
       if (!found || !samePlainValue(found.layer, graphic.layers[index]) ||
@@ -59,12 +80,15 @@ export function prepareSharedGraphicLayers() {
       return (group): void => {
         const layers = byKey.get(group);
         if (!layers) return;
+        let moved: boolean = false;
         for (const layer of layers) {
           if (layer.group === group) continue;
+          moved = true;
           for (const node of layer.nodes) group.add(node);
           for (const sheet of layer.sheets) sheet.key = group;
           layer.group = group;
         }
+        if (moved) group.children.sort((a, b) => rank(a) - rank(b));
       };
     },
   };

@@ -20,30 +20,33 @@ export function secondsOf(act: IAutoMovieStagingGroup, within?: string): (moment
   }, [root]);
   const { label } = scopes[0]!;
   return (moment) => {
-    const state: ISolveState = { values: new Map(), active: new Map(), changed: false, cyclic: false };
+    const state: ISolveState = { values: new Map(), active: new Map(), changed: false, cyclic: false, visited: new Map(), passes: new Map() };
     const reference = typeof moment === "string" ? { type: "instant" as const, id: label === undefined ? moment : `@${label}/${moment}` } : moment;
     let value: number = locate(reference, scopes, state);
     // A cycle of bounds is relaxed in the scope where it occurs until every
     // member agrees; nothing is published until the whole cycle has settled.
-    for (let round: number = 0; state.cyclic && round < RELAXATIONS; ++round) {
+    // A simple dependency path visits each distinct instant at most once. Further
+    // improvements need a positive cycle or a recursive interpolation, neither of
+    // which can be read by propagating declared lower bounds.
+    let round = 0;
+    while (state.cyclic && state.changed) {
+      const count = [...state.values.values()].reduce((sum, row) => sum + row.size, 0);
+      if (++round > count) assert.fail("instant bounds did not settle by simple paths");
       state.changed = false;
       state.cyclic = false;
+      state.visited.clear();
       value = locate(reference, scopes, state);
-      if (!state.changed) break;
-      if (round === RELAXATIONS - 1) assert.fail(`instant bounds did not settle after ${RELAXATIONS} rounds`);
     }
-    for (const [scope, values] of state.values) {
-      for (const [one, second] of values) {
-        if (!Number.isFinite(second)) assert.fail(`instant ${one.id} has no finite bound in its cycle`);
-        scope.times.set(one, second);
-      }
-    }
+    assert.ok(Number.isFinite(value), "instant has no finite bound");
+    for (const values of state.values.values())
+      for (const second of values.values()) assert.ok(Number.isFinite(second), "instant has no finite bound");
+    for (const [member, entries] of state.passes)
+      for (const [pass, scope] of entries) member.passes.set(pass, scope);
+    for (const [scope, values] of state.values)
+      for (const [one, second] of values) scope.times.set(one, second);
     return value;
   };
 }
-
-/** How often a cycle of bounds is relaxed before it is declared inconsistent. */
-const RELAXATIONS: number = 64;
 
 /** A statement can be shared by different groups and passes. Its bounds resolve in the owning scope. */
 interface IScope {
@@ -58,6 +61,8 @@ interface IScope {
 /** Provisional values of one query, kept apart from the committed times until the query settles. */
 interface ISolveState {
   readonly values: Map<IScope, Map<IAutoMovieStagingInstant, number>>;
+  readonly visited: Map<IScope, Set<IAutoMovieStagingInstant>>;
+  readonly passes: Map<IMember, Map<number, IScope>>;
   readonly active: Map<IScope, Set<IAutoMovieStagingInstant>>;
   changed: boolean;
   cyclic: boolean;
@@ -100,14 +105,27 @@ function locate(reference: IAutoMovieInstantReference, scopes: readonly IScope[]
       const end = locate(to, scopes, state);
       const weight: number = numberOf(share);
       const whole: number = numberOf(of);
-      if (!(whole > 0) || weight < 0 || weight > whole) assert.fail("a between clock needs a share between 0 and its whole");
+      if (!Number.isFinite(whole) || !Number.isFinite(weight) || !(whole > 0) || weight < 0 || (weight > whole && !reference.passed)) assert.fail("a between clock needs a share between 0 and its whole");
+      assert.ok((Number.isFinite(begin) || begin === -Infinity) && (Number.isFinite(end) || end === -Infinity),
+        "a between clock has no finite endpoint");
       if (weight === 0) return begin;
+      if (weight === whole) return end;
       if (begin === -Infinity || end === -Infinity) return -Infinity;
-      if (!Number.isFinite(begin) || !Number.isFinite(end)) assert.fail("a between clock has no finite endpoint");
-      return begin + ((end - begin) * weight) / whole;
+      const result = begin + ((end - begin) * weight) / whole;
+      assert.ok(Number.isFinite(result), "nonfinite interpolation");
+      if (weight <= whole) return result;
+      const pass = scopes[0]!.now;
+      assert.ok(pass && reference.passed, "an extended share needs its enclosing cycle");
+      if (reference.passed !== "cycle") {
+        const finish = locate(reference.passed, scopes, state);
+        assert.equal(finish, pass.end, "the named pass end must close this pass");
+      }
+      assert.ok(pass.cycle.until.type === "passes");
+      return Math.min(result, pass.end + (pass.cycle.until.count - pass.index - 1) * (pass.end - pass.begin));
     }
     case "edge": {
       const offset = numberOf(reference.offset ?? 0);
+      assert.ok(Number.isFinite(offset), "nonfinite offset");
       const { statement, around } = find(reference.statement, scopes);
       if (statement.type === "base") {
         const { from, to } = statement.during;
@@ -124,6 +142,7 @@ function locate(reference: IAutoMovieInstantReference, scopes: readonly IScope[]
     }
     case "instant": {
       const offset = numberOf(reference.offset ?? 0);
+      assert.ok(Number.isFinite(offset), "nonfinite offset");
       if (reference.pass !== undefined) return passed(reference.id, reference.pass, scopes, state) + offset;
       const { statement, around } = find(reference.id, scopes);
       assert.ok(statement.type === "instant", `${reference.id} is a ${statement.type}`);
@@ -150,12 +169,20 @@ function earliest(moment: IAutoMovieStagingInstant, around: readonly IScope[], s
     state.cyclic = true;
     return working.get(moment) ?? -Infinity;
   }
+  let visited = state.visited.get(scope);
+  if (!visited) {
+    visited = new Set();
+    state.visited.set(scope, visited);
+  }
+  if (visited.has(moment)) return working.get(moment)!;
   active.add(moment);
   try {
     const { id, bounds = [] } = moment;
     assert.ok(bounds.length > 0, `${id} has no bound`);
     const second = Math.max(...bounds.map(({ after, least = 0, prefers = least }) => {
-      const value = locate(after, around, state) + numberOf(prefers);
+      const delay = numberOf(prefers);
+      assert.ok(Number.isFinite(delay), "nonfinite bound");
+      const value = locate(after, around, state) + delay;
       if (Number.isNaN(value) || value === Infinity) assert.fail(`instant ${id} has no finite bound`);
       return value;
     }));
@@ -163,6 +190,7 @@ function earliest(moment: IAutoMovieStagingInstant, around: readonly IScope[], s
       working.set(moment, second);
       state.changed = true;
     }
+    visited.add(moment);
     return second;
   } finally {
     active.delete(moment);
@@ -170,6 +198,8 @@ function earliest(moment: IAutoMovieStagingInstant, around: readonly IScope[], s
 }
 
 interface IPass {
+  readonly index: number;
+  readonly period: number;
   readonly cycle: IAutoMovieStagingCycle;
   readonly begin: number;
   readonly end: number;
@@ -184,17 +214,32 @@ function passed(id: string, pass: number, scopes: readonly IScope[], state: ISol
   for (const scope of nested === undefined ? alike : [nested[0]!]) {
     const entry = scope.repeated.get(name);
     if (!entry) continue;
-    const { moment, member: { cycle, source, passes } } = entry;
+    const { moment, member } = entry;
+    const { cycle, source, passes } = member;
+    assert.ok(cycle.until.type === "passes" && Number.isInteger(pass) && pass >= 0 && pass < cycle.until.count, "invalid pass");
     const around = nested ?? scopes.slice(scopes.indexOf(scope));
     let inner = passes.get(pass);
     if (!inner) {
-      const period = periodOf(cycle);
+      let pending = state.passes.get(member);
+      if (!pending) {
+        pending = new Map();
+        state.passes.set(member, pending);
+      }
+      const prior = pending.get(pass);
+      const period = prior?.now?.period ?? periodOf(cycle);
       const begin = locate(cycle.from, around, state) + (pass + numberOf(source.phase)) * period;
+      if (begin === -Infinity) return -Infinity;
+      assert.ok(Number.isFinite(begin) && Number.isFinite(begin + period), "nonfinite pass");
+      if (prior?.now?.begin === begin) return earliest(moment, [prior, ...around], state);
+      if (prior) {
+        state.values.delete(prior);
+        state.visited.delete(prior);
+      }
       inner = scopeOf({
         type: "group", id: cycle.id, statements: source.statements,
         ...(cycle.label === undefined ? {} : { label: cycle.label }),
-      }, { cycle, begin, end: begin + period });
-      passes.set(pass, inner);
+      }, { cycle, index: pass, period, begin, end: begin + period });
+      pending.set(pass, inner);
     }
     return earliest(moment, [inner, ...around], state);
   }
@@ -202,7 +247,9 @@ function passed(id: string, pass: number, scopes: readonly IScope[], state: ISol
 }
 
 function periodOf({ period }: IAutoMovieStagingCycle): number {
-  return numberOf(period.prefers ?? period.most);
+  const seconds = numberOf(period.prefers ?? period.most);
+  assert.ok(Number.isFinite(seconds) && seconds > 0, "invalid period");
+  return seconds;
 }
 
 function find(id: string, scopes: readonly IScope[]): { readonly statement: IAutoMovieStagingStatement; readonly around: readonly IScope[] } {

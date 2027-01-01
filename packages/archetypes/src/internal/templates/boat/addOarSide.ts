@@ -9,6 +9,7 @@ import type {
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import type { BoatColored } from "./BoatColored";
 import type { BoatPartDimension } from "./BoatPartDimension";
 import type { E } from "./E";
@@ -21,7 +22,6 @@ import { identityFrame } from "./identityFrame";
 import { mkPort } from "./mkPort";
 import { neg } from "./neg";
 import { prod } from "./prod";
-import { sharedMatter } from "./sharedMatter";
 import { sum } from "./sum";
 
 /** Build the three-axis oar lock/lift/feather hierarchy for one side of a thwart. */
@@ -46,9 +46,9 @@ export function addOarSide(
   const down = prod(-side, rest);
   const around = sum(half(size.loom), size.lockBar);
   const horn = half(size.lockBar);
-  const oarMatter = sharedMatter("spruce", colors.oar);
-  const bladeMatter = sharedMatter("spruce", colors.blade);
-  const lockMatter = sharedMatter("steel", colors.oarlock);
+  const oarMatter = { ...AutoMovieArchetypeMatter.weighed("spruce"), color: colors.oar };
+  const bladeMatter = { ...AutoMovieArchetypeMatter.weighed("spruce"), color: colors.blade };
+  const lockMatter = { ...AutoMovieArchetypeMatter.weighed("steel"), color: colors.oarlock };
   const anchorOf = (pt: Pt): IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMovieModelAnchor, string> => ({
     part: null,
     offset: { x: pt[0], y: pt[1], z: pt[2] },
@@ -68,7 +68,7 @@ export function addOarSide(
 
   bodyPorts[`j_${names.sweep}`] = mkPort(facingFrame(pivot, side > 0 ? "-y" : "+y", "+z"), "support");
   uses[names.sweep] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
-    base: mkPort(identityFrame(), "base"),
+    base: mkPort(identityFrame(), "both"),
     dipPivot: mkPort(facingFrame([0, 0, 0], side > 0 ? "+z" : "-z", side > 0 ? "+x" : "-x"), "support"),
   }));
   joins[names.sweep] = AutoMovieArchetypePart.hinge(
@@ -129,7 +129,7 @@ export function addOarSide(
     bladePort: mkPort(identityFrame([prod(side, diff(outboard, half(size.bladeLength))), 0, 0]), "support"),
   }, {
     [names.tip]: AutoMovieArchetypeContact.pad({
-      frame: facingFrame([prod(side, outboard), 0, 0], side > 0 ? "+x" : "-x"),
+      frame: facingFrame([prod(side, outboard), 0, 0], side > 0 ? "+x" : "-x", "+z"),
       width: size.bladeThickness,
       depth: size.bladeWidth,
     }),

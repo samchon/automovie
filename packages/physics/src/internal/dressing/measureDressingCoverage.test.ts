@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryGarment, AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryGarment, AutoMovieGeometryMath, AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieDressing,
@@ -12,13 +12,47 @@ import type {
   IAutoMovieWorkObserver,
 } from "@automovie/interface";
 import { AutoMoviePhysicsGarment } from "../../garment/AutoMoviePhysicsGarment";
-import { test } from "vitest";
+import { expectTypeOf, test } from "vitest";
 
+import { bindDressingFit as publicBindDressingFit } from "../../garment/bindDressingFit";
+import { coverDressing as publicCoverDressing } from "../../garment/coverDressing";
+import { installGarmentWear as publicInstallGarmentWear } from "../../garment/installGarmentWear";
+import { placeDressingLayers as publicPlaceDressingLayers } from "../../garment/placeDressingLayers";
+import { prepareDressingCoverage as publicPrepareDressingCoverage } from "../../garment/prepareDressingCoverage";
+import { AutoMoviePhysicsDressing } from "../../index";
+import type { UpdateDressing } from "./UpdateDressing";
 import { bindDressingFit } from "./bindDressingFit";
+import { coverDressing } from "./coverDressing";
+import { installGarmentWear } from "./installGarmentWear";
 import { garmentStretchAdmitted } from "./garmentStretchAdmitted";
 import { measureDressingCoverage } from "./measureDressingCoverage";
 import { placeDressingLayers } from "./placeDressingLayers";
 import { prepareDressingCoverage } from "./prepareDressingCoverage";
+
+test("the public Dressing namespace forwards all five callable implementations", () => {
+  const expected = { bindDressingFit, coverDressing, installGarmentWear, placeDressingLayers, prepareDressingCoverage };
+  expectTypeOf<AutoMoviePhysicsDressing.UpdateDressing>().toEqualTypeOf<UpdateDressing>();
+  expectTypeOf(AutoMoviePhysicsDressing).toMatchTypeOf<typeof expected>();
+  expectTypeOf(expected).toMatchTypeOf<typeof AutoMoviePhysicsDressing>();
+  assert.equal(AutoMoviePhysicsDressing.bindDressingFit, publicBindDressingFit);
+  assert.equal(AutoMoviePhysicsDressing.coverDressing, publicCoverDressing);
+  assert.equal(AutoMoviePhysicsDressing.installGarmentWear, publicInstallGarmentWear);
+  assert.equal(AutoMoviePhysicsDressing.placeDressingLayers, publicPlaceDressingLayers);
+  assert.equal(AutoMoviePhysicsDressing.prepareDressingCoverage, publicPrepareDressingCoverage);
+  const registered: string[] = [];
+  const install = AutoMoviePhysicsDressing.installGarmentWear({
+    register(definition) {
+      registered.push(definition.name);
+      return (context, key) => definition.execute(context, key);
+    },
+  }, AutoMoviePhysicsGarment);
+  assert.equal(typeof install, "function");
+  assert.deepEqual(registered, ["human.bearing", "human.worn"]);
+  for (const name of Object.keys(expected) as (keyof typeof expected)[]) {
+    assert.equal(typeof AutoMoviePhysicsDressing[name], "function");
+    assert.equal(AutoMoviePhysicsDressing[name], expected[name]);
+  }
+});
 
 const wearer: IAutoMovieModelProducts["wearer"] = {
   positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2],
@@ -43,6 +77,194 @@ const layer: IAutoMovieGarmentStretchFit.ILayer = {
   color: { r: 1, g: 0, b: 0, a: null, hex: "#ff0000" },
 };
 
+test("binding, first valid coverage read and repeated posed refits have distinct costs", () => {
+  let neutral = 0, base = 0, drawn = 0;
+  const observe = (values: number[], read: () => void) => new Proxy(values, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) read();
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const positions = observe(Array.from(wearer.positions), () => ++neutral);
+  const cloth = observe([0, 0, 0.25, 1, 0, 0.25, 0, 1, 0.25], () => ++drawn);
+  const panel = {
+    ...layer,
+    get positions() { ++base; return Float64Array.from(wearer.positions); },
+  };
+  const read = AutoMoviePhysicsDressing.prepareDressingCoverage({ ...wearer, positions }, [panel], coverage);
+  assert.deepEqual([neutral, base, drawn], [0, 0, 0]);
+  assert.equal(read(wearer.positions, []).regions[0]!.reason, "Incompatible draw buffers.");
+  assert.deepEqual([neutral, base, drawn], [0, 0, 0]);
+  for (const [i, height] of [0.25, 0.25, 0.75, 0.25].entries()) {
+    cloth[2] = cloth[5] = cloth[8] = height;
+    const report = read(wearer.positions, [cloth]);
+    assert.deepEqual([neutral, base, drawn], [9, 1, 9 * (i + 1)]);
+    assert.equal(report.success, height === 0.25);
+    const fresh = AutoMoviePhysicsDressing.prepareDressingCoverage(wearer,
+      [{ ...layer, positions: Float64Array.from(wearer.positions) }], coverage);
+    assert.deepEqual(report, fresh(wearer.positions, [[0, 0, height, 1, 0, height, 0, 1, height]]));
+  }
+});
+
+test("empty placement skips body and branch reads but preserves axis and deviation findings", () => {
+  const unused = {
+    ...wearer,
+    get positions(): never { throw new Error("unused body"); },
+    get obstacles(): never { throw new Error("unused branches"); },
+  };
+  const place = (body: IAutoMovieModelProducts["wearer"], deviation?: number) =>
+    AutoMoviePhysicsDressing.placeDressingLayers(body, [], [], {}, undefined, undefined, [], deviation);
+  assert.deepEqual(place(unused), { success: true, value: [] });
+  const warning = place(unused, -1);
+  assert.ok(warning.success);
+  assert.equal(warning.warnings?.length, 1);
+  assert.equal(warning.warnings?.[0]?.severity, "warning");
+  const invalid = place({ ...wearer, pairs: [["leftUpperLeg", "leftUpperLeg"]] }, -1);
+  assert.ok(!invalid.success);
+  assert.equal(invalid.errors.length, 1);
+  assert.deepEqual(invalid.value, []);
+});
+
+test("a nearly parallel skin triangle keeps its closed normal standoff", () => {
+  const e = 2 ** -26;
+  // The cross product is exactly (0,0,-e²). Its magnitude is too small
+  // to certify a narrow prism from the general edge error bound.
+  const skin = Float64Array.of(0, 0, 0, 1 + e, 1, 0, 1, 1 - e, 0);
+  const read = AutoMoviePhysicsDressing.prepareDressingCoverage(
+    wearer, [{ ...layer, positions: skin }], coverage,
+  );
+  for (const z of [-0.25, -0.5, -0.5 - 2 ** -53, -0.25]) {
+    const draw = skin.map((value, i) => i % 3 === 2 ? z : value);
+    const report = read(skin, [draw]);
+    assert.equal(report.regions[0]!.required, e * e / 2);
+    assert.equal(report.success, z >= -0.5);
+  }
+});
+
+test("direct coverage compares every posed corner and invalidates a changed panel or skin", () => {
+  const prepare = () => AutoMoviePhysicsDressing.prepareDressingCoverage(
+    wearer, [{ ...layer, positions: Float64Array.from(wearer.positions) }], coverage,
+  );
+  const read = prepare();
+  const skin = Float64Array.from(wearer.positions);
+  const draw = Float32Array.of(0, 0, 0.25, 1, 0, 0.25, 0, 1, 0.25);
+  let operations = 0, traversed = 0;
+  const work: IAutoMovieWorkObserver = {
+    debit(resource, count = 1) {
+      if (resource === "operations") operations += count;
+      if (resource === "traversed") traversed += count;
+    },
+    reserve: () => () => {},
+  };
+  const measure = (success: boolean) => {
+    operations = traversed = 0;
+    const report = read(skin, [draw], undefined, undefined, work);
+    assert.equal(report.success, success);
+    assert.deepEqual(report, prepare()(skin, [draw]));
+    return { operations, traversed };
+  };
+  const cold = measure(true);
+  // Two index triples, nine doubles and nine floats, each compared
+  // against nine retained doubles. No refit or clip on a direct hit.
+  const hit = { operations: 18, traversed: 6 * 8 + 9 * (8 + 4 + 8 + 8) };
+  assert.ok(cold.operations > hit.operations && cold.traversed > hit.traversed);
+  assert.deepEqual(measure(true), hit);
+  const calls: [number, string][] = [];
+  assert.ok(read(skin, [draw], (i, name) => calls.push([i, name])).success);
+  assert.deepEqual(calls, [[0, "panel"]]);
+  draw[8] = Infinity;
+  measure(false);
+  draw[8] = 0.25;
+  assert.deepEqual(measure(true), hit);
+  draw[8] = 0.75;
+  assert.ok(measure(false).operations > hit.operations);
+  draw[8] = 0.25;
+  assert.ok(measure(true).operations > hit.operations);
+  assert.deepEqual(measure(true), hit);
+  skin[6] = -1;
+  assert.ok(measure(false).operations > hit.operations);
+  skin[6] = 0;
+  assert.deepEqual(measure(true), hit);
+});
+
+test.each([false, true])("drawn clearance follows rounded lower membership with equal count %s", (swap) => {
+  // The ulp above one is 2^-23 in binary32. The half-ulp tie rounds to one.
+  const gap = 2 ** -22;
+  const margin = gap + 2 ** -27;
+  const upper = swap ? 1 + 2 ** -24 : 1;
+  const heights = swap ? [upper + margin, 1 - gap, upper] : [1 - gap - 2 ** -26, upper];
+  const indices = [0, 1, 2];
+  const cut: IAutoMovieGarmentCut = {
+    name: "patch", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [],
+    density: 1, holds: [], sites: [], folds: [], overlays: [],
+    placements: { panel: { pivot: { x: 0, y: 0 }, translation: { x: 0, y: 0, z: 0 }, turn: { y: 0, z: 0 } } },
+    topology: {
+      flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }],
+      panels: ["panel", "panel", "panel"], particles: indices, indices, masses: [1, 1, 1], seams: [], rims: [],
+    },
+  };
+  const declared: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer>[] = heights.map((z, i) => ({
+    id: "sheet" + i, garment: { type: "reference", target: "garment", id: "cut" }, color: "#ff0000",
+    fabric: { id: "cloth", density: 1, thickness: margin, warp: 1, weft: 1, shear: 1, bending: 1, damping: 0, friction: 0 },
+    at: { x: 0, y: 0, z }, clearance: margin / 2, stretch: 0,
+  }));
+  const placed: IAutoMovieModelProducts.ILayer[] = declared.map((support, i) => {
+    const z = heights[i]!;
+    return {
+      id: support.id, support, origin: { x: 0, y: 0, z }, stance: [], cut,
+      surface: { domain: support.id, step: 0, bounds: null,
+        mesh: { positions: [0, 0, z, 1, 0, z, 0, 1, z], indices, normals: null, uvs: null, skin: null } },
+    };
+  });
+  // Parallel congruent triangles have exactly their absolute Z difference as distance.
+  const lower = heights.slice(0, -1);
+  const members = (z: number, rows: number[]) => rows.filter((h) => Math.abs(h - z) <= margin);
+  assert.deepEqual(members(upper, lower), swap ? [upper + margin] : []);
+  assert.deepEqual(members(Math.fround(upper), lower.map(Math.fround)), [1 - gap]);
+  const calls: number[][] = [];
+  const solver: IAutoMovieGarmentSolver = {
+    ...AutoMoviePhysicsGarment,
+    prepareClearance({ under }) {
+      const levels = under.map(({ positions }) => positions[2]!);
+      return { success: true, value(pose) {
+        calls.push([pose[2]!, ...levels]);
+        return levels.some((z) => Math.abs(z - pose[2]!) < margin)
+          ? AutoMovieGeometryResultOperations.refuseGeometry("measurement", "rounded overlap",
+            { path: "cloth", value: pose[2]!, expected: "separated parallel layers", fix: "Increase the gap." }).errors
+          : null;
+      } };
+    },
+  };
+  const bind = () => AutoMoviePhysicsDressing.bindDressingFit(wearer, declared, placed, undefined,
+    undefined, undefined, solver).value;
+  const bound = bind();
+  const observations = [];
+  for (const shift of [0, -1, 0]) {
+    const skin = Array.from(wearer.positions, (v, i) => i % 3 === 2 ? v + shift : v);
+    const run = (fit: IAutoMovieGarmentStretchFit) => {
+      calls.length = 0;
+      const buffers = heights.map(() => new Float32Array(9));
+      const report = fit.update(skin, buffers);
+      return { report, buffers, calls: calls.slice() };
+    };
+    const actual = run(bound);
+    const fresh = run(bind());
+    assert.deepEqual(actual.report, fresh.report);
+    assert.deepEqual(actual.buffers, fresh.buffers);
+    observations.push(fresh);
+  }
+  assert.deepEqual(observations[0], observations[2]);
+  assert.equal(observations[1]!.report.success, true);
+  const covered = AutoMoviePhysicsDressing.coverDressing({
+    neutral: wearer, declared, placed, coverage: undefined, vertices: undefined,
+  }, solver);
+  assert.deepEqual(observations[0]!.calls, [...(swap ? [[upper, upper + margin]] : []), [1, 1 - gap]]);
+  assert.deepEqual(observations[0]!.report.findings, ["sheet" + lower.length + ": rounded overlap"]);
+  assert.equal(covered.success, false);
+  assert.equal(covered.value.layers, placed);
+});
+
+
 test("coverage prepares only a requested panel, once, and refits it on every draw", (): void => {
   const reads: string[] = [];
   const panel = (name: string): IAutoMovieGarmentStretchFit.ILayer => ({
@@ -55,7 +277,7 @@ test("coverage prepares only a requested panel, once, and refits it on every dra
   const layers = [panel("panel"), panel("spare")];
   const draw = new Float32Array([0, 0, 0.25, 1, 0, 0.25, 0, 1, 0.25]);
   const blank = prepareDressingCoverage(wearer, layers, { ...coverage, regions: [] });
-  const read = prepareDressingCoverage(wearer, layers, coverage);
+  const read = AutoMoviePhysicsDressing.prepareDressingCoverage(wearer, layers, coverage);
   assert.deepEqual(blank(wearer.positions, [draw, draw]).regions, []);
   assert.equal(read(wearer.positions, []).regions[0]!.reason, "Incompatible draw buffers.");
   assert.deepEqual(reads, []);
@@ -830,7 +1052,18 @@ test("Preserve physical fit decisions before rounding positions for drawing", ()
     //    independent drawn-buffer gate rejects the collapsed Float32 triangle. Moderate +2
     //    translation succeeds on both physical and drawn gates, and row permutation matches.
     const valid = buildFixture(count, 0.375, 0);
-    const fitValid = bindDressingFit(valid.wearer, [declaration], [valid.placed], valid.coverage);
+    for (const fixture of [valid, standoffExcess, valid]) {
+      const input: AutoMoviePhysicsDressing.coverDressing.IInput = {
+        neutral: fixture.wearer, declared: [declaration], placed: [fixture.placed],
+        coverage: fixture.coverage, vertices: undefined,
+      };
+      const result = AutoMoviePhysicsDressing.coverDressing(input);
+      assert.equal(result.success, fixture === valid);
+      assert.ok(result.value.report);
+      assert.equal(result.value.report.success, fixture === valid);
+      assert.equal(result.value.report.regions[0]!.uncovered, fixture === valid ? 0 : count / 2);
+    }
+    const fitValid = AutoMoviePhysicsDressing.bindDressingFit(valid.wearer, [declaration], [valid.placed], valid.coverage);
     assert.ok(fitValid.success);
     const validBuf = new Float32Array(valid.placed.surface.mesh.positions.length);
     let skinReads: number = 0;
@@ -1008,13 +1241,40 @@ test("Preserve physical fit decisions before rounding positions for drawing", ()
     },
   };
   const bowlWearer: IAutoMovieModelProducts["wearer"] = { positions: bowlPositions, indices: bowlIndices, joints: {} };
-  assert.ok(placeDressingLayers(bowlWearer, [declaration], [smallCut], {}, undefined, devSolver, [], 0).success);
+  assert.ok(AutoMoviePhysicsDressing.placeDressingLayers(bowlWearer, [declaration], [smallCut], {}, undefined, devSolver, [], 0).success);
   assert.ok(placeDressingLayers(bowlWearer, [declaration], [smallCut], {}, undefined, devSolver, [], AutoMovieGeometryGarment.WEARER_DEVIATION).success);
   assert.equal(supports[0]!.deviation, undefined);
   assert.equal(supports[0]!.clearance, declaration.clearance);
   assert.equal(supports[1]!.deviation, AutoMovieGeometryGarment.WEARER_DEVIATION);
   assert.equal(supports[1]!.clearance, declaration.clearance + AutoMovieGeometryGarment.WEARER_DEVIATION);
   assert.ok(supports[1]!.vertices <= supports[0]!.vertices);
+});
+
+test("a refused second neutral face leaves no partial template on retry", () => {
+  const body = { ...wearer, indices: [0, 1, 2, 0, 1, 2] };
+  const panel = { ...layer, positions: Float64Array.from(wearer.positions) };
+  const draw = Float32Array.of(0, 0, 0.25, 1, 0, 0.25, 0, 1, 0.25);
+  const prepare = () => AutoMoviePhysicsDressing.prepareDressingCoverage(body, [panel], coverage);
+  const read = prepare();
+  let visits = 0;
+  const refusal = new Error("second neutral face refused");
+  const work: IAutoMovieWorkObserver = {
+    debit(resource) {
+      if (resource === "traversed" && ++visits === 2) throw refusal;
+    },
+    reserve: () => () => {},
+  };
+  const hits: number[] = [];
+  const attempt = () => read(body.positions, [draw], (i) => hits.push(i), undefined, work);
+  assert.throws(attempt, (error) => error === refusal);
+  assert.deepEqual(hits, []);
+  const fresh = prepare()(body.positions, [draw]);
+  assert.equal(fresh.regions[0]!.required, 1);
+  assert.ok(fresh.success);
+  for (let i = 0; i < 2; ++i) {
+    assert.deepEqual(attempt(), fresh);
+    assert.deepEqual(hits.splice(0), [0, 1]);
+  }
 });
 
 test("observed coverage retries a refused preparation and reuses only the neutral work", (): void => {

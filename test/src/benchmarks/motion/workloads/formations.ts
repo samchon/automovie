@@ -37,6 +37,7 @@ export const formations: IMotionWorkload<ISource> = {
   name: "formations",
   exact: true,
   comparesRowsOnly: true,
+  comparesByEquality: true,
   compare: compareFormationWork,
   inputs: [{ count: ["1", "12", "100", "300"], variant: ["step", "turn", "distinct"] }],
   load: (read: IMotionWorkload.IRead): ISource => ({

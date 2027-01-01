@@ -1,5 +1,6 @@
 import type { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieFrameBody,
   IAutoMovieInstantReference,
   IAutoMovieResolvedFrame,
   IAutoMovieStagingAddress,
@@ -13,6 +14,7 @@ export interface IFrameNames {
   /** Successfully resolved names without a surface location, local to one reading. */
   readonly fixed?: (
     body: string, frame: string | undefined, read: () => IAutoMovieResolvedFrame | null,
+    surface?: IAutoMovieFrameBody["surface"],
   ) => IAutoMovieResolvedFrame | null;
 
   /** The number of each body by its id. */

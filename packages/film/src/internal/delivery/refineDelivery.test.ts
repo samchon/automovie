@@ -21,6 +21,34 @@ function track(end: number): IDeliveryTrack {
 }
 
 describe("refineDelivery", (): void => {
+  test("stops on an unencodable foreign cut without clearing the chord witness", (): void => {
+    const left: number = 9.25;
+    const right: number = left + 2 ** -23;
+    const cut: number = left + 2 ** -26;
+    const base: IDeliveryTrack = track(0);
+    const target: IDeliveryTrack = {
+      ...base,
+      channel: { ...base.channel, times: [left, right] },
+      keys: new Map([[left, [0]], [right, [0]]]),
+    };
+    const reads: number[] = [];
+    const findings: string[] = [];
+    assert.ok(refineDelivery("film", 8, [target], [left, cut, right], (time) => {
+      reads.push(time);
+      return [Float64Array.of(time === cut ? 1 : 1 / 32)];
+    }, (error) => {
+      assert.equal(error.value, cut);
+      findings.push(error.kind);
+      assert.ok(findings.length <= 2, "The same unchanged chord was scheduled again");
+    }));
+    // Direct and shared passes each see the cut. Capture coalesces their findings.
+    assert.deepEqual(findings, ["interval", "interval"]);
+    assert.deepEqual(reads, [left + 2 ** -25, left + 2 ** -24, right - 2 ** -25, cut]);
+    assert.deepEqual([...target.keys], [[left, [0]], [right, [0]]]);
+    assert.equal(target.residual, 1 / 32);
+    assert.equal(target.witness, left + 2 ** -25);
+  });
+
   test("visits the keys once when both tracks divide the same interval", (): void => {
     const tracks: IDeliveryTrack[] = [track(1), track(1)];
     let visits: number = 0;

@@ -16,7 +16,7 @@ export function readAnimationTimes(
     index,
     path,
   );
-  if (accessor.type !== "SCALAR" || accessor.componentType !== 5126)
+  if (accessor.type !== "SCALAR" || accessor.componentType !== 5126 || accessor.normalized === true)
     throw new ImportFault(path, "Key times must be a float SCALAR accessor.");
   // Without a buffer view every key that sparse storage leaves out is zero, and
   // a clock holds one zero at most. The count is checked before it is allocated.

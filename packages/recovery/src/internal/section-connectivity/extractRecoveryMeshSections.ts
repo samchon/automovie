@@ -116,10 +116,12 @@ function extract(
   | IAutoMovieRecoveryError.IUndecided,
   IAutoMovieRecoveryMeshSections | null
 > {
+  const policy: IAutoMovieRecoveryMeshSections["policy"] =
+    createRecoveryObservationPolicy(input);
   const registered: ReturnType<typeof createRecoveryPlaneFrame> = createRecoveryPlaneFrame(
     [0, 0, 0],
-    input.axis,
-    input.reference,
+    policy.axis,
+    policy.reference,
     "$input.axis",
   );
   if (!registered.success) return registered;
@@ -262,11 +264,19 @@ function extract(
   const cache: Map<number, IExtractRecoveryMeshSectionsCacheEntry> = new Map();
   let observations: number = 0,
     spans: number = 0;
-  const plannedLevels: number[] = cuts.map(
-    (cut: ICut): number => cut.coordinateMm,
-  );
   const requestedLevels: ICut[] =
     sectionLimit === undefined ? cuts : cuts.slice(0, sectionLimit);
+  // A collision invalidates the requested plan before any observation.
+  // A caller requesting a prefix has not requested stations beyond it.
+  for (let i: number = 1; i < requestedLevels.length; ++i) {
+    const previousMm: number = requestedLevels[i - 1]!.coordinateMm;
+    const coordinateMm: number = requestedLevels[i]!.coordinateMm;
+    if (coordinateMm <= previousMm)
+      return refuseRecoveryAdmission("$input.stepMm", { previousMm, coordinateMm },
+        "Strictly increasing representable station coordinates.",
+        "Section stations have no representable strict ordering",
+        "Change the station step or sweep axis so adjacent stations remain distinct.");
+  }
   const start: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.(
     "sections",
     0,
@@ -310,7 +320,7 @@ function extract(
         const projected: AutoMovieVector2Tuple[] = new Array<AutoMovieVector2Tuple>(pts.length);
         for (let k: number = 0; k < pts.length; k++)
           projected[k] = projectRecoveryPlanePoint(activePlane, pts[k]!.p);
-        return input.sourceOrientationSign *
+        return policy.sourceOrientationSign *
           AutoMovieGeometryPlanarArea.measureTuples(projected);
       },
       policy: input,
@@ -332,18 +342,10 @@ function extract(
     const [arc]: IAutoMovieRecoveryMeshSections["reports"][number]["open"] = fitted.value.report.open;
     return arc === undefined
       ? (fitted.value.section.loops[0] ?? null)
-      : { curve: arc.curve, winding: input.sourceOrientationSign };
+      : { curve: arc.curve, winding: policy.sourceOrientationSign };
   }
-  for (const [levelIndex, requested] of requestedLevels.entries()) {
+  for (const requested of requestedLevels) {
     const { coordinateMm, contours, ended }: ICut = requested;
-    if (levelIndex > 0 && coordinateMm <= requestedLevels[levelIndex - 1]!.coordinateMm) {
-      stopped = refuseRecoveryAdmission("$input.stepMm",
-        { previousMm: requestedLevels[levelIndex - 1]!.coordinateMm, coordinateMm },
-        "Strictly increasing representable station coordinates.",
-        "Section stations have no representable strict ordering",
-        "Change the station step or sweep axis so adjacent stations remain distinct.");
-      break;
-    }
     const observation: ReturnType<typeof observeRecoverySection> = observe(
       requested,
       contours,
@@ -533,13 +535,11 @@ function extract(
     );
     if (polled?.success === false) stopped = polled;
   }
-  const policy: IAutoMovieRecoveryMeshSections["policy"] =
-    createRecoveryObservationPolicy(input);
   const coverage: IAutoMovieRecoveryMeshSections["coverage"] =
     sectionLimit === undefined && stopped === undefined
       ? undefined
       : {
-          plannedSections: plannedLevels.length,
+          plannedSections: cuts.length,
           retainedSections: retainedLevels.length,
           sourceRangeMm: [low, high],
           observedStationRangeMm: [
@@ -547,10 +547,10 @@ function extract(
             retainedLevels[retainedLevels.length - 1]!,
           ],
           unobservedStationRangeMm:
-            retainedLevels.length < plannedLevels.length
+            retainedLevels.length < cuts.length
               ? [
-                  plannedLevels[retainedLevels.length]!,
-                  plannedLevels[plannedLevels.length - 1]!,
+                  cuts[retainedLevels.length]!.coordinateMm,
+                  cuts[cuts.length - 1]!.coordinateMm,
                 ]
               : null,
           missingSourceRangeMm:

@@ -1046,7 +1046,7 @@ describe("AutoMovieFilmPresentation place consumers", (): void => {
     // 8 and 16 shots sharing one compiled stage with 8 and 16 distant houses:
     // Verify shared occurrence index cold-builds ONCE across all shots, skips distant draws,
     // skips display completely when 0 placements match, and admits a moved-in house as positive control!
-    const runProductionScale = (count: number, moveOneIn: boolean, panoramicShadow: boolean) => {
+    const runProductionScale = (count: number, moveOneIn: boolean, panoramicShadow: boolean, lightType = "directional") => {
       let displayCalls: number = 0;
       let compileCalls: number = 0;
       const placements = Array.from({ length: count }, (_, i) => {
@@ -1145,7 +1145,7 @@ describe("AutoMovieFilmPresentation place consumers", (): void => {
                     {
                       light: {
                         id: "sun",
-                        type: "directional",
+                        type: lightType,
                         color: { r: 1, g: 1, b: 1, a: 1, hex: null },
                         intensity: 1,
                         transform: { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY_ROT, scale: { x: 1, y: 1, z: 1 } },
@@ -1196,6 +1196,11 @@ describe("AutoMovieFilmPresentation place consumers", (): void => {
       const withShadow = runProductionScale(count, false, true);
       assert.equal(withShadow.displayCalls, 1);
       assert.equal(withShadow.drawnCount, count);
+      for (const type of ["point", "spot"]) {
+        const local = runProductionScale(count, false, true, type);
+        assert.equal(local.displayCalls, 1);
+        assert.deepEqual(local.drawnIds, Array.from({ length: count }, (_, i) => "house-" + i));
+      }
     }
   });
 

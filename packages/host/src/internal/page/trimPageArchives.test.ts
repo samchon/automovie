@@ -16,6 +16,8 @@ import type { IStoredPageArchive } from "./IStoredPageArchive";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { createPageArchiveHolds } from "./createPageArchiveHolds";
 import { readPageArchiveLimit } from "./readPageArchiveLimit";
+import { trimCacheFolder } from "./trimCacheFolder";
+import { withArchiveTicket } from "./withArchiveTicket";
 import { trimPageArchives } from "./trimPageArchives";
 
 const DAY: number = 24 * 60 * 60_000;
@@ -96,6 +98,57 @@ describe("trimPageArchives", () => {
       } finally {
         spy.mockRestore();
         syncBuiltinESMExports();
+      }
+    });
+  });
+
+  test("a busy ticket protects a trim candidate and a live hold takes over after release", async () => {
+    await withStore(async (store) => {
+      const file = store.skin("a", 9);
+      const lock = file + ".lock";
+      fs.mkdirSync(lock);
+      fs.writeFileSync(path.join(lock, "owner-" + process.pid + "-.archive-test01"), "");
+      const first = await trimPageArchives(store.root, EMPTY, NOW);
+      assert.deepEqual(names(first), []);
+      assert.deepEqual(first.inUse.map((entry) => entry.file), [file]);
+      assert.equal(first.freed, 0);
+      const holds = createPageArchiveHolds(store.root);
+      const append = promises.appendFile;
+      const writer = vi.spyOn(promises, "appendFile").mockImplementation(async (...args) => {
+        assert.equal(fs.existsSync(lock), true);
+        await append(...args);
+      });
+      syncBuiltinESMExports();
+      try {
+        fs.rmSync(lock, { recursive: true });
+        await Promise.all([holds.hold(file), holds.hold(file)]);
+        assert.equal(writer.mock.calls.length, 1);
+        assert.deepEqual(names(await trimPageArchives(store.root, EMPTY)), []);
+      } finally {
+        writer.mockRestore();
+        syncBuiltinESMExports();
+        await holds.release();
+      }
+      const size = fs.statSync(file).size;
+      const last = await trimPageArchives(store.root, EMPTY);
+      assert.deepEqual(names(last), [file]);
+      assert.equal(last.freed, size);
+      assert.equal(last.kept, 0);
+    });
+  });
+
+  test("preserves live compiler stages and foreign contents of abandoned folders", async () => {
+    await withStore(async (store) => {
+      for (const [name, child] of [
+        [".render-" + process.pid + "xAbCd12", "object"], [".render-AbCd13", "notes"],
+      ] as const) {
+        const folder = path.join(store.cache, "compiler", name);
+        fs.mkdirSync(folder, { recursive: true });
+        fs.writeFileSync(path.join(folder, child), "owned");
+        fs.utimesSync(folder, 1, 1);
+        const trim = await trimPageArchives(store.root, EMPTY, NOW);
+        assert.deepEqual([trim.leftovers, trim.freed], [0, 0]);
+        assert.equal(fs.readFileSync(path.join(folder, child), "utf8"), "owned");
       }
     });
   });
@@ -308,6 +361,54 @@ describe("trimPageArchives", () => {
       assert.deepEqual(read({ maximumBytes: null, maximumDays: null }), { maximumBytes: null, maximumDays: null });
       for (const wrong of [[], "1", { maximumBytes: 0 }, { maximumDays: "3" }, { days: 3 }])
         assert.throws(() => read(wrong), /automovie\.archives/u);
+    });
+  });
+
+  test("reclaims only dead child scripts in the actual program directory", async () => {
+    await withStore(async (store) => {
+      const folder = path.join(store.cache, "archive-programs");
+      fs.mkdirSync(folder, { recursive: true });
+      const dead = "prepare-" + DEAD + "-" + UUID + ".cjs";
+      const others = ["prepare-" + process.pid + "-" + UUID + ".cjs", "prepare-notes.cjs", UUID, "entry.json"];
+      for (const name of [dead, ...others]) fs.writeFileSync(path.join(folder, name), "abc");
+      const trim = await trimPageArchives(store.root, EMPTY, NOW);
+      assert.deepEqual([trim.leftovers, trim.freed], [1, 3]);
+      assert.deepEqual(fs.readdirSync(folder).sort(), others.sort());
+    });
+  });
+
+  test("stage trimming skips private writes, tickets and replaced generations", async () => {
+    await withStore(async (store) => {
+      const folder = path.join(store.cache, "archive-stages");
+      fs.mkdirSync(folder, { recursive: true });
+      const file = path.join(folder, "a".repeat(64));
+      for (const name of [file, path.join(folder, UUID), path.join(folder, "notes")])
+        fs.writeFileSync(name, "old");
+      await withArchiveTicket(file, true, async () => {
+        assert.equal(await trimCacheFolder(folder, 0), 3);
+        assert.equal(fs.readFileSync(file, "utf8"), "old");
+      });
+      const lstat = promises.lstat;
+      let reads = 0;
+      const spy = vi.spyOn(promises, "lstat").mockImplementation((async (...args: Parameters<typeof lstat>) => {
+        if (args[0] === file && ++reads === 2) {
+          assert.equal(fs.existsSync(file + ".lock"), true);
+          fs.writeFileSync(file + ".new", "new");
+          fs.renameSync(file + ".new", file);
+        }
+        return lstat(...args);
+      }) as typeof lstat);
+      syncBuiltinESMExports();
+      try {
+        assert.equal(await trimCacheFolder(folder, 0), 3);
+        assert.equal(reads, 2);
+        assert.equal(fs.readFileSync(file, "utf8"), "new");
+      } finally {
+        spy.mockRestore();
+        syncBuiltinESMExports();
+      }
+      assert.equal(await trimCacheFolder(folder, 0), 0);
+      assert.deepEqual(fs.readdirSync(folder).sort(), [UUID, "notes"].sort());
     });
   });
 

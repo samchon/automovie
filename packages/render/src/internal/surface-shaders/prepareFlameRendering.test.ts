@@ -8,13 +8,14 @@ import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/
 import type { IAutoMovieRenderFlamesObject } from "../../scene/lighting/IAutoMovieRenderFlamesObject";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareFlamesProps } from "../../scene/lighting/IAutoMovieRenderPrepareFlamesProps";
-import { AutoMovieRenderFlame } from "../../index";
+import { AutoMovieRenderFlame, AutoMovieRenderNode } from "../../index";
 import { createFilmIndirectStage } from "../film-compositing/createFilmIndirectStage";
 import { disposeFilmIndirectStage } from "../film-compositing/disposeFilmIndirectStage";
 import { occludeFilmIndirectStage } from "../film-compositing/occludeFilmIndirectStage";
 import { readDepthOffset } from "../render-order/readDepthOffset";
 import { NORMAL_PASS } from "../render-passes/NORMAL_PASS";
 import { applyRenderPass } from "../render-passes/applyRenderPass";
+import { maskRoots } from "../semantic-mask/maskRoots";
 import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { vertexColourMesh } from "../test/render/vertexColourMesh";
 import { prepareFlameRendering } from "./prepareFlameRendering";
@@ -45,6 +46,103 @@ function flame(prop: IAutoMovieRenderModelObject): THREE.Mesh<THREE.BufferGeomet
 }
 
 describe("prepareFlameRendering", (): void => {
+  test("keeps slash and percent cue identities separate through emission and masking", () => {
+    const scene = new THREE.Scene();
+    const models = new Map(["a", "a/b", "room/lamp"].map((node) => [node, mounted()] as const));
+    for (const model of models.values()) scene.add(model.object);
+    const pairs = [
+      ["a", "b/c", "flame:a/b%2Fc"], ["a/b", "c", "flame:a/b/c"],
+      ["a", "b%2Fc", "flame:a/b%252Fc"], ["room/lamp", "wick", "flame:room/lamp/wick"],
+    ] as const;
+    const flames = pairs.map(([node, id], i) => ({
+      ...candle, node, id, emission: { ...candle.emission, luminance: 4 * (i + 1) },
+    }));
+    const handle = AutoMovieRenderFlame.prepare({
+      view: { shotId: "room", flames }, resolveNode: (node) => models.get(node),
+    });
+    try {
+      for (const order of [flames, [...flames].reverse(), flames]) {
+        handle.apply({ shotId: "room", flames: order });
+        const roots = maskRoots({ scene, mask: {
+          version: 3, protocol: "automovie.semantic-mask.v3", background: "#000000",
+          unaddressed: [], digest: "room",
+          entries: flames.map((cue, i) => ({
+            ...AutoMovieRenderNode.flame(cue), nodes: [...AutoMovieRenderNode.flame(cue).nodes],
+            slot: null, color: `#00000${i + 1}`,
+          })),
+        } });
+        assert.equal(roots.size, 4);
+        for (const [i, [node, id, name]] of pairs.entries()) {
+          assert.equal(AutoMovieRenderNode.autoMovieFlameNodeName(node, id), name);
+          const mesh = scene.getObjectByName(name);
+          assert.ok(mesh instanceof THREE.Mesh);
+          assert.equal(mesh.parent, models.get(node)!.object);
+          assert.deepEqual(mesh.material.color.toArray(), [4 * (i + 1), 2 * (i + 1), i + 1]);
+          assert.equal(roots.get(mesh)?.id, name);
+          assert.equal(roots.get(mesh)?.owner, "node:" + node);
+        }
+      }
+    } finally {
+      handle.dispose();
+    }
+    for (const model of models.values()) assert.equal(model.object.children.length, 0);
+  });
+
+  test("refreshes cached extents and pending writes before widening at primitive restart", (): void => {
+    const prop = mounted();
+    const draw = AutoMovieRenderFlame.prepare(props([candle], prop));
+    const mesh = flame(prop);
+    const first = mesh.geometry;
+    const apply = (shape: IAutoMovieMesh): void =>
+      draw.apply(props([{ ...candle, mesh: shape }], prop).view);
+    try {
+      first.computeBoundingBox();
+      const position = first.getAttribute("position");
+      assert.ok(position instanceof THREE.BufferAttribute);
+      position.addUpdateRange(0, 1);
+      apply({ ...candle.mesh, positions: [8, 0, 0, 9, 0, 0, 8, 1, 0] });
+      assert.equal(mesh.geometry, first);
+      assert.deepEqual(position.updateRanges, []);
+      assert.deepEqual(new THREE.Box3().setFromObject(mesh).min.toArray(), [8, 0.2, 0]);
+      assert.deepEqual(first.boundingSphere?.center.toArray(), [8.5, 0.5, 0]);
+
+      const positions: number[] = new Array<number>(65536 * 3).fill(0);
+      positions[3] = 1;
+      positions[65535 * 3 + 1] = 1;
+      const wide = { positions, normals: null, uvs: null, skin: null };
+      apply({ ...wide, indices: [0, 1, 65534] });
+      const narrow = mesh.geometry;
+      assert.ok(narrow.index?.array instanceof Uint16Array);
+      let released: number = 0;
+      narrow.addEventListener("dispose", (): void => { ++released; });
+      apply({ ...wide, indices: [0, 1, 65535] });
+      assert.ok(mesh.geometry.index?.array instanceof Uint32Array);
+      assert.deepEqual(Array.from(mesh.geometry.index.array), [0, 1, 65535]);
+      assert.equal(released, 1);
+    } finally {
+      draw.dispose();
+    }
+  });
+
+  test("detaches every flame and releases its resources once after a listener throws", (): void => {
+    const prop = mounted();
+    const draw = AutoMovieRenderFlame.prepare(props([candle, { ...candle, id: "other" }], prop));
+    const events: string[] = [];
+    const failure = new Error("geometry listener");
+    for (const child of prop.object.children) {
+      assert.ok(child instanceof THREE.Mesh);
+      child.geometry.addEventListener("dispose", (): void => {
+        events.push(child.name);
+        if (child.name === "flame:lamp/glow") throw failure;
+      });
+      child.material.addEventListener("dispose", (): void => { events.push("material"); });
+    }
+    assert.throws(() => draw.dispose(), (error: unknown): boolean => error === failure);
+    draw.dispose();
+    assert.deepEqual(prop.object.children, []);
+    assert.deepEqual(events, ["flame:lamp/glow", "material", "flame:lamp/other", "material"]);
+  });
+
   test("mounts each cue on its prop at the emitter, unshadowed and in no fixed order", (): void => {
     const prop: IAutoMovieRenderModelObject = mounted();
     prepareFlameRendering(props([candle], prop));

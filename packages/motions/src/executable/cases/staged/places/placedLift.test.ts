@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRandom } from "@automovie/geometry";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieEnvironmentFeature, AutoMovieEnvironmentLayout, AutoMovieEnvironmentLift } from "@automovie/environments";
 import { environmentCompiler } from "./environmentCompiler";
@@ -67,7 +68,15 @@ function faultsOf(content: IAutoMovieEnvironmentCarrier): readonly IAutoMovieErr
     id: "yard",
     entries: [{ id: "lift", type: "place", content }],
   });
-  return requireDrawnFaults(result);
+  const evidence = JSON.stringify({
+    success: result.success, drawn: result.value !== null,
+    errors: result.success ? [] : result.errors, warnings: result.warnings ?? [],
+  });
+  const findings = requireDrawnFaults(result, evidence);
+  assert.equal(result.success, false, evidence);
+  assert.deepEqual((result.warnings ?? []).filter(({ path }) => !/\.(?:roughness|color)$/.test(path)), [], evidence);
+  assert.ok(result.errors.every(({ severity }) => severity === "error"), evidence);
+  return findings;
 }
 
 function mechanism(environment: IAutoMovieCompiledEnvironment): IAutoMovieEnvironmentMechanism & {
@@ -128,7 +137,17 @@ describe("a lift of the stock elevator", (): void => {
       };
     };
     const stock = readDimensions(content);
-    assert.ok(nclose(stock.car.door!, 1.0, 1e-9), JSON.stringify(stock.car));
+    const key = AutoMovieGeometryRandom.deriveSeed("31", "elevator", "dimension", "door");
+    const expected = 1.049 + (1.065 - 1.049) * AutoMovieGeometryRandom.createRandom(key).float(0);
+    assert.ok(nclose(expected, 1.0509248302010175, 1e-9));
+    for (const draw of [stock.car, stock.doors, stock.call]) {
+      assert.ok(nclose(draw.door!, expected, 1e-9), JSON.stringify(draw));
+      assert.ok(nclose(draw.callHeight!, 1.067, 1e-9), JSON.stringify(draw));
+    }
+    const reference = lift({ car: { mass: 750, wall: 0.05, leaf: 0.03, door: 1 } });
+    const metre = readDimensions(reference);
+    for (const draw of [metre.car, metre.doors, metre.call])
+      assert.ok(nclose(draw.door!, 1, 1e-9), JSON.stringify(draw));
     assert.ok(nclose(stock.car.doorHeight!, 2.1, 1e-9), JSON.stringify(stock.car));
     assert.ok(nclose(stock.car.callHeight!, 1.067, 1e-9), JSON.stringify(stock.car));
     assert.ok(nclose(stock.doors.door!, stock.car.door!, 1e-9), JSON.stringify(stock.doors));
@@ -138,7 +157,11 @@ describe("a lift of the stock elevator", (): void => {
     assert.ok(nclose(wide.car.door!, 1.06, 1e-9), JSON.stringify(wide.car));
     assert.ok(nclose(wide.car.callHeight!, 1.1, 1e-9), JSON.stringify(wide.car));
     assert.ok(nclose(wide.doors.door!, 1.06, 1e-9), JSON.stringify(wide.doors));
-    assert.ok(wide.car.door! > stock.car.door! && wide.doors.door! > stock.doors.door!);
+    assert.ok(wide.car.door! > metre.car.door! && wide.doors.door! > metre.doors.door!);
+    assert.ok(nclose(wide.call.door!, 1.06, 1e-9));
+    assert.ok(nclose(wide.call.callHeight!, 1.1, 1e-9));
+    assert.deepEqual(readDimensions(reference), metre);
+    assert.deepEqual(readDimensions(lift()), stock);
     const place = compile(content);
     for (const { id, frame } of mechanism(place).stops) {
       const button = environmentAnchor(place, "lift", "stops", id, "call");
@@ -255,18 +278,23 @@ describe("a lift of the stock elevator", (): void => {
         // The landing declares no physics. Compare the posed leaves in each doorway's local drawing.
         const drawings = requireFixture(compiler.environment.display(environment));
         const pair = (path: string, names: readonly string[]) => {
-          const drawing = drawings.find(({ placement }) => placement === "yard/lift/" + path);
+          const matches = drawings.filter(({ placement }) => placement === "yard/lift/" + path);
+          assert.equal(matches.length, 1, path);
+          const [drawing] = matches;
           assert.ok(drawing, path);
           return names.map((name) => {
-            const leaf = drawing.model.parts.find(({ id }) => id === name + "-leaf");
+            const member = name + "-leaf";
+            const leaves = drawing.model.parts.filter(({ id }) => id === member + ":" + member);
+            assert.equal(leaves.length, 1, path + "/" + member);
+            const [leaf] = leaves;
             assert.ok(leaf?.transform, JSON.stringify({ path, name, ids: drawing.model.parts.map(({ id }) => id) }));
             return leaf.transform.translation.x;
-          }).sort((a, b) => a - b);
+          });
         };
-        const front = ["leftDoor", "rightDoor"];
+        const front = ["rightDoor", "leftDoor"];
         return ["lobby", "roof"].map((level) => {
           const landing = pair("stops/" + level + "/doors", front);
-          const car = pair("cab", level === "lobby" ? front : ["rearLeftDoor", "rearRightDoor"]);
+          const car = pair("cab", level === "lobby" ? front : ["rearRightDoor", "rearLeftDoor"]);
           const distance = level === stop && doors === "open" ? 1.05 * 0.75 : 1.05 * 0.25;
           for (const centres of [landing, car])
             assert.ok(nclose(centres[0]!, -distance, 1e-9) && nclose(centres[1]!, distance, 1e-9),
@@ -280,6 +308,32 @@ describe("a lift of the stock elevator", (): void => {
     };
     const compiler = new AutoMovieCompiler();
     try {
+      const supplied = AutoMovieArchetypeElevator.lift({
+        width: 2.6, door: 1.05, mass: 750, wall: 0.05, leaf: 0.03,
+        leaves: [{ width: 0.4, to: "right" }, { width: 0.6, to: "left" }],
+      }, 31);
+      const landing = supplied.entrances.front.doors.model;
+      assert.ok("part" in landing);
+      for (const model of [
+        AutoMovieArchetypePart.model("cab", AutoMovieArchetypePart.use(supplied.car)),
+        AutoMovieArchetypePart.model("landing", landing),
+      ]) {
+        const reader = requireFixture(compiler.model.prepare(model, { tables: ["pose"], sites: [] }));
+        try {
+          for (const share of [0, 0.5, 1, 0]) {
+            const state = { rightDoor: [0.4 * 1.05 * share], leftDoor: [0.6 * 1.05 * share] };
+            const pose = requireFixture(reader.read({ type: "pose", state }));
+            for (const [name, x] of [["rightDoor", -0.3 - 0.4 * share], ["leftDoor", 0.2 + 0.6 * share]] as const) {
+              const leaves = pose.parts.filter(({ id }) => id === `${name}-leaf:${name}-leaf`);
+              assert.equal(leaves.length, 1, name);
+              const transform = leaves[0]!.transform;
+              assert.ok(transform && nclose(transform.translation.x, x * 1.05, 1e-9), JSON.stringify({ name, share, transform }));
+            }
+          }
+        } finally {
+          reader.close();
+        }
+      }
       for (const stop of ["lobby", "roof", "lobby"]) {
         const closed = read(compiler, stop, "closed");
         const open = read(compiler, stop, "open");
@@ -484,8 +538,13 @@ describe("a lift of the stock elevator", (): void => {
   });
 
   test("reports a gap under the car leaf's depth", (): void => {
+    for (const gap of [0.03, 0.05]) compile(lift({ gap }));
     const errors = faultsOf(lift({ gap: 0.02 }));
-    assert.ok(errors.some(({ path }) => path.endsWith(".gap")), JSON.stringify(errors));
+    assert.deepEqual(errors.map(({ path }) => path), [
+      "$.entries.lift.content.stops.lobby.gap",
+      "$.entries.lift.content.stops.roof.gap",
+      "$.entries.lift.content.stops.deck.gap",
+    ], JSON.stringify(errors));
   });
 
   test("reports two stops closer than a doorway is high, naming the upper stop and the one below", (): void => {
@@ -594,8 +653,11 @@ describe("a lift of the stock elevator", (): void => {
       }),
     );
     const paths = errors.map(({ path }) => path);
-    assert.ok(paths.some((path) => path.endsWith(".gap")), paths.join(", "));
-    assert.ok(paths.length >= 2, paths.join(", "));
+    assert.deepEqual(paths, [
+      "$.entries.lift.content.stops.lobby.gap",
+      "$.entries.lift.content.stops.roof.gap",
+      "$.entries.lift.content.stops.roof.at",
+    ], JSON.stringify(errors));
   });
 
   test("draws an impossible car and names what is wrong", (): void => {

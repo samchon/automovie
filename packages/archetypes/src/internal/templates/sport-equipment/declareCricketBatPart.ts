@@ -128,8 +128,8 @@ export function declareCricketBatPart(input: {
   });
   const ports: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    bladeMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
-    handleMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, head, 0], []), "base"),
+    bladeMount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
+    handleMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, head, 0], []), "support"),
     blade: AutoMovieArchetypeLocalFrame.port(bladeSite.frame, "support"),
     grip: AutoMovieArchetypeLocalFrame.port(gripSite.frame, "support"),
   };

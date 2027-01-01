@@ -21,6 +21,7 @@ export const placeLedger = [
   { key: "AutoMovieArchetypeEnvironmentFurnishing.plannedRoom", owner: "environments", target: "AutoMovieEnvironmentRoom.plannedRoom" },
   { key: "AutoMovieArchetypeEnvironmentFurnishing.prop", owner: "environments", target: "AutoMovieEnvironmentFeature.prop" },
   { key: "AutoMovieArchetypeEnvironmentFurnishing.roomSpace", owner: "environments", target: "AutoMovieEnvironmentRoom.roomSpace" },
+  { key: "AutoMovieArchetypeEnvironmentRide.coasterCar", owner: "archetypes", target: "AC39:CoasterCar.part" },
   { key: "AutoMovieArchetypeEnvironmentRide.trackedRide", owner: "environments", target: "AutoMovieEnvironmentRide.trackedRide" },
   { key: "AutoMovieArchetypeEnvironmentRide.trackedRideSpace", owner: "environments", target: "AutoMovieEnvironmentRide.trackedRideSpace" },
   { key: "AutoMovieArchetypeSpace.building", owner: "environments", target: "AutoMovieEnvironmentStructure.building" },

@@ -221,7 +221,25 @@ export function aimFlight(
   let arrival: number | null = timed ? timed.second! - begins : null;
   let [passes, before]: [number, number] = [0, 0];
   let best: ITry | null = null;
+  // Only a deferred projection has a different terminal action. Keep
+  // its input so a cycle can go directly to the same last shot.
+  type Carry = typeof carry;
+  interface IDeferred {
+    readonly before: number;
+    readonly passes: number;
+    readonly carry: Carry;
+  }
+  const deferred: IDeferred[] = [];
   for (let round: number = 0; round < ROUNDS; ++round) {
+    const { place, pass: via, height: lift, turn: spin } = carry;
+    const prior = correct.visit(before, passes, place.x, place.y, place.z,
+      via.x, via.y, via.z, lift, spin.x, spin.y, spin.z);
+    const terminal = round + 1 === ROUNDS || prior >= 0;
+    if (prior >= 0) {
+      const lastInput = deferred[prior + (ROUNDS - 1 - prior) % (round - prior)];
+      if (!lastInput) break;
+      ({ before, passes, carry } = lastInput);
+    }
     given.work?.debit("attempts");
     if (round > 0) given.work?.debit("renewals");
     const told: IFindingReport = report.open();
@@ -260,12 +278,13 @@ export function aimFlight(
           statement: last.statement,
           tolerance: near,
         }) : { ...slowest, projected: null, passes: 0 };
-        if (found.projected && passing && pass && round + 1 < ROUNDS) {
+        if (found.projected && passing && pass && !terminal) {
           const [end, via] = found.projected;
           if (
             AutoMovieGeometryVector3.distance(way, lead(last, end, carry.place)) > distance ||
             AutoMovieGeometryVector3.distance(pass, lead(passing, via, carry.pass)) > distance
           ) {
+            deferred[round] = { before, passes, carry };
             [before, passes] = found.projected;
             continue;
           }
@@ -354,7 +373,7 @@ export function aimFlight(
         turn = AutoMovieGeometryVector3.length(miss);
         write(miss, 7);
       }
-      if ((off > distance || turn > angle) && round + 1 < ROUNDS) {
+      if ((off > distance || turn > angle) && !terminal) {
         const { place: p, pass: q, height: h, turn: r } = carry;
         const next: Float64Array = correct(
           [p.x, p.y, p.z, q.x, q.y, q.z, h, r.x, r.y, r.z],
@@ -366,7 +385,7 @@ export function aimFlight(
     const miss: number = Math.max(off / distance, turn / angle);
     if (!best || miss < best.miss)
       best = { miss, told, strains, state, sway, ways, speed, time, arrival };
-    if (miss <= 1) break;
+    if (miss <= 1 || terminal) break;
   }
   const { miss, told, strains, state, sway, speed } = best!;
   let { time, ways } = best!;

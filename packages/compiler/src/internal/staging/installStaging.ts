@@ -142,7 +142,7 @@ export function installStaging(
         : { success: false, value: watered.value, errors, ...beside };
     },
     (context, staging, asked) => resolveStagedReport(context, staging, asked, () => openPartModelQueries(registry)),
-    (context, staging, motionValue, continuesState, timed) => {
+    (context, staging, motionValue, continuesState, timed, replacements) => {
       const env = activeRequest?.environment;
       if (!env) return undefined;
       // Axis changes and control limits use the same detached declaration
@@ -177,12 +177,13 @@ export function installStaging(
           : motionValue;
       const limits = checkStagedEnvironmentLimits(
         context, staging, updatedMotion, () => openPartModelQueries(registry),
-        readEnvironment,
+        readEnvironment, replacements,
       );
       return {
         motion: updatedMotion,
         findings: [...outcome.findings, ...limits],
         layoutOf: outcome.layoutOf,
+        timedLayouts: outcome.states !== undefined,
         baseLayoutOf: outcome.baseLayoutOf,
       };
     },
@@ -283,14 +284,14 @@ export function installStaging(
       const { state, findings } = join(context, continues);
       // A part scene binds its carriers outside the staging declaration. Capture them
       // before the first record lookup, including for a later replay of this input.
-      const ridingSupports = typeof staging === "object" && "type" in staging
-        ? readPartSceneRidingSupports?.(id)
+      const sceneBindings = typeof staging === "object" && "type" in staging
+        ? readPartSceneRidingSupports?.(staging)
         : undefined;
       const raw: ICompilationInput = {
         id,
         scope,
         continues: state,
-        ...(ridingSupports !== undefined && { ridingSupports }),
+        ...sceneBindings,
         ...(demand && { demand }),
       };
       // Load readers normalize their own requests just before the load record.

@@ -1,6 +1,6 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerStorage } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import fs, { type FileHandle } from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
@@ -91,6 +91,43 @@ test.each(["forced", "oversized", "exact", "refused"])(
   },
 );
 
+test.each(["same", "replaced", "denied"])("Windows renewal fallback under a ticket for %s generation", async (kind) => {
+  await withObject(async (storage, file) => {
+    const initial = await storage.read(address);
+    assert.ok(initial);
+    const denied = Object.assign(new Error("unexpected status failure"), { code: "EIO" });
+    const open = fs.open;
+    const lstat = fs.lstat;
+    const renew = vi.spyOn(fs, "utimes");
+    let attempts = 0;
+    vi.spyOn(fs, "open").mockImplementation(async (...args) => {
+      const handle = await open(...args);
+      if (args[0] === file)
+        vi.spyOn(handle, "utimes").mockImplementation(async () => {
+          ++attempts;
+          assert.equal(existsSync(file + ".lock"), true);
+          if (kind === "replaced") {
+            renameSync(file, file + ".old");
+            writeFileSync(file, Buffer.alloc(20, 5));
+          }
+          throw Object.assign(new Error("read-only handle"), { code: "EPERM" });
+        });
+      return handle;
+    });
+    vi.spyOn(fs, "lstat").mockImplementation((async (...args: Parameters<typeof lstat>) => {
+      if (kind === "denied" && attempts && args[0] === file) throw denied;
+      return lstat(...args);
+    }) as typeof lstat);
+    syncBuiltinESMExports();
+    if (kind === "denied") await assert.rejects(storage.read(address), (error) => error === denied);
+    else assert.deepEqual(await storage.read(address), initial);
+    assert.equal(attempts, 1);
+    assert.equal(renew.mock.calls.filter(([target]) => target === file).length, kind === "same" ? 1 : 0);
+    assert.equal(existsSync(file + ".lock"), false);
+    if (kind === "replaced") assert.deepEqual(readFileSync(file), Buffer.alloc(20, 5));
+  });
+});
+
 test("a replacement between header and payload cannot mix generations", async () => {
   await withObject(async (storage, file) => {
     const original = await storage.read(address);
@@ -107,6 +144,74 @@ test("a replacement between header and payload cannot mix generations", async ()
     assert.equal(await storage.store({ address, expected: original.generation, bytes }), false);
     assert.deepEqual((await storage.read(address))?.bytes, Uint8Array.of(7, 7));
   });
+});
+
+test("only a matched generation invokes current under the ticket, before install and trim", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "guarded-store-"));
+  const trimmed: number[] = [];
+  const controller = new AbortController();
+  const storage = createCompilerStorage(root, {
+    stored: async (size) => { trimmed.push(size); },
+    close: async () => {},
+  }, controller.signal);
+  try {
+    assert.equal(await storage.store({ address, expected: null, bytes }), true);
+    const original = await storage.read(address);
+    assert.ok(original);
+    const folder = readProductionLayout(root).cache("compiler");
+    const [name] = await fs.readdir(folder);
+    const file = path.join(folder, name!);
+    const before = await fs.readFile(file);
+    const reason = new Error("guard interrupted");
+    let calls = 0;
+    for (const action of ["conflict", "veto", "throw", "abort"]) {
+      const request: IAutoMovieCompilerStorage.IWrite = {
+        address, expected: action === "conflict" ? null : original.generation,
+        bytes: Uint8Array.of(9),
+        current() {
+          ++calls;
+          assert.equal(this, request);
+          assert.equal(existsSync(file + ".lock"), true);
+          assert.deepEqual(readFileSync(file), before);
+          if (action === "throw") throw reason;
+          if (action === "abort") controller.abort(reason);
+          return action !== "veto";
+        },
+      };
+      const previous = calls;
+      if (action === "throw" || action === "abort")
+        await assert.rejects(storage.store(request), (error) => error === reason);
+      else assert.equal(await storage.store(request), false);
+      assert.equal(calls - previous, action === "conflict" ? 0 : 1);
+      assert.deepEqual(await fs.readFile(file), before);
+      assert.deepEqual(await fs.readdir(folder), [name]);
+      assert.deepEqual(trimmed, [16 + bytes.length]);
+    }
+    const retry = createCompilerStorage(root);
+    assert.equal(await retry.store({
+      address, expected: original.generation, bytes: Uint8Array.of(8),
+      current() { return true; },
+    }), true);
+    const saved = await retry.read(address);
+    assert.ok(saved);
+    assert.notEqual(saved.generation, original.generation);
+    assert.deepEqual(saved.bytes, Uint8Array.of(8));
+    // An old adapter can discard the optional guard. A successful write alone
+    // cannot establish that the adapter honored it.
+    const legacy: IAutoMovieCompilerStorage = {
+      read: retry.read,
+      store: ({ address, expected, bytes }) => retry.store({ address, expected, bytes }),
+    };
+    let consulted = false;
+    assert.ok(await legacy.store({
+      address, expected: saved.generation, bytes,
+      current() { consulted = true; return false; },
+    }));
+    assert.equal(consulted, false);
+    assert.deepEqual((await retry.read(address))?.bytes, bytes);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
 });
 
 test("a torn generation can be replaced and failed publication keeps the last bytes", async () => {

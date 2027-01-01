@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieFilmSound } from "@automovie/film";
 import type {
@@ -52,9 +53,38 @@ function group(environment: IAutoMovieCompiledEnvironment, key: string) {
     .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
+test("reports overlapping tables without losing the independently placed seats", () => {
+  const room = teaRoom();
+  const table = room.pieces!.find(({ id }) => id === "table")!;
+  const faulty = { ...room, pieces: [...room.pieces!, { ...table, id: "duplicate" }] };
+  using compiler = new AutoMovieCompiler();
+  const compile = (owner: AutoMovieCompiler, content: typeof room) => owner.environment.compile({
+    type: "environment", id: "tea",
+    entries: [{ type: "place", id: "room", content }],
+  });
+  const original = read(compile(compiler, room));
+  const damaged = compile(compiler, faulty);
+  assert.ok(!damaged.success && damaged.value !== null);
+  assert.equal(damaged.errors.length, 1);
+  assert.match(damaged.errors[0]!.reason, /duplicate overlaps table/u);
+  const seats = (place: IAutoMovieCompiledEnvironment) =>
+    group(place, "room").filter(({ path }) => path[1] === "seat");
+  assert.equal(seats(original).length, 4);
+  assert.deepEqual(seats(damaged.value), seats(original));
+  using fresh = new AutoMovieCompiler();
+  const cold = compile(fresh, faulty);
+  assert.ok(!cold.success);
+  assert.deepEqual(damaged.errors, cold.errors);
+  assert.deepEqual(damaged.warnings, cold.warnings);
+  assert.deepEqual(group(read(compile(compiler, room)), "room"), group(original, "room"));
+});
+
 test("reuses a furnished set across shots", () => {
   const files = AutoMovieCliScaffold.create({ kind: "production", name: "tea", title: "Tea" });
   const source = files["src/examples/teaRoom.ts"]!;
+  assert.ok(files["AGENTS.md"]!.includes(".agents/skills/development/modules.md#"));
+  assert.ok(files[".agents/skills/development/modules.md"]!.includes("src/examples/teaRoom.ts"));
+  assert.ok(source.includes('compiler.film.prepare("service")'));
   const imports = Array.from(source.matchAll(/from "([^"]+)"/gu), (match) => match[1]);
   assert.deepEqual(imports, ["@automovie/archetypes", "@automovie/environments", "@automovie/interface"]);
   const { dependencies }: { dependencies: Record<string, string> } = JSON.parse(files["package.json"]!);
@@ -140,6 +170,26 @@ test("reuses a furnished set across shots", () => {
     }
   }
   assert.equal(layouts, prepared, "Sampling the shots and sound reuses the prepared layouts");
+
+  const single = teaService().environment;
+  const entry = single.entries.find(({ id }) => id === "window");
+  assert.ok(entry?.type === "place" && entry.content.type === "furnishing");
+  const pieces = entry.content.pieces!;
+  const seat = pieces.find(({ id }) => id === "seat");
+  assert.ok(seat?.relation.type === "outline");
+  seat.relation = {
+    ...seat.relation,
+    byKey: { north: { part: AutoMovieArchetypeSeat.part({ kind: "stool", mass: 5 }) } },
+  };
+  const replaced = read(reader.compile(single));
+  const seats = group(replaced, "window");
+  assert.deepEqual(seats.map(({ id }) => id), window.map(({ id }) => id));
+  const north = seats.findIndex(({ path }) => path[2] === "north");
+  assert.ok(north >= 0);
+  assert.notEqual(seats[north]!.bounds!.max.y, window[north]!.bounds!.max.y);
+  assert.deepEqual(seats.filter((_, index) => index !== north), window.filter((_, index) => index !== north));
+  assert.deepEqual(group(replaced, "aisle"), aisle);
+  assert.deepEqual(group(read(reader.compile(environment.id)), "window"), window);
 
   for (const choice of ["stools", null, "chairs"] as const) {
     const edited = read(reader.compile(teaService({ window: choice }).environment));

@@ -161,6 +161,16 @@ describe("The three-step limb walk", (): void => {
       const cut = createTrialReader(stageLimbWalk(layout, "cut"));
       const before = cut.frame("a", null, 1.2, "left");
       const after = cut.frame("a", null, 1.3);
+      const opened = AutoMovieKinematicsMotionPlaying.prepare({ motion: cut.compiled.motion });
+      assert.ok(opened.success);
+      const atCut = (side: "left" | "right") => opened.value.read({ second: 1.2, side });
+      const right = atCut("right");
+      const left = atCut("left");
+      assert.equal(left.relations.length, 1);
+      assert.equal(right.relations.length, 0);
+      assert.deepEqual(atCut("right"), right);
+      assert.deepEqual(atCut("left"), left);
+      assert.deepEqual(cut.frame("a", null, 1.2, "right"), before);
       const data = JSON.stringify({ planted: plants(cut), landed: lands(cut), before, after, findings: cut.findings });
       assert.deepEqual(lands(cut), [0.9], data);
       assert.deepEqual(plants(cut), [expected[0], expected[1], ["leftStep", 0.9, 1.2]], data);

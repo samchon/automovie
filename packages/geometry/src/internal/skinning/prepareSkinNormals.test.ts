@@ -230,11 +230,8 @@ describe("what the folds add to the normals of a skin", (): void => {
     const offsets: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 0, 1 / scale, 0);
     const dulled: number = read(pivot(179.9 * degree), offsets, new Float64Array(9));
     // The unit normal changes by 1 - 1 / sqrt(2) across the axis and by 1 / sqrt(2) along it.
-    const damping: number = Math.sin(0.25 * degree) ** 2 / 4;
-    const expected: number = Math.hypot(
-      (1 - Math.SQRT1_2) * damping / (scale * scale + damping),
-      Math.SQRT1_2 * damping / (1 + damping),
-    );
+    // The axial component is recovered in full.
+    const expected = (1 - Math.SQRT1_2) / (1 + 1024 * scale * scale);
     assert.ok(Math.abs(dulled - expected) < 1e-9, `${dulled} instead of ${expected}`);
     const small: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0.2, 0);
     for (const angle of [90, 0]) assert.equal(read(pivot(angle * degree), small, new Float64Array(9)), 0);

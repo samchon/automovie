@@ -33,7 +33,7 @@ export function collectAdmissions(
   const scopes = new WeakMap<IForest, WeakMap<IRoot, IForest>>();
   let indexes: WeakMap<IForest, Map<string, boolean>> | undefined;
   function add(scope: IForest, key: string): boolean {
-    trial?.debit("dependencies");
+    if (trial && !trial.debit("dependencies")) trial.checkpoint?.("reading admission findings");
     const own = scope.admissions.get(key);
     if (own?.length && !reported.has(own)) {
       reported.add(own);
@@ -65,12 +65,12 @@ export function collectAdmissions(
   // collection members. These views never become live verification stamps.
   function inside(scope: IForest, inner: readonly IRoot[]): IForest {
     for (const root of inner) {
-      trial?.debit("dependencies");
+      if (trial && !trial.debit("dependencies")) trial.checkpoint?.("reading admission findings");
       let children = scopes.get(scope);
       if (!children) scopes.set(scope, children = new WeakMap());
       let nested = children.get(root);
       if (!nested) {
-        nested = overlayForest(scope, root, scope.stamp);
+        nested = overlayForest(scope, root, scope.stamp, trial);
         children.set(root, nested);
       }
       scope = nested;
@@ -107,7 +107,7 @@ export function collectAdmissions(
         pending[pending.length - 1]!.refused ||= current.refused;
         continue;
       }
-      trial?.debit("dependencies");
+      if (trial && !trial.debit("dependencies")) trial.checkpoint?.("reading admission findings");
       // Visit every edge, even after an earlier refusal, in read order.
       const at = edge.inner.length ? inside(current.scope, edge.inner) : current.scope;
       if (edge.type === "record") current.refused = enter(edge.record, at) || current.refused;

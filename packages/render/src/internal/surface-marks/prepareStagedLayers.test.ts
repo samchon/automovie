@@ -144,6 +144,34 @@ describe("the drawn matter over a link", (): void => {
     }
   });
 
+  test("retires successive bindings once without releasing the carrier", (): void => {
+    const { current, target, rig, still, mesh } = floor();
+    const owners: { dispose(): void }[] = [];
+    const released: string[] = [];
+    mesh.geometry.addEventListener("dispose", (): void => { released.push("carrier"); });
+    const bind = (id: string): THREE.Mesh => {
+      const place = prepareStagedLayers(target, rig, still, new Map(), (owner) => { owners.push(owner); });
+      const draw = place({
+        motion: current, body: 0, interval: current.interval, read: () => ({ type: "absent" }),
+      });
+      assert.ok(draw);
+      draw(0, still);
+      const layer = target.object.children.find((child) => child.userData[SURFACE_LAYER]);
+      assert.ok(layer instanceof THREE.Mesh);
+      layer.geometry.addEventListener("dispose", (): void => { released.push(id + " geometry"); });
+      layer.material.addEventListener("dispose", (): void => { released.push(id + " material"); });
+      return layer;
+    };
+    const first = bind("first");
+    const second = bind("second");
+    assert.equal(first.parent, null);
+    assert.equal(second.parent, target.object);
+    assert.deepEqual(released, ["first geometry", "first material"]);
+    for (const owner of owners) owner.dispose();
+    assert.equal(second.parent, null);
+    assert.deepEqual(released, ["first geometry", "first material", "second geometry", "second material"]);
+  });
+
   test("reports an unavailable path only for a carried surface that keeps dents", (): void => {
     for (const keeps of [1, 0]) {
       const { current, mesh, rig, target } = floor(keeps);
