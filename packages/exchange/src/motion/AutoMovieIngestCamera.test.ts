@@ -927,7 +927,7 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
     assert.ok(Math.abs(sampleAgain.camera.position.x - 1) < 1e-6);
   });
 
-  test("isolates lens clocks shared through one sampler input across camera indices", (): void => {
+  function sharedLensInput(values: readonly number[]): IAutoMovieCameraImport {
     const built = encodeCameraGlb({
       extensionsUsed: ["KHR_animation_pointer"],
       extraAccessors: [{ values: [0, 1], type: "SCALAR", width: 1 }],
@@ -968,7 +968,7 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
         {
           times: [0, 1],
           sharedInputAccessor: 0,
-          values: [2, 4],
+          values,
           type: "SCALAR",
           width: 1,
           target: {
@@ -982,9 +982,22 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
         },
       ],
     });
-    const imported: IAutoMovieCameraImport = AutoMovieIngestCamera.readGltf(
-      built.bytes,
-    );
+    return AutoMovieIngestCamera.readGltf(built.bytes);
+  }
+
+  test("rejects a four-radian lens key without losing the other camera on the shared clock", () => {
+    const imported = sharedLensInput([2, 4]);
+    assert.deepEqual(imported.findings.map(({ path }) => path), [
+      "animations[0].samplers[1].output", "cameras[0].extras.distortion", "cameras[1].extras.distortion",
+    ]);
+    assert.deepEqual(imported.cameras.map((camera) => camera.lensTracks.length), [1, 0]);
+    assert.equal(AutoMovieIngestCamera.sample(imported.cameras[0]!, 0.25).lens.yfov, 1.25);
+    assert.equal(AutoMovieIngestCamera.sample(imported.cameras[1]!, 0.25).lens.yfov, 2);
+  });
+
+  test("isolates lens clocks shared through one sampler input across camera indices", (): void => {
+    // Both endpoints lie below pi. One quarter of the half-radian sweep gives exactly 2.5.
+    const imported = sharedLensInput([2.375, 2.875]);
     assert.deepEqual(
       imported.findings.map(({ path }) => path),
       ["cameras[0].extras.distortion", "cameras[1].extras.distortion"],

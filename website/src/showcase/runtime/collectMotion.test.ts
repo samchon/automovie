@@ -203,6 +203,41 @@ test("count judged answers independently of wishes, unread paths and ordered wit
   assert.deepEqual(read([met, missing, hidden, missed], ["hand"]), [2, 1, 1, [absent, ...witnesses, failure, unread]]);
 });
 
+test("only the injected clock origin loses export credit, with all witnesses retained", () => {
+  const base = { part: null, interval: { start: 0, end: 0 }, worst: 0 };
+  const met: IAutoMovieStagingAnswer = {
+    ...base, outcome: { type: "met", by: "proof", remains: { value: 0, unit: "s" } },
+  };
+  const origin = {
+    statement: { path: ["start"], passes: [] }, answers: [met], unread: [], assumed: [], removed: null,
+  };
+  const report = { statements: [origin], pairs: [], limits: [] };
+  const raw = { passed: 0, failed: 0, unverified: 0 };
+  assert.deepEqual(motionChecks(report, raw), []);
+  assert.deepEqual(raw, { passed: 1, failed: 0, unverified: 0 });
+  const counts = { passed: 0, failed: 0, unverified: 0 };
+  const checks = motionChecks({
+    ...report,
+    statements: [
+      { ...origin, answers: [
+        { ...met, hidden: [{ type: "undecided", reason: "clock bound" }] },
+        { ...base, outcome: { type: "nearest", remains: { value: 1, unit: "s" }, against: [] } },
+        { ...base, outcome: { type: "untested", missing: "clock" } },
+      ], unread: ["offset"] },
+      { ...origin, statement: { path: ["act", "start"], passes: [] } },
+      { ...origin, statement: { path: ["start"], passes: [0] } },
+      { ...origin, statement: { path: ["cue"], passes: [] } },
+    ],
+  }, counts, START.id);
+  assert.deepEqual(counts, { passed: 3, failed: 1, unverified: 1 });
+  assert.deepEqual(checks, [
+    "start, 0–0 s, worst at 0 s: undecided, clock bound",
+    "start, 0–0 s, worst at 0 s: nearest, short by 1 s",
+    "start, 0–0 s, worst at 0 s: untested, missing clock",
+    "start: unread offset",
+  ]);
+});
+
 test("the motion export gates on evidence, prints witnesses in order and bakes only the browser value", async () => {
   const id = "bow";
   const { camera } = await RECIPES[id]();
@@ -210,6 +245,7 @@ test("the motion export gates on evidence, prints witnesses in order and bakes o
   assert.ok(prepared.value, JSON.stringify(prepared.findings));
   assert.equal(prepared.errors, 0);
   assert.deepEqual(prepared.checkCounts, { passed: 0, failed: 0, unverified: 0 });
+  await assert.rejects(exportMotion(id, prepared), { message: "bow has no motion checks" });
   await assert.rejects(exportMotion(id, { ...prepared, value: null }), { message: "bow does not play" });
   await assert.rejects(exportMotion(id, { ...prepared, errors: 1 }), { message: "bow has 1 error findings" });
   for (const end of [1.8, 1.8 - Number.EPSILON]) {

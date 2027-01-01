@@ -193,6 +193,24 @@ describe("observeInspectorDiagnostics", (): void => {
     assert.equal(groupInspectorIncidents(incidents)[0]!.visits.length, 2);
   });
 
+  function checkedFrame(index: number, keys: readonly string[], findings: readonly IAutoMovieInspectionDiagnostics.IFinding[]): IAutoMovieInspectionDiagnostics {
+    return {
+      ...packet(frame(index), findings),
+      coverage: keys.map((key) => ({ check: "contact", key, required: true, success: true })),
+    };
+  }
+
+  test("only checked findings extend across samples when other keys lack coverage", () => {
+    const { log, incidents } = logged();
+    for (const index of [1, 2])
+      observeInspectorDiagnostics(log, packet(frame(index), [finding(1), finding(2, { key: "foot" })]), still);
+    disposeInspectorDiagnosticLog(log);
+    assert.deepEqual(incidents.map((row) => row.kind === "first"
+      ? [row.kind, row.observation.finding.key]
+      : [row.kind, row.episode.first.finding.key, row.episode.samples]),
+    [["first", "hand"], ["first", "foot"], ["episode", "hand", 2]]);
+  });
+
   test("disposal reports both rejected closures once and clears the log", () => {
     const errors = [new Error("hand"), new Error("foot")];
     const closed: string[] = [];
@@ -205,7 +223,7 @@ describe("observeInspectorDiagnostics", (): void => {
       },
     });
     for (const index of [1, 2])
-      observeInspectorDiagnostics(log, packet(frame(index), [finding(1), finding(2, { key: "foot" })]), still);
+      observeInspectorDiagnostics(log, checkedFrame(index, ["hand", "foot"], [finding(1), finding(2, { key: "foot" })]), still);
     assert.throws(() => disposeInspectorDiagnosticLog(log), (error) => {
       assert.ok(error instanceof AggregateError);
       assert.deepEqual(error.errors, errors);
@@ -218,6 +236,24 @@ describe("observeInspectorDiagnostics", (): void => {
     assert.equal(log.base, undefined);
   });
 
+  test.each([8, 16])("uncovered batch of %i findings publishes openings without fabricated closures", (count) => {
+    const store = createInspectorReportStore();
+    const kind = INSPECTOR_REPORTS.incidents;
+    const log = createInspectorDiagnosticLog({ diagnosticIncident: store.appendIncident });
+    const sizes: number[] = [];
+    const unsubscribe = store.subscribe(kind, () => { sizes.push(store.read(kind).length); });
+    const findings = Array.from({ length: count }, (_, index) => finding(index, { key: "hand" + index }));
+    try {
+      for (const index of [1, 2, 3])
+        store.batchIncidents(() => observeInspectorDiagnostics(log, packet(frame(index), index === 3 ? [] : findings), still));
+      disposeInspectorDiagnosticLog(log);
+      assert.deepEqual(sizes, [count]);
+      assert.deepEqual(store.read(kind).map((item) => item.kind), Array(count).fill("first"));
+    } finally {
+      unsubscribe();
+    }
+  });
+
   for (const count of [8, 16])
     test(`publishes one immutable snapshot per batch for ${count} incident openings and closures`, () => {
       const store = createInspectorReportStore();
@@ -226,8 +262,9 @@ describe("observeInspectorDiagnostics", (): void => {
       const snapshots: (typeof kind.initial)[] = [];
       const unsubscribe = store.subscribe(kind, () => { snapshots.push(store.read(kind)); });
       const findings = Array.from({ length: count }, (_, index) => finding(index, { key: "hand" + index }));
+      const keys = findings.map(({ key }) => key);
       for (const index of [1, 2, 3])
-        store.batchIncidents(() => observeInspectorDiagnostics(log, packet(frame(index), index === 3 ? [] : findings), still));
+        store.batchIncidents(() => observeInspectorDiagnostics(log, checkedFrame(index, keys, index === 3 ? [] : findings), still));
       unsubscribe();
       assert.deepEqual(snapshots.map((snapshot) => snapshot.length), [count, 2 * count]);
       const [before, after] = snapshots;
