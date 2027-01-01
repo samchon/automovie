@@ -497,11 +497,14 @@ describe("observeInspectorDiagnostics", (): void => {
       groups.map((group): [string, number, number, number] => {
         const latest = group.visits[0]!.incident;
         assert.ok(latest.kind === "episode");
+        const rank: number | undefined =
+          latest.episode.worst.finding.witness.rank;
+        assert.ok(rank !== undefined);
         return [
           group.finding.key,
           group.visits.length,
           latest.episode.samples,
-          latest.episode.worst.finding.witness.rank,
+          rank,
         ];
       }),
       [["foot", 1, 2, 6], ["hand", 1, 2, 3]],
