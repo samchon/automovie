@@ -32,6 +32,7 @@ export function prepareFrameReaders(
 ) => IFrameReader {
   let current: ISelection | undefined;
   let original: ISelection | undefined;
+  let selections: Map<IAutoMovieStagedMotion, (roots: Int32Array) => ReadonlySet<number>> | undefined;
   return (motion, named, roots) => {
     const last: ISelection | undefined = motion === played
       ? current
@@ -44,7 +45,12 @@ export function prepareFrameReaders(
           last.roots !== null && last.roots.length === roots.length &&
           roots.every((body, index) => body === last.roots![index])))
       return last.read;
-    const next: ISelection = build(motion, named, roots, weigh);
+    const masses: ReadonlySet<number> | null = roots === null ? null : massBodies(
+      motion,
+      roots,
+      motion === played || motion === laid ? (selections ??= new Map()) : undefined,
+    );
+    const next: ISelection = build(motion, named, roots, masses, weigh);
     if (next.complete) {
       if (motion === played) current = next;
       else if (motion === laid) original = next;
@@ -64,14 +70,15 @@ function build(
   motion: IAutoMovieStagedMotion,
   named: ReadonlySet<number>,
   roots: Int32Array | null,
+  masses: ReadonlySet<number> | null,
   weigh: ReturnType<typeof prepareWeights>,
 ): ISelection {
   const selection: number[] = [...named].sort((a, b) => a - b);
   // Sweep every possible carrier of a held or delayed mass, but only emit
   // the links a frame can read. A full sample would also place loose parts.
   const wants = new Map<number, AutoMovieKinematicsTreeSweep.IWant>();
-  if (roots !== null)
-    for (const body of massBodies(motion, roots)) wants.set(body, { mass: true });
+  if (masses !== null)
+    for (const body of masses) wants.set(body, { mass: true });
   const asked = motion.bodies.map((_, body) => named.has(body) || wants.has(body));
   const selected = asked.flatMap((keep, body) => keep ? [body] : []);
   const playback: IPlayback = prepareStagedMotion(motion, asked, wants, null, weigh);
