@@ -880,7 +880,8 @@ function touches(
   work?: IAutoMovieWorkObserver,
 ): boolean {
   const at = skin.low;
-  const maxSq: number = maximum * maximum;
+  const low = AutoMovieGeometryBinary64Operations.lowerProduct(maximum, maximum);
+  const high = upperProduct(maximum, maximum);
   pending.push(root);
   while (pending.length) {
     work?.debit("operations");
@@ -900,10 +901,27 @@ function touches(
           cloth[6]!, cloth[7]!, cloth[8]!,
           weights,
         );
-        if (squared <= maxSq) {
-          pending.length = 0;
-          return true;
+        // closestPointOnTriangle bounds squared error by 2^-40 times
+        // the squared component sum, including thin and collapsed faces.
+        // Double it for rounded offsets and sums, allowing subnormal steps.
+        const size = Math.abs(at[0]! - cloth[0]!) + Math.abs(at[1]! - cloth[1]!) + Math.abs(at[2]! - cloth[2]!) +
+          Math.abs(cloth[3]! - cloth[0]!) + Math.abs(cloth[4]! - cloth[1]!) + Math.abs(cloth[5]! - cloth[2]!) +
+          Math.abs(cloth[6]! - cloth[0]!) + Math.abs(cloth[7]! - cloth[1]!) + Math.abs(cloth[8]! - cloth[2]!);
+        const error = 8192 * Number.EPSILON * size * size + 16 * Number.MIN_VALUE;
+        // An overflowing residual or error cannot certify separation.
+        if (squared < Infinity && error < Infinity &&
+          AutoMovieGeometryBinary64Operations.lowerSum(squared, -error) > high) continue;
+        let within = upperSum(squared, error) < low;
+        if (!within) {
+          work?.debit("operations");
+          const witness = AutoMovieGeometryTriangleGeometryOperations.exactTriangleWitness(
+            cloth, 0, 3, 6, at[0]!, at[1]!, at[2]!,
+          );
+          within = AutoMovieGeometryTriangleGeometryOperations.withinSurfaceRadius(witness, maximum, true);
         }
+        if (!within) continue;
+        pending.length = 0;
+        return true;
       }
   }
   return false;
