@@ -86,7 +86,9 @@ function predict(
   const moment: [number, number, number] = [0, 0, 0];
   function read(second: number, own: Float64Array): void {
     writeRootInto(body, second, own, 1, shape, turn, root);
-    outside!.read(second, root, force);
+    // The previous sample left acceleration including gravity in this
+    // buffer. A reader contributing no force must start from zero again.
+    outside!.read(second, root, force.fill(0));
     const x: number = root[0]! - own[0]!;
     const y: number = root[1]! - own[1]!;
     const z: number = root[2]! - own[2]!;
