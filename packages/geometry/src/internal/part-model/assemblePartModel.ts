@@ -222,6 +222,7 @@ import { unstatedPartLook } from "./unstatedPartLook";
 import { validatePartBand } from "./validatePartBand";
 import { validatePartGuide } from "./validatePartGuide";
 import { validatePartYield } from "./validatePartYield";
+import type { IAssemblePartModelObserver } from "./IAssemblePartModelObserver";
 
 /**
  * Compile a reusable part-model tree into immutable physical, kinematic and provenance tables.
@@ -232,19 +233,6 @@ import { validatePartYield } from "./validatePartYield";
  * keep their link identities. Each physical mass contribution is transformed once and
  * aggregated via the parallel-axis theorem.
  */
-export interface IAssemblePartModelObserver {
-  /** One materialized child row copied into its parent table. */
-  onRowCopy?(): void;
-  /** One line finalized through the line index. */
-  onLineIndex?(): void;
-  /** The lazy look part/material index is built. */
-  onLookIndex?(): void;
-  /** The local joint index is built for guides or locally declared bands. */
-  onGuideIndex?(): void;
-  /** Aimed assembly frames compute their local link frames. */
-  onAimedFrame?(): void;
-}
-
 export function assemblePartModel(
   input: IAutoMovieGeometryPartInput,
   observer?: IAssemblePartModelObserver,

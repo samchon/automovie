@@ -7,7 +7,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { assemblePartModel, type IAssemblePartModelObserver } from "./assemblePartModel";
+import type { IAssemblePartModelObserver } from "./IAssemblePartModelObserver";
+import { assemblePartModel } from "./assemblePartModel";
 
 const port = (x: number, y: number, z: number): IAutoMoviePartPort => ({
   frame: { xyz: [x, y, z], xyzw: [0, 0, 0, 1] },
