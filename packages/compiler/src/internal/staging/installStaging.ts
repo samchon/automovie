@@ -185,7 +185,11 @@ export function installStaging(
         context, staging, updatedMotion, () => openPartModelQueries(registry),
         readEnvironment,
       );
-      return { motion: updatedMotion, findings: [...outcome.findings, ...limits] };
+      return {
+        motion: updatedMotion,
+        findings: [...outcome.findings, ...limits],
+        layoutOf: outcome.layoutOf,
+      };
     },
     (context, staging) => {
       return resolveStagingRidingSupports({

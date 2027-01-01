@@ -51,12 +51,29 @@ export function catalogReading(
       }],
     });
     assert.ok(result.value?.placements.some(({ path }) => path[0] === "neighbor"));
-    if (result.success) return [];
-    const errors = result.errors.map(({ segments, reason }) => ({ segments, reason }));
-    assert.ok(errors.some(({ segments, reason }) =>
+    const environment = result.value!;
+    const routes = api.routeGraph(environment);
+    const draws = api.display(environment);
+    const findings = result.success ? [] : result.errors.map(({ producer, kind, path, segments, value, reason }) => ({
+      producer, kind, path, segments, value, reason,
+    }));
+    if (result.success) {
+      return [{
+        findings,
+        placements: environment.placements.map(({ id, path, iterations }) => ({ id, path, iterations })),
+        routes: routes.success ? routes.value.links.map(({ connectorId, from, to }) => ({ connectorId, from, to })) : null,
+        draws: draws.success ? draws.value.map(({ placement }) => placement) : null,
+      }];
+    }
+    assert.ok(findings.some(({ segments, reason }) =>
       (option === "keepClear" ? segments.slice(-2).join("/") === "pieces/stand" :
-        option !== undefined && segments.includes(option)) && finding.test(reason)), JSON.stringify(errors));
-    return errors;
+        option !== undefined && segments.includes(option)) && finding.test(reason)), JSON.stringify(findings));
+    return [{
+      findings,
+      placements: environment.placements.map(({ id, path, iterations }) => ({ id, path, iterations })),
+      routes: routes.success ? routes.value.links.map(({ connectorId, from, to }) => ({ connectorId, from, to })) : null,
+      draws: draws.success ? draws.value.map(({ placement }) => placement) : null,
+    }];
   }
   const environment = requireFixture(api.compile(declaration));
   const positions = environment.placements.map(({ path, frame, bounds }) => ({ path, frame, bounds }));

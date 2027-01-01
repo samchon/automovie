@@ -35,7 +35,7 @@ import { prepareRidingPlaces } from "./prepareRidingPlaces";
 import { prepareStagePoses } from "./prepareStagePoses";
 import { readSceneEnvironment } from "./readSceneEnvironment";
 import { replacedPaths } from "./replacedPaths";
-import { resolveTimedSpanAt } from "./resolveTimedSpanAt";
+import { multiGroundStateIssues, selectTimedLayout, selectTimedSpan } from "./environmentSelection";
 import { sceneTimeline } from "./sceneTimeline";
 import { stagedFacts } from "./stagedFacts";
 
@@ -96,6 +96,18 @@ export function playEvents(
     staged = gather(found, prepareStagedScene(request, stages, { shot, staging },
       { frames: new Map(), regions: new Map() }, stage?.placements ?? [], null,
       undefined, repeated ? base()?.space : undefined));
+    if (staged !== null) {
+      for (const issue of multiGroundStateIssues(binding, staged.motion)) {
+        fault(
+          "edit",
+          ["scene", "environment"],
+          issue.key,
+          "One environment ground body whose timed states the scene can draw",
+          `Timed environment state for ${issue.key} targets ground "${issue.root}" among several grounds of the scene (${issue.grounds.join(", ")}); the scene draws one environment layout, so this state cannot be shown.`,
+          "Select one environment ground body for the scene or change the environment declaration instead.",
+        );
+      }
+    }
   }
   let poseAt = prepared?.posedStageAt;
   const rides = new Map<IStages.ILayout | null, prepareRidingPlaces.IPrepared | null>();
@@ -106,12 +118,12 @@ export function playEvents(
       gatherCauses(found, "film.events",
         { segments: ["scene", "environment"], value: binding.scene.id }, layout.result);
     });
-    return resolveTimedSpanAt(spans, second, side)?.layout?.result.value ?? environment ?? null;
+    return selectTimedLayout(spans, second, side)?.result.value ?? environment ?? null;
   }
   function ridingAt(scene: IStagedScene, second: number, side: AutoMovieCompilerSide): prepareRidingPlaces.IPrepared | null {
     if (!scene.placed.size) return null;
     if (prepared) return prepared.ridingAt?.(second, side) ?? null;
-    const selected = spans && resolveTimedSpanAt(spans, second, side)?.layout;
+    const selected = spans && selectTimedSpan(spans, second, side)?.layout;
     const layout = selected?.result.value ? selected : null;
     const known = rides.get(layout);
     if (known !== undefined) return known;

@@ -1,5 +1,7 @@
 import type {
+  AutoMovieCompilerSide,
   AutoMovieStagingFindingKind,
+  IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
@@ -13,6 +15,7 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieStagingRidingSupport,
   IAutoMovieTolerance,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsFindingPlacing,
@@ -75,6 +78,11 @@ export function registerStaging(
   ) => {
     readonly motion: IAutoMovieStagedMotion;
     readonly findings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
+    readonly layoutOf?: (
+      bodyId: string,
+      second: number,
+      side?: AutoMovieCompilerSide,
+    ) => IAutoMovieCompiledEnvironment | null;
   } | undefined,
   resolveRidingSupports?: (
     context: IAutoMovieCompilerQueryContext,
@@ -431,35 +439,121 @@ export function registerStaging(
             });
 
         let finalValue = result.value;
+        let resultErrors: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] =
+          result.success ? [] : result.errors;
+        let resultWarnings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] =
+          result.warnings ?? [];
         let axisFindings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-        if (finalValue !== null && resolveEnvironmentAxes) {
-          const basis = finalValue.reportBasis;
+        let extraFindings: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+        let currentStaging = resolvedStaging;
+        let currentAxes: ReturnType<NonNullable<typeof resolveEnvironmentAxes>> | undefined;
+        const applyAxes = (
+          value: Played,
+          stagingForAxes: IAutoMovieStaging,
+        ): {
+          readonly value: Played;
+          readonly axes: ReturnType<NonNullable<typeof resolveEnvironmentAxes>> | undefined;
+        } => {
+          if (!resolveEnvironmentAxes) return { value, axes: undefined };
+          const basis = value.reportBasis;
           const timed = basis.type === "played" ? basis.timed : basis;
           const hasSets = timed.staging.statements.some(({ statement }) => statement.type === "set");
           const hasInherited: boolean =
             continues?.environmentStates !== undefined &&
             Object.keys(continues.environmentStates).length > 0;
-          if (hasSets || hasInherited || resolvedStaging.bodies.some(
+          if (!(hasSets || hasInherited || stagingForAxes.bodies.some(
             ({ rig }) => rig.type === "reference" && rig.target === "environment",
-          )) {
-            const axes = resolveEnvironmentAxes(context, resolvedStaging, finalValue.motion, continues, timed);
-            if (axes) {
-              if (axes.motion !== finalValue.motion) {
-                const prior = editions.get(finalValue);
-                // Kinematics names the movement before the selected layouts are known.
-                // Both the report and the archived play must identify the completed timeline.
-                const motion: IAutoMovieStagedMotion = axes.motion.environmentStates === undefined ||
-                    !axes.motion.digest || axes.motion.digest !== finalValue.motion.digest
-                  ? axes.motion
-                  : {
-                      ...axes.motion,
-                      digest: context.digest([axes.motion.digest, axes.motion.environmentStates]),
-                    };
-                finalValue = { ...finalValue, motion };
-                if (prior) editions.set(finalValue, { ...prior, number: ++edition, decorated: true });
+          ))) return { value, axes: undefined };
+          const axes = resolveEnvironmentAxes(context, stagingForAxes, value.motion, continues, timed);
+          if (!axes) return { value, axes: undefined };
+          let next = value;
+          if (axes.motion !== value.motion) {
+            const prior = editions.get(value);
+            // Kinematics names the movement before the selected layouts are known.
+            // Both the report and the archived play must identify the completed timeline.
+            const motion: IAutoMovieStagedMotion = axes.motion.environmentStates === undefined ||
+                !axes.motion.digest || axes.motion.digest !== value.motion.digest
+              ? axes.motion
+              : {
+                  ...axes.motion,
+                  digest: context.digest([axes.motion.digest, axes.motion.environmentStates]),
+                };
+            next = { ...value, motion };
+            if (prior) editions.set(next, { ...prior, number: ++edition, decorated: true });
+          }
+          return { value: next, axes };
+        };
+        if (finalValue !== null) {
+          const applied = applyAxes(finalValue, currentStaging);
+          finalValue = applied.value;
+          currentAxes = applied.axes;
+          axisFindings = applied.axes?.findings ?? [];
+        }
+        if (finalValue !== null && currentAxes?.layoutOf && replacements?.length && placementStarts?.length) {
+          for (let pass = 0; pass < 2; ++pass) {
+            let changed = false;
+            const bodies = [...currentStaging.bodies];
+            for (const claim of replacements ?? []) {
+              if (!placementStarts?.includes(claim.body)) continue;
+              const motionBody = finalValue.motion.bodies.find(({ id }) => id === claim.body);
+              const referenceSecond: number = motionBody === undefined
+                ? finalValue.motion.interval.start
+                : typeof motionBody.pickup === "number"
+                  ? motionBody.pickup
+                  : motionBody.exists[0]?.start ?? finalValue.motion.interval.start;
+              const layout = currentAxes.layoutOf(claim.ground, referenceSecond, "right");
+              if (!layout) continue;
+              const placement = layout.placements.find((candidate) =>
+                candidate.path.length === claim.path.length &&
+                candidate.path.every((segment, i) => segment === claim.path[i]) &&
+                candidate.iterations.length === claim.iterations.length &&
+                candidate.iterations.every((iteration, i) => iteration === claim.iterations[i]));
+              const bodyIndex = bodies.findIndex(({ id }) => id === claim.body);
+              const body = bodies[bodyIndex];
+              if (!placement) {
+                if (pass === 0) {
+                  extraFindings.push({
+                    domain: "compiler",
+                    producer: "staging.replacements",
+                    severity: "error",
+                    kind: "reference",
+                    path: "",
+                    segments: ["bodies", bodyIndex < 0 ? claim.body : bodyIndex, "replaces"],
+                    sources: [],
+                    iterations: [],
+                    value: claim.body,
+                    expected: `A placement ${JSON.stringify(claim.path)} active at ${referenceSecond} s in staging "${staging.id}"`,
+                    reason: `Replacement body "${claim.body}" has no active placement ${JSON.stringify(claim.path)} at its default start/takeover ${referenceSecond} s.`,
+                    fix: "Keep the replaced placement active at the body's default start or give the body an explicit start.",
+                  });
+                }
+                continue;
               }
-              axisFindings = axes.findings;
+              if (!body?.start) continue;
+              if (sameRigidFrame(placement.frame, body.start.place)) continue;
+              bodies[bodyIndex] = {
+                ...body,
+                start: { ...body.start, place: placement.frame },
+              };
+              changed = true;
             }
+            if (!changed) break;
+            const nextStaging: IAutoMovieStaging = { ...currentStaging, bodies };
+            const rerun = play(context, undefined, {
+              staging: nextStaging,
+              continues: normalizedContinues,
+              demand,
+            });
+            if (rerun.value === null) break;
+            currentStaging = nextStaging;
+            finalValue = rerun.value;
+            resultErrors = rerun.success ? [] : rerun.errors;
+            resultWarnings = rerun.warnings ?? [];
+            const applied = applyAxes(finalValue, currentStaging);
+            finalValue = applied.value;
+            currentAxes = applied.axes;
+            axisFindings = applied.axes?.findings ?? [];
+            if (!currentAxes?.layoutOf) break;
           }
         }
         if (finalValue && replacements) {
@@ -475,20 +569,21 @@ export function registerStaging(
           };
           if (prior) editions.set(finalValue, { ...prior, number: ++edition, decorated: true });
         }
+        const allAxisFindings = [...axisFindings, ...extraFindings];
         // Forward the inspected play and its findings together when resolution added nothing.
-        if (finalValue === result.value && axisFindings.length === 0 &&
+        if (finalValue === result.value && allAxisFindings.length === 0 &&
             !named?.warnings?.length && (!named || named.success))
           return result;
-        const axisErrors = axisFindings.filter((f) => f.severity === "error");
-        const axisWarnings = axisFindings.filter((f) => f.severity !== "error");
+        const axisErrors = allAxisFindings.filter((f) => f.severity === "error");
+        const axisWarnings = allAxisFindings.filter((f) => f.severity !== "error");
         const warnings = [
           ...(named?.warnings ?? []),
-          ...(result.warnings ?? []),
+          ...resultWarnings,
           ...axisWarnings,
         ];
         const errors = [
           ...(named && !named.success ? named.errors : []),
-          ...(result.success ? [] : result.errors),
+          ...resultErrors,
           ...axisErrors,
         ];
         if (errors.length === 0 && finalValue !== null) {
@@ -806,3 +901,13 @@ export function registerStaging(
 
 /** Attach the retained load inputs to their reader for opaque byte accounting. */
 const LOAD_SOURCE: unique symbol = Symbol("loadSource");
+
+function sameRigidFrame(a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform): boolean {
+  return Object.is(a.position.x, b.position.x) &&
+    Object.is(a.position.y, b.position.y) &&
+    Object.is(a.position.z, b.position.z) &&
+    Object.is(a.rotation.x, b.rotation.x) &&
+    Object.is(a.rotation.y, b.rotation.y) &&
+    Object.is(a.rotation.z, b.rotation.z) &&
+    Object.is(a.rotation.w, b.rotation.w);
+}

@@ -126,7 +126,8 @@ for (const [family, condition] of [
 
 for (const family of ["spine", "focus", "stack", "network"] as const) {
   test("hollow " + family + " keeps its places inside the declared chambers", () => {
-    using kept = new AutoMovieCompiler();
+    const counted = createWorkCounter();
+    const kept = counted.compiler;
     const read = (owner: AutoMovieCompiler, missing: boolean) => {
       const finish = { color: "#666666" };
       const levels = family === "stack" ? ["lower", "upper"] : ["lower"];
@@ -169,11 +170,25 @@ for (const family of ["spine", "focus", "stack", "network"] as const) {
       return { floors, members: members.map(({ path, frame }) => ({ path, frame })), errors, warnings: result.warnings ?? [] };
     };
     const original = read(kept, false);
+    assert.ok((counted.take("environment.")["environment.layout"] ?? 0) <= 1);
     const changed = read(kept, true);
+    const changedLayouts = counted.take("environment.")["environment.layout"] ?? 0;
+    assert.ok(changedLayouts <= 1);
     assert.deepEqual(changed.members, original.members);
+    assert.deepEqual(read(kept, true), changed);
+    assert.deepEqual(counted.take("environment."), {});
     using fresh = new AutoMovieCompiler();
     assert.deepEqual(changed, read(fresh, true));
     assert.deepEqual(read(kept, false), original);
+    assert.ok((counted.take("environment.")["environment.layout"] ?? 0) <= 1);
+    let control = 0;
+    for (let i = 0; i < 2; ++i) {
+      using separate = new AutoMovieCompiler();
+      read(separate, true);
+      ++control;
+    }
+    assert.ok(control > changedLayouts, "separate compiles exceed one layout per distinct edit");
+    kept.close();
   });
 }
 

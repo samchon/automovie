@@ -135,7 +135,8 @@ for (const [family, name, space] of [
   ["stack", "two mine levels", stack(marker)],
 ] as const) {
   test("hollow " + family + " keeps rock between and outside the floors of " + name, () => {
-    using owner = new AutoMovieCompiler();
+    const counted = createWorkCounter();
+    const owner = counted.compiler;
     const levels = family === "stack" ? ["low", "high"] : ["low"];
     const read = (compiler: AutoMovieCompiler, cut: boolean) => {
       const environment = compile(compiler, space, [
@@ -170,10 +171,22 @@ for (const [family, name, space] of [
       return pieces.map(({ bounds }) => bounds);
     };
     const original = read(owner, true);
+    assert.ok((counted.take("environment.")["environment.layout"] ?? 0) <= 1);
     const filled = read(owner, false);
+    const filledLayouts = counted.take("environment.")["environment.layout"] ?? 0;
+    assert.ok(filledLayouts <= 1);
     using fresh = new AutoMovieCompiler();
     assert.deepEqual(filled, read(fresh, false));
     assert.deepEqual(read(owner, true), original);
+    assert.equal(counted.take("environment.")["environment.layout"] ?? 0, 0);
+    let control = 0;
+    for (let i = 0; i < 2; ++i) {
+      using separate = new AutoMovieCompiler();
+      read(separate, false);
+      ++control;
+    }
+    assert.ok(control > filledLayouts, "separate compiles exceed one layout per distinct edit");
+    owner.close();
   });
 }
 

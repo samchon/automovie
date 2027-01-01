@@ -1560,4 +1560,43 @@ describe("environment catalog", (): void => {
         assert.deepEqual(restored, before, name + "." + key + " undo");
       });
   }
+
+  test("keeps full ordered fault findings and surviving placements, routes and draws fresh, edited and restored", () => {
+    const faults = [
+      ["AutoMovieEnvironmentFeature.terrain", "borders"],
+      ["AutoMovieEnvironmentFeature.terrain", "hollows"],
+      ["AutoMovieEnvironmentFeature.tree", "footing"],
+      ["AutoMovieEnvironmentRoom.furnishedRoom", "keepClear"],
+      ["AutoMovieEnvironmentSite.opening", "passage"],
+      ["AutoMovieEnvironmentLayout.create", "openings"],
+      ["AutoMovieEnvironmentLayout.create", "couplings"],
+      ["AutoMovieEnvironmentLayout.create", "sights"],
+    ] as const;
+    for (const [name, key] of faults) {
+      const entry = entries.find(([entryName]) => entryName === name)![1] as unknown as {
+        readonly base: Record<string, unknown>;
+        readonly choices: Record<string, unknown>;
+        readonly stand: (props: unknown, option?: string, owner?: AutoMovieCompiler) => readonly unknown[];
+      };
+      const before = entry.stand(entry.base, key) as readonly {
+        findings: readonly { kind: string; segments: readonly (string | number)[]; value: unknown; reason: string }[];
+        placements: readonly { id: string; path: readonly string[] }[];
+        routes: readonly unknown[] | null;
+        draws: readonly string[] | null;
+      }[];
+      assert.equal(before.length, 1, name + "." + key);
+      assert.deepEqual(before[0]!.findings, [], name + "." + key + " base has no fault");
+      assert.ok(before[0]!.placements.some(({ path }) => path[0] === "neighbor"));
+      assert.ok(before[0]!.routes !== null && before[0]!.draws !== null);
+      const edited = entry.stand({ ...entry.base, [key]: entry.choices[key] }, key) as typeof before;
+      assert.equal(edited.length, 1, name + "." + key);
+      assert.ok(edited[0]!.findings.length > 0, name + "." + key + " reports findings");
+      assert.ok(edited[0]!.placements.some(({ path }) => path[0] === "neighbor"));
+      assert.ok(edited[0]!.routes !== null && edited[0]!.draws !== null);
+      using fresh = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024, brands: types });
+      const cold = entry.stand({ ...entry.base, [key]: entry.choices[key] }, key, fresh) as typeof before;
+      assert.deepEqual(cold, edited, name + "." + key + " fresh");
+      assert.deepEqual(entry.stand(entry.base, key) as typeof before, before, name + "." + key + " restored");
+    }
+  });
 });

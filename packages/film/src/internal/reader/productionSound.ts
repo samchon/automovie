@@ -320,9 +320,12 @@ export function productionSound(
       if (bodyState === undefined || bodyState.type !== "present") return 0;
       const posed: IAutoMovieRigidTransform =
         AutoMovieKinematicsStagedSampling.linkFrame(bodyState, 0);
+      const restFrame: IAutoMovieRigidTransform =
+        activeStage?.placements.find(({ id }): boolean => id === placementId)?.frame ??
+        bound.restFrame;
       const rel: IAutoMovieRigidTransform =
         AutoMovieGeometryRigidTransform.prepareCompose(
-          AutoMovieGeometryRigidTransform.inverse(bound.restFrame),
+          AutoMovieGeometryRigidTransform.inverse(restFrame),
         )(posed);
       const wAbs: number = Math.min(1, Math.abs(rel.rotation.w));
       const angle: number = 2 * AutoMovieGeometryMath.acos(wAbs);
