@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
+  AutoMovieArchetypeAnimalTack,
+  AutoMovieArchetypeCueTable,
+  AutoMovieArchetypeDrinkware,
+  AutoMovieArchetypeHandcuffs,
+  AutoMovieArchetypeLoadCarrier,
+  AutoMovieArchetypeShirtDraft,
+  AutoMovieArchetypeShirtTrim,
   AutoMovieArchetypeContactSurface,
   AutoMovieArchetypeGarmentBand,
   AutoMovieArchetypeGarmentChart,
@@ -194,4 +201,72 @@ test("common builder custom card retains both fan pivots without the specimen ma
   assert.equal(card.totalKg, undefined);
   for (const name of ["pivot", "pivotTop", "top", "mouth"])
     assert.deepEqual(card.sites![name], { use: "card", name });
+});
+
+test("root imports expose the composed vessel and cuff references and cue ball band", () => {
+  assert.equal(AutoMovieArchetypeDrinkware.REFERENCE.mug.mass, 0.31);
+  assert.equal(AutoMovieArchetypeDrinkware.REFERENCE.mug.height, 3.88 * 0.0254);
+  assert.equal(AutoMovieArchetypeHandcuffs.REFERENCE["700C"].chain, 0.048);
+  assert.equal(AutoMovieArchetypeHandcuffs.REFERENCE["700C-6X"].opening, 180);
+  assert.equal(AutoMovieArchetypeCueTable.BANDS.ballDiameter!.minimum, 2.25 * 0.0254);
+});
+
+test("common builder yoke and lead keep the hitch and swivel distinct", () => {
+  const yoke = AutoMovieArchetypeAnimalTack.equipment({ yoke: { width: 0.9, radius: 0.04 } });
+  assert.deepEqual(yoke.sites!.hitch, { use: "yoke", name: "hitch" });
+  assert.equal(Object.hasOwn(yoke.uses, "pack"), false);
+  const lead = AutoMovieArchetypeAnimalTack.lead({ side: "right", massKg: 0.3 });
+  assert.equal(lead.totalKg, 0.3);
+  assert.deepEqual(lead.controls!.leadSwivel, { joint: "leadSwivel" });
+  assert.deepEqual(lead.ports!.leadEnd, { use: "lead", name: "end" });
+});
+
+test("common builder halter and hobble retain their moving and paired contacts", () => {
+  const halter = AutoMovieArchetypeAnimalTack.halter({ massKg: 0.68 });
+  assert.equal(halter.totalKg, 0.68);
+  assert.deepEqual(halter.controls!.open, { joint: "open" });
+  assert.deepEqual(halter.sites!.grip, { use: "crown", name: "grip" });
+  const hobble = AutoMovieArchetypeAnimalTack.hobble({ strap: 0.42, massKg: 0.5 });
+  assert.equal(hobble.totalKg, 0.5);
+  for (const side of ["left", "right"]) {
+    assert.deepEqual(hobble.ports![side + "Cannon"], { use: side + "Cuff", name: "cannon" });
+    assert.deepEqual(hobble.sites![side + "Cuff"], { use: side + "Cuff", name: "cuff" });
+  }
+});
+
+test("common builder load carrier keeps the pad when either box is absent", () => {
+  const pack = AutoMovieArchetypeAnimalTack.packLoad({ leftKg: null, rightKg: 7 });
+  assert.deepEqual(Object.keys(pack.uses).sort(), ["pad", "rightLoad"]);
+  assert.deepEqual(pack.sites!.rightLoadGrip, { use: "rightLoad", name: "grip" });
+  const rightLoad = pack.uses.rightLoad!;
+  const carrier = AutoMovieArchetypeLoadCarrier.part({ halfSpan: 0.3, padLength: 0.55, rightLoad });
+  assert.deepEqual(carrier.uses.rightLoad, rightLoad);
+  assert.deepEqual(Object.keys(carrier.joins), ["rightMount"]);
+  assert.deepEqual(carrier.ports!.leftMount, { use: "pad", name: "leftMount" });
+});
+
+test("common builder shirt draft keeps the collar fold and rolled cuff on their own pieces", () => {
+  const quarters = (value: number) => ({ frontLeft: value, frontRight: value, backLeft: value, backRight: value });
+  const body = {
+    left: { shoulder: 0.21, arm: 0.3, ease: 0.04, length: 0.62, cuff: 0.24, passage: 0.22, lowered: 0, forward: 0 },
+    chest: quarters(0.25), chestEase: quarters(0.02), hip: quarters(0.23), hipEase: quarters(0.02),
+    levels: [], allowance: { seam: 0.01, neck: 0.01, hem: 0.02, cuff: 0.01 },
+    density: 0.12, torso: 0.7, depth: 0.2, slope: { front: 13, back: 13 },
+    halfNeck: 0.08, frontDrop: 0.08, backDrop: 0.02, placket: 0.02, band: 0.04,
+    stations: [0.1, 0.25, 0.4, 0.55], segments: 8,
+  };
+  const collar = { standHeight: 0.03, leafWidth: 0.05 };
+  const draft = AutoMovieArchetypeShirtDraft.draft(undefined, { ...body, collar });
+  assert.equal(draft.id, "shirt");
+  const names = draft.sites!.map(({ id }) => id);
+  for (const name of ["leftCuffButton", "rightCuffEdge", "backCollar", "topButton"])
+    assert.ok(names.includes(name), name);
+  const neck = AutoMovieArchetypeShirtTrim.collar({ body, collar, lap: 0.02 });
+  assert.deepEqual(neck.pieces!.map(({ id }) => id), ["stand", "leaf"]);
+  assert.equal(neck.folds![0]!.degrees, 180);
+  const cuffs = AutoMovieArchetypeShirtTrim.cuffs({ left: { rolled: 0.1 }, right: {} });
+  assert.deepEqual(cuffs.sites.map(({ id }) => id), ["leftCuffEdge", "rightCuffEdge"]);
+  assert.equal(cuffs.sites[0]!.side, "inner");
+  assert.equal(cuffs.sites[1]!.side, undefined);
+  assert.deepEqual(cuffs.solids, []);
 });
