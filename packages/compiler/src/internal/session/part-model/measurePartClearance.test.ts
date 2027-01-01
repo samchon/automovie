@@ -15,6 +15,7 @@ import type {
   IAutoMovieStagingGroup,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
@@ -146,6 +147,41 @@ function session(
 }
 
 const ALL = { path: SECOND, bodies: ["crate"], from: 0, to: 2 } as const;
+
+/** Observe the actual proof and optionally give it only one pose. */
+function watchProofs() {
+  const prepare = AutoMoviePhysicsClearanceProof.prepare;
+  const slacks: number[] = [];
+  const poses: number[] = [];
+  let limited = false;
+  const spy = vi.spyOn(AutoMoviePhysicsClearanceProof, "prepare").mockImplementation(() => {
+    const bind = prepare();
+    return (bodies) => {
+      const prove = bind(bodies);
+      return (input) => {
+        slacks.push(input.slack);
+        const index = poses.push(0) - 1;
+        return prove({
+          ...input,
+          most: limited ? 1 : input.most,
+          place(at, out) {
+            poses[index] = poses[index]! + 1;
+            input.place(at, out);
+          },
+        });
+      };
+    };
+  });
+  return {
+    slacks, poses,
+    limit(value: boolean) {
+      limited = value;
+      slacks.length = 0;
+      poses.length = 0;
+    },
+    [Symbol.dispose]() { spy.mockRestore(); },
+  };
+}
 
 describe("parts.scene AC26 openings and clearance", () => {
   test("route conflicts follow a moved source under the space member without resolving the route again", () => {
@@ -466,6 +502,7 @@ describe("parts.scene AC26 openings and clearance", () => {
   });
 
   test("proves the gap at the open door and finds the leaf that rests in the other", () => {
+    using proofs = watchProofs();
     const executed: string[] = [];
     const compiler: AutoMovieCompiler = session({
       observe: (event) => {
@@ -499,12 +536,14 @@ describe("parts.scene AC26 openings and clearance", () => {
       const before = played.clearance({ ...ALL, path: FIRST, bodies: ["stray"], to: 0.5, gap: 0.5 });
       assert.ok(before.success && before.value.type === "clear", JSON.stringify(before));
 
-      // A micrometre below the distance that is kept, the proof can neither show nor refute the gap.
-      const even = played.clearance({ ...ALL, gap: 0.1 - 1e-6 });
-      assert.ok(!even.success && even.value !== null, JSON.stringify(even));
-      const { type, reason, bracket } = even.value;
-      assert.deepEqual([type, reason], ["undecided", "unresolved"]);
-      assert.ok(bracket[0] < 1 && bracket[1] > 1, bracket.join());
+      // A miss of the padded request still proves the physical gap.
+      proofs.limit(false);
+      const gap = 0.1 - 1e-6;
+      const even = played.clearance({ ...ALL, gap });
+      assert.ok(even.success && even.value.type === "clear", JSON.stringify(even));
+      assert.ok(even.value.minimumLowerBound >= gap && even.value.minimumLowerBound <= (2.2 - 2) - 0.1);
+      assert.deepEqual(even.value.interval, [0, 2]);
+      assert.deepEqual(proofs.slacks, [1e-3]);
       assert.deepEqual(executed, []);
 
       // The playback goes on without its session.
@@ -931,6 +970,7 @@ describe("parts.scene AC26 openings and clearance", () => {
   });
 
   test("says why a gap stays undecided: the poses, how a solid is read, or a pair without a distance", () => {
+    using proofs = watchProofs();
     // A ball of 0.1 m, 0.1 m beside an axis along +X, goes round in front of the wall. It keeps the
     // distance to the wall exactly, and a proof of so short a rest needs ever shorter spans.
     const half: number = Math.sqrt(0.5);
@@ -1042,12 +1082,22 @@ describe("parts.scene AC26 openings and clearance", () => {
           ],
         }),
       );
-      // The wall begins at 3.9 m and the ball ends at 3.6 m. The last proof asks for 20 micrometres
-      // more than the gap and may fall short by 10, so a nanometre is left to it.
+      // The wall begins at 3.9 m and the ball ends at 3.6 m throughout its rotation.
       const input = { path: FIRST, from: 0, to: 0.2 } as const;
-      const spent = played.clearance({ ...input, bodies: ["round"], gap: 0.3 - 1e-5 - 1e-9 });
+      const close = { ...input, bodies: ["round"], gap: 0.3 - 1e-5 - 1e-9 } as const;
+      proofs.limit(false);
+      const certified = played.clearance(close);
+      assert.ok(certified.success && certified.value.type === "clear", JSON.stringify(certified));
+      assert.ok(certified.value.minimumLowerBound >= close.gap && certified.value.minimumLowerBound <= 0.3);
+      assert.deepEqual(certified.value.interval, [0, 0.2]);
+      assert.deepEqual(proofs.slacks, [1e-3]);
+      proofs.limit(true);
+      const spent = played.clearance(close);
       assert.ok(!spent.success && spent.value !== null, JSON.stringify(spent));
       assert.deepEqual([spent.value.type, spent.value.reason], ["undecided", "budget"]);
+      assert.deepEqual(proofs.poses, [1]);
+      proofs.limit(false);
+      assert.deepEqual(played.clearance(close), certified);
       const wide = played.clearance({ ...input, bodies: ["round"], gap: 0.29 });
       assert.ok(wide.success && wide.value.type === "clear", JSON.stringify(wide));
 
@@ -1056,6 +1106,11 @@ describe("parts.scene AC26 openings and clearance", () => {
       const vague = played.clearance({ ...input, bodies: ["saddle"], gap: 12 });
       assert.ok(!vague.success && vague.value !== null, JSON.stringify(vague));
       assert.deepEqual([vague.value.type, vague.value.reason], ["undecided", "unresolved"]);
+      const middle = played.clearance({ ...input, from: 0.9, to: 1.1, bodies: ["saddle"], gap: 12 });
+      assert.ok(!middle.success && middle.value !== null, JSON.stringify(middle));
+      const { type, reason, bracket } = middle.value;
+      assert.deepEqual([type, reason], ["undecided", "unresolved"]);
+      assert.ok(bracket[0] < 1 && bracket[1] > 1, bracket.join());
       const below = played.clearance({ ...input, bodies: ["saddle"], gap: 9 });
       assert.ok(below.success && below.value.type === "clear", JSON.stringify(below));
 
