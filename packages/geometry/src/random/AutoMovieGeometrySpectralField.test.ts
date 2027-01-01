@@ -183,7 +183,6 @@ test("spectral draws keep the declared mean direction, normal plane, spread and 
   };
   for (const wave of waves) {
     const length: number = Math.hypot(wave.vector.x, wave.vector.y, wave.vector.z);
-    const hx: number = wave.vector.x / length;
     const hy: number = wave.vector.y / length;
     const hz: number = wave.vector.z / length;
     assert.ok(Math.abs(hy) <= 1e-12, "normal plane");

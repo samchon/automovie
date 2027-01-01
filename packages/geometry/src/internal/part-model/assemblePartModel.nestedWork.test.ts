@@ -140,6 +140,7 @@ describe("nested assembly work", (): void => {
       const leaves: number = arms + 1;
       // The hub is one additional leaf; wrappers add no leaf.
       assert.equal(scene.parts.length, leaves, `depth=${depth} arms=${arms}`);
+      assert.ok(deferredMass !== undefined);
       assert.equal(deferredMass.length, leaves, `depth=${depth} arms=${arms}`);
       assert.equal(Object.keys(solids).length, leaves, `depth=${depth} arms=${arms}`);
       assert.equal(Object.keys(made.value.masses).length, 0);
