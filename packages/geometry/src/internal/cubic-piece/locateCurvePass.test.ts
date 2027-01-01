@@ -64,6 +64,30 @@ test("cubicTravel reads each coefficient once and matches cubicRange extrema", (
   assert.ok(Math.abs(range.least - -2) <= 1e-12 && Math.abs(range.greatest - 2) <= 1e-12);
 });
 
+test("cubicRange keeps interior turns and first ties for linear derivatives and stationary starts", () => {
+  // t³ - 3t² has derivative 3t(t - 2), with a minimum rate at t = 1.
+  const cubic = Float64Array.of(99, 0, 0, -3, 1);
+  assert.deepEqual(cubicRange(cubic, 1, 0, 3), {
+    least: -4, leastAt: 2, greatest: 0, greatestAt: 0,
+  });
+  assert.deepEqual(cubicRange(cubic, 1, 0, 3, 1), {
+    least: -3, leastAt: 1, greatest: 9, greatestAt: 3,
+  });
+  // On [-1, 2], t³ - 3t starts stationary and returns to its first maximum.
+  assert.deepEqual(cubicRange(Float64Array.of(0, -3, 0, 1), 0, -1, 2), {
+    least: -2, leastAt: 1, greatest: 2, greatestAt: -1,
+  });
+  // 4 - (t - 2)² peaks inside [1, 3] and at the right endpoint of [1, 2].
+  const parabola = Float64Array.of(0, 4, -1, 0);
+  for (const end of [2, 3])
+    assert.deepEqual(cubicRange(parabola, 0, 1, end), {
+      least: 3, leastAt: 1, greatest: 4, greatestAt: 2,
+    });
+  assert.deepEqual(cubicRange(Float64Array.of(5, 2, 0, 0), 0, 1, 4, 1), {
+    least: 2, leastAt: 1, greatest: 2, greatestAt: 1,
+  });
+});
+
 test("a pass number advances at either side of the last safe boundary", () => {
   const count = Number.MAX_SAFE_INTEGER;
   const times = Float64Array.of(0, 1);

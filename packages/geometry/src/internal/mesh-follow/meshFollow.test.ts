@@ -401,6 +401,75 @@ it("prepare replays held and adjustable hinge seeds together before contact", ()
   }
 });
 
+it("bounds adjustable hinge seeds in output precision and preserves held anchors on replay", () => {
+  const positions = [0.125, -0.25, 0, 0.125, 0.25, 0, -0.125, 0, 0, 0.375, 0, 0];
+  const prepared = AutoMovieGeometryMeshFollow.prepare(
+    { positions, indices: [0, 1, 2, 1, 0, 3] }, undefined, undefined,
+    { cell: 0.25, detour: 1, home: 1 },
+  );
+  assert.ok(prepared.success);
+  const bind = prepared.value;
+  const hinge = [0.125, 0, 0];
+  const points = [...hinge, ...hinge, ...hinge];
+  const anchors = Uint32Array.of(0, 1, 1);
+  const bent = (height: number) => [...positions.slice(0, 9), 0.125, 0, height];
+  // The free point averages the origin and the right panel's midpoint.
+  // At height 1/4 its L1 displacement is exactly 1/16 + 1/16.
+  const average = [...hinge, 0.0625, 0, 0.0625, ...hinge];
+  for (const limit of [undefined, 0, 0.125 - 2 ** -56, 0.125, 0.125 + 2 ** -55]) {
+    const bound = bind(points, anchors, [2, 0], limit);
+    assert.ok(bound.success);
+    for (const out of [new Float32Array(9), new Float64Array(9)]) {
+      for (const skin of [bent(0.25), positions, bent(0.25)]) {
+        bound.value(skin, out);
+        const direct = skin === positions || (limit !== undefined && limit < 0.125);
+        assert.deepEqual([...out], direct ? points : average);
+      }
+    }
+  }
+
+  const rounded = bind(points, anchors, [0, 2], 0.125);
+  assert.ok(rounded.success);
+  const single = new Float32Array(9);
+  // The extra 2^-30 at the seed disappears only in the Float32 output.
+  const raised = bent(0.25 + 2 ** -28);
+  rounded.value(raised, single);
+  assert.deepEqual([...single], average);
+  assert.deepEqual([...move(raised, rounded.value, 3)], points);
+
+  const tiny = bind(points, anchors, [0, 2], 0.0625);
+  assert.ok(tiny.success);
+  // A positive 2^-62 in z would disappear in a nearest-rounded sum.
+  assert.deepEqual([...move(bent(2 ** -60), tiny.value, 3)], points);
+
+  const wide = bind(points, anchors, [0, 2], Number.MAX_VALUE);
+  assert.ok(wide.success);
+  const high = bent(2 ** 130);
+  wide.value(high, single);
+  assert.deepEqual([...single], points);
+  assert.deepEqual([...move(high, wide.value, 3)], [...hinge, 0.0625, 0, 2 ** 128, ...hinge]);
+});
+
+it("refuses invalid seed budgets after anchors and carries an overflowing lattice ordinal directly", () => {
+  const positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+  const prepared = AutoMovieGeometryMeshFollow.prepare(
+    { positions, indices: [0, 1, 2] }, undefined, undefined, { ...settings, cell: Number.MIN_VALUE },
+  );
+  assert.ok(prepared.success);
+  const bind = prepared.value;
+  const point = [0.25, 0.25, 0];
+  for (const limit of [-1, NaN, Infinity, -Infinity]) {
+    for (const face of [1, 0]) {
+      const result = bind(point, Uint32Array.of(face), [], limit);
+      assert.ok(!result.success);
+      assert.deepEqual(result.errors.map((error) => error.path), [face ? "anchors[0]" : "maxSeedError"]);
+    }
+  }
+  const bound = bind(point, undefined, [], 0.01);
+  assert.ok(bound.success);
+  assert.deepEqual([...move([0, 0, 1, 1, 0, 1, 0, 1, 1], bound.value, 1)], [0.25, 0.25, 1]);
+});
+
 it("find orders competing witnesses whose squared gaps round to the same value", () => {
   const api = AutoMovieGeometryMeshFollow;
   const sheet = api.prepareSheet([0, 1, 2, 3, 4, 5], 6);
