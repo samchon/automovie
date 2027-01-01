@@ -136,11 +136,13 @@ test("raises the nut with the string clearance and keeps the board gap on both s
         `string end ${stringX.high} vs nut ${nutX.low} (reach ${endReach})`);
       const bodyTop = rib / (1 - 2 * 0.105);
       const boardT = 0.29 * fingerboard;
+      const oldNutTop = bodyTop + boardT + 0.05 * bridgeHeight;
       const span = AutoMovieGeometryMath.hypot(rise, lateral);
       const nutTop = bodyTop + boardT + 0.05 * bridgeHeight + strRX * (1 - lateral / span);
       assert.ok(Math.abs(nut.high - nutTop) < 1e-9, `${JSON.stringify(params)} nut top ${nut.high} vs ${nutTop}`);
       assert.ok(string.low - board.high >= 0.0005, `${JSON.stringify(params)} board gap ${string.low - board.high}`);
       const facetingAllowance = strRX * (1 - AutoMovieGeometryMath.cos(Math.PI / 20));
+      // 1e-12 m: binary64 eps 2.22e-16 times ~1e4 accumulated metre-scale operations.
       const numericalError = 1e-12;
       const outerRatio = lateral / span;
       for (const [number, share] of [[1, 0.5], [2, 1 / 6], [3, -1 / 6], [4, -0.5]] as const) {
@@ -170,6 +172,37 @@ test("raises the nut with the string clearance and keeps the board gap on both s
           `${JSON.stringify(params)} string${number} penetrates nut by ${-clearance}`);
         assert.ok(clearance <= facetingAllowance + numericalError,
           `${JSON.stringify(params)} string${number} clearance ${clearance} above ${facetingAllowance}`);
+        const gripLine = built.model.affordances.find(({ id }) => id === `string${number}` || id.endsWith(`:string${number}`));
+        assert.ok(gripLine?.surface?.type === "line", JSON.stringify(gripLine));
+        const local = [...gripLine.surface.points].sort((a, b) => b.x - a.x)[0]!;
+        const q = gripLine.frame.rotation;
+        const v = { x: local.x, y: 0, z: local.z ?? 0 };
+        const cross = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) => ({
+          x: a.y * b.z - a.z * b.y,
+          y: a.z * b.x - a.x * b.z,
+          z: a.x * b.y - a.y * b.x,
+        });
+        const qv = { x: q.x, y: q.y, z: q.z };
+        const c1 = cross(qv, v);
+        const c2 = cross(qv, c1);
+        const rotated = {
+          x: v.x + 2 * (q.w * c1.x + c2.x),
+          y: v.y + 2 * (q.w * c1.y + c2.y),
+          z: v.z + 2 * (q.w * c1.z + c2.z),
+        };
+        const nutEnd = {
+          x: gripLine.frame.translation.x + rotated.x,
+          y: gripLine.frame.translation.y + rotated.y,
+          z: gripLine.frame.translation.z + rotated.z,
+        };
+        const expectedNutY = oldNutTop + strRX - drop;
+        assert.ok(Math.abs(nutEnd.y - expectedNutY) < 1e-12, `string${number} endpoint y ${nutEnd.y} vs ${expectedNutY}`);
+        assert.ok(Math.abs(nutEnd.x - neckX) < 1e-12 && Math.abs(nutEnd.z - share * nutSpacingX) < 1e-12);
+        const spanValue = AutoMovieGeometryMath.hypot(correctedRise, run);
+        const stringRatio = run / spanValue;
+        assert.ok(Math.abs(nutEnd.y - strRX * stringRatio - nutTop) < 1e-12, `string${number} tangent`);
+        const contactZ = nutEnd.z + Math.sign(share) * strRX * (correctedRise / spanValue);
+        assert.ok(Math.abs(contactZ) <= fingerboard / 2 + 1e-12, `string${number} contact z ${contactZ} outside nut`);
         const gap = reader.read({ type: "gap", state: {}, from: ids(`string${number}`), to: ids("nut") });
         assert.ok(gap.success, JSON.stringify(gap));
         assert.ok(gap.value.metres <= facetingAllowance + numericalError,
@@ -197,15 +230,28 @@ test("handles equal spacings with zero rise and reversed string taper", () => {
   const compiler = new AutoMovieCompiler();
   try {
     for (const params of [
-      { bridgeHeight: (0.29 * 0.0245) / 0.95, bridgeSpacing: 0.0165, nutSpacing: 0.0165 },
-      { bridgeSpacing: 0.02, nutSpacing: 0.03 },
+      { bridgeHeight: 0.0116, fingerboard: 0.038, bridgeSpacing: 0.0165, nutSpacing: 0.0165 },
+      { bridgeSpacing: 0.016, nutSpacing: 0.020 },
     ]) {
-      requireArchetypeFixture(compiler.parts.replace([
-        AutoMovieArchetypePart.model("thing", AutoMovieArchetypePart.use(AutoMovieArchetypeViolin.part(params))),
-      ]));
-      const result = compiler.model.compile({ target: "part-model", id: "thing" });
-      assert.ok(result.success, JSON.stringify((result.success ? [] : result.errors).map(({ reason }) => reason)));
-      assert.ok(result.value.model.parts.length > 0);
+      const built = buildPart(compiler, AutoMovieArchetypeViolin.part(params));
+      assert.deepEqual(built.told, [], JSON.stringify(params));
+      const ids = (name: string) => built.model.parts
+        .filter(({ id }) => id === name || id.endsWith(":" + name))
+        .map(({ id }) => id);
+      const reader = requireArchetypeFixture(compiler.model.prepare(
+        { target: "part-model", id: "thing" },
+        { tables: ["gap"], sites: [] },
+      ));
+      const strR = (0.07 * params.bridgeSpacing) / 6;
+      const sagitta = strR * (1 - AutoMovieGeometryMath.cos(Math.PI / 20));
+      for (let number = 1; number <= 4; ++number) {
+        const boardGap = reader.read({ type: "gap", state: {}, from: ids(`string${number}`), to: ids("fingerboard") });
+        assert.ok(boardGap.success, JSON.stringify(boardGap));
+        assert.ok(boardGap.value.metres >= 0.0005, `string${number} board gap ${boardGap.value.metres}`);
+        const nutGap = reader.read({ type: "gap", state: {}, from: ids(`string${number}`), to: ids("nut") });
+        assert.ok(nutGap.success, JSON.stringify(nutGap));
+        assert.ok(nutGap.value.metres <= sagitta + 1e-12, `string${number} nut gap ${nutGap.value.metres}`);
+      }
     }
   } finally {
     compiler.close();
