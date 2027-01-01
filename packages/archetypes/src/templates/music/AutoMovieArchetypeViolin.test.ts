@@ -147,12 +147,25 @@ test("raises the nut with the string clearance and keeps the board gap on both s
       assert.ok(Math.abs(offset[1] * (-rise) + offset[2] * (-lateral)) < 1e-12, "contact point lies on end disc");
       assert.ok(Math.abs(contact[2]) <= fingerboard / 2 + 1e-12, `contact z ${contact[2]} outside nut`);
       const facetingAllowance = strRX * (1 - AutoMovieGeometryMath.cos(Math.PI / 20));
-      const gap = reader.read({ type: "gap", state: {}, from: ids("string1"), to: ids("nut") });
-      assert.ok(gap.success, JSON.stringify(gap));
-      // The ideal cylinder is tangent at the contact point; the inscribed 20-sided tube
-      // lies inside it, so the measured gap is between zero contact and the sagitta.
-      assert.ok(gap.value.metres <= facetingAllowance + 1e-9,
-        `${JSON.stringify(params)} nut gap ${gap.value.metres} above ${facetingAllowance}`);
+      const oldNutTop = bodyTop + boardT + 0.05 * bridgeHeight;
+      const outerRatio = lateral / span;
+      for (const [number, share] of [[1, 0.5], [2, 1 / 6], [3, -1 / 6], [4, -0.5]] as const) {
+        const stringLateral = Math.abs(share) * (bridgeSpacingX - nutSpacingX);
+        const ratioAt = (riseValue: number) => stringLateral / AutoMovieGeometryMath.hypot(riseValue, stringLateral);
+        const drop0 = strRX * (outerRatio - ratioAt(rise));
+        const drop1 = strRX * (outerRatio - ratioAt(rise + drop0));
+        const drop = strRX * (outerRatio - ratioAt(rise + drop1));
+        const riseValue = rise + drop;
+        const stringRatio = ratioAt(riseValue);
+        const stringTop = oldNutTop + strRX - drop - strRX * stringRatio;
+        assert.ok(Math.abs(stringTop - nutTop) < 1e-12, `string${number} tangent ${stringTop} vs nut ${nutTop}`);
+        const contactZ = share * nutSpacingX + Math.sign(share) * strRX * (riseValue / AutoMovieGeometryMath.hypot(riseValue, stringLateral));
+        assert.ok(Math.abs(contactZ) <= fingerboard / 2 + 1e-12, `string${number} contact z ${contactZ} outside nut`);
+        const gap = reader.read({ type: "gap", state: {}, from: ids(`string${number}`), to: ids("nut") });
+        assert.ok(gap.success, JSON.stringify(gap));
+        assert.ok(gap.value.metres <= facetingAllowance + 1e-9,
+          `${JSON.stringify(params)} string${number} nut gap ${gap.value.metres} above ${facetingAllowance}`);
+      }
       const grip = built.model.affordances.find(({ id }) => id === "string1" || id.endsWith(":string1"));
       assert.ok(grip?.surface?.type === "line", JSON.stringify(grip));
       const gripLength = grip.surface.points.reduce((length, { x, y, z }, index) => {
