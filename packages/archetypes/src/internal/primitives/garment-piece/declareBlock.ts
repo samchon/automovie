@@ -25,39 +25,50 @@ export function declareBlock({
       for (const section of group.sections ?? []) bodies.push(...section.each);
     }
   // A reference to another member of the sequence belongs to the same local family.
-  const family = (key: string): string =>
-    key.replace(
+  const family = (key: string): string => {
+    if (!key.includes("{")) return key;
+    return key.replace(
       /\{([^{}.]+)\.(?:next|previous|first|last|middle|reverse|reflected)\}/g,
       "{$1}",
     );
-  const reference = (items: readonly { readonly id: string }[]) => {
-    const names = new Set(items.map((item) => family(item.id)));
-    return (key: string): string => names.has(family(key)) ? local(key) : key;
   };
-  const panels = bodies.flatMap((body) => body.pieces ?? []);
-  const piece = reference(panels);
-  const figure = reference([
-    ...bodies.flatMap((body) => body.figures ?? []),
-    ...(part.unknowns ?? []),
-  ]);
-  const closure = reference(bodies.flatMap((body) => body.closures ?? []));
-  const site = reference(bodies.flatMap((body) => body.sites ?? []));
-  const openings = new Set<string>(
-    part.overlays?.map((overlay) => family(overlay.id)) ?? [],
-  );
-  for (const panel of panels)
-    for (const edge of [...panel.runs, ...(panel.openings ?? []).flatMap((hole) => hole.legs)])
-      if (edge.opening !== undefined) openings.add(family(edge.opening));
+  const panels = new Set<string>();
+  const figures = new Set<string>();
+  const closures = new Set<string>();
+  const sites = new Set<string>();
+  const openings = new Set<string>();
+  part.overlays?.forEach((overlay) => openings.add(family(overlay.id)));
+  part.unknowns?.forEach((item) => figures.add(family(item.id)));
   for (const body of bodies) {
-    for (const runs of Object.values(body.runs ?? {}))
-      for (const edge of runs)
+    body.pieces?.forEach((panel) => {
+      panels.add(family(panel.id));
+      for (const edge of panel.runs)
         if (edge.opening !== undefined) openings.add(family(edge.opening));
-    for (const runs of Object.values(body.openings ?? {}))
-      for (const key of Object.values(runs))
-        if (key !== null) openings.add(family(key));
+      panel.openings?.forEach((hole) => {
+        hole.legs.forEach((edge) => {
+          if (edge.opening !== undefined) openings.add(family(edge.opening));
+        });
+      });
+    });
+    body.figures?.forEach((item) => figures.add(family(item.id)));
+    body.closures?.forEach((item) => closures.add(family(item.id)));
+    body.sites?.forEach((item) => sites.add(family(item.id)));
+    if (body.runs)
+      for (const runs of Object.values(body.runs))
+        for (const edge of runs)
+          if (edge.opening !== undefined) openings.add(family(edge.opening));
+    if (body.openings)
+      for (const runs of Object.values(body.openings))
+        for (const key of Object.values(runs))
+          if (key !== null) openings.add(family(key));
   }
-  const opening = (key: string): string =>
-    openings.has(family(key)) ? local(key) : key;
+  const reference = (names: ReadonlySet<string>) => (key: string): string =>
+    names.has(family(key)) ? local(key) : key;
+  const piece = reference(panels);
+  const figure = reference(figures);
+  const closure = reference(closures);
+  const site = reference(sites);
+  const opening = reference(openings);
   const amount = (value: IAutoMovieGarmentDeclaration.Amount): IAutoMovieGarmentDeclaration.Amount =>
     typeof value === "string" ? figure(value) : value;
   const outline = (
@@ -73,9 +84,8 @@ export function declareBlock({
   const chartName = (kind: "points" | "runs") => {
     const additions: Map<string, Set<string>> = new Map();
     for (const body of bodies) {
-      const entries: Readonly<
-        Record<string, readonly { readonly id: string }[]>
-      > = body[kind] ?? {};
+      const entries: Readonly<Record<string, readonly { readonly id: string }[]>> | undefined = body[kind];
+      if (entries === undefined || entries === null) continue;
       for (const [panel, items] of Object.entries(entries)) {
         const owner: string = family(panel);
         const keys: Set<string> = additions.get(owner) ?? new Set<string>();
@@ -83,10 +93,12 @@ export function declareBlock({
         additions.set(owner, keys);
       }
     }
-    return (panel: string, key: string): string =>
-      piece(panel) !== panel || additions.get(family(panel))?.has(family(key))
+    return (panel: string, key: string): string => {
+      const owner = family(panel);
+      return panels.has(owner) || additions.get(owner)?.has(family(key))
         ? local(key)
         : key;
+    };
   };
   const pointName = chartName("points");
   const runName = chartName("runs");
