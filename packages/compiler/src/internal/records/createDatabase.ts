@@ -250,10 +250,14 @@ export function createDatabase(
           ? overlayOwners.get(current)
           : undefined;
         const overlayBytes = overlay ? releasedByOwners(overlay) : 0;
-        const projected = projectedMemory(entry, next.value, projectedInputs, indexBytes + overlayBytes);
+        const released = indexBytes + overlayBytes;
+        const projected = projectedMemory(entry, next.value, projectedInputs, released);
         const base = projected.inputs + projected.pinned + (store.trialWorkspace ?? 0) - sharedBytes(store);
+        const settled = base + projected.retained;
+        // New inputs and the old index/overlays overlap until retirement.
+        const transient = settled + released;
         store.trialOwner ??= Object.freeze({});
-        trial.sample("retained", base + projected.retained, store.trialOwner, base + projected.retained);
+        trial.sample("retained", settled, store.trialOwner, transient);
       }
       trial?.checkpoint?.("accepting an edit");
       entries.set(entry, next.value);

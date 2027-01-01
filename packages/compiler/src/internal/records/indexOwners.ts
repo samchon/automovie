@@ -29,16 +29,31 @@ export function indexOwners(
   if (refused()) return;
   const control = trial && (trial as unknown as Record<symbol, {
     optional?<T>(run: () => T): T;
+    wouldExceedRetained?(delta: number): boolean;
   } | undefined>)[Symbol.for("automovie.compiler.trial.cleanup")];
   const build = (): void => {
-    const releases = trial && [trial.reserve(bytes)];
-    if (refused()) {
-      releases?.[0]?.();
-      return;
-    }
+    const raw = trial;
+    const checked = raw?.checkpoint ? {
+      ...raw,
+      debit(resource: Parameters<typeof raw.debit>[0], count?: number): boolean {
+        const ok = raw.debit(resource, count);
+        if (!ok) raw.checkpoint!("rebuilding the owner index");
+        return ok;
+      },
+    } : raw;
+    const savedTrial = store.activeTrial;
+    if (checked && checked !== savedTrial) store.activeTrial = checked;
+    let releases: (() => void)[] | undefined;
     try {
+      releases = checked && [checked.reserve(bytes)];
+      if (refused()) {
+        releases?.[0]?.();
+        releases = undefined;
+        return;
+      }
       prepareIndex(store, forestsOf, bytes, releases, ordered);
     } finally {
+      store.activeTrial = savedTrial;
       // Rejected proofs and failures have no retained owner.
       if (releases) for (const release of releases) release();
     }
@@ -115,8 +130,13 @@ function prepareIndex(
   if (trial?.checkpoint !== undefined) {
     const projectedWorking = (store.trialRoots ?? 0) + store.bytes + bytes +
       (store.trialWorkspace ?? 0) - sharedBytes(store);
+    const control = trial as unknown as Record<symbol, {
+      wouldExceedRetained?(delta: number): boolean;
+    } | undefined>;
+    const retainedControl = control[Symbol.for("automovie.compiler.trial.cleanup")];
     if (trial.usage().exceeded !== null || trial.usage().incomplete ||
-        projectedWorking > trial.usage().limits.retained) return;
+        projectedWorking > trial.usage().limits.retained ||
+        retainedControl?.wouldExceedRetained?.(bytes)) return;
   }
   // Transfer the same storage to the session before sampling the new owner.
   if (releases) {

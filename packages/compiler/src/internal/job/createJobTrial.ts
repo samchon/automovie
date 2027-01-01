@@ -266,6 +266,9 @@ export function createJobTrial(
           cleanupDepth = saved;
         }
       },
+      wouldExceedRetained(delta: number): boolean {
+        return mode === "bounded" && retained + delta > limits.retained;
+      },
     },
   });
   return created;
