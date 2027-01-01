@@ -229,15 +229,20 @@ export function measureClearances(
     if (remaining.length === 0) return;
     // If every remaining pair matches one complete earlier search on this interval
     // with identical rigs and curves on `time`, reuse it directly without running boundApartLinks.
+    const unitsOf = (pairs: readonly IPair[]): readonly ISolidUnit[] => {
+      const units = new Set<ISolidUnit>();
+      for (const { a, b } of pairs) {
+        units.add(a);
+        units.add(b);
+      }
+      return [...units];
+    };
+    let remainingUnits: readonly ISolidUnit[] | undefined;
     let remainingSearch: ReturnType<typeof pairSearch> | undefined;
     const searchForRemaining = (): ReturnType<typeof pairSearch> => {
       if (remainingSearch === undefined) {
-        const nearSet: Set<ISolidUnit> = new Set();
-        for (let i: number = 0; i < remaining.length; ++i) {
-          nearSet.add(remaining[i]!.a);
-          nearSet.add(remaining[i]!.b);
-        }
-        remainingSearch = pairSearch(motion, time, remaining.length, [...nearSet].map(({ body }) => body));
+        remainingUnits = unitsOf(remaining);
+        remainingSearch = pairSearch(motion, time, remaining.length, remainingUnits.map(({ body }) => body));
       }
       return remainingSearch;
     };
@@ -273,12 +278,11 @@ export function measureClearances(
       add(pair, clear(least));
     }
     if (asked.length === 0) return;
-    const nearSet: Set<ISolidUnit> = new Set();
-    for (let i: number = 0; i < asked.length; ++i) {
-      nearSet.add(asked[i]!.a);
-      nearSet.add(asked[i]!.b);
-    }
-    const near: readonly ISolidUnit[] = [...nearSet];
+    // Filtering preserves order. If no pair dropped out, the failed
+    // recall already collected the exact placement slots.
+    const near = asked.length === remaining.length && remainingUnits !== undefined
+      ? remainingUnits
+      : unitsOf(asked);
     const search = asked.length === remaining.length && remainingSearch !== undefined
       ? remainingSearch
       : pairSearch(motion, time, asked.length, near.map(({ body }) => body));
