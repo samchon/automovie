@@ -237,7 +237,9 @@ export function createJobTrial(
               activeReserved += interval.addReserved;
             }
             intervals.length = 0;
-            parentLive = parentRetained = parentReserved = 0;
+            parentReserved = 0;
+            parentRetained = 0;
+            parentLive = 0;
           }
         }
       },
