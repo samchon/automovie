@@ -472,10 +472,12 @@ describe("The rig of a dressing", (): void => {
     };
     const pose = AutoMovieGeometrySkinKeys.prepareModel(scene).poser!.rest;
     const coordinates = positions.length;
+    const values = 7 * AutoMovieGeometrySkinKeys.prepareModel(scene).poser!.rig.links.length;
     for (const warm of [false, true]) {
       let selected: ReturnType<typeof AutoMovieCompiler.createJobTrial> | undefined;
-      const trial = AutoMovieCompiler.createJobTrial({ operations: coordinates }, "bounded");
-      const db = createDatabase({ trial: () => selected });
+      const trial = AutoMovieCompiler.createJobTrial({ operations: coordinates + values - 1 }, "bounded");
+      const dbTrial = AutoMovieCompiler.createJobTrial();
+      const db = createDatabase({ trial: () => dbTrial });
       try {
         const bind = registerPasses(AutoMovieCompilerRecording.create({ registry: db }), () => selected);
         const run = db.bind("", []);
@@ -503,14 +505,17 @@ describe("The rig of a dressing", (): void => {
         };
         const plain = Float32Array.from(positions);
         if (warm) {
-          selected = AutoMovieCompiler.createJobTrial();
+          const plainTrial = AutoMovieCompiler.createJobTrial();
+          selected = plainTrial;
           assert.deepEqual(draw(), plain);
+          assert.ok(dbTrial.usage().peak.retained >= db.memory().retained + positions.byteLength);
         }
         selected = trial;
         assert.throws(draw, (error: unknown) =>
           error instanceof Error && error.name === "TrialExhausted" &&
           error.message === "The compiler trial stopped at operations. Unresolved work includes fitting a layer.");
         assert.equal(trial.usage().exceeded, "operations");
+        assert.ok(trial.usage().spent.operations >= coordinates);
         assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
         selected = undefined;
         assert.deepEqual(draw(), plain);

@@ -121,7 +121,7 @@ test("a publication-only bounded breach charges one publication and writes nothi
     dispatch(action: IAutoMovieCompilerJobRequest.Action) {
       if (action === "publications") {
         const remaining = trial.usage().limits.operations - trial.usage().spent.operations;
-        trial.debit("operations", remaining + 1);
+        if (remaining > 0) trial.debit("operations", remaining);
       }
       return trial.dispatch(action);
     },

@@ -103,13 +103,84 @@ test("a projection copy that fails after one adopted buffer releases every reser
 });
 
 test("an archive envelope refusal releases the held encoded buffer", () => {
-  const size = writeArchive([], createJobTrial()).length;
-  const encoded = size - 32;
-  const trial = createJobTrial({ live: size + encoded - 1 }, "bounded");
+  const expected = writeArchive([], createJobTrial());
+  const size = expected.length;
+  const backing = 256;
+  const trial = createJobTrial({ live: backing + size - 1 }, "bounded");
   assert.throws(
     () => writeArchive([], trial),
     (error: unknown) => error instanceof TrialExhausted,
   );
   assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
   assert.equal(trial.usage().exceeded, "live");
+  assert.ok(trial.usage().peak.live >= backing);
+  const exact = createJobTrial({ live: backing + size }, "bounded");
+  assert.deepEqual(writeArchive([], exact), expected);
+  assert.equal(exact.usage().exceeded, null);
+  assert.deepEqual([exact.usage().live, exact.usage().reserved], [0, 0]);
+});
+
+test("a first retained breach refuses the edit before committing", () => {
+  const trial = createJobTrial({ retained: 0 }, "bounded");
+  let active: IAutoMovieCompilerJobRequest.ITrial | undefined;
+  using compiler = new AutoMovieCompiler({ trial: () => active });
+  using control = new AutoMovieCompiler();
+  const before = control.model.product("box", { type: "restExtent" });
+  active = trial;
+  assert.throws(() => compiler.add(box()), (error: unknown) =>
+    error instanceof TrialExhausted && error.message.includes("Unresolved work includes accepting an edit."));
+  assert.equal(trial.usage().exceeded, "retained");
+  assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+  active = undefined;
+  assert.deepEqual(compiler.model.product("box", { type: "restExtent" }), before);
+});
+
+test("an ordinary allocation after an earlier breach still rejects", () => {
+  const trial = createJobTrial({ operations: 0, live: 0 }, "bounded");
+  trial.debit("operations");
+  assert.equal(trial.usage().exceeded, "operations");
+  assert.throws(() => trial.reserve(1), (error: unknown) => error instanceof TrialExhausted);
+  assert.equal(trial.usage().live, 0);
+});
+
+test("a dependency breach during indexed replacement keeps the pin and pending job", async () => {
+  let active: IAutoMovieCompilerJobRequest.ITrial | undefined;
+  using compiler = new AutoMovieCompiler({ trial: () => active });
+  using control = new AutoMovieCompiler();
+  assert.ok(compiler.add(box(1)).success);
+  assert.ok(control.add(box(1)).success);
+  assert.ok(compiler.update(box(2)).success);
+  assert.ok(control.update(box(2)).success);
+  const expected = control.model.product("box", { type: "restExtent" });
+  assert.deepEqual(compiler.model.product("box", { type: "restExtent" }), expected);
+  const pin = compiler.pin();
+  let enter!: () => void;
+  let finish!: () => void;
+  const entered = new Promise<void>((resolve) => { enter = resolve; });
+  const pending = new Promise<void>((resolve) => { finish = resolve; });
+  const storage = createStorage();
+  const job = compiler.runJob({
+    name: "pending", identity: "input", sdkIdentity: "sdk", maximumBytes: 4, storage,
+    async run() {
+      enter();
+      await pending;
+      return { identity: "input", bytes: Uint8Array.of(1, 2, 3, 4) };
+    },
+    verify: () => null,
+  });
+  await entered;
+  const trial = createJobTrial({ dependencies: 0 }, "bounded");
+  active = trial;
+  assert.throws(() => compiler.update(box(3)), (error: unknown) =>
+    error instanceof TrialExhausted && error.message.includes("Unresolved work includes accepting an edit."));
+  active = undefined;
+  assert.equal(trial.usage().exceeded, "dependencies");
+  assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+  assert.deepEqual(compiler.model.product("box", { type: "restExtent" }), expected);
+  assert.deepEqual(pin.model.product("box", { type: "restExtent" }), expected);
+  finish();
+  const answer = await job;
+  assert.ok(answer.success);
+  assert.deepEqual(storage.calls, ["read", "store"]);
+  pin.release();
 });
