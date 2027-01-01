@@ -91,14 +91,15 @@ describe("named fact and work helpers", (): void => {
   test("observeWork keeps answers equal, releases reservations and stops at every charge", (): void => {
     const runs: { attempted: string[]; stoppedAt: number | null }[] = [];
     const observed = observeWork((work) => {
-      const run = work === undefined ? undefined : { attempted: [], stoppedAt: null as number | null };
+      const observer = work;
+      const run = observer === undefined ? undefined : { attempted: [], stoppedAt: null as number | null };
       if (run !== undefined) runs.push(run);
       let position = 0;
       const charge = (resource: "operations" | "traversed", count?: number): void => {
         ++position;
         run?.attempted.push(resource);
         try {
-          work?.debit(resource, count);
+          if (observer !== undefined) observer.debit(resource, count);
         } catch (error) {
           if (run !== undefined) run.stoppedAt = position;
           throw error;
@@ -108,7 +109,7 @@ describe("named fact and work helpers", (): void => {
         ++position;
         run?.attempted.push("reserve");
         try {
-          return work?.reserve(bytes);
+          return observer?.reserve(bytes);
         } catch (error) {
           if (run !== undefined) run.stoppedAt = position;
           throw error;

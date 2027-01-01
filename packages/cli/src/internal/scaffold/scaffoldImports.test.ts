@@ -337,7 +337,9 @@ function sourceErrors(
               errors.push(`${name}: missing public export ${imported} from ${specifier.text}`);
               continue;
             }
-            const typeOnly: boolean = clause.isTypeOnly || element.isTypeOnly;
+            const clauseTypeOnly: boolean =
+              (clause as unknown as { isTypeOnly?: boolean }).isTypeOnly === true;
+            const typeOnly: boolean = clauseTypeOnly || element.isTypeOnly;
             if (!typeOnly && !found.value)
               errors.push(`${name}: type-only export ${imported} imported as value from ${specifier.text}`);
             if (typeOnly && !found.type)

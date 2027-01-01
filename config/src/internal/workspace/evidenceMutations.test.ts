@@ -341,7 +341,6 @@ test("a changed helper executes through its consumer while structural evidence s
   await withWorkspace(async (root): Promise<void> => {
     await prepare(root);
     write(root, "predicate/shapes.md", mirrorOf());
-    const source = path.join(root, "src/shapes.ts");
     assert.equal(runOperation(root, 1), 1);
     assert.equal((await analyze(root)).report.exitCode, 0);
     write(root, "src/shapes.ts", SHAPES.replace(

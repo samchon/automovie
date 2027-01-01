@@ -235,7 +235,7 @@ export function reconcileEvidence(
     expected: string[];
     clauses: string[];
     claim: IEvidenceGraphClaim | undefined;
-    obligation: IEvidenceGraphObligation | undefined;
+    obligation: IEvidenceCheckAnalysis["graph"]["claims"][number]["obligations"][number] | undefined;
   }[] = [];
 
   function findObligation(index: number) {
