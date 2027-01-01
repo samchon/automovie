@@ -80,39 +80,13 @@ export function readAssemblyContacts(
       3 * AutoMovieGeometrySingleRounding.reach(min.x, min.y, min.z, max.x, max.y, max.z),
   );
   const fit: number = built.fit ?? 0;
-  for (const [i, j] of listNearPairs(
-    boxes.map(({ box }): IAutoMovieSubjectBox => box),
-    roundings.reduce((most, one) => Math.max(most, fit + 2 * one), fit),
-  )) {
-    const first: IAutoMovieSubjectBox = boxes[i]!.box;
-    const second: IAutoMovieSubjectBox = boxes[j]!.box;
-    const rounding: number = Math.max(roundings[i]!, roundings[j]!);
-    const gap: number = fit + 2 * rounding;
-    const grown: IAutoMovieSubjectBox = {
-      min: {
-        x: first.min.x - gap,
-        y: first.min.y - gap,
-        z: first.min.z - gap,
-      },
-      max: {
-        x: first.max.x + gap,
-        y: first.max.y + gap,
-        z: first.max.z + gap,
-      },
-    };
-    if (
-      !AutoMovieGeometryMeshInspectionOperations.subjectBoxesOverlap(
-        grown,
-        second,
-      )
-    )
-      continue;
+  for (const [i, j] of listNearPairs(boxes, roundings, fit)) {
     const a: string = boxes[i]!.id;
     const b: string = boxes[j]!.id;
     const apart: AutoMoviePhysicsSurfaceGap.IProof | null = AutoMoviePhysicsSurfaceGap.prove({
       a: placeRigidSurface(surfaces.get(a))!,
       b: placeRigidSurface(surfaces.get(b))!,
-      least: gap,
+      least: fit + 2 * Math.max(roundings[i]!, roundings[j]!),
     });
     // A part that lies in the other whole is as far from its surface as it is deep.
     if (apart?.nested === false) continue;
@@ -134,22 +108,46 @@ export function readAssemblyContacts(
 }
 
 /**
- * List the pairs of boxes whose spans along x come within a gap of each other, in the
- * order of the boxes, by a sweep over their sorted starts.
+ * Sweep by X, keeping only pairs that meet on all three axes within their gap.
+ * Restore assembly order before measuring the surfaces.
  */
 function listNearPairs(
-  boxes: readonly IAutoMovieSubjectBox[],
-  gap: number,
+  boxes: readonly { readonly box: IAutoMovieSubjectBox }[],
+  roundings: readonly number[],
+  fit: number,
 ): readonly (readonly [number, number])[] {
+  const widest: number = roundings.reduce(
+    (most, one) => Math.max(most, fit + 2 * one),
+    fit,
+  );
   const order: readonly number[] = boxes
     .map((_, index): number => index)
-    .sort((a, b): number => boxes[a]!.min.x - boxes[b]!.min.x);
+    .sort((a, b): number => boxes[a]!.box.min.x - boxes[b]!.box.min.x);
   const pairs: (readonly [number, number])[] = [];
   for (const [place, i] of order.entries())
     for (let next: number = place + 1; next < order.length; ++next) {
       const j: number = order[next]!;
-      if (boxes[j]!.min.x > boxes[i]!.max.x + gap) break;
-      pairs.push(i < j ? [i, j] : [j, i]);
+      if (boxes[j]!.box.min.x > boxes[i]!.box.max.x + widest) break;
+      // Growing the other box can round a boundary in the opposite direction.
+      const forward: boolean = i < j;
+      const a: number = forward ? i : j;
+      const b: number = forward ? j : i;
+      const first: IAutoMovieSubjectBox = boxes[a]!.box;
+      const gap: number = fit + 2 * Math.max(roundings[a]!, roundings[b]!);
+      const grown: IAutoMovieSubjectBox = {
+        min: {
+          x: first.min.x - gap,
+          y: first.min.y - gap,
+          z: first.min.z - gap,
+        },
+        max: {
+          x: first.max.x + gap,
+          y: first.max.y + gap,
+          z: first.max.z + gap,
+        },
+      };
+      if (AutoMovieGeometryMeshInspectionOperations.subjectBoxesOverlap(grown, boxes[b]!.box))
+        pairs.push([a, b]);
     }
   return pairs.sort(([a, b], [c, d]): number => a - c || b - d);
 }
