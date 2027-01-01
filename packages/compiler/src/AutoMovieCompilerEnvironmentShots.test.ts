@@ -427,14 +427,14 @@ test("adding and removing a replacement preserves the independent body's authore
     const stage = staging("toggle", [
       envBody("hall", "hall"),
       partBody("door-body", "door-body",
-        replacing ? { path: ["door"], iterations: [] } : undefined,
+        replacing ? { path: ["door", "facade"], iterations: [] } : undefined,
         replacing ? undefined : { in: { type: "world" }, place: { position: { x: 7, y: 0, z: 0 }, rotation: STILL } }),
     ]);
     assert.ok(compiler.replace([model, hall, stage]).success);
     const result = compiler.staging.motion({ staging: stage.id });
     assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
     assert.deepEqual(result.value.replacements?.map(({ body, path, iterations }) => [body, path, iterations]),
-      replacing ? [["door-body", ["door"], []]] : undefined);
+      replacing ? [["door-body", ["door", "facade"], []]] : undefined);
     for (const second of [1, 0, 1])
       assert.ok(Math.abs(motionX(result.value, 1, second) - (replacing ? 3 : 7)) < 1e-9);
     return result;
@@ -443,6 +443,20 @@ test("adding and removing a replacement preserves the independent body's authore
   const first = run(retained, false);
   using fresh = new AutoMovieCompiler();
   assert.deepEqual(run(retained, true), run(fresh, true));
+  assert.deepEqual(run(retained, false), first);
+
+  // The entry owns the facade but is not itself the placement.
+  const shorthand = staging("toggle", [
+    envBody("hall", "hall"),
+    partBody("door-body", "door-body", { path: ["door"], iterations: [] }),
+  ]);
+  assert.ok(retained.replace([model, hall, shorthand]).success);
+  const refused = retained.staging.motion({ staging: shorthand.id });
+  assert.ok(!refused.success);
+  assert.deepEqual(refused.errors.filter(({ segments }) => segments.includes("replaces"))
+    .map(({ kind, segments, value }) => [kind, segments, value]), [
+    ["reference", ["bodies", 1, "replaces", "path"], JSON.stringify([["door"], []])],
+  ]);
   assert.deepEqual(run(retained, false), first);
 });
 
