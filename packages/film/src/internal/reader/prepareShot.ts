@@ -1227,8 +1227,6 @@ export function prepareShot(
     }
   }
   const baseTracks: IStateTracks = baseTracksCandidate!;
-  const hasFlames: boolean = (reachable.base && baseTracks.hasFlames) ||
-    [...stateTracks.values()].some((tracks) => tracks.hasFlames);
 
   const baseVisual: IStateVisual = {
     stage,
@@ -1356,6 +1354,21 @@ export function prepareShot(
     return resolvePosedStageAt(second, side).posedPlacementIds ?? undefined;
   }
 
+  // A shot lends its immutable draw and instance lists to each picture. Keep
+  // only the last selection, even when a continuous pose creates new layouts.
+  const timed = activePlayed.timedReplaces;
+  let lastSelection: {
+    readonly draws: IStateVisual["draws"];
+    readonly instances: IStateVisual["instances"];
+    readonly layout: IStateVisual["stage"];
+    readonly posed: boolean;
+    readonly trim: boolean;
+    readonly from: number;
+    readonly until: number;
+    readonly visibleDraws: IStateVisual["draws"];
+    readonly visibleInstances: IStateVisual["instances"];
+  } | undefined;
+
   function read(
     second: number,
     side?: AutoMovieCompilerSide,
@@ -1370,20 +1383,23 @@ export function prepareShot(
     const at: ILens | null = through(second, side);
     if (!at) return nothing("lens", BLIND);
     const activeVisual: IStateVisual = visualAt(second, side);
+    const activeTracks: IStateTracks =
+      activeVisual === baseVisual ? baseTracks : stateTracks.get(activeVisual) ?? baseTracks;
     const activeRiding = activeVisual.ridingPlaces;
     const activeHasRiding: boolean =
       activeRiding !== null && activeRiding.ridingCount > 0;
     const moved: readonly ISceneReader.IMoved[] =
-      hasFlames || activeVisual.hasPracticalLights || activeHasRiding ||
+      activeTracks.hasFlames || activeVisual.hasPracticalLights || activeHasRiding ||
       activeVisual.crowds?.rides === true
         ? sample.moved
         : [];
     const movedIndex =
-      moved.length > 0 && (hasFlames || activeVisual.hasPracticalLights)
+      moved.length > 0 && (activeTracks.hasFlames || activeVisual.hasPracticalLights)
         ? indexMovedPlacements(moved)
         : undefined;
+    const view = sample.view();
     const posedEnvResult: IPosedStageResult = canPoseStage
-      ? resolvePosedStageAt(second, side, sample.view().staged.sample)
+      ? resolvePosedStageAt(second, side, view.staged.sample)
       : { stage: activeVisual.stage, posedPlacementIds: null };
     const posed = activeHasRiding
       ? activeRiding!.poseAt(moved, posedEnvResult.stage)
@@ -1410,8 +1426,6 @@ export function prepareShot(
         second - start,
       );
     const sharp: boolean = !focused || focused.depth <= 0;
-    const activeTracks: IStateTracks =
-      activeVisual === baseVisual ? baseTracks : stateTracks.get(activeVisual) ?? baseTracks;
     const fire: ReturnType<ReturnType<typeof prepareFlames>> = activeTracks.hasFlames
       ? activeTracks.burn(second - start, side, moved, posed.table, movedIndex)
       : { flames: [], lighting: activeVisual.lighting };
@@ -1434,7 +1448,7 @@ export function prepareShot(
         : undefined;
     let combinedMedia: readonly IAutoMovieMedium[] | undefined = envMediaList;
     if (hasSceneMedia) {
-      const stagedSample = sample.view().staged.sample;
+      const stagedSample = view.staged.sample;
       const sceneMediaResult = prepareSceneMedia({
         media: binding.sceneMedia!,
         seconds: second,
@@ -1462,6 +1476,7 @@ export function prepareShot(
       activeVisual.draws;
     let activeInstances = activeVisual.instances;
     let instanceLayout = activeVisual.stage;
+    let trim = false;
     if (
       display &&
       posedEnvResult.posedPlacementIds !== null &&
@@ -1478,51 +1493,59 @@ export function prepareShot(
         }
       }
       if (posedRawDraws !== null && posedRawDraws !== undefined) {
-        activeDraws =
-          activeVisual === baseVisual &&
-          keptPlacementIds !== null &&
-          knownStagePlacementIds !== null
-            ? posedRawDraws.filter(
-                (d): boolean =>
-                  keptPlacementIds!.has(d.placement) ||
-                  !knownStagePlacementIds!.has(d.placement),
-              )
-            : posedRawDraws;
+        activeDraws = posedRawDraws;
+        trim = activeVisual === baseVisual && keptPlacementIds !== null && knownStagePlacementIds !== null;
       }
     }
-    // Share the shot's fixed exclusions until this sample adds a timed one.
-    let withTakeovers: Set<string> | undefined;
-    if (
-      activePlayed.timedReplaces !== undefined &&
-      activePlayed.timedReplaces.size > 0
-    ) {
-      for (const [placementId, entry] of activePlayed.timedReplaces) {
-        if (entry.placement.release && posedEnvResult.posedPlacementIds !== null) continue;
-        const takenOver: boolean =
-          side === "left" ? second > entry.from : second >= entry.from;
-        if (takenOver) {
-          withTakeovers ??= new Set(unconditionalReplacedIds);
-          withTakeovers.add(placementId);
+    if (trim || unconditionalReplacedIds.size > 0 || (timed?.size ?? 0) > 0) {
+      const hasPose = posedEnvResult.posedPlacementIds !== null;
+      const prior = lastSelection;
+      // The right limit owns a takeover. The left limit still belongs to
+      // the preceding interval, including when several pickups coincide.
+      if (prior && prior.draws === activeDraws && prior.instances === activeInstances &&
+          prior.layout === instanceLayout && prior.posed === hasPose && prior.trim === trim &&
+          (side === "left" ? second > prior.from && second <= prior.until
+            : second >= prior.from && second < prior.until)) {
+        activeDraws = prior.visibleDraws;
+        activeInstances = prior.visibleInstances;
+      } else {
+        let from = -Infinity;
+        let until = Infinity;
+        let withTakeovers: Set<string> | undefined;
+        if (timed) for (const [placementId, entry] of timed) {
+          if (entry.placement.release && hasPose) continue;
+          if (side === "left" ? second > entry.from : second >= entry.from) {
+            from = Math.max(from, entry.from);
+            withTakeovers ??= new Set(unconditionalReplacedIds);
+            withTakeovers.add(placementId);
+          } else until = Math.min(until, entry.from);
         }
+        const removed = withTakeovers ?? unconditionalReplacedIds;
+        const visibleDraws = trim || removed.size > 0
+          ? activeDraws.filter(({ placement }) =>
+              (!trim || keptPlacementIds!.has(placement) || !knownStagePlacementIds!.has(placement)) &&
+              !removed.has(placement))
+          : activeDraws;
+        let visibleInstances = activeInstances;
+        if (removed.size > 0 && activeInstances.length > 0) {
+          const owners = ownersOf(instanceLayout, activeInstances);
+          visibleInstances = activeInstances.flatMap((set, setIndex) => {
+            const transforms = set.transforms.filter((_, index) => {
+              const owner = owners[setIndex]![index];
+              return owner === undefined || !removed.has(owner);
+            });
+            return transforms.length === 0 ? [] : transforms.length === set.transforms.length
+              ? [set]
+              : [{ ...set, transforms }];
+          });
+        }
+        lastSelection = {
+          draws: activeDraws, instances: activeInstances, layout: instanceLayout,
+          posed: hasPose, trim, from, until, visibleDraws, visibleInstances,
+        };
+        activeDraws = visibleDraws;
+        activeInstances = visibleInstances;
       }
-    }
-    const removedDrawIds: ReadonlySet<string> = withTakeovers ?? unconditionalReplacedIds;
-    if (removedDrawIds.size > 0) {
-      activeDraws = activeDraws.filter(
-        (d): boolean => !removedDrawIds.has(d.placement),
-      );
-    }
-    if (removedDrawIds.size > 0 && activeInstances.length > 0) {
-      const owners = ownersOf(instanceLayout, activeInstances);
-      activeInstances = activeInstances.flatMap((set, setIndex) => {
-        const transforms = set.transforms.filter((_, index) => {
-          const owner = owners[setIndex]![index];
-          return owner === undefined || !removedDrawIds.has(owner);
-        });
-        return transforms.length === 0 ? [] : transforms.length === set.transforms.length
-          ? [set]
-          : [{ ...set, transforms }];
-      });
     }
     const carriedLighting: IAutoMovieFilmView["lighting"] =
       activeVisual.hasPracticalLights ||
@@ -1540,7 +1563,7 @@ export function prepareShot(
       readErrors,
     );
     return conclude<IAutoMovieFilmView | null>({
-      shotId: shot.id, shotSecond: second - start, ...sample.view(),
+      shotId: shot.id, shotSecond: second - start, ...view,
       practicalSurfaces: activeTracks.materials(second - start, side),
       surfaceGraphics: activeGraphics, fonts: shot.fonts ?? [],
       environment: posedStage,
