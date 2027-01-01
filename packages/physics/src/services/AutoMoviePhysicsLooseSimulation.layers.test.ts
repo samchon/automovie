@@ -131,16 +131,22 @@ describe("Layers, pairs that are drawn shut and cords that are given out", (): v
     const count = reads;
     assert.ok(count > 0);
     const next = { bodies, gravity, start: held.end, interval: { start: 0.75, end: 1 } };
-    const expired = simulate({ ...next, supports: [fit] });
+    // The half-open support no longer participates. Only a carried release
+    // timestamp identifies this boundary as a known second on continuation.
+    const expiredOnly = simulate({ ...next, supports: [fit] });
+    const expired = simulate({ ...next, supports: [fit], releasedSupportAt: 0.75 });
     const marked = simulate({ ...next, releasedSupportAt: 0.75 });
     assert.deepEqual(marked.end, whole.end);
     assert.deepEqual(marked, expired);
     assert.equal(marked.end[0]!.memory[4], 0.75);
     const free = simulate(next);
+    assert.deepEqual(expiredOnly, free);
     assert.equal(free.end[0]!.memory[4], 0.5);
     assert.deepEqual(free.end[0]!.places, marked.end[0]!.places);
     assert.deepEqual(free.end[0]!.speeds, marked.end[0]!.speeds);
     assert.deepEqual(simulate({ ...next, releasedSupportAt: 0.75 - 2 ** -53 }), free);
+    assert.deepEqual(simulate({ ...next, releasedSupportAt: 0.75 + 2 ** -53 }), free);
+    assert.deepEqual(simulate({ ...next, supports: [fit], releasedSupportAt: 0.75 - 2 ** -53 }), free);
     assert.deepEqual(simulate({ ...next, releasedSupportAt: 0.75 }), marked);
     assert.equal(reads, count);
   });

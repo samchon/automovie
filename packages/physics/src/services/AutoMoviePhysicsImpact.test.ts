@@ -324,6 +324,58 @@ describe("Speeds after an impact", (): void => {
     }
   });
 
+  test("a friction disk separates interior cancellation from genuine slip just outside its rim", () => {
+    // Unit mass and inertia at (1,1) give contact mobility [[2,-1],[-1,2]].
+    // For zero incoming tangent the sticking impulse has Jt = Jn/2.
+    for (const speed of [1, 2 ** 20]) for (const friction of [0.75, 0.5 - 2 ** -35]) {
+      const link = {
+        ...block(1, zero, AutoMovieGeometryVector3.create(1, 1), AutoMovieGeometryVector3.create(0, -speed)),
+        inertia: Float64Array.of(1, 1, 1, 0, 0, 0),
+      };
+      const result = resolve({
+        bodies: [{ body: 0, root: "answers", freedoms: [], links: [link] }],
+        touches: [touch(side(-1), side(0), zero, answer(0, friction))],
+      });
+      const row = result.touches[0]!;
+      const ratio = Math.min(friction, 0.5);
+      const normal = speed / (2 - ratio);
+      const slip = normal * (2 * ratio - 1);
+      const detail = JSON.stringify({ speed, friction, normal, slip, row });
+      assert.equal(row.kind, slip === 0 ? "sticks" : "slides", detail);
+      // The two products in the tangential equation cancel almost entirely.
+      // Check the returned velocity as well as the contact classification.
+      const tolerance = 16 * Number.EPSILON * speed;
+      near(row.impulse.y, normal, tolerance);
+      near(row.impulse.x, ratio * normal, tolerance);
+      near(row.slip.x, slip, tolerance);
+      const body = result.bodies[0]!;
+      near(body.linear.x + spin(body.angular).z, slip, tolerance);
+      if (slip !== 0) assert.ok(row.slip.x < 0, detail);
+    }
+  });
+
+  test("opposing normal impulses cannot mask a small transverse slip", () => {
+    const drift = 2 ** -20;
+    for (const closing of [1, 2 ** 20]) {
+      const bodies: Body[] = [
+        ball(1, AutoMovieGeometryVector3.create(drift, 0)),
+        { ...ball(1, AutoMovieGeometryVector3.create(0, closing)), body: 1, root: "keeps" },
+        { ...ball(1, AutoMovieGeometryVector3.create(0, -closing)), body: 2, root: "keeps" },
+      ];
+      const result = ask({ bodies, touches: [
+        touch(side(1, 0, false), side(0), AutoMovieGeometryVector3.create(0, -0.1), answer(0)),
+        touch(side(2, 0, false), side(0), AutoMovieGeometryVector3.create(0, 0.1), answer(0), AutoMovieGeometryVector3.create(0, -1)),
+      ] });
+      assert.ok(!result.success && result.errors.some(({ kind }) => kind === "undecided"));
+      assert.equal(result.value.bodies[0]!.linear.x, drift);
+      assert.equal(result.value.touches.length, 2);
+      for (const row of result.value.touches) {
+        assert.equal(row.slip.x, drift);
+        assert.equal(row.kind, "slides");
+      }
+    }
+  });
+
   test("the normal and tangential impulses of a rod include sticking and reversed slip", (): void => {
     const modes = new Set<string>();
     for (const degrees of [5, 25, 45, 70, 85])
@@ -357,7 +409,9 @@ describe("Speeds after an impact", (): void => {
           const slip = slide + nt * push + tt * rub;
           const mode = Math.abs(slip) < 1e-12 ? "sticks" : "slides";
           modes.add(slide * slip < -1e-12 ? "reverses" : mode);
-          assert.equal(touches[0]!.kind, mode);
+          assert.equal(touches[0]!.kind, mode, JSON.stringify({
+            degrees, friction, slide, stopped, needed, push, limit, rub, slip, touch: touches[0],
+          }));
           same(touches[0]!.impulse, AutoMovieGeometryVector3.create(rub, push), 1e-10);
           same(touches[0]!.slip, AutoMovieGeometryVector3.create(slip), 1e-10);
           same(bodies[0]!.linear, AutoMovieGeometryVector3.create(slide + rub / 2, -1 + push / 2), 1e-10);

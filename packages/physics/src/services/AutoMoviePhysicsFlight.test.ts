@@ -439,6 +439,55 @@ describe("A free body", (): void => {
     assert.equal(stopped.impulse, null);
   });
 
+  test("an exact outgoing contact returns from a low hop at the ballistic time and energy", () => {
+    const radius = 1 / 8, mass = 2, g = 8, e = 1 / 2;
+    const height = 1 / 512;
+    const centre = radius + height;
+    // The first drop takes 1/64 s. The next two peaks lie above the
+    // simulation share and below the full distance allowance.
+    for (const start of [centre, AutoMovieGeometryMath.adjacentFloat64(centre, true),
+      AutoMovieGeometryMath.adjacentFloat64(centre, false)]) {
+      const flight = fly({
+        body: ball(radius, mass, 0.4), gravity: vector(0, -g),
+        interval: { start: 0, end: 9 / 256 },
+        start: closed(vector(0, start), zero), solids: [floor({}, 0, e)],
+      });
+      assert.equal(flight.touches.length, 2, JSON.stringify(flight.touches));
+      let incoming = Math.sqrt(2 * g * (start - radius));
+      let impact = incoming / g;
+      for (const [i, touch] of flight.touches.entries()) {
+        assert.ok(touch.second > (flight.touches[i - 1]?.second ?? 0));
+        near(touch.second, impact, tolerance.time);
+        const outgoing = e * incoming;
+        const rise = outgoing * outgoing / (2 * g);
+        assert.ok(rise > tolerance.distance / 10 && rise < tolerance.distance);
+        const apex = read(flight, impact + outgoing / g);
+        near(apex.place.y - radius, rise, tolerance.distance / 10);
+        // Energy per unit mass at the apex is e² times the incoming energy.
+        near(g * (apex.place.y - radius) + apex.speed.y ** 2 / 2,
+          e * e * incoming ** 2 / 2, g * tolerance.distance / 10);
+        near(touch.impulse?.y ?? Infinity, mass * (incoming + outgoing), mass * g * tolerance.time);
+        impact += 2 * outgoing / g;
+        incoming = outgoing;
+      }
+    }
+  });
+
+  test("a tangent or slow initial contact never counts twice at the origin", () => {
+    const radius = 1 / 8;
+    for (const vertical of [0, 2 ** -20, -(2 ** -20), -1]) {
+      const flight = fly({
+        body: ball(radius, 2, 0.4), gravity: vector(0, -8),
+        start: closed(vector(0, radius), vector(1, vertical)),
+        interval: { start: 0, end: 1 / 32 }, solids: [floor()],
+      });
+      const times = flight.touches.map(({ second }) => second);
+      assert.ok(times.every((t, i) => t >= 0 && (!i || t > times[i - 1]!)), JSON.stringify(times));
+      if (vertical === -1) assert.deepEqual(times, [0]);
+      else assert.ok(times.length <= 1);
+    }
+  });
+
   test("under any weight the way obeys the fall and gets to its place", (): void => {
     const next = draw(7);
     for (const gravity of [zero, vector(0, -1.6), vector(0, -9.81), vector(3, -8, 2)])
