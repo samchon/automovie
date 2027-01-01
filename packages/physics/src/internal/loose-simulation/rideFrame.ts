@@ -428,7 +428,7 @@ function bearRide(
     const rows: readonly (readonly number[])[] = [
       [start, first] as const, [middle, middleState] as const, [end, last] as const,
     ].map(([second, state]) => [
-      ...state.subarray(7, 10).map((value) => mass * value),
+      mass * state[7], mass * state[8], mass * state[9],
       ...readMomentum(rigids[rigid], state, second).values,
     ]);
     return [[-3, 4, -1], [1, -4, 3], [-1, 0, 1]].map((shares) => {
@@ -504,14 +504,19 @@ function bearRide(
       start === way.start && end === stop
         ? stopWrenches
         : askWithMid(start, end, startState, readMiddle(), state);
+    // The end and mean wrenches use the same carrier orientation.
+    const endTurn = AutoMovieGeometryQuaternion.multiply(
+      upright,
+      AutoMovieGeometryQuaternion.inverse(AutoMovieGeometryQuaternion.multiply(turnOf(state), back)),
+    );
     const [first, last, mean] = wrenches.map(
       ({ force, moment }, at): ILine => {
-        const turn: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+        const turn: IAutoMovieQuaternion = at === 0 ? AutoMovieGeometryQuaternion.multiply(
           upright,
           AutoMovieGeometryQuaternion.inverse(
-            AutoMovieGeometryQuaternion.multiply(turnOf(at === 0 ? startState : state), back),
+            AutoMovieGeometryQuaternion.multiply(turnOf(startState), back),
           ),
-        );
+        ) : endTurn;
         return lineOf(
           turn,
           AutoMovieGeometryQuaternion.rotateVector(turn, force),
@@ -559,12 +564,13 @@ function bearRide(
       twist / Math.sqrt(square),
     );
     const share: number = 1 / touches.length;
+    const toWorld = AutoMovieGeometryQuaternion.multiply(away, upright);
     return {
       state,
       // All pairs belong to the same two parts, for which only their sum counts.
       hits: touches.map(({ meet, contacts: [{ id, normal }] }): ILooseHit => {
         const { x, y, z } = AutoMovieGeometryQuaternion.rotateVector(
-          AutoMovieGeometryQuaternion.multiply(away, upright),
+          toWorld,
           { x: normal[0], y: normal[1], z: normal[2] },
         );
         return {
