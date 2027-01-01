@@ -646,12 +646,12 @@ describe("The first meeting with a moving target", (): void => {
     // refinement exhausts its probes without reaching it.
     const tangent = acceptStaged(ask(0, 1 / 64));
     assert.ok(Math.abs(tangent.second - 1 / 64) <= 1e-4, `tangent ${tangent.second}`);
-    // Exhaustion without proof leaves an undecided finding, never a proven miss or false meeting.
+    // Deliberately exhausted unsplit tangent: with the available distance enclosure the
+    // probes cannot certify the touch, so it stays undecided and is never a proven miss.
     const unsplit = ask(0, 1 / 30);
     assert.equal(unsplit.success, false);
     assert.ok(unsplit.errors.some(({ kind }) => kind === "undecided"));
     assert.ok(unsplit.errors.every(({ kind }) => kind !== "missed"));
-    // Without any enclosure or proof, the same unsplit target also exhausts as undecided.
     const unproven = ask(0, 1 / 30, { enclose: undefined });
     assert.equal(unproven.success, false);
     assert.ok(unproven.errors.some(({ kind }) => kind === "undecided"));
@@ -669,6 +669,45 @@ describe("The first meeting with a moving target", (): void => {
     assert.equal(far.errors[0]?.kind, "missed");
     assert.ok(far.value !== null);
     assert.ok(Number(far.errors[0]?.value) >= 1 && Number(far.errors[0]?.value) <= 1 + 1 / 4096);
+  });
+
+  test("acceleration-to-cap roots and two-horizon stationary misses keep ordered evidence", (): void => {
+    const stationary = (x: number): AutoMovieKinematicsMeetingTime.IReadTarget => () => ({
+      success: true, value: { at: { x, y: 0, z: 0 }, recedes: 0 },
+    });
+    for (const [distance, expected] of [[0.5, Math.sqrt(0.5)], [1.5, 1.25]] as const) {
+      const result = AutoMovieKinematicsMeetingTime.find({
+        target: stationary(distance),
+        goers: [plain({ speed: 2, acceleration: 2, braking: 2 })],
+        interval: { start: 0, end: 3 }, step: 1 / 60, tolerance: 1e-5,
+      });
+      const met = acceptStaged(result);
+      assert.ok(Math.abs(met.second - expected) <= 1e-4, `root ${met.second} vs ${expected}`);
+      assert.ok(met.at.x <= met.second + 1e-9);
+      assert.equal(result.success, true);
+      assert.equal(result.warnings?.length ?? 0, 0);
+    }
+    // A blocked first candidate (wish) moves the feasible second later.
+    const blocked = acceptStaged(AutoMovieKinematicsMeetingTime.find({
+      target: stationary(1), goers: [plain({ speed: 1, wants: { distance: 1, seconds: 2, power: 0 } })],
+      interval: { start: 0, end: 4 }, step: 1 / 60, tolerance: 1e-4,
+    }));
+    assert.ok(Math.abs(blocked.second - 2) <= 1e-4);
+    // Stationary miss over two horizons with certified exclusion and a bounded read count.
+    for (const horizon of [1, 2]) {
+      let targetReads = 0;
+      const target = stationary(3);
+      const result = AutoMovieKinematicsMeetingTime.find({
+        standing: true, certify: true, enclose: () => 3,
+        target: (second) => { ++targetReads; return target(second); },
+        goers: [plain({ speed: 1 })],
+        interval: { start: 0, end: horizon }, step: 1 / 30, tolerance: 1e-4,
+      });
+      assert.equal(result.success, false);
+      assert.equal(result.errors[0]?.kind, "missed");
+      assert.ok(Math.abs(Number(result.errors[0]?.value) - (3 - horizon)) <= 1e-9);
+      assert.ok(targetReads <= 2, `targetReads=${targetReads}`);
+    }
   });
 
   test("earliest meeting honors speed caps, zero duration, detours and delayed wishes", (): void => {
