@@ -778,6 +778,12 @@ describe("Speeds after an impact", (): void => {
         Number.isFinite(impulse.x) && Number.isFinite(impulse.y) && Number.isFinite(impulse.z)));
       assert.ok(trapped.value.touches.some(({ impulse }) => Math.abs(impulse.y) > 0));
       assert.ok(Number.isFinite(trapped.value.bodies[0]!.linear.y));
+      // Independent relative normal velocities from the returned bodies and row scale.
+      const bodyY = trapped.value.bodies[0]!.linear.y;
+      const closing = Math.max(0, scale - bodyY, scale + bodyY);
+      const independent = closing / scale;
+      assert.ok(Math.abs(share - independent) <= 1e-6,
+        `share=${share}, bodyY=${bodyY}, independent=${independent}`);
       // Single wall answers: the ball is carried at the wall speed, with no failure.
       const single = resolve({
         bodies: [

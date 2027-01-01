@@ -59,7 +59,8 @@ export function resolveRounds(
   pushes: Float64Array,
   residual?: IImpactResidual,
 ): number {
-  const { speeds, scales } = system;
+  const { speeds, scales, inverse } = system;
+  const begin: Float64Array = speeds.slice();
   const nearing = ({ row }: IImpactContact, at: Float64Array): boolean => at[row] <
     -STILL * scales[row];
   const add = (found: IImpactPush): void => {
@@ -176,6 +177,16 @@ export function resolveRounds(
       contacts,
     ));
     recordAccepted(capRes, ROUNDS, "final-cap");
+  }
+  // Reconstruct final row speeds from the accumulated impulses, matching the caller's
+  // velocity reconstruction so a redundant or non-answering system cannot report a
+  // share that disagrees with the returned bodies.
+  const size: number = begin.length;
+  for (let row: number = 0; row < size; ++row) {
+    let net: number = begin[row]!;
+    for (let col: number = 0; col < size; ++col)
+      net += inverse[row * size + col]! * pushes[col]!;
+    speeds[row] = net;
   }
   const rest: number = Math.max(
     ...contacts.map(({ row }) => (scales[row] > 0 ? -speeds[row] / scales[row] : 0)),
