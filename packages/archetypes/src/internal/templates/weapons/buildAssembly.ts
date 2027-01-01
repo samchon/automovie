@@ -50,6 +50,7 @@ export function buildAssembly(input: {
   readonly sites?: Readonly<Record<string, Bind<IAutoMoviePartLeaf.ISurface>>>;
   readonly partSites?: Readonly<Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>>>;
   readonly ports?: Readonly<Record<string, IAutoMoviePartPort>>;
+  readonly partPorts?: Readonly<Record<string, { readonly part: string; readonly port: string }>>;
   readonly bands?: IAutoMoviePartAssembly["bands"];
   readonly bends?: IAutoMoviePartAssembly["bends"];
   readonly lines?: IAutoMoviePartAssembly["lines"];
@@ -116,6 +117,9 @@ export function buildAssembly(input: {
   };
   for (const name of Object.keys(input.ports ?? {})) {
     ports[name] = AutoMovieArchetypePart.ref("frame", name);
+  }
+  for (const [name, ref] of Object.entries(input.partPorts ?? {})) {
+    ports[name] = AutoMovieArchetypePart.ref(ref.part, ref.port);
   }
   const sites: Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>> = {};
   for (const name of Object.keys(measured)) {

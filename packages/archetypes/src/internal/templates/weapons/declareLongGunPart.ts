@@ -251,33 +251,32 @@ export function declareLongGunPart(input: {
   }
   const portAt = (xyz: readonly [Measure, Measure, Measure]) =>
     AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns(xyz, []), "support");
-  const ports: Readonly<Record<string, IAutoMoviePartPort>> =
+  const partPorts: Record<string, { readonly part: string; readonly port: string }> =
     kind === "carbine"
-      ? {
-          action: portAt([0, -0.02, AutoMovieArchetypeMeasure.product([0.9, barrel])]),
-          stockSlide: portAt([0, -0.08, AutoMovieArchetypeMeasure.product([0.5, stockLength])]),
-        }
+      ? { action: { part: "action", port: "base" }, stockSlide: { part: "stockSlide", port: "base" } }
       : kind === "shotgun"
-        ? { pump: portAt([0, -0.015, AutoMovieArchetypeMeasure.product([0.6, barrel])]) }
+        ? { pump: { part: "pump", port: "base" } }
         : kind === "musket"
           ? {
-              cock: portAt([-0.03, 0.02, AutoMovieArchetypeMeasure.product([0.3, barrel])]),
-              frizzen: portAt([-0.03, 0.02, AutoMovieArchetypeMeasure.product([0.32, barrel])]),
-              ramrod: portAt([0, -0.045, AutoMovieArchetypeMeasure.product([0.5, barrel])]),
+              cock: { part: "cock", port: "base" },
+              frizzen: { part: "frizzen", port: "base" },
+              ramrod: { part: "ramrod", port: "base" },
             }
           : kind === "rifle"
-            ? {
-                bolt: portAt([0.02, 0.01, AutoMovieArchetypeMeasure.product([0.85, barrel])]),
-                magazine: portAt([0, -0.045, AutoMovieArchetypeMeasure.product([0.88, barrel])]),
-              }
+            ? { bolt: { part: "bolt", port: "base" } }
             : {
-                hammer: portAt([0, 0.05, AutoMovieArchetypeMeasure.product([0.92, barrel])]),
-                lever: portAt([0, -0.07, AutoMovieArchetypeMeasure.product([0.9, barrel])]),
+                hammer: { part: "hammer", port: "base" },
+                lever: { part: "lever", port: "base" },
               };
+  const ports: Record<string, IAutoMoviePartPort> =
+    kind === "rifle"
+      ? { magazine: portAt([0, -0.045, AutoMovieArchetypeMeasure.product([0.88, barrel])]) }
+      : {};
   return buildAssembly({
     parts,
     sites,
     ports,
+    partPorts,
     totalKg: input.kg ?? preset?.mass ?? defaults.mass,
   });
 }
