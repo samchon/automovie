@@ -181,7 +181,7 @@ for (const specimen of SPECIMENS) {
     // Physical products, excluding mode diagnostics, must be exactly equal.
     const physical = (product: typeof low) => {
       const { warnings: _warnings, errors: _errors, ...rest } = product;
-      return rest;
+      return { ...rest, errors: [], warnings: [] };
     };
     const comparison = comparePartProducts(physical(low), physical(high));
     for (const [field, differences] of Object.entries(comparison))

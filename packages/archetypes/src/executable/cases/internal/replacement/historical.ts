@@ -17,7 +17,7 @@ type Esbuild = {
   buildSync(options: Readonly<Record<string, unknown>>): { outputFiles?: readonly { readonly text: string }[] };
 };
 
-const requireFromTest = createRequire(import.meta.url);
+const requireFromTest = createRequire(__filename);
 const esbuild: Esbuild = requireFromTest(
   requireFromTest.resolve("esbuild", { paths: [requireFromTest.resolve("vite/package.json")] }),
 ) as Esbuild;

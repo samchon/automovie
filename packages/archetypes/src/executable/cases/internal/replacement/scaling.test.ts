@@ -206,6 +206,7 @@ test("shared reference copies keep definition work bounded and occurrences linea
     assert.deepEqual(other.properties, first.properties);
     assert.deepEqual(other.extent, first.extent);
     checkOutput(other, count, `distinct ${count}`, Array.from({ length: count }, (_, i) => ({ key: `unit${i}`, index: i })));
+    assert.deepEqual(distinctPlacement, sharedWork[count]!.placement, "distinct and shared expose the same public placement counters");
     assert.ok(distinctEvents.length > events.length, "distinct definitions do more cold work");
   }
   assert.deepEqual(sharedWork[8]!.definition, sharedWork[16]!.definition, "definition work is constant from N to 2N");

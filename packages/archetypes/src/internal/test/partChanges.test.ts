@@ -445,11 +445,11 @@ test("compares clearance products and signed zeros independently", () =>
     assert.equal(signed.length, 1);
     assert.ok(Object.is(signed[0]!.expected, 0) && Object.is(signed[0]!.actual, -0));
     const missingKey = comparePartProducts(
-      { ...base, controls: { travel: 0 } },
-      { ...base, controls: { travel: 0, extra: undefined } },
+      { ...base, limits: { travel: 0 } },
+      { ...base, limits: { travel: 0, extra: undefined } },
     );
-    assert.equal(missingKey.controls.length, 1);
-    assert.equal(missingKey.controls[0]!.at, "extra");
+    assert.equal(missingKey.limits.length, 1);
+    assert.equal(missingKey.limits[0]!.at, "extra");
   }));
 
 test("measures actual separation and reports a swept clearance finding across joint travel", () =>
