@@ -204,6 +204,35 @@ test("pair placement reprojects both regions under each side's projection", (): 
   reproject(fresh.value, wideGate);
 });
 
+test("a matching-lens pair move ends at the isolated placement with one evaluation", (): void => {
+  const both: ReturnType<typeof frameInputs> = frameInputs({
+    placement: move, focus: { type: "distance", metres: 4 }, clearance: { type: "refuse", radius: 0.1 },
+    subjects: [region("body", "actor"), region("other", "second")],
+  });
+  const pair: Extract<Placement, { type: "pair" }> = {
+    type: "pair", regions: ["body", "other"], points: [{ x: 0.25, y: 0.5 }, { x: 0.75, y: 0.5 }],
+    theta: 2, phi: 0, up: { x: 0, y: 1, z: 0 },
+  };
+  const pairMove: Move = { type: "move", start: 1, end: 3, from: pair, to: pair };
+  const plan: ReturnType<typeof preparePlacement> = preparePlacement(pairMove, both, gate, 10, [10, 14]);
+  assert.ok(plan.success);
+  const isolated: ReturnType<typeof preparePlacement> = preparePlacement(pair, both, gate, 10, [10, 14]);
+  assert.ok(isolated.success);
+  const at = sample(13, [0, 3], undefined, both);
+  let evaluations: number = 0;
+  const counting = (key: Parameters<typeof placeCamera>[0]): ReturnType<typeof placeCamera> => {
+    ++evaluations;
+    return placeCamera(key);
+  };
+  const endpoint = plan.value(at, NO_PARENT, counting);
+  const alone = isolated.value(at, NO_PARENT, counting);
+  assert.deepEqual(endpoint, alone);
+  assert.equal(evaluations, 2);
+  evaluations = 0;
+  assert.deepEqual(plan.value(at, NO_PARENT, counting), endpoint);
+  assert.equal(evaluations, 1);
+});
+
 test("a pair names the part of its goal that fixes no camera", (): void => {
   const pair: Extract<Placement, { type: "pair" }> = {
     type: "pair", regions: ["body", "body"], points: [{ x: 0.25, y: 0.5 }, { x: 0.75, y: 0.5 }],

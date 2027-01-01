@@ -106,10 +106,10 @@ export function fitPair(
     return null;
 
   // One rotation takes both rays to both directions, because the angle is equal.
-  function frame(
+  function normalOf(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
-  ): IAutoMovieQuaternion | null {
+  ): IAutoMovieVector3 | null {
     const cross: IAutoMovieVector3 = v.cross(a, b);
     // Detects overflow of the basis cross before normalization.
     if (
@@ -120,9 +120,14 @@ export function fitPair(
       return null;
     const crossLength: number = v.length(cross);
     const openCross: boolean = crossLength > 0;
-    if (!openCross) return null;
-    const n: IAutoMovieVector3 = v.normalize(cross);
-    return AutoMovieGeometryMath.quaternionFromBasis(a, v.cross(n, a), n);
+    return openCross ? v.normalize(cross) : null;
+  }
+  function frame(
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+  ): IAutoMovieQuaternion | null {
+    const n: IAutoMovieVector3 | null = normalOf(a, b);
+    return n === null ? null : AutoMovieGeometryMath.quaternionFromBasis(a, v.cross(n, a), n);
   }
   const toFirst: IAutoMovieVector3 = v.subtract(first, position);
   const toSecond: IAutoMovieVector3 = v.subtract(second, position);
@@ -154,10 +159,12 @@ export function fitPair(
           z: toSecond.z / secondLength,
         }
       : v.normalize(toSecond);
-  const rayFrame: IAutoMovieQuaternion | null = frame(rays[0], rays[1]);
-  if (rayFrame === null) return null;
+  const rayNormal: IAutoMovieVector3 | null = normalOf(rays[0], rays[1]);
+  if (rayNormal === null) return null;
   const inverseRayFrame: IAutoMovieQuaternion = input.gate.inverseRayFrame ??
-    AutoMovieGeometryQuaternion.inverse(rayFrame);
+    AutoMovieGeometryQuaternion.inverse(
+      AutoMovieGeometryMath.quaternionFromBasis(rays[0], v.cross(rayNormal, rays[0]), rayNormal),
+    );
   const dirFrame: IAutoMovieQuaternion | null = frame(dirFirst, dirSecond);
   if (dirFrame === null) return null;
   const rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
