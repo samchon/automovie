@@ -40,6 +40,8 @@ export function prepareSheetRelaxing(
   const firm: Float64Array = new Float64Array(count);
   /** Minimum stiffness supplied by inertia or by a constrained direction. */
   let least: number = 0;
+  /** Inertia floor of the last unconstrained factor, even after a change of step duration. */
+  let factoredLeast = 0;
   /** How far each fold had opened at the last look, and how far a way opens it. */
   const [opened, angles]: [Float64Array, Float64Array] = [
     new Float64Array(folds.length),
@@ -492,6 +494,7 @@ export function prepareSheetRelaxing(
         fresh = true;
         if (allDirty) {
           laid = factor.lay(joined, ties);
+          factoredLeast = constrainedCount === 0 ? least : 0;
           allDirty = false;
         } else {
           dirtyNodes.fill(0);
@@ -554,11 +557,12 @@ export function prepareSheetRelaxing(
         square += left[k]! * left[k]!;
         whole -= step[k]! * slope[k]!;
       }
-      // For a fresh factor the quadratic form includes at least the inertia
-      // of every free direction and the holding stiffness of every other.
-      // Stretch, bending and contact add positive semidefinite terms. Thus
-      // r' A^-1 r <= |r|² / least. Otherwise keep the full energy check.
-      if (fresh && least > 0 && square / least <= SHARE * SHARE * whole) break;
+      // Stretch, bending and contact add positive semidefinite terms.
+      // Bound both the current inverse and the preconditioner by the
+      // smaller inertia floor. This can certify the next energy check
+      // without another substitution, even with an older factor.
+      const floor = fresh ? least : constrainedCount === 0 ? Math.min(least, factoredLeast) : 0;
+      if (floor > 0 && square / floor <= SHARE * SHARE * whole) break;
     }
     return Math.ceil(work / fullSlots);
   }
