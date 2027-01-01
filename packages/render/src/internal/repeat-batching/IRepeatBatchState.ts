@@ -11,6 +11,10 @@ export interface IRepeatBatchState {
   /** Whether an unconsumed full-buffer upload (`updateRanges === []`) is pending. */
   pendingFull: boolean;
 
+  /** Half-open envelope of partial changes awaiting upload, empty when end is zero. */
+  first: number;
+  end: number;
+
   /** Geometry, active count and mirror flag that `batch.boundingSphere` covers. */
   geometry: THREE.BufferGeometry | null;
   count: number;
