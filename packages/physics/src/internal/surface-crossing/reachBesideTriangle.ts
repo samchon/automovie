@@ -29,8 +29,8 @@ export function reachBesideTriangle(
   to: Point,
   within: number,
   weights: Float64Array,
+  near: number = measureToCrossingTriangle(holder, triangle, from, weights),
 ): number | null {
-  const near: number = measureToCrossingTriangle(holder, triangle, from, weights);
   if (near > within) return null;
   const far: number = measureToCrossingTriangle(holder, triangle, to, weights);
   if (far <= within) return 1;

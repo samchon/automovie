@@ -44,6 +44,8 @@ export function readCrossingPair(
   const found: ICrossedSurfaces | null = findCrossedEdges(first, second, budget);
   if (found === null) return null;
   const { edges: crossed, line }: ICrossedSurfaces = found;
+  const cut: boolean = crossed[0].size !== 0 || crossed[1].size !== 0;
+  if (!cut && !first.closed && !second.closed) return { type: "clear" };
   const record: ICrossingRecord = {
     tolerance,
     error: upperSum(
@@ -74,20 +76,19 @@ export function readCrossingPair(
       budget,
     };
   }
-  const directions: readonly ICrossingDirection[] = [
-    direct(first, second, crossed[0], false),
-    direct(second, first, crossed[1], true),
-  ];
-  for (const direction of directions)
-    if (direction.holder.closed && !measureInsideDepth(direction)) return null;
-
-  if (
-    record.worst === null &&
-    !(first.closed && second.closed) &&
-    crossed[0].size + crossed[1].size !== 0 &&
-    !noteCrossedSides(directions, record)
-  )
-    return null;
+  // Flood the reverse regions only if the first winding had enough budget.
+  // An open holder needs regions only for an unresolved cut.
+  const forward = second.closed ? direct(first, second, crossed[0], false) : null;
+  if (forward !== null && !measureInsideDepth(forward)) return null;
+  const reverse = first.closed ? direct(second, first, crossed[1], true) : null;
+  if (reverse !== null && !measureInsideDepth(reverse)) return null;
+  if (cut && record.worst === null && !(first.closed && second.closed)) {
+    const directions: readonly ICrossingDirection[] = [
+      forward ?? direct(first, second, crossed[0], false),
+      reverse ?? direct(second, first, crossed[1], true),
+    ];
+    if (!noteCrossedSides(directions, record)) return null;
+  }
 
   if (record.worst !== null) return { type: "beyond", ...record.worst, line };
   if (record.open) return { type: "open" };

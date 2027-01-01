@@ -127,6 +127,9 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
     }
   }
 
+  // Each edge finishes before the next starts. Store successive pairs of shares.
+  const open: number[] = [];
+
   /**
    * Prove the part of an edge between two shares, or note a place of it that lies beyond.
    *
@@ -135,22 +138,25 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
   function prove(edge: number, start: number, end: number): boolean {
     const low: number = mover.edges[2 * edge]!;
     const high: number = mover.edges[2 * edge + 1]!;
-    const [ax, ay, az] = pointOf(low);
-    const [bx, by, bz] = pointOf(high);
-    const length: number = upperHypot3(
-      upperSum(Math.max(ax, bx), -Math.min(ax, bx)),
-      upperSum(Math.max(ay, by), -Math.min(ay, by)),
-      upperSum(Math.max(az, bz), -Math.min(az, bz)),
-    );
+    let length: number | undefined;
     /** Up to which share the edge stays within a depth of one triangle, or `from` where it does not. */
-    function clear(triangle: number, from: number, to: number, depth: number): number {
+    function clear(
+      triangle: number,
+      from: number,
+      to: number,
+      depth: number,
+      origin = placeOnCrossingEdge(mover, edge, from),
+      distance?: number,
+    ): number {
+      if (distance !== undefined && distance > depth) return from;
       const reach: number | null = reachBesideTriangle(
         holder,
         triangle,
-        placeOnCrossingEdge(mover, edge, from),
+        origin,
         placeOnCrossingEdge(mover, edge, to),
         depth,
         weights,
+        distance,
       );
       if (reach === null || reach <= 0) return from;
       if (reach === 1) return to;
@@ -159,7 +165,7 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
         ? Math.max(from, lowerSum(from, -upperFrameProduct(reach, upperSum(from, -to))))
         : Math.min(from, upperSum(from, upperFrameProduct(reach, upperSum(to, -from))));
     }
-    const [besideLow, besideHigh] = [beside.get(low), beside.get(high)];
+    const besideLow = beside.get(low), besideHigh = beside.get(high);
     /** What the triangles beside the two vertices leave open. */
     const first: number =
       besideLow === undefined ? start : clear(besideLow, start, end, least);
@@ -170,12 +176,12 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
     if (first >= last) return true;
     let sided: boolean = false;
     // The label changes in the middle, so each part of the edge is asked by its own.
-    const open: [number, number][] =
-      labels !== null && labels[low] !== labels[high] && start < 0.5 && end > 0.5
-        ? [[0.5, end], [start, 0.5]]
-        : [[start, end]];
+    open.length = 0;
+    if (labels !== null && labels[low] !== labels[high] && start < 0.5 && end > 0.5)
+      open.push(0.5, end, start, 0.5);
+    else open.push(start, end);
     while (open.length !== 0 && record.worst === null) {
-      const [from, to]: [number, number] = open.pop()!;
+      const to = open.pop()!, from = open.pop()!;
       if (to <= first || from >= last) continue;
       const middle: number = (from + to) / 2;
       if (middle === from || middle === to) {
@@ -186,27 +192,33 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
       // A triangle within half of the touch leaves room to go on beside it.
       const near = search(point, Math.max(0, touch) / 2);
       if (near === null) return false;
+      // Both rays and every allowance on this interval use the same
+      // triangle and midpoint. Its distance bound is independent of depth.
+      const distance = measureToCrossingTriangle(holder, near.triangle, point, weights);
+      let back = middle, on = middle;
+      const leave = (depth: number): boolean => {
+        back = clear(near.triangle, middle, from, depth, point, distance);
+        on = clear(near.triangle, middle, to, depth, point, distance);
+        return on < Math.min(to, last) || back > Math.max(from, first);
+      };
+      if (!leave(least)) continue;
+      if (length === undefined) {
+        const [ax, ay, az] = pointOf(low);
+        const [bx, by, bz] = pointOf(high);
+        length = upperHypot3(
+          upperSum(Math.max(ax, bx), -Math.min(ax, bx)),
+          upperSum(Math.max(ay, by), -Math.min(ay, by)),
+          upperSum(Math.max(az, bz), -Math.min(az, bz)),
+        );
+      }
       const half: number = upperProduct(
         Math.max(upperSum(middle, -from), upperSum(to, -middle)), length,
       );
-      /** The parts on both sides that a depth beside the triangle at hand leaves open. */
-      const leave = (depth: number): readonly [number, number][] => {
-        const [back, on]: readonly number[] = [
-          clear(near.triangle, middle, from, depth), clear(near.triangle, middle, to, depth),
-        ];
-        return [
-          ...(on! < Math.min(to, last) ? [[on!, to] as [number, number]] : []),
-          ...(back! > Math.max(from, first) ? [[from, back!] as [number, number]] : []),
-        ];
-      };
-      let rest: readonly [number, number][] = leave(least);
-      if (rest.length === 0) continue;
       const own: number | null = labels === null ? null : labels[middle <= 0.5 ? low : high]!;
       const along: ICrossingDepth | null = findStrictestPlace(direction, point, near, own, half);
       if (budget.left < 0) return false;
       if (along === null) continue;
-      if (along.allowed > law.least) rest = leave(lowerSum(along.allowed, touch));
-      if (rest.length === 0) continue;
+      if (along.allowed > law.least && !leave(lowerSum(along.allowed, touch))) continue;
       if (!sided && isOffSurface(near)) {
         // The part never changes its side, so one place off the surface tells it.
         const inside: boolean | null = isInside(point);
@@ -215,9 +227,7 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
         sided = true;
       }
       /** The distance that a proof by this triangle has to admit at the place itself. */
-      const proven: number = Math.max(
-        farthestOf(near), measureToCrossingTriangle(holder, near.triangle, point, weights),
-      );
+      const proven: number = Math.max(farthestOf(near), distance);
       if (proven > touch) {
         // A place within the tolerance of the border of a region belongs to both sides.
         const here: ICrossingDepth | null =
@@ -233,7 +243,7 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
             // part would find one. So the pair is open, and the rest is asked only for places that
             // lie deeper by more than these errors.
             record.open = true;
-            rest = leave(
+            leave(
               upperSum(
                 upperSum(along.allowed, surplus),
                 upperSum(upperSum(record.error, record.error), near.error),
@@ -243,7 +253,10 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
         }
       }
       if (half <= record.tolerance / FINEST) record.open = true;
-      else open.push(...rest);
+      else {
+        if (on < Math.min(to, last)) open.push(on, to);
+        if (back > Math.max(from, first)) open.push(from, back);
+      }
     }
     return true;
   }
