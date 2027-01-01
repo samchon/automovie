@@ -44,7 +44,8 @@ export function equalValues(
     let fixed: WeakSet<object> | undefined;
     for (const item of common) {
       if (item === shared?.root) {
-        fixed = shared.members ??= descendants(item, debit);
+        shared.members ??= descendants(item, debit);
+        fixed = shared.members;
       } else if (!compare(item, item, same, debit)) return false;
     }
     // Every path inside an identical subtree pairs an object with itself.
