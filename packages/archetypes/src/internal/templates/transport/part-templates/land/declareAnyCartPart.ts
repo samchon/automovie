@@ -1,7 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeShoppingTrolley } from "../../../../../templates/vehicles/AutoMovieArchetypeShoppingTrolley";
-import { AutoMovieArchetypeWheelbarrow } from "../../../../../templates/vehicles/AutoMovieArchetypeWheelbarrow";
+import { declareHandCart } from "../../../declareHandCart";
 import type { AutoMovieArchetypeCart } from "../../support/AutoMovieArchetypeCart";
 import { declareCartPart } from "./declareCartPart";
 
@@ -9,13 +8,7 @@ import { declareCartPart } from "./declareCartPart";
 export function declareAnyCartPart(
   params: AutoMovieArchetypeCart.IPartParams = { kind: "cart" },
 ): IAutoMoviePartAssembly {
-  if (params.kind === "trolley") {
-    const { kind: _kind, ...rest } = params;
-    return AutoMovieArchetypeShoppingTrolley.part(rest);
-  }
-  if (params.kind === "wheelbarrow") {
-    const { kind: _kind, ...rest } = params;
-    return AutoMovieArchetypeWheelbarrow.part(rest);
-  }
+  if (params.kind === "trolley" || params.kind === "wheelbarrow")
+    return declareHandCart(params);
   return declareCartPart(params);
 }
