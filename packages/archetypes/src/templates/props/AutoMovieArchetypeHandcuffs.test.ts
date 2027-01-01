@@ -80,3 +80,16 @@ test("centres each lock on its box and places the pivots outside both wrist open
     assertTriple(site("pair", "linkedWear").at, [0.071, 0.007, -0.03], "wrist");
     assertTriple(port("pair", "joint:swing").at, [-0.105, 0.007, 0], "pivot");
   }));
+
+test("direct Handcuffs reference keeps both model fittings and the short chain", () => {
+  const models = AutoMovieArchetypeHandcuffs.REFERENCE;
+  for (const key of ["700C", "700C-6X"] as const) {
+    assert.equal(models[key].play, 0.0003);
+    assert.equal(models[key].opening, 180);
+    assert.equal(models[key].tightening, 12);
+    assert.equal(models[key].strand, 0.0035);
+    assert.equal(models[key].boxLength, 0.0145);
+  }
+  assert.equal(models["700C"].chain, 0.048);
+  assert.equal(Object.hasOwn(models["700C-6X"], "chain"), false);
+});
