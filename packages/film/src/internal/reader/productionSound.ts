@@ -307,9 +307,16 @@ export function productionSound(
     if (handle === null) return {};
     const posedPlacements: ReadonlySet<string> | undefined =
       play.posedPlacementsAt?.(second, side);
-    const activePlacements: ReadonlyMap<string, IAutoMovieRigidTransform> = new Map(
-      (activeStage?.placements ?? []).map(({ id, frame }) => [id, frame] as const),
-    );
+    let activePlacements: Map<string, IAutoMovieRigidTransform> | undefined;
+    const activePlacementFrame = (placementId: string): IAutoMovieRigidTransform | undefined => {
+      if (activePlacements === undefined) {
+        work?.debit("operations");
+        activePlacements = new Map(
+          (activeStage?.placements ?? []).map(({ id, frame }) => [id, frame] as const),
+        );
+      }
+      return activePlacements.get(placementId);
+    };
     const dynamicFillScale: preparePlaceAcoustics.DynamicFillScale = (
       placementId: string,
       opening: IAutoMovieEnvironmentRoomFace.IOpening,
@@ -324,7 +331,7 @@ export function productionSound(
       const posed: IAutoMovieRigidTransform =
         AutoMovieKinematicsStagedSampling.linkFrame(bodyState, 0);
       const restFrame: IAutoMovieRigidTransform =
-        activePlacements.get(placementId) ?? bound.restFrame;
+        activePlacementFrame(placementId) ?? bound.restFrame;
       const rel: IAutoMovieRigidTransform =
         AutoMovieGeometryRigidTransform.prepareCompose(
           AutoMovieGeometryRigidTransform.inverse(restFrame),

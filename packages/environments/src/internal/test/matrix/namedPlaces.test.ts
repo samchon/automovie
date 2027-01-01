@@ -187,7 +187,7 @@ for (const [family, name, space] of [
       controlLayouts += control.take("environment.")["environment.layout"] ?? 0;
       control.compiler.close();
     }
-    assert.ok(controlLayouts > filledLayouts, "repeated separate compiles exceed one layout per distinct edit");
+    assert.ok(controlLayouts > Math.max(1, filledLayouts), "repeated separate compiles exceed the one-layout bound");
     owner.close();
   });
 }

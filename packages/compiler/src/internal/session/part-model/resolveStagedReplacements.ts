@@ -9,23 +9,9 @@ import type {
 import { scopedDeclarationKey } from "../../records/scopedDeclarationKey";
 import type { IDeclarationKey } from "../../rig-reading/IDeclarationKey";
 import type { IGroundPlacement } from "../../rig-reading/IGroundPlacement";
-import type { IRigFinding } from "../../rig-reading/IRigFinding";
-import { rigFinding } from "../../rig-reading/rigFinding";
 import { prepareReplacementPaths } from "./prepareReplacementPaths";
 
 type Replacement = IAutoMovieStagingBody.IPlacement;
-const provisionalByAccepted = new WeakMap<
-  readonly IAutoMovieStagedMotion.IReplacement[],
-  ReadonlySet<string>
->();
-
-/** Whether a base-missing claim was accepted provisionally for active-state resolution. */
-export function isProvisionalReplacement(
-  accepted: readonly IAutoMovieStagedMotion.IReplacement[],
-  body: string,
-): boolean {
-  return provisionalByAccepted.get(accepted)?.has(body) === true;
-}
 interface IGround {
   readonly body: string;
   /** Null marks an address with several occurrences. */
@@ -33,10 +19,10 @@ interface IGround {
 }
 
 /**
- * Bind a body's start, obstacle mask and release to one ground occurrence.
- *
- * The rig reader reports each environment's findings at its own body. These
- * findings belong to the bodies that ask to take the place of an occurrence.
+ * Prepare replacement bodies for the initial staging solve and let the
+ * environment-axis pass resolve every claim against the active layouts at
+ * takeover. Base ambiguity or absence is not decided here: a timed layout can
+ * add, remove or disambiguate the same address.
  */
 export function resolveStagedReplacements(
   context: IAutoMovieCompilerQueryContext,
@@ -45,7 +31,6 @@ export function resolveStagedReplacements(
   placements: (context: IAutoMovieCompilerQueryContext, key: IDeclarationKey<"environment">) =>
     readonly IGroundPlacement[],
   accepted: IAutoMovieStagedMotion.IReplacement[],
-  errors: IRigFinding[],
 ): IAutoMovieStaging {
   const grounds: IGround[] = [];
   const byDeclaration = new Map<string, IGround["find"]>();
@@ -106,8 +91,6 @@ export function resolveStagedReplacements(
     grounds.push({ body: body.id, find });
   }
 
-  const claimed: Map<string, string> = new Map();
-  const provisional: Set<string> = new Set();
   for (const [index, body] of (bodies ?? staging.bodies).entries()) {
     const { replaces } = body;
     if (!replaces) continue;
@@ -125,56 +108,27 @@ export function resolveStagedReplacements(
       found = match;
       owner = ground.body;
     }
-    const expanded = found && (found.path.length !== replaces.path.length ||
+    const unique = found !== undefined && owner !== undefined && !ambiguous;
+    const expanded = unique && (found.path.length !== replaces.path.length ||
       found.path.some((segment, i) => segment !== replaces.path[i]));
-    const key: string = found && expanded ? JSON.stringify([found.path, found.iterations]) : address;
-    const other: string | undefined = claimed.get(key);
-    const missing = !found || owner === undefined;
-    if (ambiguous || other !== undefined || (missing && grounds.length === 0)) {
-      errors.push(rigFinding({
-        kind: ambiguous ? "ambiguous" : other !== undefined ? "conflict" : "reference",
-        segments: ["bodies", index, "replaces", "path"],
-        value: key,
-        expected: "One body for a unique placement of a named environment",
-        reason: ambiguous ? "Several placements match this address among the named grounds." :
-          other !== undefined ? `The body "${other}" already replaces this placement.` :
-            "No ground body has this placement.",
-        fix: "Name one environment containing the placement and give its path and repeat selections to one body.",
-      }));
-      const { replaces: _ignored, ...rest } = body;
-      (bodies ??= [...staging.bodies])[index] = rest;
-      continue;
-    }
-    if (missing) {
-      // A conditional placement can exist only in a non-base state. Keep the
-      // claim provisional until the active layout at takeover resolves it.
-      claimed.set(address, body.id);
-      provisional.add(body.id);
-      accepted.push({
-        body: body.id,
-        ground: grounds[0]!.body,
-        path: replaces.path,
-        iterations: replaces.iterations,
-      });
-      (bodies ??= [...staging.bodies])[index] = {
-        ...body,
-        start: body.start ?? {
-          in: { type: "world" },
-          place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-        },
-      };
-      continue;
-    }
-    if (!found || owner === undefined) continue;
-    claimed.set(key, body.id);
-    accepted.push({ body: body.id, ground: owner, path: found.path, iterations: found.iterations });
-    if (body.start && !expanded) continue;
+    accepted.push({
+      body: body.id,
+      ground: unique ? owner : grounds[0]?.body ?? "",
+      path: unique ? found.path : replaces.path,
+      iterations: unique ? found.iterations : replaces.iterations,
+    });
+    if (body.start && unique && !expanded) continue;
     (bodies ??= [...staging.bodies])[index] = {
       ...body,
-      replaces: { ...replaces, path: found.path },
-      start: body.start ?? { in: { type: "world" }, place: found.frame },
+      replaces: { ...replaces, ...(unique ? { path: found.path, iterations: found.iterations } : {}) },
+      start: body.start ?? {
+        in: { type: "world" },
+        place: unique ? found.frame : {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
     };
   }
-  if (provisional.size > 0) provisionalByAccepted.set(accepted, provisional);
   return bodies ? { ...staging, bodies } : staging;
 }

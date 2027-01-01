@@ -2,6 +2,7 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerRequest,
+  IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
 } from "@automovie/interface";
 
@@ -77,6 +78,18 @@ export function playEvents(
   }
   let staged: IStagedScene | null = prepared?.staged ?? null;
   let spans: readonly IStages.ISpan[] | undefined;
+  let spansMotion: IAutoMovieStagedMotion | undefined;
+  function ensureSpans(motion: IAutoMovieStagedMotion): readonly IStages.ISpan[] {
+    if (spans !== undefined &&
+      (spansMotion === motion || spansMotion?.environmentStates === motion.environmentStates))
+      return spans;
+    spans = sceneTimeline(stages, binding, base(), motion, (layout) => {
+      gatherCauses(found, "film.events",
+        { segments: ["scene", "environment"], value: binding.scene.id }, layout.result);
+    });
+    spansMotion = motion;
+    return spans;
+  }
   let declaration: IStages.Declaration["value"] | undefined;
   function base(): IStages.Declaration["value"] {
     if (declaration !== undefined) return declaration;
@@ -92,15 +105,10 @@ export function playEvents(
       ["scene", "environment"],
       binding.scene.id,
     );
-    let eventSpans: readonly IStages.ISpan[] | undefined;
     function eventLayoutAt(second: number, side?: AutoMovieCompilerSide): IShotReader["stage"] {
       const motion = staging.compiled.motion;
       if (!motion.environmentStates?.length) return environment ?? null;
-      eventSpans ??= sceneTimeline(stages, binding, base(), motion, (layout) => {
-        gatherCauses(found, "film.events",
-          { segments: ["scene", "environment"], value: binding.scene.id }, layout.result);
-      });
-      return selectTimedLayout(eventSpans, second, side)?.result.value ?? environment ?? null;
+      return selectTimedLayout(ensureSpans(motion), second, side)?.result.value ?? environment ?? null;
     }
     // Only the facts of the events are asked, so no feature of the camera is looked up.
     const repeated = staging.compiled.motion.replacements === undefined &&
@@ -129,16 +137,12 @@ export function playEvents(
   let excludedRides: ReturnType<typeof replacedPaths> | undefined;
   function layoutAt(second: number, side?: AutoMovieCompilerSide): IShotReader["stage"] {
     if (!staged?.motion.environmentStates?.length) return environment ?? null;
-    spans ??= sceneTimeline(stages, binding, base(), staged.motion, (layout) => {
-      gatherCauses(found, "film.events",
-        { segments: ["scene", "environment"], value: binding.scene.id }, layout.result);
-    });
-    return selectTimedLayout(spans, second, side)?.result.value ?? environment ?? null;
+    return selectTimedLayout(ensureSpans(staged.motion), second, side)?.result.value ?? environment ?? null;
   }
   function ridingAt(scene: IStagedScene, second: number, side: AutoMovieCompilerSide): prepareRidingPlaces.IPrepared | null {
     if (!scene.placed.size) return null;
     if (prepared) return prepared.ridingAt?.(second, side) ?? null;
-    const selected = spans && selectTimedSpan(spans, second, side)?.layout;
+    const selected = selectTimedSpan(ensureSpans(scene.motion), second, side)?.layout;
     const layout = selected?.result.value ? selected : null;
     const known = rides.get(layout);
     if (known !== undefined) return known;

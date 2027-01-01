@@ -54,6 +54,18 @@ export function evaluateEnvironmentAxisChanges(
   const { staging, motion, continues, readEnvironment, compileEnvironment } = props;
   const { schedule, staging: selected } = props.timed;
   type Selected = (typeof selected.statements)[number];
+  const baseLayouts = new Map<string, IAutoMovieCompiledEnvironment | null>();
+  const baseLayoutOf = (bodyId: string): IAutoMovieCompiledEnvironment | null => {
+    if (baseLayouts.has(bodyId)) return baseLayouts.get(bodyId)!;
+    const body = staging.bodies.find((candidate) => candidate.id === bodyId);
+    let layout: IAutoMovieCompiledEnvironment | null = null;
+    if (body?.rig.type === "reference" && body.rig.target === "environment") {
+      const declaration = readEnvironment(body.rig.id, body.rig.scope);
+      if (declaration) layout = compileEnvironment(declaration).value;
+    }
+    baseLayouts.set(bodyId, layout);
+    return layout;
+  };
   const relationInputs: Selected[] = [];
   const routeInputs: Selected[] = [];
   work?.debit("operations", selected.statements.length);
@@ -78,6 +90,7 @@ export function evaluateEnvironmentAxisChanges(
       layoutCompiles: 0,
       sample: () => undefined,
       layoutOf: () => null,
+      baseLayoutOf,
     };
   }
 
@@ -1249,6 +1262,7 @@ export function evaluateEnvironmentAxisChanges(
       if (!active) return null;
       return bySnapshot.get(active.choices)?.get(bodyId) ?? null;
     },
+    baseLayoutOf,
   };
 }
 
@@ -1328,6 +1342,7 @@ export namespace evaluateEnvironmentAxisChanges {
       second: number,
       side?: AutoMovieCompilerSide,
     ) => IAutoMovieCompiledEnvironment | null;
+    readonly baseLayoutOf: (bodyId: string) => IAutoMovieCompiledEnvironment | null;
   }
 
   /**

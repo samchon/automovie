@@ -27,19 +27,20 @@ function watchDisposal(root: THREE.Object3D) {
     if (!geometries.includes(object.geometry)) geometries.push(object.geometry);
   });
   const counts = new Map<object, number>();
-  for (const resource of [...materials, ...geometries]) {
-    const original = resource.dispose.bind(resource);
-    resource.dispose = (): void => {
+  for (const resource of [...materials, ...geometries])
+    resource.addEventListener("dispose", () => {
       counts.set(resource, (counts.get(resource) ?? 0) + 1);
-      original();
-    };
-  }
+    });
   return {
     materials,
     geometries,
     counts,
     total(): number {
       return [...counts.values()].reduce((sum, value) => sum + value, 0);
+    },
+    eachDisposed(count: number): void {
+      for (const resource of [...materials, ...geometries])
+        assert.equal(counts.get(resource) ?? 0, count, `${resource.type} dispose events`);
     },
   };
 }
@@ -123,10 +124,70 @@ test("retires one abandoned environment group per membership change and disposes
   assert.equal(scene.children.filter((child) => child.name.startsWith("environment:draw-groups:")).length, 0);
   const disposedAfterClose = watched!.total();
   assert.ok(disposedAfterClose > 0, "final disposal releases the shared template resources");
+  watched!.eachDisposed(1);
   const beforeRepeat = scene.children.length;
   groups.dispose();
   assert.equal(scene.children.length, beforeRepeat, "repeated disposal releases nothing again");
   assert.equal(watched!.total(), disposedAfterClose, "repeated disposal releases no resource again");
+  watched!.eachDisposed(1);
+});
+
+test("keeps mounted resources through a failed mount and disposes them once on close", () => {
+  const model: IAutoMovieModel = { ...createModel(), id: "mount-failure-model" };
+  const base = createTestProduction([{ shot: "a", duration: 2 }, { shot: "b", duration: 2 }]);
+  const production: IAutoMovieProductionReader = Object.assign(Object.create(base) as IAutoMovieProductionReader, {
+    layer(entryId: string, seconds: number) {
+      if (entryId === "play-1") {
+        return { success: false as const, value: null, errors: [] };
+      }
+      const placement = "a-1";
+      return {
+        success: true as const,
+        value: {
+          type: "play" as const,
+          entryId,
+          view: {
+            shotId: entryId,
+            shotSecond: seconds,
+            environment: {
+              id: "env-mount-failure",
+              key: entryId,
+              spaces: [],
+              placements: [{
+                id: placement, entryId: placement, path: [placement], iterations: [],
+                frame: FRAME, model: null, bounds: null, anchored: false, anchoredParts: [],
+              }],
+            },
+            draws: [{ placement, model }],
+            instances: [],
+            surfaceGraphics: [],
+            practicalSurfaces: [],
+            flames: [],
+            fonts: [],
+          },
+        },
+      };
+    },
+  });
+  const scene = new THREE.Scene();
+  const groups = prepareFilmEnvironmentDrawGroups(production, scene);
+  groups.place(0.5);
+  const mounted = scene.getObjectByName("environment:draw-groups:play-0");
+  assert.ok(mounted !== undefined);
+  const watched = watchDisposal(mounted);
+  try {
+    groups.place(1.5);
+    watched.eachDisposed(0);
+    assert.ok(mounted.parent !== null, "the previously mounted entry keeps its resources");
+    groups.place(0.5);
+    watched.eachDisposed(0);
+    assert.equal(mounted.visible, true);
+  } finally {
+    groups.dispose();
+  }
+  watched.eachDisposed(1);
+  groups.dispose();
+  watched.eachDisposed(1);
 });
 
 test("evicts the oldest retained entry and disposes only its own resources once", () => {
@@ -180,14 +241,15 @@ test("evicts the oldest retained entry and disposes only its own resources once"
       if (i < 6) watched.push(watchDisposal(current));
     }
     assert.equal(root("play-0"), undefined, "the oldest retained entry is evicted");
-    assert.equal(watched[0]!.total() > 0, true, "the evicted entry's own resources are disposed");
-    assert.equal(watched[1]!.total(), 0, "a surviving entry keeps its resources");
+    watched[0]!.eachDisposed(1);
+    watched[1]!.eachDisposed(0);
     assert.ok(root("play-6") !== undefined);
   } finally {
     groups.dispose();
   }
-  for (const entry of watched.slice(1)) assert.ok(entry.total() > 0, "final disposal releases retained entries");
+  for (const entry of watched.slice(1)) entry.eachDisposed(1);
   const beforeRepeat = scene.children.length;
   groups.dispose();
   assert.equal(scene.children.length, beforeRepeat);
+  for (const entry of watched) entry.eachDisposed(1);
 });

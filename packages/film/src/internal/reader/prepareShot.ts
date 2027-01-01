@@ -739,9 +739,12 @@ export function prepareShot(
       else timed.add(layout);
     };
     for (const point of points) {
-      mark(point, "right");
-      if (point > clipStart || timedSpans.some((span) => span.from < point))
+      if (point === clipEnd && clipEnd > clipStart) mark(point, "left");
+      else if (point === clipStart) mark(point, "right");
+      else {
         mark(point, "left");
+        mark(point, "right");
+      }
     }
     return { base, timed };
   })();
@@ -1136,33 +1139,6 @@ export function prepareShot(
     : [];
   const placements: readonly IAutoMovieEnvironment.IPlacement[] =
     stage?.placements ?? [];
-  const baseFindings: IFindings = { errors: [], warnings: [] };
-  const resolvedFlames: resolveShotFlames.IResult = resolveShotFlames(
-    cues,
-    draws,
-    placements,
-    lighting,
-    end - start,
-  );
-  for (const fault of resolvedFlames.errors)
-    baseFindings.errors.push({ ...fault, reason: `${fault.reason} The flame is left out.` });
-  const burningResolved: readonly resolveShotFlames.IResolvedCue[] =
-    resolvedFlames.burning;
-  const burning: typeof cues = burningResolved.map(({ cue }) => cue);
-  for (const { cue: { id, node, emitter }, site } of burningResolved) {
-    const body: number | null = stagedBody(played, node);
-    if (
-      site.rides !== undefined &&
-      body !== null &&
-      !(played.carriedSite ? played.carriedSite(body, site) : carrySite(played, body, site))
-    )
-      baseFindings.errors.push(finding("flames",
-        `The rig of the body that stands for "${node}" has no contact "${emitter}". The flame "${id}" burns where that contact is at rest.`));
-  }
-  const materials = gather(
-    baseFindings,
-    practicalMaterials(display ? shot : {}, draws, end - start),
-  )!;
   const screenContext: surfaceGraphics.IScreenContext | undefined =
     display
       ? collectShotScreenContext(
@@ -1174,70 +1150,104 @@ export function prepareShot(
           span?.entry.entryId,
         )
       : undefined;
-  const pictures = gather(
-    baseFindings,
-    surfaceGraphics(display ? shot : {}, draws, end - start, screenContext, admitFonts),
-  )!;
-  const hasPracticalLights: boolean = hasPracticalEmitters(lighting);
-  const burn: ReturnType<typeof prepareFlames> = prepareFlames(
-    burning,
-    draws,
-    placements,
-    lighting,
-    burningResolved,
-  );
-  if (reachable.base) {
-    found.errors.push(...baseFindings.errors);
-    found.warnings.push(...baseFindings.warnings);
-  }
-  const baseTracks: IStateTracks = {
-    materials,
-    pictures,
-    burn,
-    hasFlames: burning.length > 0,
+  const keyVisual = (trackIndex: number, keyIndex: number): IStateVisual | null => {
+    const key = shot.practicalSurfaces?.[trackIndex]?.keys[keyIndex];
+    if (key === undefined) return null;
+    const layout = selectTimedLayout(timedSpans, start + key.time, "right");
+    return layout !== null && timedVisuals.has(layout) ? timedVisuals.get(layout)! : null;
   };
-  const stateTracks = new Map<IStateVisual, IStateTracks>();
-  for (const [layout, visual] of timedVisuals.entries()) {
-    if (!reachable.timed.has(layout)) continue;
-    const stateFindings: IFindings = { errors: [], warnings: [] };
-    const stateDraws = visual.draws;
-    const statePlacements: readonly IAutoMovieEnvironment.IPlacement[] =
-      visual.stage?.placements ?? [];
-    const stateFlames = resolveShotFlames(cues, stateDraws, statePlacements, visual.lighting, end - start);
-    for (const fault of stateFlames.errors)
-      stateFindings.errors.push({ ...fault, reason: `${fault.reason} The flame is left out.` });
-    const stateBurningResolved: readonly resolveShotFlames.IResolvedCue[] = stateFlames.burning;
-    const stateBurning: typeof cues = stateBurningResolved.map(({ cue }) => cue);
-    for (const { cue: { id, node, emitter }, site } of stateBurningResolved) {
+  const prepareTracks = (
+    layoutDraws: readonly IAutoMovieCompilerEnvironment.IDraw[],
+    layoutPlacements: readonly IAutoMovieEnvironment.IPlacement[],
+    layoutLighting: IAutoMovieFilmView["lighting"],
+    findings: IFindings,
+    activeKey: (trackIndex: number, keyIndex: number) => boolean,
+  ): {
+    readonly tracks: IStateTracks;
+    readonly resolved: resolveShotFlames.IResult;
+  } => {
+    const resolved = resolveShotFlames(cues, layoutDraws, layoutPlacements, layoutLighting, end - start);
+    for (const fault of resolved.errors)
+      findings.errors.push({ ...fault, reason: `${fault.reason} The flame is left out.` });
+    const burningResolved = resolved.burning;
+    const burning: typeof cues = burningResolved.map(({ cue }) => cue);
+    for (const { cue: { id, node, emitter }, site } of burningResolved) {
       const body: number | null = stagedBody(played, node);
       if (
         site.rides !== undefined &&
         body !== null &&
         !(played.carriedSite ? played.carriedSite(body, site) : carrySite(played, body, site))
-      ) stateFindings.errors.push(finding("flames",
+      ) findings.errors.push(finding("flames",
         `The rig of the body that stands for "${node}" has no contact "${emitter}". The flame "${id}" burns where that contact is at rest.`));
     }
-    const stateMaterials = gather(
-      stateFindings,
-      practicalMaterials(display ? shot : {}, stateDraws, end - start),
+    const materials = gather(
+      findings,
+      practicalMaterials(display ? shot : {}, layoutDraws, end - start, activeKey),
     )!;
-    const statePictures = gather(
-      stateFindings,
-      surfaceGraphics(display ? shot : {}, stateDraws, end - start, screenContext, admitFonts),
+    const pictures = gather(
+      findings,
+      surfaceGraphics(display ? shot : {}, layoutDraws, end - start, screenContext, admitFonts),
     )!;
-    stateTracks.set(visual, {
-      materials: stateMaterials,
-      pictures: statePictures,
-      burn: prepareFlames(stateBurning, stateDraws, statePlacements, visual.lighting, stateBurningResolved),
-      hasFlames: stateBurning.length > 0,
-    });
+    return {
+      tracks: {
+        materials,
+        pictures,
+        burn: prepareFlames(burning, layoutDraws, layoutPlacements, layoutLighting, burningResolved),
+        hasFlames: burning.length > 0,
+      },
+      resolved,
+    };
+  };
+  const hasPracticalLights: boolean = hasPracticalEmitters(lighting);
+  let baseTracksCandidate: IStateTracks | undefined;
+  let baseCarryLights: ReturnType<typeof prepareCarriedLights> | undefined;
+  if (reachable.base) {
+    const baseFindings: IFindings = { errors: [], warnings: [] };
+    const prepared = prepareTracks(
+      draws,
+      placements,
+      lighting,
+      baseFindings,
+      (trackIndex, keyIndex) => keyVisual(trackIndex, keyIndex) === null,
+    );
+    baseTracksCandidate = prepared.tracks;
+    baseCarryLights = prepareCarriedLights(draws, placements, prepared.resolved);
+    found.errors.push(...baseFindings.errors);
+    found.warnings.push(...baseFindings.warnings);
+  }
+  const stateTracks = new Map<IStateVisual, IStateTracks>();
+  for (const [layout, visual] of timedVisuals.entries()) {
+    if (!reachable.timed.has(layout)) continue;
+    const stateFindings: IFindings = { errors: [], warnings: [] };
+    const prepared = prepareTracks(
+      visual.draws,
+      visual.stage?.placements ?? [],
+      visual.lighting,
+      stateFindings,
+      (trackIndex, keyIndex) => keyVisual(trackIndex, keyIndex) === visual,
+    );
+    stateTracks.set(visual, prepared.tracks);
     found.errors.push(...stateFindings.errors);
     found.warnings.push(...stateFindings.warnings);
   }
+  if (baseTracksCandidate === undefined) {
+    const fallbackVisual = stateTracks.keys().next().value as IStateVisual | undefined;
+    if (fallbackVisual !== undefined) {
+      baseTracksCandidate = stateTracks.get(fallbackVisual)!;
+      baseCarryLights = fallbackVisual.carryLights;
+    } else {
+      const fallbackFindings: IFindings = { errors: [], warnings: [] };
+      const prepared = prepareTracks(draws, placements, lighting, fallbackFindings, () => true);
+      baseTracksCandidate = prepared.tracks;
+      baseCarryLights = prepareCarriedLights(draws, placements, prepared.resolved);
+      found.errors.push(...fallbackFindings.errors);
+      found.warnings.push(...fallbackFindings.warnings);
+    }
+  }
+  const baseTracks: IStateTracks = baseTracksCandidate!;
   const hasFlames: boolean = (reachable.base && baseTracks.hasFlames) ||
     [...stateTracks.values()].some((tracks) => tracks.hasFlames);
-  const carryLights: ReturnType<typeof prepareCarriedLights> =
-    prepareCarriedLights(draws, placements, resolvedFlames);
+  const carryLights: ReturnType<typeof prepareCarriedLights> = baseCarryLights!;
 
   const baseVisual: IStateVisual = {
     stage,

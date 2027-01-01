@@ -189,7 +189,7 @@ for (const family of ["spine", "focus", "stack", "network"] as const) {
       controlLayouts += control.take("environment.")["environment.layout"] ?? 0;
       control.compiler.close();
     }
-    assert.ok(controlLayouts > changedLayouts, "repeated separate compiles exceed one layout per distinct edit");
+    assert.ok(controlLayouts > Math.max(1, changedLayouts), "repeated separate compiles exceed the one-layout bound");
     kept.close();
   });
 }

@@ -154,21 +154,18 @@ test("repeated definitions share one layout and keep distinct placement, draw an
     const shot = read(counted.compiler, make(keys));
     assert.deepEqual(shot.errors, []);
     const work = counted.take("environment.");
-    assert.ok((work["environment.layout"] ?? 0) <= 1, JSON.stringify(work));
-    assert.ok((work["environment.elements"] ?? 0) <= 1, JSON.stringify(work));
-    assert.ok((work["environment.solids"] ?? 0) <= 1, JSON.stringify(work));
+    for (const name of ["environment.layout", "environment.elements", "environment.solids"])
+      assert.ok((work[name] ?? 0) <= 1, JSON.stringify(work));
     assert.deepEqual(read(counted.compiler, make(keys)), shot);
     assert.deepEqual(counted.take("environment."), {});
     const editedShot = read(counted.compiler, repeatedEnv(keys, 2, 0.8));
     const editWork = counted.take("environment.");
-    assert.ok((editWork["environment.layout"] ?? 0) <= 1, JSON.stringify(editWork));
-    assert.ok((editWork["environment.elements"] ?? 0) <= 1, JSON.stringify(editWork));
-    assert.ok((editWork["environment.solids"] ?? 0) <= 1, JSON.stringify(editWork));
+    for (const name of ["environment.layout", "environment.elements", "environment.solids"])
+      assert.ok((editWork[name] ?? 0) <= 1, JSON.stringify(editWork));
     assert.deepEqual(read(counted.compiler, make(keys)), shot);
     const undoWork = counted.take("environment.");
-    assert.ok((undoWork["environment.layout"] ?? 0) <= 1, JSON.stringify(undoWork));
-    assert.ok((undoWork["environment.elements"] ?? 0) <= 1, JSON.stringify(undoWork));
-    assert.ok((undoWork["environment.solids"] ?? 0) <= 1, JSON.stringify(undoWork));
+    for (const name of ["environment.layout", "environment.elements", "environment.solids"])
+      assert.ok((undoWork[name] ?? 0) <= 1, JSON.stringify(undoWork));
     assert.notDeepEqual(editedShot.placements, shot.placements);
     assert.equal(shot.placements.length, keys.length * 2);
     assert.equal(new Set(shot.placements.map(({ id }) => id)).size, keys.length * 2);

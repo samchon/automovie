@@ -26,7 +26,6 @@ import type { IBinding } from "../records/IBinding";
 import { createUsePlan } from "../records/createUsePlan";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { isWornBy } from "../rig-reading/isWornBy";
-import type { IRigFinding } from "../rig-reading/IRigFinding";
 import { installRigReading } from "../rig-reading/installRigReading";
 import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
 import type { IServiceHost } from "../session/IServiceHost";
@@ -103,15 +102,11 @@ export function installStaging(
     },
     passes,
     (context, staging, scope, replacements) => {
-      const replacementErrors: IRigFinding[] = [];
       const standing = replacements === undefined ? staging : resolveStagedReplacements(
-        context, staging, scope, placements, replacements, replacementErrors,
+        context, staging, scope, placements, replacements,
       );
       const controls = resolveStagedControls(context, standing, () => openPartModelQueries(registry));
-      if (!controls.success && controls.value === null)
-        return replacementErrors.length
-          ? { ...controls, errors: [...replacementErrors, ...controls.errors] }
-          : controls;
+      if (!controls.success && controls.value === null) return controls;
       const afterControls = controls.value ?? standing;
       const watered = resolveStagingWater(
         afterControls,
@@ -130,11 +125,10 @@ export function installStaging(
           return waters?.read?.(request, id);
         },
       );
-      if (!replacementErrors.length && watered.success && controls.success && !(watered.warnings?.length) && !(controls.warnings?.length)) {
+      if (watered.success && controls.success && !(watered.warnings?.length) && !(controls.warnings?.length)) {
         return watered;
       }
       const errors = [
-        ...replacementErrors,
         ...(controls.success ? [] : controls.errors),
         ...(watered.success ? [] : watered.errors),
       ];
@@ -189,6 +183,7 @@ export function installStaging(
         motion: updatedMotion,
         findings: [...outcome.findings, ...limits],
         layoutOf: outcome.layoutOf,
+        baseLayoutOf: outcome.baseLayoutOf,
       };
     },
     (context, staging) => {

@@ -21,6 +21,7 @@ import { uniqueTargets } from "./uniqueTargets";
 export function practicalMaterials(
   shot: Pick<IBinding["shot"], "practicalSurfaces">,
   draws: readonly IAutoMovieCompilerEnvironment.IDraw[], duration: number,
+  activeKey?: (trackIndex: number, keyIndex: number) => boolean,
 ): IFilmResult<IReader, IReader> {
   type ITrack = NonNullable<typeof shot.practicalSurfaces>[number];
   const found: IFindings = { errors: [], warnings: [] };
@@ -56,7 +57,8 @@ export function practicalMaterials(
     targets.set(track.node, parts);
     let previous: number = -Infinity;
     const keys: ITrack["keys"][number][] = [];
-    for (const [j, key] of track.keys.entries())
+    for (const [j, key] of track.keys.entries()) {
+      if (activeKey !== undefined && !activeKey(i, j)) continue;
       if (key.time >= 0 && key.time > previous && key.time < duration &&
         material(selected.model.materials, key.material)) {
         previous = key.time;
@@ -64,7 +66,8 @@ export function practicalMaterials(
       } else found.errors.push(filmFinding("film.material", "presentation", ["practicalSurfaces", i, "keys", j], key.material,
         "Ordered shot-local keys naming available materials", "Invalid key time or material. The key is left out.",
         "Use strictly increasing keys before the shot end and materials of the selected model."));
-    if (track.keys[0]?.time !== 0) found.errors.push(filmFinding("film.material", "presentation", ["practicalSurfaces", i, "keys"], track.node,
+    }
+    if ((activeKey?.(i, 0) ?? true) && track.keys[0]?.time !== 0) found.errors.push(filmFinding("film.material", "presentation", ["practicalSurfaces", i, "keys"], track.node,
       "An opening material", "The first key must be at zero. The first key that counts holds from the opening.", "Add the opening key."));
     if (keys.length) tracks.push({ ...track, keys });
   }

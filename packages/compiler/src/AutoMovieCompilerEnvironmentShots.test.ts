@@ -1,5 +1,5 @@
 import { AutoMovieFilmOperations } from "@automovie/film";
-import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
+import { AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentEntry,
@@ -226,6 +226,18 @@ function bodyX(view: ReturnType<typeof playView>, index: number): number {
   const state = view.staged.sample.bodies[index];
   assert.ok(state !== undefined && state.type === "present");
   return AutoMovieKinematicsStagedSampling.linkFrame(state, 0).position.x;
+}
+
+function motionX(
+  motion: Parameters<typeof AutoMovieKinematicsMotionPlaying.prepare>[0]["motion"],
+  index: number,
+  second: number,
+): number {
+  const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+  assert.ok(player.success, JSON.stringify(player.success ? [] : player.errors));
+  const state = player.value.read({ second, side: "right", rates: false }).bodies[index];
+  assert.ok(state?.type === "present", JSON.stringify(state));
+  return state.frames[0]!;
 }
 
 test("Film reads a state set at staging start, continuation, delayed spans and an interior cut", () => {
@@ -604,7 +616,13 @@ test("two shots follow one repeated door edit fresh and retained across readers"
   const model = cubeModel("door-body", 0.4);
   const run = (compiler: AutoMovieCompiler, edited: boolean) => {
     const env = repeatedEnv(edited ? 2 : 0, edited ? 0.8 : 0.4);
-    const stage = staging("two", [envBody("hotel", "hotel")]);
+    const compiledEnv = compiler.environment.compile(env);
+    assert.ok(compiledEnv.success && compiledEnv.value);
+    const nearDoor = compiledEnv.value.placements.find(({ path }) => path.join("/") === "wing/near/door")!;
+    const stage = staging("two", [
+      envBody("hotel", "hotel"),
+      partBody("near-body", "door-body", { path: nearDoor.path, iterations: nearDoor.iterations }),
+    ]);
     const seq = sequence("two-film", [
       { id: "p1", shot: shot("s1", "two", "hotel", 0, 1), duration: 1 },
       { id: "p2", shot: shot("s2", "two", "hotel", 1, 2), duration: 1 },
@@ -623,13 +641,20 @@ test("two shots follow one repeated door edit fresh and retained across readers"
       assert.ok(world.success && routes.success);
       return {
         camera: view.camera,
+        bodyX: bodyX(view, 1),
         placements: env.placements.map(({ id, path, frame, bounds }) => ({ id, path, frame, bounds })),
         draws: view.draws.map(({ placement }) => placement),
         shapes: [...world.value.anchored, ...world.value.movable].map(({ id, entryId, bounds }) => ({ id, entryId, bounds })),
         routes: routes.value.links.map(({ connectorId, from, to }) => ({ connectorId, from, to })),
       };
     };
-    return { first: sample(0.5), second: sample(1.5), sound: sound.value };
+    const first = sample(0.5);
+    const second = sample(1.5);
+    assert.equal(first.bodyX, nearDoor.frame.position.x);
+    assert.equal(second.bodyX, nearDoor.frame.position.x);
+    assert.ok(!first.draws.includes(nearDoor.id));
+    assert.ok(first.draws.some((id) => id.includes("/far/door")));
+    return { first, second, sound: sound.value, nearDoorId: nearDoor.id };
   };
   using retained = new AutoMovieCompiler();
   const before = run(retained, false);
@@ -644,6 +669,8 @@ test("two shots follow one repeated door edit fresh and retained across readers"
   assert.deepEqual(edited.first.placements, edited.second.placements);
   assert.deepEqual(edited.first.draws, before.first.draws);
   assert.deepEqual(edited.first.routes, before.first.routes);
+  assert.equal(before.first.bodyX, 0);
+  assert.equal(edited.first.bodyX, 2);
   const farShapes = (shot: typeof before.first) => shot.shapes.filter(({ entryId }) => entryId.includes("/far/"));
   assert.deepEqual(farShapes(edited.first), farShapes(before.first));
   assert.notDeepEqual(
@@ -654,4 +681,137 @@ test("two shots follow one repeated door edit fresh and retained across readers"
   using fresh = new AutoMovieCompiler();
   assert.deepEqual(run(fresh, true), edited);
   assert.deepEqual(run(retained, false), before);
+});
+
+test("replacement claims resolve all active grounds at takeover for swap, ambiguity, disambiguation and delayed existence", () => {
+  using compiler = new AutoMovieCompiler();
+  const model = cubeModel("gate-body", 0.4);
+  const baseA: IAutoMovieEnvironmentDeclaration = {
+    type: "environment", id: "groundA", axes: { gate: ["closed", "open"] }, choices: { gate: "open" },
+    entries: [
+      mass("gate", 3, { axis: "gate", option: "open" }),
+      mass("sibling", 4),
+    ],
+  };
+  const baseB: IAutoMovieEnvironmentDeclaration = {
+    type: "environment", id: "groundB", axes: { gate: ["closed", "open"] }, choices: { gate: "closed" },
+    entries: [
+      mass("gate", 5, { axis: "gate", option: "open" }),
+      mass("sibling", 6),
+    ],
+  };
+  const openB: IAutoMovieEnvironmentDeclaration = { ...baseB, choices: { gate: "open" } };
+  const gatePath = { path: ["gate", "facade"] as const, iterations: [] as const };
+
+  const swapStage = staging("swap", [
+    envBody("A", "groundA"),
+    envBody("B", "groundB"),
+    partBody("gate-body", "gate-body", { ...gatePath, from: { type: "instant", id: "pickup" } }),
+  ], [
+    { type: "instant", id: "pickup", at: { type: "second", second: 1 } },
+    { type: "set", id: "close-a", occurrence: ["A"], axis: "gate", to: "closed", at: { type: "instant", id: "pickup" } },
+    { type: "set", id: "open-b", occurrence: ["B"], axis: "gate", to: "open", at: { type: "instant", id: "pickup" } },
+  ], 2);
+  assert.ok(compiler.replace([model, baseA, baseB, swapStage]).success);
+  const swapped = compiler.staging.compile({ staging: "swap" });
+  assert.ok(swapped.success, JSON.stringify(swapped.success ? [] : swapped.errors));
+  const swappedClaim = swapped.value.motion.replacements?.find(({ body }) => body === "gate-body");
+  assert.ok(swappedClaim);
+  assert.equal(swappedClaim.ground, "B");
+  assert.equal(motionX(swapped.value.motion, 2, 1.5), 5);
+
+  const ambiguousStage = staging("ambiguous", [
+    envBody("A", "groundA"),
+    envBody("B", "groundB"),
+    partBody("gate-body", "gate-body", { ...gatePath, from: { type: "instant", id: "pickup" } }),
+  ], [
+    { type: "instant", id: "pickup", at: { type: "second", second: 1 } },
+    { type: "set", id: "open-b", occurrence: ["B"], axis: "gate", to: "open", at: { type: "instant", id: "pickup" } },
+  ], 2);
+  assert.ok(compiler.replace([model, baseA, baseB, ambiguousStage]).success);
+  const ambiguous = compiler.staging.compile({ staging: "ambiguous" });
+  assert.equal(ambiguous.success, false);
+  assert.ok(ambiguous.errors.some(({ kind, reason }) =>
+    kind === "ambiguous" && reason.includes("Several active placements")), JSON.stringify(ambiguous.errors));
+  assert.ok(!(ambiguous.value?.motion.replacements ?? []).some(({ body }) => body === "gate-body"));
+
+  const dedupeStage = staging("dedupe", [
+    envBody("A", "groundA"),
+    envBody("B", "groundB"),
+    partBody("gate-body", "gate-body", { ...gatePath, from: { type: "instant", id: "pickup" } }),
+  ], [
+    { type: "instant", id: "pickup", at: { type: "second", second: 1 } },
+    { type: "set", id: "close-a", occurrence: ["A"], axis: "gate", to: "closed", at: { type: "instant", id: "pickup" } },
+  ], 2);
+  assert.ok(compiler.replace([model, baseA, openB, dedupeStage]).success);
+  const deduped = compiler.staging.compile({ staging: "dedupe" });
+  assert.ok(deduped.success, JSON.stringify(deduped.success ? [] : deduped.errors));
+  assert.equal(deduped.value.motion.replacements?.find(({ body }) => body === "gate-body")?.ground, "B");
+  assert.equal(motionX(deduped.value.motion, 2, 1.5), 5);
+
+  const delayedStage = staging("delayed", [
+    envBody("A", "groundA"),
+    {
+      ...partBody("gate-body", "gate-body", gatePath),
+      exists: { type: "interval", from: { type: "instant", id: "later" }, to: { type: "instant", id: "stop" } },
+    },
+  ], [
+    { type: "instant", id: "later", at: { type: "second", second: 1 } },
+    { type: "set", id: "close-a", occurrence: ["A"], axis: "gate", to: "closed", at: { type: "instant", id: "later" } },
+  ], 2);
+  const delayedSeq = sequence("delayed-film", [{ id: "p1", shot: shot("s1", "delayed", "groundA"), duration: 2 }]);
+  assert.ok(compiler.replace([model, baseA, delayedStage, delayedSeq]).success);
+  const delayed = compiler.staging.compile({ staging: "delayed" });
+  assert.ok(delayed.success, JSON.stringify(delayed.success ? [] : delayed.errors));
+  assert.equal(delayed.value.motion.replacements?.find(({ body }) => body === "gate-body")?.ground, "A");
+  assert.equal(motionX(delayed.value.motion, 1, 1.5), 3);
+  const delayedFilm = compiler.film.prepare("delayed-film");
+  assert.ok(delayedFilm.success, JSON.stringify(delayedFilm.success ? [] : delayedFilm.errors));
+  assert.equal(bodyX(playView(delayedFilm.value, 1.5), 1), 3);
+});
+
+test("rejecting a missing replacement restores its absent start and placement marker beside a valid claim and continued body", () => {
+  using compiler = new AutoMovieCompiler();
+  const model = cubeModel("gate-body", 0.4);
+  const env: IAutoMovieEnvironmentDeclaration = {
+    type: "environment", id: "hall", axes: { gate: ["closed", "open"] }, choices: { gate: "open" },
+    entries: [
+      mass("gate", 3, { axis: "gate", option: "open" }),
+      mass("sibling", 4),
+    ],
+  };
+  const firstStage = staging("first", [envBody("hall", "hall"), {
+    id: "walker", fixed: true, rig: { type: "reference", target: "part-model", id: "gate-body" },
+    start: { in: { type: "world" }, place: { position: { x: 2, y: 0, z: 0 }, rotation: STILL } },
+  }]);
+  assert.ok(compiler.replace([model, env, firstStage]).success);
+  const first = compiler.staging.compile({ staging: "first" });
+  assert.ok(first.success, JSON.stringify(first.success ? [] : first.errors));
+  const secondStage = staging("second", [
+    envBody("hall", "hall"),
+    {
+      id: "walker", fixed: true, rig: { type: "reference", target: "part-model", id: "gate-body" },
+    },
+    partBody("gate-body", "gate-body", { path: ["gate", "facade"], iterations: [] }),
+    partBody("sibling-body", "gate-body", { path: ["sibling", "facade"], iterations: [] }),
+  ], [
+    { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+    { type: "set", id: "close", occurrence: ["hall"], axis: "gate", to: "closed", at: { type: "instant", id: "begin" } },
+  ], 2);
+  assert.ok(compiler.replace([model, env, firstStage, secondStage]).success);
+  const second = compiler.staging.compile({
+    staging: "second",
+    continues: { motion: first.value.motion, second: first.value.motion.interval.end },
+  });
+  assert.equal(second.success, false);
+  assert.ok(second.errors.some(({ kind, segments, reason }) =>
+    kind === "reference" && segments.includes("replaces") && reason.includes("No active placement")),
+    JSON.stringify(second.errors));
+  assert.ok(second.errors.some(({ kind, segments }) =>
+    kind === "missing" && segments[0] === "bodies" && segments[2] === "start"),
+    JSON.stringify(second.errors));
+  assert.ok(second.value);
+  assert.deepEqual(second.value.motion.replacements?.map(({ body }) => body), ["sibling-body"]);
+  assert.equal(motionX(second.value.motion, 1, 0.5), 2);
+  assert.equal(motionX(second.value.motion, 3, 0.5), 4);
 });

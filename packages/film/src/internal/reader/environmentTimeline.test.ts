@@ -279,7 +279,7 @@ test("removes a taken-over planting transform at its timed pickup and restores i
     id: `terrain/grove/${id}`,
     entryId: "terrain/grove",
     path: ["terrain", "grove", id] as readonly [string, ...string[]],
-    iterations: [iteration],
+    iterations: [1, iteration],
     frame: { position: { x, y: 0, z: 0 }, rotation: IDENTITY_ROT },
     model: null,
     bounds: { min: { x: x - 0.1, y: 0, z: -0.1 }, max: { x: x + 0.1, y: 0.2, z: 0.1 } },
@@ -302,7 +302,7 @@ test("removes a taken-over planting transform at its timed pickup and restores i
       {
         id: "post",
         rig: { type: "rig", id: "post" },
-        replaces: { path: ["terrain", "grove", "plant-0"], iterations: [0], from: { type: "instant", id: "pickup" } },
+        replaces: { path: ["terrain", "grove", "plant-0"], iterations: [1, 0], from: { type: "instant", id: "pickup" } },
       },
     ],
     placements: [plant("plant-0", 0, 0), plant("plant-1", 2, 1)],
@@ -317,7 +317,7 @@ test("removes a taken-over planting transform at its timed pickup and restores i
           exists: [{ start: 0, end: 4 }],
           placements: [{ type: "free", interval: { start: 0, end: 4 }, place: 0, attitude: 1 }],
         }],
-        replacements: [{ body: "post", ground: "room", path: ["terrain", "grove", "plant-0"], iterations: [0] }],
+        replacements: [{ body: "post", ground: "room", path: ["terrain", "grove", "plant-0"], iterations: [1, 0] }],
       };
     },
   });
@@ -338,14 +338,14 @@ test("removes a taken-over planting transform at its timed pickup and restores i
       {
         id: "post",
         rig: { type: "rig", id: "post" },
-        replaces: { path: ["terrain", "grove", "plant-1"], iterations: [1] },
+        replaces: { path: ["terrain", "grove", "plant-1"], iterations: [1, 1] },
       },
     ],
     placements: [plant("plant-0", 0, 0), plant("plant-1", 2, 1)],
     instances,
     motion: (base) => ({
       ...base,
-      replacements: [{ body: "post", ground: "room", path: ["terrain", "grove", "plant-1"], iterations: [1] }],
+      replacements: [{ body: "post", ground: "room", path: ["terrain", "grove", "plant-1"], iterations: [1, 1] }],
     }),
   });
   assert.deepEqual(ids(unconditional.prod.read(0.5)), ["plant-0"]);
@@ -394,4 +394,53 @@ test("prepares practical surfaces against the active timed state layout", () => 
   assert.equal(at1.value.picture.view.practicalSurfaces[0]?.material, "dark");
   assert.equal(fixture.warnings.filter((finding) => finding.producer === "film.material").length, 0,
     "an unreachable base layout does not report material findings");
+});
+
+test("validates practical material keys only on the layout active during their interval", () => {
+  const draw = (id: string): readonly IAutoMovieCompilerEnvironment.IDraw[] => {
+    const material = id.includes("night") ? "dark" : "lit";
+    return [{
+      placement: "draw",
+      model: {
+        id: `model-${id}`,
+        name: null,
+        origin: "generated",
+        asset: null,
+        body: null,
+        materials: [{ id: material }],
+        parts: [{ id: "part", name: "part", material, attachedBone: null, transform: null }],
+        affordances: [],
+      },
+    } as unknown as IAutoMovieCompilerEnvironment.IDraw];
+  };
+  const fixture = prepareFixture({
+    bodies: [
+      POST_BODY,
+      { id: "room", rig: { type: "reference", target: "environment", id: "room" } },
+    ],
+    states: [{ from: 1, choices: { '["room"]': { mood: "night", lighting: "dim" } } }],
+    draws: (_declaration, id) => draw(id),
+    shotExtra: {
+      practicalSurfaces: [{
+        node: "draw",
+        part: "part",
+        keys: [
+          { time: 0, material: "lit" },
+          { time: 1, material: "dark" },
+        ],
+      }],
+    },
+  });
+  const at0 = fixture.prod.read(0);
+  const at1Left = fixture.prod.present(1, "left");
+  const at1Right = fixture.prod.present(1, "right");
+  const at1 = fixture.prod.read(1);
+  const back = fixture.prod.read(0);
+  for (const result of [at0, at1Left, at1Right, at1, back]) assert.ok(result.success && result.value.picture.type === "play");
+  assert.equal(at0.value.picture.view.practicalSurfaces[0]?.material, "lit");
+  assert.equal(at1Left.value.picture.view.practicalSurfaces[0]?.material, "lit");
+  assert.equal(at1Right.value.picture.view.practicalSurfaces[0]?.material, "dark");
+  assert.equal(at1.value.picture.view.practicalSurfaces[0]?.material, "dark");
+  assert.equal(back.value.picture.view.practicalSurfaces[0]?.material, "lit");
+  assert.equal(fixture.warnings.filter((finding) => finding.producer === "film.material").length, 0);
 });

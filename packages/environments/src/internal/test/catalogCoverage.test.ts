@@ -1572,31 +1572,100 @@ describe("environment catalog", (): void => {
       ["AutoMovieEnvironmentLayout.create", "couplings"],
       ["AutoMovieEnvironmentLayout.create", "sights"],
     ] as const;
+    const warning = {
+      kind: "material",
+      severity: "warning",
+      segments: ["entries", "neighbor", "content", "finish", "roughness"],
+      reason: "No roughness is stated by neighbor/finish. Drawn with 0.8, which is no measurement.",
+    };
+    const expectedDetails: Record<string, {
+      readonly findings: readonly unknown[];
+      readonly placements: readonly string[];
+      readonly links: readonly unknown[];
+      readonly draws: readonly string[];
+    }> = {
+      borders: {
+        findings: [
+          { kind: "placement", severity: "error", segments: ["entries", "unit", "content", "borders", 0, "neighbor"], reason: 'Terrain "unit" border references missing neighbor "pier"' },
+          warning,
+        ],
+        placements: ["unit", "neighbor/facade"],
+        links: [],
+        draws: ["site/unit", "site/neighbor/facade"],
+      },
+      hollows: {
+        findings: [
+          { kind: "placement", severity: "error", segments: ["entries", "unit", "content", "hollows", 0], reason: 'Unknown hollowing region ["cellar"]' },
+          warning,
+        ],
+        placements: ["unit", "neighbor/facade"],
+        links: [],
+        draws: ["site/unit", "site/neighbor/facade"],
+      },
+      footing: {
+        findings: [
+          { kind: "placement", severity: "error", segments: ["entries", "unit", "content", "plantings", "grove", "count"], reason: "Only 0 plants fit" },
+          { kind: "placement", severity: "error", segments: ["entries", "unit", "content", "plantings", "grove", "species", "stem", "footing", "slope"], reason: "79 of the places are left empty: the plant needs 5 to 10 degrees of slope, not 0 at the farthest" },
+          warning,
+        ],
+        placements: ["unit", "neighbor/facade"],
+        links: [],
+        draws: ["site/unit", "site/neighbor/facade"],
+      },
+      keepClear: {
+        findings: [
+          { kind: "placement", severity: "error", segments: ["entries", "unit", "content", "pieces", "stand"], reason: '"stand" enters the area "exit", which stays free, by 0.6999999999999998 m' },
+          warning,
+        ],
+        placements: ["unit/stand", "unit/row-1/stand", "neighbor/facade"],
+        links: [],
+        draws: ["site/unit/stand", "site/unit/row-1/stand", "site/neighbor/facade"],
+      },
+      passage: {
+        findings: [
+          { kind: "dependency", severity: "error", segments: ["space", "openings", 0, "passage"], reason: 'The model has no site "absent".' },
+          warning,
+        ],
+        placements: ["neighbor/facade", "house/ground/hall/floor", "house/ground/hall/ceiling", "house/ground/next/floor", "house/ground/next/ceiling", "house/ground/walls/0/0", "house/ground/walls/1/0", "house/ground/walls/1/1", "house/ground/walls/1/2", "house/ground/walls/2/0", "house/ground/walls/3/0", "house/ground/walls/4/0", "house/ground/walls/5/0", "house/ground/walls/6/0"],
+        links: [
+          { connectorId: "site/house/ground/doorway", from: "site/house/ground/doorway/from", to: "site/house/ground/doorway/to" },
+          { connectorId: "site/house/ground/doorway", from: "site/house/ground/doorway/to", to: "site/house/ground/doorway/from" },
+        ],
+        draws: ["site/neighbor/facade", "site/house/ground/hall/floor", "site/house/ground/hall/ceiling", "site/house/ground/next/floor", "site/house/ground/next/ceiling", "site/house/ground/walls/0/0", "site/house/ground/walls/1/0", "site/house/ground/walls/1/1", "site/house/ground/walls/1/2", "site/house/ground/walls/2/0", "site/house/ground/walls/3/0", "site/house/ground/walls/4/0", "site/house/ground/walls/5/0", "site/house/ground/walls/6/0"],
+      },
+      openings: {
+        findings: [
+          { kind: "placement", severity: "error", segments: ["openings", 0, "hostId"], reason: 'Unknown host matter "missing-slab"' },
+          warning,
+        ],
+        placements: ["block", "neighbor/facade"],
+        links: [],
+        draws: ["yard/block", "yard/neighbor/facade"],
+      },
+      couplings: {
+        findings: [
+          { kind: "placement", severity: "error", segments: ["couplings", 0], reason: 'Joint "absent" of "start" is not there' },
+          warning,
+        ],
+        placements: ["start", "end", "neighbor/facade"],
+        links: [],
+        draws: ["yard/start", "yard/end", "yard/neighbor/facade"],
+      },
+      sights: {
+        findings: [
+          { kind: "placement", severity: "error", segments: ["sights", 0], reason: 'Sight demand "privacy" is broken (share 1.0000, bounds [1.0000, 1.0000], required at-most 0).' },
+          warning,
+        ],
+        placements: ["start", "end", "neighbor/facade"],
+        links: [],
+        draws: ["yard/start", "yard/end", "yard/neighbor/facade"],
+      },
+    };
     for (const [name, key] of faults) {
       const entry = entries.find(([entryName]) => entryName === name)![1] as unknown as {
         readonly base: Record<string, unknown>;
         readonly choices: Record<string, unknown>;
         readonly stand: (props: unknown, option?: string, owner?: AutoMovieCompiler) => readonly unknown[];
-      };
-      const expected: Record<string, RegExp> = {
-        borders: /missing neighbor "pier"/,
-        hollows: /^Unknown hollowing region \["cellar"\]$/,
-        footing: /degrees of slope/,
-        keepClear: /area "exit"/,
-        passage: /no site "absent"/,
-        openings: /missing-slab/,
-        couplings: /Joint "absent".*is not there/,
-        sights: /privacy.*share/,
-      };
-      const firstReason: Record<string, RegExp> = {
-        borders: /missing neighbor "pier"/,
-        hollows: /^Unknown hollowing region \["cellar"\]$/,
-        footing: /Only 0 plants fit/,
-        keepClear: /area "exit"/,
-        passage: /no site "absent"/,
-        openings: /missing-slab/,
-        couplings: /Joint "absent".*is not there/,
-        sights: /privacy.*share/,
       };
       const before = entry.stand(entry.base, key) as readonly {
         findings: readonly { producer?: string; kind: string; severity?: string; segments: readonly (string | number)[]; value: unknown; reason: string }[];
@@ -1614,25 +1683,14 @@ describe("environment catalog", (): void => {
       assert.equal(edited.length, 1, name + "." + key);
       assert.deepEqual(edited[0]!.findings.filter(({ severity }) => severity === "warning"),
         before[0]!.findings, name + "." + key + " preserves warnings");
-      const errors = edited[0]!.findings.filter(({ severity }) => severity === undefined || severity === "error");
-      assert.ok(errors.length > 0, name + "." + key + " reports findings");
-      assert.match(errors[0]!.reason, firstReason[key]!, name + "." + key + " ordered first finding");
-      assert.ok(errors.some(({ segments, reason }) =>
-        (key === "keepClear" ? segments.slice(-2).join("/") === "pieces/stand" : segments.includes(key)) &&
-        expected[key]!.test(reason)), name + "." + key + " fault segments");
-      assert.ok(edited[0]!.placements.some(({ path }) => path[0] === "neighbor"));
-      const survivingPath = (
-        before[0]!.placements.find(({ path }) =>
-          path[0] !== "neighbor" && path.some((segment) => /^(floor|wall|walls)$/iu.test(segment))) ??
-        before[0]!.placements.find(({ path }) =>
-          path[0] !== "neighbor" && !/doorway|door|gate/iu.test(path.join("/")) &&
-          path.some((segment) => /^(ground|terrain|stage)$/iu.test(segment)))
-      )?.path;
-      if (survivingPath) assert.ok(edited[0]!.placements.some(({ path }) => path.join("/") === survivingPath.join("/")),
-        name + "." + key + " surviving placement");
-      assert.ok(edited[0]!.draws.placements?.some((id) => id.includes("neighbor")),
-        name + "." + key + " neighbor draw");
-      assert.ok(edited[0]!.routes.links !== null, name + "." + key + " preserves route list or partial value");
+      const detail = expectedDetails[key]!;
+      assert.deepEqual(
+        edited[0]!.findings.map(({ kind, severity, segments, reason }) => ({ kind, severity, segments, reason })),
+        detail.findings, name + "." + key + " complete ordered findings");
+      assert.deepEqual(edited[0]!.placements.map(({ path }) => path.join("/")),
+        detail.placements, name + "." + key + " surviving placements");
+      assert.deepEqual(edited[0]!.routes.links, detail.links, name + "." + key + " surviving links");
+      assert.deepEqual(edited[0]!.draws.placements, detail.draws, name + "." + key + " surviving draws");
       using fresh = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024, brands: types });
       const cold = entry.stand({ ...entry.base, [key]: entry.choices[key] }, key, fresh) as typeof before;
       assert.deepEqual(cold, edited, name + "." + key + " fresh");
