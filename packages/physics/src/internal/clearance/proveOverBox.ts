@@ -338,8 +338,8 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       finding.admitted = true;
       finding.least = -Infinity;
       finding.spans.push(markCause({
-        from: box.from,
-        to: box.to,
+        from,
+        to,
         least: -Infinity,
         worst: null,
         missed: UNREAD,
@@ -353,8 +353,8 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       finding.admitted = true;
       finding.least = -Infinity;
       finding.spans.push(markCause({
-        from: box.from,
-        to: box.to,
+        from,
+        to,
         least: -Infinity,
         worst: null,
         missed: UNREAD,
