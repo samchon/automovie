@@ -344,8 +344,10 @@ export function fitContactWay(
       // The error bound and the sampled check use this same polynomial
       // until a child replaces it in the shared coefficient buffer.
       let isSafe: boolean | undefined;
-      const safe = (): boolean =>
+      const safe = (): boolean => {
         isSafe ??= !turns || boundAttitude(piece, 12, span, checkAttitude.MIDDLE) === "safe";
+        return isSafe;
+      };
       // For each scalar projection the two repeated Hermite nodes give
       // |error| <= max |f''''| h^4 / 384, and Birkhoff & Priver (1967) give
       // h |rate error| <= sqrt(3) / 216 * max |f''''| h^4. Before using the
