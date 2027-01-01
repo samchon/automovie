@@ -3,6 +3,23 @@ import { test } from "vitest";
 
 import { declareArchetype } from "./declareArchetype.ts";
 
+test("the benchmark uses the two-layer part API from the package root with composed mug measurements", async () => {
+  // Load inside the case so a broken barrel has its own verdict.
+  const archetypes = await import("@automovie/archetypes");
+  for (const kg of [undefined, 0.33, undefined]) {
+    const model = declareArchetype(archetypes, "Drinkware", "mug", {
+      part: kg === undefined ? { kind: "mug" } : { kind: "mug", kg },
+      seed: 113,
+    });
+    assert.equal(model.type, "part-model");
+    assert.equal(model.id, "mug");
+    assert.equal(model.root.seed, 113);
+    const part = model.root.part;
+    assert.ok(part.type === "assembly");
+    assert.equal(part.totalKg, kg ?? 0.31);
+  }
+});
+
 test("uses the two-layer part API", (): void => {
   const parted: unknown[] = [];
   const created: unknown[] = [];
