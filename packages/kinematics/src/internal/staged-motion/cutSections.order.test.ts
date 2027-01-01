@@ -14,8 +14,8 @@ class CountingOrderBodies extends Int32Array<ArrayBuffer> {
   static includesCalls: number = 0;
   static iteratorReads: number = 0;
 
-  public constructor(values: ArrayLike<number>) {
-    super(values);
+  public constructor(values: number | ArrayLike<number>) {
+    super((typeof values === "number" ? values : Array.from(values)) as number);
   }
 
   public override includes(searchElement: number, fromIndex?: number): boolean {

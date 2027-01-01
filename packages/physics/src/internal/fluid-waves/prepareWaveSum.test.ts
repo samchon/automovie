@@ -7,7 +7,6 @@ import { loadInstrumentedWave } from "../test/instrumentedWave";
 import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
 import type { IPackedWaveTable } from "./IPackedWaveTable";
 import { prepareWaveSum } from "./prepareWaveSum";
-import { screenTrigCosineError } from "./screenTrigCosineError";
 
 /** One row of a wave table. */
 interface IWave {
