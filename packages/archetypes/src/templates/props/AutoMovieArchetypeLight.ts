@@ -1,10 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";
-import { AutoMovieArchetypeFireTorch } from "./AutoMovieArchetypeFireTorch";
-import { AutoMovieArchetypeLantern } from "./AutoMovieArchetypeLantern";
-import { AutoMovieArchetypePendantLamp } from "./AutoMovieArchetypePendantLamp";
-import { AutoMovieArchetypeStandingLamp } from "./AutoMovieArchetypeStandingLamp";
+import { declareLightPart } from "../../internal/templates/light/declareLightPart";
 
 /** Declares practical-light props with local emitter sockets. */
 export namespace AutoMovieArchetypeLight {
@@ -35,22 +31,7 @@ export namespace AutoMovieArchetypeLight {
   }
 
   /** Keep omitted measurements absent so the selected light applies its own sizing laws. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    const { kind = "candle", color, colors, kg = params.mass } = params;
-    const finish = (piece: string) => ({
-      ...(kg === undefined ? {} : { kg }),
-      ...(color === undefined && colors === undefined ? {} : {
-        colors: { ...(color === undefined ? {} : { [piece]: color }), ...colors },
-      }),
-    });
-    if (kind === "candle")
-      return AutoMovieArchetypeCandle.part({ ...params, ...finish("wax") });
-    if (kind === "fireTorch")
-      return AutoMovieArchetypeFireTorch.part({ ...params, ...finish("shaft") });
-    if (kind === "pendant")
-      return AutoMovieArchetypePendantLamp.part({ ...params, ...finish("shade") });
-    if (kind === "tableLamp" || kind === "floorLamp")
-      return AutoMovieArchetypeStandingLamp.part({ ...params, kind, ...finish("shade") });
-    return AutoMovieArchetypeLantern.part({ ...params, ...finish("tin") });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLightPart(params);
   }
 }
