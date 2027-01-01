@@ -272,6 +272,8 @@ export function preparePhasePlacing(
           ? sideCache.negZero
           : sideCache.bySecond.get(second);
     let local: Map<number, IAutoMovieStagingResult<Sweep>> | undefined;
+    let firstBody: number = -1;
+    let firstResult: IAutoMovieStagingResult<Sweep> | undefined;
     let lastBody: number = -1;
     let lastResult: IAutoMovieStagingResult<Sweep> | undefined;
 
@@ -283,8 +285,32 @@ export function preparePhasePlacing(
       return piecesByBody.get(body)?.find((one) => holdsAt(one.interval, second, side));
     }
 
+    // A body and its holder fit in two slots. Record results as recursion
+    // returns so the first completed sweep stays available to other bodies.
+    function remember(
+      body: number,
+      result: IAutoMovieStagingResult<Sweep>,
+    ): IAutoMovieStagingResult<Sweep> {
+      if (lastResult !== undefined) {
+        if (firstResult === undefined) {
+          firstBody = lastBody;
+          firstResult = lastResult;
+        } else {
+          if (local === undefined) {
+            local = new Map();
+            local.set(lastBody, lastResult);
+          }
+          local.set(body, result);
+        }
+      }
+      lastBody = body;
+      lastResult = result;
+      return result;
+    }
+
     function now(body: number): IAutoMovieStagingResult<Sweep> {
       if (body === lastBody && lastResult !== undefined) return lastResult;
+      if (body === firstBody && firstResult !== undefined) return firstResult;
       const hit: IAutoMovieStagingResult<Sweep> | undefined = local?.get(body);
       if (hit !== undefined) {
         lastBody = body;
@@ -302,15 +328,8 @@ export function preparePhasePlacing(
         if (
           cached.holderBody < 0 ||
           now(cached.holderBody) === cached.holderResult
-        ) {
-          if (lastResult !== undefined) {
-            local ??= new Map([[lastBody, lastResult]]);
-            local.set(body, cached.result);
-          }
-          lastBody = body;
-          lastResult = cached.result;
-          return cached.result;
-        }
+        )
+          return remember(body, cached.result);
       }
 
       const { id, rig, fixed } = staging.bodies[body]!;
@@ -458,13 +477,7 @@ export function preparePhasePlacing(
         hasSpeeds: effectiveSpeeds,
         result,
       });
-      if (lastResult !== undefined) {
-        local ??= new Map([[lastBody, lastResult]]);
-        local.set(body, result);
-      }
-      lastBody = body;
-      lastResult = result;
-      return result;
+      return remember(body, result);
     }
 
     return { now, begun, side, piece };
