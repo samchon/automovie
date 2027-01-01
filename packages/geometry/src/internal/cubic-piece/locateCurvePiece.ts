@@ -43,7 +43,8 @@ export function locateCurvePiece(
   const pass: number = passes === 1 ? 0 : locateCurvePass(times, second, side, passes);
   // Keep the addition on the knot side of the comparison. Subtracting
   // the shift from the query can change which piece owns a rounded knot.
-  const shift: number = pass * period;
+  // Each piece can have a finite duration even when the whole period overflows.
+  const shift: number = pass === 0 ? 0 : pass * period;
   let low: number = 0;
   let start: number = firstTime + shift;
   let high: number = last;

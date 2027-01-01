@@ -12,5 +12,6 @@ export function curveKnotSecond(
   knot: number,
   pass: number,
 ): number {
-  return times[knot]! + pass * (times[times.length - 1]! - times[0]!);
+  const shift: number = pass === 0 ? 0 : pass * (times[times.length - 1]! - times[0]!);
+  return times[knot]! + shift;
 }
