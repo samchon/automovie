@@ -1,7 +1,6 @@
 import type { AutoMovieCompilerSide } from "@automovie/interface";
 
 import type { ICurveSpot } from "./ICurveSpot";
-import { curveKnotSecond } from "./curveKnotSecond";
 import { locateCurvePass } from "./locateCurvePass";
 
 /**
@@ -9,7 +8,7 @@ import { locateCurvePass } from "./locateCurvePass";
  *
  * From the right it is the last piece that begins at or before the second, from the
  * left the last that begins before it. The knots of a later pass are compared where
- * {@link curveKnotSecond} puts them. The remainder of a division would put many of them
+ * `curveKnotSecond` puts them. The remainder of a division would put many of them
  * on the wrong side.
  *
  * @param times Seconds of the knots of one pass, strictly rising, at least two.
@@ -30,29 +29,36 @@ export function locateCurvePiece(
   const firstTime: number = times[0]!;
   if (isLeft ? !(firstTime < second) : !(firstTime <= second))
     return { piece: 0, pass: 0, seconds: 0, outside: true };
-  const lastTime: number =
-    passes === 1 ? times[last]! : curveKnotSecond(times, last, passes - 1);
+  const end: number = times[last]!;
+  const period: number = end - firstTime;
+  const lastTime: number = passes === 1 ? end : end + (passes - 1) * period;
   if (isLeft ? lastTime < second : lastTime <= second)
     return {
       piece: last - 1,
       pass: passes - 1,
-      seconds: times[last]! - times[last - 1]!,
+      seconds: end - times[last - 1]!,
       outside: true,
     };
 
-  const pass: number = locateCurvePass(times, second, side, passes);
+  const pass: number = passes === 1 ? 0 : locateCurvePass(times, second, side, passes);
+  // Keep the addition on the knot side of the comparison. Subtracting
+  // the shift from the query can change which piece owns a rounded knot.
+  const shift: number = pass * period;
   let low: number = 0;
+  let start: number = firstTime + shift;
   let high: number = last;
   while (high - low > 1) {
     const middle: number = low + Math.floor((high - low) / 2);
-    const midTime: number = curveKnotSecond(times, middle, pass);
-    if (isLeft ? midTime < second : midTime <= second) low = middle;
-    else high = middle;
+    const midTime: number = times[middle]! + shift;
+    if (isLeft ? midTime < second : midTime <= second) {
+      low = middle;
+      start = midTime;
+    } else high = middle;
   }
   return {
     piece: low,
     pass,
-    seconds: Math.max(0, second - curveKnotSecond(times, low, pass)),
+    seconds: Math.max(0, second - start),
     outside: false,
   };
 }
