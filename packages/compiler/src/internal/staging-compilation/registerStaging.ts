@@ -420,9 +420,6 @@ export function registerStaging(
         const replacements: IAutoMovieStagedMotion.IReplacement[] | undefined =
           resolve && "id" in request && request.ridingSupports === undefined &&
           staging.bodies.some(({ replaces }) => replaces !== undefined) ? [] : undefined;
-        const originalStarts = new Map<string, IAutoMovieStaging["bodies"][number]["start"]>();
-        for (const body of staging.bodies)
-          if (!originalStarts.has(body.id)) originalStarts.set(body.id, body.start);
         const named = resolve?.(context, staging, "id" in request ? request.scope : [], replacements);
         if (named && !named.success && named.value === null)
           return {
@@ -521,6 +518,9 @@ export function registerStaging(
           axisFindings = applied.axes?.findings ?? [];
         }
         if (finalValue !== null && resolveEnvironmentAxes && replacements?.length) {
+          const originalStarts = new Map<string, IAutoMovieStaging["bodies"][number]["start"]>();
+          for (const body of staging.bodies)
+            if (!originalStarts.has(body.id)) originalStarts.set(body.id, body.start);
           const groundInfos = currentStaging.bodies
             .filter(({ id, rig }) =>
               rig.type === "reference" && rig.target === "environment" &&
