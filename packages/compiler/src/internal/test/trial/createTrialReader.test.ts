@@ -236,7 +236,18 @@ for (const { stature, mass, speed, step, period } of PEOPLE) {
       near(both.length / 1000, 0.24, 0.01, "share with both feet on the ground");
 
       near((reader.mass(["person"], reader.end).z - reader.mass(["person"], 0).z) / reader.end, speed, 0.01, "mean speed of the mass");
-      for (const second of within(0, reader.end, 200)) assert.ok(measureOverhang(reader, ["person"], second) <= 0.02, `nothing bears the person at ${second}`);
+      const cut = onlySpan(reader, "rightToesBefore").end;
+      near(cut, 0.12 * period, 0.003, "release of the preceding step");
+      assert.ok(reader.relations(cut / 2).includes("rightToesBefore"));
+      assert.ok(!reader.relations(cut).includes("rightToesBefore"));
+      for (const second of within(0, reader.end, 200)) {
+        const overhang = measureOverhang(reader, ["person"], second);
+        if (!(overhang <= 0.02)) assert.fail(JSON.stringify({
+          stature, variant, second, cut, overhang, holding: reader.relations(second),
+          mass: [second - 0.005, second, second + 0.005].map((at) => reader.mass(["person"], at)),
+          pieces: trialPieces(reader, "person", second, ["leftHip.x", "leftKnee.bend", "rightKnee.bend"]),
+        }));
+      }
       assert.ok(answersOf(reader, "balanced").every((outcome) => outcome === "met"));
     }
   });

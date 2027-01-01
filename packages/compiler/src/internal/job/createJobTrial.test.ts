@@ -787,12 +787,14 @@ test("edits charge visible bytes, equal comparisons and copies before refusal", 
   using compiler = new AutoMovieCompiler({ trial: () => trial });
   const storage = new ArrayBuffer(5);
   const declared = { ...box(), slice: new Uint8Array(storage, 1, 2), whole: storage };
+  const listBytes = 8 * declared.parts.length;
+  assert.equal(listBytes, 8);
   assert.ok(compiler.add(declared).success);
-  assert.equal(trial.usage().allocated, 7);
+  assert.equal(trial.usage().allocated - listBytes, 7);
   assert.equal(trial.usage().live, 0);
   assert.equal(compiler.update(declared).value, false);
   assert.equal(trial.usage().spent.traversed, 21);
-  assert.equal(trial.usage().allocated, 7);
+  assert.equal(trial.usage().allocated - listBytes, 7);
   assert.equal(trial.usage().exceeded, null);
   const bad = { ...declared, id: "bad", unsupported: () => 1 };
   const refused = compiler.add(bad);
@@ -802,7 +804,7 @@ test("edits charge visible bytes, equal comparisons and copies before refusal", 
   const slotsOf = (item: unknown): number => item !== null && typeof item === "object"
     ? Object.values(item).reduce((sum: number, one: unknown) => sum + 1 + slotsOf(one), 0)
     : 0;
-  assert.equal(trial.usage().allocated, 14 + 8 * slotsOf(refused.errors));
+  assert.equal(trial.usage().allocated - 2 * listBytes, 14 + 8 * slotsOf(refused.errors));
   assert.equal(trial.usage().live, 0);
 });
 
@@ -825,7 +827,10 @@ test("a dependency breach leaves compilation, edits and pinned answers intact", 
   assert.ok(before.spent.dependencies > 1);
   assert.ok(before.peak.retained > 0);
   const pin = measured.pin();
+  const pinned = first.usage();
   try {
+    assert.equal(pinned.live, before.live);
+    assert.equal(pinned.exceeded, before.exceeded);
     current = next;
     assert.ok(measured.update(box(4)).success);
     assert.ok(control.update(box(4)).success);
@@ -838,7 +843,7 @@ test("a dependency breach leaves compilation, edits and pinned answers intact", 
     assert.ok(next.usage().spent.dependencies > spent);
     assert.ok(next.usage().peak.retained > before.peak.retained);
     assert.equal(next.usage().exceeded, null);
-    assert.deepEqual(first.usage(), before);
+    assert.deepEqual(first.usage(), pinned);
   } finally {
     pin.release();
   }

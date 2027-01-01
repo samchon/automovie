@@ -385,7 +385,8 @@ test.each([16, 32])("an inline edit keeps unchanged fields and bounds comparison
     }
     return { success: true, value: null };
   });
-  assert.deepEqual({ fields: rates.size, reads }, { fields: 1, reads: 2 * count - 1 });
+  // Speculative equality must leave each accessor for its one snapshot read.
+  assert.deepEqual({ fields: rates.size, reads }, { fields: 1, reads: count });
   db.close();
 });
 
@@ -651,13 +652,15 @@ test("inline copies and comparisons share the trial of the enclosing request", (
     const usage = owner.usage();
     assert.equal(usage.spent.traversed, traversed);
     assert.equal(usage.exceeded, null);
-    assert.equal(usage.allocated, 4);
+    const listBytes = 8 * local.uses.length;
+    assert.equal(listBytes, 16);
+    assert.equal(usage.allocated - listBytes, 4);
     assert.equal(usage.live, 0);
     assert.equal(peer.usage().spent.traversed, 0);
     const invalid = { ...local, z: Symbol("invalid") };
     const failed = run({ local: invalid }, () => assert.fail("Invalid input must stop the read"));
     assert.ok(!failed.success);
-    assert.equal(peer.usage().allocated, 4);
+    assert.equal(peer.usage().allocated - listBytes, 4);
     assert.equal(peer.usage().live, 0);
   } finally {
     db.close();

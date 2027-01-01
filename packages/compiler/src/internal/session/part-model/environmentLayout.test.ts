@@ -45,41 +45,45 @@ function findingsOf(result: {
 test.each(["b/c", "__proto__"])("checks each copy in the scaled template or the replacement selected by its literal key %s", (key) => {
   using compiler = new AutoMovieCompiler();
   const frame = (x: number) => ({ xyz: [x, 0, 0], xyzw: [0, 0, 0, 1] }) as const;
-  const bay = (limit: number): IAutoMoviePartSpace => ({
+  const bay = (limit: number, shadow: boolean): IAutoMoviePartSpace => ({
     type: "space", id: "bay", bindings: { clearance: { dimension: "width" } },
     places: [{
       name: "shelf", frame: frame(0), use: {
         ...cubeModel("box", 1).root,
-        slot: { demand: { maxSize: { x: { dimension: "clearance" }, y: 1 } } },
+        slot: { demand: { maxSize: shadow
+          ? { x: { dimension: "clearance" }, y: 1 }
+          : { x: { dimension: "copyWidth" }, y: { dimension: "clearance" } } } },
         copies: [
-          { key: "near", frame: frame(0) },
-          { key: "far/end", frame: frame(2), values: { clearance: limit } },
+          { key: "near", frame: frame(0), ...(!shadow && { values: { copyWidth: 1 } }) },
+          { key: "far/end", frame: frame(2), values: shadow ? { clearance: limit } : { copyWidth: limit } },
         ],
       },
     }],
   });
-  const hall = (limit: number): IAutoMovieEnvironmentDeclaration => ({
+  const hall = (limit: number, shadow: boolean): IAutoMovieEnvironmentDeclaration => ({
     type: "environment", id: "hall", entries: [],
     space: {
       type: "space", id: "aisle", places: [],
       draw: { family: "aisle", units: { width: "m" }, fixed: { width: 1 } },
       children: [{
-        name: "row", scale: 2, space: bay(1), repeat: {
+        name: "row", scale: 2, space: bay(1, shadow), repeat: {
           keys: ["a", key, "d"],
           relation: { type: "grid", columns: 3, stepX: 10, stepZ: 10 },
-          byKey: { [key]: { space: bay(limit) } },
+          byKey: { [key]: { space: bay(limit, shadow) } },
         },
       }],
     },
   });
-  for (const limit of [1, 0.75, 1]) {
-    const input = hall(limit);
+  // An enclosing binding wins over a same-name copy value. A separate
+  // dimension lets the copy constrain x while the enclosing scope supplies y.
+  for (const shadow of [true, false]) for (const limit of [1, 0.75, 1]) {
+    const input = hall(limit, shadow);
     using fresh = new AutoMovieCompiler();
     const result = compiler.environment.compile(input);
     assert.deepEqual(result, fresh.environment.compile(input));
     assert.ok(result.value);
     assert.equal(result.value.placements.length, 6);
-    assert.equal(result.success, limit === 1);
+    assert.equal(result.success, shadow || limit === 1);
     if (!result.success) {
       assert.deepEqual(result.errors.map(({ segments }) => segments), [
         ["space", "children", 0, "repeat", "byKey", key, "space", "places", 0,

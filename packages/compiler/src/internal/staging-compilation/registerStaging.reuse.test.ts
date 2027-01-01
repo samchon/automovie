@@ -498,14 +498,18 @@ test.each([4, 8])("a demand for one of %i independent hinges survives another hi
         play.mockClear();
       }
       const changed = stage(24, 12, 3);
-      for (const missing of [false, true, false]) {
+      for (const phase of ["retime", "remove", "restore"] as const) {
+        const missing = phase === "remove";
         const rows = missing ? [changed] : [rig, changed];
         using fresh = new AutoMovieCompiler({ brands: types, capacity: 0 });
         assert.ok(fresh.replace(structuredClone(rows)).success);
         assert.ok(session.replace(rows).success);
+        events.length = 0;
         const actual = session.trace(() => session.staging.motion(request));
-        assert.equal(actual.value.success, !missing);
-        assert.deepEqual(actual, fresh.trace(() => fresh.staging.motion(request)));
+        const expected = fresh.trace(() => fresh.staging.motion(request));
+        const probe = { phase, selected, reverseBodies, reverseStatements, events };
+        assert.equal(actual.value.success, !missing, JSON.stringify(probe));
+        assert.deepEqual({ probe, ...actual }, { probe, ...expected });
         if (actual.value.success) assert.equal(actual.value.value.interval.end, 3);
         play.mockClear();
         lay.mockClear();

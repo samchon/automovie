@@ -40,12 +40,18 @@ function scene(id: string, act: string): IAutoMovieScene {
 function expectEquivalent(base: IForest, nodes: readonly IAutoMovieDeclaration[]): void {
   const additions: readonly IRoot[] = nodes.map((node) => snapshotRoot(DECLARATION_KINDS, new Map(), node, [], []));
   const roots: Map<string, IRoot> = new Map(base.roots);
-  for (const root of additions) roots.set(root.key, root);
-  const reference: IForest = indexForest(base, roots, 100);
+  const admissions = new Map(base.admissions);
+  for (const root of additions) {
+    roots.set(root.key, root);
+    if (root.told?.length) admissions.set(root.key, root.told);
+    else admissions.delete(root.key);
+  }
+  const reference: IForest = indexForest(base, roots, 100, admissions);
   const actual: IForest = additions.reduce((forest, root, i) => overlayForest(forest, root, 10 + i), base);
   assert.equal(actual.revision, base.revision);
   assert.equal(actual.stamp, 9 + additions.length);
   assert.equal(actual.bytes, reference.bytes);
+  assert.deepEqual([...actual.admissions], [...admissions]);
   assert.deepEqual([...actual.roots.entries()], [...reference.roots.entries()]);
   assert.deepEqual([...actual.collections.keys()].sort(), [...reference.collections.keys()].sort());
   for (const [key, expected] of reference.collections) {

@@ -967,10 +967,10 @@ describe("AutoMovieCompiler session lifetime and identity isolation", (): void =
     assert.equal(extent.value.max - extent.value.min, 1);
 
     // Mid-transaction bundle digest change noticed by a nested snapshot returns stale cleanly (never throws).
-    let checks: number = 0;
+    let midDigest = "mid-v1";
     const midDb = createDatabase({
       identity: (): IAutoMovieCompilerStorage.IIdentity => ({
-        compilerDigest: ++checks <= 2 ? "mid-v1" : "mid-v2",
+        compilerDigest: midDigest,
         productionDigest: "src",
         runtime: "node",
         platform: "win32",
@@ -981,12 +981,14 @@ describe("AutoMovieCompiler session lifetime and identity isolation", (): void =
     const outer = midDb.bind("", []);
     const inner = midDb.bind("", []);
     let nestedResult: ReturnType<typeof inner> | undefined;
-    outer({}, () => {
+    const interrupted = outer({}, () => {
+      midDigest = "mid-v2";
       nestedResult = inner({}, () => ({ success: true, value: 1 }));
       return { success: true, value: 1 };
     });
     assert.ok(nestedResult !== undefined && !nestedResult.success);
     assert.equal(nestedResult.errors[0]?.kind, "stale");
+    assert.ok(!interrupted.success && interrupted.errors[0]?.kind === "stale");
     midDb.close();
     compiler.close();
   });
