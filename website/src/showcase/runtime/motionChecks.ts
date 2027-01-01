@@ -26,11 +26,16 @@ export function motionChecks(
   function record(source: string | IAutoMovieStagingAddress, answer: IAutoMovieStagingAnswer, wish = false): void {
     const state = AutoMovieKinematicsStagingPlaying.judge(answer, wish);
     if (state === null) return;
+    const show = state !== "passed" || !!answer.hidden?.length;
     // The clock origin injected by declare() cannot by itself qualify an empty recipe for export.
-    const origin = typeof source !== "string" && source.path.length === 1 &&
-      source.path[0] === clockOrigin && source.passes.length === 0;
-    if (counts !== undefined && !(origin && state === "passed")) ++counts[state];
-    if (state === "passed" && !answer.hidden?.length) return;
+    if (counts !== undefined) {
+      if (state === "passed" && clockOrigin !== undefined && typeof source !== "string") {
+        const { path, passes } = source;
+        if (path.length !== 1 || path[0] !== clockOrigin || passes.length !== 0) ++counts.passed;
+        if (show) source = occurrence({ path, passes });
+      } else ++counts[state];
+    }
+    if (!show) return;
     const { interval, part, outcome, worst } = answer;
     const address = [
       typeof source === "string" ? source : occurrence(source),
