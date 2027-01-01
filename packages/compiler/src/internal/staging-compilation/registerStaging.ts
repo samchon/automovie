@@ -451,7 +451,7 @@ export function registerStaging(
         let resultWarnings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] =
           result.warnings ?? [];
         let axisFindings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-        let extraFindings: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+        const extraFindings: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
         let currentStaging = resolvedStaging;
         let currentAxes: ReturnType<NonNullable<typeof resolveEnvironmentAxes>> | undefined;
         const applyAxes = (
