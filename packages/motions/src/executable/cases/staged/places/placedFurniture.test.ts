@@ -98,7 +98,7 @@ describe("placed furniture", () => {
       ),
     );
     const bare = AutoMovieEnvironmentFeature.prop({
-      model: cube("bare"),
+      model: cube("bare").root,
     });
     const alone = compileEnvironment({
       id: "bare",
@@ -114,7 +114,7 @@ describe("placed furniture", () => {
   test("a prop's stated placement keeps its clearance free of another prop, and without it the same stand is admitted", (): void => {
     const chest = (placement?: IAutoMoviePropPlacement) =>
       AutoMovieEnvironmentFeature.prop({
-        model: cube("chest"),
+        model: cube("chest").root,
         ...(placement === undefined ? {} : { placement }),
       });
     const swing: IAutoMoviePropPlacement = {
@@ -137,7 +137,7 @@ describe("placed furniture", () => {
             id: "crate",
             place: { offset: { x: 0, y: 0, z } },
             type: "place", content: AutoMovieEnvironmentFeature.prop({
-              model: cube("crate"),
+              model: cube("crate").root,
             }),
           },
         ],
@@ -163,7 +163,7 @@ describe("placed furniture", () => {
       type: "furnishing",
       room,
       pieces: ([["north", "+z"], ["east", "+x"], ["south", "-z"], ["west", "-x"]] as const).map(([id, wall]) => ({
-        id, model: { ...table, id }, prop: {}, relation: { type: "wall", wall, along: { align: "start" } },
+        id, model: table.root, prop: {}, relation: { type: "wall", wall, along: { align: "start" } },
       })),
     };
     const placed = compileEnvironment({

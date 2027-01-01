@@ -1,3 +1,4 @@
+import type { IAutoMovieQuantity } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -40,9 +41,10 @@ test("a missed bend cannot stand in for a met turn or a missing distance", () =>
 });
 
 test("the exact missed check rejects missing, wrong and additional findings", () => {
+  const remains: IAutoMovieQuantity = { unit: "deg", value: 1 };
   const answer = {
     part: null, worst: 1,
-    outcome: { type: "nearest" as const, remains: { unit: "deg" as const, value: 1 } },
+    outcome: { type: "nearest" as const, remains },
   };
   const fake = (errors: readonly { kind: string; reason: string }[], warnings: readonly { kind: string; reason: string }[], answers = [answer]) => ({
     played: { report: { statements: [{ statement: { path: ["a", "b"] }, answers }] } },
