@@ -25,7 +25,11 @@ export class InstantList {
   ) {
     for (const one of staging.statements) {
       if (one.statement.type !== "instant" || one.from < 0) continue;
-      this.add(one.from, one.address, !beforeCut(one, schedule.seconds, schedule.seconds[one.from]!));
+      // A fixed clock remains a reference even when its action is cancelled.
+      // Relative beats and event instants belong to the action that reaches them.
+      const cancelled = one.statement.at?.type !== "second" &&
+        !beforeCut(one, schedule.seconds, schedule.seconds[one.from]!);
+      this.add(one.from, one.address, cancelled);
     }
   }
 
