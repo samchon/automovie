@@ -122,7 +122,7 @@ export function solveQuadraticInterior(
     // and the recovery iterate live for the solve. Public calls own their
     // own destinations, and no matrix, residual or direction crosses solves.
     let reading: IAutoMovieMeasureQuadraticState.IResult =
-      measureQuadraticIterate(data, state, residuals, readingA);
+      measureQuadraticIterate(data, state, residuals, readingA, applied);
     let nextReading: IAutoMovieMeasureQuadraticState.IResult = readingB;
     let hasPrevious: boolean = false;
     let prior: IQuadraticProgress | undefined;
@@ -295,7 +295,7 @@ export function solveQuadraticInterior(
       addCompensatedProduct(applied, 0, length, combined.kappa);
       state.kappa = applied[0]! + applied[1]!;
       const measured: IAutoMovieMeasureQuadraticState.IResult =
-        measureQuadraticIterate(data, state, residuals, nextReading);
+        measureQuadraticIterate(data, state, residuals, nextReading, applied);
       nextReading = reading;
       reading = measured;
     }

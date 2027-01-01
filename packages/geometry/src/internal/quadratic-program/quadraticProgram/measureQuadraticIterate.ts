@@ -1,5 +1,6 @@
 import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
 import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
+import { addCompensatedProduct } from "../addCompensatedProduct";
 import type { IQuadraticResiduals } from "./IQuadraticResiduals";
 import type { QuadraticData } from "./QuadraticData";
 import { scaledNorm } from "./scaledNorm";
@@ -17,6 +18,7 @@ export function measureQuadraticIterate(
   state: IAutoMovieQuadraticState,
   { rx, rz, px }: IQuadraticResiduals,
   into?: IAutoMovieMeasureQuadraticState.IResult,
+  sum: Float64Array = new Float64Array(2),
 ): IAutoMovieMeasureQuadraticState.IResult {
   const n: number = data.n;
   const m: number = data.m;
@@ -36,14 +38,16 @@ export function measureQuadraticIterate(
     const x: number = stateX[column]!;
     const start: number = columns[column]!;
     const end: number = columns[column + 1]!;
-    let g: number = 0;
+    // Nearly parallel active bounds can carry large opposing multipliers.
+    // Keep their product and addition tails through the column reduction.
+    sum[0] = sum[1] = 0;
     for (let at: number = start; at < end; at++) {
       const row: number = rows[at]!;
       const weight: number = values[at]!;
-      g -= weight * stateZ[row]!;
+      addCompensatedProduct(sum, 0, -weight, stateZ[row]!);
       rz[row] = rz[row]! + weight * x;
     }
-    rx[column] = g;
+    rx[column] = sum[0]! + sum[1]!;
     px[column] = x * dataP[column]!;
   }
   const edges: QuadraticData["edges"] = data.edges;
@@ -65,14 +69,16 @@ export function measureQuadraticIterate(
     xpx += px[column]! * x;
   }
 
-  let bz: number = 0;
+  // The same cancellation enters both the dual objective and the next step.
+  sum[0] = sum[1] = 0;
   let sz: number = 0;
   for (let row: number = 0; row < m; row++) {
     const z: number = stateZ[row]!;
-    bz += dataB[row]! * z;
+    addCompensatedProduct(sum, 0, dataB[row]!, z);
     sz += stateS[row]! * z;
   }
 
+  const bz: number = sum[0]! + sum[1]!;
   const nx: number = scaledNorm(stateX, data.d, false);
   const nz: number = scaledNorm(stateZ, data.e, false) / data.c;
   const ns: number = scaledNorm(stateS, data.e, true);
