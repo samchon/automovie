@@ -390,7 +390,9 @@ function fitTurn(
       // part of q. For w >= 0, f(w) = 2 integral from 0 to infinity of
       // 1/(cosh(t)+w) dt. Bounding its first two derivatives at w=0 gives
       // |f| <= pi, |f'| <= 2, |f''| <= pi. Apply the product rule twice.
-      const acceleration = (Math.PI + 2) * greatest[2]! + (Math.PI + 4) * greatest[1]! ** 2;
+      const angular = greatest[2]!;
+      const speed = greatest[1]!;
+      const acceleration = (Math.PI + 2) * angular + (Math.PI + 4) * (speed * speed);
       const rest = degrees((1 + BOUND_ROUNDING) * acceleration * span * span / 8 + BOUND_ROUNDING);
       if (rest <= tolerance) {
         if (finish === undefined) finish = turnAt(to.second, "left");
@@ -400,8 +402,10 @@ function fitTurn(
         let endMiss = 0;
         for (const [axis, row] of last.entries()) {
           if (!row) continue;
-          startMiss += missOf(row, short[axis]!, short[axis]!) ** 2;
-          endMiss += missOf(row, finish[axis]!, finish[axis]!) ** 2;
+          const startError = missOf(row, short[axis]!, short[axis]!);
+          startMiss += startError * startError;
+          const endError = missOf(row, finish[axis]!, finish[axis]!);
+          endMiss += endError * endError;
         }
         return Math.sqrt(Math.max(startMiss, endMiss)) + rest <= tolerance;
       }
