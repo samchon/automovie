@@ -35,6 +35,12 @@ function checkPalmHolds({ played, warnings }: ReturnType<typeof drawActs>): stri
       played.motion.relations[index]!.statement.path.join("/")).filter((path) => paths.includes(path));
   const holds = played.report.statements.filter(({ statement }) => paths.includes(statement.path.join("/")));
   const details = JSON.stringify({ given, leaves, holds, warnings });
+  const palms = played.motion.relations.filter(({ statement }) => paths.includes(statement.path.join("/")));
+  expect.soft(palms.map(({ statement }) => statement.path.join("/")), details).toEqual(paths);
+  for (const { interval } of palms) {
+    expect.soft(interval.start, details).toBe(given);
+    expect.soft(interval.end, details).toBe(leaves);
+  }
   // A live pair at a boundary and a proved hold throughout are separate requirements.
   expect.soft([active(given, "left"), active(given, "right"), active(leaves, "left"), active(leaves, "right")],
     details).toEqual([[], paths, paths, []]);
@@ -250,6 +256,8 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
     assertNear(stillOutcome.remains.value, hardDrawn.played.second("flinches/way/goes/still") - 0.2, "still residual matches the squeezed notice", 0.001);
     const hardErrors = hardDrawn.errors.filter(({ kind }) => kind === "missed");
     const hardWarnings = hardDrawn.warnings.filter(({ kind }) => kind === "missed");
+    const palmDetails = checkPalmHolds(hardDrawn);
+    expect.soft(hardDrawn.warnings.slice(1), palmDetails).toEqual(footWarnings(2));
     assert.ok(hardErrors.every(({ reason }) => reason.includes("flinches/way/goes/")), JSON.stringify(hardDrawn.errors));
     assert.ok(hardWarnings.every(({ reason }) => reason.includes("flinches/way/goes/")), JSON.stringify(hardWarnings));
     assert.ok([...hardErrors, ...hardWarnings].some(({ reason }) => reason.includes("flinches/way/goes/still")),
@@ -265,7 +273,6 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
       ["missed", "warning", stillOutcome.remains.value], JSON.stringify(hardDrawn.warnings));
     assert.equal(notice?.producer, "AutoMovieKinematicsFindingPlacing.write");
     assert.equal(notice?.path, "$.statements[2].statements[4].statements[0].statements[1]");
-    const palmDetails = checkPalmHolds(hardDrawn);
     assert.deepEqual(remaining, footWarnings(2), palmDetails);
   });
 

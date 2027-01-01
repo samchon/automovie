@@ -81,6 +81,7 @@ describe("Held tool under a manner", (): void => {
   });
 
   test("workHeld varies its squeeze travel and timing under a manner while keeping contact with the pad", (): void => {
+    const requested = new Map<number, number>();
     checkVaried({
       seconds: 3.2,
       props: PAIR.map(tool),
@@ -94,6 +95,14 @@ describe("Held tool under a manner", (): void => {
         const drive = readActs(bodies, statements).statements.find(({ address }) => address.path.join("/") === path)?.statement;
         const resolved = drive?.type === "keys" ? drive.keys.map(({ values }) => values[0]?.value) : undefined;
         const degrees = { seed, path, raw, resolved, played: readings.worked };
+        requested.set(seed, raw);
+        // Distinguish a draw pair whose half-degree reading bands overlap
+        // from travel lost between the drive and the trigger.
+        if (seed === 19) {
+          const first = requested.get(7);
+          if (first === undefined) throw new Error("Missing first squeeze request");
+          expect.soft(Math.abs(raw - first), JSON.stringify({ first, ...degrees })).toBeGreaterThan(1);
+        }
         expect.soft(resolved, JSON.stringify(degrees)).toEqual([raw, raw, 0]);
         expect.soft(Math.abs(readings.worked - raw), JSON.stringify(degrees)).toBeLessThanOrEqual(0.5);
         return degrees;

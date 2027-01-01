@@ -21,7 +21,7 @@ import { playActs } from "./playActs";
  * do holds every time. Where a cut is given, repeat the last row with just the first act called off
  * during the named movement. The other body must still complete its act at the original pace.
  */
-export function checkVaried<Name extends string>({ seconds, gravity, props = [], body, act, numbers, holds, cut, drawDetails, cutDetails }: checkVaried.IProps<Name>): void {
+export function checkVaried<Name extends string>({ seconds, gravity, props = [], body, act, numbers, holds, cut, drawDetails, cutDetails, checkCut }: checkVaried.IProps<Name>): void {
   const names: Name[] = [];
   for (const name in numbers) names.push(name);
   const read = (played: Required<IPlayedActs>, who: checkManner.Who) =>
@@ -87,6 +87,7 @@ export function checkVaried<Name extends string>({ seconds, gravity, props = [],
         [{ type: "instant", id: "cut", at: { type: "second", second } }],
         cutDetails && ((attempt) => cutDetails(played, attempt, second))));
       assertNear(interrupted.second("cut"), second, "authored interruption", 1e-6);
+      checkCut?.(played, interrupted, second);
       assertCutParity.movingAct(played, interrupted, named[0].id, "named", part, to, children);
       assertNear(interrupted.second(cue.id), played.second(cue.id), "independent cue", 0.001);
       holds(interrupted, "beside");
@@ -120,6 +121,9 @@ export namespace checkVaried {
 
     /** Read both plays at the authored cut if compiling the interruption fails. */
     readonly cutDetails?: (whole: Required<IPlayedActs>, interrupted: Required<IPlayedActs>, second: number) => string;
+
+    /** Check the task-specific outcome at cancellation in both successful plays. */
+    readonly checkCut?: (whole: Required<IPlayedActs>, interrupted: Required<IPlayedActs>, second: number) => void;
 
     readonly numbers: Readonly<Record<Name, INumber>>;
   }

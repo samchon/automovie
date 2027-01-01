@@ -171,6 +171,24 @@ test("a heel can override the common hold without changing the pads, including b
   }
 });
 
+test("marks keep departure, midpoint and landing in order across a wait and double support", () => {
+  const mark = { lift: 0.06, leans: 0.5, to: worldAt({ x: 0, y: 0, z: 0.4 }) };
+  const group = assertCutDeclaration(AutoMovieMotionWalk.onMarks, {
+    id: "marks", from: STAGE_START, body: "a", seconds: 0.6, shared: 0.25, loads: 0.3,
+    opening: { left: "off1", right: "off2" },
+    marks: [
+      { ...mark, side: "left", until: "off3" },
+      { ...mark, side: "right", until: null, waits: 0.2 },
+      { ...mark, side: "left", until: null, to: worldAt({ x: 0, y: 0, z: 0.8 }) },
+    ],
+  });
+  const { beats } = readSupports(group, "a");
+  assert.deepEqual(beats, ["begin", "off1", "mid1", "land1", "off2", "mid2", "land2", "off3", "mid3", "land3", "end"]);
+  const second = secondsOf(group);
+  const expected = [0, 0.3, 0.525, 0.75, 0.95, 1.175, 1.4, 1.55, 1.775, 2, 2];
+  beats.forEach((name, index) => near(second(name), expected[index]!));
+});
+
 test("a sole that bears as a whole lies flat on a walk, in even steps and on marks, and a foot tips only over an edge", (): void => {
   const place = worldAt({ x: 0, y: 0, z: 0.4 });
   const marks = assertCutDeclaration(AutoMovieMotionWalk.onMarks, { id: "marks", from: STAGE_START, body: "a", seconds: 0.6, shared: 0.25, loads: 0.3, opening: { left: "off1", right: null }, marks: [{ side: "left", until: null, to: place, lift: 0.06, leans: 0.5 }] });

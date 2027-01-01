@@ -36,6 +36,23 @@ function sightOf(group: IAutoMovieStagingGroup) {
 }
 
 describe("A pistol in both hands", (): void => {
+  test("the raised index stays free through carry and yields at the firing act", () => {
+    const aimed = carry("left", "aim", onPart("mark", "centre"));
+    const firing = fire("right");
+    for (const [group, side] of [[aimed, "left"], [firing, "right"]] as const) {
+      const index = findStatement(group, "way/index", "group");
+      assert.equal(findStatement(index, "arrival", "instant").bounds?.[0]?.prefers, 0.2);
+      for (const [i, part] of ["Proximal", "Intermediate", "Distal"].entries()) {
+        const { aim, when } = findStatement(index, `way/shows${i}`, "goal");
+        assert.ok(aim.type === "measure" && when.type === "interval");
+        assert.deepEqual(aim.measure, { type: "coordinate", coordinate: { body: "a", of: `${side}Index${part}`, axis: "flexion" } });
+        assert.deepEqual(when.to, group === aimed ? null : at("@Posture/end"));
+      }
+    }
+    assert.deepEqual(findStatement(firing, "way/index/end", "instant").bounds?.at(-1),
+      { after: at("@Pistol/fires/begin"), least: 0, most: 0 });
+  });
+
   test("one draw brings the support to the sights and a separate draw brings the head and eyes to the mark", () => {
     const arrives = { type: "drawn", law: "even", mean: 0.6, deviation: 0.05, per: "occurrence", key: "arrival" } as const;
     const looksArrives = { ...arrives };

@@ -413,6 +413,20 @@ describe("Exercises by their names", (): void => {
     assert.deepEqual(["still", "ready", "effort1", "back1", "effort2", "back2", "end"].map(sitesOf(varied)), [FEET, toes, toes, FEET, toes, FEET, FEET]);
   });
 
+  test("an unloaded curl keeps only its performer and an empty timing map adds no clock", () => {
+    const props = { ...AGAIN, kind: "curl", count: 2 } as const;
+    const plain = AutoMovieMotionExercise.exercise(props);
+    const changed = AutoMovieMotionExercise.exercise({ ...props, seconds: { effort: 2 } });
+    assert.equal(findStatement(changed, "seconds", "group").statements.some(({ id }) => id === "effort"), true);
+    assert.deepEqual(AutoMovieMotionExercise.exercise({ ...props, seconds: {} }), plain);
+    assert.equal(plain.statements.some(({ id }) => id === "seconds"), false);
+    const way = findStatement(plain, "way", "group");
+    assert.deepEqual(way.statements.filter(({ id }) => id.endsWith("Grips")), []);
+    const supports = findStatement(way, "goes/way", "group").statements.flatMap((one) =>
+      one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "support" ? [one.aim.measure.bodies] : []);
+    assert.deepEqual(supports, [["a"]]);
+  });
+
   test("a shared bar counts once for balance while each hand keeps its own contacts", () => {
     const arrives = { type: "drawn", law: "even", mean: 0.2, deviation: 0.01, per: "occurrence", key: "grip" } as const;
     const closes = { ...arrives };
