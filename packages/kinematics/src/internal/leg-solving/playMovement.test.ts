@@ -1,5 +1,6 @@
 import type {
   IAutoMovieDirections,
+  IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieStaging,
   IAutoMovieStagingResult,
@@ -17,6 +18,7 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { createCartRig } from "../test/trial/createCartRig";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
@@ -29,7 +31,9 @@ import { withTimed } from "../test/trial/withTimed";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { foldAll } from "./foldAll";
+import { finishMovement } from "./finishMovement";
 import { playMovement } from "./playMovement";
+import { resumeMovement } from "./resumeMovement";
 
 const RADIUS: number = 0.25;
 const CART: number = 1;
@@ -219,5 +223,148 @@ test("ten finished pieces reach the next leg unchanged and only the last piece r
     assert.equal(folded.length, 11);
     for (let index = 0; index < 10; ++index) assert.equal(folded[index], pieces[index]);
     assert.deepEqual(folded[10], valueOf(foldAll(timed, [pieces[10]!], [correction]))[0]);
+  });
+});
+
+test("overlapping root corrections crossing a resume are clipped and folded once", (): void => {
+  const rig = createBlockRig({ id: "cart", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
+  const at = (z: number) => ({ position: { x: 0, y: 0, z }, rotation: TRIAL_ORIGIN.rotation });
+  const staging: IAutoMovieStaging = {
+    ...TRIAL_SETTING, id: "overlap", end: atMoment("end"),
+    bodies: [placeBody("cart", rig, { place: at(0) })],
+    statements: [
+      momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4),
+      {
+        type: "path", id: "glide", during: spanOf(atMoment("begin"), atMoment("half")), pace: { type: "eased" },
+        course: {
+          type: "points", frame: onBody("cart"), in: TRIAL_WORLD, attitude: { type: "free" },
+          points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0, y: 0, z: 1 } }],
+        },
+      },
+      baseOf("travels", "cart", spanOf(atMoment("half"), atMoment("end")), [], {
+        root: { in: TRIAL_WORLD, keys: [{ at: atMoment("half"), place: at(1) }, { at: atMoment("end"), place: at(2) }] },
+      }),
+    ],
+  };
+  withTimed(staging, (timed) => {
+    const cart = 0;
+    const laid: IMovement = begin(timed);
+    const base = laid.stated.find((one) => one.body === cart)!;
+    const holder = laid.pieces.find(({ body, interval }) => body === cart && interval.start === 0)!.holder;
+    const correction = (start: number, end: number, dy: number) => {
+      const interval = { start, end };
+      return {
+        body: cart,
+        interval,
+        holder,
+        place: standCurve("place", [0, dy, 0], interval),
+        attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+        coordinates: [null],
+        still: base.still,
+      };
+    };
+    const corrections = [
+      correction(0, 2, 0.25),
+      correction(1, 3, 0.5),
+      correction(1.5, 2.5, 0.75),
+    ];
+    const readY = (pieces: readonly IAutoMovieResolvedPieces[], second: number, side: "left" | "right") => {
+      const pose = valueOf(readPose({ passes: timed.passes, staging: timed.staging, pieces, bodies: [cart], second, side }));
+      const body = pose.bodies[0]!;
+      return { value: body.root.position.y, rate: body.velocity.linear.y };
+    };
+    const active = (one: ReturnType<typeof correction>, second: number, side: "left" | "right"): boolean =>
+      side === "left"
+        ? one.interval.start < second && second <= one.interval.end
+        : one.interval.start <= second && second < one.interval.end;
+    const offset = (second: number, side: "left" | "right"): number =>
+      corrections.reduce((sum, one) => sum + (active(one, second, side) ? one.place.coefficients[4]! : 0), 0);
+    const seconds = [0.5, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.5];
+    // Uncut: the folded sum and its rate at endpoints and inside the overlaps.
+    const uncut = valueOf(playMovement(timed, { ...laid, corrections }));
+    for (const second of seconds)
+      for (const side of ["left", "right"] as const) {
+        const one = readY(uncut.pieces, second, side);
+        const own = readY(laid.pieces, second, side);
+        near(one.value, own.value + offset(second, side), 1e-9, `uncut value at ${second} s ${side}`);
+        near(one.rate, own.rate, 1e-9, `uncut rate at ${second} s ${side}`);
+      }
+    // Finish at 2 and resume: exact prefix, continuous handoff and independently expected run-out.
+    const bodies = new Set([cart]);
+    const finished = finishMovement(uncut, bodies, 2);
+    const resumedTimed: ITimed = { ...timed, begin: timed.schedule.seconds.indexOf(2) };
+    const resumed = valueOf(resumeMovement(resumedTimed, laid, { bodies, finished, loose: [] }));
+    for (const second of [0.5, 1, 1.25, 1.5, 1.75])
+      for (const side of ["left", "right"] as const)
+        assert.deepEqual(readY(resumed.pieces, second, side), readY(finished.pieces, second, side));
+    assert.deepEqual(readY(resumed.pieces, 2, "left"), readY(finished.pieces, 2, "left"));
+    const left = readY(resumed.pieces, 2, "left");
+    const right = readY(resumed.pieces, 2, "right");
+    near(right.value, left.value, 1e-9, "the value goes over the resume");
+    near(right.rate, left.rate, 1e-9, "the rate goes over the resume");
+    const runOutValue = (second: number): number => {
+      const s = (second - 2) / 2;
+      return 1.5 * (1 - 3 * s * s + 2 * s * s * s);
+    };
+    const runOutRate = (second: number): number => {
+      const s = (second - 2) / 2;
+      return (1.5 / 2) * (-6 * s + 6 * s * s);
+    };
+    for (const second of [2.25, 2.5, 2.75, 3, 3.5, 4]) {
+      const one = readY(resumed.pieces, second, "left");
+      const own = readY(laid.pieces, second, "left");
+      near(one.value, own.value + runOutValue(second), 1e-9, `run-out value at ${second} s`);
+      near(one.rate, own.rate + runOutRate(second), 1e-9, `run-out rate at ${second} s`);
+    }
+    // The original tails no longer apply.
+    assert.ok(Math.abs(runOutValue(2.75) - 0.5) > TRIAL_SETTING.tolerance.distance);
+    // Crossing root corrections passed directly with a restored prefix: only uncovered intervals contribute.
+    const recorded: { readonly pieces: readonly IAutoMovieResolvedPieces[]; readonly corrections: readonly IAutoMovieResolvedPieces[] }[] = [];
+    const withFold = {
+      ...resumedTimed.passes,
+      foldMotion: (props: Parameters<ITimed["passes"]["foldMotion"]>[0]) => {
+        recorded.push({ pieces: props.pieces, corrections: props.corrections });
+        return resumedTimed.passes.foldMotion(props);
+      },
+    };
+    const restored = valueOf(playMovement(
+      { ...resumedTimed, passes: withFold },
+      { ...laid, made: undefined, resumed: finished.pieces, corrections },
+    ));
+    const rootFolds = recorded.filter(({ pieces }) => pieces.some((one) => one.place !== null));
+    assert.ok(rootFolds.length > 0);
+    for (const fold of rootFolds) {
+      for (const one of fold.pieces)
+        assert.ok(one.interval.end > 2, `fully restored root piece ${one.interval.start}-${one.interval.end} reached the fold`);
+      for (const one of fold.corrections)
+        assert.ok(one.interval.start >= 2, `covered correction ${one.interval.start}-${one.interval.end} reached the outer fold`);
+    }
+    assert.ok(rootFolds.some(({ pieces }) => pieces.some((one) => one.interval.end > 2)));
+    for (const second of seconds)
+      for (const side of ["left", "right"] as const)
+        near(readY(restored.pieces, second, side).value, readY(uncut.pieces, second, side).value, 1e-9, `restored value at ${second} s ${side}`);
+    // Control without restoration or made cache submits covered work and gives the same unchanged base.
+    const plainRecorded: { readonly pieces: readonly IAutoMovieResolvedPieces[]; readonly corrections: readonly IAutoMovieResolvedPieces[] }[] = [];
+    const plain = valueOf(playMovement(
+      {
+        ...resumedTimed,
+        passes: {
+          ...resumedTimed.passes,
+          foldMotion: (props: Parameters<ITimed["passes"]["foldMotion"]>[0]) => {
+            plainRecorded.push({ pieces: props.pieces, corrections: props.corrections });
+            return resumedTimed.passes.foldMotion(props);
+          },
+        },
+      },
+      { ...laid, made: undefined, corrections },
+    ));
+    const covered = plainRecorded.flatMap(({ pieces, corrections }) => [
+      ...pieces.filter((one) => one.interval.start < 2),
+      ...corrections.filter((one) => one.interval.start < 2),
+    ]);
+    assert.ok(covered.length > 0, "the control without restoration submits covered work");
+    for (const second of seconds)
+      for (const side of ["left", "right"] as const)
+        near(readY(plain.pieces, second, side).value, readY(restored.pieces, second, side).value, 1e-9, `control value at ${second} s ${side}`);
   });
 });

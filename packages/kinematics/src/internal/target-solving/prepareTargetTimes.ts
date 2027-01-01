@@ -9,7 +9,8 @@ import { statementInterval } from "../schedule-setting/statementInterval";
  * second that two statements share, the one that ends and the one that begins both count. Nothing of
  * it reads a frame or a solved pose, so all steps of a play share it. Other seconds need another one.
  */
-export function prepareTargetTimes({ staging, schedule: { seconds } }: ITimed): prepareTargetTimes.ITimes {
+export function prepareTargetTimes({ staging, schedule: { seconds }, begin }: ITimed): prepareTargetTimes.ITimes {
+  const beginSecond: number = begin === 0 ? -Infinity : seconds[begin]!;
   const activity = prepareActivity(staging, seconds);
   const asked = new Map<number, { readonly statements: number[]; readonly keys: number[] }>();
   const ask = (second: number, number: number, isKey: boolean): void => {
@@ -25,6 +26,9 @@ export function prepareTargetTimes({ staging, schedule: { seconds } }: ITimed): 
   for (const [number, resolved] of staging.statements.entries()) {
     const { type } = resolved.statement;
     if (type === "keys") {
+      // A row called off at or before the begin of this leg lays nothing more in it.
+      const span = statementInterval(staging, seconds, number);
+      if (span === null || span.end <= beginSecond) continue;
       for (const { moment } of activity.keys(resolved).keys)
         if (seconds[moment] !== Infinity) ask(seconds[moment]!, number, true);
       continue;

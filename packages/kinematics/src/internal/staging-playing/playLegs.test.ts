@@ -21,20 +21,25 @@ import { InstantList } from "../staged-motion/InstantList";
 import { bindPasses } from "../test/bindPasses";
 import { drawChain } from "../test/drawChain";
 import { playInLegs } from "../test/playInLegs";
+import { createStepCounter } from "../test/trial/countSteps";
+import { assertHasKnots, assertKnotSides, readBodySide } from "../test/trial/curveSides";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createDrive } from "../test/trial/createDrive";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import type { IEditionLeg } from "./IEditionLeg";
+import type { IPlayedLegs } from "./IPlayedLegs";
 import { compileStagingMotion } from "./compileStagingMotion";
 import { draftWindow } from "./draftWindow";
 import { keepDraft } from "./keepDraft";
@@ -87,6 +92,140 @@ const readX = (played: Played, body: string, second: number): number => {
   const place: Float64Array = new Float64Array(3);
   AutoMovieGeometryCubicPieceOperations.readStagedCurve(entry.place, second, "left", place);
   return place[0]!;
+};
+
+/**
+ * Play a staging in legs with the original edition records, an optional passes override and
+ * per-body step counts from the progress reports.
+ */
+const playCounted = (
+  staging: IAutoMovieStaging,
+  edition: readonly IEditionLeg[] = [],
+  passes: AutoMovieKinematicsStepPlaying.IPasses = bindPasses(),
+): {
+  readonly value: IPlayedLegs;
+  readonly counter: ReturnType<typeof createStepCounter>;
+  readonly legs: readonly { readonly second: number; readonly bodies: readonly string[] }[];
+} => {
+  const counter = createStepCounter();
+  const legs: { second: number; bodies: string[] }[] = [];
+  const opened = AutoMovieKinematicsStagingOpening.read({
+    passes, staging, rig: () => assert.fail("Every rig is inline."),
+  });
+  assert.ok(opened.success);
+  const rigs = Object.fromEntries(opened.value.staging.bodies.map(({ id, rig }) => [id, rig]));
+  const readLeg = (decided: readonly IAutoMovieResolvedDecision[]) => {
+    if (decided.length === 0) return { success: true as const, value: opened.value };
+    const again = passes.readStaging(`${staging.id}/${decided.length}`, { staging, rigs, decided });
+    assert.ok(again.success);
+    const reads = passes.findReads(`${staging.id}/${decided.length}`, { staging: again.value });
+    assert.ok(reads.success);
+    return { success: true as const, value: { staging: again.value, reads: reads.value } };
+  };
+  const given = playLegs({
+    passes, edition, read: readLeg,
+    play: (asked, seen) => {
+      let bodies: string[] = [];
+      const counted = counter.wrap({
+        ...asked,
+        open: (timed) => {
+          const openedLeg = asked.open(timed);
+          bodies = [...openedLeg.bodies].map((body) => timed.staging.bodies[body]!.id);
+          return openedLeg;
+        },
+      });
+      const played = playLeg(counted, seen);
+      legs.push({ second: asked.leg.second, bodies });
+      return played;
+    },
+    write: (timed, movement, loose, end, ties, point) => AutoMovieKinematicsMovementWriting.write(
+      timed,
+      movement,
+      {
+        name: staging.id,
+        loose,
+        ...(end === undefined ? {} : { end }),
+        ...(ties ? { ties } : {}),
+        ...(point ? { point } : {}),
+      },
+    ),
+    draft: (timed, movement, loose, end) => AutoMovieKinematicsMovementWriting.write(
+      timed,
+      movement,
+      { name: null, loose, ...(end === undefined ? {} : { end }) },
+    ),
+  });
+  assert.ok(
+    given.success,
+    given.success ? "" : JSON.stringify(given.errors.map(({ segments, reason }) => ({ segments, reason }))),
+  );
+  return { value: given.value, counter, legs };
+};
+
+/** The pieces of a body in a played result with edition legs. */
+const entriesIn = (played: IPlayedLegs, body: string): readonly IAutoMovieResolvedPieces[] => {
+  const number = played.timed.staging.bodies.findIndex(({ id }) => id === body);
+  return played.played.movement.pieces.filter((one) => one.body === number);
+};
+
+/** A stone that falls onto a stand on a pin, sticking when it lands; options edit the setup. */
+const stickStage = (options: {
+  readonly gap?: number;
+  readonly meeting?: boolean;
+  readonly pathLength?: number;
+  readonly meetingEnd?: number | null;
+  readonly earlyDecision?: boolean;
+} = {}): IAutoMovieStaging => {
+  const { gap = 0.1, meeting = true, pathLength = 4, meetingEnd = null, earlyDecision = false } = options;
+  const rig = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
+  const pin = { ...rig, id: "support", links: rig.links.map((link) => ({ ...link, solids: [] })) };
+  const drive = createDrive([]);
+  const place = { position: { x: 3, y: 4.8 - gap, z: 0 }, rotation: TRIAL_ORIGIN.rotation };
+  const whole = spanOf(atMoment("begin"), atMoment("end"));
+  const drives = {
+    ...drive.statements[3]!,
+    course: {
+      type: "points" as const, frame: onBody("cart"), in: TRIAL_WORLD, attitude: { type: "free" as const },
+      points: [{ place: { x: 0, y: 0, z: 0 } }, { place: { x: 0, y: 0, z: pathLength } }],
+    },
+  };
+  return {
+    ...drive, id: "sticks",
+    bodies: [
+      drive.bodies[0]!,
+      placeBody("stone", rig, { place: { position: { x: 3, y: 5, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+      placeBody("pin", pin, { place }, true),
+      placeBody("stand", rig, { place }),
+      ...(earlyDecision ? [placeBody("marker", rig, { place: { position: { x: 10, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } })] : []),
+    ],
+    statements: [
+      momentAt("begin", 0), momentAt("end", 4),
+      ...(meetingEnd === null ? [] : [momentAt("letGo", meetingEnd)]),
+      ...(earlyDecision ? [momentAt("early", 0.05)] : []),
+      drives,
+      ...(meetingEnd === null ? [] : [{
+        type: "influence" as const, id: "pushes", when: spanOf(atMoment("letGo"), atMoment("end")),
+        law: { type: "field" as const, on: { bodies: ["stone"] }, in: TRIAL_WORLD, even: { x: 0, y: -2, z: 0 } },
+      }]),
+      { type: "relation", id: "holds", during: whole, a: onBody("pin"), b: onBody("stand"), meet: "frames" },
+      ...(meeting ? [{
+        type: "meeting" as const, id: "lands",
+        during: meetingEnd === null ? whole : spanOf(atMoment("begin"), atMoment("letGo")),
+        a: { bodies: ["stand"] }, b: { bodies: ["stone"] }, law: { type: "stick" as const },
+      }] : []),
+      ...(earlyDecision ? [{
+        type: "choice" as const, id: "earlyChoice", at: atMoment("early"),
+        groups: [{
+          id: "go",
+          when: {
+            type: "within", within: { least: -1 },
+            measure: { type: "distance", from: TRIAL_WORLD, to: onBody("cart"), along: { x: 0, y: 0, z: 1 } },
+          },
+          statements: [goalOnPlace("moves", atMoment("early", 1), onBody("marker"), { x: 11, y: 0, z: 0 })],
+        }],
+      }] : []),
+    ],
+  };
 };
 
 describe("A loose run across a cancellation", (): void => {
@@ -238,6 +377,206 @@ describe("A loose run across a cancellation", (): void => {
       assert.equal(other.legs.length, 1);
       assert.deepEqual(entriesOf(other, "cart"), entriesOf(stuck, "cart"));
     }
+    // The impact event is published with its point and normal, the generated relation starts there,
+    // and the contact is carried into the next leg.
+    const events = stuck.motion.events.filter((event) => event.kind === "impact");
+    assert.ok(events.some((event) => Math.abs(event.second - impact) < 0.01 && event.point !== null && event.normal !== null));
+    const generated = stuck.motion.relations.filter((one) => Math.abs(one.interval.start - impact) < 0.01);
+    assert.equal(generated.length, 1);
+    near(generated[0]!.interval.end, 4, 1e-3, "the relation lasts to the end");
+    const carried = stuck.timed.touches ?? [];
+    assert.ok(carried.some((one) => Math.abs(one.second - impact) < 0.01), "the contact is carried into the next leg");
+    // Both sides of the impact knot: the stone falls before it and sticks still after it.
+    const pieces = stuck.played.movement.pieces;
+    const stone = stuck.timed.staging.bodies.findIndex(({ id }) => id === "stone");
+    const impactSecond = stuck.legs[1]!.second;
+    assertHasKnots(pieces, stone, [impactSecond]);
+    assertKnotSides({
+      pieces, staging: stuck.timed.staging, passes: stuck.timed.passes, body: stone,
+      seconds: [0.05, impactSecond, 1, 2], allowRateJumpAt: [impactSecond],
+    });
+    const before = readBodySide({ pieces, staging: stuck.timed.staging, passes: stuck.timed.passes, body: stone, second: impactSecond, side: "left" });
+    const after = readBodySide({ pieces, staging: stuck.timed.staging, passes: stuck.timed.passes, body: stone, second: impactSecond, side: "right" });
+    assert.ok(before.place !== null && after.place !== null);
+    assert.ok(before.place.rates[1]! < -0.5, "the stone falls before the impact");
+    near(after.place.rates[1]!, 0, TRIAL_SETTING.tolerance.distance / TRIAL_SETTING.tolerance.time, "the stone rests after the impact");
+    near(before.position[1]!, after.position[1]!, TRIAL_SETTING.tolerance.distance, "the value goes over the impact");
+    assert.deepEqual(stuck.findings, []);
+    assert.deepEqual(stuck.played.checked.violations, []);
+  });
+
+  test("a stone that sticks to a stand on a moving cart is carried with the cart and counted", (): void => {
+    const rig = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
+    const drive = createDrive([]);
+    const whole = spanOf(atMoment("begin"), atMoment("end"));
+    const staging: IAutoMovieStaging = {
+      ...drive, id: "carried-stick",
+      bodies: [
+        drive.bodies[0]!,
+        placeBody("stand", rig, { place: { position: { x: 0, y: 0.2, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+        placeBody("stone", rig, { place: { position: { x: 0, y: 0.5, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4),
+        drive.statements[3]!,
+        { type: "relation", id: "carries", during: whole, a: offsetFrom(onBody("cart", "top"), { x: 0, y: 0.1, z: 0 }), b: onBody("stand"), meet: "frames" },
+        { type: "meeting", id: "lands", during: whole, a: { bodies: ["stand"] }, b: { bodies: ["stone"] }, law: { type: "stick" } },
+      ],
+    };
+    const counted = playCounted(staging);
+    const played = counted.value;
+    const impact = Math.sqrt(0.2 / 9.80665);
+    assert.equal(counted.legs.length, 2);
+    near(counted.legs[1]!.second, impact, 0.005, "the impact second");
+    assert.ok(counted.legs[1]!.bodies.includes("stone"));
+    const events = played.motion.events.filter((event) => event.kind === "impact");
+    const hit = events.find((event) => Math.abs(event.second - impact) < 0.01);
+    assert.ok(hit !== undefined, "the impact event is published");
+    assert.ok(hit!.point !== null && hit!.normal !== null);
+    const relation = played.motion.relations.find((one) => Math.abs(one.interval.start - impact) < 0.01);
+    assert.ok(relation !== undefined);
+    near(relation!.interval.start, impact, 0.01, "the relation begins at impact");
+    const pieces = played.played.movement.pieces;
+    const stone = played.timed.staging.bodies.findIndex(({ id }) => id === "stone");
+    const stand = played.timed.staging.bodies.findIndex(({ id }) => id === "stand");
+    assertKnotSides({
+      pieces, staging: played.timed.staging, passes: played.timed.passes, body: stone,
+      seconds: [0.05, impact, 1, 2], allowRateJumpAt: [counted.legs[1]!.second],
+    });
+    const zAt = (body: number, second: number, side: "left" | "right"): number =>
+      readBodySide({ pieces, staging: played.timed.staging, passes: played.timed.passes, body, second, side }).position[2]!;
+    near(zAt(stand, 3, "left"), zAt(stone, 3, "left"), TRIAL_SETTING.tolerance.distance, "the stone sticks to the stand");
+    assert.ok(zAt(stand, 3, "left") > zAt(stand, 0.05, "left") + 0.1, "the stand is carried by the cart");
+    assert.deepEqual(played.findings, []);
+    const first = counted.counter.leg(-Infinity);
+    assert.ok((first.total.get("cart") ?? 0) > 0);
+    for (const [second, work] of counted.counter.legs()) if (second > 0) assert.equal(work.total.get("cart") ?? 0, 0);
+  });
+
+  test("an edit before impact continues or moves the impact and matches a fresh compile", (): void => {
+    const base = stickStage();
+    const first = playCounted(base);
+    const impact = Math.sqrt(0.2 / 9.80665);
+    const check = (editedStaging: IAutoMovieStaging, expectedImpact: number): void => {
+      const edited = playCounted(editedStaging, first.value.legs);
+      const fresh = playCounted(editedStaging);
+      assert.deepEqual(edited.value.motion, fresh.value.motion);
+      assert.deepEqual(edited.value.findings, fresh.value.findings);
+      assert.deepEqual(edited.value.played.checked.violations, fresh.value.played.checked.violations);
+      assert.deepEqual(edited.value.played.checked.untested, fresh.value.played.checked.untested);
+      assert.ok(edited.legs.length >= 2);
+      const impactLeg = edited.legs.at(-1)!;
+      near(impactLeg.second, expectedImpact, 0.005, "the edited impact second");
+      assert.ok(impactLeg.bodies.includes("stone"));
+      const touches = edited.value.timed.touches ?? [];
+      assert.ok(touches.some((one) => Math.abs(one.second - expectedImpact) < 0.01), "the edited contact is carried");
+      const stone = edited.value.timed.staging.bodies.findIndex(({ id }) => id === "stone");
+      assertKnotSides({
+        pieces: edited.value.played.movement.pieces, staging: edited.value.timed.staging,
+        passes: edited.value.timed.passes, body: stone, seconds: [0.05, expectedImpact, 1],
+        allowRateJumpAt: [edited.legs[1]!.second],
+      });
+      const freshFirst = fresh.counter.leg(-Infinity);
+      const editedFirst = edited.counter.leg(-Infinity);
+      assert.ok((freshFirst.total.get("cart") ?? 0) > 0);
+      assert.equal(editedFirst.total.get("cart") ?? 0, freshFirst.total.get("cart") ?? 0);
+      for (const [second, work] of fresh.counter.legs())
+        if (second > 0) assert.equal(work.total.get("cart") ?? 0, 0);
+    };
+    // An unrelated edit of the cart's path keeps the impact second.
+    check(stickStage({ pathLength: 3 }), impact);
+    // An edit of the drop height moves the impact second.
+    const moved = Math.sqrt(0.4 / 9.80665);
+    const edited = playCounted(stickStage({ gap: 0.2 }), first.value.legs);
+    const fresh = playCounted(stickStage({ gap: 0.2 }));
+    assert.deepEqual(edited.value.motion, fresh.value.motion);
+    assert.deepEqual(edited.value.findings, fresh.value.findings);
+    assert.deepEqual(edited.value.played.checked.violations, fresh.value.played.checked.violations);
+    assert.deepEqual(edited.value.played.checked.untested, fresh.value.played.checked.untested);
+    assert.ok(edited.legs.length >= 2);
+    const impactLeg = edited.legs.at(-1)!;
+    near(impactLeg.second, moved, 0.005, "the moved impact second");
+    assert.ok(impactLeg.bodies.includes("stone"));
+    assert.ok((fresh.counter.leg(-Infinity).total.get("cart") ?? 0) > 0);
+    for (const [second, work] of edited.counter.legs())
+      if (second > 0) assert.equal(work.total.get("cart") ?? 0, 0);
+    assert.ok((edited.value.timed.touches ?? []).some((one) => Math.abs(one.second - moved) < 0.01));
+    const stone = edited.value.timed.staging.bodies.findIndex(({ id }) => id === "stone");
+    assertKnotSides({
+      pieces: edited.value.played.movement.pieces, staging: edited.value.timed.staging,
+      passes: edited.value.timed.passes, body: stone, seconds: [0.05, moved, 1],
+      allowRateJumpAt: [edited.legs[1]!.second],
+    });
+    // Restoring the original staging from the edited legs matches the original compile.
+    const restored = playCounted(base, edited.value.legs);
+    assert.deepEqual(restored.value.motion, first.value.motion);
+    assert.deepEqual(restored.value.findings, first.value.findings);
+    assert.deepEqual(restored.value.played.checked.violations, first.value.played.checked.violations);
+    assert.deepEqual(restored.value.played.checked.untested, first.value.played.checked.untested);
+  });
+
+  test("removing the meeting or ending it after impact changes the stuck continuation", (): void => {
+    const base = stickStage();
+    const first = playCounted(base);
+    const impact = Math.sqrt(0.2 / 9.80665);
+    // Removing the meeting: no second leg, no relation, and the stone keeps falling.
+    const removedStaging = stickStage({ meeting: false });
+    const removed = playCounted(removedStaging, first.value.legs);
+    const freshRemoved = playCounted(removedStaging);
+    assert.deepEqual(removed.value.motion, freshRemoved.value.motion);
+    assert.deepEqual(removed.value.findings, freshRemoved.value.findings);
+    assert.deepEqual(removed.value.played.checked.violations, freshRemoved.value.played.checked.violations);
+    assert.deepEqual(removed.value.played.checked.untested, freshRemoved.value.played.checked.untested);
+    assert.equal(freshRemoved.legs.length, 1);
+    assert.ok(removed.legs.every((one) => !(one.second > 0)));
+    assert.ok(!removed.value.motion.relations.some((one) => Math.abs(one.interval.start - impact) < 0.01));
+    assert.equal((removed.value.timed.touches ?? []).length, 0);
+    const removedStone = removed.value.timed.staging.bodies.findIndex(({ id }) => id === "stone");
+    const yAt = (value: IPlayedLegs, body: number, second: number): number =>
+      readBodySide({
+        pieces: value.played.movement.pieces, staging: value.timed.staging, passes: value.timed.passes,
+        body, second, side: "left",
+      }).position[1]!;
+    assert.ok(yAt(removed.value, removedStone, 2) < yAt(removed.value, removedStone, 1));
+    // An authored meeting end lets the stone go after that second.
+    const endedStaging = stickStage({ meetingEnd: 1 });
+    const ended = playCounted(endedStaging);
+    const endedImpact = ended.value.motion.events.find((event) => event.kind === "impact")?.second;
+    assert.ok(endedImpact !== undefined);
+    assert.equal(ended.legs.length, 2);
+    near(ended.legs[1]!.second, endedImpact, 0.005, "the impact second");
+    const generated = ended.value.motion.relations.filter((one) => Math.abs(one.interval.start - endedImpact) < 0.01);
+    assert.equal(generated.length, 1);
+    near(generated[0]!.interval.end, 1, 0.01, "the generated relation ends with the meeting");
+    const endedStone = ended.value.timed.staging.bodies.findIndex(({ id }) => id === "stone");
+    assert.ok(yAt(ended.value, endedStone, 2) < yAt(ended.value, endedStone, 1), "the stone moves on after the relation ends");
+    const touch = (ended.value.timed.touches ?? []).find((one) => Math.abs(one.second - endedImpact) < 0.01);
+    assert.ok(touch !== undefined && touch.relation >= 0);
+    near(generated[0]!.interval.end, 1, 0.01, "the carried contact ends with the meeting");
+  });
+
+  test("an earlier cut before impact keeps the impact, leg end and carried contact", (): void => {
+    const base = stickStage();
+    const plain = playCounted(base);
+    const impact = Math.sqrt(0.2 / 9.80665);
+    const early = playCounted(stickStage({ earlyDecision: true }));
+    assert.equal(early.legs.length, 3);
+    near(early.legs[1]!.second, 0.05, 0.005, "the earlier decision");
+    near(early.legs[2]!.second, impact, 0.005, "the impact after the earlier decision");
+    assert.ok(early.legs[2]!.bodies.includes("stone"));
+    const touches = early.value.timed.touches ?? [];
+    assert.equal(touches.length, 1);
+    near(touches[0]!.second, impact, 0.01, "the carried contact is not stale");
+    const generated = early.value.motion.relations.filter((one) => Math.abs(one.interval.start - impact) < 0.01);
+    assert.equal(generated.length, 1);
+    const stone = early.value.timed.staging.bodies.findIndex(({ id }) => id === "stone");
+    assertKnotSides({
+      pieces: early.value.played.movement.pieces, staging: early.value.timed.staging,
+      passes: early.value.timed.passes, body: stone, seconds: [0.02, 0.05, impact, 1],
+      allowRateJumpAt: [early.legs[2]!.second],
+    });
+    assert.deepEqual(early.value.findings, plain.value.findings);
+    assert.ok((plain.counter.leg(-Infinity).total.get("cart") ?? 0) > 0);
   });
 
   test("a cut reports only the chosen intervals at the declared body, once and in order", (): void => {
@@ -561,6 +900,56 @@ describe("A staging that is played from one decision to the next", (): void => {
     const [rest, speed] = read(cut, 1, 4, "left");
     near(speed!, 0, 1e-9, "the rate at the end");
     assert.ok(rest! > read(cut, 1, 2, "left")[0]! && rest! < 40);
+    // Both sides of every knot stay continuous for the called-off and the continuing joint.
+    const arm = numberOf(cut, "arm");
+    const pieces = cut.played.movement.pieces;
+    assertHasKnots(pieces, arm, [2]);
+    assertKnotSides({
+      pieces, staging: cut.timed.staging, passes: cut.timed.passes, body: arm,
+      seconds: [0.5, 1.5, 2, 2.5, 3.5],
+    });
+  });
+
+  test("calling off one joint leaves an independent cart's steps untouched", (): void => {
+    const key = (moment: string, of: string, value: number) => ({ at: atMoment(moment), values: [{ of, axis: "turn" as const, value, rate: 0 }] });
+    const turns = (of: string): IAutoMovieStagingStatement => ({
+      type: "keys", id: of, body: "arm", pace: { type: "keyed" }, keys: [key("begin", of, 0), key("end", of, 40)],
+    });
+    const drive = createDrive([]);
+    const staging = (cut: boolean): IAutoMovieStaging => ({
+      ...TRIAL_SETTING, id: "arm-cart", end: atMoment("end"),
+      bodies: [
+        placeBody("arm", drawChain("arm", [{ length: 0.45 }, { length: 0.45 }]), {}, true),
+        drive.bodies[0]!,
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("stop", 2), momentAt("end", 4), turns("joint-1"),
+        { type: "group", id: "short", ...(cut && { until: atMoment("stop") }), statements: [turns("joint-2")] },
+        drive.statements[3]!,
+      ],
+    });
+    const whole = playCounted(staging(false));
+    const cut = playCounted(staging(true));
+    // The cart keeps the bits of the uncut run and no findings change.
+    assert.deepEqual(entriesIn(cut.value, "cart"), entriesIn(whole.value, "cart"));
+    assert.deepEqual(cut.value.findings, whole.value.findings);
+    // The cart is excluded from the leg that the call-off opens.
+    assert.equal(cut.legs.length, 2);
+    assert.deepEqual(cut.legs[1]!.bodies, ["arm"]);
+    // The independent cart completes required steps in the first leg and none after the cut.
+    const first = cut.counter.leg(-Infinity);
+    const required = first.required.get("cart")?.size ?? 0;
+    const completed = first.total.get("cart") ?? 0;
+    assert.ok(required > 0, "the cart has required steps in the first leg");
+    assert.ok(completed > 0, "the cart completes steps in the first leg");
+    assert.ok(completed <= required, `${completed} cart completions exceed ${required} required steps`);
+    const later = [...cut.counter.legs().entries()].filter(([second]) => second > 0);
+    assert.ok(later.length > 0);
+    for (const [, work] of later)
+      assert.equal(work.total.get("cart") ?? 0, 0, "no cart step completes after the unrelated cut");
+    // A cold reconstruction of the same work completes cart steps, the positive control.
+    const cold = playCounted(staging(true));
+    assert.ok((cold.counter.leg(-Infinity).total.get("cart") ?? 0) > 0);
   });
 
   test("what an event calls off is played up to it as if it were not called off", (): void => {

@@ -6,12 +6,15 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
+import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
+import { foldAll } from "../leg-solving/foldAll";
 import type { ITimed } from "../leg-solving/ITimed";
 import { overlayAdded } from "../leg-solving/overlayAdded";
+import { assertKnotSides, hasKnot, readCurveSide } from "../test/trial/curveSides";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { addOver } from "../test/trial/addOver";
 import { atMoment } from "../test/trial/atMoment";
@@ -317,5 +320,184 @@ describe("The layer of the additions", (): void => {
       [1.75, -5],
     ] as const)
       near(readAt(played[0]!.coordinates[0], second), expected, 0.1 * angle, `tight wave at ${second} s`);
+  });
+
+  test("selective measures count shared setup and distinguish one trace from two", (): void => {
+    const ids = ["near", "swung", "far", "waved"];
+    const factors = [{ at: 0, factor: 0 }, { at: 40, factor: 1 }];
+    const following = (id: string, body: string, of: string): IAutoMovieStagingStatement => ({
+      ...addOver(id, body, "low", whole, WAVE),
+      follows: { measure: { type: "coordinate", coordinate: { body: of, of: "low", axis: "turn" } }, factors },
+    });
+    const base = timeStaging({
+      ...TRIAL_SETTING, id: "counts", end: atMoment("end"),
+      bodies: ids.map((id) => placeBody(id, createRowRig(id, ["low", "high"]), {}, true)),
+      statements: [
+        momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4),
+        following("sways", "swung", "near"), following("waves", "waved", "far"),
+      ],
+    });
+    const calls = { motion: 0, staging: 0 };
+    const timed: ITimed = {
+      ...base,
+      passes: {
+        ...base.passes,
+        prepareSurfaces: (stage) => {
+          if ((stage as { readonly type?: string }).type === "staged-motion") calls.motion += 1;
+          else calls.staging += 1;
+          return base.passes.prepareSurfaces(stage);
+        },
+      },
+    };
+    const draft = vi.spyOn(AutoMovieKinematicsMotionWriting, "draft");
+    try {
+      const stated: readonly IAutoMovieResolvedPieces[] = ids.map((_, body) => ({ ...state(20 + body, 0)[0]!, body }));
+      const first = layAdded(timed, stated, null);
+      assert.equal(first.follows.length, 2);
+      assert.equal(draft.mock.calls.length, 1);
+      assert.deepEqual(calls, { motion: 1, staging: 1 });
+      // Unchanged sources keep the layer by identity and read nothing again.
+      draft.mockClear();
+      calls.motion = 0; calls.staging = 0;
+      assert.equal(layAdded(timed, stated, first), first);
+      assert.equal(draft.mock.calls.length, 0);
+      assert.deepEqual(calls, { motion: 0, staging: 0 });
+      // One edited source recomputes one trace; the other keeps its identity.
+      const one = stated.map((entry, body) => (body === 0
+        ? { ...entry, coordinates: [lineCurve("scalar", 0, 4, [0], [30]), null] }
+        : entry));
+      draft.mockClear();
+      calls.motion = 0; calls.staging = 0;
+      const next = layAdded(timed, one, first);
+      assert.notEqual(next.follows[0], first.follows[0]);
+      assert.equal(next.follows[1], first.follows[1]);
+      assert.equal(draft.mock.calls.length, 1);
+      assert.deepEqual(calls, { motion: 1, staging: 1 });
+      const clean = layAdded(timed, one, null);
+      assert.deepEqual(next.follows, clean.follows);
+      assert.deepEqual(next.pieces, clean.pieces);
+      // Two edited sources recompute two traces over the same shared setup.
+      const two = one.map((entry, body) => (body === 0
+        ? { ...entry, coordinates: [lineCurve("scalar", 0, 4, [0], [35]), null] }
+        : body === 2
+          ? { ...entry, coordinates: [lineCurve("scalar", 0, 4, [0], [25]), null] }
+          : entry));
+      draft.mockClear();
+      calls.motion = 0; calls.staging = 0;
+      const both = layAdded(timed, two, next);
+      assert.notEqual(both.follows[0], next.follows[0]);
+      assert.notEqual(both.follows[1], next.follows[1]);
+      assert.equal(draft.mock.calls.length, 1);
+      assert.deepEqual(calls, { motion: 1, staging: 1 });
+      assert.deepEqual(both.follows, layAdded(timed, two, null).follows);
+    } finally {
+      draft.mockRestore();
+    }
+  });
+
+  test("an addition measure under a lock or release stays on the stated layer", (): void => {
+    const factors = [{ at: 0, factor: 0 }, { at: 40, factor: 1 }];
+    const sways: IAutoMovieStagingStatement = {
+      ...addOver("sways", "flag", "low", whole, WAVE),
+      follows: { measure: { type: "coordinate", coordinate: { body: "mast", of: "low", axis: "turn" } }, factors },
+    };
+    const stated = state(40, 20);
+    const lock = (id: string, from: "begin" | "half", to: "half" | "end"): IAutoMovieStagingStatement => ({
+      type: "lock", id, during: spanOf(atMoment(from), atMoment(to)),
+      coordinates: [{ body: "mast", of: "low", axis: "turn" }],
+    });
+    const timedPlain = time([sways]);
+    const timedLocked = time([sways, lock("held", "begin", "half")]);
+    const plain = layAdded(timedPlain, stated, null);
+    const locked = layAdded(timedLocked, stated, null);
+    assert.deepEqual(locked.follows, plain.follows);
+    assert.deepEqual(locked.pieces, plain.pieces);
+    assert.equal(locked.follows.length, 1);
+    const values = locked.follows[0]!.values;
+    const synthetic: readonly IAutoMovieResolvedPieces[] = [{
+      body: 0, interval: LIFE, holder: -1,
+      place: standCurve("place", [0, 0, 0], LIFE), attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+      coordinates: [values], still: new Float64Array(1),
+    }];
+    assertKnotSides({ pieces: synthetic, staging: timedLocked.staging, passes: timedLocked.passes, body: 0, seconds: [2] });
+    for (const side of ["left", "right"] as const) {
+      const read = readCurveSide(values, 2, side);
+      near(read.values[0]!, 20, 40 * angle / 5, `the locked-layer measure at 2 s ${side}`);
+      near(read.rates[0]!, 10, 40 * angle / 5, `the locked-layer rate at 2 s ${side}`);
+    }
+    // An unrelated lock edit keeps the layer; a followed curve edit recomputes it.
+    assert.equal(layAdded(timedLocked, stated, locked), locked);
+    const editedLock = time([sways, lock("held", "half", "end")]);
+    assert.equal(layAdded(editedLock, stated, locked), locked);
+    const edited = state(80, 20);
+    const again = layAdded(editedLock, edited, locked);
+    assert.notEqual(again.follows[0], locked.follows[0]);
+    assert.deepEqual(again.follows, layAdded(editedLock, edited, null).follows);
+    // A release on the stated layer changes neither the measure nor the layer.
+    const release: IAutoMovieStagingStatement = {
+      type: "release", id: "loose", during: whole, body: "flag", joints: ["low"],
+    };
+    const released = layAdded(time([sways, release]), stated, null);
+    assert.deepEqual(released.follows, plain.follows);
+    assert.deepEqual(released.pieces, plain.pieces);
+    assert.equal(layAdded(time([sways, release]), stated, released), released);
+    // A support measure with no masses or contacts is told as missing and lays nothing.
+    const support: IAutoMovieStagingStatement = {
+      ...addOver("lifts", "flag", "low", whole, WAVE),
+      follows: { measure: { type: "support", bodies: ["flag"] }, factors },
+    };
+    const unsupported = layAdded(time([support]), stated, null);
+    assert.deepEqual(unsupported.follows, []);
+    assert.ok(unsupported.findings.length > 0);
+    assert.ok(unsupported.findings.every(({ segments }) => segments.includes(NEXT) && segments.includes("follows")));
+  });
+
+  test("a followed measure crosses an earlier knot and ignores later corrections", (): void => {
+    const factors = [{ at: 0, factor: 0 }, { at: 40, factor: 1 }];
+    const timed = time([{
+      ...addOver("sways", "flag", "low", whole, WAVE),
+      follows: { measure: { type: "coordinate", coordinate: { body: "mast", of: "low", axis: "turn" } }, factors },
+    }]);
+    // The mast moves at 10 degrees per second over two pieces with a knot at 1.5 s.
+    const knotted: IAutoMovieResolvedPieces = {
+      ...state(0, 0)[0]!,
+      coordinates: [{
+        kind: "scalar", width: 1, times: Float64Array.of(0, 1.5, 4),
+        coefficients: Float64Array.of(0, 10, 0, 0, 15, 10, 0, 0),
+      }, null],
+    };
+    const stated = [knotted, state(0, 0)[1]!];
+    const layer = layAdded(timed, stated, null);
+    assert.equal(layer.follows.length, 1);
+    const values = layer.follows[0]!.values;
+    const synthetic: readonly IAutoMovieResolvedPieces[] = [{
+      body: 0, interval: LIFE, holder: -1,
+      place: standCurve("place", [0, 0, 0], LIFE), attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+      coordinates: [values], still: new Float64Array(1),
+    }];
+    assert.ok(hasKnot(synthetic, 0, 1.5), "the measure has the earlier knot");
+    assertKnotSides({ pieces: synthetic, staging: timed.staging, passes: timed.passes, body: 0, seconds: [1.5] });
+    for (const side of ["left", "right"] as const) {
+      const read = readCurveSide(values, 1.5, side);
+      near(read.values[0]!, 15, 40 * angle / 5, `the measure at 1.5 s ${side}`);
+      near(read.rates[0]!, 10, 40 * angle / 5, `the measure rate at 1.5 s ${side}`);
+    }
+    // A correction folded later does not contaminate or repeat the addition's measure.
+    const correction: IAutoMovieResolvedPieces = {
+      ...state(0, 0)[0]!,
+      coordinates: [standCurve("scalar", [5], { start: 1, end: 2 }), null],
+    };
+    const foldedResult = foldAll(timed, overlayAdded(stated, layer), [correction]);
+    assert.ok(foldedResult.success, foldedResult.success ? "" : JSON.stringify(foldedResult.errors));
+    const folded = foldedResult.value;
+    assert.equal(layer.follows[0]!.values, values);
+    near(readAt(values, 1.25), 12.5, 40 * angle / 5, "the measure without the correction");
+    near(readAt(folded[0]!.coordinates[0], 1.25), 12.5 + 5 * Math.sin(2 * Math.PI * 1.25) * 12.5 / 40 + 5, 3 * angle, "the folded sum");
+    assert.equal(layAdded(timed, stated, layer), layer);
+    const edited = [{ ...knotted, coordinates: [lineCurve("scalar", 0, 4, [0], [20]), null] }, stated[1]!];
+    const again = layAdded(timed, edited, layer);
+    assert.notEqual(again.follows[0], layer.follows[0]);
+    assert.deepEqual(again.follows, layAdded(timed, edited, null).follows);
+    near(readAt(again.follows[0]!.values, 3), 15, 40 * angle / 5, "the edited measure");
   });
 });

@@ -17,7 +17,12 @@ import { resumeStated } from "./resumeStated";
 export function resumeLaid(
   timed: ITimed,
   laid: readonly IAutoMovieResolvedPieces[],
-  { bodies, finished }: Pick<IOpenedLeg, "bodies" | "finished">,
+  { bodies, finished, played, ended }: Pick<IOpenedLeg, "bodies" | "finished"> & {
+    /** The finished played curves, for bodies whose released run ended before the leg. */
+    readonly played?: readonly IAutoMovieResolvedPieces[];
+    /** Bodies whose finished loose run ended before the leg begins. */
+    readonly ended?: ReadonlySet<number>;
+  },
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
   if (finished === null) return { success: true, value: laid };
   const second: number = timed.schedule.seconds[timed.begin]!;
@@ -25,11 +30,16 @@ export function resumeLaid(
   const stated: IAutoMovieResolvedPieces[] = [];
   for (const entry of laid) {
     const { body, interval } = entry;
-    const front: IAutoMovieResolvedPieces | undefined = finished.stated.find(
+    const finishedFront: IAutoMovieResolvedPieces | undefined = finished.stated.find(
       (one) => one.body === body,
     );
+    const playedFront: IAutoMovieResolvedPieces | undefined = ended?.has(body)
+      ? played?.find((one) =>
+        one.body === body && one.interval.start < second && second <= one.interval.end)
+      : undefined;
+    const front: IAutoMovieResolvedPieces | undefined = playedFront ?? finishedFront;
     if (front === undefined) stated.push(entry);
-    else if (!bodies.has(body) || interval.end <= second) stated.push(front);
+    else if (!bodies.has(body) || interval.end <= second) stated.push(finishedFront ?? front);
     else if (second <= interval.start) stated.push(entry);
     else {
       const isLed: boolean =
