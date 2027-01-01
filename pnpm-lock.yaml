@@ -355,8 +355,8 @@ importers:
         specifier: catalog:samchon
         version: 0.14.0(ttsc@0.41.3(typescript@7.1.2))
       esbuild:
-        specifier: catalog:vite
-        version: 0.21.5
+        specifier: 0.28.2
+        version: 0.28.2
       minimatch:
         specifier: catalog:utils
         version: 10.2.5

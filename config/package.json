@@ -14,7 +14,7 @@
     "@ttsc/lint": "catalog:samchon",
     "@types/node": "catalog:utils",
     "@wrtnlabs/evidence": "catalog:samchon",
-    "esbuild": "catalog:vite",
+    "esbuild": "0.28.2",
     "minimatch": "catalog:utils",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
