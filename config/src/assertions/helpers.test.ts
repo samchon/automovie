@@ -89,12 +89,36 @@ describe("named fact and work helpers", (): void => {
   });
 
   test("observeWork keeps answers equal, releases reservations and stops at every charge", (): void => {
+    const runs: { attempted: string[]; stoppedAt: number | null }[] = [];
     const observed = observeWork((work) => {
-      work?.debit("operations", 2);
-      const release = work?.reserve(100);
+      const run = work === undefined ? undefined : { attempted: [], stoppedAt: null as number | null };
+      if (run !== undefined) runs.push(run);
+      let position = 0;
+      const charge = (resource: "operations" | "traversed", count?: number): void => {
+        ++position;
+        run?.attempted.push(resource);
+        try {
+          work?.debit(resource, count);
+        } catch (error) {
+          if (run !== undefined) run.stoppedAt = position;
+          throw error;
+        }
+      };
+      const reserve = (bytes: number): (() => void) | undefined => {
+        ++position;
+        run?.attempted.push("reserve");
+        try {
+          return work?.reserve(bytes);
+        } catch (error) {
+          if (run !== undefined) run.stoppedAt = position;
+          throw error;
+        }
+      };
+      charge("operations", 2);
+      const release = reserve(100);
       try {
-        work?.debit("traversed");
-        work?.debit("traversed");
+        charge("traversed");
+        charge("traversed");
       } finally {
         release?.();
       }
@@ -105,13 +129,45 @@ describe("named fact and work helpers", (): void => {
     assert.equal(observed.live, 0);
     assert.equal(observed.peak, 100);
     assert.deepEqual(observed.stops, [[true, 0], [true, 0], [true, 0]]);
+    assert.deepEqual(runs.map(({ attempted }) => attempted), [
+      ["operations", "reserve", "traversed", "traversed"],
+      ["operations"],
+      ["operations", "reserve"],
+      ["operations", "reserve", "traversed", "traversed"],
+    ]);
+    assert.deepEqual(runs.map(({ stoppedAt }) => stoppedAt), [null, 1, 2, 4]);
     assert.throws(() => observeWork(() => 1), RangeError);
   });
 
   test("readEveryOrder compares every order and twice-repeated answer against fresh reads", (): void => {
-    for (const size of [1, 2]) {
+    for (const size of [1, 8, 16]) {
       const questions = Array.from({ length: size }, (_, i) => i + 1);
-      const stateless = readEveryOrder(() => (question: number): number => question * 2, questions);
+      let preparations = 0;
+      const sequences: number[][] = [];
+      const stateless = readEveryOrder(() => {
+        ++preparations;
+        const asked: number[] = [];
+        sequences.push(asked);
+        return (question: number): number => {
+          asked.push(question);
+          return question * 2;
+        };
+      }, questions);
+      assert.equal(preparations, size + 4);
+      assert.deepEqual(sequences.slice(0, size), questions.map((question) => [question]));
+      const forward = [...questions, ...questions];
+      const reversed = [...questions].reverse();
+      const backward = [...reversed, ...reversed];
+      const endsOrder = questions.map((_, at) => at % 2 === 0 ? at / 2 : size - (at + 1) / 2);
+      const ends = [
+        ...endsOrder.map((at) => questions[at]!),
+        ...endsOrder.map((at) => questions[at]!),
+      ];
+      assert.deepEqual(sequences[size], forward);
+      assert.deepEqual(sequences[size + 1], backward);
+      assert.deepEqual(sequences[size + 3], ends);
+      const drawn = sequences[size + 2]!;
+      assert.deepEqual([...drawn].sort((a, b) => a - b), [...forward].sort((a, b) => a - b));
       assert.deepEqual(Object.keys(stateless.kept).sort(), ["backward", "drawn", "ends", "forward"]);
       assert.deepEqual(stateless.kept, stateless.fresh);
       for (const order of Object.values(stateless.kept))
@@ -119,6 +175,11 @@ describe("named fact and work helpers", (): void => {
           assert.equal(answers.length, 2);
           assert.equal(answers[0], answers[1]);
         }
+      if (size > 1) {
+        assert.notDeepEqual(drawn, forward);
+        assert.notDeepEqual(drawn, backward);
+        assert.notDeepEqual(drawn, ends);
+      }
     }
     const stateful = readEveryOrder(
       () => {

@@ -8,7 +8,7 @@ import { LANDING_COMMANDS, LANDING_STEPS, SETUP_COMMANDS } from "./LANDING_COMMA
 /** The first fenced code block of a Markdown or MDX page, split into lines. */
 function firstCodeBlock(file: string, language: string): string[] {
   const text: string = readFileSync(file, "utf8");
-  const match = new RegExp("^```" + language + "\\r?\\n([\\s\\S]*?)^```\\s*$", "mu").exec(text);
+  const match = new RegExp("^```" + language + "\r?\n([\s\S]*?)^```\s*$", "mu").exec(text);
   assert.ok(match, `${file} has a ${language} block`);
   return match[1]!.split(/\r?\n/u).filter((line: string): boolean => line.length > 0);
 }
@@ -24,11 +24,21 @@ test("the landing copy commands match the setup guide sequence and the CLI readm
     LANDING_COMMANDS.enter,
     LANDING_COMMANDS.install,
   ]);
+  assert.deepEqual(SETUP_COMMANDS.slice(0, LANDING_STEPS.length), [...LANDING_STEPS]);
   const readme: string[] = firstCodeBlock(
     join(__dirname, "../../../packages/cli/README.md"),
     "powershell",
   );
-  assert.equal(readme[0], LANDING_COMMANDS.create);
-  assert.ok(readme.includes(LANDING_COMMANDS.install));
-  assert.equal(readme.at(-1), LANDING_COMMANDS.dev);
+  const normalized: string[] = readme.map((line: string): string =>
+    line === "Set-Location my-film" ? LANDING_COMMANDS.enter : line);
+  assert.deepEqual(normalized, [
+    LANDING_COMMANDS.create,
+    LANDING_COMMANDS.enter,
+    LANDING_COMMANDS.install,
+    "pnpm exec automovie --help",
+    LANDING_COMMANDS.dev,
+  ]);
+  const landingSource: string = readFileSync(join(__dirname, "Landing.tsx"), "utf8");
+  assert.match(landingSource, /LANDING_STEPS\.map\(/u);
+  assert.match(landingSource, /<CopyCommand command=\{LANDING_COMMANDS\.create\} \/>/u);
 });

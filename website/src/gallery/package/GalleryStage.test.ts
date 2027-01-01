@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test, vi } from "vitest";
 
+import { NamedView } from "../../stage/NamedView";
 import { describeFindings, previewFindings } from "../../stage/previewFindings";
 import { GalleryStage } from "./GalleryStage";
 
@@ -16,31 +17,43 @@ function stageGlobals(): void {
   vi.stubGlobal("MutationObserver", class { observe() {} disconnect() {} });
 }
 
-test("the stage places the camera on each published view and orbits it about the subject", (): void => {
+test("the stage places the camera on all six views and orbits about an off-origin subject", async (): Promise<void> => {
   stageGlobals();
-  const labels = { append: () => undefined, replaceChildren: () => undefined };
+  const tags = new Set<{ textContent: string }>();
+  const labels = {
+    append: (tag: { textContent: string }) => tags.add(tag),
+    replaceChildren: () => tags.clear(),
+  };
+  const scenes: THREE.Scene[] = [];
   const cameraRef: { current: THREE.PerspectiveCamera | null } = { current: null };
-  const frameRef: { current: (() => boolean | undefined) | null } = { current: null };
+  const frameRef: { current: ((elapsed: number) => boolean | undefined) | null } = { current: null };
   try {
     const stage = GalleryStage.mount(
       new EventTarget() as HTMLCanvasElement,
       labels as unknown as HTMLElement,
-      (_, __, camera, frame) => {
+      (_, scene, camera, frame) => {
+        scenes.push(scene);
         cameraRef.current = camera as THREE.PerspectiveCamera;
-        frameRef.current = () => frame(0);
+        frameRef.current = (elapsed: number) => frame(elapsed);
         return { stop: () => undefined };
       },
     );
     try {
+      const shown = await stage.show({
+        subject: "createDoor", variant: "hinged", seed: 1, state: {}, affordances: false,
+      }, true);
+      assert.ok(shown.success, JSON.stringify(shown.success ? null : shown.errors));
+      const scene = scenes[0]!;
+      const subject = scene.getObjectByName("subject");
+      assert.ok(subject !== undefined);
+      const target = new THREE.Box3().setFromObject(subject).getCenter(new THREE.Vector3());
+      assert.ok(target.length() > 0.1, `subject center is off the origin: ${target.toArray().join(", ")}`);
       const camera: THREE.PerspectiveCamera = cameraRef.current!;
-      const frame: () => boolean | undefined = frameRef.current!;
-      assert.ok(camera !== null && frame !== null);
-      const direction = (): THREE.Vector3 => camera.position.clone().normalize();
-      const near = (expected: THREE.Vector3, label: string): void => {
-        assert.ok(direction().distanceTo(expected) < 1e-9,
-          `${label}: ${direction().toArray().join(", ")} is not ${expected.toArray().join(", ")}`);
-      };
-      const at = (azimuth: number, elevation: number): THREE.Vector3 => {
+      const frame: (elapsed: number) => boolean | undefined = frameRef.current!;
+      // Positions come from double-precision spherical coordinates; the trig identity
+      // error is below 1e-12, so 1e-9 is a justified numerical error limit.
+      const LIMIT: number = 1e-9;
+      const expectedDirection = (azimuth: number, elevation: number): THREE.Vector3 => {
         const theta = THREE.MathUtils.degToRad(azimuth);
         const phi = THREE.MathUtils.degToRad(90 - elevation);
         return new THREE.Vector3(
@@ -49,19 +62,43 @@ test("the stage places the camera on each published view and orbits it about the
           Math.sin(phi) * Math.cos(theta),
         );
       };
-      frame();
-      near(at(45, 20), "three-quarter");
+      const near = (expected: THREE.Vector3, label: string): void => {
+        const actual = camera.position.clone().sub(target).normalize();
+        assert.ok(actual.distanceTo(expected) <= LIMIT,
+          `${label}: ${actual.toArray().join(", ")} is not ${expected.toArray().join(", ")}`);
+        const forward = camera.getWorldDirection(new THREE.Vector3());
+        const toward = target.clone().sub(camera.position).normalize();
+        assert.ok(forward.distanceTo(toward) <= LIMIT, `${label}: camera looks at the subject`);
+      };
+      const angles = {
+        "three-quarter": [45, 20], front: [0, 0], right: [90, 0],
+        back: [180, 0], left: [270, 0], top: [0, 90],
+      } as const;
+      for (const name of NamedView.NAMES) {
+        stage.view(name);
+        frame(0);
+        const [azimuth, elevation] = angles[name];
+        near(expectedDirection(azimuth, elevation), name);
+      }
       stage.view("front");
-      frame();
-      near(at(0, 0), "front");
+      frame(0);
+      near(new THREE.Vector3(0, 0, 1), "front axis");
+      stage.view("right");
+      frame(0);
+      near(new THREE.Vector3(1, 0, 0), "right axis");
       stage.view("top");
-      frame();
-      near(at(0, 90), "top");
+      frame(0);
+      near(new THREE.Vector3(0, 1, 0), "top axis");
       stage.view("front");
-      frame();
+      frame(0);
       stage.orbit(90, 10, 1);
-      frame();
-      near(at(90, 10), "orbit");
+      frame(0);
+      near(expectedDirection(90, 10), "orbit");
+      stage.view("three-quarter");
+      frame(0);
+      stage.orbit(90, 10, 1);
+      frame(0);
+      near(expectedDirection(135, 30), "three-quarter orbit");
     } finally {
       stage.unmount();
     }

@@ -12,37 +12,54 @@ const SKIPPED: ReadonlySet<string> = new Set([
   ".shots",
 ]);
 
+/** Tooling files may use private workspace packages; site pages may not. */
+function isToolingFile(consumer: string): boolean {
+  return /^(?:scripts\/|lint\.config\.|src\/workspace\/|.*\.test\.(?:ts|tsx)$)/u.test(consumer);
+}
+
 /**
- * List imports in a website tree that reach into package sources or name an
- * unpublished package entry.
+ * List imports in a website tree that reach into package sources, name an
+ * unpublished package entry, or use private tooling from a site page.
  *
  * @param websiteRoot The site folder to scan.
  * @param packagesRoot The workspace packages folder.
- * @param published The package specifiers that the site may import.
+ * @param published Published package entry specifiers from published manifests.
+ * @param tooling Private workspace tooling specifiers allowed only to tooling files.
  * @returns One sentence for each offending file and specifier.
  */
 export function websiteImportViolations(
   websiteRoot: string,
   packagesRoot: string,
   published: ReadonlySet<string>,
+  tooling: ReadonlySet<string> = new Set(),
 ): string[] {
   const packages: string = path.resolve(packagesRoot);
   const violations: string[] = [];
   for (const file of walk(path.resolve(websiteRoot))) {
     const text: string = fs.readFileSync(file, "utf8");
     const consumer: string = path.relative(path.dirname(websiteRoot), file).replaceAll("\\", "/");
+    const siteRelative: string = consumer.replace(/^website\//u, "");
     for (const match of text.matchAll(IMPORT)) {
       const specifier: string = match[1]!;
-      const deepPackageImport: boolean =
-        /^@automovie\/[^/]+\/./u.test(specifier) && !published.has(specifier);
       const resolved: string | null = specifier.startsWith(".")
         ? path.resolve(path.dirname(file), specifier)
         : null;
       const reachesPackage: boolean =
         resolved !== null &&
         (resolved === packages || resolved.startsWith(packages + path.sep));
-      if (deepPackageImport || reachesPackage)
-        violations.push(consumer + ": " + specifier);
+      if (reachesPackage) {
+        violations.push(consumer + ": " + specifier + " reaches package sources");
+        continue;
+      }
+      if (!specifier.startsWith("@automovie/") && specifier !== "automovie" &&
+          !specifier.startsWith("automovie/")) continue;
+      if (published.has(specifier)) continue;
+      if (tooling.has(specifier)) {
+        if (!isToolingFile(siteRelative))
+          violations.push(consumer + ": " + specifier + " uses private tooling in site source");
+        continue;
+      }
+      violations.push(consumer + ": " + specifier + " is not a published package entry");
     }
   }
   return violations;

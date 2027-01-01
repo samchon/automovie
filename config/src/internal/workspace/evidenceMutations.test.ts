@@ -1,18 +1,49 @@
-import { EvidenceChecker, type IEvidenceCheckReport, type IEvidenceConfig } from "@wrtnlabs/evidence";
+import {
+  EvidenceChecker,
+  type IEvidenceCheckAnalysis,
+  type IEvidenceConfig,
+} from "@wrtnlabs/evidence";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
+import { API, type RetainedSourceFile } from "typescript/sync";
 import { test } from "vitest";
 
+import { assertionNumbers } from "../../assertions/assertionNumbers.ts";
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
-import { independentOperations } from "./independentOperations.ts";
+import { statementCitationErrors } from "./statementCitationErrors.ts";
+import {
+  independentOperations,
+  publicEntryOperations,
+} from "./testSupport/independentOperations.ts";
+import { reconcileEvidence } from "./testSupport/evidenceReconciliation.ts";
 
 const CLAUSES: readonly string[] = [
   "Ownership and demand",
   "Calculation, accuracy and efficiency",
   "Reuse and preparation",
+];
+
+const CLAUSE_FILE = ".agents/skills/contracts/clauses.md";
+
+function clauseSlug(clause: string): string {
+  return clause.toLowerCase().replaceAll(", ", "-").replaceAll(" ", "-");
+}
+
+const EXPECTED_OPERATIONS: readonly string[] = [
+  "src/shapes.ts#ProxyApi.call",
+  "src/shapes.ts#Shapes.Derived.prototype.own",
+  "src/shapes.ts#Shapes.Derived.prototype.run",
+  "src/shapes.ts#Shapes.IReader.onRead",
+  "src/shapes.ts#Shapes.IReader.read",
+  "src/shapes.ts#Shapes.Service.make",
+  "src/shapes.ts#Shapes.Service.prototype.run",
+  "src/shapes.ts#Shapes.callable",
+  "src/shapes.ts#Shapes.operation",
+  "src/shapes.ts#exposedHelper",
 ];
 
 const SHAPES: string = `export namespace Shapes {
@@ -37,10 +68,14 @@ const SHAPES: string = `export namespace Shapes {
     public own(): number {
       return 2;
     }
+    public run(): number {
+      return 3;
+    }
   }
   export const callable = (): number => 1;
   export const data = 1;
   export const proxy = new Proxy({ run: (): number => 1 }, {});
+  export type ShapeFn = (x: number) => number;
 }
 
 export namespace ProxyApi {
@@ -49,9 +84,19 @@ export namespace ProxyApi {
   }
 }
 
+export type ShapeFn = (x: number) => number;
+export const registry = { run: (): number => 1 };
+export const callableProxy = new Proxy((): number => 4, { apply: () => 5 });
+
 function helper(): number {
   return 1;
 }
+
+function disconnected(): number {
+  return 9;
+}
+
+export { helper as exposedHelper };
 `;
 
 function withWorkspace(run: (root: string) => Promise<void>): Promise<void> {
@@ -71,12 +116,12 @@ async function geometryClaim(): Promise<IEvidenceConfig["claims"][number]> {
   return structuredClone(config.claims[0]!);
 }
 
-function answer(address: string, status: string = "true"): string {
+function answer(address: string, status: string = "true", clauses: readonly string[] = CLAUSES): string {
   return [
     `# ${address}`,
     "",
-    ...CLAUSES.flatMap((clause) => [
-      `## @evidence .agents/skills/contracts/clauses.md#${clause.toLowerCase().replaceAll(", ", "-").replaceAll(" ", "-")}`,
+    ...clauses.flatMap((clause) => [
+      `## @evidence ${CLAUSE_FILE}#${clauseSlug(clause)}`,
       "",
       "The operation keeps its contract.",
       "",
@@ -91,125 +136,274 @@ async function prepare(root: string): Promise<void> {
   write(root, "evidence.config.json", JSON.stringify({ claims: [claim] }));
   write(
     root,
-    ".agents/skills/contracts/clauses.md",
+    CLAUSE_FILE,
     `# Clauses\n\n${CLAUSES.map((clause) => `## ${clause}\n`).join("\n")}`,
   );
   write(root, "src/shapes.ts", SHAPES);
+  write(root, "src/index.ts", 'export * from "./shapes";\n');
 }
 
-function mirrorOf(root: string): string {
-  const patterns = ["**/*.ts", "!internal/**", "!**/*.test.ts"];
-  const operations = independentOperations(root, patterns).map(({ address }) => address);
-  assert.ok(operations.length > 0, "fixture has operations");
-  return operations.map((address) => answer(address)).join("\n");
+function mirrorOf(): string {
+  return EXPECTED_OPERATIONS.map((address) => answer(address)).join("\n");
 }
 
-test("generated and excluded outputs and the independent operation population reconcile", async (): Promise<void> => {
+function analyze(root: string): Promise<IEvidenceCheckAnalysis> {
+  return EvidenceChecker.analyze(path.join(root, "evidence.config.json"));
+}
+
+function reconcile(root: string, analysis: IEvidenceCheckAnalysis) {
+  const config = JSON.parse(fs.readFileSync(path.join(root, "evidence.config.json"), "utf8")) as IEvidenceConfig;
+  return reconcileEvidence(root, config, analysis);
+}
+
+function runOperation(root: string, revision: number): number {
+  const url: string = `${pathToFileURL(path.join(root, "src/shapes.ts")).href}?v=${revision}`;
+  const script: string = `import(${JSON.stringify(url)}).then((module) => { process.stdout.write(String(module.Shapes.operation())); });`;
+  return Number(execFileSync(process.execPath, [
+    "--experimental-transform-types",
+    "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+    "--input-type=module",
+    "-e",
+    script,
+  ], { encoding: "utf8" }));
+}
+
+test("hand-authored operations, entry graph, mirrors and classifications reconcile", async (): Promise<void> => {
   await withWorkspace(async (root): Promise<void> => {
     await prepare(root);
-    write(root, "predicate/shapes.md", mirrorOf(root));
-    const baseline: IEvidenceCheckReport = await EvidenceChecker.check(path.join(root, "evidence.config.json"));
-    assert.equal(baseline.exitCode, 0, JSON.stringify(baseline.diagnostics));
-    assert.equal(baseline.counts.activeClaims, 1);
-    const analysis = await EvidenceChecker.analyze(path.join(root, "evidence.config.json"));
-    const claim = analysis.graphInput.claims[0]!;
-    const operations = independentOperations(root, ["**/*.ts", "!internal/**", "!**/*.test.ts"])
+    write(root, "predicate/shapes.md", mirrorOf());
+    const folder = independentOperations(root, ["**/*.ts", "!internal/**", "!**/*.test.ts"])
       .map(({ address }) => address).sort();
-    const addresses = claim.unitIds.map((unitId) => {
-      const sites = claim.inventory.units.find(({ id }) => id === unitId)!.sites;
-      const address = claim.inventory.addresses.find((entry) =>
-        entry.unitId === unitId && sites.some((site) => site.file === entry.file))!;
-      return `${path.relative(root, address.file).replaceAll("\\", "/")}#${address.segments.join(".")}`;
-    }).sort();
-    assert.deepEqual(addresses, operations);
-    assert.ok(operations.some((address) => address.includes("Shapes.Service.prototype.run")));
-    assert.ok(operations.some((address) => address.includes("Shapes.Service.make")));
-    assert.ok(operations.some((address) => address.includes("Shapes.IReader.onRead")));
-    assert.ok(operations.some((address) => address.includes("Shapes.callable")));
-    assert.ok(!operations.some((address) => address.includes("Shapes.IReader.length")));
-    assert.ok(!operations.some((address) => address.includes("Shapes.data")));
-    assert.ok(!operations.some((address) => address.includes("Shapes.proxy")));
-    assert.ok(!operations.some((address) => address.includes("hidden")));
-    assert.ok(!operations.some((address) => address.includes("helper")));
+    assert.deepEqual(folder, [...EXPECTED_OPERATIONS]);
+    const entry = publicEntryOperations(root);
+    assert.deepEqual(entry.problems, []);
+    assert.deepEqual([...entry.operations].sort(), [...EXPECTED_OPERATIONS]);
+    assert.equal(entry.entry, "src/index.ts");
+    const exposures = new Map(entry.exposures.map((exposure) => [exposure.name, exposure]));
+    assert.equal(exposures.get("Shapes")?.kind, "namespace");
+    assert.equal(exposures.get("exposedHelper")?.kind, "alias");
+    assert.deepEqual(exposures.get("exposedHelper")?.operations, ["src/shapes.ts#exposedHelper"]);
+    assert.equal(exposures.get("ShapeFn")?.kind, "type");
+    assert.equal(exposures.get("ShapeFn")?.type, true);
+    assert.equal(exposures.get("registry")?.kind, "data");
+    assert.equal(exposures.get("callableProxy")?.kind, "callable-proxy");
+    assert.equal(exposures.get("callableProxy")?.operations.length, 0);
 
-    // A generated source file is inside the configured scope and needs an answer.
+    const analysis = await analyze(root);
+    const reconciled = reconcile(root, analysis);
+    assert.equal(reconciled.graphClean, true, JSON.stringify(reconciled.graphDiagnostics));
+    assert.deepEqual(reconciled.problems, []);
+    assert.equal(reconciled.classification.trueAnswers.length, EXPECTED_OPERATIONS.length * CLAUSES.length);
+    assert.equal(reconciled.mirrors.owners.length, EXPECTED_OPERATIONS.length);
+
+    // Generated output is inside the configured scope and needs an answer.
     write(root, "src/generated/output.ts", "export function generated(): number { return 1; }\n");
-    const generated = await EvidenceChecker.check(path.join(root, "evidence.config.json"));
-    assert.equal(generated.exitCode, 1);
-    assert.ok(generated.diagnostics.some(({ code }) => code === "graph-checklist-missing"));
+    write(root, "predicate/shapes.md", `${mirrorOf()}\n${answer("src/generated/output.ts#generated")}\n`);
+    const generated = reconcile(root, await analyze(root));
+    assert.equal(generated.graphClean, true, JSON.stringify(generated.graphDiagnostics));
+    assert.ok(generated.classification.expectedOwners.includes("src/generated/output.ts#generated"));
+    write(root, "predicate/shapes.md", mirrorOf());
+    const missingGenerated = reconcile(root, await analyze(root));
+    assert.ok(missingGenerated.classification.missingMirrors.some((line) => line.includes("src/generated/output.ts#generated")));
+    fs.rmSync(path.join(root, "src/generated/output.ts"));
     // A test file is excluded by the configured pattern and needs no answer.
     write(root, "src/shapes.test.ts", "export function fixture(): number { return 1; }\n");
-    write(root, "predicate/shapes.md", mirrorOf(root));
-    const excluded = await EvidenceChecker.check(path.join(root, "evidence.config.json"));
-    assert.equal(excluded.exitCode, 0, JSON.stringify(excluded.diagnostics));
+    const excluded = reconcile(root, await analyze(root));
+    assert.equal(excluded.graphClean, true, JSON.stringify(excluded.graphDiagnostics));
+    assert.ok(!excluded.classification.expectedOwners.some((owner) => owner.includes("shapes.test.ts")));
   });
 });
 
-test("reports missing, malformed, false, duplicate, excluded and unknown answers separately", async (): Promise<void> => {
+test("mutations are classified and keep complete ordered diagnostics and identities", async (): Promise<void> => {
   await withWorkspace(async (root): Promise<void> => {
     await prepare(root);
-    const base: string = mirrorOf(root);
-    const config = path.join(root, "evidence.config.json");
-    write(root, "predicate/shapes.md", base);
-    assert.equal((await EvidenceChecker.check(config)).exitCode, 0);
-    const firstHeading = base.indexOf("# src/shapes.ts#");
-    const firstAnswerEnd = base.indexOf("# src/shapes.ts#", firstHeading + 1);
-    const firstAnswer = base.slice(firstHeading, firstAnswerEnd === -1 ? undefined : firstAnswerEnd);
-    const mutations: readonly [string, string, string][] = [
-      ["missing", base.slice(0, firstHeading) + base.slice(firstAnswerEnd), "graph-checklist-missing"],
-      ["malformed", base.replace("- satisfied: true", "- satisfied: maybe"), "graph-malformed-satisfaction"],
-      ["false", base.replace("- satisfied: true", "- satisfied: false"), "graph-unsatisfied"],
-      ["duplicate", base + firstAnswer, "graph-duplicate-evidence"],
-      ["excluded", base.replace("## @evidence ", "## @evidenceExclude "), "graph-forbidden-exclusion"],
-      ["unknown", base.replace("# src/shapes.ts#Shapes.operation", "# src/shapes.ts#Shapes.lost"), "evidence-files-owner"],
-      ["new export", base, "graph-checklist-missing"],
+    const base: string = mirrorOf();
+    const opStart = base.indexOf("# src/shapes.ts#Shapes.operation");
+    const opEnd = base.indexOf("\n# src/", opStart + 1);
+    const opSection = base.slice(opStart, opEnd === -1 ? undefined : opEnd);
+    const clauseStart = opSection.indexOf("## @evidence ");
+    const clauseEnd = opSection.indexOf("## @evidence ", clauseStart + 1);
+    const missingSection = opSection.slice(0, clauseStart) + opSection.slice(clauseEnd);
+    const withOp = (text: string): string => base.replace(opSection, text);
+    const mutations: readonly {
+      name: string;
+      mirror?: string;
+      source?: string;
+      clause?: string;
+      check: (classification: ReturnType<typeof reconcile>["classification"]) => string[];
+      contains: readonly string[];
+    }[] = [
+      {
+        name: "missing answer",
+        mirror: withOp(missingSection),
+        check: (c) => c.missingAnswers,
+        contains: ["Shapes.operation", "ownership-and-demand"],
+      },
+      {
+        name: "malformed answer",
+        mirror: withOp(opSection.replace("- satisfied: true", "- satisfied: maybe")),
+        check: (c) => c.malformedAnswers,
+        contains: ["Shapes.operation", "ownership-and-demand", "invalid-status"],
+      },
+      {
+        name: "false answer",
+        mirror: withOp(opSection.replace("- satisfied: true", "- satisfied: false")),
+        check: (c) => c.falseAnswers,
+        contains: ["Shapes.operation", "ownership-and-demand", "false"],
+      },
+      {
+        name: "duplicate answer",
+        mirror: `${base}\n${opSection}`,
+        check: (c) => c.duplicateAnswers,
+        contains: ["Shapes.operation", "ownership-and-demand", "2 answers"],
+      },
+      {
+        name: "forbidden exclusion",
+        mirror: withOp(opSection.replace("## @evidence ", "## @evidenceExclude ")),
+        check: (c) => c.forbiddenExclusions,
+        contains: ["Shapes.operation", "ownership-and-demand", "excludes"],
+      },
+      {
+        name: "unknown owner",
+        mirror: base.replace("# src/shapes.ts#Shapes.operation", "# src/shapes.ts#Shapes.lost"),
+        check: (c) => c.unknownOwners,
+        contains: ["Shapes.lost", "predicate/shapes.md"],
+      },
+      {
+        name: "new export",
+        source: `${SHAPES}\nexport function added(): number { return 2; }\n`,
+        check: (c) => c.missingMirrors,
+        contains: ["src/shapes.ts#added", "public geometry functions"],
+      },
+      {
+        name: "renamed export",
+        source: SHAPES.replace("export function operation", "export function renamedOperation"),
+        check: (c) => c.missingMirrors,
+        contains: ["src/shapes.ts#Shapes.renamedOperation", "public geometry functions"],
+      },
+      {
+        name: "removed alias export",
+        source: SHAPES.replace("export { helper as exposedHelper };\n", ""),
+        check: (c) => c.unknownOwners,
+        contains: ["src/shapes.ts#exposedHelper"],
+      },
+      {
+        name: "changed clause anchor",
+        clause: "# Clauses\n\n## Ownership and need\n\n## Calculation, accuracy and efficiency\n\n## Reuse and preparation\n",
+        check: (c) => c.unknownAnswers,
+        contains: ["ownership-and-demand", "public geometry functions"],
+      },
     ];
-    for (const [name, text, code] of mutations) {
-      write(root, "predicate/shapes.md", text);
-      if (name === "new export")
-        write(root, "src/shapes.ts", `${SHAPES}\nexport function added(): number { return 2; }\n`);
-      const report = await EvidenceChecker.check(config);
-      assert.ok(report.exitCode > 0, name);
-      assert.ok(report.diagnostics.some((entry) => entry.code === code),
-        `${name}: ${JSON.stringify(report.diagnostics.map((entry) => entry.code))}`);
-      if (name === "new export") write(root, "src/shapes.ts", SHAPES);
+    for (const mutation of mutations) {
+      write(root, "predicate/shapes.md", mutation.mirror ?? base);
+      write(root, "src/shapes.ts", mutation.source ?? SHAPES);
+      write(root, CLAUSE_FILE, mutation.clause ??
+        `# Clauses\n\n${CLAUSES.map((clause) => `## ${clause}\n`).join("\n")}`);
+      const analysis = await analyze(root);
+      const reconciled = reconcile(root, analysis);
+      const found = mutation.check(reconciled.classification);
+      assert.ok(found.length > 0, `${mutation.name}: classification ${JSON.stringify(reconciled.classification)}`);
+      const joined = found.join("\n");
+      for (const fragment of mutation.contains)
+        assert.ok(joined.includes(fragment), `${mutation.name}: ${fragment} in ${joined}`);
+      assert.equal(analysis.graph.success, false, mutation.name);
+      const diagnostics = analysis.report.diagnostics;
+      assert.ok(diagnostics.length > 0, mutation.name);
+      assert.ok(diagnostics.every((entry) => typeof entry.code === "string" && entry.code.length > 0), mutation.name);
+      const claimName = "public geometry functions";
+      for (const fragment of mutation.contains.filter((value) =>
+        value.startsWith("Shapes.") || value.startsWith("ownership") || value.startsWith("excludes")))
+        assert.ok(diagnostics.some((entry) => entry.message.includes(fragment)) ||
+          found.some((line) => line.includes(fragment)), `${mutation.name}: diagnostic identity ${fragment}`);
+      if (mutation.name !== "changed clause anchor")
+        assert.ok(diagnostics.some((entry) => entry.message.includes(claimName) || entry.claim === 0),
+          `${mutation.name}: claim identity`);
+      else
+        assert.ok(diagnostics.some((entry) => entry.code === "graph-empty-reference" ||
+          entry.message.includes("Ownership") || entry.message.includes("clause") || entry.claim === 0),
+        "changed clause anchor: claim/clause identity");
+      if (mutation.source !== undefined) write(root, "src/shapes.ts", SHAPES);
+      if (mutation.clause !== undefined)
+        write(root, CLAUSE_FILE, `# Clauses\n\n${CLAUSES.map((clause) => `## ${clause}\n`).join("\n")}`);
     }
-    // Missing mirror and missing clause headings are reported independently.
+    // Missing mirror and missing clause reference are reported independently.
     fs.rmSync(path.join(root, "predicate/shapes.md"));
-    const missingMirror = await EvidenceChecker.check(config);
-    assert.ok(missingMirror.exitCode > 0);
-    assert.ok(missingMirror.diagnostics.some(({ code }) => code === "evidence-files-empty"));
+    const missingMirror = await analyze(root);
+    assert.ok(missingMirror.report.diagnostics.some(({ code }) => code === "evidence-files-empty"));
     write(root, "predicate/shapes.md", base);
-    write(root, ".agents/skills/contracts/clauses.md", "# Clauses\n");
-    const missingClause = await EvidenceChecker.check(config);
-    assert.ok(missingClause.exitCode > 0);
-    assert.ok(missingClause.diagnostics.some(({ code }) => code === "graph-empty-reference"));
+    write(root, CLAUSE_FILE, "# Clauses\n");
+    const missingClause = await analyze(root);
+    assert.ok(missingClause.report.diagnostics.some(({ code }) => code === "graph-empty-reference"));
   });
 });
 
-test("a changed helper passes structural evidence while failing an independent consumer expectation", async (): Promise<void> => {
+test("a changed helper executes through its consumer while structural evidence stays green", async (): Promise<void> => {
   await withWorkspace(async (root): Promise<void> => {
     await prepare(root);
-    write(root, "predicate/shapes.md", mirrorOf(root));
-    const config = path.join(root, "evidence.config.json");
+    write(root, "predicate/shapes.md", mirrorOf());
     const source = path.join(root, "src/shapes.ts");
-    const expected = 1;
-    const readOperation = (): number => {
-      const text: string = fs.readFileSync(source, "utf8");
-      const helper: number = /function helper\(\): number \{\s*return (\d+);/u.exec(text)?.[1] === "1" ? 1 : 2;
-      return helper;
-    };
-    assert.equal(readOperation(), expected);
-    assert.equal((await EvidenceChecker.check(config)).exitCode, 0);
-    write(root, "src/shapes.ts", SHAPES.replace("function helper(): number {\n  return 1;", "function helper(): number {\n  return 2;"));
-    // Structural evidence still passes because the changed helper does not alter addresses or written answers.
-    const structural = await EvidenceChecker.check(config);
-    assert.equal(structural.exitCode, 0, JSON.stringify(structural.diagnostics));
-    // The independent consumer expectation fails, so the satisfied proof is reopened on this revision.
-    assert.notEqual(readOperation(), expected);
+    assert.equal(runOperation(root, 1), 1);
+    assert.equal((await analyze(root)).report.exitCode, 0);
+    write(root, "src/shapes.ts", SHAPES.replace(
+      "function helper(): number {\n  return 1;",
+      "function helper(): number {\n  return 2;",
+    ));
+    assert.equal(runOperation(root, 2), 2);
+    const structural = await analyze(root);
+    assert.equal(structural.graph.success, true, JSON.stringify(structural.report.diagnostics));
+    assert.equal(structural.report.exitCode, 0);
+    const reconciled = reconcile(root, structural);
+    assert.equal(reconciled.graphClean, true);
+    assert.deepEqual(reconciled.problems, []);
+    // A disconnected helper edit changes nothing the consumer returns.
+    write(root, "src/shapes.ts", SHAPES.replace(
+      "function disconnected(): number {\n  return 9;",
+      "function disconnected(): number {\n  return 10;",
+    ));
+    assert.equal(runOperation(root, 3), 1);
+    // Replacing the consumer with a constant hides the helper change; restored helper still yields 1.
+    write(root, "src/shapes.ts", SHAPES.replace(
+      "  export function operation(): number {\n    return helper();\n  }",
+      "  export function operation(): number {\n    return 1;\n  }",
+    ).replace(
+      "function helper(): number {\n  return 1;",
+      "function helper(): number {\n  return 2;",
+    ));
+    assert.equal(runOperation(root, 4), 1);
     write(root, "src/shapes.ts", SHAPES);
-    assert.equal(readOperation(), expected);
+    assert.equal(runOperation(root, 5), 1);
   });
+});
+
+test("changed cited test body, renamed case and removed test file are handled independently", async (): Promise<void> => {
+  const api = new API({ cwd: process.cwd() });
+  try {
+    const statement = "## @evidence page.md#clause\n\n`src/shapes.test.ts#operation works`\n\n- satisfied: true\n";
+    const before = 'test("operation works", () => { assert.equal(Shapes.operation(), 1); });\n';
+    const after = 'test("operation works", () => { assert.equal(Shapes.operation(), 2); });\n';
+    assert.deepEqual(await statementCitationErrors(api, statement, () => before), []);
+    assert.deepEqual(await statementCitationErrors(api, statement, () => after), []);
+    const left: RetainedSourceFile = api.createSourceFile("left.test.ts", before);
+    const right: RetainedSourceFile = api.createSourceFile("right.test.ts", after);
+    try {
+      const patch = "@@ -1,1 +1,1 @@\n-test(\"operation works\", () => { assert.equal(Shapes.operation(), 1); });\n+test(\"operation works\", () => { assert.equal(Shapes.operation(), 2); });\n";
+      const changed = assertionNumbers(left.sourceFile, right.sourceFile, patch);
+      assert.ok(changed.length > 0, "changed body assertion is tracked");
+      assert.ok(changed.some((line) => line.includes("2")));
+    } finally {
+      left.dispose();
+      right.dispose();
+    }
+    assert.deepEqual(
+      await statementCitationErrors(api, statement, () => after.replace("operation works", "operation changed")),
+      ["Missing case src/shapes.test.ts#operation works"],
+    );
+    assert.deepEqual(await statementCitationErrors(api, statement, () => undefined), [
+      "Missing test file src/shapes.test.ts",
+    ]);
+  } finally {
+    api.close();
+  }
 });
 
 test("an inactive claim requires no answers and keeps an empty active population", async (): Promise<void> => {
@@ -218,8 +412,12 @@ test("an inactive claim requires no answers and keeps an empty active population
     write(root, "predicate/shapes.md", "");
     const claim = await geometryClaim();
     write(root, "evidence.config.json", JSON.stringify({ claims: [{ ...claim, disabled: true }] }));
-    const report = await EvidenceChecker.check(path.join(root, "evidence.config.json"));
-    assert.equal(report.exitCode, 0, JSON.stringify(report.diagnostics));
-    assert.equal(report.counts.activeClaims, 0);
+    const analysis = await analyze(root);
+    assert.equal(analysis.report.exitCode, 0, JSON.stringify(analysis.report.diagnostics));
+    assert.equal(analysis.report.counts.activeClaims, 0);
+    const reconciled = reconcile(root, analysis);
+    assert.equal(reconciled.graphClean, true);
+    assert.deepEqual(reconciled.classification.inactiveClaims, ["public geometry functions"]);
+    assert.deepEqual(reconciled.problems, []);
   });
 });

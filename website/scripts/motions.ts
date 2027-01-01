@@ -33,10 +33,12 @@ async function build(id: MotionId): Promise<void> {
   for (const { severity, path: at, reason } of findings)
     console.error(`  ${id}: ${severity} ${at}: ${reason}`);
   if (value === null) throw new Error(`${id} does not play`);
+  if (errors > 0) throw new Error(`${id} has ${errors} error findings`);
   const still: number = MOTIONS.find((motion): boolean => motion.id === id)!.still;
   const end: number = value.motion.interval.end;
-  if (!(Number.isFinite(still) && still >= 0 && still <= end))
+  if (!(Number.isFinite(still) && still > 0 && still < end))
     throw new Error(`${id} still ${still} s lies outside its ${end} s motion`);
+  if (value.checks.length === 0) throw new Error(`${id} has no motion checks`);
   for (const check of value.checks) console.error(`  ${id}: ${check}`);
   const size: number = await bake<IPreparedMotion>("motions", id, value);
   console.log(

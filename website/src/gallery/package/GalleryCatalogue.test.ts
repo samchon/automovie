@@ -86,6 +86,11 @@ test("publishes every installed producer once with its variants and resolves eac
       const factory = ArchetypeRegistry.get(subject.id);
       assert.ok(factory, subject.id);
       assert.equal(factory.id, subject.id);
+      assert.equal(subject.variantKey, factory.variant.key, subject.id);
+      for (const variant of subject.variants) {
+        assert.deepEqual(Object.keys(variant).sort(), ["id", "label"], `${subject.id}.${variant.id}`);
+        assert.equal(variant.label, variant.id, `${subject.id}.${variant.id}`);
+      }
       assert.deepEqual(factory.variant.values, subject.variants.map(({ id }) => id));
     }
   }
@@ -131,36 +136,126 @@ test("publishes only serializable public catalogue fields", (): void => {
   }
 });
 
-test("resolves a saved historical dispatcher address through its independently recorded replacement", (): void => {
+test("historical dispatcher order and saved addresses decode through the real catalogue", (): void => {
+  const historicalKinds = ["horse", "pony", "donkey", "mule", "dog", "cat", "ox", "camel", "deer"];
+  const catalogue = GalleryCatalogue.catalogue();
+  const dispatcher = GalleryAddress.findSubject(catalogue, "createQuadruped");
+  assert.ok(dispatcher, "createQuadruped is displayed");
+  assert.deepEqual(dispatcher.variants.map(({ id }) => id), historicalKinds);
+  for (const kind of historicalKinds) {
+    const target = `create${kind[0]!.toUpperCase()}${kind.slice(1)}`;
+    assert.ok(GalleryAddress.findSubject(catalogue, target), `${target} is displayed`);
+    const saved = `?subject=createQuadruped&variant=${kind}`;
+    const canonical = GalleryAddress.canonical(catalogue, "createQuadruped", kind);
+    const expected = canonical.subject === "createQuadruped"
+      ? { subject: "createQuadruped", variant: kind }
+      : { subject: target, variant: "" };
+    assert.deepEqual(canonical, expected, `${kind}: canonical`);
+    const decoded = GalleryAddress.decode(saved, catalogue);
+    assert.deepEqual(GalleryAddress.decode(GalleryAddress.encode(decoded), catalogue), decoded, kind);
+  }
+  // Missing saved variants keep the dispatcher's former first choice (horse, not dog).
+  const fallback = GalleryAddress.canonical(catalogue, "createQuadruped", "missing");
+  const first = GalleryAddress.canonical(catalogue, "createQuadruped", "horse");
+  assert.deepEqual(fallback, first);
+  const decodedFallback = GalleryAddress.decode("?subject=createQuadruped&variant=missing", catalogue);
+  assert.equal(decodedFallback.subject, first.subject);
+  if (first.subject === "createQuadruped") assert.equal(decodedFallback.variant, "horse");
+  else assert.equal(decodedFallback.variant, first.variant);
+});
+
+test("builds saved dispatcher variants against their independently selected targets", (): void => {
+  const catalogue = GalleryCatalogue.catalogue();
+  const compiler = new AutoMovieCompiler();
+  try {
+    const paramsFor = (producer: GalleryCatalogue.IProducer, variant: string): Record<string, unknown> => {
+      const reference = producer.reference;
+      const own = reference !== undefined && typeof reference === "object" &&
+          Object.hasOwn(reference, variant)
+        ? (reference as Record<string, unknown>)[variant]
+        : undefined;
+      const base = typeof reference === "function" ? reference() : (own ?? reference ?? {});
+      return {
+        ...(typeof base === "object" && base !== null ? base : {}),
+        ...(producer.variant.key === "" ? {} : { [producer.variant.key]: variant }),
+      };
+    };
+    const dispatcher = GalleryCatalogue.producer("createQuadruped")!;
+    for (const kind of ["horse", "dog"] as const) {
+      const targetId = `create${kind[0]!.toUpperCase()}${kind.slice(1)}`;
+      const target = GalleryCatalogue.producer(targetId)!;
+      const saved = GalleryAddress.canonical(catalogue, "createQuadruped", kind);
+      const savedProducer = saved.subject === "createQuadruped" ? dispatcher : GalleryCatalogue.producer(saved.subject)!;
+      const savedModel = ArchetypeRegistry.construct(
+        savedProducer,
+        paramsFor(savedProducer, saved.variant === "" ? kind : saved.variant),
+        7,
+        compiler,
+      );
+      if (!savedModel.success) assert.fail(JSON.stringify(savedModel.errors));
+      const targetModel = ArchetypeRegistry.construct(
+        target,
+        paramsFor(target, saved.variant),
+        7,
+        compiler,
+      );
+      if (!targetModel.success) assert.fail(JSON.stringify(targetModel.errors));
+      assert.ok(savedModel.value !== null && targetModel.value !== null);
+      assert.deepEqual(savedModel.value.dimensions, targetModel.value.dimensions, kind);
+      assert.deepEqual(
+        savedModel.value.affordances.map(({ id, kind: affordanceKind }) => [id, affordanceKind]),
+        targetModel.value.affordances.map(({ id, kind: affordanceKind }) => [id, affordanceKind]),
+        kind,
+      );
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("historical aliases resolve in the recorded order and collisions select the first entry", (): void => {
+  const historicalKinds = ["horse", "pony", "donkey", "mule", "dog", "cat", "ox", "camel", "deer"];
+  const subjects = historicalKinds.map((kind) => ({
+    id: `create${kind[0]!.toUpperCase()}${kind.slice(1)}`,
+    label: kind,
+    group: "animals",
+    variantKey: "",
+    variants: [],
+  }));
   const historical: IGalleryCatalogue = {
-    groups: [{ name: "animals", subjects: [
-      { id: "createDog", label: "Dog", group: "animals", variantKey: "", variants: [] },
-      { id: "createCat", label: "Cat", group: "animals", variantKey: "", variants: [] },
-    ] }],
+    groups: [{ name: "animals", subjects }],
     aliases: [{
       id: "createQuadruped",
-      variants: [
-        { id: "dog", subject: "createDog", variant: "" },
-        { id: "cat", subject: "createCat", variant: "" },
-      ],
+      variants: historicalKinds.map((kind) => ({
+        id: kind,
+        subject: `create${kind[0]!.toUpperCase()}${kind.slice(1)}`,
+        variant: "",
+      })),
     }],
   };
   const decoded = GalleryAddress.decode("?subject=createQuadruped&variant=dog&seed=7", historical);
   assert.deepEqual(decoded, {
     subject: "createDog", variant: "", seed: 7, state: {}, affordances: true,
   });
-  assert.deepEqual(
-    GalleryAddress.decode(GalleryAddress.encode(decoded), historical),
-    decoded,
-  );
-  // A missing saved variant keeps the dispatcher's former first choice.
-  assert.equal(
-    GalleryAddress.decode("?subject=createQuadruped&variant=missing", historical).subject,
-    "createDog",
-  );
-  // An unknown alias is not changed.
-  assert.deepEqual(
-    GalleryAddress.canonical(historical, "createUnknown", "x"),
-    { subject: "createUnknown", variant: "x" },
-  );
+  assert.deepEqual(GalleryAddress.decode(GalleryAddress.encode(decoded), historical), decoded);
+  assert.equal(GalleryAddress.decode("?subject=createQuadruped&variant=missing", historical).subject,
+    "createHorse");
+  // Colliding saved variants resolve to the first recorded entry.
+  const colliding: IGalleryCatalogue = {
+    ...historical,
+    aliases: [{
+      id: "createQuadruped",
+      variants: [
+        { id: "dog", subject: "createHorse", variant: "" },
+        { id: "dog", subject: "createDog", variant: "" },
+      ],
+    }],
+  };
+  assert.deepEqual(GalleryAddress.canonical(colliding, "createQuadruped", "dog"), {
+    subject: "createHorse", variant: "",
+  });
+  // A displayed subject with the alias's id wins lookup for its own id.
+  assert.deepEqual(GalleryAddress.canonical(historical, "createUnknown", "x"), {
+    subject: "createUnknown", variant: "x",
+  });
 });

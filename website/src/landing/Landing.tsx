@@ -7,7 +7,7 @@ import { SceneGraph } from "../components/landing/SceneGraph";
 import { ScriptPage } from "../components/landing/ScriptPage";
 import { readCast, reachExample } from "../people/readCast";
 import type { ILandingFilm } from "./ILandingFilm";
-import { LANDING_COMMANDS } from "./LANDING_COMMANDS";
+import { LANDING_COMMANDS, LANDING_STEPS } from "./LANDING_COMMANDS";
 import { LANDING_FILM } from "./LANDING_FILM";
 
 /**
@@ -279,9 +279,9 @@ export function Landing(): ReactElement {
         <ol className="am-start-steps">
           <li>
             <p>Create the folder and install its packages.</p>
-            <CopyCommand command={LANDING_COMMANDS.create} />
-            <CopyCommand command={LANDING_COMMANDS.enter} />
-            <CopyCommand command={LANDING_COMMANDS.install} />
+            {LANDING_STEPS.map((command: string) => (
+              <CopyCommand key={command} command={command} />
+            ))}
           </li>
           <li>
             <p>

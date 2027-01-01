@@ -3,7 +3,6 @@ import {
   createEvidenceConfigPlan,
   type IEvidenceCheckAnalysis,
   type IEvidenceConfig,
-  type IEvidenceGraphClaim,
 } from "@wrtnlabs/evidence";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
@@ -12,163 +11,86 @@ import { pathToFileURL } from "node:url";
 import { test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
-import {
-  independentOperations,
-  predicateHeadings,
-  selectedFiles,
-  slug,
-} from "./independentOperations.ts";
+import { publicEntryOperations } from "./testSupport/independentOperations.ts";
+import { reconcileEvidence } from "./testSupport/evidenceReconciliation.ts";
 
 const PACKAGES: readonly string[] = [
   "archetypes", "environments", "geometry", "kinematics", "motions", "physics",
 ];
-
-function definingAddresses(home: string, claim: IEvidenceGraphClaim): string[] {
-  const selected = new Set(claim.unitIds);
-  const sites = new Map(
-    claim.inventory.units
-      .filter(({ id }) => selected.has(id))
-      .map(({ id, sites: unitSites }) => [id, unitSites]),
-  );
-  const definitions = new Map<string, string>();
-  for (const { unitId, file, segments } of claim.inventory.addresses) {
-    if (!sites.get(unitId)?.some((site) => site.file === file)) continue;
-    const address = `${path.relative(home, file).replaceAll("\\", "/")}#${segments.join(".")}`;
-    assert.ok(!definitions.has(unitId), `Ambiguous definition ${address}`);
-    definitions.set(unitId, address);
-  }
-  assert.equal(definitions.size, selected.size);
-  return [...definitions.values()].sort();
-}
-
-function referenceHeadings(home: string, config: IEvidenceConfig): Map<string, string[]> {
-  const result = new Map<string, string[]>();
-  for (const claim of config.claims) {
-    const references = Array.isArray(claim.reference) ? claim.reference : [claim.reference];
-    const identities: string[] = [];
-    for (const reference of references)
-      for (const file of (reference as { files?: readonly string[] }).files ?? []) {
-        const full = path.resolve(home, file);
-        if (!fs.existsSync(full) || !file.endsWith(".md")) continue;
-        for (const line of fs.readFileSync(full, "utf8").split(/\r?\n/u)) {
-          const match = /^## (.+?)\s*$/u.exec(line);
-          if (match) identities.push(slug(match[1]!));
-        }
-      }
-    result.set(claim.name ?? "", identities.sort());
-  }
-  return result;
-}
 
 async function configuration(name: string): Promise<IEvidenceConfig> {
   const home = path.join(findWorkspaceRoot(process.cwd()), "packages", name);
   return (await import(pathToFileURL(path.join(home, "evidence.config.ts")).href)).default as IEvidenceConfig;
 }
 
-test("independent public operations and predicate headings reconcile with the evidence graph", async (): Promise<void> => {
+test("independent public operations, entry graph, mirrors and clauses reconcile with the evidence graph", async (): Promise<void> => {
   const root = findWorkspaceRoot(process.cwd());
   for (const name of PACKAGES) {
     const home = path.join(root, "packages", name);
     const config = await configuration(name);
     const plan = createEvidenceConfigPlan(config, path.join(home, "evidence.config.ts"));
     const analysis: IEvidenceCheckAnalysis = await EvidenceChecker.evaluate(plan);
-    assert.equal(analysis.graph.success, true, name);
-    assert.equal(analysis.report.exitCode, 0, name);
-    assert.deepEqual(analysis.graph.diagnostics, [], name);
-    const headings = predicateHeadings(home);
-    const clauseHeadings = referenceHeadings(home, config);
-    const allOperations = new Set<string>();
-    for (const [index, claim] of analysis.graphInput.claims.entries()) {
-      const patterns = config.claims[claim.index ?? index]!.files ?? [];
-      const operations = independentOperations(home, patterns);
-      const addresses = new Set(operations.map(({ address }) => address));
-      for (const address of addresses) allOperations.add(address);
-      assert.deepEqual(
-        definingAddresses(home, claim),
-        [...addresses].sort(),
-        `${name}/${claim.name}: host population`,
-      );
-      for (const operation of operations)
-        assert.ok(headings.has(operation.address), `${name}: predicate heading missing for ${operation.address}`);
-      const sourceFiles = selectedFiles(home, patterns);
-      const checkedSources = claim.inventory.sources
-        .filter(({ addresses }) => addresses.some(({ selected }) => selected !== false))
-        .map(({ physicalPath }) => path.relative(home, physicalPath).replaceAll("\\", "/"))
-        .filter((file) => /\.[cm]?tsx?$/u.test(file) && file.startsWith("src/"))
-        .map((file) => file.slice("src/".length))
-        .sort();
-      assert.deepEqual(sourceFiles, checkedSources, `${name}/${claim.name}: source file population`);
-      assert.equal(claim.references.length, 1, `${name}/${claim.name}: reference count`);
-      const reference = claim.references[0]!;
-      const referenceUnits = reference.inventory.units
-        .filter(({ id }) => reference.unitIds.includes(id))
-        .map(({ identity }) => identity[0])
-        .sort();
-      assert.deepEqual(referenceUnits, clauseHeadings.get(claim.name ?? ""), `${name}/${claim.name}: clause headings`);
-      const obligation = analysis.graph.claims.find((entry) => entry.claim === index)!.obligations[0]!;
-      assert.equal(obligation.active, true, `${name}/${claim.name}: active`);
-      assert.equal(obligation.complete, true, `${name}/${claim.name}: complete`);
-      const hosts = [...claim.unitIds].sort();
-      const clauses = [...reference.unitIds].sort();
-      const expectedPairs = new Set<string>();
-      for (const host of hosts)
-        for (const clause of clauses) expectedPairs.add(`${host}|${clause}`);
-      const edgeCounts = new Map<string, number>();
-      for (const edge of obligation.edges) {
-        assert.equal(edge.kind, "evidence", `${name}/${claim.name}: exclusion edge`);
-        for (const host of edge.hostUnitIds)
-          for (const clause of edge.unitIds) {
-            const key = `${host}|${clause}`;
-            assert.ok(expectedPairs.has(key), `${name}/${claim.name}: unknown edge ${key}`);
-            edgeCounts.set(key, (edgeCounts.get(key) ?? 0) + 1);
-          }
-      }
-      for (const pair of expectedPairs)
-        assert.equal(edgeCounts.get(pair) ?? 0, 1, `${name}/${claim.name}: edge count for ${pair}`);
-      const bindings = new Map(
-        (claim.detachedHostBindings ?? []).map(({ hostId, unitId }) => [hostId, unitId]),
-      );
-      const clauseIdentity = new Map(
-        clauses.map((unitId) => [
-          unitId,
-          reference.inventory.units.find(({ id }) => id === unitId)?.identity[0],
-        ]),
-      );
-      const verdicts = new Map<string, boolean[]>();
-      for (const declaration of claim.inventory.declarations) {
-        const host = bindings.get(declaration.hostId);
-        if (host === undefined || !hosts.includes(host)) continue;
-        const clause = clauses.find((unitId) => {
-          const identity = clauseIdentity.get(unitId);
-          return identity !== undefined && declaration.target.endsWith(`#${identity}`);
-        });
-        if (clause === undefined) continue;
-        const key = `${host}|${clause}`;
-        assert.ok(expectedPairs.has(key), `${name}/${claim.name}: unknown answer ${key}`);
-        assert.equal(typeof declaration.satisfied, "boolean",
-          `${name}/${claim.name}: malformed answer for ${key}`);
-        const list = verdicts.get(key) ?? [];
-        list.push(declaration.satisfied as boolean);
-        verdicts.set(key, list);
-      }
-      const falsePairs: string[] = [];
-      for (const pair of expectedPairs) {
-        const answers = verdicts.get(pair);
-        assert.ok(answers !== undefined && answers.length === 1,
-          `${name}/${claim.name}: expected one answer for ${pair}, found ${answers?.length ?? 0}`);
-        if (answers[0] === false) falsePairs.push(pair);
-      }
-      assert.deepEqual(falsePairs, [], `${name}/${claim.name}: false answers`);
-      const coveredHosts = new Set(obligation.hostCoverage.map(({ hostUnitId }) => hostUnitId));
-      assert.deepEqual([...coveredHosts].sort(), hosts, `${name}/${claim.name}: host coverage`);
-      for (const coverage of obligation.hostCoverage) {
-        assert.deepEqual([...coverage.missingUnitIds], [], `${name}/${claim.name}: missing coverage`);
-        assert.deepEqual([...coverage.coveredUnitIds].sort(), clauses, `${name}/${claim.name}: covered clauses`);
-      }
+    const reconciled = reconcileEvidence(home, config, analysis);
+    const { classification } = reconciled;
+    // Collect local mismatches before asserting the clean-graph gate.
+    const entry = publicEntryOperations(home);
+    assert.deepEqual(entry.problems, [], `${name}: public entry graph`);
+    assert.equal(reconciled.graphClean, true, `${name}: graph gate ${JSON.stringify(reconciled.graphDiagnostics)}`);
+    assert.deepEqual(reconciled.problems, [], `${name}: reconciliation problems`);
+    for (const key of [
+      "missingOwners", "extraOwners", "unknownOwners", "missingMirrors", "duplicateMirrors",
+      "mirrorPathMismatches", "missingAnswers", "duplicateAnswers", "malformedAnswers",
+      "falseAnswers", "unknownAnswers", "unboundHosts", "unmatchedTargets",
+      "missingClauses", "extraClauses", "edgeProblems",
+    ] as const)
+      assert.deepEqual(classification[key], [], `${name}: ${key}`);
+    assert.deepEqual(classification.entryOwners, classification.expectedOwners, `${name}: entry vs folder`);
+    assert.equal(classification.trueAnswers.length, reconciled.expectedAnswerCount,
+      `${name}: one true answer per host and clause`);
+    assert.equal(reconciled.mirrors.owners.length, classification.expectedOwners.length, `${name}: mirror owners`);
+    for (const { owner, mirror } of reconciled.mirrors.owners) {
+      const file: string = owner.slice("src/".length).split("#")[0]!;
+      assert.equal(mirror, `predicate/${file.replace(/\.tsx?$/u, ".md")}`, `${name}: ${owner}`);
     }
-    assert.deepEqual(headings, allOperations, `${name}: predicate headings and operations differ`);
   }
 });
+
+function workflowProblems(workflow: string): string[] {
+  const problems: string[] = [];
+  const lines = workflow.split(/\r?\n/u);
+  const jobStart = lines.findIndex((line) => /^  evidence:\s*$/u.test(line));
+  if (jobStart === -1) return ["evidence job is missing"];
+  const jobLines: string[] = [];
+  for (let index = jobStart + 1; index < lines.length; ++index) {
+    const line = lines[index]!;
+    if (/^  [A-Za-z0-9_-]+:\s*$/u.test(line)) break;
+    jobLines.push(line);
+  }
+  for (const line of jobLines) {
+    const jobCondition = /^ {4}if:\s*(.+)$/u.exec(line);
+    if (jobCondition !== null && /^(?:false|\$\{\{\s*false\s*\}\})$/u.test(jobCondition[1]!.trim()))
+      problems.push("evidence job is disabled");
+  }
+  const steps: string[][] = [];
+  for (const line of jobLines) {
+    if (/^ {6}- /u.test(line)) steps.push([line]);
+    else if (steps.length > 0) steps.at(-1)!.push(line);
+  }
+  const evidenceSteps = steps.filter((step) =>
+    step.some((line) => /^ {6}(?:- )?run:\s*pnpm evidence\s*$/u.test(line)));
+  if (evidenceSteps.length !== 1) problems.push(`expected one pnpm evidence step, found ${evidenceSteps.length}`);
+  for (const step of evidenceSteps)
+    for (const line of step) {
+      const condition = /^ {8}if:\s*(.+)$/u.exec(line);
+      if (condition !== null && /^(?:false|\$\{\{\s*false\s*\}\})$/u.test(condition[1]!.trim()))
+        problems.push("pnpm evidence step is disabled");
+      if (/^ {8}(?:- )?continue-on-error:\s*true\s*$/u.test(line))
+        problems.push("pnpm evidence step may continue on error");
+    }
+  if (!steps.some((step) => step.some((line) => /^ {6}(?:- )?run:\s*pnpm install\s*$/u.test(line))))
+    problems.push("pnpm install step is missing");
+  return problems;
+}
 
 test("the evidence job selects the six contract packages and names the omitted ones", (): void => {
   const root = findWorkspaceRoot(process.cwd());
@@ -183,10 +105,13 @@ test("the evidence job selects the six contract packages and names the omitted o
     }));
   const contract = manifests.filter(({ manifest }) => manifest.scripts?.evidence !== undefined);
   assert.deepEqual(contract.map(({ name }) => name).sort(), [...PACKAGES].sort());
+  const omitted = manifests.filter(({ name }) => !PACKAGES.includes(name)).map(({ name }) => name).sort();
+  assert.ok(omitted.length > 0);
   for (const { name, manifest, hasConfig } of manifests) {
     const selected = PACKAGES.includes(name);
     assert.equal(hasConfig, selected, `${name}: evidence config presence`);
-    assert.equal(manifest.scripts?.evidence, selected ? "evidence check" : undefined, `${name}: evidence script`);
+    assert.equal(manifest.scripts?.evidence, selected ? "evidence check" : undefined,
+      `${name}: evidence script (omitted packages: ${omitted.join(", ")})`);
   }
   const rootPackage = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")) as {
     scripts?: Record<string, string>;
@@ -196,11 +121,19 @@ test("the evidence job selects the six contract packages and names the omitted o
     "pnpm --filter=./packages/** -r --no-bail --no-sort --fail-if-no-match evidence",
   );
   const workflow = fs.readFileSync(path.join(root, ".github/workflows/evidence.yml"), "utf8");
-  assert.match(workflow, /^ {6}- run: pnpm evidence$/mu);
+  assert.deepEqual(workflowProblems(workflow), []);
+  // A disabled step or job cannot be accepted by the structural check.
+  assert.ok(workflowProblems(workflow.replace(
+    "      - run: pnpm evidence\n",
+    "      - run: pnpm evidence\n        if: false\n",
+  )).includes("pnpm evidence step is disabled"));
+  assert.ok(workflowProblems(workflow.replace(
+    "  evidence:\n",
+    "  evidence:\n    if: false\n",
+  )).includes("evidence job is disabled"));
   const targets = /const names = \[([^\]]+)\];/u.exec(workflow);
   assert.ok(targets, "workflow names its citation targets");
-  assert.deepEqual(
-    targets[1]!.split(",").map((item) => item.trim().replaceAll('"', "")).sort(),
-    ["archetypes", "environments", "motions"],
-  );
+  const targetNames = targets[1]!.split(",").map((item) => item.trim().replaceAll('"', "")).sort();
+  assert.deepEqual(targetNames, ["archetypes", "environments", "motions"]);
+  for (const name of targetNames) assert.ok(PACKAGES.includes(name));
 });

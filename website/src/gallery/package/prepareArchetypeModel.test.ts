@@ -47,7 +47,7 @@ describe("prepareArchetypeModel.pose", (): void => {
   const model: prepareArchetypeModel.IModel = built.value;
   assert.ok(model !== null);
   const hinge = model.affordances.find(({ id }): boolean => id === "pinch");
-  if (hinge === undefined || hinge.kind !== "hinge" || hinge.travel === undefined || hinge.travel <= 0)
+  if (hinge === undefined || hinge.kind !== "hinge" || hinge.travel === undefined || !(hinge.travel > 0))
     assert.fail("the chopsticks expose a finite pinch hinge travel");
   const travel: number = hinge.travel!;
   const closed = prepareArchetypeModel.pose(model, { pinch: [travel] });
@@ -63,6 +63,7 @@ describe("prepareArchetypeModel.pose", (): void => {
       const request = { type: "pose", state: { pinch: [pinch] } } as const;
       const direct = model.reader.read(request);
       if (direct.success) assert.fail(`${pinch} is reported`);
+      assert.ok(direct.errors.length > 0, `${pinch} has findings`);
       const directValue = direct.value;
       assert.ok(directValue !== null);
       const recorder = recording(model.reader);
@@ -125,6 +126,8 @@ describe("prepareArchetypeModel.pose", (): void => {
     if (direct.success) assert.fail("the closed reader reports a stale finding");
     assert.equal(direct.value, null);
     assert.ok(direct.errors.length > 0);
+    assert.equal(direct.errors[0]!.producer, "model.reader");
+    assert.equal(direct.errors[0]!.kind, "stale");
     const posed = prepareArchetypeModel.pose(preparedModel, { hinge: [90] });
     if (posed.success) assert.fail("the closed reader reports a stale finding");
     assert.equal(posed.value, preparedModel);
