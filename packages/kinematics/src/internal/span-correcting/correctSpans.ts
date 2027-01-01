@@ -116,6 +116,7 @@ export function correctSpans(
   // evidence and solved spans are one answer and must travel together.
   type Candidate = Pick<ICorrected, "movement" | "works" | "look">;
   let complete: Candidate | undefined;
+  let incoming: ILook | undefined;
   let best: (Candidate & {
     readonly score: ReturnType<typeof scoreMovement>;
   }) | undefined;
@@ -209,8 +210,9 @@ export function correctSpans(
         if (!best || compareScores(score, best.score) <= 0)
           best = { movement, works, look, score };
       }
-      // The starting movement has no solved spans to rank. Its measurements
-      // still count if the very first correction loses a reading.
+      // Keep the incoming check for a hold lost in the first join. Its
+      // deferred balance only matters if that loss survives refinement.
+      if (movement === start && plan.works) incoming = look;
       complete = !best && plan.works ? { movement, works, look } : undefined;
     }
     const end = (): IAutoMovieStagingResult<ICorrected> => {
@@ -224,6 +226,19 @@ export function correctSpans(
           const earlier = complement(complete.movement, complete.look);
           if (!earlier.success) return earlier;
           if (!earlier.value.checked.untested.length) selected = { ...complete, look: earlier.value };
+        }
+      }
+      const final = selected.look.checked;
+      if (incoming && selected.movement !== start && !final.untested.length &&
+        losesHold(final, incoming.checked) &&
+        !onlyLater(final, incoming.checked)) {
+        const earlier = complement(start, incoming);
+        if (!earlier.success) return earlier;
+        if (!earlier.value.checked.untested.length) {
+          const against = best?.score ?? scoreMovement(timed.staging, final);
+          const score = scoreMovement(timed.staging, earlier.value.checked, undefined, against);
+          if (compareScores(score, against) < 0)
+            selected = { movement: start, works: [], look: earlier.value };
         }
       }
       // ReportRound describes the attempts that actually ran. Its final
@@ -380,7 +395,22 @@ export function correctSpans(
     });
     if (!played.success) return stop(played, next[0]!);
     works = next;
-    movement = played.value;  }
+    movement = played.value;
+  }
+
+  /** A relation missed for the first time anywhere along the joined movement. */
+  function losesHold(
+    final: AutoMovieKinematicsBaseChecking.IChecked,
+    earlier: AutoMovieKinematicsBaseChecking.IChecked,
+  ): boolean {
+    let missed: Set<number> | undefined;
+    for (const { statement } of final.violations) {
+      if (timed.staging.statements[statement]?.statement.type !== "relation") continue;
+      missed ??= new Set(earlier.violations.map((miss) => miss.statement));
+      if (!missed.has(statement)) return true;
+    }
+    return false;
+  }
 
   /**
    * A stationary follower can make a poorer fit of its leader look better

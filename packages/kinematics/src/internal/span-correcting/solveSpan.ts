@@ -427,6 +427,7 @@ export function solveSpan(
       const target: IPosedTarget | undefined = targetAt.get(second);
       let near: IAutoMovieResolvedPose | null = null;
       let guess: IAutoMovieResolvedPose | undefined;
+      let isAnswer = false;
       // A different opening invalidates the old solution as a starting
       // guess. It could meet the endpoint without clearing the new path.
       // So does a start that the movement gave with the old opening.
@@ -471,8 +472,13 @@ export function solveSpan(
                 ),
               )),
         );
-        if (isSameOpening && hasIncomingRates(target.knot))
+        if (isSameOpening && hasIncomingRates(target.knot)) {
           guess = target.knot.pose;
+          // A target can omit a hold that the correction now has to meet.
+          // Its guess must then leave stated freedoms on the incoming path.
+          isAnswer = isAnswered && !target.reported &&
+            target.knot.parts.every(({ stopped }) => stopped === "settled");
+        }
         // The pose can seed another solve. Only a silent target can also
         // supply its completed answer without replaying the findings.
         const replay: IAutoMovieResolvedPose | null =
@@ -628,9 +634,7 @@ export function solveSpan(
         locks: movementLocks,
         ties,
         ...(near !== null
-          ? { ...(guess === undefined ? {} : { guess, isAnswer: !target!.reported && target!.knot.parts.every((
-            { stopped },
-          ) => stopped === "settled") }), near: nearAgain(origin!, near, openNow) }
+          ? { ...(guess === undefined ? {} : { guess, isAnswer }), near: nearAgain(origin!, near, openNow) }
           : interiorNear !== null
             ? { near: interiorNear }
             : {}),
