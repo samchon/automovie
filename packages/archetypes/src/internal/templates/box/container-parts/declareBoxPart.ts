@@ -236,12 +236,16 @@ function carton(
         : undefined;
     return { side, lay, at, supplied, bar } as const;
   });
-  const tinted = (pieces: Record<string, IObjectPart.IPiece>, color: string): Record<string, IObjectPart.IPiece> =>
-    Object.fromEntries(Object.entries(pieces).map(([name, piece]) => [name, { ...piece, color }]));
-  const barPieces = (bar: ReturnType<typeof barHandle> | undefined) =>
-    bar === undefined ? {} : tinted(bar.pieces, colors.bars);
+  const boards = (pieces: Record<string, IObjectPart.IPiece>, color: string): Record<string, IObjectPart.IPiece> =>
+    Object.fromEntries(Object.entries(pieces).map(([name, piece]) => [
+      name, { ...piece, color, drawing: piece.drawing ?? JOINERY_DRESSES.board },
+    ]));
+  const barPieces = (bar: ReturnType<typeof barHandle> | undefined): Record<string, IObjectPart.IPiece> =>
+    bar === undefined ? {} : Object.fromEntries(Object.entries(bar.pieces).map(([name, piece]) => [
+      name, { ...piece, color: colors.bars },
+    ]));
   const flapPieces: Record<string, IObjectPart.IPiece> = flapped
-    ? tinted(
+    ? boards(
         {
           frontFlapBoard: boxPiece([width, board, major], {
             matter,
@@ -276,6 +280,7 @@ function carton(
             },
           ),
           color: colors.board,
+          drawing: JOINERY_DRESSES.board,
         },
       };
   const contentsPieces: Record<string, IObjectPart.IPiece> =
@@ -314,19 +319,16 @@ function carton(
   return declareObjectPart({
     kg: totalKg,
     pieces: {
-      ...dressPieces(
-        {
-          ...tinted(openBoxPieces(box, { matter }), colors.board),
-          ...flapPieces,
-          ...barPieces(handles[0]!.bar),
-          ...barPieces(handles[1]!.bar),
-        },
+      ...boards(openBoxPieces(box, { matter }), colors.board),
+      ...flapPieces,
+      ...((handles[0]!.bar || handles[1]!.bar) && dressPieces(
+        { ...barPieces(handles[0]!.bar), ...barPieces(handles[1]!.bar) },
         [
           [/Bar$/, ROUND_DRESSES.contouredGrip],
           [/Post[AB]$/, ROUND_DRESSES.bar],
           [/./, JOINERY_DRESSES.board],
         ],
-      ),
+      )),
       ...contentsPieces,
     },
     moves: flapped

@@ -103,11 +103,13 @@ function bodyOf(input: IObjectPart, member: boolean) {
       panels[name] = { part: uses[name]!, at, demand: { mount: "base" }, joinName };
     else
       attachments[joinName] = AutoMovieArchetypePart.fixed(at, AutoMovieArchetypePart.ref(name, "base"));
-    for (const [pin, { at, on = piece.on }] of Object.entries(piece.pins ?? {}))
-      attachments[`${name}Mount:${pin}`] = AutoMovieArchetypePart.fixed(
-        carry(`pin:${name}:${pin}`, { ...piece, at, on }),
-        AutoMovieArchetypePart.ref(name, pin),
-      );
+    const pins = piece.pins;
+    if (pins)
+      for (const [pin, { at, on = piece.on }] of Object.entries(pins))
+        attachments[`${name}Mount:${pin}`] = AutoMovieArchetypePart.fixed(
+          carry(`pin:${name}:${pin}`, { ...piece, at, on }),
+          AutoMovieArchetypePart.ref(name, pin),
+        );
     for (const key of Object.keys(piece.sites ?? {}))
       sites[key] = AutoMovieArchetypePart.ref(name, key);
     if (piece.form !== undefined)
