@@ -195,11 +195,16 @@ function checkPackedHelp(production: string, base: string): void {
   const host = findPackageJSON("@automovie/host", base);
   assert.ok(cli && host);
   const load = createRequire(base);
-  const bin = path.resolve(path.dirname(cli), load(cli).bin.automovie);
-  const peers = load(host).peerDependenciesMeta;
+  const launcher = load(cli);
+  const bin = path.resolve(path.dirname(cli), launcher.bin.automovie);
+  const hostPackage = load(host);
   const forbidden = [
     "@automovie/compiler", "@automovie/geometry",
-    ...Object.keys(peers).filter((name) => peers[name].optional),
+    ...[launcher, hostPackage].flatMap((manifest) => {
+      const peers = manifest.peerDependenciesMeta;
+      assert.ok(peers, manifest.name + " missing peer metadata");
+      return Object.keys(peers).filter((name) => peers[name].optional);
+    }),
   ];
   const monitor = `
     import { registerHooks } from "node:module";
