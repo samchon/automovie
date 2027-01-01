@@ -405,6 +405,9 @@ it("routeJoinedSpaces distinguishes overflow-only travel from disconnection and 
     const answer = AutoMovieGeometryEnvironment.routeJoinedSpaces({ joined, from, to });
     assert.deepEqual(answer, prepared.routeAt({ state, from, to }));
     assert.deepEqual(answer, prepared.at(state).route(from, to));
+    const instant = AutoMovieGeometryEnvironment.joinEnvironmentLinks({ spaces: [], links, state });
+    assert.deepEqual(instant.route(from, to), answer);
+    assert.deepEqual(instant.refusals, []);
     return answer;
   };
   const isolated = read([first, link("other", "d", "c")]);

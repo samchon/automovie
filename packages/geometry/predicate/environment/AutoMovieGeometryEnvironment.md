@@ -714,14 +714,14 @@ A value is read at most once within an instant, including an absent one, and nev
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Applied. A route reads the links of the instant and judges none again.
+- Requested properties: Applied. Both closures in `src/environment/AutoMovieGeometryEnvironment.ts` capture the evaluated graph. The single-instant adapter in `src/internal/environment-runtime/joinEnvironmentLinks.ts` calls the same prepared `at`. For R routes over L declared links this costs L link evaluations instead of R times L. No route rereads a frame or control.
 - Shape construction: Inapplicable. The answer names connectors.
-- Spatial queries: Applied. A heap ordered by cost and portal ordinal selects the next portal.
+- Spatial queries: Applied. In `src/internal/environment-runtime/routeJoinedSpaces.ts`, the heap orders by cost then insertion ordinal. Each settled portal before the destination contributes its base and dynamic adjacency once. A direct edge with D disconnected edges costs one edge read instead of D + 1 for a full scan.
 - Coupling: Applied. The links are judged before any route of the instant.
-- Numerical decisions: Unresolved. The first inserted equal cost wins. For two open legs of three quarters and one half of the greatest finite length, routeJoinedSpaces loses the final predecessor when their sum overflows. Geometry needs a length refusal distinct from disconnection.
-- Approximation: Inapplicable. The search is exhaustive over the graph.
+- Numerical decisions: Applied. For legs of three quarters and one half of the largest finite length, `visitEdges` records Infinity on first discovery. A finite alternative takes precedence. If none exists, the route appends one length finding after the instant's refusals without mutating them. A disconnected destination has no cost entry and adds no finding. Equal costs keep the earlier predecessor.
+- Approximation: Inapplicable. The search uses the supplied edge lengths at one instant without interpolation.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -764,14 +764,14 @@ Every instant reads the portals and links of the preparation. An instant keeps n
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Applied. Only the links of the group that the ends can reach are judged, so an unconnected link reads no port or control.
+- Requested properties: Applied. In `src/internal/environment-runtime/prepareJoinedEnvironmentLinks.ts`, `demandedEntriesFor` selects the union of the two endpoint components. After the first component index build, K selected declarations among L cost K evaluations instead of L, with no frame or control reads exclusive to the other L − K. Global refusals require all L. Scoped ambiguous endpoints and identical known base portals need zero evaluations.
 - Shape construction: Inapplicable. The answer names connectors.
 - Spatial queries: Applied. Connected groups of spaces select the links, and the heap of `routeJoinedSpaces.ts` the next portal.
-- Coupling: Applied. A link outside the group of both ends cannot change the route.
-- Numerical decisions: Unresolved. Even with all instantaneous limits met, src/internal/environment-runtime/routeJoinedSpaces.ts can discard a connected route with an overflowing length. Film then reports a missing port. Geometry needs to preserve a length finding through routeAt, and Film must retain that distinction when intersecting instants.
-- Approximation: Inapplicable. The search is exhaustive within the group.
+- Coupling: Applied. Removing closed edges cannot connect separate components of the declaration graph. Merging the two selected lists by declaration ordinal preserves both ends' refusals. `evaluateEntries` retains the base index and adds dynamic adjacency. The search reads only edges leaving portals settled before the goal.
+- Numerical decisions: Applied. `routeAt` returns `routeJoinedSpaces` directly. A finite route beats any overflowing candidate. An overflow-only destination adds a length refusal after the selected link findings, whereas disconnection preserves them unchanged. Film's `src/internal/reader/prepareCrossingRoute.ts` retains that finding for a lost common route and reports the actual change instant if the selected legs overflow on replay.
+- Approximation: Inapplicable. This request evaluates a single state and makes no continuity inference.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
@@ -1119,11 +1119,11 @@ Film's src/internal/reader/prepareCrossingRoute.ts supplies an instantaneous gra
 - Requested properties: Applied. Identical endpoints require membership and zero edges. Otherwise only adjacency from settled nodes before the destination is read. No geometry builds or mass calculations occur.
 - Shape construction: Inapplicable. Link lengths come from the graph.
 - Spatial queries: Applied. The heap selects the cheapest unsettled portal. Nonnegative lengths prevent a later path from lowering a settled cost. For a single edge to the destination and D disconnected links, one edge read replaces a scan of D+1.
-- Coupling: Applied. visitEdges reads base then dynamic adjacency. A strict improvement alone changes the predecessor, and insertion order settles equal costs. The refusal list is returned unchanged.
-- Numerical decisions: Unresolved. The sum current.cost + edge.length can overflow for two finite lengths above half the largest finite value. The strict comparison against Infinity then loses an otherwise reachable destination. Geometry needs a stated cost domain or a representable overflow policy for such routes.
+- Coupling: Applied. In `src/internal/environment-runtime/routeJoinedSpaces.ts`, `visitEdges` reads base then dynamic adjacency. Each edge read can enqueue at most one improvement, so E reads give at most E + 1 heap insertions including the origin. Equal costs keep the first predecessor. An overflow in a dead end adds no refusal to the destination.
+- Numerical decisions: Applied. Binary64 addition of nonnegative lengths is monotone. The heap settles all cheaper finite candidates before Infinity, including a cost of Number.MAX_VALUE. A missing distance accepts even an overflowing first path. Strict improvements replace it, and an infinite prefix can reach further portals without becoming finite. An absent final cost means disconnection. An infinite final cost returns empty paths and zero length with one length refusal appended to a copy of the graph findings. Neither outcome changes the graph for later queries.
 - Approximation: Inapplicable to the graph traversal. No intermediate motion is inferred.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
