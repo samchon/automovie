@@ -52,11 +52,21 @@ export function readMassLoad(
   let r1: number = 0;
   let r2: number = 0;
   let r3: number = 0;
+  let cx: number = 0;
+  let cy: number = 0;
+  let cz: number = 0;
   for (let index: number = 0; index < count; ++index) {
     const base: number = 12 * index;
-    m0 = Math.max(m0, Math.abs(beginValues[base]!), Math.abs(finishValues[base]!));
-    m1 = Math.max(m1, Math.abs(beginValues[base + 1]!), Math.abs(finishValues[base + 1]!));
-    m2 = Math.max(m2, Math.abs(beginValues[base + 2]!), Math.abs(finishValues[base + 2]!));
+    const share: number = parts[index]!.mass / mass;
+    cx += values[base]! * share;
+    cy += values[base + 1]! * share;
+    cz += values[base + 2]! * share;
+    if (seconds === 0) continue;
+    if (!short) {
+      m0 = Math.max(m0, Math.abs(beginValues[base]!), Math.abs(finishValues[base]!));
+      m1 = Math.max(m1, Math.abs(beginValues[base + 1]!), Math.abs(finishValues[base + 1]!));
+      m2 = Math.max(m2, Math.abs(beginValues[base + 2]!), Math.abs(finishValues[base + 2]!));
+    }
     r0 = Math.max(r0, Math.abs(beginRates[base]!), Math.abs(finishRates[base]!));
     r1 = Math.max(r1, Math.abs(beginRates[base + 1]!), Math.abs(finishRates[base + 1]!));
     r2 = Math.max(r2, Math.abs(beginRates[base + 2]!), Math.abs(finishRates[base + 2]!));
@@ -64,17 +74,6 @@ export function readMassLoad(
       const at: number = base + own;
       r3 = Math.max(r3, Math.abs(beginRates[at]!), Math.abs(finishRates[at]!));
     }
-  }
-
-  let cx: number = 0;
-  let cy: number = 0;
-  let cz: number = 0;
-  for (let index: number = 0; index < count; ++index) {
-    const at: number = 12 * index;
-    const share: number = parts[index]!.mass / mass;
-    cx += values[at]! * share;
-    cy += values[at + 1]! * share;
-    cz += values[at + 2]! * share;
   }
 
   const doubt = (mostPos: number, mostRate: number): number =>
