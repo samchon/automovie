@@ -5,6 +5,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironment,
+  IAutoMovieFilmView,
   IAutoMovieSequence,
   IAutoMovieStagedMotion,
   IAutoMovieVector3,
@@ -447,18 +448,25 @@ test("two-shot pair placement follows both cut-side lenses and independent inspe
       assert.ok(Math.abs(seen.y - requestedPoints[i]!.y) <= 1e-9);
     }
   }
+  function viewOf(reader: IShotReader, second: number, side?: "left" | "right"): IAutoMovieFilmView {
+    const result = reader.read(second, side);
+    if (!result.success || result.value === null) assert.fail("expected a film view");
+    return result.value;
+  }
   // Alternating sides repeatedly keep each side's own lens and camera.
   for (let k = 0; k < 3; k++) {
-    assert.deepEqual(wide.read(1, "left").value.lens, wideLeft.value.lens);
-    assert.deepEqual(close.read(1).value.lens, closeRight.value.lens);
-    assert.deepEqual(wide.read(1, "left").value.camera, wideLeft.value.camera);
-    assert.deepEqual(close.read(1).value.camera, closeRight.value.camera);
+    assert.deepEqual(viewOf(wide, 1, "left").lens, wideLeft.value.lens);
+    assert.deepEqual(viewOf(close, 1).lens, closeRight.value.lens);
+    assert.deepEqual(viewOf(wide, 1, "left").camera, wideLeft.value.camera);
+    assert.deepEqual(viewOf(close, 1).camera, closeRight.value.camera);
   }
   // One-sided lens edit changes only that side.
   const edited = build(35);
-  assert.ok(edited.success);
-  assert.deepEqual(edited.value.plays.get("wide")!.read(1, "left").value.camera, wideLeft.value.camera);
-  assert.notDeepEqual(edited.value.plays.get("close")!.read(1).value.projection, closeRight.value.projection);
+  if (!edited.success || edited.value === null) assert.fail("expected an edited production");
+  const editedWide = edited.value.plays.get("wide")!;
+  const editedClose = edited.value.plays.get("close")!;
+  assert.deepEqual(viewOf(editedWide, 1, "left").camera, wideLeft.value.camera);
+  assert.notDeepEqual(viewOf(editedClose, 1).projection, closeRight.value.projection);
   // A failed rebind on the incoming side leaves the outgoing side readable.
   const failed = build(25, [{
     channel: { kind: "pointer", pointer: "/lens/far", valueType: "scalar" },
