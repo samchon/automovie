@@ -252,10 +252,14 @@ function walk(
   /**
    * Let a ball go from a touch.
    *
-   * Outside of the solid and on its way off it is apart at once, so that the end of a low hop is found too.
+   * An outward rebound from a certified zero starts a new approach, just
+   * like a rebound from the positive side of a root bracket. Waiting for
+   * a gap of near would miss hops between distance and near and move
+   * their next impact to a penetration of near.
    */
   const leave = (touch: IFlightTouch): void => {
-    if (touch.gap > 0 && readLeave(touch, state) > still) held.delete(touch.solid);
+    const onSurface = touch.lower === 0 && touch.upper === 0;
+    if ((touch.gap > 0 || onSurface) && readLeave(touch, state) > still) held.delete(touch.solid);
     else held.set(touch.solid, 0);
   };
   /** Whether a ball that leaves a touch so slowly comes back before it is away by more than the error. */
