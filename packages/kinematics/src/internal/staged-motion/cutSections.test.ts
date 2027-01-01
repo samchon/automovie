@@ -81,6 +81,27 @@ test("a placement cut reads only the body that changed and reuses unrelated list
   }
 });
 
+test("a negative placement across a cut excludes the body from the active order on that side", () => {
+  const base = carryMotion(2);
+  const body = base.bodies[0]!;
+  const placements = [
+    { ...body.placements[0]!, interval: { start: 0, end: 1 } },
+    { ...body.placements[0]!, interval: { start: 2, end: 3 } },
+  ];
+  const bodies = [{ ...body, placements }, base.bodies[1]!];
+  const { sections } = cutSections({
+    ...base, bodies, relations: [],
+    orders: [{ interval: { start: 0, end: 3 }, bodies: Int32Array.from([0, 1]) }],
+  }, [true, true], null);
+  assert.equal(sections.length, 3);
+  assert.deepEqual([...sections[0]!.order], [0, 1]);
+  assert.deepEqual([...sections[1]!.order], [1]);
+  assert.deepEqual([...sections[2]!.order], [0, 1]);
+  assert.equal(sections[2]!.placements[0], 1);
+  assert.equal(sections[1]!.placements[0], -1);
+  assert.ok(sections[1]!.parted[0]!.length === 0);
+});
+
 test("a selected body needs only the holders on its side of a cut", (): void => {
   const motion: IAutoMovieStagedMotion = carryMotion(2);
   const full: IPlayback = prepareStagedMotion(motion, [true, true, true, true]);

@@ -82,9 +82,41 @@ describe("A contact at a second that nobody states", (): void => {
         { at: atMoment("begin"), value: 0 }, { at: atMoment("end"), value: 1 },
       ] },
     };
-    const movingAnswer = ask([statements[0]!, { ...goal, aim: { ...goal.aim, hold: { ...goal.aim.hold, x: moving } } }], (answer) => answer);
+    const movingAnswer = ask(
+      [statements[0]!, { ...goal, aim: { ...goal.aim, hold: { ...goal.aim.hold, x: moving } } }],
+      (answer, cartAt) => {
+        assert.ok(answer.success && answer.value !== null);
+        const least = answer.value.bound.least;
+        // Independent root: box speed 3 m/s covers the distance to the moving cart target.
+        let low = 0;
+        let high = 4;
+        for (let i = 0; i < 60; ++i) {
+          const mid = (low + high) / 2;
+          const offset = mid / 4;
+          if (3 * mid < AutoMovieGeometryMath.hypot(1 - offset, cartAt(mid))) low = mid;
+          else high = mid;
+        }
+        near(3 * least, AutoMovieGeometryMath.hypot(1 - least / 4, cartAt(least)), 0.01, "moving keyed way");
+        assert.ok(Math.abs(least - high) <= 1e-2, `least ${least} vs root ${high}`);
+        assert.ok(3 * (least - 0.05) < AutoMovieGeometryMath.hypot(1 - (least - 0.05) / 4, cartAt(least - 0.05)));
+        return answer;
+      },
+    );
     assert.ok(movingAnswer.success && movingAnswer.value !== null);
-    assert.ok(movingAnswer.value.bound.least > 0 && Number.isFinite(movingAnswer.value.bound.least));
+    const split = {
+      type: "held" as const,
+      value: { keys: [
+        { at: atMoment("begin"), value: 0 },
+        { at: atMoment("half"), value: 0.5 },
+        { at: atMoment("end"), value: 1 },
+      ] },
+    };
+    const splitAnswer = ask(
+      [statements[0]!, { ...goal, aim: { ...goal.aim, hold: { ...goal.aim.hold, x: split } } }],
+      (answer) => answer,
+    );
+    assert.ok(splitAnswer.success && splitAnswer.value !== null);
+    assert.ok(Math.abs(splitAnswer.value.bound.least - movingAnswer.value.bound.least) <= 1e-9);
 
     const slow = chases(0.1);
     const slowGoal = slow[1]!;
