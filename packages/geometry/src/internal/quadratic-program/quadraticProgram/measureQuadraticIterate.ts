@@ -237,24 +237,24 @@ export function measureQuadraticIterate(
     relativeGap,
     ratio,
   };
-}
 
-// TwoProduct and TwoSum from addCompensatedProduct for bounded, pre-split operands.
-function addKnown(
-  target: Float64Array,
-  a: number,
-  b: number,
-  aHigh: number,
-  aLow: number,
-  bHigh: number,
-  bLow: number,
-): void {
-  const product: number = a * b;
-  const productError: number =
-    aLow * bLow - (product - aHigh * bHigh - aLow * bHigh - aHigh * bLow);
-  const high: number = target[0]!;
-  const sum: number = high + product;
-  const virtual: number = sum - high;
-  target[0] = sum;
-  target[1] += high - (sum - virtual) + (product - virtual) + productError;
+  // TwoProduct and TwoSum from addCompensatedProduct for bounded, pre-split operands.
+  function addKnown(
+    target: Float64Array,
+    a: number,
+    b: number,
+    aHigh: number,
+    aLow: number,
+    bHigh: number,
+    bLow: number,
+  ): void {
+    const product: number = a * b;
+    const productError: number =
+      aLow * bLow - (product - aHigh * bHigh - aLow * bHigh - aHigh * bLow);
+    const high: number = target[0]!;
+    const sum: number = high + product;
+    const virtual: number = sum - high;
+    target[0] = sum;
+    target[1] += high - (sum - virtual) + (product - virtual) + productError;
+  }
 }
