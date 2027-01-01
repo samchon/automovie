@@ -236,15 +236,33 @@ export function bindEdit(
     }
     return prefixes.get(scene)!;
   }
+  // Only unqualified layer clips search the same sequence scope. Keep every
+  // lookup trace, including its misses, before sharing the combined digest.
+  interface IClipProof {
+    readonly read: ReturnType<typeof readShot>;
+    readonly lookup: string;
+    readonly dependency: IAutoMovieCompilerDependency;
+  }
+  let clipProofs: Map<string, IClipProof> | undefined;
+  function shotDependency(index: number): IAutoMovieCompilerDependency {
+    const result = reads[index]!;
+    const { shot, lookup } = selected[index]!;
+    const digest = result.value && lookup?.complete ? lookup.digest : null;
+    if (clipProofs && digest !== null) {
+      const known = clipProofs.get(shot.id);
+      if (known?.read === result && known.lookup === digest) return known.dependency;
+    }
+    const read = shared.get(result);
+    const inputs = lookup ? [lookup, read] : [read];
+    if (result.value) inputs.push(shared.get(result.value.staging));
+    const dependency = combine(["shot", shot], inputs);
+    if (clipProofs && digest !== null && dependency.complete)
+      clipProofs.set(shot.id, { read: result, lookup: digest, dependency });
+    return dependency;
+  }
   function dependencies(index: number): readonly IAutoMovieCompilerDependency[] {
     const projection = reads[index]!.value;
-    const lookup = selected[index]!.lookup;
-    const read = shared.get(reads[index]!);
-    const shot = lookup ? [lookup, read] : [read];
-    if (projection) shot.push(shared.get(projection.staging));
-    const rows: IAutoMovieCompilerDependency[] = [
-      combine(["shot", selected[index]!.shot], shot),
-    ];
+    const rows: IAutoMovieCompilerDependency[] = [shotDependency(index)];
     const scene = scenes[index];
     if (scene) rows.push(prefix(scene, projection?.chain));
     const report = reports.get(index);
@@ -279,6 +297,8 @@ export function bindEdit(
     else gather(found, bound, index);
     keep(entry.id, value, selIndex);
   }
+  if (track && reads.length - next > 1 && cache.shots.size < reads.length)
+    clipProofs = new Map();
   for (const [i, layer] of (sequence.layers ?? []).entries()) for (
     const [j, clip] of
     layer.clips.entries()
