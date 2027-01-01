@@ -47,8 +47,7 @@ export function prepareLoadSearch(
   /** The basis in terms of an earlier one, which orders equal shares. */
   const order: Float64Array = new Float64Array(ROWS * ROWS);
   /** Flat row-major 4x4 basis matrix (row * 4 + col) and its LU factor + row pivot. */
-  let basis: Float64Array = new Float64Array(16);
-  let trialBasis: Float64Array = new Float64Array(16);
+  const basis: Float64Array = new Float64Array(16);
   let lu: Float64Array = new Float64Array(16);
   let trialLu: Float64Array = new Float64Array(16);
   let piv: Int32Array = new Int32Array(4);
@@ -74,14 +73,14 @@ export function prepareLoadSearch(
       const mx: number = arm.y * fz - arm.z * fy;
       const my: number = arm.z * fx - arm.x * fz;
       const mz: number = arm.x * fy - arm.y * fx;
-      trialBasis[col] = fx;
-      trialBasis[4 + col] = fy;
-      trialBasis[8 + col] = fz;
-      trialBasis[12 + col] = (mx * push.x + my * push.y + mz * push.z) / extent;
+      basis[col] = fx;
+      basis[4 + col] = fy;
+      basis[8 + col] = fz;
+      basis[12 + col] = (mx * push.x + my * push.y + mz * push.z) / extent;
       places[2 * col] = mz;
       places[2 * col + 1] = -mx;
     }
-    if (ok && factor4x4(trialBasis, trialLu, trialPiv)) {
+    if (ok && factor4x4(basis, trialLu, trialPiv)) {
       const sameQuery: boolean =
         warm.push[0] === push.x &&
         warm.push[1] === push.y &&
@@ -113,19 +112,16 @@ export function prepareLoadSearch(
         let res: number = 0;
         for (let r: number = 0; r < ROWS; ++r) {
           const sum: number =
-            trialBasis[r * 4]! * shares[0]! +
-            trialBasis[r * 4 + 1]! * shares[1]! +
-            trialBasis[r * 4 + 2]! * shares[2]! +
-            trialBasis[r * 4 + 3]! * shares[3]!;
+            basis[r * 4]! * shares[0]! +
+            basis[r * 4 + 1]! * shares[1]! +
+            basis[r * 4 + 2]! * shares[2]! +
+            basis[r * 4 + 3]! * shares[3]!;
           res += Math.abs(sum - demand[r]!);
         }
         if (res > ROUNDING * Math.max(1, wholeDemand)) feasible = false;
       }
       if (feasible) {
-        for (let i: number = 0; i < 16; ++i) {
-          basis[i] = trialBasis[i]!;
-          lu[i] = trialLu[i]!;
-        }
+        for (let i: number = 0; i < 16; ++i) lu[i] = trialLu[i]!;
         for (let row: number = 0; row < ROWS; ++row) {
           piv[row] = trialPiv[row]!;
           owners[row] = warm.owners[row]!;
@@ -137,6 +133,8 @@ export function prepareLoadSearch(
     }
   }
   if (!warmFeasible) {
+    // A rejected warm start may have filled only part of the basis.
+    if (warm !== undefined) basis.fill(0);
     places.fill(0);
     for (let row: number = 0; row < ROWS; ++row) {
       const sign: number = demand[row]! < 0 ? -1 : 1;
@@ -338,31 +336,29 @@ export function prepareLoadSearch(
    *   the basis stays as it is.
    */
   function exchange(leaving: number): boolean {
-    trialBasis[0] = basis[0]!;
-    trialBasis[1] = basis[1]!;
-    trialBasis[2] = basis[2]!;
-    trialBasis[3] = basis[3]!;
-    trialBasis[4] = basis[4]!;
-    trialBasis[5] = basis[5]!;
-    trialBasis[6] = basis[6]!;
-    trialBasis[7] = basis[7]!;
-    trialBasis[8] = basis[8]!;
-    trialBasis[9] = basis[9]!;
-    trialBasis[10] = basis[10]!;
-    trialBasis[11] = basis[11]!;
-    trialBasis[12] = basis[12]!;
-    trialBasis[13] = basis[13]!;
-    trialBasis[14] = basis[14]!;
-    trialBasis[15] = basis[15]!;
-    trialBasis[leaving] = column[0]!;
-    trialBasis[4 + leaving] = column[1]!;
-    trialBasis[8 + leaving] = column[2]!;
-    trialBasis[12 + leaving] = column[3]!;
-    if (!factor4x4(trialBasis, trialLu, trialPiv)) return false;
-    let tmpF: Float64Array = basis;
-    basis = trialBasis;
-    trialBasis = tmpF;
-    tmpF = lu;
+    // The factor reads the basis and writes only the trial factors.
+    // A rejected exchange must leave the next trial all four old entries.
+    const old0: number = basis[leaving]!;
+    const old1: number = basis[4 + leaving]!;
+    const old2: number = basis[8 + leaving]!;
+    const old3: number = basis[12 + leaving]!;
+    let accepted: boolean = false;
+    try {
+      basis[leaving] = column[0]!;
+      basis[4 + leaving] = column[1]!;
+      basis[8 + leaving] = column[2]!;
+      basis[12 + leaving] = column[3]!;
+      accepted = factor4x4(basis, trialLu, trialPiv);
+    } finally {
+      if (!accepted) {
+        basis[leaving] = old0;
+        basis[4 + leaving] = old1;
+        basis[8 + leaving] = old2;
+        basis[12 + leaving] = old3;
+      }
+    }
+    if (!accepted) return false;
+    const tmpF: Float64Array = lu;
     lu = trialLu;
     trialLu = tmpF;
     const tmpP: Int32Array = piv;
