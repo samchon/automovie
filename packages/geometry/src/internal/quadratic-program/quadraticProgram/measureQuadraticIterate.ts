@@ -40,7 +40,8 @@ export function measureQuadraticIterate(
     const end: number = columns[column + 1]!;
     // Nearly parallel active bounds can carry large opposing multipliers.
     // Keep their product and addition tails through the column reduction.
-    sum[0] = sum[1] = 0;
+    sum[1] = 0;
+    sum[0] = 0;
     for (let at: number = start; at < end; at++) {
       const row: number = rows[at]!;
       const weight: number = values[at]!;
@@ -70,7 +71,8 @@ export function measureQuadraticIterate(
   }
 
   // The same cancellation enters both the dual objective and the next step.
-  sum[0] = sum[1] = 0;
+  sum[1] = 0;
+  sum[0] = 0;
   let sz: number = 0;
   for (let row: number = 0; row < m; row++) {
     const z: number = stateZ[row]!;
