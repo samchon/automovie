@@ -75,8 +75,11 @@ const expected = [
   ["leftIn", 0.4, 0.5], ["rightIn", 0.4, 1], ["leftStep", 0.9, 1.5], ["rightStep", 1.4, 1.9],
 ] as const;
 
-const lands = (reader: ITrialReader) => reader.compiled.motion.instants.flatMap(({ statement, second }) =>
+const landingClocks = (reader: ITrialReader) => reader.compiled.motion.instants.flatMap(({ statement, second }) =>
   statement.path.at(-1)?.startsWith("land") && second !== null ? [second] : []);
+
+const lands = (reader: ITrialReader) => reader.compiled.motion.events.flatMap(({ kind, statement, second }) =>
+  kind === "instant" && statement.path.at(-1)?.startsWith("land") ? [second] : []);
 
 describe("The three-step limb walk", (): void => {
   test("three planted shoes keep distinct materials at the micrometre boundary", () => {
@@ -131,6 +134,7 @@ describe("The three-step limb walk", (): void => {
       const errors = peaks(reader, motion.relations);
       const z = reader.frame("a", null, 1.9).position.z;
       const data = JSON.stringify({ sites, jumps, z, errors, findings: reader.findings });
+      assert.deepEqual(landingClocks(reader), [0.9, 1.4, 1.9], data);
       assert.deepEqual(lands(reader), [0.9, 1.4, 1.9], data);
       assert.deepEqual(plants(reader), expected, data);
       assert.equal(before.relations.length, 1);
@@ -172,6 +176,7 @@ describe("The three-step limb walk", (): void => {
       assert.deepEqual(atCut("left"), left);
       assert.deepEqual(cut.frame("a", null, 1.2, "right"), before);
       const data = JSON.stringify({ planted: plants(cut), landed: lands(cut), before, after, findings: cut.findings });
+      assert.deepEqual(landingClocks(cut), [0.9, 1.4, 1.9], data);
       assert.deepEqual(lands(cut), [0.9], data);
       assert.deepEqual(plants(cut), [expected[0], expected[1], ["leftStep", 0.9, 1.2]], data);
       assert.deepEqual(after, before, data);

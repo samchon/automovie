@@ -696,7 +696,8 @@ describe("The recorded passes of a compilation", (): void => {
     }
   });
 
-  test.each([false, true])("same loose unit distinguishes a released support across edit and undo (trial %s)", (metered) => {
+  test.each([[false, false], [true, false], [false, true], [true, true]] as const)(
+    "same loose unit distinguishes a released support across edit and undo (trial %s, led %s)", (metered, led) => {
     const rest = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0);
     const rig = AutoMovieKinematicsRigAdmission.admit({ rig: {
       type: "rig", id: "panel", materials: [{ id: "cloth" }],
@@ -713,6 +714,13 @@ describe("The recorded passes of a compilation", (): void => {
     }) });
     assert.ok(carrier.success);
     const during = { start: 0.25, end: 0.75 };
+    const move = {
+      place: { kind: "place", width: 3, times: Float64Array.of(0, 1),
+        coefficients: Float64Array.of(2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
+      attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, 1),
+        coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
+    } as const;
+    const solids = led ? 1 : 0;
     let reads = 0;
     const input: AutoMoviePhysicsLooseSimulation.IProps = {
       bodies: [{ body: 0, rig: rig.value, loose: [0], shape: [], pieces: {
@@ -720,14 +728,12 @@ describe("The recorded passes of a compilation", (): void => {
         coordinates: [], still: new Float64Array(0),
       } }, { body: 1, rig: carrier.value, loose: [], shape: [], pieces: {
         body: 1, interval: { start: 0, end: 1 }, holder: -1, coordinates: [], still: new Float64Array(0),
-        place: { kind: "place", width: 3, times: Float64Array.of(0, 1),
-          coefficients: Float64Array.of(2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) },
-        attitude: { kind: "attitude", width: 4, times: Float64Array.of(0, 1),
-          coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) },
+        ...move,
       } }],
       interval: during, gravity: origin.position, start: [], most: 1e8,
       tolerance: { distance: 0.001, time: 0.001, angle: 0.1 },
-      led: [], holds: [], changes: [], laws: [], contacts: [],
+      led: led ? [{ body: 1, link: 0, solid: carrier.value.rig.links[0]!.solids[0]!, material: null, move }] : [],
+      holds: [], changes: [], laws: [], contacts: [],
       supports: [{ statement: 0, body: 0, part: 0, during, closes: 0.25, read() {
         ++reads;
         return rest.map((v, i) => i % 3 === 2 ? 0.125 : v);
@@ -737,6 +743,8 @@ describe("The recorded passes of a compilation", (): void => {
     const whole = simulate({ ...input, interval: { start: during.start, end: 1 } });
     const held = simulate(input);
     assert.ok(held.success && whole.success && reads > 0);
+    assert.equal(held.value.end[0]!.memory[5], solids);
+    assert.equal(whole.value.end[0]!.memory[5], solids);
     const count = reads;
     const resume = { ...input, interval: { start: during.end, end: 1 }, start: held.value.end };
     // An expired half-open support contributes no new boundary. The carried
@@ -749,8 +757,8 @@ describe("The recorded passes of a compilation", (): void => {
     assert.deepEqual(expiredOnly, free);
     assert.deepEqual(expired, released);
     assert.deepEqual(expired.value.end, whole.value.end);
-    assert.deepEqual([...free.value.end[0]!.memory.slice(4, 6)], [0.5, 1]);
-    assert.deepEqual([...released.value.end[0]!.memory.slice(4, 6)], [0.75, 1]);
+    assert.deepEqual([...free.value.end[0]!.memory.slice(4, 6)], [0.5, solids]);
+    assert.deepEqual([...released.value.end[0]!.memory.slice(4, 6)], [0.75, solids]);
     assert.deepEqual(free.value.end[0]!.places, released.value.end[0]!.places);
     assert.deepEqual(free.value.end[0]!.speeds, released.value.end[0]!.speeds);
     for (const delta of [-(2 ** -53), 2 ** -53])
@@ -764,9 +772,10 @@ describe("The recorded passes of a compilation", (): void => {
         assert.deepEqual(actual, simulate(structuredClone(props)));
         assert.ok(actual.success);
         const state = actual.value.end[0]!;
-        assert.deepEqual([...state.memory.slice(4, 6)], [marked ? 0.75 : 0.5, 1]);
+        assert.deepEqual([...state.memory.slice(4, 6)], [marked ? 0.75 : 0.5, solids]);
         assert.deepEqual(state.places, Float64Array.of(0, 0, 0.125, 1, 0, 0.125, 0, 1, 0.125));
         if (marked) assert.deepEqual(actual.value.end, whole.value.end);
+        else assert.deepEqual(actual.value.end, free.value.end);
       }
       assert.equal(reads, count);
       assert.deepEqual([session.count("execute", "loose"), session.count("reuse", "loose"),
