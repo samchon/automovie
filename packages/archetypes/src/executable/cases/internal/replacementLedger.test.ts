@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "vitest";
 
+import { COMPOSITION_BUILDERS } from "../../../internal/test/foundations/COMPOSITION_BUILDERS";
 import { COMMON_BUILDERS } from "../../../internal/test/foundations/COMMON_BUILDERS";
 import { NON_BUILDER_MODULES } from "../../../internal/test/foundations/ROOT_IDENTITIES";
 import { GARMENT_MODULES, REPLACEMENT_FIXTURES } from "./replacement/ledger";
@@ -175,13 +176,20 @@ test("accounts for the migration records, garment history and every implemented 
     };
     walk(path.resolve(__dirname, "../../..", root));
   }
-  assert.equal(allModules.length, 574);
-  const added = allModules.filter((file) => Object.hasOwn(COMMON_BUILDERS, file));
+  assert.equal(allModules.length, 578);
+  const composition = allModules.filter((file) => Object.hasOwn(COMPOSITION_BUILDERS, file));
+  assert.deepEqual(composition.sort(), Object.keys(COMPOSITION_BUILDERS).sort());
+  assert.equal(composition.length, 4);
+  assert.equal(composition.filter((file) => inventory.some((row) => row.module === file)).length, 0);
+  assert.equal(allModules.filter((file) => !inventory.some((row) => row.module === file)).length, 63);
+  const earlier = allModules.filter((file) => !Object.hasOwn(COMPOSITION_BUILDERS, file));
+  assert.equal(earlier.length, 574);
+  const added = earlier.filter((file) => Object.hasOwn(COMMON_BUILDERS, file));
   assert.deepEqual(added.sort(), Object.keys(COMMON_BUILDERS).sort());
   assert.equal(added.length, 16);
   assert.equal(added.filter((file) => inventory.some((row) => row.module === file)).length, 0);
-  assert.equal(allModules.filter((file) => !inventory.some((row) => row.module === file)).length, 59);
-  const publicModules = allModules.filter((file) => !Object.hasOwn(COMMON_BUILDERS, file));
+  assert.equal(earlier.filter((file) => !inventory.some((row) => row.module === file)).length, 59);
+  const publicModules = earlier.filter((file) => !Object.hasOwn(COMMON_BUILDERS, file));
   const builderModules = publicModules.filter((module) => !(NON_BUILDER_MODULES as readonly string[]).includes(module));
   assert.equal(publicModules.length, 558);
   assert.equal(builderModules.length, 552);

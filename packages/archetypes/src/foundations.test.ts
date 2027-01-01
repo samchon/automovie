@@ -4,6 +4,7 @@ import * as path from "node:path";
 import { test } from "vitest";
 
 import * as root from "./index";
+import { COMPOSITION_BUILDERS } from "./internal/test/foundations/COMPOSITION_BUILDERS";
 import { COMMON_BUILDERS } from "./internal/test/foundations/COMMON_BUILDERS";
 import {
   BUILDER_FUNCTION_NAME_COUNT,
@@ -16,9 +17,10 @@ import {
   type IRootIdentity,
 } from "./internal/test/foundations/ROOT_IDENTITIES";
 
+const additions = { ...COMMON_BUILDERS, ...COMPOSITION_BUILDERS };
 const current: readonly IRootIdentity[] = [
   ...ROOT_IDENTITIES,
-  ...Object.keys(COMMON_BUILDERS).map((file): IRootIdentity => ({
+  ...Object.keys(additions).map((file): IRootIdentity => ({
     name: path.basename(file, ".ts"),
     module: file.slice(file.indexOf("/") + 1),
     domain: file.split("/")[1]!,
@@ -30,8 +32,12 @@ test("common builders add exactly sixteen providers and nineteen callable names"
   const entries = Object.entries(COMMON_BUILDERS);
   assert.equal(entries.length, 16);
   assert.equal(entries.flatMap(([, methods]) => methods).length, 19);
-  assert.equal(new Set(current.map(({ name }) => name)).size, 574);
-  for (const [file, methods] of entries) {
+  assert.equal(new Set(current.slice(0, 574).map(({ name }) => name)).size, 574);
+  const composition = Object.entries(COMPOSITION_BUILDERS);
+  assert.equal(composition.length, 4);
+  assert.equal(composition.flatMap(([, methods]) => methods).length, 9);
+  assert.equal(new Set(current.map(({ name }) => name)).size, 578);
+  for (const [file, methods] of [...entries, ...composition]) {
     const name = path.basename(file, ".ts");
     assert.deepEqual(functionsOfFile(path.resolve(__dirname, file)).sort(), [...methods].sort(), file);
     const provider = root[name as keyof typeof root];
@@ -152,7 +158,7 @@ test("public exports grouped by domain equal the pinned manifest without substit
   const actual = actualByDomain();
   assert.deepEqual(checkDomainGroups(current, actual), []);
   const groups = [...actual.entries()].map(([domain, rows]) => [domain, rows.length] as const).sort();
-  assert.equal(groups.reduce((sum, [, count]) => sum + count, 0), 574);
+  assert.equal(groups.reduce((sum, [, count]) => sum + count, 0), 578);
 
   // Same-count rename inside one domain fails.
   const first = ROOT_IDENTITIES.find(({ kind, domain }) => kind === "namespace" && domain === "props")!;
@@ -172,7 +178,7 @@ test("public exports grouped by domain equal the pinned manifest without substit
   assert.ok(checkDomainGroups(swapped, actual).length > 0);
 });
 
-test("root runtime identities retain all 555 original and 16 common providers without substitution", () => {
+test("root runtime identities retain all 555 original and 20 added providers without substitution", () => {
   const runtime = Object.keys(root);
   assert.deepEqual(checkRootIdentities(current, runtime), []);
   const first = ROOT_IDENTITIES.find(({ kind, domain }) => kind === "namespace" && domain === "props")!;
@@ -191,18 +197,22 @@ test("every builder module exports functions and the non-builder set is explicit
   const relative = (file: string) => path.relative(SRC_ROOT, file).replaceAll("\\", "/");
   const nonBuilders = new Set<string>(NON_BUILDER_MODULES);
   const builders = files.filter((file) => !nonBuilders.has(relative(file)));
-  assert.equal(builders.length, 568);
-  assert.equal(builders.filter((file) => !Object.hasOwn(COMMON_BUILDERS, relative(file))).length, BUILDER_MODULE_COUNT);
+  assert.equal(builders.length, 572);
+  assert.equal(builders.filter((file) => !Object.hasOwn(COMPOSITION_BUILDERS, relative(file))).length, 568);
+  assert.equal(builders.filter((file) => !Object.hasOwn(additions, relative(file))).length, BUILDER_MODULE_COUNT);
   let functionNames = 0;
   let originalNames = 0;
+  let earlierNames = 0;
   for (const file of builders) {
     const functions = functionsOfFile(file);
     assert.ok(functions.length > 0, `${relative(file)} declares no builder function`);
     functionNames += functions.length;
-    if (!Object.hasOwn(COMMON_BUILDERS, relative(file))) originalNames += functions.length;
+    if (!Object.hasOwn(COMPOSITION_BUILDERS, relative(file))) earlierNames += functions.length;
+    if (!Object.hasOwn(additions, relative(file))) originalNames += functions.length;
   }
   assert.equal(originalNames, BUILDER_FUNCTION_NAME_COUNT);
-  assert.equal(functionNames, 845);
+  assert.equal(earlierNames, 845);
+  assert.equal(functionNames, 854);
   for (const file of NON_BUILDER_MODULES) {
     const domain = file.split("/")[1]!;
     const base = PRIMITIVE_DOMAINS.has(domain) ? PRIMITIVES_ROOT : TEMPLATES_ROOT;
