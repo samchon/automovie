@@ -369,12 +369,14 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
           first: openItem.first,
           last: reading,
           previousTravel: prior,
+          obstruction: openItem.obstruction,
         };
         laterPairs[i] = {
           index: openItem.index,
           first: reading,
           last: openItem.last,
           previousTravel: prior,
+          obstruction: openItem.obstruction,
         };
       }
       const earlier: ISpan = {
@@ -418,7 +420,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   function leave(
     finding: IClearanceFinding,
     span: ISpan,
-    { first, last, worst }: IClearanceOpen & Pick<AutoMoviePhysicsClearanceProof.ISpan, "worst">,
+    { first, last, worst, obstruction }: IClearanceOpen & Pick<AutoMoviePhysicsClearanceProof.ISpan, "worst">,
     cause: AutoMoviePhysicsClearanceProof.ISpan["cause"],
   ): void {
     finding.admitted = true;
@@ -426,6 +428,9 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     finding.spans.push(markCause({
       from: span.from.at,
       to: span.to.at,
+      // Exhaustion limits the deepest search. A certificate inherited
+      // from a containing span still covers this entire subinterval.
+      ...(cause === "budget" && obstruction && { below: true, ...obstruction }),
       least: -Infinity,
       worst,
       missed: { from: first.breach, to: last.breach },
@@ -613,16 +618,23 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     if (!last && !terminal && !vague && !(breached &&
       deepest &&
       (fine ||
-      below)))
+      below))) {
+      if (below && props.blockedGap !== undefined &&
+          (!open.obstruction || bound < open.obstruction.ceiling))
+        open.obstruction = {
+          ceiling: bound,
+          ...(stationary?.gapUpperBoundExclusive && { ceilingExclusive: true as const }),
+        };
       return false;
+    }
     const part: AutoMoviePhysicsClearanceProof.ISpan = markCause({
       from: span.from.at,
       to: span.to.at,
-      ...(below && {
+      ...(below ? {
         below: true,
         ceiling: bound,
         ...(stationary?.gapUpperBoundExclusive && { ceilingExclusive: true as const }),
-      }),
+      } : open.obstruction && { below: true, ...open.obstruction }),
       least: lowerSum(low, pairs[index]!.gap),
       worst: deeperBreach(first.breach, second.breach),
       missed: { from: first.breach, to: second.breach },

@@ -210,7 +210,7 @@ export function proveOpeningPieces(
           if (span.below && span.ceiling !== undefined &&
             (span.ceiling < gap || (span.ceiling === gap && span.ceilingExclusive)) &&
             worst !== null && belowGap(worst)) {
-            if (turn > 0) refinedInterior = true;
+            if (turn > 0 || spanCause === "budget") refinedInterior = true;
             blocked.push({
               start: spanStart, end: spanEnd, pair: pair.index,
               worst, gapUpperBound: worst.gapUpperBound,

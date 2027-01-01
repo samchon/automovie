@@ -8,4 +8,7 @@ export interface IClearanceOpen {
   readonly last: IClearanceEnd;
   /** Travel before the last subdivision below the opening resolution. */
   readonly previousTravel?: number;
+
+  /** A strict physical obstruction already proved before seeking a deeper witness. */
+  obstruction?: { readonly ceiling: number; readonly ceilingExclusive?: true };
 }
