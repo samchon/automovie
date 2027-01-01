@@ -125,7 +125,11 @@ test("raises the nut with the string clearance and keeps the board gap on both s
       const scaleX = fingerboard === 0.0245 ? 0.327 : 0.287;
       const bridgeSpacingX = fingerboard === 0.0245 ? 0.034 : 0.028;
       const strRX = (0.07 * bridgeSpacingX) / 6;
-      const endReach = strRX * Math.abs(-scaleX / AutoMovieGeometryMath.hypot(scaleX, 0.05 * bridgeHeight));
+      const nutSpacingX = fingerboard === 0.0245 ? 0.0165 : 0.0135;
+      const rise = bridgeHeight * 0.95 - 0.29 * fingerboard;
+      const lateral = 0.5 * (bridgeSpacingX - nutSpacingX);
+      const expectedLength = AutoMovieGeometryMath.hypot(scaleX, rise, lateral);
+      const endReach = strRX * (AutoMovieGeometryMath.hypot(rise, lateral) / expectedLength);
       assert.ok(Math.abs(nutX.low - neckX) < 1e-9, `nut starts at neck ${nutX.low} vs ${neckX}`);
       assert.ok(stringX.high >= nutX.low - 1e-9 && stringX.high - nutX.low <= endReach + 1e-9,
         `string end ${stringX.high} vs nut ${nutX.low} (reach ${endReach})`);
@@ -135,17 +139,14 @@ test("raises the nut with the string clearance and keeps the board gap on both s
       assert.ok(Math.abs(nut.high - nutTop) < 1e-9, `${JSON.stringify(params)} nut top ${nut.high} vs ${nutTop}`);
       assert.ok(Math.abs(string.low - nut.high) < 2e-6, `${JSON.stringify(params)} string underside ${string.low} vs nut ${nut.high}`);
       assert.ok(string.low - board.high >= 0.0005, `${JSON.stringify(params)} board gap ${string.low - board.high}`);
-      const nutSpacingX = fingerboard === 0.0245 ? 0.0165 : 0.0135;
-      const rise = bridgeHeight * 0.95 - 0.29 * fingerboard;
-      const lateral = 0.5 * (bridgeSpacingX - nutSpacingX);
-      const expectedLength = AutoMovieGeometryMath.hypot(scaleX, rise, lateral);
-      // An end section perpendicular to the string leaves r*|u_y| before the nut corner.
+      // An inclined end section may stand up to r*|u_y| before the nut corner, while
+      // contact or overlap reads zero; the upper allowance covers faceting and query accuracy.
       const expectedGap = strRX * Math.abs(-rise / expectedLength);
       const contactAllowance = 2e-6;
       const gap = reader.read({ type: "gap", state: {}, from: ids("string1"), to: ids("nut") });
       assert.ok(gap.success, JSON.stringify(gap));
-      assert.ok(Math.abs(gap.value.metres - expectedGap) <= contactAllowance,
-        `${JSON.stringify(params)} nut gap ${gap.value.metres} vs ${expectedGap}`);
+      assert.ok(gap.value.metres <= expectedGap + contactAllowance,
+        `${JSON.stringify(params)} nut gap ${gap.value.metres} above ${expectedGap}`);
       const grip = built.model.affordances.find(({ id }) => id === "string1" || id.endsWith(":string1"));
       assert.ok(grip?.surface?.type === "line", JSON.stringify(grip));
       const gripLength = grip.surface.points.reduce((length, { x, y, z }, index) => {

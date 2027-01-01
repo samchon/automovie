@@ -1,7 +1,10 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { buildPart } from "../../internal/test/archetypes/buildPart";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -231,4 +234,21 @@ test("exposes cello and bow build defaults and enforces legacy fit constraints",
     AutoMovieArchetypeCello.part({ kind: "cello", ...{ hairDrop: 0.02 } /* an extra dimension from an inactive option must reach the compiler */ }),
     /Only an option that is not chosen has this measurement\./,
   );
+});
+
+test("gives the first cello string grip its full Euclidean length", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const built = buildPart(compiler, AutoMovieArchetypeCello.part({ kind: "cello" }));
+    const grip = built.model.affordances.find(({ id }) => id === "string1" || id.endsWith(":string1"));
+    assert.ok(grip?.surface?.type === "line", JSON.stringify(grip));
+    const length = grip.surface.points.reduce((sum, { x, y, z }, index) => {
+      const before = grip.surface!.type === "line" ? grip.surface!.points[index - 1] : undefined;
+      return before === undefined ? 0 : sum + AutoMovieGeometryMath.hypot(x - before.x, y - before.y, z - before.z);
+    }, 0);
+    const expected = AutoMovieGeometryMath.hypot(0.0063, 0.69, 0.0765);
+    assert.ok(Math.abs(length - expected) < 1e-9, `${length} vs ${expected}`);
+  } finally {
+    compiler.close();
+  }
 });
