@@ -55,6 +55,7 @@ import { mapEnvironmentFixtures } from "./mapEnvironmentFixtures";
 import { passageEnds } from "./passageEnds";
 import { passageFrame } from "./passageFrame";
 import { placedFrameKey } from "./placedFrameKey";
+import { placementKeys } from "./placementKeys";
 import { prepareLookBinding } from "./prepareLookBinding";
 import { prepareModelBoxes } from "./prepareModelBoxes";
 import { publishEnvironmentLayout } from "./publishEnvironmentLayout";
@@ -1143,13 +1144,22 @@ export namespace environmentElementResults {
     // A move alone can erase a span, so this finding belongs to the world
     // placement and must never be carried forward with a local definition.
     const reportSpan = (fault: EnvironmentFault): void => { faults.push(fault); };
+    // The digest, span checks and index comparison all need the same boxes.
+    // Walk the digest rows in the entry and child order used to append them.
+    const keys = placementKeys(placements);
+    let start = 0;
     for (const id of declarationOrder) {
       const entry = nextElements.get(id);
-      if (entry && !entry.failed)
-        checkPlacementSpans(entry.worldPlacements, entry.localState.extents, reportSpan);
+      if (!entry || entry.failed) continue;
+      const end = start + entry.worldPlacements.length;
+      checkPlacementSpans(keys, entry.localState.extents, reportSpan, [], start, end);
+      start = end;
     }
-    for (const child of nextChildren.values())
-      checkPlacementSpans(child.worldPlacements, child.localState.extents, reportSpan, ["space", ...child.path, "layout"]);
+    for (const child of nextChildren.values()) {
+      const end = start + child.worldPlacements.length;
+      checkPlacementSpans(keys, child.localState.extents, reportSpan, ["space", ...child.path, "layout"], start, end);
+      start = end;
+    }
 
     // Repainting can replace drawings alone. Reuse the world key only
     // when the complete ordered collision sequence survived by identity.
@@ -1183,11 +1193,11 @@ export namespace environmentElementResults {
       mounts,
       sweeps,
       mechanism,
-    }, digest, worldKey);
+    }, digest, worldKey, keys);
 
     // The index reads only the name and the box of a row, which a change of look keeps.
     const overlapIndex = previous && previous.placements.length === placements.length &&
-      placements.every(({ id, bounds }, i) => {
+      keys.every(({ id, bounds }, i) => {
         const row = previous!.placements[i]!;
         return row.id === id && row.bounds === bounds;
       })

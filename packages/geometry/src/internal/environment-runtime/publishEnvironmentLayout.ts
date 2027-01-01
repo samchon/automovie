@@ -1,12 +1,14 @@
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { placementKeys } from "./placementKeys";
 
 /** Publish the same ordered layout for a complete build and for an edited product. */
 export function publishEnvironmentLayout(
   state: IEnvironmentState,
   digest: (value: unknown) => string,
   worldKey: string = digest(state.collisions),
+  keys = placementKeys(state.layout.placements),
 ): IEnvironmentState {
-  const { id, scope, placements, spaces } = state.layout;
+  const { id, scope, spaces } = state.layout;
   return {
     ...state,
     worldKey,
@@ -15,10 +17,7 @@ export function publishEnvironmentLayout(
       key: digest({
         id,
         scope,
-        placements: placements.map(({ model, ...rest }) => ({
-          ...rest,
-          model: model?.key,
-        })),
+        placements: keys,
         spaces,
         anchors: state.anchors,
         collisions: worldKey,
