@@ -77,12 +77,12 @@ export function moveMasses(
   corrections?: readonly IAutoMovieResolvedPieces[],
   known?: IMassFound,
 ): IAutoMovieStagingResult<IMassed> {
+  const all = known?.plan?.timed === timed ? known.plan.led : findLed(timed);
+  const planned: readonly IMassAsked[] = askLed(timed, step, all);
   // Before the poses are known nobody can tell how far behind a cut the way still counts.
   const looked: number = targets.length === 0
     ? Infinity
-    : lookUntil(timed, targets);
-  const all = known?.plan?.timed === timed ? known.plan.led : findLed(timed);
-  const planned: readonly IMassAsked[] = askLed(timed, step, all);
+    : lookUntil(timed, targets, planned);
   const asked: readonly IMassAsked[] = [
     ...(looked === Infinity ? planned : planned.flatMap((
       one,

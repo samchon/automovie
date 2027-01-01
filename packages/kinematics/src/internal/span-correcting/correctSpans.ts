@@ -19,6 +19,7 @@ import { laterStretches } from "../leg-solving/laterStretches";
 import { playMovement } from "../leg-solving/playMovement";
 import { scoreMovement } from "../leg-solving/scoreMovement";
 import { stretchesOf } from "../leg-solving/stretchesOf";
+import { askLed } from "../mass-leading/askLed";
 import { sameValue } from "../motion-measuring/sameValue";
 import { repeatSolve } from "../span-recalling/repeatSolve";
 import { tieCorners } from "../stated-ties/tieCorners";
@@ -70,7 +71,7 @@ export function correctSpans(
   { growths, known, previous = null, distances = null, stretch = null }: IFrom,
 ): IAutoMovieStagingResult<ICorrected> {
   const ids: readonly string[] = timed.staging.bodies.map(({ id }) => id);
-  const until: number = lookUntil(timed, targets);
+  const until: number = lookUntil(timed, targets, timed.cut === null ? [] : askLed(timed, step));
   const larger: IAutoMovieResolvedSpan[] = [];
   // A correction changes no mass, no run and no gap of the start, so each span reads the same in every round.
   const reaches: Map<IAutoMovieResolvedSpan, ISpanReach> = new Map();
