@@ -27,6 +27,21 @@ test("only a coordinate that moves or jumps gets a curve, and any other one its 
   assert.deepEqual(joinCoordinates(BODY, [], () => assert.fail()), { curves: [null, null, null, null], still: new Float64Array(4) });
 });
 
+test("equal adjacent curves keep the whole clock until one contribution changes", () => {
+  const line = { ...lineOf(0, 0, 3), times: Float64Array.of(0, 2) };
+  const join = (next: IAutoMovieStagedCurve, findings: string[]) =>
+    joinCoordinates(BODY, [line, next].map((curve, index) =>
+      entryOf(index, [0, 0, 0, 0], [null, null, curve, null])),
+    ({ kind }) => findings.push(kind)).curves[2]!;
+  const findings: string[] = [];
+  assert.deepEqual(join(structuredClone(line), findings), line);
+  assert.deepEqual(findings, []);
+  const changed = join(lineOf(1, 3, -1), findings);
+  assert.deepEqual(findings, ["conflict"]);
+  assert.deepEqual([...changed.times], [0, 1, 2]);
+  assert.deepEqual([...changed.coefficients], [0, 3, 0, 0, 3, -1, 0, 0]);
+});
+
 test("no curve is made for a coordinate that stands", (): void => {
   /** How often the interval of an entry is asked, which only a curve needs. */
   const asked = (coordinate: number): number => {

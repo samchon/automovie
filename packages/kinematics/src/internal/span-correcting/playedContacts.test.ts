@@ -22,6 +22,7 @@ function play(stage: IAutoMovieStaging, name: string, joints: readonly string[],
   const contacts: unknown[] = [];
   const solves = new Map<string, unknown>();
   const joins = new Map<string, unknown>();
+  const meet: unknown[] = [];
   const checks: number[] = [];
   const calls = { solve: 0, join: 0, fold: 0, check: 0 };
   const ids = new WeakMap<object, number>();
@@ -73,6 +74,17 @@ function play(stage: IAutoMovieStaging, name: string, joints: readonly string[],
     solvePose(unit, props) {
       const solve = ++calls.solve;
       const result = passes.solvePose(unit, props);
+      if (name === "person" && props.second === 2.36 && probes.includes(props.second)) {
+        const glass = props.staging.bodies.findIndex(({ id }) => id === "glass");
+        if (glass >= 0) meet.push(snapshot({
+          solve, unit, side: props.side, stopped: result.value.stopped,
+          near: props.near.bodies.find((one) => one.body === glass)?.root,
+          former: props.former?.bodies.find((one) => one.body === glass)?.root,
+          solved: result.value.pose.bodies.find((one) => one.body === glass)?.root,
+          answers: result.value.answers.map(({ statement, part, outcome }) =>
+            [statement, props.staging.statements[statement]?.address.path.at(-1), part, outcome]),
+        }));
+      }
       if (probes.some((t) => Math.abs(t - props.second) < 0.15)) {
         const { body, axes } = observe(props.staging);
         const pose = result.value.pose.bodies.find((one) => one.body === body);
@@ -111,6 +123,18 @@ function play(stage: IAutoMovieStaging, name: string, joints: readonly string[],
       });
       const result = passes.joinPoses(props);
       const correction = sample(result.value);
+      if (name === "person" && probes.includes(2.36)) {
+        const glass = props.staging.bodies.findIndex(({ id }) => id === "glass");
+        for (const knot of props.knots) {
+          if (knot.second !== 2.36) continue;
+          const root = knot.after.bodies.find((one) => one.body === glass)?.root;
+          if (root) meet.push(snapshot({ join, root,
+            before: knot.before?.bodies.find((one) => one.body === glass)?.root,
+            delta: correction.filter((row) => row.body === glass && row.second === knot.second)
+              .map(({ holder, local }) => ({ holder, values: local?.map(({ value }) => value) })),
+          }));
+        }
+      }
       for (const row of correction) {
         const key = `${row.body}/${row.second}`;
         if (joins.has(key)) continue;
@@ -183,7 +207,7 @@ function play(stage: IAutoMovieStaging, name: string, joints: readonly string[],
     stated: sample(movement.stated), carried: sample(made?.carried.pieces ?? []), beforeKeep: sample(made?.kept.given ?? []),
     afterKeep: sample(made?.kept.pieces ?? []), corrections: sample(movement.corrections) });
   return {
-    relation, traces: { name, body, axes, calls, selected: id(checked), checks, contacts,
+    relation, traces: { name, body, axes, calls, selected: id(checked), checks, contacts, meet,
       solves: [...solves.values()], joins: [...joins.values()], friction, history }, axes,
     root: (second: number, side: "left" | "right" = "right") =>
       acceptStaged(frameMotion(timed, pieces, [linkFrame(body, 0)], second, side))[0]!.at.position,
@@ -281,9 +305,12 @@ test.each(["base", "bare"] as const)("played leftForeAfter advances one stride a
     const landing = (["left", "right"] as const).filter((side) => side === "right" || contact.start > 0).map((side) => ({
       second: contact.start, side, frames: contact.at(contact.start, side), root: root(contact.start, side),
     }));
-    const holders = [contact.start, middleSecond].map((second) =>
+    const end = { second: contact.end, side: "left", frames: contact.at(contact.end, "left"),
+      root: root(contact.end, "left") };
+    const holders = [contact.start, middleSecond, contact.end].map((second) =>
       at(second).map(({ holder, interval }) => ({ second, holder, interval })));
-    return { start: contact.start, target, landed, middle, middleTarget, middleSecond, landing, holders,
+    return { start: contact.start, target, landed, middle, middleTarget, middleSecond, landing, holders, end,
+      middleRoot: root(middleSecond), nominal: 0.4065 * 1.655 + (id === "leftForeStands" ? 0 : 1.356) + 0.27 * 1.5,
       reachError: landed!.z - target!.z, drift: middle.z - landed!.z };
   });
   const stride = landings[1]!.middle.z - landings[0]!.middle.z;

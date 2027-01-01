@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { acceptStaged } from "../test/acceptStaged";
+import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { relateBodies } from "../test/relateBodies";
 import { fitContactWay } from "./fitContactWay";
 import { prepareContactTransport } from "./prepareContactTransport";
@@ -56,6 +57,29 @@ test("a copied contact keeps its frame law without retaining the surface readers
       assert.equal(sample.linear.x, 2);
     }
   assert.equal(bodies[0]!.gaps, unused);
+});
+
+test("a fitted contact keeps both velocities at a reversal and follows an edited second piece", () => {
+  const { staging, schedule } = relateBodies({ bodies: [{ rig: BLOCK }], relations: [], end: 1 });
+  const target = acceptStaged(takeRelationSide(staging, LINKED));
+  for (const rate of [-2, 4, -2]) {
+    const place = {
+      ...PIECES.place!, times: Float64Array.of(0, 0.5, 1),
+      coefficients: Float64Array.of(...PIECES.place!.coefficients, 2, rate, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    };
+    const motion = acceptStaged(fitContactWay(
+      "test", { staging, schedule, pieces: [{ ...PIECES, place }], phase: 0 }, SPAN, 0, target,
+    ));
+    assert.ok(motion?.transport?.prepared);
+    assert.equal(evaluateStagedCurve(motion.place, 0.25, 1)[0], 2);
+    assert.equal(evaluateStagedCurve(motion.place, 0.5, 1)[0], rate);
+    assert.equal(evaluateStagedCurve(motion.place, 0.75)[0], 1 + rate / 4);
+    const read = motion.transport.prepared;
+    assert.equal(read(0.5, "left")!.linear.x, 2);
+    assert.equal(read(0.5, "right")!.linear.x, rate);
+    assert.equal(read(0.75, "right")!.at.position.x, 1 + rate / 4);
+    assert.equal(read(0.25, "left")!.at.position.x, 0.5);
+  }
 });
 
 test.each([["a link", LINKED, []], ["a rule", MASS, ["undecided"]]] as const)(

@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
+import { countPassed } from "./countPassed";
 import { layTrack } from "./layTrack";
 import { placeRate } from "./placeRate";
 import { placeStep } from "./placeStep";
@@ -15,6 +16,31 @@ import { solveSizes } from "./solveSizes";
 import { stepProduct } from "./stepProduct";
 import { sumTerms } from "./sumTerms";
 import { writeSum } from "./writeSum";
+
+test("curve limits keep both flags and the full debit in either piece order", () => {
+  const fast = [0, 0, 3, -2]; // Speed peaks at 1.5 halfway through.
+  const outside = [2, 0, 0, 0];
+  const still = [0, 0, 0, 0];
+  const limits = { least: -1, most: 1, speed: 1, acceleration: 6 };
+  const check = (first: number[], second: number[], expected: number, speed = 1): void => {
+    const debits: unknown[] = [];
+    const flags = countPassed({
+      kind: "scalar", width: 1, times: Float64Array.of(0, 1, 2, 3),
+      coefficients: Float64Array.from([...first, ...second, ...still]),
+    }, { ...limits, speed }, 0, {
+      debit: (resource, count) => debits.push([resource, count]),
+      reserve: () => assert.fail("No temporary buffer is needed."),
+    });
+    assert.equal(flags, expected);
+    assert.deepEqual(debits, [["operations", 3]]);
+  };
+  check(still, still, 0);
+  check(fast, still, 1);
+  check([0, 0, 4, -4], still, 1, 4); // Acceleration alone exceeds its limit.
+  check(still, outside, 2);
+  check(outside, fast, 3);
+  check(fast, outside, 3);
+});
 
 test.each([16, 32])("one coordinate with %i adjoining contributions reads each a bounded number of times", (count) => {
   let reads = 0;
