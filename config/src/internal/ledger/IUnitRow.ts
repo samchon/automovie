@@ -10,6 +10,9 @@ export interface IUnitRow {
   /** The test file, relative to its package. */
   file: string;
 
+  /** The worker reporting this result, which may be replaying a previous verdict. */
+  reporter?: { attempt: number; worker: number };
+
   /** Vitest's identity of the test, which separates tests of one name. */
   id?: string;
 

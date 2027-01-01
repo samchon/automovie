@@ -53,8 +53,10 @@ export function createUnitLedger(folder: string, output?: string): Reporter {
         record({ file: relativeFile(project.config.root, moduleId), state: "not run" });
     },
     onTestModuleCollected(module: TestModule): void {
+      const { unitAttempt } = module.meta() as { unitAttempt?: IUnitRow["reporter"] };
       appendJsonLine(path.join(folder, "cases.jsonl"), {
         file: relativeFile(module.project.config.root, module.moduleId),
+        ...(unitAttempt && { reporter: unitAttempt }),
         cases: Array.from(module.children.allTests(), (test) => ({ id: test.id, test: test.fullName })),
       });
     },
