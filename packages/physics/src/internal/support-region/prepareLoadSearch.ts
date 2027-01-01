@@ -205,14 +205,15 @@ export function prepareLoadSearch(
         mode = 0;
         aux = 0;
       } else {
-        const lenSq: number = dx * dx + dy * dy + dz * dz;
+        const lenSq: number =
+          kind === 2 || along >= 0 ? dx * dx + dy * dy + dz * dz : 0;
         let insideCone: boolean = false;
         let len: number = 0;
         if (lenSq > 0) {
           if (kind === 2) {
             len = Math.sqrt(lenSq);
             insideCone = true;
-          } else if (along >= 0) {
+          } else {
             if (lenSq < 1e290 && lenSq > 1e-290) {
               const cosSq: number =
                 bearing.cosineSq !== undefined
