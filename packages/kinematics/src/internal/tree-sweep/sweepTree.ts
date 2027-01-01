@@ -64,28 +64,46 @@ export function sweepTree(
   const linkCount: number = rig.links.length;
   let skip: Uint8Array | null = null;
   if (want.links && !wantMass) {
-    skip = new Uint8Array(linkCount).fill(1);
     const wantedLinks: Int32Array = want.links;
-    for (let i: number = 0; i < wantedLinks.length; ++i) {
-      for (
-        let above: number = wantedLinks[i]!;
-        above >= 0 && skip[above];
-        above = rig.links[above]!.parent
-      )
-        skip[above] = 0;
-    }
-    const wantedDerivs: Int32Array | undefined = want.derivatives;
-    if (wantedDerivs !== undefined) {
-      for (let i: number = 0; i < wantedDerivs.length; ++i) {
+    if (linkCount === 1) {
+      // The root is always written in full. Keep its visit bit locally
+      // while reading both selections in their original order.
+      let pending = true;
+      for (let selection = 0; selection < 2; ++selection) {
+        const requested = selection === 0 ? wantedLinks : want.derivatives;
+        if (selection === 1 && requested === undefined) break;
+        for (let i = 0; i < requested!.length; ++i) {
+          for (
+            let above: number = requested![i]!;
+            above >= 0 && above === 0 && pending;
+            above = rig.links[above]!.parent
+          )
+            pending = false;
+        }
+      }
+    } else {
+      skip = new Uint8Array(linkCount).fill(1);
+      for (let i: number = 0; i < wantedLinks.length; ++i) {
         for (
-          let above: number = wantedDerivs[i]!;
+          let above: number = wantedLinks[i]!;
           above >= 0 && skip[above];
           above = rig.links[above]!.parent
         )
           skip[above] = 0;
       }
+      const wantedDerivs: Int32Array | undefined = want.derivatives;
+      if (wantedDerivs !== undefined) {
+        for (let i: number = 0; i < wantedDerivs.length; ++i) {
+          for (
+            let above: number = wantedDerivs[i]!;
+            above >= 0 && skip[above];
+            above = rig.links[above]!.parent
+          )
+            skip[above] = 0;
+        }
+      }
+      skip[0] = 0;
     }
-    skip[0] = 0;
   }
   const wantDerivs: boolean =
     want.derivatives !== undefined && want.derivatives.length > 0;
