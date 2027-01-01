@@ -12,6 +12,7 @@ export function provePairs<Pair extends Pick<AutoMoviePhysicsClearanceProof.IPai
   props: IProps<Pair>,
 ): IProven<Pair> {
   const { ask, gap, slacks, resolution, place } = props;
+  const finalGap = AutoMovieGeometryBinary64Operations.upperSum(gap, 2 * (slacks.at(-1) ?? 0));
   // Refined parts may end inside the route. Only its actual end is excluded.
   const empty: AutoMoviePhysicsClearanceProof.Empty = (from) => from[0] === props.interval.end;
   const rest: IRest<Pair>[] = [];
@@ -55,16 +56,22 @@ export function provePairs<Pair extends Pick<AutoMoviePhysicsClearanceProof.IPai
       for (const [i, pair] of pairs.entries()) {
         const answer: AutoMoviePhysicsClearanceProof.IAnswer = answers[i]!;
         const { type, spans } = answer;
+        let nearest = Infinity;
         const retain = type === "untested" ||
           spans.some(({ worst, missed, cause }) => cause === "budget" || cause === "unsupported" ||
-            [missed.from, worst, missed.to].some((sample) => sample !== null &&
-              sample.at[0]! >= props.interval.start && sample.at[0]! < props.interval.end &&
-              (sample.gapUpperBound < gap ||
-                (sample.gapUpperBound === gap && sample.gapUpperBoundExclusive === true))));
-        // Refine the minimum over padded misses until the requested final
-        // slack. Only then can the physical gap alone discharge those spans.
+            [missed.from, worst, missed.to].some((sample) => {
+              if (sample !== null && sample.at[0]! >= props.interval.start && sample.at[0]! < props.interval.end) {
+                nearest = Math.min(nearest, sample.gapUpperBound);
+                return sample.gapUpperBound < gap ||
+                  (sample.gapUpperBound === gap && sample.gapUpperBoundExclusive === true);
+              }
+              return false;
+            }));
+        // A lower bound over the whole domain proves the physical gap.
+        // If a witness already lies inside even the last padding, no
+        // renewal can prove that padded separation. Keep the proven bound.
         if (!retain && answer.least >= gap &&
-          (type === "clear" || (turn === slacks.length - 1 && spans.length > 0)))
+          (type === "clear" || nearest < finalGap || (turn === slacks.length - 1 && spans.length > 0)))
           least = Math.min(least, answer.least);
         else if (retain || turn === slacks.length - 1)
           rest.push({ pair, answer, interval, isSpent: placed >= most });
