@@ -4,6 +4,7 @@ import * as path from "node:path";
 import { test } from "vitest";
 
 import * as root from "./index";
+import { COMMON_BUILDERS } from "./internal/test/foundations/COMMON_BUILDERS";
 import {
   BUILDER_FUNCTION_NAME_COUNT,
   BUILDER_MODULE_COUNT,
@@ -14,6 +15,30 @@ import {
   TYPE_ONLY_IDENTITIES,
   type IRootIdentity,
 } from "./internal/test/foundations/ROOT_IDENTITIES";
+
+const current: readonly IRootIdentity[] = [
+  ...ROOT_IDENTITIES,
+  ...Object.keys(COMMON_BUILDERS).map((file): IRootIdentity => ({
+    name: path.basename(file, ".ts"),
+    module: file.slice(file.indexOf("/") + 1),
+    domain: file.split("/")[1]!,
+    kind: "namespace",
+  })),
+];
+
+test("common builders add exactly sixteen providers and nineteen callable names", () => {
+  const entries = Object.entries(COMMON_BUILDERS);
+  assert.equal(entries.length, 16);
+  assert.equal(entries.flatMap(([, methods]) => methods).length, 19);
+  assert.equal(new Set(current.map(({ name }) => name)).size, 574);
+  for (const [file, methods] of entries) {
+    const name = path.basename(file, ".ts");
+    assert.deepEqual(functionsOfFile(path.resolve(__dirname, file)).sort(), [...methods].sort(), file);
+    const provider = root[name as keyof typeof root];
+    assert.deepEqual(Object.keys(provider).sort(), [...methods].sort(), name);
+    for (const method of methods) assert.equal(typeof Reflect.get(provider, method), "function", method);
+  }
+});
 
 const SRC_ROOT = __dirname;
 const PRIMITIVES_ROOT = path.join(SRC_ROOT, "primitives");
@@ -125,13 +150,13 @@ test("catalog counts match the reviewed 44/23/489 split", () => {
 
 test("public exports grouped by domain equal the pinned manifest without substitution or swap", () => {
   const actual = actualByDomain();
-  assert.deepEqual(checkDomainGroups(ROOT_IDENTITIES, actual), []);
+  assert.deepEqual(checkDomainGroups(current, actual), []);
   const groups = [...actual.entries()].map(([domain, rows]) => [domain, rows.length] as const).sort();
-  assert.equal(groups.reduce((sum, [, count]) => sum + count, 0), 558);
+  assert.equal(groups.reduce((sum, [, count]) => sum + count, 0), 574);
 
   // Same-count rename inside one domain fails.
   const first = ROOT_IDENTITIES.find(({ kind, domain }) => kind === "namespace" && domain === "props")!;
-  const renamed = ROOT_IDENTITIES.map((entry) =>
+  const renamed = current.map((entry) =>
     entry === first ? { ...entry, name: "AutoMovieArchetypeSameCountSubstitute" } : entry,
   );
   assert.ok(checkDomainGroups(renamed, actual).some((error) => error.includes("AutoMovieArchetypeSameCountSubstitute")));
@@ -139,7 +164,7 @@ test("public exports grouped by domain equal the pinned manifest without substit
   // Moving one builder to another domain while keeping counts fails.
   const other = ROOT_IDENTITIES.find(({ kind, domain, name }) =>
     kind === "namespace" && domain === "architecture" && name !== first.name)!;
-  const swapped = ROOT_IDENTITIES.map((entry) =>
+  const swapped = current.map((entry) =>
     entry === first ? { ...entry, domain: other.domain, module: other.module }
       : entry === other ? { ...entry, domain: first.domain, module: first.module }
       : entry,
@@ -147,14 +172,14 @@ test("public exports grouped by domain equal the pinned manifest without substit
   assert.ok(checkDomainGroups(swapped, actual).length > 0);
 });
 
-test("root runtime identities equal the pinned 555 identities without substitution", () => {
+test("root runtime identities retain all 555 original and 16 common providers without substitution", () => {
   const runtime = Object.keys(root);
-  assert.deepEqual(checkRootIdentities(ROOT_IDENTITIES, runtime), []);
+  assert.deepEqual(checkRootIdentities(current, runtime), []);
   const first = ROOT_IDENTITIES.find(({ kind, domain }) => kind === "namespace" && domain === "props")!;
-  const tampered = ROOT_IDENTITIES.map((entry) =>
+  const tampered = current.map((entry) =>
     entry === first ? { ...entry, name: "AutoMovieArchetypeSameCountSubstitute" } : entry,
   );
-  assert.equal(tampered.length, ROOT_IDENTITIES.length);
+  assert.equal(tampered.length, current.length);
   assert.deepEqual(checkRootIdentities(tampered, runtime), [
     "missing root identity AutoMovieArchetypeSameCountSubstitute",
     `unexpected root identity ${first.name}`,
@@ -166,14 +191,18 @@ test("every builder module exports functions and the non-builder set is explicit
   const relative = (file: string) => path.relative(SRC_ROOT, file).replaceAll("\\", "/");
   const nonBuilders = new Set<string>(NON_BUILDER_MODULES);
   const builders = files.filter((file) => !nonBuilders.has(relative(file)));
-  assert.equal(builders.length, BUILDER_MODULE_COUNT);
+  assert.equal(builders.length, 568);
+  assert.equal(builders.filter((file) => !Object.hasOwn(COMMON_BUILDERS, relative(file))).length, BUILDER_MODULE_COUNT);
   let functionNames = 0;
+  let originalNames = 0;
   for (const file of builders) {
     const functions = functionsOfFile(file);
     assert.ok(functions.length > 0, `${relative(file)} declares no builder function`);
     functionNames += functions.length;
+    if (!Object.hasOwn(COMMON_BUILDERS, relative(file))) originalNames += functions.length;
   }
-  assert.equal(functionNames, BUILDER_FUNCTION_NAME_COUNT);
+  assert.equal(originalNames, BUILDER_FUNCTION_NAME_COUNT);
+  assert.equal(functionNames, 845);
   for (const file of NON_BUILDER_MODULES) {
     const domain = file.split("/")[1]!;
     const base = PRIMITIVE_DOMAINS.has(domain) ? PRIMITIVES_ROOT : TEMPLATES_ROOT;
@@ -186,7 +215,7 @@ test("every builder module exports functions and the non-builder set is explicit
     const names = namesOfFile(file);
     assert.equal(names.length, 1, `${relative(file)} exports ${names.join(", ")}`);
     assert.ok(
-      ROOT_IDENTITIES.some(({ name }) => name === names[0]),
+      current.some(({ name }) => name === names[0]),
       `${relative(file)} exports an unpinned identity ${names[0]}`,
     );
   }

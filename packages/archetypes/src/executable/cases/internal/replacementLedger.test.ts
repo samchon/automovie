@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "vitest";
 
+import { COMMON_BUILDERS } from "../../../internal/test/foundations/COMMON_BUILDERS";
 import { NON_BUILDER_MODULES } from "../../../internal/test/foundations/ROOT_IDENTITIES";
 import { GARMENT_MODULES, REPLACEMENT_FIXTURES } from "./replacement/ledger";
 import { CURRENT_PROVIDERS } from "./replacement/currentProviders";
@@ -162,18 +163,25 @@ test("accounts for the migration records, garment history and every implemented 
   }
 
   // Every public builder module is either inventoried or explicitly listed as absent.
-  const publicModules: string[] = [];
+  const allModules: string[] = [];
   for (const root of ["primitives", "templates"]) {
     const walk = (dir: string): void => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(full);
         else if (entry.isFile() && entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts") && entry.name !== "index.ts")
-          publicModules.push(path.relative(path.resolve(__dirname, "../../.."), full).replaceAll("\\", "/"));
+          allModules.push(path.relative(path.resolve(__dirname, "../../.."), full).replaceAll("\\", "/"));
       }
     };
     walk(path.resolve(__dirname, "../../..", root));
   }
+  assert.equal(allModules.length, 574);
+  const added = allModules.filter((file) => Object.hasOwn(COMMON_BUILDERS, file));
+  assert.deepEqual(added.sort(), Object.keys(COMMON_BUILDERS).sort());
+  assert.equal(added.length, 16);
+  assert.equal(added.filter((file) => inventory.some((row) => row.module === file)).length, 0);
+  assert.equal(allModules.filter((file) => !inventory.some((row) => row.module === file)).length, 59);
+  const publicModules = allModules.filter((file) => !Object.hasOwn(COMMON_BUILDERS, file));
   const builderModules = publicModules.filter((module) => !(NON_BUILDER_MODULES as readonly string[]).includes(module));
   assert.equal(publicModules.length, 558);
   assert.equal(builderModules.length, 552);
