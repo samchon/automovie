@@ -137,6 +137,7 @@ export async function keepResult<
   else
     try {
       trial?.dispatch("reads");
+      trial?.checkpoint?.("reading a stored archive");
       const stored = await storage.read(address);
       if (stored !== null) {
         // Capture the generation with its payload. The host can reuse its
@@ -174,6 +175,7 @@ export async function keepResult<
   if (payload && trial) {
     trial.dispatch("verifications");
     trial.debit("traversed", storedSize);
+    trial.checkpoint?.("verifying a stored archive");
   }
   const rows: readonly IArchiveRow[] = payload ? readArchive(payload, (reason) => {
     damaged = true;
@@ -269,8 +271,10 @@ export async function keepResult<
   for (const reason of archive.refused) warn(reason);
   if (!isCurrent())
     return stale("The declarations changed while the request ran.", made);
-  if (!made.success && (made.value === null || made.value === undefined))
+  if (!made.success && (made.value === null || made.value === undefined)) {
+    trial?.checkpoint?.("delivering a stored archive");
     return { ...made, value: null, ...beside(made.warnings) };
+  }
 
   let isRestored: boolean = false;
   let size: number = 0;
@@ -409,9 +413,9 @@ function holdArchive(trial: IAutoMovieCompilerJobRequest.ITrial) {
   const rows: (() => void)[] = [];
   return {
     copy(length: number): void {
-      trial.checkpoint?.("copying a stored archive", length);
       trial.debit("operations", length);
       trial.debit("traversed", length);
+      trial.checkpoint?.("copying a stored archive", length);
       release = trial.reserve(length);
     },
     take(view: Uint8Array): void {

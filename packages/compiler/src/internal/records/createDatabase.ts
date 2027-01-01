@@ -27,7 +27,7 @@ import type { ISourcePin } from "./ISourcePin";
 import type { IStore } from "./IStore";
 import type { ITrace } from "./ITrace";
 import { NO_OWNERS } from "./NO_OWNERS";
-import { changeOwners } from "./changeOwners";
+import { changeOwners, measureChangeOwners } from "./changeOwners";
 import { collectAdmissions } from "./collectAdmissions";
 import { createContext } from "./createContext";
 import { createStore } from "./createStore";
@@ -55,6 +55,7 @@ import { register } from "./register";
 import { replaceOwners } from "./replaceOwners";
 import { requestTrial } from "./requestTrial";
 import { sampleSession } from "./sampleSession";
+import { sharedBytes } from "./sharedBytes";
 import { trim } from "./trim";
 
 /**
@@ -102,6 +103,22 @@ export function createDatabase(
       pinMemory = { pinned, snapshots: snapshots.size };
     }
     return { retained: store.bytes, peak: store.peak, inputs, ...pinMemory };
+  }
+
+  function projectedMemory(entry: string, next: IForest, nextInputs: number): IMemory {
+    let pinned = 0;
+    let seen: Set<IRoot> | undefined;
+    for (const [forest, { entry: owner }] of snapshots) {
+      const current = owner === entry ? next : entries.get(owner);
+      if (current?.roots === forest.roots) continue;
+      for (const root of forest.roots.values()) {
+        if (current?.roots.get(root.key) === root || seen?.has(root)) continue;
+        seen ??= new Set();
+        seen.add(root);
+        pinned += root.bytes;
+      }
+    }
+    return { retained: store.bytes, peak: store.peak, inputs: nextInputs, pinned, snapshots: snapshots.size };
   }
 
   function idle(): void {
@@ -176,13 +193,23 @@ export function createDatabase(
       const detachedErrors = !next.success
         ? (publication ? publication.clone(next.errors) : structuredClone(next.errors))
         : undefined;
+      const ownersChanged = next.value !== current && !Array.isArray(change) &&
+        current.admissions === next.value.admissions;
+      if (ownersChanged) measureChangeOwners(store, edits, trial);
+      const projectedInputs = next.value === current ? inputs : inputs + next.value.bytes - current.bytes;
+      if (trial) {
+        const projected = projectedMemory(entry, next.value, projectedInputs);
+        const base = projected.inputs + projected.pinned + (store.trialWorkspace ?? 0) - sharedBytes(store);
+        store.trialOwner ??= Object.freeze({});
+        trial.sample("retained", base + projected.retained, store.trialOwner, base + projected.retained);
+      }
       trial?.checkpoint?.("accepting an edit");
       entries.set(entry, next.value);
       if (next.value !== current) {
         inputs += next.value.bytes - current.bytes;
         if (snapshots.size && next.value.roots !== current.roots) pinMemory = undefined;
         if (Array.isArray(change) || current.admissions !== next.value.admissions) forgetOwners(store);
-        else changeOwners(store, edits, trial);
+        else if (ownersChanged) changeOwners(store, edits, undefined);
         store.isEdited = true;
         // An edition that nobody has asked counts for nothing.
         if (store.requests > store.editions.present)
@@ -383,7 +410,9 @@ export function createDatabase(
           bound,
           local,
         );
-        return report(frame.forest, site, enter(outer, frame, operation), local?.node ?? null, publication);
+        const nested = report(frame.forest, site, enter(outer, frame, operation), local?.node ?? null, publication);
+        trial?.checkpoint?.("delivering a nested report");
+        return nested;
       }
       const request: IRequest = outer ?? {
         store, number: ++store.requests, base, bases: new Set(), running: new Map(),

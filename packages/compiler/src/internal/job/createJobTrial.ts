@@ -2,6 +2,23 @@ import type { IAutoMovieCompilerJobRequest } from "../../session";
 import { bufferByteLength } from "../records/inputs/bufferByteLength";
 import { TrialExhausted } from "./TrialExhausted";
 
+const cleanupControls = new WeakMap<object, { enter(): void; exit(): void }>();
+
+/** Let mandatory cleanup finish and account for its work without replacing the primary failure. */
+export function withCleanup<T>(
+  trial: IAutoMovieCompilerJobRequest.ITrial | undefined,
+  run: () => T,
+): T {
+  const control = trial && cleanupControls.get(trial);
+  if (!control) return run();
+  control.enter();
+  try {
+    return run();
+  } finally {
+    control.exit();
+  }
+}
+
 /** Proposed per-request rejection thresholds for the compiler experiment (#9165). */
 const CEILINGS: IAutoMovieCompilerJobRequest.ILimits = {
   occurrences: 65_536,
@@ -48,6 +65,7 @@ export function createJobTrial(
   let reserved: number = 0;
   let peakReserved: number = 0;
   let incomplete = false;
+  let cleanupDepth = 0;
   let children = 0;
   let parentLive = 0;
   let parentRetained = 0;
@@ -135,7 +153,7 @@ export function createJobTrial(
     let found = owners.get(buffer);
     if (!found) {
       const bytes = bufferByteLength(buffer) ?? NaN;
-      if (mode === "bounded" && exceeded === null && !incomplete)
+      if (mode === "bounded" && cleanupDepth === 0)
         checkpoint("holding bytes", bytes);
       found = { references: 0, release: claim(bytes, false) };
       owners.set(buffer, found);
@@ -198,13 +216,13 @@ export function createJobTrial(
     };
   }
 
-  return {
+  const created: IAutoMovieCompilerJobRequest.ITrial = {
     beginChild,
     ...(mode === "bounded" && { checkpoint }),
     debit, dispatch, renew, hold,
     reserve(bytes, kind = "allocation") {
       if (kind === "allocation") {
-        if (mode === "bounded" && exceeded === null && !incomplete)
+        if (mode === "bounded" && cleanupDepth === 0)
           checkpoint("reserving bytes", bytes);
         if (Number.isSafeInteger(bytes) && bytes >= 0)
           allocated = Math.min(Number.MAX_SAFE_INTEGER, allocated + bytes);
@@ -249,6 +267,11 @@ export function createJobTrial(
       live, allocated, reserved, peakReserved,
     }),
   };
+  cleanupControls.set(created, {
+    enter() { ++cleanupDepth; },
+    exit() { --cleanupDepth; },
+  });
+  return created;
 }
 
 const RESOURCES: readonly IAutoMovieCompilerJobRequest.Resource[] = [

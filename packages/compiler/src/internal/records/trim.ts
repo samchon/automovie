@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerExecution } from "../../session";
+import { withCleanup } from "../job/createJobTrial";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
 import { exceedsCapacity } from "./exceedsCapacity";
@@ -26,6 +27,19 @@ export function trim(
 ): void {
   const { store, base, number, admitted, loose }: IRequest = request;
   const trial = store.activeTrial;
+  withCleanup(trial, () => trimRequest(request, forestsOf, store, base, number, admitted, loose, trial));
+}
+
+function trimRequest(
+  request: IRequest,
+  forestsOf: (entry: string) => Iterable<IForest>,
+  store: IRequest["store"],
+  base: IRequest["base"],
+  number: number,
+  admitted: IRequest["admitted"],
+  loose: IRequest["loose"],
+  trial: IRequest["store"]["activeTrial"],
+): void {
   const events: IAutoMovieCompilerExecution[] = request.evicted ?? [];
   const tell = (record: IRecord): void => {
     if (store.observe) events.push(workOf(record, "evict", base.revision));
