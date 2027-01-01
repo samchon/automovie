@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import * as ts from "typescript/ast";
+import { API } from "typescript/sync";
 import { test } from "vitest";
 
 import { AutoMovieArchetypePart } from "./primitives/assembly/AutoMovieArchetypePart";
@@ -107,7 +109,8 @@ test("public primitive and template modules keep strict imports, no legacy creat
     ...collectSourceFiles(path.join(SRC_ROOT, "templates")),
   ];
   const violations: string[] = [];
-  const owners = new Map<string, string[]>();
+  // An interface and its namespace can share one public symbol in one module.
+  const owners = new Map<string, Set<string>>();
 
   for (const file of files) {
     const rel = path.relative(SRC_ROOT, file).replaceAll("\\", "/");
@@ -122,14 +125,14 @@ test("public primitive and template modules keep strict imports, no legacy creat
       violations.push(`${rel}: references retired core symbol`);
     }
     for (const name of exportedIdentitiesOf(file)) {
-      const list = owners.get(name) ?? [];
-      list.push(rel);
+      const list = owners.get(name) ?? new Set<string>();
+      list.add(rel);
       owners.set(name, list);
     }
   }
 
   for (const [name, list] of owners) {
-    if (list.length > 1) violations.push(`duplicate export ${name}: ${list.join(", ")}`);
+    if (list.size > 1) violations.push(`duplicate export ${name}: ${[...list].join(", ")}`);
   }
 
   assert.deepEqual(violations, []);
@@ -192,17 +195,53 @@ test("legacy model, part-template and load-model tiers are removed from the pack
   assert.deepEqual(violations, []);
 });
 
+/** Read actual module references, including type imports and side effects. */
+function moduleNames(api: API, file: string, source: string): string[] {
+  const names: string[] = [];
+  const parsed = api.createSourceFile(file, source);
+  function visit(node: ts.Node): void {
+    let target: ts.Node | undefined;
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) target = node.moduleSpecifier;
+    else if (ts.isExternalModuleReference(node)) target = node.expression;
+    else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) target = node.argument.literal;
+    else if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+      (ts.isIdentifier(node.expression) && node.expression.text === "require"))) {
+      target = node.arguments[0];
+      if (!target || !ts.isStringLiteralLikeNode(target)) names.push("<unresolved module>");
+    }
+    if (target && ts.isStringLiteralLikeNode(target)) names.push(target.text);
+    node.forEachChild(visit);
+  }
+  try {
+    visit(parsed.sourceFile);
+    return names;
+  } finally {
+    parsed.dispose();
+  }
+}
+
 test("shipped source imports only @automovie/interface and relative modules", () => {
   const violations: string[] = [];
-  for (const file of collectSourceFiles(SRC_ROOT)) {
-    const rel = path.relative(SRC_ROOT, file).replaceAll("\\", "/");
-    if (rel.startsWith("executable/") || rel.startsWith("internal/test/") || rel.endsWith(".test.ts")) continue;
-    for (const match of readText(file).matchAll(/(?:from|import\s*\()\s*["']([^"']+)["']/gu)) {
-      const specifier = match[1]!;
-      if (!specifier.startsWith(".") && specifier !== "@automovie/interface") {
-        violations.push(`${rel}: ${specifier}`);
-      }
+  const api = new API({ cwd: PACKAGE_ROOT });
+  try {
+    assert.deepEqual(moduleNames(api, "references.ts", [
+      'type Field = Data["from"];',
+      'import "effect";',
+      'export { x } from "reexport";',
+      'type T = import("types").T;',
+      'void import("lazy");',
+      'require("common");',
+      'void import(computed);',
+    ].join("\n")), ["effect", "reexport", "types", "lazy", "common", "<unresolved module>"]);
+    for (const file of collectSourceFiles(SRC_ROOT)) {
+      const rel = path.relative(SRC_ROOT, file).replaceAll("\\", "/");
+      if (rel.startsWith("executable/") || rel.startsWith("internal/test/")) continue;
+      for (const name of moduleNames(api, file, readText(file)))
+        if (!name.startsWith("./") && !name.startsWith("../") && name !== "@automovie/interface")
+          violations.push(`${rel}: ${name}`);
     }
+  } finally {
+    api.close();
   }
   assert.deepEqual(violations, []);
 });

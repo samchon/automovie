@@ -15,6 +15,20 @@ import { environmentGround } from "./environmentGround";
 import { environmentLayout } from "./environmentLayout";
 import { placedModelPath } from "./placedModelPath";
 
+function compareChild(
+  actual: environmentElementResults.ISnapshot,
+  expected: environmentElementResults.ISnapshot,
+  key: string,
+): void {
+  const child = actual.children.get(key);
+  const single = expected.children.get(key);
+  assert.ok(child && single, key);
+  // Locate differences hidden by long content keys in assertion reports.
+  for (const [field, value] of Object.entries(single))
+    assert.deepEqual(Reflect.get(child, field), value, `${key}.${field}`);
+  assert.deepEqual(child, single);
+}
+
 function massEntry(
   id: string,
   x: number,
@@ -343,12 +357,25 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
     for (const [id, record] of elements) {
       elements.set(id, {
         ...record,
-        worldPlacements: record.worldPlacements.map((row) => ({
-          ...row, get bounds() { ++reads; return row.bounds; },
-        })),
+        worldPlacements: record.worldPlacements.map((row) => {
+          // Only the last box has a new identity. The index must compare
+          // both bounds before it knows whether it can reuse the old tree.
+          const bounds = id === "b" && row.bounds ? { ...row.bounds } : row.bounds;
+          return { ...row, get bounds() { ++reads; return bounds; } };
+        }),
       });
     }
-    const retained = environmentElementResults.evaluate(input, digestTestContent, { ...first, elements });
+    // An unchanged independent layout reuses its original index, including
+    // the rows it closed over. Exercise that path before rebuilding from
+    // the instrumented elements without the independent-order shortcut.
+    const unchanged = environmentElementResults.evaluate(input, digestTestContent, { ...first, elements });
+    assert.equal(unchanged.overlapIndex, first.overlapIndex);
+    assert.deepEqual(unchanged.overlapsOf(first.placements[0]!.id), [first.placements[1]!.id]);
+    assert.equal(reads, 0);
+    const { independentOrder, ...prior } = first;
+    assert.ok(independentOrder);
+    const retained = environmentElementResults.evaluate(input, digestTestContent, { ...prior, elements });
+    assert.notEqual(retained.overlapIndex, first.overlapIndex);
     const before = reads;
     const [a, b] = retained.placements;
     assert.deepEqual(retained.overlapsOf(a!.id), [b!.id]);
@@ -591,7 +618,7 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
     for (const row of moved.layouts) {
       const single = environmentElementResults.evaluate({ ...site, layouts: [row] }, digestTestContent);
       const path = JSON.stringify(row.path);
-      assert.deepEqual(edit.children.get(path), single.children.get(path));
+      compareChild(edit, single, path);
       assert.equal(digestTestContent(edit.children.get(path)!.worldState),
         digestTestContent(single.children.get(path)!.worldState));
       assert.deepEqual(edit.placements.filter((p) => p.path[1] === row.path[1]), single.placements);
@@ -644,7 +671,7 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
         for (const row of next.layouts!) {
           const single = environmentElementResults.evaluate({ ...next, layouts: [row] }, digestTestContent);
           const key = JSON.stringify(row.path);
-          assert.deepEqual(previous.children.get(key), single.children.get(key));
+          compareChild(previous, single, key);
         }
         work.push(previous.counts.childSpacesLowered, fresh.counts.childSpacesLowered);
       }
