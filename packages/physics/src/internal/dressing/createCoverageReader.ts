@@ -113,18 +113,28 @@ export function createCoverageReader(
             work.failed = true;
             break;
           }
-          // Only a bound that runs through the triangle, or too near to a corner to tell, cuts it.
-          const placed: (-1 | 0 | 1)[] = sides.map((side) => side(neutral));
-          if (remaining.empty() || placed.includes(-1)) continue;
-          const near: typeof bounds = bounds.filter(
-            (_, at) => placed[at] === 0,
-          );
-          if (near.length)
+          if (remaining.empty()) continue;
+          // A single outside plane excludes the whole part, even after an uncertain side.
+          let outside = false;
+          let near: typeof bounds | undefined;
+          for (let at = 0; at < sides.length; ++at) {
+            const side = sides[at]!(neutral);
+            if (side === -1) {
+              outside = true;
+              break;
+            }
+            if (side === 0) {
+              near ??= [];
+              near.push(bounds[at]!);
+            }
+          }
+          if (outside) continue;
+          if (near)
             grid ??=
               AutoMovieGeometryBinary64Operations.finiteBinary64Grid([...neutral, 1]);
           const mask: GarmentCoverageMask =
             remaining.take(
-              near.length
+              near
                 ? garmentRegionPlanes(wearer.joints, neutral, part, near, grid)!
                 : [],
             );
