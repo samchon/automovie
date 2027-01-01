@@ -207,6 +207,53 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     }
   });
 
+  test("shared world rows reuse a local knot only when both carrier frames agree", () => {
+    const end = 1 / 1024;
+    for (const speed of [0, 1, 0]) {
+      const place = stillCurve("place", [0, 0, 0]);
+      place.coefficients[1] = speed;
+      const one = prepareLoose(createFindingReport("shared-frame"), {
+        bodies: [{
+          body: 0, rig: makePinnedTriangleRig(Uint32Array.of(0)), loose: [0], shape: [],
+          pieces: {
+            body: 0, interval: { start: 0, end }, holder: -1, place,
+            attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0),
+          },
+        }],
+        led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end }, start: [], most: 1e9,
+      });
+      const state = createState(one, layStart(one, 0), 0, one.rest);
+      const frame = stepFrame(one, prepareSpan(one, 0, end, state), state, 0, end, false, { left: 1e9 });
+      assert.ok(frame && !frame.fault);
+      const places = Float64Array.of(0, -0, 0, 1, 0, 0, 0, 0, 1);
+      const speeds = new Float64Array(9);
+      const first = { ...frame.states[0]!, second: 0, places, speeds };
+      const last = { ...first, second: end };
+      const independent = { ...last, places: places.slice(), speeds: speeds.slice() };
+      const expected = storeStates(one, [[{ ...frame, states: [first, independent] }]], one, null);
+      let operations = 0, retired = 0;
+      const work: IAutoMovieWorkObserver = {
+        reserve: () => () => {},
+        debit(resource, amount = 1) {
+          if (resource === "operations") operations += amount;
+        },
+      };
+      const scratch = new Float64Array(21);
+      const actual = storeStates({ ...one, work }, [[{ ...frame, states: [first, last] }]], one, null, {
+        scratch, retire: () => { ++retired; },
+      });
+      scratch.fill(Infinity);
+      assert.deepEqual(actual, expected);
+      assert.equal(retired, speed);
+      assert.equal(actual[0]![0]!.places.length, speed === 0 ? 9 : 18);
+      if (speed === 0) assert.equal(operations, 2 + places.length / 3);
+      assert.deepEqual(places, independent.places);
+      assert.deepEqual(speeds, independent.speeds);
+    }
+  });
+
   test.each([8, 16])("retains all %i mesh steps of a translating clamp before fitting", (count): void => {
     const end: number = count / 960;
     const place = stillCurve("place", [0, 0, 0]);

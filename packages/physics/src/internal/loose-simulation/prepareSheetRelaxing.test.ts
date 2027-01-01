@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -190,6 +191,95 @@ describe("prepareSheetRelaxing", (): void => {
           assert.ok(Math.abs(places[k + 1]! - Math.floor(k / 6) + trial * seconds * seconds) < 1e-10);
       }
       assert.ok(turns <= (3 + 6) * count, String(turns));
+    }
+  });
+
+  /** A flat unstressed strip has no linear elastic stiffness along z. At one second its free step is -speed. */
+  function meetWall(speed: number, rise: number, constraint: "free" | "pin" | "plane" | "tie" = "free") {
+    const masses = new Float64Array(2 * (ROWS + 1)).fill(1);
+    if (constraint === "pin") masses[masses.length - 1] = 0;
+    let pivots = 0;
+    const solver = strip(masses, 0, undefined, 0, undefined, () => { ++pivots; });
+    const places = lay(1);
+    const { levels } = none();
+    if (constraint === "plane") levels[0] = 1;
+    const speeds = Float64Array.from(places, (_, k) => k % 3 === 2 ? -speed : 0);
+    solver.look(places, places);
+    solver.pace(speeds, 1);
+    const step = solver.descend(places, {
+      levels,
+      gaps: [{
+        nodes: constraint === "tie" ? [0, masses.length - 1] : [0],
+        shares: constraint === "tie" ? [0.5, 0.5] : [1],
+        up: [0, 0, 1], need: -speed * (1 - rise), even: false, push: 0,
+      }],
+    });
+    assert.ok(step.accepted);
+    return { places, pivots, turns: step.turns, tight: solver.tight };
+  }
+
+  test("a small new bearing charges one matrix product and one contact turn without another substitution", () => {
+    const clear = meetWall(1, -1 / 65536);
+    const slight = meetWall(1, 1 / 65536);
+    // Inertia is 1 and the new residual is tight / 65536 at the first node only.
+    const residual = slight.tight / 65536;
+    const square = residual * residual;
+    const whole = 2 * (ROWS + 1) + slight.tight * (1 - 1 / 65536);
+    assert.ok(square > 0 && square < 1e-6 * whole);
+    assert.equal(slight.pivots, clear.pivots);
+    assert.equal(slight.turns, clear.turns + 2);
+    assert.deepEqual(slight.places, clear.places);
+    // The cofactor inversion of a diagonal unit response can round at the reciprocal and product.
+    assert.ok(Math.abs(slight.places[2]! + 1) <= 4 * Number.EPSILON);
+    // The two remote corners lack a common slot. Both directions of their tie
+    // put the new product just above one sweep, even without substitution.
+    const tied = meetWall(1, 1 / 65536, "tie");
+    assert.equal(tied.pivots, clear.pivots);
+    assert.equal(tied.turns, clear.turns + 3);
+    assert.deepEqual(tied.places, clear.places);
+    const deep = meetWall(1, 1 / 256);
+    const miss = deep.tight / 256;
+    assert.ok(miss * miss > 1e-6 * whole);
+    assert.ok(deep.pivots > clear.pivots && deep.turns > slight.turns);
+    // The new contact equation balances unit inertia against the wall spring.
+    assert.ok(Math.abs(deep.places[2]! + 1 - deep.tight / (256 * (1 + deep.tight))) < 1e-12);
+    assert.deepEqual(meetWall(1, 1 / 65536), slight);
+  });
+
+  test("a pin, plane or subnormal residual keeps the substitution on a new bearing", () => {
+    for (const constraint of ["pin", "plane", "free"] as const) {
+      const speed = constraint === "free" ? AutoMovieGeometryMath.pow(2, -516) : 1 / 128;
+      const clear = meetWall(speed, -1 / 65536, constraint);
+      const met = meetWall(speed, 1 / 65536, constraint);
+      const residual = speed * met.tight / 65536;
+      const square = residual * residual;
+      if (constraint === "free") assert.ok(square > 0 && square < Number.MIN_VALUE / Number.EPSILON);
+      assert.ok(met.pivots > clear.pivots);
+      assert.ok(met.turns > clear.turns + 1);
+      assert.ok(met.places.every((value) => Math.abs(value) <= ROWS));
+      if (constraint === "pin") assert.equal(met.places[met.places.length - 1], 0);
+      if (constraint === "plane") assert.equal(met.places[0], 0);
+    }
+  });
+
+  test("a zero or overflowing inertial diagonal cannot certify a loaded step", () => {
+    const long = AutoMovieGeometryMath.pow(2, 520);
+    for (const seconds of [long, 1 / long]) {
+      const masses = new Float64Array(2 * (ROWS + 1)).fill(1);
+      const solver = strip(masses, 1);
+      const places = lay(1);
+      solver.look(places, places);
+      solver.pace(new Float64Array(places.length), seconds);
+      const inertia = 1 / (seconds * seconds);
+      assert.ok(inertia === 0 || inertia === Infinity);
+      const step = solver.descend(places, { ...none(), gaps: floors() });
+      assert.equal(step.accepted, false);
+      assert.deepEqual(places, lay(1));
+      solver.look(places, places);
+      solver.pace(new Float64Array(places.length), 1 / 8);
+      assert.ok(solver.descend(places, none()).accepted);
+      for (let k = 1; k < places.length; k += 3)
+        assert.ok(Math.abs(places[k]! - Math.floor(k / 6) + 1 / 64) < 1e-10);
     }
   });
 

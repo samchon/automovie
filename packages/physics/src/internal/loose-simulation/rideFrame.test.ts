@@ -251,6 +251,19 @@ describe("a body that is carried by what bears it", (): void => {
     near(reversed.state[2]!, -state[2]!, 1e-8, "reversed displacement");
   });
 
+  test("a turning carrier receives the change of both linear momentum components and the weight", () => {
+    const mass = 3, radius = 0.25;
+    for (const rate of [1, -1, 0, 1]) {
+      const { state, load } = borne({
+        half: [0.15, 0.1, 0.08], mass, friction: 0.5, turn: { angle: [0, rate, 0], radius },
+      });
+      // The centre starts at (radius, height, 0), moving along -z for positive yaw.
+      near(load.force[0] * FRAME, -mass * state[7]!, 1e-10, "radial impulse");
+      near(load.force[1] * FRAME, -mass * (state[8]! + G * FRAME), 1e-10, "vertical impulse");
+      near(load.force[2] * FRAME, -mass * (state[9]! + rate * radius), 1e-10, "tangential impulse");
+    }
+  });
+
   test("a table that begins to turn takes a box along by the twist of its friction", (): void => {
     const [half, mass, friction] = [[0.1, 0.1, 0.1] as const, 2, 0.5] as const;
     const inertia: number = momentsOf({ half, mass, friction })[1];
