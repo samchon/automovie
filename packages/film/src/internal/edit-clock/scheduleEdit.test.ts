@@ -222,8 +222,8 @@ test("Reduce plain edit work while keeping layer shares and matte keys exact", (
     const optimizedBound: number = 4 + frameCount;
     assert.equal(playReads, optimizedBound, `playReads=${playReads} for N=${frameCount}`);
 
-    // Failing control: calling reduced frameTime + pictureIdentity per frame reads rate 2*N times and more play
-    // reads than the optimized consumer bound on identical inputs.
+    // The old mixer resolved live and shown independently, even for a single span.
+    // Keep that reference independent of the single-span fast path.
     let oldRateReads: number = 0;
     let oldPlayReads: number = 0;
     const oldRate = {
@@ -245,9 +245,23 @@ test("Reduce plain edit work while keeping layer shares and matte keys exact", (
         },
       }),
     };
+    const oldName = (): string | null => oldSpan.entry.play ? oldSpan.entry.entryId : null;
+    let singleReads = 0;
+    const single = {
+      ...edit.spans[0]!,
+      entry: new Proxy(edit.spans[0]!.entry, {
+        get(target, prop, receiver) {
+          if (prop === "play") ++singleReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      }),
+    };
     for (let i: number = 0; i < frameCount; ++i) {
       const t = edit.boundaries.get(i) ?? frameTime(i, oldRate);
-      const id = pictureIdentity([oldSpan], t, false, []);
+      const id = pictureIdentity([single], t, false, []);
+      assert.deepEqual(id, {
+        live: oldName(), shown: oldName(), weights: [1], windows: [null], transition: null,
+      });
       assert.equal(scheduled.value.frames[i]!.live, id.live);
       assert.equal(scheduled.value.frames[i]!.shown, id.shown);
       assert.equal(scheduled.value.frames[i]!.transition, id.transition);
@@ -255,6 +269,7 @@ test("Reduce plain edit work while keeping layer shares and matte keys exact", (
     }
     assert.ok(oldRateReads >= 2 * (frameCount - 1), `oldRateReads=${oldRateReads}`);
     assert.equal(oldPlayReads, 2 * frameCount);
+    assert.equal(singleReads, frameCount);
     assert.ok(oldPlayReads > optimizedBound,
       `oldPlayReads=${oldPlayReads} must exceed the optimized bound ${optimizedBound} for N=${frameCount}`);
     // The previous ordinary frame path also had to publish its source.

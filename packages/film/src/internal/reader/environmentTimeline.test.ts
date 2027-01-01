@@ -364,6 +364,56 @@ test("removes a taken-over planting transform at its timed pickup and restores i
   });
   assert.deepEqual(ids(unconditional.prod.read(0.5)), ["plant-0"]);
   assert.deepEqual(ids(unconditional.prod.read(1.5)), ["plant-0"]);
+
+  const fixedId = "terrain/grove/plant-1";
+  const staticIds = new Set([fixedId]);
+  for (const count of [8, 16]) {
+    const iterate = Set.prototype[Symbol.iterator];
+    let scans = 0;
+    try {
+      Set.prototype[Symbol.iterator] = function(this: Set<unknown>) {
+        if (this.size === 1 && this.has(fixedId)) ++scans;
+        return iterate.call(this);
+      };
+      for (let i = 0; i < count; ++i)
+        assert.deepEqual(ids(unconditional.prod.read(i / count)), ["plant-0"]);
+      assert.equal(scans, 0);
+      // The former per-read copy enumerates the same fixed membership.
+      for (let i = 0; i < count; ++i) assert.ok(new Set(staticIds).has(fixedId));
+      assert.equal(scans, count);
+    } finally {
+      Set.prototype[Symbol.iterator] = iterate;
+    }
+  }
+
+  const timed = { path: ["terrain", "grove", "plant-0"] as const, iterations: [1, 0] };
+  const fixed = { path: ["terrain", "grove", "plant-1"] as const, iterations: [1, 1] };
+  const mixed = prepareFixture({
+    states: [],
+    bodies: [
+      { id: "room", rig: { type: "reference", target: "environment", id: "room" } },
+      { ...POST_BODY, replaces: { ...timed, from: { type: "instant", id: "pickup" } } },
+      { ...POST_BODY, id: "second", replaces: fixed },
+    ],
+    placements: [plant("plant-0", 0, 0), plant("plant-1", 2, 1)],
+    instances,
+    motion: (base) => ({
+      ...base,
+      bodies: [{ ...base.bodies[0]!, pickup: 1 }, { ...base.bodies[0]!, id: "second" }],
+      orders: [{ interval: base.interval, bodies: Int32Array.of(0, 1) }],
+      replacements: [
+        { ...timed, body: "post", ground: "room" },
+        { ...fixed, body: "second", ground: "room" },
+      ],
+    }),
+  });
+  const before = mixed.prod.present(1, "left");
+  assert.deepEqual(ids(before), ["plant-0"]);
+  assert.deepEqual(ids(mixed.prod.present(1, "right")), []);
+  assert.deepEqual(ids(mixed.prod.read(1.5)), []);
+  assert.deepEqual(ids(mixed.prod.read(0.5)), ["plant-0"]);
+  assert.deepEqual(ids(before), ["plant-0"]);
+  assert.deepEqual(instances[0]!.transforms.map(({ id }) => id), ["plant-0", "plant-1"]);
 });
 
 test("prepares practical surfaces against the active timed state layout", () => {
