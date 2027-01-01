@@ -558,7 +558,9 @@ function isAlreadyCut(
     if (
       curve === undefined ||
       curve.repeats !== undefined ||
-      curve.times[0]! < interval.start ||
+      // Only the piece active at the start may keep its earlier origin.
+      (curve.times[0]! < interval.start &&
+        (interval.start === interval.end || curve.times[1]! <= interval.start)) ||
       curve.times[curve.times.length - 1]! > interval.end
     )
       return false;

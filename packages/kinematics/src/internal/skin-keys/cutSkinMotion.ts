@@ -66,10 +66,19 @@ export function cutSkinMotion(
 
 /** Keep a jump at the end for an explicit exposure. The preview reads the incoming cubic. */
 function cutCoordinate(curve: IAutoMovieStagedCurve, start: number, end: number): IAutoMovieStagedCurve {
-  const part = cutCurve(curve, start, end);
+  const { locateCurvePiece, readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
+  // Restarting a cubic changes the rounding of every later picture,
+  // including the incoming value at its end. Keep the active piece's
+  // origin. The motion interval still limits which pictures are drawn.
+  let origin = start;
+  if (curve.repeats === undefined && start < end &&
+      curve.times[0]! < start && start < curve.times.at(-1)!) {
+    const { piece } = locateCurvePiece(curve.times, start, "right");
+    origin = curve.times[piece]!;
+  }
+  const part = cutCurve(curve, origin, end);
   if (part === curve || part.terminal !== undefined || start >= end || part.times.at(-1) !== end)
     return part;
-  const { locateCurvePiece, readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
   if (curve.repeats === undefined) {
     const { piece } = locateCurvePiece(curve.times, end, "right");
     if (curve.times[piece] !== end) return part;
