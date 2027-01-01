@@ -58,16 +58,19 @@
     "@automovie/compiler": "workspace:^",
     "@automovie/config": "workspace:^",
     "@automovie/geometry": "workspace:^",
+    "@automovie/host": "workspace:^",
     "@automovie/render": "workspace:^",
     "@ttsc/lint": "catalog:samchon",
     "@types/node": "catalog:utils",
     "@types/three": "catalog:three",
     "automovie": "workspace:^",
+    "playwright-core": "catalog:media",
     "rimraf": "catalog:utils",
     "rolldown": "catalog:rolldown",
     "three": "catalog:three",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
+    "vite": "catalog:vite",
     "vitest": "catalog:vite"
   }
 }
