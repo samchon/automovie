@@ -92,7 +92,8 @@ describe("named fact and work helpers", (): void => {
     const runs: { attempted: string[]; stoppedAt: number | null }[] = [];
     const observed = observeWork((work) => {
       const observer = work;
-      const run = observer === undefined ? undefined : { attempted: [], stoppedAt: null as number | null };
+      const run: { attempted: string[]; stoppedAt: number | null } | undefined =
+        observer === undefined ? undefined : { attempted: [], stoppedAt: null };
       if (run !== undefined) runs.push(run);
       let position = 0;
       const charge = (resource: "operations" | "traversed", count?: number): void => {
