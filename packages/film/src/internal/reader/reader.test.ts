@@ -510,7 +510,7 @@ test("two-shot pair placement follows both cut-side lenses and independent inspe
       },
     };
     const sample = inspectSample(
-      { target: "base", check: "visibility" },
+      { target: "base", check: "visibility" } as unknown as Parameters<typeof inspectSample>[0],
       wrapped as unknown as Parameters<typeof inspectSample>[1],
       { filmSecond: 1, productionSecond: null, origin: { type: originType } },
     );
