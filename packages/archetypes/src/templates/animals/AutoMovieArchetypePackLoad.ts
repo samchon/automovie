@@ -7,9 +7,10 @@ import type {
   IAutoMoviePartMount,
   IAutoMoviePartUse,
 } from "@automovie/interface";
-import type { PartMeasure } from "../../internal/templates/equid/animal-parts/PartMeasure";
 import { attachPackLoad } from "../../internal/templates/animal-mounts/attachPackLoad";
 import { declarePackLoadPart } from "../../internal/templates/pack-load/declarePackLoadPart";
+
+type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
 
 /** Identical boxes mounted on opposite faces of the same pack saddle. */
 export namespace AutoMovieArchetypePackLoad {
