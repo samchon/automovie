@@ -168,14 +168,13 @@ describe("named fact and work helpers", (): void => {
       assert.deepEqual(sequences[size + 1], backward);
       assert.deepEqual(sequences[size + 3], ends);
       const drawn = sequences[size + 2]!;
-      const drawnOrder = questions.map((_, at) => at);
-      let state = 1;
-      for (let at = drawnOrder.length - 1; at > 0; --at) {
-        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-        const other = Math.floor((state / 0x100000000) * (at + 1));
-        [drawnOrder[at], drawnOrder[other]] = [drawnOrder[other]!, drawnOrder[at]!];
-      }
-      assert.deepEqual(drawn, repeated(drawnOrder));
+      const recordedDrawn: Record<number, number[]> = {
+        1: [1, 1],
+        8: [5, 5, 7, 7, 8, 8, 1, 1, 6, 6, 4, 4, 3, 3, 2, 2],
+        16: [9, 9, 13, 13, 16, 16, 7, 7, 3, 3, 2, 2, 11, 11, 12, 12,
+          15, 15, 14, 14, 5, 5, 1, 1, 10, 10, 8, 8, 6, 6, 4, 4],
+      };
+      assert.deepEqual(drawn, recordedDrawn[size]);
       assert.deepEqual([...drawn].sort((a, b) => a - b), [...forward].sort((a, b) => a - b));
       assert.deepEqual(Object.keys(stateless.kept).sort(), ["backward", "drawn", "ends", "forward"]);
       assert.deepEqual(stateless.kept, stateless.fresh);

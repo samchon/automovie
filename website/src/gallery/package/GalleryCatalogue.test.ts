@@ -164,6 +164,15 @@ test("historical dispatcher order and saved addresses decode through the real ca
     }
     assert.deepEqual(GalleryAddress.decode(GalleryAddress.encode(decoded), catalogue), decoded, kind);
   }
+  const dog = GalleryAddress.findSubject(catalogue, "createDog");
+  assert.ok(dog !== undefined);
+  if (alias !== undefined) {
+    const dogAlias = alias.variants.find(({ id }) => id === "dog");
+    assert.ok(dogAlias !== undefined);
+    assert.ok(dog.variants.some(({ id }) => id === dogAlias.variant), "dog alias targets a displayed cohort");
+  } else {
+    assert.ok(!dog.variants.some(({ id }) => id === "dog"), "dog target choices explain alias refusal");
+  }
   const canonicalMissing = GalleryAddress.canonical(catalogue, "createQuadruped", "missing");
   if (alias === undefined)
     assert.deepEqual(canonicalMissing, { subject: "createQuadruped", variant: "missing" });
@@ -212,9 +221,11 @@ test("builds saved dispatcher variants against their independently selected targ
         compiler,
       );
       if (!savedModel.success) assert.fail(JSON.stringify(savedModel.errors));
+      const intendedCohort: string = targetId === "createDog" ? "sled" : "";
+      if (targetId === "createDog") assert.ok(target.variant.values.includes(intendedCohort));
       const targetVariant = saved.subject === targetId && target.variant.values.includes(saved.variant)
         ? saved.variant
-        : "";
+        : intendedCohort;
       const targetModel = ArchetypeRegistry.construct(
         target,
         paramsFor(target, targetVariant),
@@ -244,20 +255,29 @@ test("alias-only historical mappings and displayed-id collisions resolve indepen
     variantKey: "",
     variants: [],
   }));
+  const dogWithChoices = {
+    id: "createDog", label: "dog", group: "animals", variantKey: "cohort",
+    variants: [
+      { id: "pet", label: "pet" }, { id: "show", label: "show" }, { id: "sled", label: "sled" },
+    ],
+  };
   const aliasOnly: IGalleryCatalogue = {
-    groups: [{ name: "animals", subjects }],
+    groups: [{ name: "animals", subjects: subjects.map((subject) =>
+      subject.id === "createDog" ? dogWithChoices : subject) }],
     aliases: [{
       id: "createQuadruped",
       variants: historicalKinds.map((kind) => ({
         id: kind,
         subject: `create${kind[0]!.toUpperCase()}${kind.slice(1)}`,
-        variant: "",
+        variant: kind === "dog" ? "sled" : "",
       })),
     }],
   };
-  assert.deepEqual(GalleryAddress.decode("?subject=createQuadruped&variant=dog&seed=7", aliasOnly), {
-    subject: "createDog", variant: "", seed: 7, state: {}, affordances: true,
+  const decodedDog = GalleryAddress.decode("?subject=createQuadruped&variant=dog&seed=7", aliasOnly);
+  assert.deepEqual(decodedDog, {
+    subject: "createDog", variant: "sled", seed: 7, state: {}, affordances: true,
   });
+  assert.deepEqual(GalleryAddress.decode(GalleryAddress.encode(decodedDog), aliasOnly), decodedDog);
   assert.deepEqual(GalleryAddress.canonical(aliasOnly, "createQuadruped", "missing"), {
     subject: "createHorse", variant: "",
   });
@@ -270,15 +290,41 @@ test("alias-only historical mappings and displayed-id collisions resolve indepen
       name: "animals",
       subjects: [
         { id: "createQuadruped", label: "Quadruped", group: "animals", variantKey: "kind", variants: [] },
-        ...subjects,
+        ...aliasOnly.groups[0]!.subjects,
       ],
     }],
     aliases: aliasOnly.aliases,
   };
   assert.deepEqual(GalleryAddress.canonical(colliding, "createQuadruped", "dog"), {
-    subject: "createDog", variant: "",
+    subject: "createDog", variant: "sled",
   });
   assert.deepEqual(GalleryAddress.decode("?subject=createQuadruped&variant=dog", colliding), {
-    subject: "createDog", variant: "", seed: null, state: {}, affordances: true,
+    subject: "createDog", variant: "sled", seed: null, state: {}, affordances: true,
+  });
+  const duplicateVariants: IGalleryCatalogue = {
+    ...aliasOnly,
+    aliases: [{
+      id: "createQuadruped",
+      variants: [
+        { id: "dog", subject: "createHorse", variant: "" },
+        { id: "dog", subject: "createDog", variant: "sled" },
+      ],
+    }],
+  };
+  assert.deepEqual(GalleryAddress.canonical(duplicateVariants, "createQuadruped", "dog"), {
+    subject: "createHorse", variant: "",
+  });
+  assert.deepEqual(GalleryAddress.canonical(aliasOnly, "createUnknown", "x"), {
+    subject: "createUnknown", variant: "x",
+  });
+  const invalidChildVariant: IGalleryCatalogue = {
+    ...aliasOnly,
+    aliases: [{
+      id: "createQuadruped",
+      variants: [{ id: "dog", subject: "createDog", variant: "missing" }],
+    }],
+  };
+  assert.deepEqual(GalleryAddress.decode("?subject=createQuadruped&variant=dog", invalidChildVariant), {
+    subject: "createDog", variant: "pet", seed: null, state: {}, affordances: true,
   });
 });

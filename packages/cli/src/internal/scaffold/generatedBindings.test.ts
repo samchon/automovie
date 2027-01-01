@@ -214,7 +214,10 @@ function satisfies(version: string, range: string): boolean {
 }
 
 function rangeUpper(range: string): Version {
-  if (/^\d+\.\d+\.\d+$/u.test(range)) return parseVersion(range);
+  if (/^\d+\.\d+\.\d+$/u.test(range)) {
+    const exact = parseVersion(range);
+    return [exact[0], exact[1], exact[2] + 1];
+  }
   const match = /^\^(\d+)\.(\d+)\.(\d+)$/u.exec(range);
   if (match === null) throw new Error(`unsupported range ${range}`);
   const base: Version = [Number(match[1]), Number(match[2]), Number(match[3])];
@@ -313,6 +316,8 @@ test("published peer ranges resolve against the production scaffold and reject i
     peerProblems(optionalPresent, { x: "^1.0.0" }, repository.catalogs, versions, cliVersion),
     ["fake peer x ^1.0.0 exceeds 1.0.0"],
   );
+  const patchPeer: IManifest[] = [{ name: "fake", peerDependencies: { x: "0.0.1" } }];
+  assert.deepEqual(peerProblems(patchPeer, { x: "^0.0.1" }, repository.catalogs, versions, cliVersion), []);
   assert.equal(satisfies("0.187.0", "^0.187.0"), true);
   assert.equal(satisfies("0.188.0", "^0.187.0"), false);
   assert.equal(satisfies("19.2.0", "^19.2.0"), true);
