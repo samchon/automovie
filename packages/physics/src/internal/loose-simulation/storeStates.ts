@@ -56,14 +56,12 @@ export function storeStates(
         frame.start === frame.states[0].second && frame.end === frame.states[1].second &&
         frame.end > frame.start && scratch.length >= 12 + 1.5 * matter.count) {
       workspace?.work.debit("operations", 2);
-      // A skipped span last read its start. An integrated piece sampled
-      // its end last. Read that side before evicting the carrier frame.
-      // Both frame copies are still made and charged, even on a hit.
+      // Keep the ordinary chronological callback order, including at rate jumps.
       const carrier = one.movers[mover];
-      const quiet = frame.states[0].places === frame.states[1].places;
-      const terminal = quiet ? undefined : readMover(carrier, null, frame.end, "left");
-      const initial = readMover(carrier, null, frame.start, "right");
-      links = [initial, terminal ?? readMover(carrier, null, frame.end, "left")];
+      links = [
+        readMover(carrier, null, frame.start, "right"),
+        readMover(carrier, null, frame.end, "left"),
+      ];
       standing = fitStanding(frame, matter, links, scratch, most, still, workspace);
     }
     // Ordinary fits allocate their own rows. Do not overlap them with the
