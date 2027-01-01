@@ -136,6 +136,7 @@ export function separateCores(
     out === null && !round && within === Infinity,
     margin,
     met,
+    error,
   );
   if (slack < 0) return false;
   const { found, shared, ways } = work;
