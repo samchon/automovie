@@ -1,6 +1,6 @@
 import { observeWork } from "@automovie/config";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieTolerance } from "@automovie/interface";
+import type { IAutoMovieTolerance, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -151,16 +151,58 @@ describe("Times in which a contact slides", (): void => {
       for (let current = value; current > 1; current = Math.floor(current / 2)) ++count;
       return count;
     };
-    const run = (cycles: number) => {
+    const makeKnots = (cycles: number): number[] => {
       const knots: number[] = [0];
       for (let cycle = 0; cycle < cycles; ++cycle) {
         const base = 0.5 * cycle;
         knots.push(base + 0.25, base + 0.250005, base + 0.5);
       }
-      const observed = observeWork((work) => findSlipRuns((_, second) => {
-        const phase = second - 0.5 * Math.floor(second / 0.5);
-        return { x: phase < 0.25 ? 0.05 * (1 - phase / 0.25) : 0, y: 0, z: 0 };
-      }, knots, tolerance, undefined, undefined, work));
+      return knots;
+    };
+    const speedAt = (second: number): IAutoMovieVector3 => {
+      const phase = second - 0.5 * Math.floor(second / 0.5);
+      return { x: phase < 0.25 ? 0.05 * (1 - phase / 0.25) : 0, y: 0, z: 0 };
+    };
+    const plainRun = (cycles: number) => {
+      const knots = makeKnots(cycles);
+      let calls = 0;
+      let reads = 0;
+      const watched = new Proxy(knots, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^-?\d+$/.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const runs = findSlipRuns((_, second) => {
+        ++calls;
+        return speedAt(second);
+      }, watched, tolerance)!;
+      assert.equal(runs.length, cycles);
+      for (const [cycle, one] of runs.entries())
+        assert.equal(one.to, 0.5 * cycle + 0.25);
+      return { calls, reads, knots };
+    };
+    const eight = plainRun(8);
+    const sixteen = plainRun(16);
+    assert.ok(sixteen.calls <= 2.5 * eight.calls, `${eight.calls} slip calls for 8 stops and ${sixteen.calls} for 16`);
+    assert.ok(
+      eight.reads <= 8 * 12 * (bits(eight.knots.length) + 2),
+      `${eight.reads} knot accesses for 8 stops`,
+    );
+    assert.ok(
+      sixteen.reads <= 16 * 12 * (bits(sixteen.knots.length) + 2),
+      `${sixteen.reads} knot accesses for 16 stops`,
+    );
+    const observedRun = (cycles: number) => {
+      const knots = makeKnots(cycles);
+      const observed = observeWork((work) => findSlipRuns(
+        (_, second) => speedAt(second),
+        knots,
+        tolerance,
+        undefined,
+        undefined,
+        work,
+      ));
       assert.deepEqual(observed.observed, observed.plain);
       assert.deepEqual(observed.after, observed.plain);
       assert.equal(observed.live, 0);
@@ -170,40 +212,63 @@ describe("Times in which a contact slides", (): void => {
       );
       assert.ok(observed.plain !== null);
       assert.equal(observed.plain.length, cycles);
-      for (const [cycle, one] of observed.plain.entries())
-        assert.equal(one.to, 0.5 * cycle + 0.25);
       const bound = cycles * 4 * (bits(knots.length) + 2);
       const inspections = observed.charged["operations"]!;
       assert.ok(inspections <= bound, `${inspections} lookup inspections exceed ${bound}`);
     };
-    run(8);
-    run(16);
+    observedRun(8);
+    observedRun(16);
   });
 
-  test("a pending stop does not extend through opposite slow motion", (): void => {
+  test("a pending stop does not extend through opposite slow motion or a renewed slow pulse", (): void => {
     const knots = [0, 0.9, 1, 1.25, 1.5, 2] as const;
-    const speeds = [0.01, 0.001, 0, -0.0004, 0, 0] as const;
-    const speed = (second: number): number => {
-      for (let index = 0; index + 1 < knots.length; ++index) {
-        if (second < knots[index]! || second > knots[index + 1]!) continue;
-        const share = (second - knots[index]!) / (knots[index + 1]! - knots[index]!);
-        return speeds[index]! + share * (speeds[index + 1]! - speeds[index]!);
-      }
-      return 0;
-    };
-    const check = (runs: readonly ISlipRun[] | null): void => {
+    for (const sign of [-1, 1]) {
+      const speeds = [0.01, 0.001, 0, sign * 0.0004, 0, 0] as const;
+      const speed = (second: number): number => {
+        for (let index = 0; index + 1 < knots.length; ++index) {
+          if (second < knots[index]! || second > knots[index + 1]!) continue;
+          const share = (second - knots[index]!) / (knots[index + 1]! - knots[index]!);
+          return speeds[index]! + share * (speeds[index + 1]! - speeds[index]!);
+        }
+        return 0;
+      };
+      const check = (runs: readonly ISlipRun[] | null): void => {
+        assert.ok(runs !== null);
+        assert.equal(runs.length, 1);
+        assert.ok(Math.abs(runs[0]!.to - 0.95) <= TOLERANCE.time + 1e-9, `run ends at ${runs[0]!.to}`);
+        assert.ok(runs[0]!.to < 1, `run was extended to ${runs[0]!.to}`);
+      };
+      check(find(speed, knots));
+      check(findSlipRuns(
+        (_, second) => ({ x: speed(second), y: 0, z: 0 }),
+        knots,
+        TOLERANCE,
+        () => 0,
+      ));
+    }
+  });
+
+  test("a first opposite slow reading ends the run near its threshold crossing", (): void => {
+    const speed = (second: number): number =>
+      second <= 1 ? 0.04 * (0.85 - second) * (1 - second) : 0;
+    const check = (runs: readonly ISlipRun[] | null, label: string): void => {
       assert.ok(runs !== null);
-      assert.equal(runs.length, 1);
-      assert.ok(Math.abs(runs[0]!.to - 0.95) <= TOLERANCE.time + 1e-9, `run ends at ${runs[0]!.to}`);
-      assert.ok(runs[0]!.to < 1, `run was extended to ${runs[0]!.to}`);
+      assert.equal(runs.length, 1, label);
+      assert.ok(
+        Math.abs(runs[0]!.to - 0.7903708798216372) <= TOLERANCE.time + 1e-9,
+        `${label} run ends at ${runs[0]!.to}`,
+      );
+      assert.ok(runs[0]!.to < 1, `${label} run was extended to ${runs[0]!.to}`);
     };
-    check(find(speed, knots));
-    check(findSlipRuns(
-      (_, second) => ({ x: speed(second), y: 0, z: 0 }),
-      knots,
-      TOLERANCE,
-      () => 0,
-    ));
+    for (const knots of [[0, 1, 2], [0, 0.875, 1, 2]] as const) {
+      check(find(speed, knots), `knots ${knots.join(",")}`);
+      check(findSlipRuns(
+        (_, second) => ({ x: speed(second), y: 0, z: 0 }),
+        knots,
+        TOLERANCE,
+        () => 0,
+      ), `bounded knots ${knots.join(",")}`);
+    }
   });
 
   test("an instant has none, and a slip that nobody can read has no answer", (): void => {

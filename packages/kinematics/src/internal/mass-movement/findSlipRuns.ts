@@ -245,11 +245,11 @@ export function findSlipRuns(
     const end = readAfter(second + reach);
     return middle !== null && stopped(middle) && end !== null && stopped(end);
   };
-  const movingBefore = (sample: ISample, limit: number): boolean => {
+  const movingBefore = (sample: ISample, limit: number, direction: IAutoMovieVector3): boolean => {
     const probe: number = Math.max(sample.stretch.start, sample.second - limit);
     if (!(probe < sample.second)) return false;
     const before = slip(sample.stretch, probe);
-    return before !== null && !stopped(before);
+    return before !== null && AutoMovieGeometryVector3.dot(before, direction) > 0;
   };
   let before: ISample | null = null;
   let pending: number | null = null;
@@ -264,21 +264,27 @@ export function findSlipRuns(
         pending = null;
         pendingRef = null;
       } else {
-        if (pendingRef !== null && AutoMovieGeometryVector3.dot(sample.slip, pendingRef) < 0) {
+        const direction: IAutoMovieVector3 = pendingRef!;
+        if (AutoMovieGeometryVector3.dot(sample.slip, direction) < 0) {
           close(pending, pending);
           pending = null;
           pendingRef = null;
           continue;
         }
         const next = samples[index + 1];
-        if (
-          sample.second === sample.stretch.end && next !== undefined &&
-          stopped(sample.slip) && stopped(next.slip) &&
-          restsAfter(sample.second) && movingBefore(sample, time)
-        ) {
-          close(pending, sample.second);
+        if (sample.second === sample.stretch.end && next !== undefined && stopped(sample.slip)) {
+          if (!stopped(next.slip)) {
+            close(pending, pending);
+            pending = null;
+            pendingRef = null;
+            continue;
+          }
+          if (restsAfter(sample.second) && movingBefore(sample, time, direction))
+            close(pending, sample.second);
+          else close(pending, pending);
           pending = null;
           pendingRef = null;
+          continue;
         }
         continue;
       }
@@ -331,11 +337,15 @@ export function findSlipRuns(
       if (sample.second === sample.stretch.end && next !== undefined &&
         stopped(sample.slip) && stopped(next.slip)) {
         const gap: number = sample.second - high.second;
-        if (restsAfter(sample.second) && movingBefore(sample, Math.min(time, gap / 2)))
+        if (restsAfter(sample.second) && movingBefore(sample, Math.min(time, gap / 2), ref))
           atKnot = true;
       }
       if (atKnot || reverses) {
         close(low.second, sample.second);
+        continue;
+      }
+      if (AutoMovieGeometryVector3.dot(sample.slip, ref) < 0) {
+        close(low.second, low.second);
         continue;
       }
       pending = low.second;
