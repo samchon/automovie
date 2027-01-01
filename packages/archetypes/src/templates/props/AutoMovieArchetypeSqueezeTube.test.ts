@@ -2,10 +2,12 @@ import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeSqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
 
 test("maker tubes accept each authored measurement independently and reject zero", () => {
@@ -26,7 +28,18 @@ test("maker tubes accept each authored measurement independently and reject zero
     const part = AutoMovieArchetypeSqueezeTube.part({ model: "alltub40", [key]: 0 });
     const result = AutoMovieGeometryModel.assemblePart({ id: "tube", root: { part } });
     assert.ok(!result.success);
-    assert.ok(result.errors.some(({ path }) => path.endsWith(`.${key}`)), key);
+    const fault = result.errors.find(({ producer, kind, segments }) =>
+      producer === "model.draw" && kind === "range" &&
+      segments.length === 2 && segments[0] === "fixed" && segments[1] === key);
+    assert.ok(fault, key);
+    assert.equal(fault.value, 0);
+    assert.equal(fault.path, "");
+    const located = archetypeFamilyCompiler.model.compile(
+      AutoMovieArchetypePart.model("tube", AutoMovieArchetypePart.use(part)),
+    );
+    assert.ok(!located.success);
+    assert.ok(located.errors.some(({ path, kind, value }) =>
+      path.endsWith(`.${key}`) && kind === "range" && value === 0), key);
   }
 });
 

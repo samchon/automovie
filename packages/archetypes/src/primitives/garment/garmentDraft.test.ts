@@ -10,6 +10,28 @@ import { cutGarment } from "../../internal/test/archetypes/cutGarment";
 import { rectanglePiece } from "../../internal/test/garment/rectanglePiece";
 import { AutoMovieArchetypeGarmentDraft } from "./AutoMovieArchetypeGarmentDraft";
 
+it("keeps empty contribution lists independent and appends the draft tail last", () => {
+  const draft = () => AutoMovieArchetypeGarmentDraft.draft(undefined, {
+    id: "sparse",
+    density: 0.2,
+    parts: [{}, { pieces: [rectanglePiece("front")] }, { groups: [], pieces: [] }],
+    pieces: [rectanglePiece("back")],
+  });
+  const first = draft();
+  const second = draft();
+  assert.deepEqual(first.pieces.map(({ id }) => id), ["front", "back"]);
+  assert.equal(Object.hasOwn(first, "groups"), false);
+  assert.deepEqual(second, first);
+  assert.notEqual(first.pieces, second.pieces);
+  for (const field of [
+    "figures", "unknowns", "solve", "seams", "overlays", "folds", "closures",
+    "finishes", "passages", "holds", "sites", "solids", "limits",
+  ] as const) {
+    assert.deepEqual(first[field], [], field);
+    assert.notEqual(first[field], second[field], field);
+  }
+});
+
 it("assembles parts in authored order, defaults the name and strips private block ports", () => {
   const port: IAutoMovieGarmentDeclaration.IPort = {
     spans: [{ panel: "first", edge: "bottom", from: 0, to: 1 }],

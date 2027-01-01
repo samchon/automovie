@@ -37,7 +37,7 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vacuum-cleaner-trigger-pulled": {
     create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R }), { seed: 1 }),
-    state: travelEndState("powerTrigger"),
+    state: travelEndState("wand:trigger"),
     promises: [
       ...padPromises("powerTriggerPush", "trigger", "y", "min"),
       { name: "the pulled trigger meets the bar", read: { type: "distance", from: { parts: ["trigger"], align: { y: "max" } }, to: { site: "grip" }, along: "y" }, equals: { read: { type: "dimension", id: "handleDiameter" }, times: 0.5 } },
@@ -47,7 +47,7 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R }), { seed: 1 }),
     state: (reader) => ({
       neckHinge: jointEnd(reader, "neckHinge", "travel"),
-      powerTrigger: jointEnd(reader, "powerTrigger", "travel"),
+      "wand:trigger": jointEnd(reader, "wand:trigger", "travel"),
       wheelSpin: 360,
     }),
     promises: [

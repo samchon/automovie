@@ -129,7 +129,7 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "turnstile-tripod-pushed": {
     create: () => tripod(),
-    state: { release: 1, barrierArm: 30 },
+    state: { "drawn:release": 1, "drawn:barrierArm": 30 },
     promises: [
       {
         name: "a walk toward +Z pushes the level arm forward",
@@ -145,7 +145,7 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "turnstile-tripod-arm-straight-down": {
     create: () => tripod(),
-    state: { release: 1, barrierArm: 60 },
+    state: { "drawn:release": 1, "drawn:barrierArm": 60 },
     promises: [
       {
         name: "no arm touches the cabinet it passes",
@@ -161,7 +161,7 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "turnstile-tripod-next-arm": {
     create: () => tripod(),
-    state: { release: 1, barrierArm: 120 },
+    state: { "drawn:release": 1, "drawn:barrierArm": 120 },
     promises: [levelArm(ARMS[2])],
   },
   "turnstile-flap-rest": {
@@ -194,7 +194,7 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "turnstile-flap-open": {
     create: () => flap(),
-    state: { release: 1, leftPaddleLeaf: 90, rightPaddleLeaf: 90 },
+    state: { "drawn:release": 1, "drawn:leftPaddleLeaf": 90, "drawn:rightPaddleLeaf": 90 },
     promises: [
       ...(["left", "right"] as const).flatMap(
         (side): readonly IArchetypePromise[] => [
@@ -233,12 +233,12 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "turnstile-flap-past-stop": {
     create: () => flap(),
-    state: { release: 1, leftPaddleLeaf: 91 },
+    state: { "drawn:release": 1, "drawn:leftPaddleLeaf": 91 },
     faults: true,
   },
   "turnstile-own-tripod": {
     create: () => tripod(OWN_TRIPOD),
-    state: { release: 1, barrierArm: 60 },
+    state: { "drawn:release": 1, "drawn:barrierArm": 60 },
     promises: [
       {
         name: "no arm touches the cabinet it passes",

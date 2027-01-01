@@ -4,8 +4,10 @@ import { afterAll, test } from "vitest";
 
 import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
 import { readObjects } from "../../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeVacuumCleaner } from "./AutoMovieArchetypeVacuumCleaner";
 
 const compiler = new AutoMovieCompiler();
@@ -46,9 +48,30 @@ test("vacuum cleaner carries its trigger along the wand and reports faulty sizes
     const p = site.frame.translation;
     return [p.x, p.y, p.z];
   };
-  const a = at(rest);
-  const b = at(pulled);
-  assertNear(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), 0.008, "trigger travel");
+  assert.deepEqual(rest.errors, []);
+  assert.deepEqual(pulled.errors, []);
+  assert.deepEqual(at(pulled), at(rest), "published sites remain at rest");
+  assert.equal(rest.controls?.powerTrigger, 0);
+  assert.equal(pulled.controls?.powerTrigger, 0.008);
+  const publication = requireArchetypeFixture(compiler.model.compile(
+    AutoMovieArchetypePart.model("cleaner", AutoMovieArchetypePart.use(part)),
+  ));
+  const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
+    tables: ["site"], sites: ["powerTriggerPush"],
+  }));
+  const trigger = (position: number) => requireArchetypeFixture(reader.read({
+    type: "site", id: "powerTriggerPush", state: { "wand:trigger": [position] },
+    placement: {
+      translation: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+  })).frame.translation;
+  const a = trigger(0);
+  const b = trigger(0.008);
+  assertTriple([a.x, a.y, a.z], at(rest), "trigger at rest");
+  assertNear(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), 0.008, "trigger travel");
+  assertTriple([b.x - a.x, b.y - a.y, b.z - a.z], [0, 0.008, 0], "trigger rises");
   assert.ok(rest.controls !== null);
   assert.deepEqual(Object.keys(rest.controls).sort(), ["neckHinge", "powerTrigger", "wheelSpin"]);
   const faulty = readPartProducts(compiler, AutoMovieArchetypeVacuumCleaner.part({ headWidth: -0.3 }));

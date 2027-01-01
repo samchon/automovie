@@ -44,25 +44,43 @@ describe("a rowboat's oars", (): void => {
   const reader = requireArchetypeFixture(
     archetypeFamilyCompiler.model.prepare(publication, {
       tables: ["distance", "pose"],
+      poseAffordances: "scene",
       sites: boat.affordances.map(({ id }) => id),
     }),
   );
-  const affordance = (id: AutoMovieArchetypeBoat.Affordance) =>
-    boat.affordances.find((contact) => contact.id === id)!;
+  const rest = requireArchetypeFixture(reader.read({ type: "pose", state: {} }));
+  const affordance = (id: string, pose = rest) => {
+    const contacts = pose.affordances.filter((contact) => contact.id === id);
+    assert.equal(contacts.length, 1, id);
+    return contacts[0]!;
+  };
+  const features = requireArchetypeFixture(
+    archetypeFamilyCompiler.model.product(publication, { type: "features" }),
+  );
+  const bladeOf = (side: string): string => {
+    const ids = new Set(features.filter(({ source }) =>
+      source.path.at(-2) === "drawn" && source.path.at(-1) === side + "Feather_blade",
+    ).map(({ partId }) => partId));
+    assert.equal(ids.size, 1, side + " blade");
+    return [...ids][0]!;
+  };
   const fromLock = (id: string, lock: IAutoMovieVector3): IAutoMovieVector3 => {
     const part = boat.parts.find((one) => one.id === id);
     assert.ok(part !== undefined && part.transform !== null, `${id} is unplaced`);
     const at = part.transform.translation;
     return { x: at.x - lock.x, y: at.y - lock.y, z: at.z - lock.z };
   };
-  const { beam, bladeLength, bladeWidth } = boat.dimensions;
-  const inboard: number = beam! / 2 + 2 * INCH;
+  const beam = boat.dimensions["drawn/beam"];
+  const bladeLength = boat.dimensions["drawn/bladeLength"];
+  const bladeWidth = boat.dimensions["drawn/bladeWidth"];
+  assert.ok(beam !== undefined && bladeLength !== undefined && bladeWidth !== undefined);
+  const inboard: number = beam / 2 + 2 * INCH;
   const outboard: number = (inboard * 18) / 7;
 
   test("work through locks on the gunwales, half the beam out", (): void => {
     for (const [side, sign] of SIDES) {
-      const lock = affordance(`${side}Oarlock`).frame.translation;
-      near(lock.x, (sign * beam!) / 2, `${side} lock across`);
+      const lock = affordance(`drawn:${side}Oarlock`).frame.translation;
+      near(lock.x, (sign * beam) / 2, `${side} lock across`);
       near(lock.z, 0, `${side} lock along`);
       near(
         lock.y -
@@ -71,7 +89,7 @@ describe("a rowboat's oars", (): void => {
             {
               type: "distance",
               from: { at: {} },
-              to: { parts: ["gunwale"], align: { y: "center" } },
+              to: { parts: [`${side}Rail`], align: { y: "center" } },
               along: "y",
             },
           ),
@@ -84,9 +102,12 @@ describe("a rowboat's oars", (): void => {
 
   test("lie on one line through the lock, the grip in and the blade out and down", (): void => {
     for (const [side, sign] of SIDES) {
-      const lock = affordance(`${side}Oarlock`).frame.translation;
-      const blade = fromLock(`blade-${side}`, lock);
+      const lock = affordance(`drawn:${side}Oarlock`).frame.translation;
+      const blade = fromLock(bladeOf(side), lock);
       const grip = affordance(`${side}Grip`).frame.translation;
+      const site = boat.affordances.find(({ id }) => id === `${side}Grip`);
+      assert.ok(site);
+      assert.deepEqual(grip, site.frame.translation);
       const handle = {
         x: grip.x - lock.x,
         y: grip.y - lock.y,
@@ -94,7 +115,7 @@ describe("a rowboat's oars", (): void => {
       };
       near(
         Math.hypot(blade.x, blade.y, blade.z),
-        outboard - bladeLength! / 2,
+        outboard - bladeLength / 2,
         `${side} blade's reach`,
       );
       assert.ok(sign * blade.x > 0 && blade.y < 0, `${side} blade is not out`);
@@ -105,11 +126,11 @@ describe("a rowboat's oars", (): void => {
 
       // The blade's upper root corner meets the water.
       const reach: number = Math.hypot(blade.x, blade.y);
-      const root: number = outboard - bladeLength!;
+      const root: number = outboard - bladeLength;
       near(
         lock.y +
           root * (blade.y / reach) +
-          (bladeWidth! / 2) * Math.abs(blade.x / reach),
+          (bladeWidth / 2) * Math.abs(blade.x / reach),
         0,
         `${side} blade on the water`,
       );
@@ -118,23 +139,29 @@ describe("a rowboat's oars", (): void => {
 
   test("lift on their locks until each blade's tip clears the water by 0.1 m", (): void => {
     for (const [side] of SIDES) {
-      const oar = affordance(`${side}Oar`);
-      assert.equal(oar.rides, `${side}Oarlock`);
-      assert.equal(affordance(`${side}Grip`).rides, `${side}Oar`);
+      const oar = affordance(`drawn:${side}Oar`);
+      assert.equal(oar.rides, `drawn:${side}Oarlock`);
+      assert.equal(affordance(`${side}Grip`).rides, `drawn:${side}Oar`);
       assert.ok(oar.travel !== undefined, `${side} oar states no travel`);
+      const state = { [oar.id]: [oar.travel] };
+      const lifted = requireArchetypeFixture(reader.read({ type: "pose", state }));
+      const lock = `drawn:${side}Oarlock`;
+      assert.deepEqual(affordance(lock, lifted).frame, affordance(lock).frame);
+      const grip = `${side}Grip`;
+      assert.ok(affordance(grip, lifted).frame.translation.y < affordance(grip).frame.translation.y);
       near(
         readArchetypeMeasure(
           {
             compiler: archetypeFamilyCompiler,
             publication,
             reader,
-            state: { [`${side}Oar`]: [oar.travel] },
+            state,
             faulty: false,
           },
           {
             type: "distance",
             from: { at: {} },
-            to: { parts: [`blade-${side}`], align: { y: "min" } },
+            to: { parts: [bladeOf(side)], align: { y: "min" } },
             along: "y",
           },
         ),
