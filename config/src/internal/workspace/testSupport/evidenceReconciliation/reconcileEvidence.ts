@@ -10,7 +10,6 @@ import { independentOperations } from "../independentOperations/independentOpera
 import { matches } from "../independentOperations/matches.ts";
 import { publicEntryOperations } from "../independentOperations/publicEntryOperations.ts";
 import { slug } from "../independentOperations/slug.ts";
-import type { IEvidenceClassification } from "./IEvidenceClassification.ts";
 import type { IMirrorAnswer } from "./IMirrorAnswer.ts";
 import type { IReconciliation } from "./IReconciliation.ts";
 import { parsePredicateMirrors } from "./parsePredicateMirrors.ts";
