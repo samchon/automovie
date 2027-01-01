@@ -1,3 +1,4 @@
+import { observeWork } from "@automovie/config";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -46,7 +47,14 @@ describe("measureWay", () => {
       0, 0, 0, 0,
     );
     const tolerance = 2.000000031e-6;
-    const { metres, difference } = measureWay(curve, tolerance);
+    const { plain, observed, after, charged, live, stops } = observeWork((work) =>
+      measureWay(curve, tolerance, work));
+    assert.deepEqual(observed, plain);
+    assert.deepEqual(after, plain);
+    assert.equal(live, 0);
+    assert.deepEqual(stops.map(([stopped, held]) => [stopped, held]), stops.map(() => [true, 0]));
+    assert.ok(charged["operations"]! > curve.coefficients.length, `integration was not charged: ${charged["operations"]}`);
+    const { metres, difference } = plain;
     assert.ok(difference <= tolerance, `the bound ${difference} m exceeds ${tolerance} m`);
     const exact = 1 + (2 / 3) * 1e-12;
     assert.ok(Math.abs(metres[1]! - exact) <= tolerance, `${metres[1]!} differs from ${exact}`);

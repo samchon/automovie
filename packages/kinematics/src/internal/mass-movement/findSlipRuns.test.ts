@@ -67,6 +67,16 @@ describe("Times in which a contact slides", (): void => {
     assert.ok(Math.abs(runs[1]!.from - 1.05) <= TOLERANCE.time + 1e-9, `second run starts at ${runs[1]!.from}`);
   });
 
+  test("a renewed hump hidden between zero readings does not extend the run to the knot", (): void => {
+    const runs = find((second) => {
+      if (second <= 1) return 0.01 * (1 - second);
+      const u: number = second - 1;
+      return 200 * u * (u - 0.125) ** 2;
+    }, [0, 1, 2]);
+    assert.ok(runs.length >= 1);
+    assert.ok(Math.abs(runs[0]!.to - 0.95) <= TOLERANCE.time + 1e-9, `first run ends at ${runs[0]!.to}`);
+  });
+
   test("an instant has none, and a slip that nobody can read has no answer", (): void => {
     assert.deepEqual(find(() => 1, [1, 1]), []);
     assert.equal(findSlipRuns(() => null, [0, 2], TOLERANCE), null);

@@ -171,25 +171,29 @@ function nearLine(
   let scale: number = 0;
   for (const [index, vector] of vectors.entries()) {
     const weight: number = index + 1;
-    let squared: number = 0;
+    const residuals: number[] = [];
     for (let c: number = 0; c < vector.length; ++c) {
       const product: number = vector[c]! * pivot;
       const other: number = vector[axis]! * carrier[c]!;
       if (!(Math.abs(product) < Infinity && Math.abs(other) < Infinity)) return null;
+      if ((vector[c] !== 0 && pivot !== 0 && product === 0) ||
+        (vector[axis] !== 0 && carrier[c] !== 0 && other === 0)) return null;
       const residual: number = (product - other) / Math.abs(pivot);
-      squared += residual * residual;
+      if (product !== other && residual === 0) return null;
+      residuals.push(residual);
       scale += (Math.abs(product) + Math.abs(other)) / Math.abs(pivot);
     }
-    error += weight * Math.sqrt(squared);
+    error += weight * Math.hypot(...residuals);
   }
+  if (!Number.isFinite(error) || !Number.isFinite(scale)) return null;
   return {
     carrier,
     axis,
     // Each residual component rounds its two products, their difference and the quotient by at
     // most `(eps/2)` of its terms: `3 (eps/2) (|product| + |other|) / |pivot|` per component.
     // The norm is no larger than their sum, and weights 1, 2 and 3 add at most `9 (eps/2) scale`
-    // = 4.5 eps scale. Squaring, summing and taking the root add below 8 eps scale, so the total
-    // stays below 16 eps scale; 64 eps leaves margin for subnormal rounding.
+    // = 4.5 eps scale. The norm and the weighted sum add below 8 eps scale, so the total stays
+    // below 16 eps scale; 64 eps leaves margin for the accumulation of the three weights.
     error: error + 64 * Number.EPSILON * scale,
   };
 }

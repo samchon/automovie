@@ -23,6 +23,7 @@ import type { IFollower } from "./IFollower";
 import type { IHeading } from "./IHeading";
 import type { IWayPart } from "./IWayPart";
 import { boundDirection } from "./boundDirection";
+import { boundPolynomial } from "./boundPolynomial";
 import { boundTurn } from "./boundTurn";
 import { boundUnit } from "./boundUnit";
 import { carryUpright } from "./carryUpright";
@@ -228,6 +229,7 @@ export function turnAlong(
         .find((one) => V.length(one) > ALONG);
       return V.normalize(across ?? { x: 1, y: 0, z: 0 });
     };
+    const aligned = carryUpright(baseForward, baseForward, 0, 1, baseUpright, null);
     const carried = steep.map(([from, to]) => {
       const middle: number = middleOf(from, to);
       const [enters, leaves]: readonly [IHeading, IHeading] = [head(from, middle), head(to, middle)];
@@ -256,6 +258,10 @@ export function turnAlong(
         }
         const facing = faceAlong(heading, at, toward, { own, up });
         if (facing && (!up || V.length(V.cross(up.read(at, toward).direction, ahead)) > ALONG)) return facing;
+        if (V.dot(baseForward, ahead) >= 0) {
+          const { upright: axis, change: turning } = aligned.read(heading, at);
+          return faceFrame(ahead, change, axis, turning, own);
+        }
         const nearest: IAutoMovieVector3 = nearestUp(ahead);
         return faceFrame(ahead, change, nearest, V.scale(ahead, -V.dot(change, nearest)), own);
       },
@@ -274,18 +280,27 @@ export function turnAlong(
           ? sideBounds(ahead, from, to)
           : boundDirection([terms[0]!, terms[2]!], low, high);
         if (side === "aligned") {
-          const first = head(from, middle).ahead;
-          const last = head(to, middle).ahead;
-          const projected = V.addScaled(baseUpright, first, -V.dot(baseUpright, first));
-          const carried = V.length(projected) > ALONG
-            ? carryUpright(baseForward, last, from, to, baseUpright, null)
-            : carryUpright(first, last, from, to, nearestUp(first), null);
-          const axis = carried.bounds(ahead, from, to);
+          if (!alignedDomain(terms, low, high)) return null;
+          const axis = aligned.bounds(ahead, from, to);
           return boundTurn([ahead, axis, multiplyBounds(axis, ahead)]);
         }
         return side && boundTurn([ahead, side, multiplyBounds(ahead, side)]);
       },
     };
+
+    /** Whether the speed keeps the base forward within a right angle over the interval. */
+    function alignedDomain(
+      terms: readonly (readonly number[])[],
+      low: number,
+      high: number,
+    ): boolean {
+      const directions: readonly number[] = [baseForward.x, baseForward.y, baseForward.z];
+      const dotTerms: number[] = [0, 0, 0];
+      for (const [component, axis] of directions.entries())
+        for (const [order, coefficient] of (terms[component] ?? []).entries())
+          dotTerms[order] = (dotTerms[order] ?? 0) + axis * coefficient;
+      return boundPolynomial(dotTerms, low, high).least >= 0;
+    }
 
     /** Sizes of the level axis across the way and across an up direction that changes along it. */
     function sideBounds(ahead: Bounds, from: number, to: number): Bounds | "aligned" | null {
@@ -294,9 +309,8 @@ export function turnAlong(
       const level: Bounds = multiplyBounds(outward, ahead);
       const middle: number = middleOf(from, to);
       const at: number = V.length(V.cross(up!.read(middle, middle).direction, head(middle, middle).ahead));
-      // The cross product stays within its value at the middle plus its derivative bound over
-      // the half width, so the same proof covers every point of the interval.
-      const slack: number = level[1] * ((to - from) / 2);
+      // Bounds are derivatives over the normalized interval, so the half interval is 1/2.
+      const slack: number = level[1] * 0.5;
       if (at + slack <= ALONG) return "aligned";
       const least: number = at - slack;
       return least > ALONG
