@@ -269,6 +269,9 @@ export function solveSheetRest(
   let boxes: Float64Array = NONE;
   /** The tree of the request, fitted to these boxes. The solids stand, so it is fitted once. */
   let tree: IBoxTree | undefined;
+  // Once accepted, the projected trial becomes the next immutable
+  // backing reference. Its crossing names remain valid until then.
+  let acceptedCrossings: readonly string[] | undefined;
   for (let look: number = 0; look < LOOKS && budget.left >= 0; ++look) {
     // What gets faster goes by the square of the time. A step that was held back tells nothing about the way of the next one.
     // What a tie draws together goes as far as the tie lets it, whatever way the last step went.
@@ -404,9 +407,13 @@ export function solveSheetRest(
   function arrive(): void {
     went.set(places);
     meet();
-    // `looked` never changes during backing, so list its crossings at most once per `arrive`.
     let before: ReadonlySet<string> | undefined;
-    for (let back: number = 1; crossesAnew(); ++back) {
+    for (let back: number = 1;; ++back) {
+      const found = listCrossed(places);
+      if (!crossesAnew(found)) {
+        acceptedCrossings = found;
+        return;
+      }
       for (let k: number = 0; k < went.length; ++k)
         went[k] = looked[k]! + (back < BACKS ? (went[k]! - looked[k]!) / 2 : 0);
       places.set(went);
@@ -419,10 +426,11 @@ export function solveSheetRest(
     }
 
     /** Whether an edge goes through a triangle that it did not go through at the last look. */
-    function crossesAnew(): boolean {
-      const found: readonly string[] = listCrossed(places);
+    function crossesAnew(found: readonly string[]): boolean {
       if (found.length === 0) return false;
-      const prior: ReadonlySet<string> = before ?? (before = new Set(listCrossed(looked)));
+      acceptedCrossings ??= listCrossed(looked);
+      if (!acceptedCrossings.length) return true;
+      const prior: ReadonlySet<string> = before ?? (before = new Set(acceptedCrossings));
       return found.some((name) => !prior.has(name));
     }
   }
