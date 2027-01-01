@@ -47,9 +47,29 @@ export function locateCurvePiece(
   let low: number = 0;
   let start: number = firstTime + shift;
   let high: number = last;
+  // A cut often keeps one original end. The outside holds were
+  // handled above, so only the inward side can reach either end.
+  // Shifted knots of later passes can coincide after rounding.
+  if (last > 1 && passes === 1 && period < Infinity) {
+    if (second === firstTime) high = 1;
+    else if (second === end) {
+      low = last - 1;
+      start = times[low]! + shift;
+    }
+  }
   while (high - low > 1) {
     const middle: number = low + Math.floor((high - low) / 2);
     const midTime: number = times[middle]! + shift;
+    if (midTime === second && passes === 1) {
+      if (!isLeft) {
+        low = middle;
+        start = midTime;
+      } else if (low !== middle - 1) {
+        low = middle - 1;
+        start = times[low]! + shift;
+      }
+      break;
+    }
     if (isLeft ? midTime < second : midTime <= second) {
       low = middle;
       start = midTime;

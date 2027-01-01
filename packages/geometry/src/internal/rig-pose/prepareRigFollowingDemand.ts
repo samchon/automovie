@@ -115,7 +115,10 @@ export function prepareRigFollowingDemand(
       else if (node < laid) readValue(node - values);
       else if (node < settled) readFloor(node - laid);
       else readSettled(node - settled);
-    return lead.rig.coordinates.flatMap((_, number) => found[number] ? [number] : []);
+    const result: number[] = [];
+    for (let one = 0; one < found.length; ++one)
+      if (found[one]) result.push(one);
+    return result;
 
     /** Go on to a node once. A link that the rig lacks is -1. */
     function ask(node: number): void {
@@ -158,11 +161,19 @@ export function prepareRigFollowingDemand(
       const { from, to, roof } = stops[index]!;
       ask(links[from]!.parent);
       ask(roof);
-      coordinates.forEach(({ link }, one): void => {
-        if (link < from || link > to) return;
-        // A sum leaves room to a turn of the chain by the values of all that count in it.
-        for (const other of members.get(findDisjointSet(sets, one))!) ask(values + other);
-      });
+      // The chain starts on a joint with a coordinate. Descendant
+      // coordinates follow without gaps, even across fixed links.
+      for (let one = links[from]!.first; one < coordinates.length; ++one) {
+        const { link } = coordinates[one]!;
+        if (link < from || link > to) break;
+        // A floor needs the whole settled set, even beyond the chain.
+        const root = findDisjointSet(sets, one);
+        if (seen[values + root] === 2) continue;
+        for (const other of members.get(root)!) ask(values + other);
+        // The root itself is now queued or visited. Mark its value
+        // only after asking for it, independently of the settled node.
+        seen[values + root] = 2;
+      }
     }
 
     function readSettled(root: number): void {
