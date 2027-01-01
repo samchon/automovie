@@ -698,15 +698,22 @@ describe("The first meeting with a moving target", (): void => {
     const stationary = (x: number): AutoMovieKinematicsMeetingTime.IReadTarget => () => ({
       success: true, value: { at: { x, y: 0, z: 0 }, recedes: 0 },
     });
-    for (const [distance, expected] of [[0.5, Math.sqrt(0.5)], [1.5, 1.25]] as const) {
+    // With unrestricted braking the distance is t² until the cap, then 2t−1.
+    // At braking 2 the zero-speed arrival consumes the other half of the triangle.
+    for (const [distance, braking, expected] of [
+      [0.5, null, Math.sqrt(0.5)], [1.5, null, 1.25],
+      [0.5, 2, 1], [1.5, 2, Math.sqrt(3)],
+    ] as const) {
       const result = AutoMovieKinematicsMeetingTime.find({
         target: stationary(distance),
-        goers: [plain({ speed: 2, acceleration: 2, braking: 2 })],
+        goers: [plain({ speed: 2, acceleration: 2, braking })],
         interval: { start: 0, end: 3 }, step: 1 / 60, tolerance: 1e-5,
       });
       const met = acceptStaged(result);
       assert.ok(Math.abs(met.second - expected) <= 1e-4, `root ${met.second} vs ${expected}`);
-      assert.ok(met.at.x <= met.second + 1e-9);
+      assert.equal(met.at.x, distance);
+      if (braking === 2) assert.ok(met.at.x <= met.second + 1e-9);
+      else assert.ok(met.at.x <= (met.second <= 1 ? met.second ** 2 : 2 * met.second - 1) + 1e-9);
       assert.equal(result.success, true);
       assert.equal(result.warnings?.length ?? 0, 0);
     }

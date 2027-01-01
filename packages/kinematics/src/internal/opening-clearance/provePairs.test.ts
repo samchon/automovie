@@ -150,6 +150,27 @@ test("each pair is asked again over its own spans", (): void => {
   }
 });
 
+test("touching padded leaves share one renewal without crossing a clear hole", () => {
+  const domains: Asked["domain"][] = [];
+  const span = (from: number, to: number) => ({
+    from: Float64Array.of(from), to: Float64Array.of(to), least: 0,
+    missed: { from: null, to: null }, worst: null, cause: "unresolved" as const,
+  });
+  const result = provePairs({
+    ...props, place: () => {}, vary: () => {}, bend: () => {},
+    ask: ({ domain }) => {
+      domains.push(domain);
+      if (domains.length === 1) return { success: true, value: [{
+        pair: 0, type: "undecided", least: 0, reason: "unresolved",
+        spans: [span(0, 0.25), span(0.25, 0.5), span(0.75, 1)],
+      }] };
+      return { success: true, value: [{ pair: 0, type: "clear", least: 1, spans: [], reason: null }] };
+    },
+  });
+  assert.deepEqual(result.rest, []);
+  assert.deepEqual(domains, [[{ from: 0, to: 1 }], [{ from: 0, to: 0.5 }], [{ from: 0.75, to: 1 }]]);
+});
+
 test("an answer that names no span is asked again over its whole time, and an untested pair is not", (): void => {
   for (const [type, asked] of [["undecided", 2], ["untested", 1]] as const) {
     const domains: Asked["domain"][] = [];

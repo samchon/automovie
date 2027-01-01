@@ -63,6 +63,22 @@ function buildDisjointMotion(count: number) {
   return { staging, schedule, motion };
 }
 
+test("the occurrence index distinguishes pass numbers and keeps the first duplicate", () => {
+  const { staging, schedule, motion } = buildDisjointMotion(3);
+  const addresses = [9, 2, 9].map((pass) => ({ path: ["a/b", "hold"], passes: [pass] }));
+  const props = {
+    staging: { ...staging, statements: staging.statements.map((one, i) => ({ ...one, address: addresses[i]! })) },
+    schedule,
+    motion: { ...motion, relations: motion.relations.map((one, i) => ({ ...one, statement: addresses[i]! })) },
+  };
+  const reader = AutoMovieKinematicsLoadReading.prepare(props, "occurrences");
+  for (const second of [4.5, 2.5, 0.5, 4.5])
+    assert.deepEqual(reader.read(second, "right"), readRelationLoads({ ...props, second, side: "right" }));
+  assert.ok(reader.index);
+  // One-based statement slots distinguish an uncached zero from the first statement.
+  assert.deepEqual([...reader.index.slice(-3)], [1, 2, 1]);
+});
+
 test("successive holds of the same pair switch exactly at the 0.55 s boundary", () => {
   const frame = (body: number) => ({
     type: "fixed" as const, body, link: 0, site: -1,
@@ -134,6 +150,24 @@ describe("Relation load preparation lazy occurrence and inactive-load work bound
       });
       return { props: { ...base, motion: { ...base.motion, relations } }, statementReads };
     };
+
+    const indexed = makeObserved();
+    const reader = AutoMovieKinematicsLoadReading.prepare(indexed.props, "occurrences");
+    const index = reader.index;
+    assert.ok(index && Object.keys(reader).includes("index"));
+    assert.equal(index.byteLength, 4 * (count + base.staging.statements.length));
+    assert.ok(reader.read(1.5, "right").every((row) => row === null));
+    assert.ok(index.every((slot) => slot === 0));
+    assert.ok(indexed.statementReads.every((reads) => reads === 0));
+    for (const slot of [count - 1, 0, count - 1]) {
+      for (const [second, side] of [[2 * slot, "right"], [2 * slot + 1, "left"], [2 * slot + 1, "right"]] as const) {
+        const loads = reader.read(second, side);
+        assert.deepEqual(loads, readRelationLoads({ ...base, second, side }));
+        assert.equal(indexed.statementReads[slot], 1);
+        assert.equal(reader.index, index);
+      }
+    }
+    assert.ok(indexed.statementReads.slice(1, -1).every((reads) => reads === 0));
 
     // 1. All-inactive instant before any active query: zero staging/body/gravity/tolerance/statement reads.
     let stagingStatements = 0;

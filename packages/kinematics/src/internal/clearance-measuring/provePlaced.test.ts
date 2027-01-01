@@ -212,6 +212,26 @@ describe("provePlaced", (): void => {
     }
   });
 
+  test("mixed physical gaps keep separate interiors and a clear hole on the same motion", () => {
+    // Surface distance rises from 0 to 1/16 at halfway and returns to zero.
+    const { placed } = place([ball("a", 1 / 16), ball("b", 1 / 16)],
+      (t) => 1 / 8 + Math.min(t, 1 - t) / 8, 1 / 8, { breaks: Float64Array.of(0.5) });
+    for (const gaps of [[1 / 32, 1 / 16], [1 / 16, 1 / 32]]) {
+      const pairs = gaps.map((gap) => pairOf({ gap, slack: 1 / 64 }));
+      const results = provePlaced(placed, pairs, { start: 0, end: 1 }, 0.001);
+      for (const [i, gap] of gaps.entries()) {
+        const { breaches, open } = results[i]!;
+        const edge = 8 * (gap - 1 / 64);
+        assert.equal(breaches.length, 2);
+        assert.equal(breaches[0]!.interval.start, 0);
+        assert.equal(breaches[1]!.interval.end, 1);
+        assert.ok(Math.abs(breaches[0]!.interval.end - edge) <= 0.001);
+        assert.ok(Math.abs(breaches[1]!.interval.start - (1 - edge)) <= 0.001);
+        assert.ok(open.every(({ interval }) => interval.end < 0.5 || interval.start > 0.5));
+      }
+    }
+  });
+
   test("pairs of different slack stand in their order, each judged by its own", (): void => {
     const { placed } = place([ball("a"), ball("b"), ball("c")], (_, unit) => (unit === 1 ? 0.118 : -0.118), 0);
     // The surfaces are 18 mm apart. A slack of 2.5 mm lets that pass for 20 mm, one of 1 mm does not.

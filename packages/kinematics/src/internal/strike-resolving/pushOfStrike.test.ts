@@ -489,6 +489,7 @@ describe("What a strike has to give", (): void => {
   });
 
   test("a push that the flying block shares with another body is calculated like one that it has alone, and nothing is told", (): void => {
+    const observed: unknown[] = [];
     const kindsOf = (other: string): readonly string[] => {
       const pushes: IAutoMovieStagingStatement = {
         type: "influence", id: "pushes", when: spanOf(atMoment("hit"), atMoment("lands")),
@@ -497,9 +498,14 @@ describe("What a strike has to give", (): void => {
           at: { type: "between", members: [{ frame: onBody("block", "middle"), weight: 1 }, { frame: onBody(other, "side"), weight: 1 }] },
         },
       };
-      return playBlow({ law: { type: "solid", rebound: 0 }, leaves: [4, 0, 0], more: [LANDS, pushes] }, (timed, pieces) =>
-        findingsOf(pushOfStrike(timed, { pieces }, strikesAt(timed).get(1)![0]!.statement)).map(({ kind }) => kind));
+      return playBlow({ law: { type: "solid", rebound: 0 }, leaves: [4, 0, 0], more: [LANDS, pushes] }, (timed, pieces) => {
+        const strike = strikesAt(timed).get(1)![0]!;
+        const answer = pushOfStrike(timed, { pieces }, strike.statement);
+        const findings = findingsOf(answer);
+        observed.push({ other, statement: strike.statement, second: strike.second, findings, departure: answer.value });
+        return findings.map(({ kind }) => kind);
+      });
     };
-    assert.deepEqual([kindsOf("hand"), kindsOf("block")], [[], []]);
+    assert.deepEqual([kindsOf("hand"), kindsOf("block")], [[], []], JSON.stringify(observed));
   });
 });

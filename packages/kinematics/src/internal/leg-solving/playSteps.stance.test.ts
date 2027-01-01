@@ -102,7 +102,11 @@ test.each(["left", "right"] as const)("a person who steps across behind keeps th
   const lost = violations.filter(({ of }) => of.type === "limit" && of.field === "support")
     .map(({ interval, worst, remains }) => ({
       interval, worst, posed: remains.value,
-      planned: supportsAt(timed, movement, worst).map(({ support }) => support.reserve),
+      planned: supportsAt(timed, movement, worst).map(({ record, support, centre }) => ({
+        reserve: support.reserve, centre, phase: record.phase, interval: record.interval,
+        side: worst === record.interval.end && record.interval.start < worst ? "left" : "right",
+        bodies: [...record.bodies], contacts: record.load === null ? [] : [...record.bearing],
+      })),
     }));
   assert.deepEqual(lost, []);
 });

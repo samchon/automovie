@@ -640,6 +640,35 @@ describe("The written motion", (): void => {
     assert.deepEqual(tell(write(related, standBodies(related), [], { loose: [{ body: 0, parts: blocks }, { body: 7, parts: blocks }] })).map((one) => [one.kind, one.value]), [["reference", 7]]);
   });
 
+  test("a held frame keeps the live alias when another name is cut at equality", () => {
+    for (const first of [true, false]) {
+      const related = relateBodies({
+        end: 3, bodies: [{ rig: GROUND_RIG }, { rig: GROUND_RIG, id: "other" }],
+        instants: { when: 1, alias: 1, cut: 1, earlier: 0.5, later: 1.5 },
+        relations: [{
+          id: "waits", from: 2, lead: 0.5, b: on(1), a: {
+            type: "derived", of: [on(0)], bodies: Int32Array.of(0), statements: new Int32Array(0), moment: 4,
+            rule: { type: "held", frame: { type: "world" }, at: { type: "instant", id: "when" } },
+          },
+        }],
+      });
+      const { staging, schedule } = related;
+      const statements = staging.statements.map((one, i) => {
+        const shared = i === 1 || i === 2;
+        const cancelled = i === (first ? 1 : 2) || i === 4 || i === 5;
+        return { ...one, ...(shared && { from: 4, to: 4 }), ...(cancelled && { cuts: Int32Array.of(6) }) };
+      });
+      const motion = acceptStaged(write({ staging: { ...staging, statements }, schedule }, standBodies(related)));
+      assert.deepEqual(motion.instants.map(({ second }) => second), first
+        ? [null, 1, 1, 0.5, null] : [1, null, 1, 0.5, null]);
+      const held = motion.relations[0]!.a;
+      assert.ok(held.type === "derived");
+      assert.equal(held.moment, first ? 1 : 0);
+      assert.deepEqual(motion.events.filter(({ kind }) => kind === "instant").map(({ statement }) => statement.path[0]),
+        first ? ["earlier", "alias", "cut"] : ["earlier", "cut", "when"]);
+    }
+  });
+
   test("a relation begins where a frame stayed, unless the motion ends before that moment", (): void => {
     const stayed = (second: number): relateBodies.IRelated => relateBodies({
       end: 3, bodies: [{ rig: GROUND_RIG }, { rig: GROUND_RIG, id: "other" }], instants: { when: second },
