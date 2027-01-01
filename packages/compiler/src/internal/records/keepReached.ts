@@ -1,4 +1,5 @@
 import type { IOwnerIndex } from "./IOwnerIndex";
+import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
 import { indexOwners } from "./indexOwners";
@@ -41,7 +42,20 @@ export function keepReached(
       if (trial) releases!.push(trial.reserve(8, "cleanup"));
       reached.add(record);
     }
-    for (const { edges, lent } of reached) {
+    // A surviving borrower can use an earlier content key again after undo.
+    // Keep only charged leaves. A capacity pass always ignores this history.
+    const history = forestsOf !== undefined && store.bytes <= store.historyCapacity;
+    let families: Set<IQuery> | undefined;
+    function remember(query: IQuery): void {
+      if (families?.has(query)) return;
+      if (trial) releases!.push(trial.reserve(8, "cleanup"));
+      (families ??= new Set()).add(query);
+    }
+    for (const parent of reached) {
+      const { edges, lent } = parent;
+      // A proven borrower outside the sparse walk contributes an incoming link.
+      if (history && parent.query.keepAlternatives && sparse && sparse.slots.get(parent)!.incoming > 0)
+        remember(parent.query);
       trial?.debit("dependencies", edges.length + lent.length);
       for (const edge of edges) {
         if (edge.type !== "record" || (sparse && !sparse.pending.has(edge.record))) continue;
@@ -53,6 +67,7 @@ export function keepReached(
       }
       for (const record of lent) {
         if (record.released || (sparse && !sparse.pending.has(record))) continue;
+        if (history && record.query.keepAlternatives) remember(record.query);
         if (trial) {
           if (reached.has(record)) continue;
           releases!.push(trial.reserve(8, "cleanup"));
@@ -62,14 +77,14 @@ export function keepReached(
     }
     // What a later request makes is not older than the present one.
     let oldest: number = store.requests;
-    // Reached may also contain addressless records. Even this upper bound
-    // on moves must cost less than visiting the retired rows again.
-    const compact = !sparse && forestsOf && reached.size >= 2 && 2 * reached.size < all.length;
+    // Alternative leaves can survive outside the reached set.
+    const compact = !families && !sparse && forestsOf && reached.size >= 2 && 2 * reached.size < all.length;
     let survivors: number = 0;
     for (let i = 0; i < all.length; ++i) {
       const record = all[i]!;
       trial?.debit("dependencies");
-      if (reached.has(record)) {
+      if (reached.has(record) || (families?.has(record.query) && record.answer?.success &&
+        !record.retry && record.edges.length === 0 && record.lent.length === 0)) {
         oldest = Math.min(oldest, record.used);
         if (compact) {
           if (survivors !== i) {

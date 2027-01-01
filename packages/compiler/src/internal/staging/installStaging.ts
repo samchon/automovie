@@ -69,20 +69,27 @@ export function installStaging(
   // Generated rigs already own this table. Only register the fallback when
   // a timed relation reads a point on a rig made without published names.
   type LegacyPoints = evaluateEnvironmentAxisChanges.IProps["legacyPoints"];
-  const installLegacyPoints = () => records.record<
-    Parameters<LegacyPoints>[0], ReturnType<LegacyPoints>, never, never
-  >({
-    name: "stagingCompilation.legacyPoints",
-    frozen: true,
-    settled: true,
-    compute: (_context, { links, published, points }) => {
-      const ids = AutoMovieKinematicsRigMaking.siteNames(links, published);
-      const allowed = new Set(points);
-      const names: Record<string, string> = Object.create(null);
-      for (const [raw, id] of ids) if (allowed.has(id)) names[id] = raw;
-      return { success: true, value: names };
-    },
-  });
+  const installLegacyPoints = () => {
+    const name = "stagingCompilation.legacyPoints";
+    const read = records.record<
+      Parameters<LegacyPoints>[0], ReturnType<LegacyPoints>, never, never
+    >({
+      name,
+      frozen: true,
+      settled: true,
+      compute: (_context, { links, published, points }) => {
+        const ids = AutoMovieKinematicsRigMaking.siteNames(links, published);
+        const allowed = new Set(points);
+        const names: Record<string, string> = Object.create(null);
+        for (const [raw, id] of ids) if (allowed.has(id)) names[id] = raw;
+        return { success: true, value: names };
+      },
+    });
+    // Reversing several layout edits can restore an earlier allocation.
+    const query = database.store.queries.get(name);
+    if (query) query.keepAlternatives = true;
+    return read;
+  };
   let legacyPoints: ReturnType<typeof installLegacyPoints> | undefined;
   const passes = registerPasses(records, () => database.store.activeTrial);
   const { rig: readRig, placements } = installRigReading({

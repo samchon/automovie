@@ -16,6 +16,8 @@ import type { IBrands } from "./inputs/IBrands";
 export interface IStore {
   /** Bytes beyond which only the answers of the last request stay. Infinity: each stays as long as its owner. */
   readonly capacity: number;
+  /** Session byte limit for keeping optional history, even in an unlimited store. */
+  readonly historyCapacity: number;
   readonly observe?: IAutoMovieCompilerExecution.Observe;
   /** The host's kept stage results, offered only to a session without providers of its own. */
   readonly keep?: IAutoMovieCompilerQueryContext["keep"];
