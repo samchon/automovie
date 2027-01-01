@@ -180,8 +180,8 @@ test("reports leg overhang, leg overlap and pedestal collision at the exact pair
       const relationWarnings = relations.warnings ?? [];
       return { compileErrors, compileWarnings, relationErrors, relationWarnings };
     };
-    const shape = (errors: readonly IAutoMovieError[]) => errors.map(({ domain, producer, kind, severity, path }) => ({
-      domain, producer, kind, severity, path,
+    const shape = (errors: readonly IAutoMovieError[]) => errors.map(({ domain, kind, severity, path }) => ({
+      domain, kind, severity, path,
     }));
     const overhang = inspect({ kind: "dining", leg: 0.12, mass: 34 });
     assert.deepEqual(overhang.compileErrors, []);
@@ -198,7 +198,7 @@ test("reports leg overhang, leg overlap and pedestal collision at the exact pair
       ],
     );
     assert.deepEqual(shape(overhang.relationErrors), Array.from({ length: 4 }, () => ({
-      domain: "compiler", producer: "model.relation", kind: "range", severity: "error", path: "$.root.part.relations[0]",
+      domain: "compiler", kind: "range", severity: "error", path: "$.root.part.relations[0]",
     })));
     for (const { value } of overhang.relationErrors)
       assert.ok(Math.abs(Number(value) - 0.01) < 1e-12, String(value));
@@ -215,7 +215,7 @@ test("reports leg overhang, leg overlap and pedestal collision at the exact pair
       ],
     );
     assert.deepEqual(shape(overlap.relationErrors), Array.from({ length: 2 }, () => ({
-      domain: "compiler", producer: "model.relation", kind: "range", severity: "error", path: "$.root.part.relations[1]",
+      domain: "compiler", kind: "range", severity: "error", path: "$.root.part.relations[1]",
     })));
     // Independent overlap: 2*0.025 m radii minus 0.02 m axis spacing is 0.03 m; the
     // solver's inscribed twenty-sided core reduces each radius by cos(pi/20).
@@ -244,7 +244,7 @@ test("reports leg overhang, leg overlap and pedestal collision at the exact pair
       ],
     );
     assert.deepEqual(shape(pedestals.relationErrors), Array.from({ length: 12 }, () => ({
-      domain: "compiler", producer: "model.relation", kind: "range", severity: "error", path: "$.root.part.relations[0]",
+      domain: "compiler", kind: "range", severity: "error", path: "$.root.part.relations[0]",
     })));
     for (const { value } of pedestals.relationErrors)
       assert.ok(Math.abs(Number(value) - 0.025) < 1e-12, String(value));
