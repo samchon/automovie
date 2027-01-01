@@ -292,10 +292,11 @@ export function resolveImpact(
     const radius = sole?.wide && sole.values[1] > 0 && own[0]! > 0 && sole.friction > 0
       ? sole.friction * own[0]! : 0;
     // Overflow in the friction product cannot certify an interior solution.
-    const stationary = sole && radius > 0 && radius < Infinity &&
-      (before[1] === 0 && before[2] === 0
-        ? reachesRest(sole)
-        : upperHypot3(own[1]!, own[2]!, 0) < AutoMovieGeometryMath.adjacentFloat64(radius, false));
+    const bounded = radius > 0 && radius < Infinity;
+    const atRest = before[1] === 0 && before[2] === 0;
+    const feasible = sole && bounded && atRest ? reachesRest(sole) : undefined;
+    const stationary = atRest ? feasible === true : bounded &&
+      upperHypot3(own[1]!, own[2]!, 0) < AutoMovieGeometryMath.adjacentFloat64(radius, false);
     const finish = (): void => {
       // Large opposing impulses can cancel before the mass solve. Replaying
       // them one at a time through the inverse loses the small initial speed.
@@ -370,7 +371,7 @@ export function resolveImpact(
           }
         }
         touched[indices[touch.row]! / 3] = readImpactTouch(
-          touch, system, -before[touch.row]!, mobility, own,
+          touch, system, -before[touch.row]!, mobility, own, feasible === false,
         );
       }
     };
@@ -454,10 +455,10 @@ function impactOrigin({ touches, joins, pushes }: AutoMoviePhysicsImpact.IProps)
  * both positive denominators on a common dyadic grid at the boundary.
  * Both velocity residuals must still pass separately.
  */
-function reachesRest({ coupling, values, friction }: IImpactContact): boolean {
-  // A mobility or coupling lost to overflow cannot certify sticking.
+function reachesRest({ coupling, values, friction }: IImpactContact): boolean | undefined {
+  // A mobility or coupling lost to overflow cannot certify either regime.
   if (!(values[0] > 0 && values[0] < Infinity && values[1] < Infinity &&
-        Math.abs(coupling[0]) < Infinity && Math.abs(coupling[1]) < Infinity)) return false;
+        Math.abs(coupling[0]) < Infinity && Math.abs(coupling[1]) < Infinity)) return undefined;
   const x = Math.abs(coupling[0]) / values[0];
   const y = Math.abs(coupling[1]) / values[1];
   // Rounding is monotone and friction itself is representable.

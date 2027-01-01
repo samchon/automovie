@@ -15,6 +15,8 @@ import { STILL } from "./STILL";
  * @param closing Speed of approach before.
  * @param mobility Speed along the normal for a unit push, 0 where nothing answers.
  * @param amounts Push along each row.
+ * @param outside The sticking impulse provably exceeds the friction disk,
+ *   even if cancellation rounded both measured slip components to zero.
  */
 export function readImpactTouch(
   { source: { response }, row, axes: [normal, first, second] }: IImpactTouch,
@@ -22,9 +24,10 @@ export function readImpactTouch(
   closing: number,
   mobility: number,
   amounts: Float64Array,
+  outside = false,
 ): AutoMoviePhysicsImpact.ITouched {
   const [push, x, y] = amounts.subarray(row, row + 3);
-  const slides: boolean = [row + 1, row + 2].some(
+  const slides: boolean = outside || [row + 1, row + 2].some(
     (across) => Math.abs(speeds[across]) > STILL * scales[across],
   );
   const mass: number = response ? 1 / mobility : 0;
