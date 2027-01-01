@@ -111,7 +111,7 @@ function resolveRigs(
     let stated: Parameters<typeof AutoMovieKinematicsRigAdmission.admit>[0]["rig"] | undefined;
     if (rig.type === "rig") stated = rig;
     else if (rig.target === "human") {
-      stated = compiler.model.product({ target: "human", id: rig.id }, { type: "rig" }).value;
+      stated = compiler.model.product({ target: "human", id: rig.id }, { type: "rig" }).value ?? undefined;
     } else if (rig.target === "part-model") {
       const declaration = declarations.find((entry) => entry.id === rig.id);
       if (declaration === undefined || declaration.type !== "part-model" || declaration.root === undefined)
@@ -124,11 +124,10 @@ function resolveRigs(
       const made = AutoMovieKinematicsRigMaking.partModel(assembled.value);
       if (!made.success) assert.fail(`${staging.id}:${id}: ${JSON.stringify(made.errors)}`);
       stated = made.value;
+    } else if (rig.target === "skin") {
+      stated = compiler.model.product({ target: "skin", id: rig.id }, { type: "rig" }).value ?? undefined;
     } else {
-      stated = compiler.model.product(
-        { target: rig.target, id: rig.id } as IAutoMovieCompilerModel.ISource,
-        { type: "rig" },
-      ).value ?? undefined;
+      assert.fail(`${staging.id}:${id}: unsupported rig reference target ${rig.target}`);
     }
     assert.ok(stated, `${staging.id}:${id}: rig is available`);
     const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: stated! });
