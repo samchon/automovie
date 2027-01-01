@@ -99,9 +99,11 @@ export function playMoment(
         if (!start && readRates !== null) readRates[i] = rates![s]!;
       }
       const whole: IPlayback["wholes"][number] = playback.wholes[number]!;
-      const own: Float64Array = whole ? whole.values(read) : read;
+      // Each body owns both arrays for this reading. Extend the followers
+      // in place, keeping the completed values separate from their rates.
+      const own: Float64Array = whole ? whole.values(read, read) : read;
       const ownRates: Float64Array | null = whole && readRates
-        ? whole.rates(own, readRates)
+        ? whole.rates(own, readRates, readRates)
         : readRates;
       const root = start
         ? declaredRoot(start.root, rated)
