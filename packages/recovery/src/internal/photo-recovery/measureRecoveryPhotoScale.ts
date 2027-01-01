@@ -32,9 +32,13 @@ export function measureRecoveryPhotoScale(
     : null;
   if (siteUnitM !== null && stated === null)
     tell("$input.siteUnitM", "Use a positive length in metres.");
+  function representable(value: number): boolean {
+    return value - value === 0;
+  }
   let lower: IBound | null = null,
     upper: IBound | null = null;
-  const spans: number[] = [];
+  const spans: (number | null)[] = new Array<number | null>(distances.length).fill(null);
+  const measured: boolean[] = new Array<boolean>(distances.length).fill(false);
   const logarithms: number[] = [];
   for (
     const [i, { between, distanceM, uncertaintyM, source, revision }] of
@@ -45,9 +49,8 @@ export function measureRecoveryPhotoScale(
         (value: number, k: number): number => value - between[0][k]!,
       ),
     );
-    spans.push(span);
     // Detects overflow of this code's own arithmetic.
-    const representableSpan: boolean = span > 0 && span < Infinity;
+    const representableSpan: boolean = span > 0 && span < Infinity && representable(span);
     if (!representableSpan) {
       tell(
         `$input.distances[${i}].between`,
@@ -55,10 +58,11 @@ export function measureRecoveryPhotoScale(
       );
       continue;
     }
+    spans[i] = span;
     const usableMeasurement: boolean = source.trim().length > 0 &&
       (revision === undefined || revision.trim().length > 0) &&
-      distanceM > 0 && distanceM < Infinity &&
-      (uncertaintyM === null || (uncertaintyM >= 0 && uncertaintyM < distanceM));
+      distanceM > 0 && distanceM < Infinity && representable(distanceM) &&
+      (uncertaintyM === null || (uncertaintyM >= 0 && uncertaintyM < distanceM && representable(uncertaintyM)));
     if (!usableMeasurement) {
       tell(
         `$input.distances[${i}]`,
@@ -66,10 +70,26 @@ export function measureRecoveryPhotoScale(
       );
       continue;
     }
-    logarithms.push(AutoMovieGeometryMath.log(distanceM / span));
+    const ratio: number = distanceM / span;
+    if (!(ratio > 0 && ratio < Infinity && representable(ratio))) {
+      tell(`$input.distances[${i}]`, "The measured ratio is outside the representable range.");
+      continue;
+    }
+    const uncertaintyRatio: number = uncertaintyM === null ? 0 : uncertaintyM / span;
+    if (!(uncertaintyRatio >= 0 && uncertaintyRatio < Infinity && representable(uncertaintyRatio))) {
+      tell(`$input.distances[${i}]`, "The error bound is outside the representable range.");
+      continue;
+    }
+    const least: number = ratio - uncertaintyRatio,
+      most: number = ratio + uncertaintyRatio;
+    if (!(least > 0 && least < Infinity && most > 0 && most < Infinity &&
+      representable(least) && representable(most))) {
+      tell(`$input.distances[${i}]`, "The error bound is outside the representable range.");
+      continue;
+    }
+    measured[i] = true;
+    logarithms.push(AutoMovieGeometryMath.log(ratio));
     if (uncertaintyM === null) continue;
-    const least: number = (distanceM - uncertaintyM) / span,
-      most: number = (distanceM + uncertaintyM) / span;
     if (lower === null || least > lower.value) lower = { value: least, source };
     if (upper === null || most < upper.value) upper = { value: most, source };
   }
@@ -100,7 +120,7 @@ export function measureRecoveryPhotoScale(
   const metresPerUnit: number | null =
     stated ??
     (lower !== null && upper !== null
-      ? (lower.value + upper.value) / 2
+      ? lower.value + (upper.value - lower.value) / 2
       : logarithms.length === 0
         ? null
         : AutoMovieGeometryMath.exp(
@@ -111,18 +131,34 @@ export function measureRecoveryPhotoScale(
             ),
           ));
   const representableScale: boolean = metresPerUnit === null ||
-    (metresPerUnit > 0 && metresPerUnit < Infinity);
+    (metresPerUnit > 0 && metresPerUnit < Infinity && representable(metresPerUnit));
   if (!representableScale)
     tell("$input.distances", "The measured lengths give an unrepresentable scale.");
+  const differencesM: (number | null)[] = [];
+  if (metresPerUnit !== null && representableScale) {
+    for (const [i, { distanceM }] of distances.entries()) {
+      if (!measured[i] || spans[i] === null) {
+        differencesM.push(null);
+        continue;
+      }
+      const scaled: number = spans[i]! * metresPerUnit;
+      const difference: number = scaled - distanceM;
+      if (!(scaled > 0 && scaled < Infinity && difference > -Infinity && difference < Infinity &&
+        representable(scaled) && representable(difference))) {
+        tell(`$input.distances[${i}]`, "The scaled length residual is outside the representable range.");
+        differencesM.push(null);
+        continue;
+      }
+      differencesM.push(difference);
+    }
+  }
   const value: AutoMovieRecoveryPhotoCalibration.IScale | null = metresPerUnit === null || !representableScale
     ? null
     : {
         metresPerUnit,
         minimum: lower?.value ?? null,
         maximum: upper?.value ?? null,
-        differencesM: distances.map(
-          ({ distanceM }: AutoMovieRecoveryPhotoCalibration.IDistance, i: number): number => spans[i]! * metresPerUnit - distanceM,
-        ),
+        differencesM,
       };
   return errors.length === 0
     ? { success: true, value }

@@ -3,7 +3,9 @@ import { describe, test } from "vitest";
 import type { IAutoMovieRecoveryOpenContinuation } from "../contracts";
 
 import { recoveryPrismOracle } from "../test/recovery/recoveryPrismOracle";
+import { reconstructRecoveryOpenRun } from "../artifact-reconstruction/reconstructRecoveryOpenRun";
 import { prepareRecoveryLocalContinuation } from "./prepareRecoveryLocalContinuation";
+import { prepareRecoveryOpenRuns } from "./prepareRecoveryOpenRuns";
 
 describe("prepareRecoveryLocalContinuation", (): void => {
   /** The prism's two saved stations, each with one open straight arc, paired once. */
@@ -25,6 +27,10 @@ describe("prepareRecoveryLocalContinuation", (): void => {
       graph: {
         sourceIdentity: "prism",
         sourceSelectionIdentity: "prism-selection",
+        stations: [
+          { coordinateMm: 0, heightMm: 0, side: null },
+          { coordinateMm: 2, heightMm: 2, side: null },
+        ],
         intervals: [{ beforeSection: 0, afterSection: 1, pairs: [{ before: 0, after: 0, reverseAfter: false }], unresolved: [] }],
         orientations: [[1], [1]],
         diagnostics: [],
@@ -78,6 +84,40 @@ describe("prepareRecoveryLocalContinuation", (): void => {
         () => prepareRecoveryLocalContinuation(b, g),
         /Open continuation source identities must match the saved mesh sections/u,
       );
+  });
+
+  test("binds ordered physical stations and cut sides through every graph reader", (): void => {
+    const { bundle, graph } = twoSavedStations();
+    const shiftedBundle = {
+      ...bundle,
+      loft: {
+        ...bundle.loft,
+        sections: bundle.loft.sections.map((section) => ({ ...section, coordinateMm: section.coordinateMm + 0.5 })),
+      },
+      reports: bundle.reports.map((report) => ({ ...report, coordinateMm: report.coordinateMm + 0.5 })),
+    };
+    const shiftedGraph = {
+      ...graph,
+      stations: [
+        { coordinateMm: 0.5, heightMm: 0.5, side: null },
+        { coordinateMm: 2.5, heightMm: 2.5, side: null },
+      ],
+    };
+    assert.ok(prepareRecoveryLocalContinuation(bundle, graph).pairs === 1);
+    assert.ok(prepareRecoveryOpenRuns(bundle, graph).pairs === 1);
+    assert.equal(reconstructRecoveryOpenRun(bundle, graph).openReports.pairs, 1);
+    for (const [target, foreign] of [
+      [bundle, shiftedGraph],
+      [shiftedBundle, graph],
+    ] as const) {
+      assert.throws(() => prepareRecoveryLocalContinuation(target, foreign), /station addresses/u);
+      assert.throws(() => prepareRecoveryOpenRuns(target, foreign), /station addresses/u);
+      assert.throws(() => reconstructRecoveryOpenRun(target, foreign), /station addresses/u);
+    }
+    const wrongSide = { ...graph, stations: [{ coordinateMm: 0, heightMm: 0, side: "below" as const }, graph.stations[1]!] };
+    assert.throws(() => prepareRecoveryLocalContinuation(bundle, wrongSide), /station addresses/u);
+    const wrongHeight = { ...graph, stations: [{ ...graph.stations[0]!, heightMm: 1 }, graph.stations[1]!] };
+    assert.throws(() => prepareRecoveryLocalContinuation(bundle, wrongHeight), /station addresses/u);
   });
 
   test("refuses incomplete sidecars, unaddressed arcs and overlapping records", (): void => {

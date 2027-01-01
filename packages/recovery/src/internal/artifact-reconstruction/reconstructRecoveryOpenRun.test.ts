@@ -25,6 +25,10 @@ describe("reconstructRecoveryOpenRun", (): void => {
       graph: {
         sourceIdentity: "prism",
         sourceSelectionIdentity: "prism-selection",
+        stations: [
+          { coordinateMm: 0, heightMm: 0, side: null },
+          { coordinateMm: 2, heightMm: 2, side: null },
+        ],
         intervals: [{ beforeSection: 0, afterSection: 1, pairs: [{ before: 0, after: 0, reverseAfter: false }], unresolved: [] }],
         orientations: [[1], [1]],
         diagnostics: [],

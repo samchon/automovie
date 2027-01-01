@@ -13,21 +13,25 @@ export function validateGuideHeldOut(
   const rows: IGuideRow[] = [];
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   if (heldOut.length === 0) return { rows, errors };
-  const low: number = trainingStationsMm[0]!;
-  const high: number = trainingStationsMm[trainingStationsMm.length - 1]!;
+  const low: number = trainingStationsMm[0] ?? -Infinity;
+  const high: number = trainingStationsMm[trainingStationsMm.length - 1] ?? Infinity;
+  const training: Set<number> = new Set(trainingStationsMm);
   for (const [i, section] of heldOut.entries()) {
     const path: string = `${pathPrefix}[${i}]`;
-    // A translated pair of stations can span more than the binary64 range.
-    if (i > 0 && (section.stationMm <= heldOut[i - 1]!.stationMm ||
-      section.stationMm - heldOut[0]!.stationMm === Infinity))
-      errors.push(recoveryAdmissionFinding(path + ".stationMm", section.stationMm, "Increasing stations.",
-        "The held-out station interval is reversed, repeated or overflows.", "Use ordered local coordinates."));
-    else if (section.stationMm < low || section.stationMm > high)
-      errors.push(recoveryAdmissionFinding(path + ".stationMm", section.stationMm,
+    const station: number = section.stationMm;
+    const representableStation: boolean = station - station === 0;
+    const increasing: boolean = representableStation && (i === 0 ||
+      (station > heldOut[i - 1]!.stationMm && station - heldOut[0]!.stationMm < Infinity));
+    if (!increasing)
+      errors.push(recoveryAdmissionFinding(path + ".stationMm", station, "Increasing representable stations.",
+        "The held-out station interval is reversed, repeated, unordered or overflows.",
+        "Use ordered local coordinates."));
+    else if (trainingStationsMm.length >= 2 && (station < low || station > high))
+      errors.push(recoveryAdmissionFinding(path + ".stationMm", station,
         "A station inside the fitted band.", "A held-out cut lies outside the training station interval.",
         "Reserve a cut inside the training band."));
-    else if (trainingStationsMm.includes(section.stationMm))
-      errors.push(recoveryAdmissionFinding(path + ".stationMm", section.stationMm,
+    else if (training.has(station))
+      errors.push(recoveryAdmissionFinding(path + ".stationMm", station,
         "A station not used to choose the guide model.", "A held-out cut repeats a training station.",
         "Reserve an independent station."));
     const row: IGuideRow | null = polarRow(section);

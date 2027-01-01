@@ -126,13 +126,14 @@ describe("resumeRecoveryContours", (): void => {
       ...input,
       triangles: input.triangles.map((triangle) => new Proxy(triangle, {
         get(target, key, receiver): unknown {
-          if (key === "map") ++reads;
+          ++reads;
           return Reflect.get(target, key, receiver);
         },
       })),
     };
     const single = resumeRecoveryContours(measured, { curveFormat: "bezier" });
     const singleReads = reads;
+    assert.ok(singleReads > 0);
     reads = 0;
     const duplicate = resumeRecoveryContours({
       ...measured,
@@ -145,6 +146,16 @@ describe("resumeRecoveryContours", (): void => {
     assert.deepEqual(duplicate.value?.sections.map(({ coordinateMm }) => coordinateMm), [1]);
     assert.equal(duplicate.value?.fits.length, single.value?.fits.length);
     assert.equal(reads, singleReads, "the duplicate plane must not be recut");
+    const failedFirst: IAutoMovieRecoverySavedSection = { ...saved, sourceLineage: [] };
+    reads = 0;
+    const recovered = resumeRecoveryContours({
+      ...measured,
+      savedSections: [failedFirst, saved],
+    }, { curveFormat: "bezier" });
+    assert.equal(recovered.type, "partial");
+    assert.deepEqual(recovered.errors.map(({ path }) => path), ["$input.savedSections[0]"]);
+    assert.equal(recovered.value?.fits.length, single.value?.fits.length);
+    assert.equal(reads, singleReads, "the failed plane must not be cut again for the valid retry");
   });
 
   test("leaves out foreign sections, unfailed targets and unused policies and cancels before work", (): void => {

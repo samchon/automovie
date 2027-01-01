@@ -7,6 +7,7 @@ import type {
 } from "../contracts";
 
 import { extractRecoveryMeshSections } from "./extractRecoveryMeshSections";
+import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("extractRecoveryMeshSections", (): void => {
@@ -94,10 +95,32 @@ describe("extractRecoveryMeshSections", (): void => {
       return undefined;
     });
     assert.equal(result.success, false);
-    assert.equal(result.value, null);
+    assert.ok(result.value !== null);
     assert.deepEqual(result.errors.map(({ path }) => path), ["$input.stepMm"]);
     assert.match(result.errors[0]!.reason, /representable strict ordering/u);
-    assert.deepEqual(progress, []);
+    assert.ok(progress.includes("sections"));
+    assert.ok(result.value.loft.sections.length >= 2);
+    const prefix = extractRecoveryMeshSections({
+      ...input,
+      verticesMm: vertices,
+      triangles,
+      stepMm,
+      maxSections: 64,
+    }, undefined, 2);
+    assert.equal(prefix.success, true);
+    assert.equal(prefix.value.loft.sections.length, 2);
+    assert.ok(prefix.value.coverage !== undefined && prefix.value.coverage.plannedSections > 2);
+    const cancelled = extractRecoveryMeshSections({
+      ...input,
+      verticesMm: vertices,
+      triangles,
+      stepMm,
+      maxSections: 64,
+    }, (phase: string, completed: number): ReturnType<typeof recoveryCancellation> | undefined =>
+      phase === "sections" && completed === 1 ? recoveryCancellation("sections") : undefined);
+    assert.equal(cancelled.success, false);
+    assert.equal(cancelled.value, null);
+    assert.deepEqual(cancelled.errors.map(({ path }) => path), ["sections"]);
   });
 
   test("leaves out a triangle with a missing corner and keeps the source numbers of the others", (): void => {

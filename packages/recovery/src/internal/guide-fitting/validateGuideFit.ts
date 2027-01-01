@@ -17,15 +17,14 @@ export function validateGuideFit(
 ): IAutoMovieRecoveryResult<AutoMovieRecoveryGuideFitting.IValidation> {
   const operator: string = "radial-guide-validation/1";
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
-  if (toleranceMm <= 0)
+  const validTolerance: boolean = toleranceMm > 0 && toleranceMm < Infinity && toleranceMm - toleranceMm === 0;
+  if (!validTolerance)
     errors.push(recoveryAdmissionFinding("$input.toleranceMm", toleranceMm, "Positive millimetres.",
       "The validation tolerance must be positive.", "Specify the allowed radial error."));
   const admitted = validateGuideHeldOut(heldOut, fit.trainingStationsMm, "$input.heldOut");
   errors.push(...admitted.errors);
   if (errors.length) return interruptedRecovery(operator, { success: false, value: null, errors });
   const measured = measureGuideCuts(fit.model, admitted.rows, toleranceMm, "$input.heldOut");
-  if (measured.modelErrors.length)
-    return interruptedRecovery(operator, { success: false, value: null, errors: measured.modelErrors });
   const value: AutoMovieRecoveryGuideFitting.IValidation = {
     errorsMm: measured.errorsMm,
     errorMm: measured.errorMm,

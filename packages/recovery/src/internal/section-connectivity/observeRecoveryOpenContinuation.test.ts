@@ -11,6 +11,7 @@ import type {
 
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { cutRecoveryMeshLevel } from "../level-sections/cutRecoveryMeshLevel";
+import { traceRecoveryLevelBorders } from "../level-sections/traceRecoveryLevelBorders";
 import { observeRecoveryOpenContinuation } from "./observeRecoveryOpenContinuation";
 
 const rectangle: IAutoMovieRecoveryInput = {
@@ -205,60 +206,71 @@ test("retains the saved ordinals as unresolved when their ends lie elsewhere", (
 });
 
 test("shares one side cut at nonvertex heights and keeps both sides at vertex heights", (): void => {
-  function countedSource(): { source: IAutoMovieRecoveryInput; reads: () => number } {
-    let reads = 0;
+  function countedSource(): { source: IAutoMovieRecoveryInput; maps: () => number; ties: () => number } {
+    let maps = 0, ties = 0;
     return {
       source: {
         ...rectangle,
         triangles: rectangle.triangles.map((triangle) => new Proxy(triangle, {
           get(target, key, receiver): unknown {
-            if (key === "map") ++reads;
+            if (key === "map") ++maps;
+            if (key === Symbol.iterator) ++ties;
             return Reflect.get(target, key, receiver);
           },
         })),
       },
-      reads: (): number => reads,
+      maps: (): number => maps,
+      ties: (): number => ties,
     };
   }
-  const nonvertex = countedSource();
-  const nonvertexBundle = saved(rectangle, true, [0.5, 1.5]);
-  const nonvertexResult = requireRecoveryValue(observeRecoveryOpenContinuation(nonvertex.source, nonvertexBundle));
-  assert.equal(nonvertexResult.orientations.length, 2);
+  const faces = [0, 1];
+  const heights = rectangle.verticesMm.map(([, , z]) => z);
+  for (const stations of [[0.5, 1.5], [0.25, 0.5, 1.5, 1.75]]) {
+    const nonvertex = countedSource();
+    const bundle = saved(rectangle, true, stations);
+    const result = requireRecoveryValue(observeRecoveryOpenContinuation(nonvertex.source, bundle));
+    assert.equal(result.orientations.length, stations.length);
+    const tieBound: number = (stations.length + rectangle.verticesMm.length) * faces.length;
+    assert.ok(nonvertex.ties() > 0 && nonvertex.ties() <= tieBound, `${nonvertex.ties()} tie scans exceed ${tieBound}`);
+    let controlMaps = 0;
+    const controlSkin = {
+      vertices: rectangle.verticesMm,
+      triangles: rectangle.triangles.map((triangle) => new Proxy(triangle, {
+        get(target, key, receiver): unknown {
+          if (key === "map") ++controlMaps;
+          return Reflect.get(target, key, receiver);
+        },
+      })),
+      canon: Int32Array.from(rectangle.verticesMm.keys()),
+    };
+    for (const height of stations) {
+      cutRecoveryMeshLevel(controlSkin, heights, faces, height, "below");
+      cutRecoveryMeshLevel(controlSkin, heights, faces, height, "above");
+      traceRecoveryLevelBorders(controlSkin, heights, faces, height);
+    }
+    // Preparation, critical classification and each adjacent slab query read
+    // one map per face and interval; a shared station then needs one cut and one
+    // border trace. A two-sided station needs one extra cut.
+    const baseline: number = 2 * faces.length * stations.length;
+    const bound: number = baseline + 2 * faces.length * stations.length;
+    assert.ok(baseline + controlMaps > bound, "the two-sided control must exceed the derived saving bound");
+    assert.ok(nonvertex.maps() <= bound, `${nonvertex.maps()} <= ${bound}`);
+    assert.ok(nonvertex.maps() <= baseline + controlMaps, `${nonvertex.maps()} <= ${baseline + controlMaps}`);
+  }
   const vertex = countedSource();
-  const vertexBundle = saved(rectangle, true, [0.5, 2]);
-  const vertexResult = observeRecoveryOpenContinuation(vertex.source, vertexBundle);
+  const vertexResult = observeRecoveryOpenContinuation(vertex.source, saved(rectangle, true, [0.5, 2]));
   assert.ok(vertexResult.success);
   assert.equal(requireRecoveryValue(vertexResult).orientations.length, 2);
-  assert.ok(nonvertex.reads() < vertex.reads(), `${nonvertex.reads()} must stay below ${vertex.reads()}`);
-
-  let controlReads = 0;
-  const controlSource: IAutoMovieRecoveryInput = {
-    ...rectangle,
-    triangles: rectangle.triangles.map((triangle) => new Proxy(triangle, {
-      get(target, key, receiver): unknown {
-        if (key === "map") ++controlReads;
-        return Reflect.get(target, key, receiver);
-      },
-    })),
-  };
-  for (const height of [0.5, 1.5]) {
-    const faces = [0, 1];
-    cutRecoveryMeshLevel(
-      { vertices: controlSource.verticesMm, triangles: controlSource.triangles, canon: Int32Array.from(controlSource.verticesMm.keys()) },
-      controlSource.verticesMm.map(([, , z]) => z),
-      faces,
-      height,
-      "below",
-    );
-    cutRecoveryMeshLevel(
-      { vertices: controlSource.verticesMm, triangles: controlSource.triangles, canon: Int32Array.from(controlSource.verticesMm.keys()) },
-      controlSource.verticesMm.map(([, , z]) => z),
-      faces,
-      height,
-      "above",
-    );
-  }
-  assert.ok(controlReads > 0);
+  // The vertex height scans its active faces once per side, while the nonvertex height scans once.
+  const vertexTieBound: number = (2 + rectangle.verticesMm.length) * faces.length;
+  assert.ok(vertex.ties() > 0 && vertex.ties() <= vertexTieBound, `${vertex.ties()} tie scans exceed ${vertexTieBound}`);
+  // Direct mapped side reads perform one tie scan per station without a second side.
+  const directBundle = saved(rectangle, true, [0.5, 1.5]);
+  directBundle.levels = [{ coordinateMm: 0.5, beforeMm: 0.5, afterMm: 1.5 }];
+  const direct = countedSource();
+  const directResult = observeRecoveryOpenContinuation(direct.source, directBundle);
+  assert.ok(directResult.success);
+  assert.ok(direct.ties() > 0 && direct.ties() <= 4 * faces.length);
 });
 
 test("binds open continuation to matching source and selection identities before cutting", (): void => {
@@ -290,6 +302,36 @@ test("binds open continuation to matching source and selection identities before
     assert.equal(result.errors[0]!.path, path);
   }
   assert.equal(reads, 0, "identity refusal must precede any cut");
+});
+
+test("records ordered station sides and refuses ambiguous level addresses", (): void => {
+  const bundle = saved(rectangle, true);
+  const matched = requireRecoveryValue(observeRecoveryOpenContinuation(rectangle, bundle));
+  assert.deepEqual(matched.stations, [
+    { coordinateMm: 0.5, heightMm: 0.5, side: null },
+    { coordinateMm: 1.5, heightMm: 1.5, side: null },
+  ]);
+  const mapped: IAutoMovieRecoveryMeshSections = {
+    ...bundle,
+    levels: [{ coordinateMm: 0.5, beforeMm: 0.5, afterMm: 1.5 }],
+  };
+  const graph = requireRecoveryValue(observeRecoveryOpenContinuation(rectangle, mapped));
+  assert.deepEqual(graph.stations, [
+    { coordinateMm: 0.5, heightMm: 0.5, side: "below" },
+    { coordinateMm: 1.5, heightMm: 0.5, side: "above" },
+  ]);
+  const ambiguous: IAutoMovieRecoveryMeshSections = {
+    ...bundle,
+    levels: [
+      { coordinateMm: 0.5, beforeMm: 0.5, afterMm: 1.5 },
+      { coordinateMm: 1.5, beforeMm: 1.5, afterMm: 2.5 },
+    ],
+  };
+  const refused = observeRecoveryOpenContinuation(rectangle, ambiguous);
+  assert.equal(refused.success, false);
+  assert.equal(refused.value, null);
+  assert.equal(refused.errors[0]!.path, "$input.bundle.levels[1]");
+  assert.match(refused.errors[0]!.reason, /level addresses overlap or repeat/u);
 });
 
 test("refuses to reuse saved open sections after the registered policy or station addresses change", (): void => {

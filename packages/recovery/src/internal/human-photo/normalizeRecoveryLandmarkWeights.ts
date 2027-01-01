@@ -81,12 +81,23 @@ export function normalizeRecoveryLandmarkWeights(
     minY: number = Infinity,
     maxY: number = -Infinity;
   for (let i: number = 0; i < count; ++i) {
-    if (weights[i]! > 0) {
+    const score: number = weights[i]!;
+    if (score > 0) {
       valid.push(i);
       minX = Math.min(minX, points2d[2 * i]!);
       maxX = Math.max(maxX, points2d[2 * i]!);
       minY = Math.min(minY, points2d[2 * i + 1]!);
       maxY = Math.max(maxY, points2d[2 * i + 1]!);
+    } else if (score <= 0) {
+      // A nonpositive score is an intentional omission.
+    } else {
+      return undecided(
+        `$input.weights[${i}]`,
+        { termination: "invalidInput" },
+        "Scores that are positive, zero or negative.",
+        "The score has no defined sign and is neither active nor an intentional omission.",
+        "Supply a numeric detector score for every landmark.",
+      );
     }
   }
   validCount = valid.length;

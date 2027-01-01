@@ -38,6 +38,35 @@ export function prepareRecoveryLocalContinuation(
         "Open continuation source identities must match the saved mesh sections",
       );
   }
+  const expectedSides: Map<number, { heightMm: number; side: "below" | "above" }> = new Map();
+  for (const [i, level] of (bundle.levels ?? []).entries()) {
+    if (Object.is(level.beforeMm, level.afterMm) ||
+      expectedSides.has(level.beforeMm) || expectedSides.has(level.afterMm))
+      throw new Error("Open continuation level addresses must be unique");
+    expectedSides.set(level.beforeMm, { heightMm: level.coordinateMm, side: "below" });
+    expectedSides.set(level.afterMm, { heightMm: level.coordinateMm, side: "above" });
+  }
+  if (graph.stations.length !== bundle.reports.length)
+    throw new Error(
+      "Open continuation station addresses must match the saved mesh sections",
+    );
+  for (const [i, report] of bundle.reports.entries()) {
+    const mapped: { heightMm: number; side: "below" | "above" } | undefined = expectedSides.get(report.coordinateMm);
+    const expected = {
+      coordinateMm: report.coordinateMm,
+      heightMm: mapped?.heightMm ?? report.coordinateMm,
+      side: mapped?.side ?? null,
+    };
+    const actual = graph.stations[i]!;
+    if (
+      !Object.is(actual.coordinateMm, expected.coordinateMm) ||
+      !Object.is(actual.heightMm, expected.heightMm) ||
+      actual.side !== expected.side
+    )
+      throw new Error(
+        "Open continuation station addresses must match the saved mesh sections",
+      );
+  }
   function key(n: IAutoMovieRecoveryOpenArcAddress): string {
     return `${n.section}:${n.arc}`;
   }

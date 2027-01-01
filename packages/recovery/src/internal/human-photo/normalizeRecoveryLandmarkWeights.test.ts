@@ -77,6 +77,14 @@ describe("normalizeRecoveryLandmarkWeights", (): void => {
     assert.ok(!badScore.success);
     assert.equal(badScore.errors[0]?.path, "$input.weights[1]");
     assert.deepEqual([...badScore.value.normalized], [0, 0, 0]);
+    const unorderedScore = normalizeRecoveryLandmarkWeights({
+      points2d: new Float64Array([0, 0, 2, 0, 4, 0]),
+      weights: new Float64Array([1, Number.NaN, 1]), relativeError: 0.01, power: 1,
+    });
+    assert.ok(!unorderedScore.success);
+    assert.equal(unorderedScore.errors[0]?.path, "$input.weights[1]");
+    assert.equal(unorderedScore.errors[0]?.value.termination, "invalidInput");
+    assert.deepEqual([...unorderedScore.value.normalized], [0, 0, 0]);
     // Omitted nonpositive scores never read or widen the active coordinate box.
     const omitted = normalizeRecoveryLandmarkWeights({
       points2d: new Float64Array([0, 0, Number.NaN, Number.NaN, 4, 0]),

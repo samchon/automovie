@@ -259,15 +259,6 @@ function extract(
     levels.push(levelEntry);
     levelByAfterMm.set(aboveMm, levelEntry);
   }
-  for (let i: number = 1; i < cuts.length; i++) {
-    const previous: number = cuts[i - 1]!.coordinateMm;
-    const coordinateMm: number = cuts[i]!.coordinateMm;
-    if (coordinateMm <= previous)
-      return refuseRecoveryAdmission("$input.stepMm", { previousMm: previous, coordinateMm },
-        "Strictly increasing representable station coordinates.",
-        "Section stations have no representable strict ordering",
-        "Change the station step or sweep axis so adjacent stations remain distinct.");
-  }
   const cache: Map<number, IExtractRecoveryMeshSectionsCacheEntry> = new Map();
   let observations: number = 0,
     spans: number = 0;
@@ -343,8 +334,16 @@ function extract(
       ? (fitted.value.section.loops[0] ?? null)
       : { curve: arc.curve, winding: input.sourceOrientationSign };
   }
-  for (const requested of requestedLevels) {
+  for (const [levelIndex, requested] of requestedLevels.entries()) {
     const { coordinateMm, contours, ended }: ICut = requested;
+    if (levelIndex > 0 && coordinateMm <= requestedLevels[levelIndex - 1]!.coordinateMm) {
+      stopped = refuseRecoveryAdmission("$input.stepMm",
+        { previousMm: requestedLevels[levelIndex - 1]!.coordinateMm, coordinateMm },
+        "Strictly increasing representable station coordinates.",
+        "Section stations have no representable strict ordering",
+        "Change the station step or sweep axis so adjacent stations remain distinct.");
+      break;
+    }
     const observation: ReturnType<typeof observeRecoverySection> = observe(
       requested,
       contours,

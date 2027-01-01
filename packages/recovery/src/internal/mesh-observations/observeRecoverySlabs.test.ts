@@ -125,13 +125,14 @@ describe("observeRecoverySlabs", (): void => {
       ...input,
       triangles: input.triangles.map((triangle) => new Proxy(triangle, {
         get(target, key, receiver): unknown {
-          if (key === "map") ++reads;
+          ++reads;
           return Reflect.get(target, key, receiver);
         },
       })),
     };
     const single = observeRecoverySlabs(measured);
     const singleReads = reads;
+    assert.ok(singleReads > 0);
     reads = 0;
     const duplicate = observeRecoverySlabs({
       ...measured,
@@ -146,14 +147,30 @@ describe("observeRecoverySlabs", (): void => {
     assert.deepEqual(single.value?.sections, duplicate.value?.sections);
 
     const failedFirst: IAutoMovieRecoverySavedSection = { ...saved, sourceLineage: [] };
+    reads = 0;
     const recovered = observeRecoverySlabs({
-      ...input,
+      ...measured,
       savedSections: [failedFirst, saved],
     });
     assert.equal(recovered.type, "partial");
     if (recovered.success) assert.fail("expected a partial failure");
     assert.deepEqual(recovered.errors.map(({ path }) => path), ["$input.savedSections[0]"]);
     assert.deepEqual(recovered.value?.sections.map(({ coordinateMm }) => coordinateMm), [1]);
+    assert.equal(reads, singleReads, "the failed plane must not be cut again for the valid retry");
+    // Positive control: two distinct planes perform more boundary work than one.
+    reads = 0;
+    const secondPlane: IAutoMovieRecoverySavedSection = {
+      ...saved,
+      coordinateMm: 2,
+      sourceLineage: [{
+        ...closed,
+        coordinateMm: 2,
+        publication: { success: true, type: "closed", loopIndex: 0, curveName: "tet2" },
+      }],
+    };
+    const distinct = observeRecoverySlabs({ ...measured, savedSections: [saved, secondPlane] });
+    assert.ok(distinct.success || distinct.type === "partial");
+    assert.ok(reads > singleReads, "two distinct planes must read more than one");
   });
 
   test("stops before work when cancelled and refuses an unresolved plane at its source", (): void => {

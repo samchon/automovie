@@ -16,17 +16,25 @@ export function measureGuideCuts(
   errorsMm: AutoMovieRecoveryGuideFitting.ICutError[];
   errorMm: number | null;
   findings: IAutoMovieRecoveryError[];
-  modelErrors: IAutoMovieRecoveryError[];
 } {
   const errorsMm: AutoMovieRecoveryGuideFitting.ICutError[] = [];
   const findings: IAutoMovieRecoveryError[] = [];
-  const modelErrors: IAutoMovieRecoveryError[] = [];
+  const sharedModelFaults: Set<string> = new Set();
   let maximum: number | null = null;
   const work = { boundaryChecks: 0 };
   for (const [i, row] of rows.entries()) {
     const read = readGuideSection(model, row.stationMm);
     if (!read.success) {
-      modelErrors.push(...read.errors);
+      for (const error of read.errors) {
+        if (error.path === "$stationMm") {
+          findings.push({ ...error, path: `${pathPrefix}[${i}].stationMm` });
+          continue;
+        }
+        const key: string = `${error.path}|${error.kind}|${error.reason}`;
+        if (sharedModelFaults.has(key)) continue;
+        sharedModelFaults.add(key);
+        findings.push(error);
+      }
       continue;
     }
     const template: IGuideRow | null = polarRow({
@@ -35,7 +43,7 @@ export function measureGuideCuts(
       pointsMm: read.value.pointsMm,
     });
     if (template === null) {
-      modelErrors.push(recoveryFinding(`${pathPrefix}[${i}].pointsMm`, "refused",
+      findings.push(recoveryFinding(`${pathPrefix}[${i}].pointsMm`, "refused",
         "The reconstructed section is not a single closed star-shaped loop."));
       continue;
     }
@@ -46,5 +54,5 @@ export function measureGuideCuts(
       findings.push(recoveryFinding(`${pathPrefix}[${i}]`, "refused",
         `Held-out reconstruction error ${arc.miss} mm exceeds the tolerance of ${toleranceMm} mm.`));
   }
-  return { errorsMm, errorMm: maximum, findings, modelErrors };
+  return { errorsMm, errorMm: maximum, findings };
 }

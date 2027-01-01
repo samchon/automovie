@@ -48,6 +48,22 @@ describe("fitRecoveryHomographyConsensus", (): void => {
     assert.ok(result.score.indices.length < result.forbiddenSupport, `${result.score.indices.length} supported`);
   });
 
+  test("keeps equal-size changed supports distinct", (): void => {
+    const first: [number, number][] = fixture.pixels[0];
+    const base: [number, number][] = first.map(transfer);
+    const one: [number, number][] = base.map((pixel, at): [number, number] =>
+      at === 2 ? [pixel[0] + 50, pixel[1]] : pixel);
+    const two: [number, number][] = base.map((pixel, at): [number, number] =>
+      at === 7 ? [pixel[0] + 50, pixel[1]] : pixel);
+    const a = fit(first, one);
+    const b = fit(first, two);
+    assert.equal(a.score.indices.length, 39);
+    assert.equal(b.score.indices.length, 39);
+    assert.ok(!a.score.indices.includes(2) && a.score.indices.includes(7));
+    assert.ok(!b.score.indices.includes(7) && b.score.indices.includes(2));
+    assert.notDeepEqual(a.score.indices, b.score.indices);
+  });
+
   test("refuses fewer than four pairs and unpaired points", (): void => {
     const first: [number, number][] = fixture.pixels[0];
     assert.throws(() => fit(first.slice(0, 3), first.slice(0, 3).map(transfer)), { termination: "missingEvidence" });

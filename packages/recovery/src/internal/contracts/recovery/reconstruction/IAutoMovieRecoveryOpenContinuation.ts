@@ -1,6 +1,9 @@
 import type {
   IAutoMovieRecoveryOpenContinuationInterval,
 } from "./IAutoMovieRecoveryOpenContinuationInterval";
+import type {
+  IAutoMovieRecoveryOpenContinuationStation,
+} from "./IAutoMovieRecoveryOpenContinuationStation";
 
 /**
  * Source-backed adjacency evidence and orientation for previously saved open
@@ -12,6 +15,9 @@ export interface IAutoMovieRecoveryOpenContinuation {
 
   /** Caller-attested source selection identity shared with the mesh sections. */
   sourceSelectionIdentity: string;
+
+  /** Ordered saved station coordinates, physical heights and cut sides. */
+  stations: readonly IAutoMovieRecoveryOpenContinuationStation[];
 
   /** Ordered adjacency records for every consecutive pair of saved sections. */
   intervals: IAutoMovieRecoveryOpenContinuationInterval[];

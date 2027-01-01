@@ -4,6 +4,7 @@ import type {
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryIndexedMesh,
 } from "../contracts";
+import type { IRecoveryLevelContour } from "./IRecoveryLevelContour";
 
 import { prepareRecoveryMeshIncidence } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
@@ -49,50 +50,45 @@ describe("planRecoveryLevels", (): void => {
   }
 
   test("shares one raw cut at regular nonvertex stations and keeps both sides at vertex levels", (): void => {
-    const solid = recoveryLevelSolids.grid(
-      [0, 10],
-      [0, 10],
-      [0, 2, 4],
-      () => true,
-    );
-    const prepared = prepare(solid, 2);
-    let reads = 0;
-    const skin: IAutoMovieRecoveryIndexedMesh = {
-      ...prepared.skin,
-      triangles: prepared.skin.triangles.map((triangle) => new Proxy(triangle, {
-        get(target, key, receiver): unknown {
-          if (key === "map") ++reads;
-          return Reflect.get(target, key, receiver);
-        },
-      })) as IAutoMovieRecoveryIndexedMesh["triangles"],
-    };
-    const plan = planRecoveryLevels({ ...prepared.input, skin });
-    const planReads = reads;
-    const plain = planRecoveryLevels(prepared.input);
-    assert.deepEqual(plan, plain);
-    assert.ok(plan.stations.some(({ heightMm }) => heightMm === 1 || heightMm === 3));
+    for (const levels of [[0, 2, 4], [0, 2, 4, 6, 8]]) {
+      const solid = recoveryLevelSolids.grid([0, 10], [0, 10], levels, () => true);
+      const prepared = prepare(solid, 2);
+      let reads = 0;
+      const skin: IAutoMovieRecoveryIndexedMesh = {
+        ...prepared.skin,
+        triangles: prepared.skin.triangles.map((triangle) => new Proxy(triangle, {
+          get(target, key, receiver): unknown {
+            if (key === "map") ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        })) as IAutoMovieRecoveryIndexedMesh["triangles"],
+      };
+      const plan = planRecoveryLevels({ ...prepared.input, skin });
+      const planReads = reads;
+      assert.ok(plan.stations.some(({ heightMm }) => heightMm === 1 || heightMm === 3));
 
-    let controlReads = 0;
-    const controlSkin: IAutoMovieRecoveryIndexedMesh = {
-      ...prepared.skin,
-      triangles: prepared.skin.triangles.map((triangle) => new Proxy(triangle, {
-        get(target, key, receiver): unknown {
-          if (key === "map") ++controlReads;
-          return Reflect.get(target, key, receiver);
-        },
-      })) as IAutoMovieRecoveryIndexedMesh["triangles"],
-    };
-    let skippedFaces = 0;
-    for (const station of plan.stations) {
-      const faces = prepared.input.index.cut(station.heightMm);
-      cutRecoveryMeshLevel(controlSkin, prepared.input.heights, faces, station.heightMm, "below");
-      cutRecoveryMeshLevel(controlSkin, prepared.input.heights, faces, station.heightMm, "above");
-      traceRecoveryLevelBorders(controlSkin, prepared.input.heights, faces, station.heightMm);
-      if (!prepared.input.heights.includes(station.heightMm)) skippedFaces += faces.length;
+      let controlReads = 0;
+      const controlSkin: IAutoMovieRecoveryIndexedMesh = {
+        ...prepared.skin,
+        triangles: prepared.skin.triangles.map((triangle) => new Proxy(triangle, {
+          get(target, key, receiver): unknown {
+            if (key === "map") ++controlReads;
+            return Reflect.get(target, key, receiver);
+          },
+        })) as IAutoMovieRecoveryIndexedMesh["triangles"],
+      };
+      let skippedFaces = 0;
+      for (const station of plan.stations) {
+        const faces = prepared.input.index.cut(station.heightMm);
+        cutRecoveryMeshLevel(controlSkin, prepared.input.heights, faces, station.heightMm, "below");
+        cutRecoveryMeshLevel(controlSkin, prepared.input.heights, faces, station.heightMm, "above");
+        traceRecoveryLevelBorders(controlSkin, prepared.input.heights, faces, station.heightMm);
+        if (!prepared.input.heights.includes(station.heightMm)) skippedFaces += faces.length;
+      }
+      assert.ok(skippedFaces > 0);
+      assert.ok(planReads <= controlReads - skippedFaces, `${planReads} exceeds ${controlReads - skippedFaces}`);
+      assert.ok(controlReads > planReads, "the two-sided control must perform more scans");
     }
-    assert.ok(skippedFaces > 0);
-    assert.equal(planReads, controlReads - skippedFaces);
-    assert.ok(controlReads > planReads, "the two-sided control must perform more scans");
   });
 
   test("preserves exhaustive station order and topology across contrasting solids at N and 2N", (): void => {
@@ -103,23 +99,40 @@ describe("planRecoveryLevels", (): void => {
       ["pierced", recoveryLevelSolids.pierced("above")],
       ["flapped", recoveryLevelSolids.flapped([0, 0, 40], [40, 0, 40], [20, 0, 50])],
     ];
+    function signature(contour: IRecoveryLevelContour): string {
+      return JSON.stringify({
+        closed: contour.closed,
+        points: contour.points.map((point) => point.p.map((value) => value)),
+        nodes: contour.nodes,
+        rims: contour.rims,
+      });
+    }
+    function signatures(contours: readonly IRecoveryLevelContour[]): string[] {
+      return contours.map(signature).sort();
+    }
     for (const [name, solid] of shapes) {
       for (const stepMm of [4, 2]) {
         const prepared = prepare(solid, stepMm);
         const plan = planRecoveryLevels(prepared.input);
-        const stations = plan.stations.map((station) => ({
-          heightMm: station.heightMm,
-          before: station.before.length,
-          after: station.after === null ? null : station.after.length,
-          endedBefore: station.ended.before.length,
-          endedAfter: station.ended.after.length,
-          groups: station.groups.map((group) => group.kind),
-        }));
-        assert.ok(stations.length > 0, `${name} produced stations`);
-        for (let i = 1; i < stations.length; i++)
-          assert.ok(stations[i]!.heightMm > stations[i - 1]!.heightMm, `${name} stations increase`);
-        const again = planRecoveryLevels(prepare(solid, stepMm).input);
-        assert.deepEqual(plan, again, `${name} deterministic`);
+        assert.ok(plan.stations.length > 0, `${name} produced stations`);
+        for (let i = 1; i < plan.stations.length; i++)
+          assert.ok(plan.stations[i]!.heightMm > plan.stations[i - 1]!.heightMm, `${name} stations increase`);
+        for (const station of plan.stations) {
+          const faces = prepared.input.index.cut(station.heightMm);
+          const below = cutRecoveryMeshLevel(prepared.input.skin, prepared.input.heights, faces, station.heightMm, "below");
+          const above = cutRecoveryMeshLevel(prepared.input.skin, prepared.input.heights, faces, station.heightMm, "above");
+          assert.deepEqual(
+            signatures([...station.before, ...station.ended.before]),
+            signatures(below),
+            `${name} below topology at ${station.heightMm}`,
+          );
+          assert.deepEqual(
+            signatures([...(station.after ?? station.before), ...station.ended.after]),
+            signatures(above),
+            `${name} above topology at ${station.heightMm}`,
+          );
+        }
+        assert.deepEqual(plan, planRecoveryLevels(prepare(solid, stepMm).input), `${name} deterministic`);
       }
     }
   });

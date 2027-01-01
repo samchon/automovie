@@ -270,6 +270,76 @@ test("edited models revalidate without refitting and keep reduced training knots
   assert.deepEqual(leaked.errors.map(({ path }) => path), ["$input.heldOut[0].stationMm"]);
 });
 
+test("edited model validation retains scored cuts and ordered findings beside model faults", () => {
+  const sections = [diamond(0, 8), diamond(2, 8)];
+  const fit = AutoMovieRecoveryGuideFitting.discover({ sections, toleranceMm: 0.01 });
+  assert.ok(fit.success);
+  const edited = { ...fit.value, model: { ...fit.value.model, intervalMm: [0, 1] as const } };
+  const validated = AutoMovieRecoveryGuideFitting.validate(
+    edited,
+    [diamond(0.5, 8.5), diamond(1.5, 8.5)],
+    0.25,
+  );
+  assert.equal(validated.success, false);
+  assert.equal(validated.type, "partial");
+  assert.ok(validated.value);
+  assert.deepEqual(validated.value.errorsMm.map(({ stationMm }) => stationMm), [0.5]);
+  assert.ok(Math.abs(validated.value.errorsMm[0]!.errorMm - 0.5) <= 1e-12);
+  assert.ok(Math.abs(validated.value.errorMm! - 0.5) <= 1e-12);
+  assert.deepEqual(validated.errors.map(({ path }) => path), [
+    "$input.heldOut[0]",
+    "$input.heldOut[1].stationMm",
+  ]);
+  const broken = { ...fit.value, model: { ...fit.value.model, intervalMm: [1, 0] as const } };
+  const shared = AutoMovieRecoveryGuideFitting.validate(broken, [diamond(0.5, 8.5), diamond(1.5, 8.5)], 0.25);
+  assert.equal(shared.success, false);
+  assert.equal(shared.type, "partial");
+  assert.deepEqual(shared.errors.map(({ path }) => path), ["$model.intervalMm"]);
+  assert.deepEqual(shared.value?.errorsMm, []);
+  assert.equal(shared.value?.errorMm, null);
+});
+
+test("held-out admission checks shapes without a training band and requires representable values", () => {
+  const one = cut(0, [[8, 0], [0, 8], [-8, 0], [0, -8]]);
+  const combined = AutoMovieRecoveryGuideFitting.discover({
+    sections: [one], toleranceMm: 0.25,
+    heldOut: [{ ...diamond(0.5, 8), closed: false }],
+  });
+  assert.equal(combined.type, "refused");
+  assert.deepEqual(combined.errors.map(({ path }) => path), [
+    "$input.sections",
+    "$input.heldOut[0].closed",
+  ]);
+  const unordered = AutoMovieRecoveryGuideFitting.discover({
+    sections: [diamond(0, 8), diamond(2, 8)], toleranceMm: 0.25,
+    heldOut: [{ ...diamond(0.5, 8), stationMm: Number.NaN }],
+  });
+  assert.equal(unordered.type, "refused");
+  assert.deepEqual(unordered.errors.map(({ path }) => path), ["$input.heldOut[0].stationMm"]);
+  const fit = AutoMovieRecoveryGuideFitting.discover({ sections: [diamond(0, 8), diamond(2, 8)], toleranceMm: 0.25 });
+  assert.ok(fit.success);
+  const badTolerance = AutoMovieRecoveryGuideFitting.validate(fit.value, [diamond(1, 8.5)], Number.NaN);
+  assert.equal(badTolerance.type, "refused");
+  assert.deepEqual(badTolerance.errors.map(({ path }) => path), ["$input.toleranceMm"]);
+});
+
+test("a budget-stopped fit preserves training termination beside two held-out misses", () => {
+  const plain = (h: number): AutoMovieRecoveryGuideFitting.ISection => cut(h, [[-4, -2], [4, -2], [4, 2], [-4, 2]]);
+  const notch = (h: number): AutoMovieRecoveryGuideFitting.ISection => cut(h, [[-3, 0], [-4, 2], [4, 2], [4, -2], [-4, -2]]);
+  const sections = [notch(0), plain(1), notch(2)];
+  const result = AutoMovieRecoveryGuideFitting.discover({
+    sections, toleranceMm: 0.1, maxGuides: 0, heldOut: [notch(0.5), notch(1.5)],
+  });
+  assert.equal(result.type, "undecided");
+  assert.ok(result.value);
+  assert.equal(result.value.heldOutErrorsMm.length, 2);
+  assert.ok(result.value.heldOutErrorMm !== null);
+  assert.deepEqual(result.errors.map(({ path }) => path), [
+    "$input.sections", "$input.heldOut[0]", "$input.heldOut[1]",
+  ]);
+  assert.deepEqual(result.undecided.map(({ path }) => path), ["$input.sections"]);
+});
+
 test("guide discovery keeps the inclusive tolerance and reports unresolved cuts without interpolation", () => {
   for (const [delta, count] of [[0.125, 0], [0.25, 0], [0.5, 1]] as const) {
     const r = AutoMovieRecoveryGuideFitting.discover({ sections: [diamond(0, 8 + delta), diamond(1, 8)], toleranceMm: 0.25 });

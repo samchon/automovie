@@ -133,7 +133,14 @@ export function observeRecoveryOpenContinuation(
   // it is left above.
   const sides: Map<number, { heightMm: number; side: "below" | "above" }> = new Map();
   const levels: Map<number, IAutoMovieRecoveryLevel> = new Map();
-  for (const level of bundle.levels ?? []) {
+  for (const [i, level] of (bundle.levels ?? []).entries()) {
+    if (Object.is(level.beforeMm, level.afterMm) ||
+      sides.has(level.beforeMm) || sides.has(level.afterMm) || levels.has(level.afterMm))
+      return refuseRecoveryAdmission(`$input.bundle.levels[${i}]`,
+        { beforeMm: level.beforeMm, afterMm: level.afterMm, coordinateMm: level.coordinateMm },
+        "Unique before and after addresses for each saved level.",
+        "Saved level addresses overlap or repeat",
+        "Keep one cut side mapping for each saved station.");
     sides.set(level.beforeMm, { heightMm: level.coordinateMm, side: "below" });
     sides.set(level.afterMm, { heightMm: level.coordinateMm, side: "above" });
     levels.set(level.afterMm, level);
@@ -291,6 +298,14 @@ export function observeRecoveryOpenContinuation(
   const output: IAutoMovieRecoveryOpenContinuation = {
     sourceIdentity: input.sourceIdentity!,
     sourceSelectionIdentity: input.sourceSelectionIdentity!,
+    stations: bundle.loft.sections.map((section) => {
+      const mapped: { heightMm: number; side: "below" | "above" } | undefined = sides.get(section.coordinateMm);
+      return {
+        coordinateMm: section.coordinateMm,
+        heightMm: mapped?.heightMm ?? section.coordinateMm,
+        side: mapped?.side ?? null,
+      };
+    }),
     intervals: [],
     orientations: [],
     diagnostics: [

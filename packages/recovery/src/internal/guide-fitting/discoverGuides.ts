@@ -28,7 +28,8 @@ export function discoverGuides(input: AutoMovieRecoveryGuideFitting.IRequest): I
   const operator: string = "radial-guides/1";
   const { sections, toleranceMm, maxGuides, heldOut } = input;
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
-  if (toleranceMm <= 0)
+  const validTolerance: boolean = toleranceMm > 0 && toleranceMm < Infinity && toleranceMm - toleranceMm === 0;
+  if (!validTolerance)
     errors.push(recoveryAdmissionFinding("$input.toleranceMm", toleranceMm, "Positive millimetres.",
       "The fitting tolerance must be positive.", "Specify the allowed radial error."));
   if (maxGuides !== undefined && (!Number.isSafeInteger(maxGuides) || maxGuides < 0))
@@ -54,8 +55,9 @@ export function discoverGuides(input: AutoMovieRecoveryGuideFitting.IRequest): I
     else rows.push(row);
   }
   let heldOutRows: IGuideRow[] = [];
-  if ((heldOut?.length ?? 0) > 0 && sections.length >= 2) {
-    const admitted = validateGuideHeldOut(heldOut!, sections.map((section) => section.stationMm), "$input.heldOut");
+  const trainingStationsMm: number[] = sections.map((section) => section.stationMm);
+  if ((heldOut?.length ?? 0) > 0) {
+    const admitted = validateGuideHeldOut(heldOut!, trainingStationsMm, "$input.heldOut");
     errors.push(...admitted.errors);
     heldOutRows = admitted.rows;
   }
@@ -140,7 +142,7 @@ export function discoverGuides(input: AutoMovieRecoveryGuideFitting.IRequest): I
     templateMm: reference.stationMm,
     errorMm: worst.miss,
     ...work,
-    trainingStationsMm: sections.map((section) => section.stationMm),
+    trainingStationsMm,
     heldOutErrorsMm: [],
     heldOutErrorMm: null,
   };
@@ -150,8 +152,6 @@ export function discoverGuides(input: AutoMovieRecoveryGuideFitting.IRequest): I
   if (held !== null) {
     value.heldOutErrorsMm = held.errorsMm;
     value.heldOutErrorMm = held.errorMm;
-    if (held.modelErrors.length)
-      return interruptedRecovery(operator, { success: false, value, errors: held.modelErrors });
   }
   const validationFindings = held?.findings ?? [];
   if (worst.miss <= toleranceMm) {

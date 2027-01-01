@@ -75,14 +75,35 @@ test("keeps ordered accepted corners and exact rejected indices for any bad corn
 });
 
 test("accepts inclusive sampling confidence endpoints with one wrong corner", () => {
-  const sites: AutoMovieVector2Tuple[] = [[5, 0], [4, 3], [3, 4], [0, 5], [-3, 4], [-4, 3], [-5, 0], [0, -5]];
-  function run(confidence?: number): { fit: ReturnType<typeof fitRecoveryPhotoBoard>; reads: number } {
+  const sites: AutoMovieVector2Tuple[] = [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1]];
+  const offsetPx: number = 50;
+  // Find a seed whose first two random draws are nondegenerate all-inlier samples.
+  let seed: number = 0;
+  for (; seed < 512; seed++) {
+    const valid = (sample: number[]): boolean => !sample.includes(7) && sample.filter((index) => index < 4).length === 2;
+    if (valid(sampleRecoveryCameraIndices(8, 4, seed, 0, 1)) &&
+      valid(sampleRecoveryCameraIndices(8, 4, seed, 0, 2))) break;
+  }
+  assert.ok(seed < 512);
+  function cornersFor(read: () => void): IRecoveryPhotoCorner[] {
+    return sites.map((site, at) => {
+      const pixel: AutoMovieVector2Tuple = [640 + 100 * site[0] + (at === 7 ? offsetPx : 0), 640 + 100 * site[1]];
+      return {
+        get site() {
+          read();
+          return site;
+        },
+        pixel,
+      };
+    });
+  }
+  function run(confidence?: number, maxTrials: number = budget.maxResectionTrials): { fit: ReturnType<typeof fitRecoveryPhotoBoard>; reads: number } {
     let reads = 0;
-    const corners = viewCorners(sites, () => ++reads);
+    const corners = cornersFor(() => ++reads);
     const fit = fitRecoveryPhotoBoard(
       corners, 0,
-      confidence === undefined ? policy : { ...policy, samplingConfidence: confidence },
-      budget,
+      { ...policy, seed, ...(confidence === undefined ? {} : { samplingConfidence: confidence }) },
+      { ...budget, maxResectionTrials: maxTrials },
     );
     return { fit, reads };
   }
@@ -90,17 +111,23 @@ test("accepts inclusive sampling confidence endpoints with one wrong corner", ()
   const zero = run(0);
   const middle = run(0.75);
   const certain = run(1);
-  assert.deepEqual(all.fit.rejected, [7]);
-  assert.deepEqual(certain.fit.rejected, [7]);
-  assert.equal(all.fit.corners.length, 7);
-  assert.equal(certain.fit.corners.length, 7);
-  for (const { fit } of [zero, middle]) {
-    assert.ok(fit.corners.length >= 4);
-    assert.equal(fit.corners.length + fit.rejected.length, 8);
+  for (const { fit } of [all, zero, middle, certain]) {
+    assert.deepEqual(fit.rejected, [7]);
+    assert.deepEqual(fit.corners.map(({ site }) => site), sites.slice(0, 7));
   }
-  assert.ok(zero.reads < all.reads, `${zero.reads} must stop before ${all.reads}`);
-  assert.ok(middle.reads <= all.reads);
-  assert.equal(certain.reads, all.reads, "confidence one cannot stop by confidence");
+  // Confidence 0 needs one successful random draw; 0.75 needs two; 1 never stops by confidence.
+  assert.equal(zero.reads, 16 + 12 + 7 + 8);
+  assert.equal(middle.reads, 16 + 24 + 7 + 8);
+  assert.equal(certain.reads, all.reads);
+  assert.ok(zero.reads < middle.reads && middle.reads < all.reads);
+  // Accepted members satisfy the support gate under the fitted homography.
+  for (const corner of middle.fit.corners) {
+    const h = middle.fit.homography;
+    const w = h[6]! * corner.site[0] + h[7]! * corner.site[1] + h[8]!;
+    const x = (h[0]! * corner.site[0] + h[1]! * corner.site[1] + h[2]!) / w;
+    const y = (h[3]! * corner.site[0] + h[4]! * corner.site[1] + h[5]!) / w;
+    assert.ok(Math.hypot(x - corner.pixel[0], y - corner.pixel[1]) <= policy.supportPx);
+  }
 });
 
 test("a sample that fixes no homography does not count toward the confidence", () => {

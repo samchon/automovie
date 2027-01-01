@@ -344,6 +344,33 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     assert.match(empty.errors[0]!.reason, /unused corners/u);
   });
 
+  test("recovers the lens through public preparation with one wrong corner", (): void => {
+    const prepared = requireRecoveryValue(AutoMovieRecoveryPhotoCalibration.prepare({
+      mode: "board-native", width: 1280, height: 960, boards: sequence(null, 1, true), budget,
+      policy, tolerancePx: 1e-5, maxIterations: 32,
+    }));
+    assert.deepEqual(prepared.evidence.rejected, [[], [3], [], [], []]);
+    for (const [i, value] of prepared.evidence.lens.matrix.entries())
+      assert.ok(nclose(value, lens.matrix[i]!, policy.tolerancePx));
+    assert.equal(prepared.camera.focalPx[0], prepared.evidence.lens.matrix[0]);
+  });
+
+  test("maps missing-corner rejected indices back to original anchors", (): void => {
+    const views = sequence(null);
+    const original = views[1]!;
+    const shifted = original.anchors.map((corner, at) =>
+      at === 3 ? { ...corner, pixel: [corner.pixel[0] + 70, corner.pixel[1]] } : corner);
+    views[1] = {
+      ...original,
+      anchors: [{ site: [9, 9], pixel: [-100, -100] }, ...shifted],
+    };
+    const result = calibrate(views);
+    assert.equal(result.success, false);
+    assert.ok(result.value !== null);
+    assert.deepEqual(result.value.rejected[1], [0, 4]);
+    assert.ok(result.errors.some(({ path }) => path === "$input.boards[1]"));
+  });
+
   test("validates observation confidence at inclusive endpoints and rejects each bad site", (): void => {
     const input: AutoMovieRecoveryPhotoCalibration.IInput = {
       mode: "board-native", width: 1280, height: 960, boards: sequence(null), budget,

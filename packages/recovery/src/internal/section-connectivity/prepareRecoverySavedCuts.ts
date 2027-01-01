@@ -45,6 +45,17 @@ export function prepareRecoverySavedCuts(
 ) => { bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult; contours: IAutoMovieMeshPlaneContour[] } {
   const inPlane: Cutter = prepare(heights, baseIndex);
   let beside: Cutter | undefined;
+  const failedCuts: { kind: "inPlane" | "beside"; level: number; contours: IAutoMovieMeshPlaneContour[] }[] = [];
+  function remembered(kind: "inPlane" | "beside", level: number): IAutoMovieMeshPlaneContour[] | undefined {
+    return failedCuts.find((entry) => entry.kind === kind && Object.is(entry.level, level))?.contours;
+  }
+  function remember(kind: "inPlane" | "beside", level: number, contours: IAutoMovieMeshPlaneContour[]): void {
+    if (remembered(kind, level) === undefined) failedCuts.push({ kind, level, contours });
+  }
+  function forget(kind: "inPlane" | "beside", level: number): void {
+    const index: number = failedCuts.findIndex((entry) => entry.kind === kind && Object.is(entry.level, level));
+    if (index >= 0) failedCuts.splice(index, 1);
+  }
   function prepare(
     chart: readonly number[],
     index: IAutoMovieRecoveryScalarIndex.ICreateResult =
@@ -64,27 +75,39 @@ export function prepareRecoverySavedCuts(
     checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
   ): { bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult; contours: IAutoMovieMeshPlaneContour[] } => {
     const level: number = saved.coordinateMm;
-    const contours: IAutoMovieMeshPlaneContour[] = inPlane(level);
+    const contours: IAutoMovieMeshPlaneContour[] = remembered("inPlane", level) ?? inPlane(level);
     const bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult =
       bindRecoverySavedSectionCuts({ saved, contours, prepared, checkpoint });
     if (
       bound.success ||
       bound.errors.some(({ kind }): boolean => kind === "cancelled")
-    )
+    ) {
+      forget("inPlane", level);
       return { bound, contours };
-    const cuts: (() => IAutoMovieMeshPlaneContour[])[] = [
-      (): IAutoMovieMeshPlaneContour[] => contours,
-      ...[false, true].map((up: boolean) => (): IAutoMovieMeshPlaneContour[] =>
-        (beside ??= prepare(settleRecoveryHeights(heights, prepared.mesh.vertices)))(
-          AutoMovieGeometryMath.adjacentFloat64(level, up),
-        )),
+    }
+    remember("inPlane", level, contours);
+    if (saved.sourceLineage.length === 0) return { bound, contours };
+    const cuts: (() => { level: number; contours: IAutoMovieMeshPlaneContour[] })[] = [
+      (): { level: number; contours: IAutoMovieMeshPlaneContour[] } => ({ level, contours }),
+      ...[false, true].map((up: boolean) => (): { level: number; contours: IAutoMovieMeshPlaneContour[] } => {
+        const target: number = AutoMovieGeometryMath.adjacentFloat64(level, up);
+        return {
+          level: target,
+          contours: remembered("beside", target) ??
+            (beside ??= prepare(settleRecoveryHeights(heights, prepared.mesh.vertices)))(target),
+        };
+      }),
     ];
     for (const cut of cuts) {
+      const { level: cutLevel, contours: cutContours }: { level: number; contours: IAutoMovieMeshPlaneContour[] } = cut();
       const found: IAutoMovieMeshPlaneContour[] | null = order(
         saved.sourceLineage,
-        cut(),
+        cutContours,
       );
-      if (found === null) continue;
+      if (found === null) {
+        if (!Object.is(cutLevel, level) || cutContours !== contours) remember("beside", cutLevel, cutContours);
+        continue;
+      }
       const other: IAutoMovieRecoverySavedSectionCutsBinding.IResult =
         bindRecoverySavedSectionCuts({
           saved,
@@ -95,8 +118,12 @@ export function prepareRecoverySavedCuts(
       if (
         other.success ||
         other.errors.some(({ kind }): boolean => kind === "cancelled")
-      )
+      ) {
+        forget("inPlane", level);
+        if (cutContours !== contours) forget("beside", cutLevel);
         return { bound: other, contours: found };
+      }
+      if (cutContours !== contours) remember("beside", cutLevel, cutContours);
     }
     return { bound, contours };
   };
