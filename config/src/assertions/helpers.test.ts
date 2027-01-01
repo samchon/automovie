@@ -155,14 +155,13 @@ describe("named fact and work helpers", (): void => {
       }, questions);
       assert.equal(preparations, size + 4);
       assert.deepEqual(sequences.slice(0, size), questions.map((question) => [question]));
-      const forward = [...questions, ...questions];
-      const reversed = [...questions].reverse();
-      const backward = [...reversed, ...reversed];
+      const repeated = (order: readonly number[]): number[] =>
+        order.flatMap((at) => [questions[at]!, questions[at]!]);
+      const forward = repeated(questions.map((_, at) => at));
+      const reversed = questions.map((_, at) => at).reverse();
+      const backward = repeated(reversed);
       const endsOrder = questions.map((_, at) => at % 2 === 0 ? at / 2 : size - (at + 1) / 2);
-      const ends = [
-        ...endsOrder.map((at) => questions[at]!),
-        ...endsOrder.map((at) => questions[at]!),
-      ];
+      const ends = repeated(endsOrder);
       assert.deepEqual(sequences[size], forward);
       assert.deepEqual(sequences[size + 1], backward);
       assert.deepEqual(sequences[size + 3], ends);
