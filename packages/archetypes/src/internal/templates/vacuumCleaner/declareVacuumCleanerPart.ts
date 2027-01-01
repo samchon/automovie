@@ -56,6 +56,14 @@ export function declareVacuumCleanerPart(
   const handleReach = get("handleReach");
   const handleDiameter = get("handleDiameter");
   const travel: M = params.triggerTravel ?? reference.triggerTravel;
+  const fixed: Record<string, number> = {};
+  for (const [name, value] of Object.entries({
+    headWidth, headDepth, headHeight, wheelDiameter, wheelWidth,
+    wandLength, wandDiameter, canisterDiameter, canisterHeight,
+    handleReach, handleDiameter, triggerTravel: travel, mass: kg,
+  })) {
+    if (typeof value === "number") fixed[name] = value;
+  }
   const half = (value: M): M => AutoMovieArchetypeMeasure.product([0.5, value]);
   const sum = (...terms: [M, M, ...M[]]): M => AutoMovieArchetypeMeasure.sum(terms);
   const diff = (from: M, away: M): M => AutoMovieArchetypeMeasure.difference(from, away);
@@ -74,6 +82,10 @@ export function declareVacuumCleanerPart(
   const loop = diff(neck, half(handleReach));
   const wheelAt = sum(side, AutoMovieArchetypeMeasure.product([0.5 + form.wheelGap, wheelWidth]));
   const knuckle = mul(form.knuckle, wandDiameter);
+  const cheek = mul(form.cheek, wandDiameter);
+  const cheekAt = half(sum(knuckle, cheek));
+  const bevel = mul(form.wheelBevel, wheelWidth);
+  const mountDepth = sum(wand, half(canister));
   const canisterFoot = sum(headHeight, AutoMovieArchetypeMeasure.product([form.canisterLift, wandDiameter]));
   const under = diff(crown, radius);
   const triggerAt = diff(neck, mul(form.triggerBack, handleReach));
@@ -115,6 +127,8 @@ export function declareVacuumCleanerPart(
       matter: rubber,
       stations: [
         { y: 0, radius: mul(form.wheelEdge, wheel), bore: mul(form.wheelBore, wheel) },
+        { y: bevel, radius: wheel, bore: mul(form.wheelBore, wheel) },
+        { y: diff(wheelWidth, bevel), radius: wheel, bore: mul(form.wheelBore, wheel) },
         { y: wheelWidth, radius: mul(form.wheelEdge, wheel), bore: mul(form.wheelBore, wheel) },
       ],
     });
@@ -163,6 +177,18 @@ export function declareVacuumCleanerPart(
       [localX(canisterFoot), 0, AutoMovieArchetypeMeasure.sum([wand, canister])],
       [{ axis: "z", degrees: 90 }],
     );
+    const bracket = AutoMovieArchetypePart.leaf({
+      element: {
+        ...dark,
+        shape: {
+          type: "box",
+          width: mul(form.mountWidth, wandDiameter),
+          height: mul(form.mountHeight, canisterHeight),
+          depth: mountDepth,
+        },
+      },
+      ports: { base: { frame: identity, accepts: "base" } },
+    });
     const upright = (z: M): IAutoMoviePartLeaf => AutoMovieArchetypeBar.between({
       matter: dark,
       from: [localX(top), 0, z],
@@ -182,7 +208,7 @@ export function declareVacuumCleanerPart(
     const grip = AutoMovieArchetypeContact.grip({
       frame: AutoMovieArchetypeLocalFrame.facing(
         [localX(crown), 0, localZ(loop)],
-        [0, 1, 0],
+        [-1, 0, 0],
         [0, 0, 1],
       ),
       length: diff(handleReach, handleDiameter),
@@ -201,7 +227,11 @@ export function declareVacuumCleanerPart(
       ports: { base: { frame: identity, accepts: "both" } },
       sites: {
         powerTriggerPush: AutoMovieArchetypeContact.pad({
-          frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 0, -1], [1, 0, 0]),
+          frame: AutoMovieArchetypeLocalFrame.facing(
+            [0, neg(half(mul(form.triggerHeight, travel))), 0],
+            [0, -1, 0],
+            [0, 0, 1],
+          ),
           width: mul(form.triggerLength, handleReach),
           depth: mul(form.triggerWidth, handleDiameter),
         }),
@@ -212,15 +242,19 @@ export function declareVacuumCleanerPart(
         base: { frame: identity, accepts: "both" },
         wandMount: { frame: identity, accepts: "support" },
         canisterMount: { frame: canisterMount, accepts: "support" },
+        bracketMount: {
+          frame: AutoMovieArchetypeLocalFrame.turns(
+            [localX(sum(canisterFoot, half(canisterHeight))), 0, half(mountDepth)],
+            [{ axis: "z", degrees: 90 }],
+          ),
+          accepts: "support",
+        },
         uprightFrontMount: { frame: identity, accepts: "support" },
         uprightBackMount: { frame: identity, accepts: "support" },
         crossTopMount: { frame: identity, accepts: "support" },
         crossCrownMount: { frame: identity, accepts: "support" },
         knuckleMount: {
-          frame: AutoMovieArchetypeLocalFrame.turns(
-            [localX(axis), 0, localZ(neck)],
-            [{ axis: "z", degrees: 90 }],
-          ),
+          frame: AutoMovieArchetypeLocalFrame.turns([0, neg(half(knuckle)), 0], []),
           accepts: "support",
         },
         triggerMount: {
@@ -244,6 +278,7 @@ export function declareVacuumCleanerPart(
       frame: AutoMovieArchetypePart.use(frame),
       wand: AutoMovieArchetypePart.use(wandLeaf),
       canister: AutoMovieArchetypePart.use(canisterLeaf),
+      canisterMount: AutoMovieArchetypePart.use(bracket),
       knuckle: AutoMovieArchetypePart.use(knuckleLeaf),
       uprightFront: AutoMovieArchetypePart.use(upright(0)),
       uprightBack: AutoMovieArchetypePart.use(upright(neg(handleReach))),
@@ -262,6 +297,7 @@ export function declareVacuumCleanerPart(
       joins: {
         wand: fixedRef("wandMount", "wand"),
         canister: fixedRef("canisterMount", "canister"),
+        canisterMount: fixedRef("bracketMount", "canisterMount"),
         knuckle: fixedRef("knuckleMount", "knuckle"),
         uprightFront: fixedRef("uprightFrontMount", "uprightFront"),
         uprightBack: fixedRef("uprightBackMount", "uprightBack"),
@@ -289,6 +325,13 @@ export function declareVacuumCleanerPart(
     },
     ports: { base: { frame: identity, accepts: "both" } },
   });
+  const neckCheek = AutoMovieArchetypePart.leaf({
+    element: {
+      ...body,
+      shape: { type: "box", width: cheek, height: wandDiameter, depth: wandDiameter },
+    },
+    ports: { base: { frame: identity, accepts: "base" } },
+  });
   const root = AutoMovieArchetypePart.frame(
     {
       base: { frame: identity, accepts: "both" },
@@ -302,6 +345,14 @@ export function declareVacuumCleanerPart(
       },
       neckMount: {
         frame: AutoMovieArchetypeLocalFrame.turns([0, axis, neck], [{ axis: "z", degrees: -90 }]),
+        accepts: "support",
+      },
+      leftCheek: {
+        frame: AutoMovieArchetypeLocalFrame.turns([cheekAt, axis, neck], []),
+        accepts: "support",
+      },
+      rightCheek: {
+        frame: AutoMovieArchetypeLocalFrame.turns([neg(cheekAt), axis, neck], []),
         accepts: "support",
       },
     },
@@ -318,6 +369,8 @@ export function declareVacuumCleanerPart(
     uses: {
       root: AutoMovieArchetypePart.use(root),
       floorHead: AutoMovieArchetypePart.use(floorHead),
+      neckLeft: AutoMovieArchetypePart.use(neckCheek),
+      neckRight: AutoMovieArchetypePart.use(neckCheek),
       wheels: AutoMovieArchetypePart.use(wheelUnit),
       wand: AutoMovieArchetypePart.use(wandUnit),
     },
@@ -325,6 +378,14 @@ export function declareVacuumCleanerPart(
       floorHead: AutoMovieArchetypePart.fixed(
         AutoMovieArchetypePart.ref("root", "headMount"),
         AutoMovieArchetypePart.ref("floorHead", "base"),
+      ),
+      neckLeft: AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("root", "leftCheek"),
+        AutoMovieArchetypePart.ref("neckLeft", "base"),
+      ),
+      neckRight: AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("root", "rightCheek"),
+        AutoMovieArchetypePart.ref("neckRight", "base"),
       ),
       wheelSpin: AutoMovieArchetypePart.hinge(
         AutoMovieArchetypePart.ref("root", "wheelMount"),
@@ -369,6 +430,6 @@ export function declareVacuumCleanerPart(
       }),
     },
     ...(kg === undefined ? {} : { totalKg: kg }),
-    draw: { family: "vacuumCleaner", units },
+    draw: { family: "vacuumCleaner", units, fixed },
   });
 }
