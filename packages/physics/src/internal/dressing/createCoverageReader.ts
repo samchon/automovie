@@ -12,6 +12,9 @@ import type {
   IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
+import { upperDiv } from "../clearance/upperDiv";
+import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import { GarmentCoverageMask } from "./GarmentCoverageMask";
 import { garmentProjection } from "./garmentProjection";
 import { garmentProjectionGrid } from "./garmentProjectionGrid";
@@ -357,7 +360,10 @@ export function createCoverageReader(
         // magnifies a vector error by at most 2 / |computed cross|.
         // Four covers twice sqrt(3), with excess for the rounded bound.
         const edge = Math.max(Math.abs(x), Math.abs(y), Math.abs(z), Math.abs(u), Math.abs(v), Math.abs(w));
-        const directionError = 4 * (256 * Number.EPSILON * edge * edge + 16 * Number.MIN_VALUE) / twiceArea;
+        // Scale before squaring so large representable products survive.
+        // A subnormal norm cannot bound the relative error of normalization.
+        const component = upperSum(upperProduct(256 * Number.EPSILON * edge, edge), 16 * Number.MIN_VALUE);
+        const directionError = twiceArea < Number.MIN_VALUE / Number.EPSILON ? Infinity : upperDiv(4 * component, twiceArea);
         const directPrism: Box | null = prismBounds(
           bounds,
           fnx / twiceArea,
@@ -370,6 +376,9 @@ export function createCoverageReader(
         for (const layer of eligible) {
           const root = panel(layer);
           if (!root) return refuse("Nonfinite garment triangle.");
+          // A later panel still needs validation and a version for replay,
+          // but there is no remaining area for its tree to cover.
+          if (patches.every((patch) => patch.empty())) continue;
           const list: IClothFace[] = directPrism
             ? candidatesInBox(root, directPrism, work)
             : candidates(root, bounds, maximum, work);
@@ -430,6 +439,7 @@ export function createCoverageReader(
             );
             let bridge: Project | undefined;
             for (const [at, layer] of eligible.entries()) {
+              if (patches.every((patch) => patch.empty())) break;
               const list: IClothFace[] = hollowPrism
                 ? candidatesInBox(roots[at]!, hollowPrism, work)
                 : candidates(roots[at]!, bounds, range.maximum, work);
@@ -792,7 +802,7 @@ function prismBounds(
   // An overflowing padding scale would combine opposite infinities in the bounds.
   if (scale === Infinity) return null;
   if (!(directionError < 1)) return null;
-  const pad: number = 64 * Number.EPSILON * scale + maximum * directionError;
+  const pad: number = upperSum(64 * Number.EPSILON * scale, upperProduct(maximum, directionError));
   const ax0: number = minimum * nx;
   const ax1: number = maximum * nx;
   const ay0: number = minimum * ny;
