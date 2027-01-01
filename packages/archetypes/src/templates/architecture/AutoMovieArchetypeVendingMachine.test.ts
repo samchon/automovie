@@ -212,7 +212,7 @@ test("wires custom colors, packetColors and specimen sizing onto a vending machi
 });
 
 test("keeps packet definition work bounded by palette size while occurrences grow", () => {
-  const vendingWork = (palette: readonly string[], lanes: number): number => {
+  const vendingWork = (palette: readonly [string, ...string[]], lanes: number): number => {
     const work: string[] = [];
     using compiler = new AutoMovieCompiler({
       observe({ type, name }) {
@@ -233,11 +233,11 @@ test("keeps packet definition work bounded by palette size while occurrences gro
     requireArchetypeFixture(compiler.parts.appearance("vending"));
     return work.length;
   };
-  const palette = ["#aa0000", "#00aa00", "#0000aa"];
+  const palette = ["#aa0000", "#00aa00", "#0000aa"] as const;
   const base = vendingWork(palette, 5);
   const moreLanes = vendingWork(palette, 10);
   assert.ok(moreLanes <= base, `lanes 10 used ${moreLanes} work, lanes 5 used ${base}`);
-  const moreColors = vendingWork(["#aa0000", "#00aa00", "#0000aa", "#ffff00", "#00ffff"], 5);
+  const moreColors = vendingWork(["#aa0000", "#00aa00", "#0000aa", "#ffff00", "#00ffff"] as const, 5);
   assert.ok(moreColors <= base + 2, `palette 5 used ${moreColors} work, palette 3 used ${base}`);
   // Matched unoptimized control: twenty distinct packet models build twenty definitions.
   const controlWork: string[] = [];

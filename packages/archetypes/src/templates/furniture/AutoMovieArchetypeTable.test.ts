@@ -162,19 +162,23 @@ test("exposes table fit constraints and omits the catalogue choice for specimen"
 test("reports leg overhang, leg overlap and pedestal collision at the exact pairs", () => {
   const compiler = new AutoMovieCompiler();
   try {
-    const reasons = (params: Parameters<typeof AutoMovieArchetypeTable.part>[0]) => {
+    const reasons = (params: Parameters<typeof AutoMovieArchetypeTable.part>[0]): string[] => {
       compiler.parts.replace([
         AutoMovieArchetypePart.model("thing", AutoMovieArchetypePart.use(AutoMovieArchetypeTable.part(params))),
       ]);
       const result = compiler.model.compile({ target: "part-model", id: "thing" });
-      if (!result.value) return (result.errors ?? []).map(({ reason }) => reason);
-      const relations = compiler.model.product(result.value, { type: "relations" });
-      return [
-        ...(result.success ? [] : result.errors),
-        ...(result.warnings ?? []),
-        ...(relations.success ? [] : relations.errors),
-        ...(relations.warnings ?? []),
-      ].map(({ reason }) => reason);
+      const found: string[] = [];
+      if (!result.success) found.push(...result.errors.map(({ reason }) => reason));
+      for (const warning of result.warnings ?? []) found.push(warning.reason);
+      if (result.value !== null) {
+        const relations = compiler.model.product(
+          { target: "part-model", id: "thing" },
+          { type: "relations" },
+        );
+        if (!relations.success) found.push(...relations.errors.map(({ reason }) => reason));
+        for (const warning of relations.warnings ?? []) found.push(warning.reason);
+      }
+      return found;
     };
     const overhang = reasons({ kind: "dining", leg: 0.12, mass: 34 });
     assert.ok(overhang.some((reason) => reason.includes(" over the edge of a face of top")), JSON.stringify(overhang));
