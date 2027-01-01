@@ -220,6 +220,10 @@ function previousAnswer(
       if (other.busy || other.released || !other.answer) continue;
       const difference = prior ? preference(other) - preference(prior) : 1;
       if (!prior || difference > 0 || (difference === 0 && other.used > prior.used)) prior = other;
+      // Many narrowed poses use the same unit in one request. A settled
+      // value from the newest request wins every remaining tie. A nested
+      // request can be newer than the frame doing this lookup.
+      if (prior.used === store.requests && prior.query.settled && preference(prior) === 2) break;
     }
   return prior?.hint ?? prior?.answer ?? null;
 }
