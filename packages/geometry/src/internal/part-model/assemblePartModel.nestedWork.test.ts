@@ -207,7 +207,7 @@ describe("nested assembly work", (): void => {
     assert.equal(baseMaterial.baseColor.hex, "#808080");
     assert.deepEqual(edited.value.scene.parts.map((p) => p.id), base.value.scene.parts.map((p) => p.id));
     const errorsOf = (made: typeof base): readonly unknown[] =>
-      made.success ? [] : made.errors;
+      "errors" in made ? made.errors : [];
     assert.deepEqual(edited.value.model.masses, base.value.model.masses);
     assert.deepEqual(errorsOf(edited), errorsOf(base));
     // Undo restores the original material and all geometry/mass/validation.
