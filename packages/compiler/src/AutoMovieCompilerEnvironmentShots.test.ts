@@ -420,6 +420,32 @@ test("a moved conditional placement supplies the replacement default start and k
   assert.ok(Math.abs(bodyX(playView(explicitFilm.value, 0), 1) - 7) < 1e-9);
 });
 
+test("adding and removing a replacement preserves the independent body's authored start", () => {
+  const model = cubeModel("door-body", 0.4);
+  const hall = { ...oneDoorEnv, entries: [mass("door", 3), mass("sibling", 4)] };
+  const run = (compiler: AutoMovieCompiler, replacing: boolean) => {
+    const stage = staging("toggle", [
+      envBody("hall", "hall"),
+      partBody("door-body", "door-body",
+        replacing ? { path: ["door"], iterations: [] } : undefined,
+        replacing ? undefined : { in: { type: "world" }, place: { position: { x: 7, y: 0, z: 0 }, rotation: STILL } }),
+    ]);
+    assert.ok(compiler.replace([model, hall, stage]).success);
+    const result = compiler.staging.motion({ staging: stage.id });
+    assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+    assert.deepEqual(result.value.replacements?.map(({ body, path, iterations }) => [body, path, iterations]),
+      replacing ? [["door-body", ["door"], []]] : undefined);
+    for (const second of [1, 0, 1])
+      assert.ok(Math.abs(motionX(result.value, 1, second) - (replacing ? 3 : 7)) < 1e-9);
+    return result;
+  };
+  using retained = new AutoMovieCompiler();
+  const first = run(retained, false);
+  using fresh = new AutoMovieCompiler();
+  assert.deepEqual(run(retained, true), run(fresh, true));
+  assert.deepEqual(run(retained, false), first);
+});
+
 test("a declaration edit moves the replacement default start and rest identity fresh and retained", () => {
   const model = cubeModel("door-body", 0.4);
   const request = (doorX: number): IAutoMovieEnvironmentDeclaration => ({

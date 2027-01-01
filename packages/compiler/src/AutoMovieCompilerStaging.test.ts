@@ -2311,6 +2311,58 @@ describe("What a staging wants to have reported", (): void => {
       assert.deepEqual(calls, Array(20).fill(0));
     });
 
+    test.each(["absent", "empty"])("timed admission distinguishes an %s point table and skips surface selectors", (table) => {
+      const make = AutoMovieKinematicsRigMaking.environment;
+      using legacy = vi.spyOn(AutoMovieKinematicsRigMaking, "environment").mockImplementation((...args) => {
+        const { publishedPoints, ...rig } = make(...args);
+        assert.equal(publishedPoints?.["ground#contact#contact"], "ground");
+        return table === "absent" ? rig : { ...rig, publishedPoints: {} };
+      });
+      using rebuild = vi.spyOn(AutoMovieKinematicsRigMaking, "siteNames");
+      const declaration = marketDecl();
+      const environment = {
+        ...declaration,
+        entries: declaration.entries.map((entry) => entry.id === "bench" ? { ...entry, id: "ground" }
+          : entry.id === "lamp" ? { ...entry, id: "ground#contact" } : entry),
+      };
+      const frame = "ground#contact#contact";
+      for (const surface of [undefined, "ground", "patch"] as const) {
+        using compiler = new AutoMovieCompiler();
+        const stage = makeMarketStaging("legacy-names", 1, [
+          switchAt("wrecked"),
+          {
+            type: "relation", id: "attached",
+            during: { type: "interval", from: { type: "instant", id: "crash" }, to: { type: "instant", id: "stop" } },
+            a: { type: "body", body: "sitter" },
+            b: { type: "body", body: "market", frame, ...(surface && { surface }) },
+            meet: "frames",
+          },
+        ], [{
+          id: "sitter", rig: { type: "reference", target: "rig", id: "ball" },
+          start: { in: { type: "world" }, place: { position: { x: -3, y: 0.25, z: 0 }, rotation: still } },
+        }]);
+        assert.ok(compiler.replace([stage, environment, ball]).success);
+        rebuild.mockClear();
+        const result = compiler.staging.motion({ staging: stage.id });
+        if (surface === undefined) {
+          assert.ok(result.value);
+          assert.equal(evaluateEnvironmentAxisChanges.sampleState(
+            result.value.environmentStates!, 1, "right",
+          )?.choices['["market"]']?.stall, "wrecked");
+        }
+        const references = (result.success ? [] : result.errors)
+          .filter((error) => error.kind === "reference" && error.value === frame);
+        const fallback = table === "absent" && surface === undefined;
+        assert.deepEqual(references.map((error) => [error.producer === "staging.environmentAxes", error.segments]),
+          surface === undefined && !fallback ? [] : [[fallback, ["statements", 4, "b", "frame"]]]);
+        assert.equal(rebuild.mock.calls.length, fallback ? 1 : 0);
+        rebuild.mockClear();
+        assert.deepEqual(compiler.staging.motion({ staging: stage.id }), result);
+        assert.equal(rebuild.mock.calls.length, 0);
+      }
+      assert.ok(legacy.mock.calls.length > 0);
+    });
+
     test("checks a selected relation's frame against the layout on the right of the cut", () => {
       using compiler = new AutoMovieCompiler();
       const check = (frame: string, endsAtCut: boolean, option: string) => {
