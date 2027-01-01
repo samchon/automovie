@@ -73,10 +73,12 @@ export function judgeUnitLane(
         const key = file + "#" + id;
         const title = file + " > " + test;
         const prior = seen.get(key);
-        if (cases.get(key) !== title || !files.has(file) || (prior && !replay.repeated(prior, row)))
+        const restored = prior !== undefined && replay.repeated(prior, row);
+        if (cases.get(key) !== title || !files.has(file) || (prior && !restored))
           errors.push(`${name}: unexpected or repeated case ${title}`);
         seen.set(key, row);
-        if (state !== "passed") errors.push(`${name}: ${state} ${title}`);
+        // The first failure still fails the lane. Its replay isn't a second failure.
+        if (state !== "passed" && !restored) errors.push(`${name}: ${state} ${title}`);
       }
     }
     for (const file of files)
@@ -228,12 +230,13 @@ function replacementAttempts(report: IReport) {
             else attempts.delete(file);
             continue;
           }
-          if (step.phase !== "restored" || current.finished.has(id)) continue;
+          if (step.phase !== "restored") continue;
           const prior = previous.entered.get(id);
           const terminal = previous.finished.get(id);
-          if ((prior?.phase === "body" || prior?.phase === "restored") &&
+          if (!current.finished.has(id) && (prior?.phase === "body" || prior?.phase === "restored") &&
               terminal?.name === step.name && prior.name === step.name)
             current.finished.set(id, terminal);
+          else attempts.delete(file);
         }
       }
       if (attempts.has(file))
@@ -255,7 +258,8 @@ function replacementAttempts(report: IReport) {
       const stopped = prior.stop ? before.stop : before.stopped.get(row.id);
       return stopped !== undefined && stopped === after.stopped.get(row.id) && row.state === "not finished";
     }
-    if (step.phase !== "restored" || prior.ms !== row.ms || prior.reason !== row.reason) return false;
+    if (step.phase !== "restored" || prior.ms !== row.ms || prior.reason !== row.reason ||
+        row.state === "skipped" || row.state === "not run") return false;
     const terminal = before.finished.get(row.id);
     return terminal !== undefined && terminal === after.finished.get(row.id) &&
       terminal.name === row.test && terminal.state === (row.state === "passed" ? "pass" : "fail");

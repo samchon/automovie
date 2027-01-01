@@ -376,8 +376,9 @@ export function prepareFilmSurfaceGraphics(
       const surfaceGraphicsList = view.surfaceGraphics;
       if (!surfaceGraphicsList?.length) {
         const fixed = !(view.environmentChanges ?? Boolean(view.environment));
+        // A fresh shared read can replace the models behind a fixed layout.
         const noDisplays = fixed && view.draws?.length > 0 &&
-          (empty === null || view.draws.every(({ model }) => !model.affordances?.length));
+          view.draws.every(({ model }) => !model.affordances?.length);
         emptyAt.set(entryId, noDisplays ? null : seconds);
         setActive(null);
         return;
@@ -603,6 +604,7 @@ export function prepareFilmSurfaceGraphics(
       active = null;
       lastDiagnostics = EMPTY_DIAGNOSTICS;
       lastPlacement = null;
+      emptyAt.clear();
       const releases: (() => void)[] = [];
       for (const mount of mounts.values())
         releases.push(() => mount.graphics.dispose());

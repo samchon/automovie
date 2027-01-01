@@ -466,10 +466,9 @@ export function prepareGltfBatch(
       return stop(stopped);
     }
     if (!result.success) {
-      // Sample exhaustion leads the capture's findings. A reader fault
-      // follows the observations that preceded it.
-      const cause = result.errors[0];
-      if (cause?.kind === "capacity" && cause.path === "limits.samples")
+      // A capacity refusal identifies the limiting resource first. Reader
+      // failures follow earlier observations, including those of prior spans.
+      if (result.errors[0]?.kind === "capacity")
         errors.push(...result.errors, ...warnings);
       else errors.push(...warnings, ...result.errors);
       return false;

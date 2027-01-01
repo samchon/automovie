@@ -737,7 +737,17 @@ export function createDressingFit(
       }
 
       const physBox: IAutoMovieSoftBounds = bounds(physicalRow, work);
-      const drawBox: IAutoMovieSoftBounds = exact ? physBox : bounds(buffer, work);
+      // Conversion to binary32 is monotone. Each drawn extremum is the
+      // rounded physical extremum, including ties at a clearance margin.
+      let drawBox = physBox;
+      if (!exact) {
+        const { min, max } = physBox;
+        charge(6, 6 * Float64Array.BYTES_PER_ELEMENT);
+        drawBox = {
+          min: { x: Math.fround(min.x), y: Math.fround(min.y), z: Math.fround(min.z) },
+          max: { x: Math.fround(max.x), y: Math.fround(max.y), z: Math.fround(max.z) },
+        };
+      }
       const underPhysical: IAutoMovieGarmentSolver.IObstacle[] = [];
       let underDiffers: boolean = false;
       for (let i = 0; i < index; ++i) {

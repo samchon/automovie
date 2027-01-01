@@ -146,10 +146,15 @@ function fitStanding(
   const step = end - start;
   if (step === Infinity) return undefined;
   const third = step / 3;
+  // A skipped quiet span shares its world rows. Reuse their local transform
+  // only if the one-sided carrier frames agree, including signed zeros.
+  const shared = states[0].places === states[1].places &&
+    states[0].speeds === states[1].speeds &&
+    links[0].every((value, i) => Object.is(value, links[1][i]));
   const a = scratch.subarray(0, 3);
   const u = scratch.subarray(3, 6);
-  const b = scratch.subarray(6, 9);
-  const v = scratch.subarray(9, 12);
+  const b = shared ? a : scratch.subarray(6, 9);
+  const v = shared ? u : scratch.subarray(9, 12);
   const rounded = new Float32Array(scratch.buffer, scratch.byteOffset + 12 * Float64Array.BYTES_PER_ELEMENT, 3 * count);
   let error = 0;
   for (let i = 0; i < rounded.length; i += 3) {
@@ -158,11 +163,13 @@ function fitStanding(
     for (let k = 0; k < 3; ++k) {
       a[k] = states[0].places[at + k];
       u[k] = states[0].speeds[at + k];
-      b[k] = states[1].places[at + k];
-      v[k] = states[1].speeds[at + k];
+      if (!shared) {
+        b[k] = states[1].places[at + k];
+        v[k] = states[1].speeds[at + k];
+      }
     }
     enterFrame(links[0], a, u);
-    enterFrame(links[1], b, v);
+    if (!shared) enterFrame(links[1], b, v);
     let left = 0;
     let right = 0;
     for (let k = 0; k < 3; ++k) {

@@ -293,8 +293,12 @@ export function resolveImpact(
             speed += side.relative ?? side.speed;
             const body = prepared[side.body];
             if (!body) continue;
-            for (let at = 0; at < side.read.length; ++at)
-              speed += side.read[at]! * body.change[at]!;
+            for (let at = 0; at < side.read.length; ++at) {
+              const term = side.read[at]! * body.change[at]!;
+              speed += term;
+              if (row % 3 !== 0 && Number.isFinite(term))
+                scales[row] = Math.max(scales[row]!, Math.abs(term));
+            }
           }
           system.speeds[row] = speed;
         }
@@ -348,13 +352,32 @@ export function resolveImpact(
         const mobility: number = contact?.row === touch.row
           ? contacts[next++]!.normal
           : 0;
+        // A normal impulse on an offset contact can create tangential
+        // motion that friction cancels, even from zero initial slip.
+        // Measure the terms of the body change after opposing impulses
+        // cancel. A capped solve already used those terms above.
+        if (!capped && own[touch.row]! > 0)
+          for (let row = touch.row + 1; row <= touch.row + 2; ++row) {
+            if (Math.abs(system.speeds[row]!) <= STILL * scales[row]!) continue;
+            for (const side of system.rows[row]!) {
+              const body = prepared[side.body];
+              if (!body) continue;
+              for (let k = 0; k < side.read.length; ++k) {
+                const term = side.read[k]! * body.change[k]!;
+                if (Number.isFinite(term))
+                  scales[row] = Math.max(scales[row]!, Math.abs(term));
+              }
+            }
+          }
         touched[indices[touch.row]! / 3] = readImpactTouch(
           touch, system, -before[touch.row]!, mobility, own,
         );
       }
     };
-    // Preserve group order even when only one group requires a body solve.
-    if (capped || pending.length) pending.push(finish);
+    // Preserve group order once a touch needs the final body velocities.
+    if (capped || pending.length || met.some(({ row }) => own[row]! > 0 &&
+      (Math.abs(system.speeds[row + 1]!) > STILL * scales[row + 1]! ||
+       Math.abs(system.speeds[row + 2]!) > STILL * scales[row + 2]!))) pending.push(finish);
     else finish();
   }
   // Work and final velocities accumulate in the original row order.
