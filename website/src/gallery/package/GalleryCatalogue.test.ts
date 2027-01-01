@@ -193,7 +193,7 @@ test("builds saved dispatcher variants against their independently selected targ
       const base = typeof reference === "function" ? reference() : (own ?? reference ?? {});
       return {
         ...(typeof base === "object" && base !== null ? base : {}),
-        ...(producer.variant.key === "" ? {} : { [producer.variant.key]: variant }),
+        ...(producer.variant.key === "" || variant === "" ? {} : { [producer.variant.key]: variant }),
       };
     };
     const dispatcher = GalleryCatalogue.producer("createQuadruped");
@@ -212,9 +212,12 @@ test("builds saved dispatcher variants against their independently selected targ
         compiler,
       );
       if (!savedModel.success) assert.fail(JSON.stringify(savedModel.errors));
+      const targetVariant = saved.subject === targetId && target.variant.values.includes(saved.variant)
+        ? saved.variant
+        : "";
       const targetModel = ArchetypeRegistry.construct(
         target,
-        paramsFor(target, saved.variant),
+        paramsFor(target, targetVariant),
         7,
         compiler,
       );

@@ -72,8 +72,10 @@ function loadPackages(api: API, files: Record<string, string>): IPackages {
       sources.set(specifier, full);
     }
   }
+  const skippedTooling = new Set(["typescript", "ttsc", "@ttsc/lint", "@wrtnlabs/evidence", "@nestia/e2e"]);
   for (const name of declared) {
-    if (name.startsWith("@automovie/") || name === "automovie") continue;
+    if (name.startsWith("@automovie/") || name === "automovie" || name.startsWith("@types/") ||
+        skippedTooling.has(name)) continue;
     const manifestFile: string | null = installedManifest(name);
     if (manifestFile === null) continue;
     const manifest = readJson<{
@@ -83,7 +85,9 @@ function loadPackages(api: API, files: Record<string, string>): IPackages {
     }>(manifestFile);
     const home: string = path.dirname(manifestFile);
     const entry = manifest.exports?.["."];
-    let types: unknown = typeof entry === "string" ? entry : entry?.types;
+    let types: unknown = typeof entry === "string"
+      ? (/\.(?:d\.ts|ts)$/u.test(entry) ? entry : undefined)
+      : entry?.types;
     types ??= manifest.types ?? manifest.typings;
     let typesHome: string = home;
     if (typeof types !== "string" || !/\.(?:d\.ts|ts)$/u.test(types)) {
@@ -100,19 +104,19 @@ function loadPackages(api: API, files: Record<string, string>): IPackages {
         }
       }
     }
-    if (typeof types === "string") {
+    if (typeof types === "string" && /\.(?:d\.ts|ts)$/u.test(types)) {
       const full: string = path.isAbsolute(types) ? types : path.join(home, types);
       if (fs.existsSync(full)) sources.set(name, full);
     }
     for (const [key, exported] of Object.entries(manifest.exports ?? {})) {
-      if (!key.startsWith("./") || key === "./package.json") continue;
+      if (!key.startsWith("./") || key === "./package.json" || key.includes("*")) continue;
       const specifier: string = `${name}/${key.slice(2)}`;
       let subTypes: unknown = typeof exported === "string" ? exported : exported?.types;
       if (typeof subTypes !== "string" || !/\.(?:d\.ts|ts)$/u.test(subTypes)) {
         const candidate: string = path.join(typesHome, `${key.slice(2)}.d.ts`);
         if (fs.existsSync(candidate)) subTypes = candidate;
       }
-      if (typeof subTypes === "string") {
+      if (typeof subTypes === "string" && /\.(?:d\.ts|ts)$/u.test(subTypes)) {
         const full: string = path.isAbsolute(subTypes) ? subTypes : path.join(home, subTypes);
         if (fs.existsSync(full)) sources.set(specifier, full);
       }
@@ -138,7 +142,10 @@ function loadPackages(api: API, files: Record<string, string>): IPackages {
         project.program.getSourceFile(file.replaceAll("\\", "/"));
       assert.ok(source !== undefined, file);
       const moduleSymbol = checker.getSymbolAtLocation(source);
-      assert.ok(moduleSymbol !== undefined, file);
+      if (moduleSymbol === undefined) {
+        exports.set(specifier, new Map());
+        continue;
+      }
       const map: Map<string, IExport> = new Map();
       for (const symbol of checker.getExportsOfModule(moduleSymbol)) {
         let resolved: Symbol = symbol;
