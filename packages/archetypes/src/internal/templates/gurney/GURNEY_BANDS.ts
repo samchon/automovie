@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeGurney } from "../../../templates/furniture/AutoMovieArchetypeGurney";
-import type { IAutoMovieModelBand } from "@automovie/interface";
-import type { IAutoMovieModelValue } from "@automovie/interface";
+import type { IAutoMovieModelBand, IAutoMovieModelValue } from "@automovie/interface";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { GURNEY_INCH } from "./GURNEY_INCH";
 import { GURNEY_PRIME_SOURCE } from "./GURNEY_PRIME_SOURCE";

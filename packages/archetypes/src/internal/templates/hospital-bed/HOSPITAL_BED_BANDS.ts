@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeHospitalBed } from "../../../templates/furniture/AutoMovieArchetypeHospitalBed";
-import type { IAutoMovieModelBand } from "@automovie/interface";
-import type { IAutoMovieModelValue } from "@automovie/interface";
+import type { IAutoMovieModelBand, IAutoMovieModelValue } from "@automovie/interface";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { HOSPITAL_BED_GOBED_SOURCE } from "./HOSPITAL_BED_GOBED_SOURCE";
 

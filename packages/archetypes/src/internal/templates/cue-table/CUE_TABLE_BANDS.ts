@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeCueTable } from "../../../templates/sport/AutoMovieArchetypeCueTable";
-import type { IAutoMovieModelBand } from "@automovie/interface";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieModelBand, IAutoMovieModelDeclaration } from "@automovie/interface";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { CUE_TABLE_INCH } from "./CUE_TABLE_INCH";
 import { CUE_TABLE_WPA_SOURCE } from "./CUE_TABLE_WPA_SOURCE";
@@ -17,9 +16,9 @@ export const CUE_TABLE_BANDS: Readonly<Partial<Record<
   nose: AutoMovieArchetypeDraw.band("", 0.625, 0.645, CUE_TABLE_WPA_SOURCE),
   ballDiameter: AutoMovieArchetypeDraw.band(
     "m",
-    CUE_TABLE_BALL: CUE_TABLE_BALL,
+    CUE_TABLE_BALL,
     AutoMovieArchetypeMeasure.sum([CUE_TABLE_BALL, AutoMovieArchetypeMeasure.product([0.005, CUE_TABLE_INCH])]),
-    CUE_TABLE_WPA_SOURCE: CUE_TABLE_WPA_SOURCE,
+    CUE_TABLE_WPA_SOURCE,
   ),
   mouth: AutoMovieArchetypeDraw.band("m", 4.5 * CUE_TABLE_INCH, 4.625 * CUE_TABLE_INCH, CUE_TABLE_WPA_SOURCE),
   sideMouth: AutoMovieArchetypeDraw.band("m", 5 * CUE_TABLE_INCH, 5.125 * CUE_TABLE_INCH, CUE_TABLE_WPA_SOURCE),

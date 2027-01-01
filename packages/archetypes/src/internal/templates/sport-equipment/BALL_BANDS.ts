@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeBall } from "../../../templates/sport/equipment/AutoMovieArchetypeBall";
-import type { IAutoMovieModelBand } from "@automovie/interface";
-import type { IAutoMovieModelValue } from "@automovie/interface";
+import type { IAutoMovieModelBand, IAutoMovieModelValue } from "@automovie/interface";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { BALL_S } from "./BALL_S";
 import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";

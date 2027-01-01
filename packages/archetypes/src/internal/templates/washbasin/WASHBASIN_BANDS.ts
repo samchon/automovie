@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeWashbasin } from "../../../templates/architecture/AutoMovieArchetypeWashbasin";
-import type { IAutoMovieModelBand } from "@automovie/interface";
-import type { IAutoMovieModelValue } from "@automovie/interface";
+import type { IAutoMovieModelBand, IAutoMovieModelValue } from "@automovie/interface";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { WASHBASIN_KINGSTON_SOURCE } from "./WASHBASIN_KINGSTON_SOURCE";
 import { WASHBASIN_TAP_SOURCE } from "./WASHBASIN_TAP_SOURCE";

@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeVolleyballNet } from "../../../templates/sport/AutoMovieArchetypeVolleyballNet";
-import type { IAutoMovieModelBand } from "@automovie/interface";
-import type { IAutoMovieModelValue } from "@automovie/interface";
+import type { IAutoMovieModelBand, IAutoMovieModelValue } from "@automovie/interface";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { VOLLEYBALL_NET_GOAL_FIVB_SOURCE } from "./VOLLEYBALL_NET_GOAL_FIVB_SOURCE";
 

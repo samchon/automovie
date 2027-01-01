@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeBasketballHoop } from "../../../templates/sport/AutoMovieArchetypeBasketballHoop";
-import type { IAutoMovieModelBand } from "@automovie/interface";
-import type { IAutoMovieModelValue } from "@automovie/interface";
+import type { IAutoMovieModelBand, IAutoMovieModelValue } from "@automovie/interface";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { BASKETBALL_HOOP_GOAL_FIBA_SOURCE } from "./BASKETBALL_HOOP_GOAL_FIBA_SOURCE";
 

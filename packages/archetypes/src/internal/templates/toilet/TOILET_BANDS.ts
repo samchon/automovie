@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeToilet } from "../../../templates/architecture/AutoMovieArchetypeToilet";
-import type { IAutoMovieModelBand } from "@automovie/interface";
-import type { IAutoMovieModelValue } from "@automovie/interface";
+import type { IAutoMovieModelBand, IAutoMovieModelValue } from "@automovie/interface";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { TOILET_HIGHLINE_SOURCE } from "./TOILET_HIGHLINE_SOURCE";
 
