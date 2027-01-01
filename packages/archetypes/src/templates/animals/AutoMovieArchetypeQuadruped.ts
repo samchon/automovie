@@ -12,7 +12,7 @@ import { AutoMovieArchetypeDog } from "./AutoMovieArchetypeDog";
 import { AutoMovieArchetypeDonkey } from "./AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 import { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
-import { declareQuadrupedDispatchPart } from "../../internal/templates/fauna/animal-parts/declareQuadrupedDispatchPart";
+import { declareQuadrupedDispatchPart } from "../../internal/templates/quadruped-dispatch/declareQuadrupedDispatchPart";
 
 /** Four-legged animals of every kind, over one shared body. */
 export namespace AutoMovieArchetypeQuadruped {

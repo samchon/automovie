@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { HORSE_BODY } from "../../internal/templates/equid/quadruped-anatomy/HORSE_BODY";
 import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
-import { declareHorsePart } from "../../internal/templates/equid/animal-parts/declareHorsePart";
+import { declareHorsePart } from "../../internal/templates/equid-breeds/declareHorsePart";
 import { HORSE_REFERENCE } from "../../internal/templates/equid/animal-parts/HORSE_REFERENCE";
 
 /** A horse of its author's measures, bare or under tack. */

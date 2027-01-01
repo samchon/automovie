@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { FOAL_MEASURES } from "../../internal/templates/equid/equid-body/FOAL_MEASURES";
 import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
-import { declareFoalPart } from "../../internal/templates/equid/animal-parts/declareFoalPart";
+import { declareFoalPart } from "../../internal/templates/equid-breeds/declareFoalPart";
 import { FOAL_REFERENCE } from "../../internal/templates/equid/animal-parts/FOAL_REFERENCE";
 
 /** A foal of a measured age, or the author's own at its stated sizes. */
