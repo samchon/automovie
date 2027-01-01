@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -284,15 +285,17 @@ export function resolveImpact(
     if (lost >= 0 && (loosened < 0 ||
       held[lost]! < loosened))
       loosened = held[lost]!;
-    // Inside the disk a stationary solution must stick. Test stationarity
-    // independently below. Even tiny slip is possible on the rim.
+    // Inside the disk a stationary solution must stick. On the rim also
+    // check the unconstrained demand, independently of the clipped impulse.
     const sole = !capped && residual.max <= STILL && count === 3 && !held.length && met.length === 1
       ? contacts[0] : undefined;
     const radius = sole?.wide && sole.values[1] > 0 && own[0]! > 0 && sole.friction > 0
       ? sole.friction * own[0]! : 0;
     // Overflow in the friction product cannot certify an interior solution.
-    const interior = radius > 0 && radius < Infinity &&
-      upperHypot3(own[1]!, own[2]!, 0) < AutoMovieGeometryMath.adjacentFloat64(radius, false);
+    const stationary = sole && radius > 0 && radius < Infinity &&
+      (before[1] === 0 && before[2] === 0
+        ? reachesRest(sole)
+        : upperHypot3(own[1]!, own[2]!, 0) < AutoMovieGeometryMath.adjacentFloat64(radius, false));
     const finish = (): void => {
       // Large opposing impulses can cancel before the mass solve. Replaying
       // them one at a time through the inverse loses the small initial speed.
@@ -358,7 +361,7 @@ export function resolveImpact(
         const mobility: number = contact?.row === touch.row
           ? contacts[next++]!.normal
           : 0;
-        if (interior) {
+        if (stationary) {
           const first = stickingScale(system, prepared, before, own, 1);
           const second = stickingScale(system, prepared, before, own, 2);
           if (first !== null && second !== null) {
@@ -372,7 +375,7 @@ export function resolveImpact(
       }
     };
     // Preserve group order once a touch needs the final body velocities.
-    if (capped || pending.length || interior) pending.push(finish);
+    if (capped || pending.length || stationary) pending.push(finish);
     else finish();
   }
   // Work and final velocities accumulate in the original row order.
@@ -442,6 +445,34 @@ function impactOrigin({ touches, joins, pushes }: AutoMoviePhysicsImpact.IProps)
   }
   const share: number = 1 / count;
   return AutoMovieGeometryVector3.create(x * share, y * share, z * share);
+}
+
+/**
+ * With zero incoming slip the normal impulse divides out of both tangent
+ * equations. The required friction is the length of the two coupling to
+ * mobility ratios. Bound it between their maximum and sum, then clear
+ * both positive denominators on a common dyadic grid at the boundary.
+ * Both velocity residuals must still pass separately.
+ */
+function reachesRest({ coupling, values, friction }: IImpactContact): boolean {
+  // A mobility or coupling lost to overflow cannot certify sticking.
+  if (!(values[0] > 0 && values[0] < Infinity && values[1] < Infinity &&
+        Math.abs(coupling[0]) < Infinity && Math.abs(coupling[1]) < Infinity)) return false;
+  const x = Math.abs(coupling[0]) / values[0];
+  const y = Math.abs(coupling[1]) / values[1];
+  // Rounding is monotone and friction itself is representable.
+  if (Math.max(x, y) > friction) return false;
+  const sum = AutoMovieGeometryMath.adjacentFloat64(x, true) +
+    AutoMovieGeometryMath.adjacentFloat64(y, true);
+  if (sum < Infinity && AutoMovieGeometryMath.adjacentFloat64(sum, true) <= friction) return true;
+  // The grid represents the ratios as a/p and b/q and friction as f/unit.
+  const grid = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([
+    coupling[0], coupling[1], values[0], values[1], friction, 1,
+  ]);
+  const first = grid[0]! * grid[3]! * grid[5]!;
+  const second = grid[1]! * grid[2]! * grid[5]!;
+  const limit = grid[4]! * grid[2]! * grid[3]!;
+  return first * first + second * second <= limit * limit;
 }
 
 /**
