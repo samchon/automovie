@@ -4,11 +4,9 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorIncidentGroup } from "./IInspectorIncidentGroup";
-import {
-  accumulateInspectorIncidents,
-  createInspectorIncidentAccumulator,
-  readInspectorIncidentGroups,
-} from "./accumulateInspectorIncidents";
+import { accumulateInspectorIncidents } from "./accumulateInspectorIncidents";
+import { createInspectorIncidentAccumulator } from "./createInspectorIncidentAccumulator";
+import { readInspectorIncidentGroups } from "./readInspectorIncidentGroups";
 
 function observed(
   key: string,
@@ -53,23 +51,55 @@ function episode(
   };
 }
 
+function tracked(
+  incident: IAutoMovieViewerInspectorScene.IIncident,
+): {
+  readonly incident: IAutoMovieViewerInspectorScene.IIncident;
+  readonly reads: () => number;
+  reset: () => void;
+} {
+  let reads: number = 0;
+  const wrapped: IAutoMovieViewerInspectorScene.IIncident = new Proxy(incident, {
+    get: (target, property): unknown => {
+      ++reads;
+      return Reflect.get(target, property, target);
+    },
+  });
+  return {
+    incident: wrapped,
+    reads: (): number => reads,
+    reset: (): void => {
+      reads = 0;
+    },
+  };
+}
+
 describe("accumulateInspectorIncidents", (): void => {
   test("folds only appended incidents and preserves group and visit order", (): void => {
     const state = createInspectorIncidentAccumulator();
-    const hand = observed("hand", 1);
-    const foot = observed("foot", 2);
-    const wheel = observed("wheel", 3);
+    const hand = tracked(first(observed("hand", 1)));
+    const foot = tracked(first(observed("foot", 2)));
+    const wheel = tracked(first(observed("wheel", 3)));
+    const handAgain = tracked(first(observed("hand", 4)));
     const incidents: IAutoMovieViewerInspectorScene.IIncident[] = [
-      first(hand),
-      first(foot),
+      hand.incident,
+      foot.incident,
     ];
-    assert.equal(accumulateInspectorIncidents(state, incidents), 2);
-    assert.equal(accumulateInspectorIncidents(state, incidents), 0);
-    incidents.push(first(wheel));
-    assert.equal(accumulateInspectorIncidents(state, incidents), 1);
-    incidents.push(first(observed("hand", 4)));
-    assert.equal(accumulateInspectorIncidents(state, incidents), 1);
-    assert.equal(accumulateInspectorIncidents(state, incidents), 0);
+    accumulateInspectorIncidents(state, incidents);
+    assert.ok(hand.reads() > 0 && foot.reads() > 0);
+    hand.reset();
+    foot.reset();
+    accumulateInspectorIncidents(state, incidents);
+    assert.deepEqual([hand.reads(), foot.reads()], [0, 0]);
+    incidents.push(wheel.incident);
+    accumulateInspectorIncidents(state, incidents);
+    assert.ok(wheel.reads() > 0);
+    assert.deepEqual([hand.reads(), foot.reads()], [0, 0]);
+    wheel.reset();
+    incidents.push(handAgain.incident);
+    accumulateInspectorIncidents(state, incidents);
+    assert.ok(handAgain.reads() > 0);
+    assert.deepEqual([hand.reads(), foot.reads(), wheel.reads()], [0, 0, 0]);
 
     // Hand-authored expected groups: last reported finding first, visits newest first.
     assert.deepEqual(
@@ -95,7 +125,7 @@ describe("accumulateInspectorIncidents", (): void => {
       episode(foot),
       episode(hand),
     ];
-    assert.equal(accumulateInspectorIncidents(state, incidents), 4);
+    accumulateInspectorIncidents(state, incidents);
     assert.deepEqual(
       readInspectorIncidentGroups(state).map((group): [string, string[], number[]] => [
         group.finding.key,
@@ -107,61 +137,42 @@ describe("accumulateInspectorIncidents", (): void => {
         ["foot", ["episode"], [1]],
       ],
     );
-    // The first incident slot keeps its original order while the episode replaces its visit.
     assert.equal(readInspectorIncidentGroups(state)[1]!.visits[0]!.incident.kind, "episode");
   });
 
-  test("resets on a replaced list and folds all incidents again", (): void => {
+  test("resets on any changed folded incident including replacement with growth", (): void => {
     const state = createInspectorIncidentAccumulator();
-    const hand = observed("hand", 1);
-    const foot = observed("foot", 2);
-    const original: IAutoMovieViewerInspectorScene.IIncident[] = [first(hand), first(foot)];
-    accumulateInspectorIncidents(state, original);
-    const replacement: IAutoMovieViewerInspectorScene.IIncident[] = [
-      first(observed("wheel", 3)),
-      first(observed("pedal", 4)),
-    ];
-    assert.equal(accumulateInspectorIncidents(state, replacement), 2);
+    const a = first(observed("a", 1));
+    const b = first(observed("b", 2));
+    const c = first(observed("c", 3));
+    const x = first(observed("x", 4));
+    const d = first(observed("d", 5));
+    accumulateInspectorIncidents(state, [a, b, c]);
+    // Replacement plus growth with the same endpoints must refold every incident.
+    accumulateInspectorIncidents(state, [a, x, c, d]);
     assert.deepEqual(
       readInspectorIncidentGroups(state).map((group) => group.finding.key),
-      ["pedal", "wheel"],
+      ["d", "c", "x", "a"],
     );
-    // A same-length replacement with matching endpoints is also reset.
-    const wheel = observed("wheel", 3);
-    const pedal = observed("pedal", 4);
-    const matching: IAutoMovieViewerInspectorScene.IIncident[] = [first(wheel), first(pedal)];
-    assert.equal(accumulateInspectorIncidents(state, matching), 2);
-    const middleChanged: IAutoMovieViewerInspectorScene.IIncident[] = [
-      first(wheel),
-      first(observed("brake", 5)),
-      first(pedal),
-    ];
-    accumulateInspectorIncidents(state, middleChanged);
-    assert.equal(accumulateInspectorIncidents(state, middleChanged), 0);
-    const replacedMiddle: IAutoMovieViewerInspectorScene.IIncident[] = [
-      first(wheel),
-      first(observed("clutch", 6)),
-      first(pedal),
-    ];
-    assert.equal(accumulateInspectorIncidents(state, replacedMiddle), 3);
+    // Same-length replacement keeping the endpoints must also refold.
+    accumulateInspectorIncidents(state, [a, b, c, d]);
     assert.deepEqual(
       readInspectorIncidentGroups(state).map((group) => group.finding.key),
-      ["pedal", "clutch", "wheel"],
+      ["d", "c", "b", "a"],
     );
   });
 
   test("keeps a thousand findings and matches one-shot grouping", (): void => {
     const state = createInspectorIncidentAccumulator();
-    const incidents: IAutoMovieViewerInspectorScene.IIncident[] = Array.from(
-      { length: 1000 },
-      (_, index): IAutoMovieViewerInspectorScene.IIncident =>
-        first(observed(`part ${index}`, index)),
+    const entries = Array.from({ length: 1000 }, (_, index) =>
+      tracked(first(observed(`part ${index}`, index))),
     );
-    let folded: number = 0;
-    for (let count = 1; count <= incidents.length; ++count) {
-      folded += accumulateInspectorIncidents(state, incidents.slice(0, count));
+    const incidents: IAutoMovieViewerInspectorScene.IIncident[] = [];
+    for (const entry of entries) {
+      incidents.push(entry.incident);
+      accumulateInspectorIncidents(state, incidents.slice());
+      assert.ok(entry.reads() > 0);
     }
-    assert.equal(folded, 1000);
     const groups: IInspectorIncidentGroup[] = readInspectorIncidentGroups(state);
     assert.equal(groups.length, 1000);
     assert.equal(groups[0]!.finding.key, "part 999");

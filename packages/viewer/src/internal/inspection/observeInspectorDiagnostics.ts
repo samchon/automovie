@@ -107,9 +107,14 @@ export function observeInspectorDiagnostics(
       old === undefined || link === undefined ? undefined : base.previous?.time,
     );
     // What an earlier packet of this instant saw first is still first seen here.
+    const earlier: IInspectorDiagnosticEpisode | undefined = revision
+      ? log.active.get(key)
+      : undefined;
     const fresh: boolean =
-      memory !== "known" || (revision && log.active.get(key)?.fresh === true);
+      memory !== "known" || (revision && earlier?.fresh === true);
     const episode: IAutoMovieInspectionDiagnostics.IEpisode = open.found[index]!;
+    if (revision && old === undefined && earlier !== undefined)
+      Object.assign(episode, { first: earlier.episode.first });
     if (old?.episode === episode) {
       old.fresh ||= fresh;
       next.set(key, old);
@@ -126,7 +131,10 @@ export function observeInspectorDiagnostics(
       next.set(key, {
         episode,
         basis: playhead.playing ? "playback" : "frames",
-        firstSample: time,
+        firstSample:
+          revision && old === undefined && earlier !== undefined
+            ? earlier.firstSample
+            : time,
         fresh,
       });
     }

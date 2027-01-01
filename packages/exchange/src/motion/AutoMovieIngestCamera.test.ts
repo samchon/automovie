@@ -920,6 +920,84 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
     assert.ok(Math.abs(sampleAgain.camera.position.x - 1) < 1e-6);
   });
 
+  test("isolates lens clocks shared through one sampler input across camera indices", (): void => {
+    const built = encodeCameraGlb({
+      extensionsUsed: ["KHR_animation_pointer"],
+      extraAccessors: [{ values: [0, 1], type: "SCALAR", width: 1 }],
+      cameras: [
+        {
+          name: "CamA",
+          type: "perspective",
+          perspective: { yfov: 1, aspectRatio: 1.5, znear: 0.1, zfar: 50 },
+          extras: { distortion: { k1: -0.05, k2: 0, p1: 0, p2: 0, k3: 0 } },
+        },
+        {
+          name: "CamB",
+          type: "perspective",
+          perspective: { yfov: 2, aspectRatio: 1.5, znear: 0.1, zfar: 50 },
+          extras: { distortion: { k1: 0.05, k2: 0, p1: 0, p2: 0, k3: 0 } },
+        },
+      ],
+      nodes: [
+        { name: "NodeA", camera: 0 },
+        { name: "NodeB", camera: 1 },
+      ],
+      channels: [
+        {
+          times: [0, 1],
+          sharedInputAccessor: 0,
+          values: [1, 2],
+          type: "SCALAR",
+          width: 1,
+          target: {
+            path: "pointer",
+            extensions: {
+              KHR_animation_pointer: {
+                pointer: "/cameras/0/perspective/yfov",
+              },
+            },
+          },
+        },
+        {
+          times: [0, 1],
+          sharedInputAccessor: 0,
+          values: [2, 4],
+          type: "SCALAR",
+          width: 1,
+          target: {
+            path: "pointer",
+            extensions: {
+              KHR_animation_pointer: {
+                pointer: "/cameras/1/perspective/yfov",
+              },
+            },
+          },
+        },
+      ],
+    });
+    const imported: IAutoMovieCameraImport = AutoMovieIngestCamera.readGltf(
+      built.bytes,
+    );
+    assert.deepEqual(
+      imported.findings.map(({ path }) => path),
+      ["cameras[0].extras.distortion", "cameras[1].extras.distortion"],
+    );
+    const [a, b] = imported.cameras;
+    assert.ok(a !== undefined);
+    assert.ok(b !== undefined);
+    assert.notEqual(a.lensTracks[0]!.times, b.lensTracks[0]!.times);
+    assert.equal(AutoMovieIngestCamera.sample(b, 0.25).lens.yfov, 2.5);
+    const bBefore: IAutoMovieCameraImport.ISample = AutoMovieIngestCamera.sample(b, 0.25);
+    (a.lensTracks[0]!.times as number[])[1] = 2;
+    (a.lensTracks[0]!.values as number[])[1] = 4;
+    assert.equal(AutoMovieIngestCamera.sample(a, 0.25).lens.yfov, 1.375);
+    assert.deepEqual(AutoMovieIngestCamera.sample(b, 0.25), bBefore);
+    assert.deepEqual(
+      imported.findings.map(({ path }) => path),
+      ["cameras[0].extras.distortion", "cameras[1].extras.distortion"],
+    );
+  });
+
   test("samples imported cameras at exact source times, clamping outside the source span", (): void => {
     const yfov: number = 1;
     const built = encodeCameraGlb({
@@ -986,12 +1064,20 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
         seconds,
       );
       assert.equal(sampled.seconds, seconds);
-      assert.ok(Math.abs(sampled.camera.position.x - x) < 1e-6, `${seconds}: x=${sampled.camera.position.x}`);
-      assert.ok(Math.abs((sampled.lens.yfov ?? 0) - lensYfov) < 1e-5, `${seconds}: yfov=${sampled.lens.yfov}`);
+      assert.equal(sampled.camera.position.x, x);
+      assert.equal(sampled.lens.yfov, lensYfov);
       if (rotationZ !== null) {
-        assert.ok(Math.abs(Math.abs(sampled.camera.rotation.z) - rotationZ) < 1e-6);
-        assert.ok(Math.abs(Math.abs(sampled.camera.rotation.w) - rotationZ) < 1e-6);
+        assert.ok(Math.abs(Math.abs(sampled.camera.rotation.z) - rotationZ) < 1e-12);
+        assert.ok(Math.abs(Math.abs(sampled.camera.rotation.w) - rotationZ) < 1e-12);
       }
     }
+    // Non-midpoint cubic value distinguishes Hermite interpolation from step and linear.
+    const quarter: IAutoMovieCameraImport.ISample = AutoMovieIngestCamera.sample(cam, 0.25);
+    const h00: number = 2 * 0.25 ** 3 - 3 * 0.25 ** 2 + 1;
+    const h01: number = -2 * 0.25 ** 3 + 3 * 0.25 ** 2;
+    const length: number = Math.hypot(h00, h01);
+    assert.ok(Math.abs(Math.abs(quarter.camera.rotation.z) - h01 / length) < 1e-12);
+    assert.ok(Math.abs(Math.abs(quarter.camera.rotation.w) - h00 / length) < 1e-12);
+    assert.notEqual(quarter.camera.rotation.z, 0);
   });
 });

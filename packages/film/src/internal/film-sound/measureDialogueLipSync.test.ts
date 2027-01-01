@@ -387,10 +387,13 @@ describe("measureDialogueLipSync", (): void => {
     assert.deepEqual([empty.elements(), empty.speakerReads()], [0, 0]);
 
     for (const count of [32, 64]) {
-      const bindings = Array.from({ length: count }, (_, i) => ({
-        speaker: `s${i}`,
-        actor: `a${i}`,
-      }));
+      const bindings: IAutoMovieDialogueSpeakerBinding[] = Array.from(
+        { length: count },
+        (_, i): IAutoMovieDialogueSpeakerBinding => ({
+          speaker: `s${i}`,
+          actor: `a${i}`,
+        }),
+      );
       const source = tracked(bindings);
       const samples = new Float32Array(0);
       const lines: IAutoMovieMixFilmSound.ILine[] = Array.from(
@@ -414,13 +417,27 @@ describe("measureDialogueLipSync", (): void => {
         plan: { fps: 24, sampleRate: 48_000, totalFrames: 1 },
         drawn: [],
       });
-      assert.equal(result.length, count);
-      assert.ok(result.every((entry) => entry.status === "unmeasured"));
-      assert.ok(source.elements() <= count, `elements=${source.elements()}`);
-      assert.ok(source.speakerReads() <= count, `speakerReads=${source.speakerReads()}`);
+      assert.deepEqual(
+        result.map((entry) => [
+          entry.line,
+          entry.actor,
+          entry.status,
+          entry.status === "unmeasured" ? entry.reason : null,
+        ]),
+        Array.from({ length: count }, (_, i) => [
+          `l${i}`,
+          `a${i}`,
+          "unmeasured",
+          "voice-not-staged",
+        ]),
+      );
+      // Index setup reads each speaker element and name exactly once and retains no duplicate scan.
+      assert.equal(source.elements(), count);
+      assert.equal(source.speakerReads(), count);
 
-      // Scanning control: filtering all speakers for every line exceeds the bound.
+      // Real scanning control: filtering all speakers for every line exceeds the bound.
       let scanning = 0;
+      let matched = 0;
       const raw = new Proxy([...bindings], {
         get: (target, prop): unknown => {
           if (typeof prop === "string" && /^\d+$/u.test(prop)) ++scanning;
@@ -428,7 +445,10 @@ describe("measureDialogueLipSync", (): void => {
         },
       });
       for (const line of lines)
-        raw.filter((binding) => binding.speaker === line.line.speaker);
+        matched += raw.filter(
+          (binding) => binding.speaker === line.line.speaker,
+        ).length;
+      assert.equal(matched, count);
       assert.ok(scanning > count, `scanning=${scanning} count=${count}`);
     }
 

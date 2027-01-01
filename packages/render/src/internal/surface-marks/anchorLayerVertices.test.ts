@@ -68,22 +68,48 @@ test("resolves equal distances across cells in declaration order", (): void => {
   assert.deepEqual(hits[0]!.shares, [0.5, 0.25, 0.25]);
 });
 
-test("visits a later cell whose nearer triangle beats a farther triangle in the first cell", (): void => {
+test("visits a later child whose nearer triangle improves the first child's farther result", (): void => {
   const mesh: THREE.Mesh = new THREE.Mesh();
   const toMesh: THREE.Matrix4 = new THREE.Matrix4();
-  // The first triangle's box contains the target but its surface is far; the
-  // second triangle lies exactly at the target in a later cell.
-  const positions: number[] = [
-    0, 0, 0, 100, 0, 0, 0, 100, 0,
-    100, 100, 0, 100.1, 100, 0, 100, 100.1, 0,
-  ];
-  const indices: number[] = [0, 1, 2, 3, 4, 5];
-  const triangles: ILinkSurfaceTriangle[] = [
-    { mesh, corners: [0, 1, 2], toMesh },
-    { mesh, corners: [3, 4, 5], toMesh },
-  ];
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const triangles: ILinkSurfaceTriangle[] = [];
+  const addTriangle = (
+    a: readonly [number, number, number],
+    b: readonly [number, number, number],
+    c: readonly [number, number, number],
+  ): void => {
+    const base: number = positions.length / 3;
+    positions.push(...a, ...b, ...c);
+    indices.push(base, base + 1, base + 2);
+    triangles.push({ mesh, corners: [base, base + 1, base + 2], toMesh });
+  };
+  // Four far triangles in the first child; one near triangle in the second.
+  addTriangle([0, 0, 0], [100, 0, 0], [0, 100, 0]);
+  addTriangle([0, 0, 0], [1, 0, 0], [0, 1, 0]);
+  addTriangle([1, 0, 0], [2, 0, 0], [1, 1, 0]);
+  addTriangle([2, 0, 0], [3, 0, 0], [2, 1, 0]);
+  addTriangle([100, 100, 0], [101, 100, 0], [100, 101, 0]);
   const tree = AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy(positions, indices);
-  const hits = anchorLayerVertices(tree, triangles, new Float64Array([100, 100, 0]));
-  assert.equal(hits[0]!.triangle, triangles[1]);
+  assert.ok(tree.leftChild[0]! >= 0 && tree.rightChild[0]! >= 0);
+  assert.notEqual(tree.leftChild[0], tree.rightChild[0]);
+  const visited: number[] = [];
+  const order = new Proxy(tree.order, {
+    get: (target, property): unknown => {
+      const value: unknown = Reflect.get(target, property, target);
+      if (typeof property === "string" && /^\d+$/u.test(property))
+        visited.push(value as number);
+      return value;
+    },
+  });
+  const hits = anchorLayerVertices(
+    { ...tree, order },
+    triangles,
+    new Float64Array([100, 100, 0]),
+  );
+  assert.equal(hits[0]!.triangle, triangles[4]);
   assert.deepEqual(hits[0]!.shares, [1, 0, 0]);
+  assert.ok(visited.includes(4));
+  assert.notEqual(visited[0], 4);
+  assert.ok(visited.length >= 2);
 });

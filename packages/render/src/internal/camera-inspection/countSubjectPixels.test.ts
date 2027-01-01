@@ -295,3 +295,152 @@ test("matches full and shifted-window counts for translucent stipple at refineme
     assert.deepEqual([...counted.hiders], [[9, Math.ceil(count / 5)]]);
   }
 });
+
+test("compares the same scene through cached shifted and full windows with refinement", (): void => {
+  const width: number = 32;
+  const height: number = 32;
+  const target = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshBasicMaterial(),
+  );
+  target.name = "hero";
+  target.position.z = -8;
+  const blocker = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshBasicMaterial(),
+  );
+  blocker.name = "blocker";
+  blocker.position.z = -7;
+  const scene = new THREE.Scene();
+  scene.add(target, blocker);
+  scene.updateMatrixWorld(true);
+  const camera = new THREE.PerspectiveCamera(90, 1, 0.1, 100);
+  camera.updateMatrixWorld(true);
+  const fakeRenderer = {
+    capabilities: { maxTextureSize: 4096 },
+    getContext: () => ({
+      isContextLost: (): boolean => false,
+      getExtension: (): object => ({}),
+      getParameter: (): [number, number] => [4096, 4096],
+    }),
+  } as unknown as THREE.WebGLRenderer;
+  let wholeWindows: number[] = [];
+  let isolatedRasters: { width: number; height: number }[] = [];
+  const pictures = {
+    hasTranslucent: false,
+    bodies: [
+      { first: 1, mesh: target },
+      { first: 2, mesh: blocker },
+    ],
+    draw: (
+      _target: THREE.WebGLRenderTarget,
+      window: {
+        width: number;
+        height: number;
+        x: number;
+        y: number;
+        rasterWidth: number;
+        rasterHeight: number;
+      },
+      only?: ReadonlySet<THREE.Mesh>,
+    ): Float32Array => {
+      const pixels = new Float32Array(4 * window.width * window.height);
+      if (only !== undefined) {
+        isolatedRasters.push({
+          width: window.rasterWidth,
+          height: window.rasterHeight,
+        });
+        const count: number = Math.min(50, window.width * window.height);
+        for (let i = 0; i < count; ++i) pixels[4 * i + 1] = 1;
+        return pixels;
+      }
+      wholeWindows.push(window.width);
+      for (let row = 0; row < window.height; ++row)
+        for (let col = 0; col < window.width; ++col) {
+          const absX: number = window.x + col;
+          const absY: number = window.y + row;
+          const body: number =
+            (absX + absY) % 4 === 0
+              ? 2
+              : (absX + 3 * absY) % 3 === 0
+                ? 1
+                : 0;
+          pixels[(row * window.width + col) * 4 + 1] = body;
+        }
+      return pixels;
+    },
+  };
+  function run(
+    cache?: Map<
+      string,
+      {
+        readonly window: {
+          readonly x: number;
+          readonly y: number;
+          readonly width: number;
+          readonly height: number;
+          readonly rasterWidth: number;
+          readonly rasterHeight: number;
+        };
+        pixels: Float32Array | null;
+      }
+    >,
+  ): {
+    readonly result: ReturnType<typeof measureCameraOcclusionPixels>;
+    readonly windows: readonly number[];
+    readonly isolated: readonly { readonly width: number; readonly height: number }[];
+  } {
+    wholeWindows = [];
+    isolatedRasters = [];
+    const shared = {
+      worldCurrent: true,
+      roots: null,
+      subject: new Set([target]),
+      scratch: {
+        isolated: {} as THREE.WebGLRenderTarget,
+        whole: {} as THREE.WebGLRenderTarget,
+      },
+      pictures,
+      ...(cache === undefined ? {} : { wholeCache: cache }),
+    };
+    const result = measureCameraOcclusionPixels(
+      { renderer: fakeRenderer, scene, camera, target, width, height, factor: 1 },
+      undefined,
+      shared as never,
+    );
+    return { result, windows: [...wholeWindows], isolated: [...isolatedRasters] };
+  }
+  const direct = run();
+  assert.ok(direct.result.success);
+  assert.equal(direct.result.value.passes, 3);
+  assert.equal(direct.windows.length, 1);
+  assert.equal(direct.isolated.length, 2);
+  const refined = direct.isolated[1]!;
+  const cacheKey: string = `${refined.width}x${refined.height}`;
+  const wholeCache = new Map([
+    [
+      cacheKey,
+      {
+        window: {
+          x: 0,
+          y: 0,
+          width: refined.width,
+          height: refined.height,
+          rasterWidth: refined.width,
+          rasterHeight: refined.height,
+        },
+        pixels: null,
+      },
+    ],
+  ]);
+  const cached = run(wholeCache);
+  assert.ok(cached.result.success);
+  assert.deepEqual(cached.result.value, direct.result.value);
+  assert.equal(cached.result.value.passes, 3);
+  assert.ok(cached.result.value.pixels.isolated > 0);
+  assert.ok(cached.result.value.hiders.some(({ path }) => path === "blocker"));
+  assert.equal(cached.windows.length, 1);
+  assert.equal(cached.windows[0], refined.width);
+  assert.ok(direct.windows[0]! < refined.width);
+  // CPU masks only: GPU raster/mask capture remains unverified.
+});

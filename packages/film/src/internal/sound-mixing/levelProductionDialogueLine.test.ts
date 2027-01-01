@@ -103,7 +103,11 @@ describe("levelProductionDialogueLine", (): void => {
   });
 
   test("meters moving dialogue in blocks exactly as complete placement and metering", (): void => {
-    for (const rate of [48_000, 44_100, 11_025]) {
+    for (const [rate, seconds] of [
+      [48_000, 0.25],
+      [44_100, 0.25],
+      [11_025, 0.5],
+    ] as const) {
       for (const [stage, gains] of [
         [STEREO_STAGE, (at: number, total: number): number[] => {
           const share: number = at / Math.max(1, total);
@@ -115,7 +119,7 @@ describe("levelProductionDialogueLine", (): void => {
         }],
       ] as const) {
         const samples = Float32Array.from(
-          { length: Math.round(rate * 0.25) },
+          { length: Math.round(rate * seconds) },
           (_, i): number => 0.2 * Math.sin((2 * Math.PI * 440 * i) / rate),
         );
         const seen: number[] = [];
@@ -187,6 +191,13 @@ describe("levelProductionDialogueLine", (): void => {
       const gainsAt = (at: number): number[] => [0.7 - 0.2 * (at / length), 0.3];
       const result = levelProductionDialogueLine(samples, 48_000, -24, STEREO_STAGE, gainsAt, undefined, work);
       assert.ok(result !== null);
+      const reference: number | null = placedReference(samples, 48_000, STEREO_STAGE, gainsAt);
+      assert.ok(reference !== null);
+      assert.ok(Object.is(result.measuredLufs, reference));
+      assert.ok(Object.is(result.gainDb, -24 - reference));
+      const fullBuffer = new Float32Array(length * STEREO_STAGE.channels);
+      const fullBytes: number = fullBuffer.byteLength;
+      assert.equal(fullBytes, length * STEREO_STAGE.channels * Float32Array.BYTES_PER_ELEMENT);
       const blockFrames: number = Math.round(48_000 / 10);
       const blockBytes: number = blockFrames * STEREO_STAGE.channels * Float32Array.BYTES_PER_ELEMENT;
       const stateBytes: number = STEREO_STAGE.channels * 8 * Float64Array.BYTES_PER_ELEMENT;
@@ -195,10 +206,7 @@ describe("levelProductionDialogueLine", (): void => {
         [stateBytes, blockBytes],
       );
       assert.ok(reserves.every(({ released }) => released));
-      const fullBytes: number = length * STEREO_STAGE.channels * Float32Array.BYTES_PER_ELEMENT;
       assert.ok(blockBytes < fullBytes);
-      // The unoptimized full-buffer control exceeds the block reservation at N and 2N.
-      assert.ok(fullBytes > blockBytes);
     }
 
     // A short line reserves only its own placed frames, and thrown gain reads release both reservations.

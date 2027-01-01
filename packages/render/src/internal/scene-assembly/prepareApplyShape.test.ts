@@ -2497,18 +2497,21 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         ],
         [0, 0, 0, 0, false],
       );
-      assert.equal(live.shapeRevision, 0);
+      assert.equal(live.shapeRevision, 1);
       assert.deepEqual(live.model.rig, drawnRig);
       assert.notEqual(live.model.rig, drawnRig);
-      // Retained and new bindings keep their carrier and draw the same picture without a stale fault.
+      // Taking another rig advances the revision: the earlier binding is stale and a fresh bind works.
+      assert.deepEqual(bones.map((bone) => retained.carrier(bone)), [null, null]);
       retained.write(sample);
-      freshBinding.write(sample);
-      assertSameDrawing(drawnBy(live), drawnBy(fresh));
-      assert.deepEqual(readDrawFaults(live.model.object), []);
-      assert.deepEqual(bones.map((bone) => retained.carrier(bone)), carriers);
+      assert.deepEqual(
+        readDrawFaults(live.model.object).map(({ code }) => code),
+        ["rig-stale"],
+      );
       const nextBinding = live.bindBody(body);
+      assert.deepEqual(readDrawFaults(live.model.object), []);
       assert.deepEqual(bones.map((bone) => nextBinding.carrier(bone)), carriers);
       nextBinding.write(sample);
+      freshBinding.write(sample);
       assertSameDrawing(drawnBy(live), drawnBy(fresh));
 
       let repeat: IAutoMovieRenderShapeDiagnostics | undefined;
@@ -2521,13 +2524,14 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         [repeat.restBonesUpdated, repeat.skeletonsRebound, repeat.poseWriterRebound],
         [0, 0, false],
       );
-      assert.equal(live.shapeRevision, 0);
+      assert.equal(live.shapeRevision, 1);
 
       live.applyPose(bendTube(60));
       fresh.applyPose(bendTube(60));
       assertSameDrawing(drawnBy(live), drawnBy(fresh));
 
-      // Undo the drawing measurement; the installed rig returns to the original.
+      // Undo the drawing measurement; the installed rig returns to the original and
+      // the revision advances once, staling the binding of the edited rig.
       let undo: IAutoMovieRenderShapeDiagnostics | undefined;
       live.applyShape({
         rig: base,
@@ -2538,10 +2542,25 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
         [undo.restBonesUpdated, undo.skeletonsRebound, undo.poseWriterRebound],
         [0, 0, false],
       );
-      assert.equal(live.shapeRevision, 0);
+      assert.equal(live.shapeRevision, 2);
       assert.deepEqual(live.model.rig, base);
-      live.applyPose(bendTube(60));
-      assertSameDrawing(drawnBy(live), drawnBy(fresh));
+      assert.deepEqual(bones.map((bone) => nextBinding.carrier(bone)), [null, null]);
+      const baseModel: IAutoMovieModel = createSkinnedTubeModel();
+      const baseTemplate: IAutoMovieRenderPreparedModel = prepareSceneModel(baseModel);
+      const baseFresh: IAutoMovieRenderModelInstance = baseTemplate.instantiate();
+      try {
+        live.applyPose(bendTube(60));
+        baseFresh.applyPose(bendTube(60));
+        assertSameDrawing(drawnBy(live), drawnBy(baseFresh));
+        const undoneBinding = live.bindBody(body);
+        assert.deepEqual(bones.map((bone) => undoneBinding.carrier(bone)), carriers);
+        undoneBinding.write(sample);
+        baseFresh.bindBody(body).write(sample);
+        assertSameDrawing(drawnBy(live), drawnBy(baseFresh));
+      } finally {
+        baseFresh.dispose();
+        baseTemplate.dispose(true);
+      }
 
       // A later rest edit still rewrites, rebinds and advances the revision once.
       const moved: IAutoMovieSkinRig = createTubeRig({ x: 0, y: 1.05, z: 0 });
@@ -2554,7 +2573,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       assert.ok(movedDiag.restBonesUpdated > 0);
       assert.equal(movedDiag.skeletonsRebound, 1);
       assert.equal(movedDiag.poseWriterRebound, true);
-      assert.equal(live.shapeRevision, 1);
+      assert.equal(live.shapeRevision, 3);
       const movedModel: IAutoMovieModel = createSkinnedTubeModel();
       movedModel.rig = moved;
       const movedTemplate: IAutoMovieRenderPreparedModel = prepareSceneModel(movedModel);

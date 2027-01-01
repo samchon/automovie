@@ -119,10 +119,16 @@ describe("prepareRenderPasses", (): void => {
     assert.ok(reads > 0);
     reads = 0;
 
-    // Reordering the same objects revalidates and changes the appended order.
-    const reordered = prepareRenderPasses([b, a]);
+    // Reordering the cached array itself revalidates, changes positions and leaves the earlier snapshot intact.
+    [own[0], own[1]] = [own[1]!, own[0]!];
+    const reordered = prepareRenderPasses(own);
+    assert.notEqual(reordered, first);
     assert.equal(reordered.passes[RENDER_PASSES.length], b);
     assert.equal(reordered.passes[RENDER_PASSES.length + 1], a);
+    assert.equal(reordered.positions.get("custom.b"), RENDER_PASSES.length);
+    assert.equal(reordered.positions.get("custom.a"), RENDER_PASSES.length + 1);
+    assert.equal(first.passes[RENDER_PASSES.length], a);
+    assert.equal(first.passes[RENDER_PASSES.length + 1], b);
     assert.ok(reads > 0);
     reads = 0;
 

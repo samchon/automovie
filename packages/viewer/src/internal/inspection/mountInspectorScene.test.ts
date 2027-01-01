@@ -2055,7 +2055,7 @@ describe("scene mount film collision", () => {
     let slow: boolean = false;
     const film: ICollisionRecording = await record(
       true,
-      async ({ clock, playhead }): Promise<void> => {
+      async ({ clock, playhead, incidents }): Promise<void> => {
         await clock.run(8);
         playhead.seek(1 / FPS);
         await clock.run(16);
@@ -2064,10 +2064,13 @@ describe("scene mount film collision", () => {
         slow = true;
         playhead.seek(3 / FPS);
         await clock.run(48);
+        assert.equal(incidents.filter((entry) => entry.kind === "episode").length, 0);
         slow = false;
         await clock.run(64);
+        assert.equal(incidents.filter((entry) => entry.kind === "episode").length, 1);
         playhead.seek(4 / FPS);
         await clock.run(80);
+        assert.equal(incidents.filter((entry) => entry.kind === "episode").length, 1);
       },
       undefined,
       (): number | undefined => (slow ? 0 : undefined),
@@ -2253,7 +2256,7 @@ describe("scene mount film collision", () => {
         report,
       });
       await clock.run(0);
-      await visit({ clock, playhead, mounted, pictures });
+      await visit({ clock, playhead, mounted, pictures, incidents });
       assert.deepEqual([report.errors, report.refusals], [[], []], "Inspector draws without errors or refused requests");
       assert.deepEqual(redCubes(scene), [], "witness geometry only attaches for drawing");
       return { placements, pictures, packets, incidents };
@@ -2367,6 +2370,7 @@ interface ICollisionStage {
   readonly playhead: AutoMovieViewerInspectorPlayhead;
   readonly mounted: IAutoMovieViewerInspectorScene;
   readonly pictures: readonly ICollisionPicture[];
+  readonly incidents: readonly IAutoMovieViewerInspectorScene.IIncident[];
 }
 
 interface ICollisionPicture {

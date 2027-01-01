@@ -1,4 +1,7 @@
-import type { IAutoMovieProductionReader } from "@automovie/interface";
+import type {
+  IAutoMovieDialogueSpeakerBinding,
+  IAutoMovieProductionReader,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -88,8 +91,8 @@ test("indexes timed speaker bindings by exact identity without rescanning speake
   } as unknown as IAutoMovieProductionReader;
   let speakerReads: number = 0;
   const counted = (
-    binding: { speaker: string; actor: string; startFrame?: number; endFrame?: number },
-  ): { speaker: string; actor: string; startFrame?: number; endFrame?: number } => {
+    binding: IAutoMovieDialogueSpeakerBinding,
+  ): IAutoMovieDialogueSpeakerBinding => {
     const copy = { ...binding };
     Object.defineProperty(copy, "speaker", {
       enumerable: true,

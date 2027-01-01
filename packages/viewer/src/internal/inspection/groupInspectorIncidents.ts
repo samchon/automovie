@@ -1,10 +1,8 @@
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorIncidentGroup } from "./IInspectorIncidentGroup";
-import {
-  accumulateInspectorIncidents,
-  createInspectorIncidentAccumulator,
-  readInspectorIncidentGroups,
-} from "./accumulateInspectorIncidents";
+import { accumulateInspectorIncidents } from "./accumulateInspectorIncidents";
+import { createInspectorIncidentAccumulator } from "./createInspectorIncidentAccumulator";
+import { readInspectorIncidentGroups } from "./readInspectorIncidentGroups";
 
 /**
  * Gather reported incidents by finding, the finding reported last first and

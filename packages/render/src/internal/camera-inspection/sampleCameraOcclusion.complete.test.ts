@@ -112,10 +112,18 @@ function fixture(
   return { scene, camera, target };
 }
 
-/** Exhaustive Three raycasting over every drawn triangle in object order. */
+/** Exhaustive Three raycasting over every drawn triangle in scene order. */
+interface ICompleteWitnesses {
+  readonly blocked: number;
+  readonly clear: number;
+  readonly uncertain: number;
+  readonly blocker?: { readonly x: number; readonly y: number; readonly z: number };
+  readonly blockerPath?: string;
+}
+
 function completeWitnesses(
   { scene, camera, target }: IFixture,
-): IAutoMovieCameraInspection.IWitnesses | undefined {
+): ICompleteWitnesses {
   const bounds = new THREE.Box3().setFromObject(target);
   const cameraScene: ICameraRayScene = prepareCameraRayScene(
     scene,
@@ -127,13 +135,13 @@ function completeWitnesses(
   target.traverse((object) => targetObjects.add(object));
   const targetMeshes: THREE.Mesh[] = [];
   const blockerMeshes: THREE.Mesh[] = [];
-  for (const candidate of cameraScene.candidates) {
-    if (candidate.mesh === undefined) continue;
-    if (!candidate.mesh.layers.test(camera.layers)) continue;
-    if (targetObjects.has(candidate.mesh)) targetMeshes.push(candidate.mesh);
-    else blockerMeshes.push(candidate.mesh);
-  }
-  if (targetMeshes.length === 0) return undefined;
+  // Enumerate scene meshes independently of production candidates.
+  scene.traverseVisible((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    if (!camera.layers.test(object.layers)) return;
+    if (targetObjects.has(object)) targetMeshes.push(object);
+    else blockerMeshes.push(object);
+  });
   const nearDepth: number =
     camera.reversedDepth
       ? 1
@@ -142,7 +150,13 @@ function completeWitnesses(
         : 0;
   const innerDepth: number = nearDepth === 1 ? 0.5 : (1 + nearDepth) / 2;
   const inverse: THREE.Matrix4 = cameraScene.inverse;
-  const witnesses: IAutoMovieCameraInspection.IWitnesses = { blocked: 0, clear: 0 };
+  const result = { blocked: 0, clear: 0, uncertain: 0 } as {
+    blocked: number;
+    clear: number;
+    uncertain: number;
+    blocker?: { x: number; y: number; z: number };
+    blockerPath?: string;
+  };
   for (const u of SAMPLE_OFFSETS)
     for (const v of SAMPLE_OFFSETS) {
       const x: number = rectangle.minX + u * (rectangle.maxX - rectangle.minX);
@@ -167,28 +181,39 @@ function completeWitnesses(
       const epsilon: number = DEPTH_ROUNDING * Math.max(1, subject.distance);
       const blocker = blockerMeshes.length === 0 ? undefined : closest(blockerMeshes);
       if (blocker !== undefined && blocker.distance < subject.distance - epsilon) {
-        ++witnesses.blocked;
-        if (witnesses.blocker === undefined) {
-          witnesses.blocker = {
+        ++result.blocked;
+        if (result.blocker === undefined) {
+          result.blocker = {
             x: blocker.point.x,
             y: blocker.point.y,
             z: blocker.point.z,
           };
-          witnesses.blockerPath = readRenderInspectionEntityPath({
+          result.blockerPath = readRenderInspectionEntityPath({
             root: scene,
             object: blocker.object,
           });
         }
       } else if (blocker === undefined || blocker.distance > subject.distance + epsilon) {
-        ++witnesses.clear;
+        ++result.clear;
       } else {
-        witnesses.uncertain = (witnesses.uncertain ?? 0) + 1;
+        ++result.uncertain;
       }
     }
-  return witnesses.blocked > 0 || witnesses.clear > 0 ? witnesses : undefined;
+  return result;
 }
 
-function compare(scene: THREE.Scene, camera: THREE.PerspectiveCamera, target: THREE.Mesh): void {
+// Eight binary32 spacings on the local coordinate magnitude, from float32 vertex input rounding.
+const BINARY32_ULPS: number = 8;
+const BINARY32_EPSILON: number = 2 ** -23;
+
+function compare(
+  scene: THREE.Scene,
+  camera: THREE.PerspectiveCamera,
+  target: THREE.Mesh,
+): {
+  readonly actual: IAutoMovieCameraInspection.IWitnesses | undefined;
+  readonly expected: ICompleteWitnesses;
+} {
   const bounds = new THREE.Box3().setFromObject(target);
   const cameraScene: ICameraRayScene = prepareCameraRayScene(
     scene,
@@ -205,24 +230,30 @@ function compare(scene: THREE.Scene, camera: THREE.PerspectiveCamera, target: TH
     cameraScene,
   });
   const expected = completeWitnesses({ scene, camera, target });
-  if (expected === undefined) {
+  if (expected.blocked === 0 && expected.clear === 0) {
     assert.equal(actual, undefined);
-    return;
+    return { actual, expected };
   }
   assert.ok(actual !== undefined, "expected witnesses");
   assert.equal(actual.blocked, expected.blocked);
   assert.equal(actual.clear, expected.clear);
-  assert.equal(actual.uncertain ?? 0, expected.uncertain ?? 0);
+  assert.equal(actual.uncertain ?? 0, expected.uncertain);
   if (expected.blocker === undefined) {
     assert.equal(actual.blocker, undefined);
     assert.equal(actual.blockerPath, undefined);
   } else {
     assert.ok(actual.blocker !== undefined);
-    assert.ok(Math.abs(actual.blocker.x - expected.blocker.x) < 1e-9);
-    assert.ok(Math.abs(actual.blocker.y - expected.blocker.y) < 1e-9);
-    assert.ok(Math.abs(actual.blocker.z - expected.blocker.z) < 1e-9);
+    for (const axis of ["x", "y", "z"] as const) {
+      const tolerance: number =
+        BINARY32_ULPS * BINARY32_EPSILON * Math.max(1, Math.abs(expected.blocker[axis]));
+      assert.ok(
+        Math.abs(actual.blocker[axis] - expected.blocker[axis]) <= tolerance,
+        `${axis}: ${actual.blocker[axis]} vs ${expected.blocker[axis]}`,
+      );
+    }
     assert.equal(actual.blockerPath, expected.blockerPath);
   }
+  return { actual, expected };
 }
 
 describe("sampleCameraOcclusion complete traversal parity", (): void => {
@@ -231,43 +262,71 @@ describe("sampleCameraOcclusion complete traversal parity", (): void => {
     for (const runCount of [4, 8]) {
       const blocker = blockerMesh(gapBlockers(runCount), material);
       const { scene, camera, target } = fixture(blocker);
-      compare(scene, camera, target);
+      const { actual } = compare(scene, camera, target);
+      assert.ok(actual !== undefined);
+      assert.ok(actual.blocked > 0 && actual.clear > 0);
+      assert.equal(actual.blocked + actual.clear + (actual.uncertain ?? 0), 9);
     }
-    // Grazing edges exactly on the outer sample rays, with a thin central gap.
-    const grazing = blockerMesh(gapBlockers(4, 0.18), material, { z: 0 });
-    const { scene, camera, target } = fixture(grazing);
-    compare(scene, camera, target);
+    // Representable edge on the central ray, perturbed to both sides, plus a narrow gap.
+    for (const edge of [0, 2 ** -4, -(2 ** -4)]) {
+      const blocker = blockerMesh(gapBlockers(4, edge), material, { z: 0 });
+      const { scene, camera, target } = fixture(blocker);
+      const { actual } = compare(scene, camera, target);
+      assert.ok(actual !== undefined);
+      assert.equal(actual.blocked + actual.clear + (actual.uncertain ?? 0), 9);
+      if (edge > 0) assert.ok(actual.blocked > 0 && actual.clear > 0);
+      if (edge < 0) assert.ok(actual.blocked > 0);
+    }
     // Different projection and distance.
-    compare(scene, makeCamera(4.5, 45), target);
-    compare(scene, makeCamera(6, 70), target);
+    const blocker = blockerMesh(gapBlockers(4), material);
+    const { scene, target } = fixture(blocker);
+    for (const camera of [makeCamera(4.5, 45), makeCamera(6, 70)]) {
+      const { actual } = compare(scene, camera, target);
+      assert.ok(actual !== undefined);
+      assert.equal(actual.blocked + actual.clear + (actual.uncertain ?? 0), 9);
+    }
   });
 
   test("matches complete traversal for equal-depth blockers and near/far clipping", (): void => {
     const material = new THREE.MeshBasicMaterial();
-    const full = (z: number): number[] => runTriangles(-2, 2, z);
-    // A blocker at the same depth as the target face stays uncertain.
-    const equal = blockerMesh(full(0.005), material, { z: 0 });
+    const fullRuns = (z: number): number[] => [
+      ...runTriangles(-2, 0, z),
+      ...runTriangles(0, 2, z),
+    ];
+    assert.ok(fullRuns(2).length / 9 > TRIANGLE_RUN);
+    // A multi-run blocker at the same depth as the target face stays uncertain.
+    const equal = blockerMesh(fullRuns(0.005), material, { z: 0 });
     {
       const { scene, camera, target } = fixture(equal);
-      compare(scene, camera, target);
+      const { actual, expected } = compare(scene, camera, target);
+      assert.equal(actual, undefined);
+      assert.deepEqual([expected.blocked, expected.clear, expected.uncertain], [0, 0, 9]);
     }
-    // Two blockers at equal depth tie on the first in scene order.
-    const first = blockerMesh(full(2), material, { name: "first" });
-    const second = blockerMesh(full(2), material, { name: "second" });
-    {
+    // Two multi-run blockers at equal depth tie on the first in scene order, in both orders.
+    for (const order of [["first", "second"], ["second", "first"]] as const) {
+      const firstBlocker = blockerMesh(fullRuns(2), material, { name: order[0] });
+      const secondBlocker = blockerMesh(fullRuns(2), material, { name: order[1] });
       const scene = new THREE.Scene();
       const target = makeTarget(material);
       const camera = makeCamera();
-      scene.add(target, first, second);
+      scene.add(target, firstBlocker, secondBlocker);
       scene.updateMatrixWorld(true);
-      compare(scene, camera, target);
+      const { actual, expected } = compare(scene, camera, target);
+      assert.ok(actual !== undefined);
+      assert.deepEqual([actual.blocked, actual.clear, actual.uncertain ?? 0], [9, 0, 0]);
+      assert.deepEqual([expected.blocked, expected.clear, expected.uncertain], [9, 0, 0]);
+      assert.equal(actual.blockerPath, order[0]);
     }
     // A blocker nearer than the near plane is clipped; a target beyond far is unmeasured.
     {
       const blocker = blockerMesh(gapBlockers(4), material);
       const { scene, target } = fixture(blocker);
-      compare(scene, makeCamera(5, 60, 3.5, 100), target);
-      compare(scene, makeCamera(5, 60, 0.1, 4.9), target);
+      const near = compare(scene, makeCamera(5, 60, 3.5, 100), target);
+      assert.ok(near.actual !== undefined);
+      assert.deepEqual([near.expected.blocked, near.expected.clear, near.expected.uncertain], [0, 9, 0]);
+      const far = compare(scene, makeCamera(5, 60, 0.1, 4.9), target);
+      assert.equal(far.actual, undefined);
+      assert.deepEqual([far.expected.blocked, far.expected.clear, far.expected.uncertain], [0, 0, 0]);
     }
   });
 
@@ -276,7 +335,9 @@ describe("sampleCameraOcclusion complete traversal parity", (): void => {
     for (const scale of [1e-4, 1e4]) {
       const blocker = blockerMesh(gapBlockers(4), material, { scale });
       const { scene, camera, target } = fixture(blocker);
-      compare(scene, camera, target);
+      const { actual } = compare(scene, camera, target);
+      assert.ok(actual !== undefined);
+      assert.equal(actual.blocked + actual.clear + (actual.uncertain ?? 0), 9);
     }
   });
 });

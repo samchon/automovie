@@ -221,6 +221,26 @@ export function readGltfCameraImport(
   const nodesPerCamera: Map<number, number> = new Map();
   for (const { cameraIndex } of resolved)
     nodesPerCamera.set(cameraIndex, (nodesPerCamera.get(cameraIndex) ?? 0) + 1);
+  const lensSources: readonly (readonly IAutoMovieCameraImport.ILensTrack[])[] =
+    resolved.map(({ cameraIndex }): readonly IAutoMovieCameraImport.ILensTrack[] =>
+      lensTracksByCamera.get(cameraIndex) ?? [],
+    );
+  const lensTrackUses: Map<IAutoMovieCameraImport.ILensTrack, number> = new Map();
+  const lensTimesUses: Map<readonly number[], Set<number>> = new Map();
+  for (let camera: number = 0; camera < lensSources.length; ++camera) {
+    for (const track of lensSources[camera]!) {
+      lensTrackUses.set(
+        track,
+        (lensTrackUses.get(track) ?? 0) + 1,
+      );
+      let users: Set<number> | undefined = lensTimesUses.get(track.times);
+      if (users === undefined) {
+        users = new Set();
+        lensTimesUses.set(track.times, users);
+      }
+      users.add(camera);
+    }
+  }
 
   const cameras: IAutoMovieCameraImport.ICamera[] = [];
   const reportedDistortion: Set<number> = new Set();
@@ -255,12 +275,12 @@ export function readGltfCameraImport(
       }
     }
 
-    const sourceLensTracks: readonly IAutoMovieCameraImport.ILensTrack[] =
-      lensTracksByCamera.get(validCameraIndex) ?? [];
     const lensTracks: readonly IAutoMovieCameraImport.ILensTrack[] =
-      (nodesPerCamera.get(validCameraIndex) ?? 1) === 1
-        ? sourceLensTracks
-        : cloneLensTracks(sourceLensTracks);
+      isolateLensTracks(
+        lensSources[camera]!,
+        lensTrackUses,
+        lensTimesUses,
+      );
 
     const keyTimeSet: Set<number> = new Set();
     for (const track of poseTracks) {
@@ -329,20 +349,29 @@ export function readGltfCameraImport(
   };
 }
 
-function cloneLensTracks(
+function isolateLensTracks(
   tracks: readonly IAutoMovieCameraImport.ILensTrack[],
-): IAutoMovieCameraImport.ILensTrack[] {
+  trackUses: ReadonlyMap<IAutoMovieCameraImport.ILensTrack, number>,
+  timesUses: ReadonlyMap<readonly number[], ReadonlySet<number>>,
+): readonly IAutoMovieCameraImport.ILensTrack[] {
   const sharedTimes: Map<readonly number[], number[]> = new Map();
   return tracks.map((track): IAutoMovieCameraImport.ILensTrack => {
-    let times: number[] | undefined = sharedTimes.get(track.times);
-    if (times === undefined) {
-      times = track.times.slice();
-      sharedTimes.set(track.times, times);
+    const timesUsers: number = timesUses.get(track.times)?.size ?? 1;
+    let times: readonly number[] = track.times;
+    if (timesUsers > 1) {
+      let copy: number[] | undefined = sharedTimes.get(track.times);
+      if (copy === undefined) {
+        copy = track.times.slice();
+        sharedTimes.set(track.times, copy);
+      }
+      times = copy;
     }
+    const trackUsers: number = trackUses.get(track) ?? 1;
+    if (trackUsers === 1 && times === track.times) return track;
     return {
       property: track.property,
       times,
-      values: track.values.slice(),
+      values: trackUsers === 1 ? track.values : track.values.slice(),
       interpolation: track.interpolation,
     };
   });

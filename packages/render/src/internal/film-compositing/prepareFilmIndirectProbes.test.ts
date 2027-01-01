@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
+import { bakeFilmLightProbes } from "./bakeFilmLightProbes";
 import { createFilmIndirectStage } from "./createFilmIndirectStage";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import { prepareFilmIndirectProbes } from "./prepareFilmIndirectProbes";
@@ -95,7 +96,7 @@ function probes(maxX: number, revision: string = "0"): IAutoMovieFilmShading.IPr
     min: { x: 0, y: 0, z: 0 },
     max: { x: maxX, y: 0, z: 0 },
     spacing: 1,
-    layer: 0,
+    layer: 1,
     revision,
   };
 }
@@ -104,7 +105,10 @@ describe("prepareFilmIndirectProbes", (): void => {
   test("reuses an identical request and re-bakes changed request fields, disposing each old texture once", (): void => {
     const scene = new THREE.Scene();
     const box = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), new THREE.MeshBasicMaterial());
-    scene.add(box);
+    box.layers.set(1);
+    const light = new THREE.PointLight(0xffffff, 1);
+    light.layers.set(1);
+    scene.add(box, light);
     const stage: IFilmIndirectStage = createFilmIndirectStage();
     const mock = createMockRenderer(64);
     const request = probes(1);
@@ -145,12 +149,13 @@ describe("prepareFilmIndirectProbes", (): void => {
       (p) => ({ ...p, min: { ...p.min, x: 0.5 } }),
       (p) => ({ ...p, max: { ...p.max, y: 0.5 } }),
       (p) => ({ ...p, spacing: 2 }),
-      (p) => ({ ...p, layer: 1 }),
+      (p) => ({ ...p, layer: 2 }),
     ];
     let previous: { readonly texture: THREE.DataTexture; readonly volume: IAutoMovieIrradianceVolume } = first;
     let currentRequest = request;
     for (const change of changes) {
       currentRequest = change(currentRequest);
+      if (currentRequest.revision === "1") light.intensity = 2;
       let oldDisposed: number = 0;
       const oldDispose = previous.texture.dispose.bind(previous.texture);
       previous.texture.dispose = (): void => {
@@ -164,6 +169,15 @@ describe("prepareFilmIndirectProbes", (): void => {
       assert.ok(stage.probes !== null);
       assert.notEqual(stage.probes!.texture, previous.texture);
       assert.equal(stage.uniforms.uFilmProbes!.value, stage.probes!.texture);
+      assert.equal(stage.probes!.volume.spacing, currentRequest.spacing);
+      const fresh = createMockRenderer(64);
+      const freshVolume = bakeFilmLightProbes({
+        renderer: fresh.renderer,
+        scene,
+        probes: currentRequest,
+      });
+      assert.deepEqual(stage.probes!.volume, freshVolume);
+      assert.ok(fresh.renders() > 0);
       assert.deepEqual(
         [stage.probeMin.x, stage.probeMin.y, stage.probeMin.z],
         [stage.probes!.volume.min.x, stage.probes!.volume.min.y, stage.probes!.volume.min.z],

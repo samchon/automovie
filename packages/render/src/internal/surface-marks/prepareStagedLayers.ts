@@ -55,6 +55,8 @@ export function prepareStagedLayers(
   still: Float64Array,
   nodes: ReadonlyMap<string, readonly THREE.Object3D[]>,
   own: (resource: IOwnedResource) => void = (): void => undefined,
+  buildHierarchy: typeof AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy =
+    AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy,
 ): (
   motion: IAutoMovieRenderBodyMotion,
   rows?: ReturnType<typeof prepareMotionRows>,
@@ -257,7 +259,7 @@ export function prepareStagedLayers(
         2]!) / 3;
     }
     const tree: AutoMovieGeometrySpatialSearchOperations.IRayHierarchy =
-      AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy(surface.positions, surface.indices);
+      buildHierarchy(surface.positions, surface.indices);
     const triAnchors: ReturnType<typeof anchorLayerVertices> = anchorLayerVertices(
       tree,
       surface.triangles,

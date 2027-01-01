@@ -70,7 +70,7 @@ function picture(group: THREE.Object3D): string[] {
     .sort();
 }
 
-/** Every draw-relevant mesh, material and geometry field, including seals. */
+/** Every draw-relevant mesh, material, geometry and draw-range field, ordered by render order. */
 function completePicture(group: THREE.Object3D): string[] {
   return group.children
     .map((child: THREE.Object3D): string => {
@@ -83,6 +83,7 @@ function completePicture(group: THREE.Object3D): string[] {
       };
       return JSON.stringify({
         renderOrder: child.renderOrder,
+        drawRange: [geometry.drawRange.start, geometry.drawRange.count],
         colorWrite: material.colorWrite,
         transparent: material.transparent,
         depthWrite: material.depthWrite,
@@ -100,7 +101,11 @@ function completePicture(group: THREE.Object3D): string[] {
         blending: material.blending,
       });
     })
-    .sort();
+    .sort((left, right): number => {
+      const a = JSON.parse(left) as { renderOrder: number };
+      const b = JSON.parse(right) as { renderOrder: number };
+      return a.renderOrder - b.renderOrder || left.localeCompare(right);
+    });
 }
 
 function buildResult(
@@ -163,43 +168,80 @@ describe("prepareSharedGraphicLayers", (): void => {
         groups.push(build(graphic, owned, shared));
         perKey.push(owned.length - before);
       }
-      // The first key builds the shared board and its digit; every other key builds only its digit.
-      assert.ok(perKey[0]! > perKey[1]!);
-      for (const countOfKey of perKey.slice(1)) assert.equal(countOfKey, perKey[1]);
+      // Each key owns face, digit and seal resources (3), while only the first builds the board (3 more).
+      assert.deepEqual(perKey, [9, ...Array<number>(count - 1).fill(6)]);
       const sharedTotal: number = owned.length;
-      assert.equal(sharedTotal, perKey[0]! + (count - 1) * perKey[1]!);
+      assert.equal(sharedTotal, 9 + 6 * (count - 1));
 
-      // Complete unshared redraw exceeds the shared build's resources.
+      // Complete unshared redraw owns nine resources per key.
       const unshared: { dispose(): void }[] = [];
       for (const graphic of graphics) build(graphic, unshared);
-      assert.equal(unshared.length, count * perKey[0]!);
+      assert.equal(unshared.length, 9 * count);
       assert.ok(sharedTotal < unshared.length);
 
       const place: (group: THREE.Group) => void = shared.finish();
       for (const key of [...graphics.keys(), ...[...graphics.keys()].reverse()]) {
         place(groups[key]!);
-        assert.deepEqual(completePicture(groups[key]!), completePicture(build(graphics[key]!, [])));
+        const freshGroup = build(graphics[key]!, []);
+        assert.deepEqual(completePicture(groups[key]!), completePicture(freshGroup));
+        const colorOrders = (group: THREE.Group): number[] =>
+          group.children
+            .filter((child): child is THREE.Mesh => child instanceof THREE.Mesh)
+            .filter((child) => (child.material as THREE.MeshBasicMaterial).colorWrite)
+            .map((child) => child.renderOrder)
+            .sort((a, b) => a - b);
+        assert.deepEqual(colorOrders(groups[key]!), colorOrders(freshGroup));
+        const ordered = completePicture(groups[key]!).map(
+          (entry) => (JSON.parse(entry) as { renderOrder: number }).renderOrder,
+        );
+        assert.deepEqual(ordered, [...ordered].sort((a, b) => a - b));
       }
       for (const resource of [...owned, ...unshared]) resource.dispose();
     }
 
-    // Ordered errors/warnings from a malformed text layer match a fresh build.
+    // Prime board reuse, then submit multiple distinguishable faults and compare their full order.
+    const board = reading(1).layers[0]!;
+    const primed: IAutoMovieSurfaceGraphic = {
+      ...reading(1),
+      layers: [
+        board,
+        reading(1).layers[1]!,
+        { kind: "rect", color: gray, x: 0.4, y: 0.4, width: 0.2, height: 0.2 },
+      ],
+    };
     const malformed: IAutoMovieSurfaceGraphic = {
       ...reading(1),
       layers: [
-        ...reading(1).layers,
-        { kind: "text", color: red, text: "A", font: "missing", size: 0.5, x: 0, y: 0, width: 0.5, height: 0.5 },
+        board,
+        { kind: "text", color: red, text: "Hi", font: "missingA", size: 0.125, x: 0, y: 0, width: 0.5, height: 0.5 },
+        { kind: "text", color: red, text: "No room", size: 0.125, x: 0, y: 0, width: 0, height: 0.5 },
       ],
     };
-    const ownedShared: { dispose(): void }[] = [];
+    const primeOwned: { dispose(): void }[] = [];
     const shared = prepareSharedGraphicLayers();
+    const prime = buildResult(primed, primeOwned, shared);
+    assert.ok(prime.success);
+    const ownedShared: { dispose(): void }[] = [];
+    const ownedFresh: { dispose(): void }[] = [];
     const withShared = buildResult(malformed, ownedShared, shared);
-    const fresh = buildResult(malformed, []);
+    const fresh = buildResult(malformed, ownedFresh);
     assert.equal(withShared.success, fresh.success);
     assert.deepEqual(withShared.warnings, fresh.warnings);
-    if (!withShared.success && !fresh.success)
+    if (!withShared.success && !fresh.success) {
       assert.deepEqual(withShared.errors, fresh.errors);
-    for (const resource of ownedShared) resource.dispose();
+      assert.ok(withShared.errors.length >= 2);
+      assert.deepEqual(
+        withShared.errors.map(({ path }) => path),
+        [
+          "$input.graphic.layers[1].font",
+          "$input.graphic.layers[1].text",
+          "$input.graphic.layers[2].width",
+        ],
+      );
+    }
+    assert.equal(ownedFresh.length - ownedShared.length, 3);
+    for (const resource of [...primeOwned, ...ownedShared, ...ownedFresh])
+      resource.dispose();
   });
 
   test("hides a screen and shows it again with the meshes it had", async (): Promise<void> => {
@@ -244,6 +286,31 @@ describe("prepareSharedGraphicLayers", (): void => {
     show(1);
     const held: THREE.Object3D[] = [...root.children[1]!.children];
     const drawn: string[] = picture(root.children[1]!);
+    const complete: string[] = completePicture(root.children[1]!);
+    const stats = (group: THREE.Object3D): {
+      readonly bytes: number;
+      readonly ranges: number[][];
+      readonly normals: number[];
+    } => {
+      let bytes: number = 0;
+      const ranges: number[][] = [];
+      const normals: number[] = [];
+      for (const child of group.children) {
+        assert.ok(child instanceof THREE.Mesh);
+        const geometry = child.geometry as THREE.BufferGeometry;
+        for (const [name, attribute] of Object.entries(geometry.attributes)) {
+          const array = attribute.array as Float32Array;
+          bytes += array.byteLength;
+          if (name === "normal") normals.push(...Array.from(array));
+        }
+        if (geometry.index !== null) bytes += geometry.index.array.byteLength;
+        ranges.push([geometry.drawRange.start, geometry.drawRange.count]);
+      }
+      return { bytes, ranges, normals };
+    };
+    const freshOne = build(graphics[1]!, []);
+    assert.deepEqual(complete, completePicture(freshOne));
+    assert.deepEqual(stats(root.children[1]!), stats(freshOne));
     let released: number = 0;
     for (const mesh of held)
       (mesh as THREE.Mesh).geometry.addEventListener("dispose", (): void => {
@@ -255,7 +322,21 @@ describe("prepareSharedGraphicLayers", (): void => {
     assert.deepEqual(visible(), [false, true]);
     assert.deepEqual(root.children[1]!.children, held);
     assert.deepEqual(picture(root.children[1]!), drawn);
+    assert.deepEqual(completePicture(root.children[1]!), complete);
     assert.equal(released, 0);
+    // Change one display digit, then undo back to the first key; both match fresh redraw data.
+    show(0);
+    assert.deepEqual(visible(), [true, false]);
+    const freshZero = build(graphics[0]!, []);
+    assert.deepEqual(completePicture(root.children[0]!), completePicture(freshZero));
+    assert.deepEqual(stats(root.children[0]!), stats(freshZero));
+    show(null);
+    show(1);
+    assert.deepEqual(visible(), [false, true]);
+    assert.deepEqual(root.children[1]!.children, held);
+    assert.equal(released, 0);
+    show(0);
+    assert.deepEqual(completePicture(root.children[0]!), completePicture(freshZero));
     prepared.value.dispose();
   });
 });

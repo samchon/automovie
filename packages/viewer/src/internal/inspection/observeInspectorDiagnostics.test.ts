@@ -7,6 +7,7 @@ import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieV
 import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
 import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
 import { disposeInspectorDiagnosticLog } from "./disposeInspectorDiagnosticLog";
+import { groupInspectorIncidents } from "./groupInspectorIncidents";
 import { observeInspectorDiagnostics } from "./observeInspectorDiagnostics";
 
 describe("observeInspectorDiagnostics", (): void => {
@@ -437,6 +438,64 @@ describe("observeInspectorDiagnostics", (): void => {
         ["episode", 2, 29, 30],
         ["first", 60, 3],
       ],
+    );
+    assert.equal(log.active.size, 0);
+  });
+
+  test("merges one revised first visit with its closing episode through grouping", (): void => {
+    const { log, incidents } = logged();
+    const atOne = packet(frame(1), [finding(1)]);
+    observeInspectorDiagnostics(log, atOne, still);
+    observeInspectorDiagnostics(log, atOne, still);
+    observeInspectorDiagnostics(log, packet(frame(2), [finding(3)]), still);
+    observeInspectorDiagnostics(log, packet(frame(3), []), still);
+    assert.equal(incidents.length, 2);
+    assert.ok(incidents[0]!.kind === "first");
+    assert.ok(incidents[1]!.kind === "episode");
+    assert.equal(incidents[0]!.observation, incidents[1]!.episode.first);
+    const groups = groupInspectorIncidents(incidents);
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0]!.visits.length, 1);
+    const merged = groups[0]!.visits[0]!.incident;
+    assert.ok(merged.kind === "episode");
+    assert.equal(merged.episode.samples, 2);
+    assert.equal(merged.episode.first.time.outputFrame, 1);
+    assert.equal(merged.episode.worst.finding.witness.rank, 3);
+  });
+
+  test("keeps an already reported first visit when a revised packet drops its finding", (): void => {
+    const { log, incidents } = logged();
+    const foot = finding(4, { key: "foot", paths: ["hero/foot"] });
+    const both = (
+      time: IAutoMovieInspectionDiagnostics.ITime,
+      findings: readonly IAutoMovieInspectionDiagnostics.IFinding[],
+    ): IAutoMovieInspectionDiagnostics => ({
+      ...packet(time, findings),
+      coverage: [
+        { check: "contact", key: "hand", required: true, success: true },
+        { check: "contact", key: "foot", required: true, success: true },
+      ],
+    });
+    observeInspectorDiagnostics(log, both(frame(1), [finding(1), foot]), still);
+    observeInspectorDiagnostics(log, both(frame(1), [finding(1), foot]), still);
+    observeInspectorDiagnostics(log, both(frame(2), [finding(2)]), still);
+    observeInspectorDiagnostics(log, packet(frame(3), []), still);
+    assert.deepEqual(
+      incidents.map((entry) =>
+        entry.kind === "first"
+          ? ["first", entry.observation.finding.key, entry.observation.time.outputFrame]
+          : ["episode", entry.episode.first.finding.key, entry.episode.samples],
+      ),
+      [["first", "hand", 1], ["first", "foot", 1], ["episode", "hand", 2]],
+    );
+    const groups = groupInspectorIncidents(incidents);
+    assert.deepEqual(
+      groups.map((group): [string, string[], number] => [
+        group.finding.key,
+        group.visits.map(({ incident }) => incident.kind),
+        group.visits.length,
+      ]),
+      [["hand", ["episode"], 1], ["foot", ["first"], 1]],
     );
     assert.equal(log.active.size, 0);
   });

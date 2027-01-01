@@ -5,12 +5,10 @@ import type { IAutoMovieViewerInspectorPanel } from "../../../inspector/IAutoMov
 import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorIncidentGroup } from "../../inspection/IInspectorIncidentGroup";
 import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
-import type { IInspectorIncidentAccumulator } from "../../inspection/accumulateInspectorIncidents";
-import {
-  accumulateInspectorIncidents,
-  createInspectorIncidentAccumulator,
-  readInspectorIncidentGroups,
-} from "../../inspection/accumulateInspectorIncidents";
+import type { IInspectorIncidentAccumulator } from "../../inspection/IInspectorIncidentAccumulator";
+import { accumulateInspectorIncidents } from "../../inspection/accumulateInspectorIncidents";
+import { createInspectorIncidentAccumulator } from "../../inspection/createInspectorIncidentAccumulator";
+import { readInspectorIncidentGroups } from "../../inspection/readInspectorIncidentGroups";
 import { describeFindingSubjects } from "../../inspection/describeFindingSubjects";
 import { describeInspectorTime } from "../../inspection/describeInspectorTime";
 import { prepareInspectorSecond } from "../../inspection/prepareInspectorSecond";
