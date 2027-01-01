@@ -326,7 +326,7 @@ describe("The recorded passes of a compilation", (): void => {
   });
 
   test.each([[1, "bytes"], [1 / 60, "bytes"], [1, "operations"], [1 / 60, "operations"],
-    [1, "reuse"], [1 / 60, "reuse"]] as const)("lag charges its own point scratch once across trials for %s seconds (%s)", (end, check) => {
+    [1 / 60, "storage"], [1, "reuse"], [1 / 60, "reuse"]] as const)("lag charges its own point scratch once across trials for %s seconds (%s)", (end, check) => {
     const rig = AutoMovieKinematicsRigAdmission.admit({ rig: {
       type: "rig", id: "line", materials: [{ id: "rope" }], links: [{ id: "root", mass: null, solids: [] }],
       loose: [{
@@ -351,8 +351,13 @@ describe("The recorded passes of a compilation", (): void => {
     const first = createJobTrial();
     const acquired: number[] = [];
     const released: number[] = [];
+    const operations: number[] = [];
     let active: ReturnType<typeof createJobTrial> = {
       ...first,
+      debit(resource, count = 1) {
+        if (resource === "operations") operations.push(count);
+        return first.debit(resource, count);
+      },
       reserve(size, kind) {
         const release = first.reserve(size, kind);
         const index = acquired.push(size) - 1;
@@ -374,8 +379,20 @@ describe("The recorded passes of a compilation", (): void => {
       assert.deepEqual([...released].sort((a, b) => a - b), acquired.map((_, i) => i));
       assert.equal(before.live, 0);
       if (check === "bytes") {
+        assert.deepEqual(acquired, [32 * Float64Array.BYTES_PER_ELEMENT, 21 * Float64Array.BYTES_PER_ELEMENT]);
+        assert.deepEqual(released, [1, 0]);
         assert.equal(acquired.reduce((sum, size) => sum + size, 0), bytes, JSON.stringify({ acquired, released, before }));
         assert.deepEqual([before.allocated, before.peak.live, before.live], [bytes, bytes, 0]);
+        return;
+      }
+      if (check === "storage") {
+        // One comparison and three updates of both free points. Storage reads
+        // both carrier endpoints and fits all three points, including the tie.
+        assert.deepEqual(operations.slice(0, 7), [1, 1, 2, 1, 2, 1, 2]);
+        assert.deepEqual(operations.slice(7), [2, 1, 1, 1]);
+        assert.equal(actual.value.loose[0]!.length, 1);
+        assert.equal(actual.value.loose[0]![0]!.places.length, 9);
+        assert.equal(before.spent.operations, 1 + 3 * (1 + 2) + 2 + 3);
         return;
       }
       if (check === "operations") {
@@ -722,9 +739,23 @@ describe("The recorded passes of a compilation", (): void => {
     assert.ok(held.success && whole.success && reads > 0);
     const count = reads;
     const resume = { ...input, interval: { start: during.end, end: 1 }, start: held.value.end };
-    const expired = simulate(resume);
-    assert.ok(expired.success);
+    // An expired half-open support contributes no new boundary. The carried
+    // release marks the discontinuity that the uninterrupted run observed.
+    const expiredOnly = simulate(resume);
+    const free = simulate({ ...resume, supports: [] });
+    const expired = simulate({ ...resume, releasedSupportAt: during.end });
+    const released = simulate({ ...resume, supports: [], releasedSupportAt: during.end });
+    assert.ok(expired.success && expiredOnly.success && free.success && released.success);
+    assert.deepEqual(expiredOnly, free);
+    assert.deepEqual(expired, released);
     assert.deepEqual(expired.value.end, whole.value.end);
+    assert.deepEqual([...free.value.end[0]!.memory.slice(4, 6)], [0.5, 1]);
+    assert.deepEqual([...released.value.end[0]!.memory.slice(4, 6)], [0.75, 1]);
+    assert.deepEqual(free.value.end[0]!.places, released.value.end[0]!.places);
+    assert.deepEqual(free.value.end[0]!.speeds, released.value.end[0]!.speeds);
+    for (const delta of [-(2 ** -53), 2 ** -53])
+      assert.deepEqual(simulate({ ...resume, releasedSupportAt: during.end + delta }), free);
+    assert.equal(reads, count);
     const session = open(undefined, metered ? createJobTrial() : undefined);
     try {
       for (const marked of [false, false, true, true, false]) {

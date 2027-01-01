@@ -937,7 +937,13 @@ test("#8707 deformed skin keys stay exact under empty/unrelated/partial/short ca
     const prepared = AutoMovieGeometrySkinKeys.prepareModel(model);
     assert.equal(prepared.skins.length, 1);
     const expected = (second: number, values: Float64Array) => {
-      const { missed } = prepared.skins[0]!.solve(drawn.pose(values));
+      const skin = prepared.skins[0]!;
+      const pose = drawn.pose(values);
+      const solved = skin.solve(pose);
+      // Drawing lights the normals immediately. A published key lights the saved solve.
+      const { missed } = skin.draw(pose);
+      assert.equal(missed?.short, solved.missed?.short);
+      assert.deepEqual(skin.shade(pose, solved).missed, missed);
       return [second, missed?.short, missed?.dulled] as const;
     };
     const read = (start: number, end: number, side?: "left" | "right") => {
