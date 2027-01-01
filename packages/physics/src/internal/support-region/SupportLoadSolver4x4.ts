@@ -193,6 +193,7 @@ export const SupportLoadSolver4x4 = {
     const bestAbs: number = Math.abs(a33);
     const taken: number =
       Math.abs(lu[12]! * a03) + Math.abs(lu[13]! * a13) + Math.abs(lu[14]! * a23);
+    // Elimination can overflow the last pivot even with finite inputs.
     if (bestAbs > PIVOT_ROUNDING * (taken * carried) && bestAbs < Infinity) {
       lu[3] = a03;
       lu[7] = a13;
