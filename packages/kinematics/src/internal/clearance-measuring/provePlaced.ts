@@ -154,24 +154,41 @@ function proveOver(
       for (const { pair: number, least, reason, spans, type } of answers) {
         const one = own[number]!;
         one.least = Math.min(one.least, least);
-        if (type === "untested" || (type === "undecided" &&
-          spans.length === 0)) {
+        if ((type === "untested" || type === "undecided") &&
+          spans.length === 0) {
           one.open.push({ interval, missing: reason! });
           continue;
         }
-        for (const { from, to, missed, worst } of spans) {
+        for (const { from, to, missed, worst, least: spanLeast, cause } of spans) {
           const during: IAutoMovieMotionInterval = {
             start: from[0]!,
             end: to[0]!,
           };
+          const missing = cause === "unsupported" ? reason ?? SPENT
+            : cause === "budget" ? SPENT : reason ?? SPENT;
           if (worst === null) {
-            one.open.push({ interval: during, missing: reason ?? SPENT });
+            one.open.push({ interval: during, missing });
             continue;
           }
           // A flat minimum that lasts until the last pose cannot be avoided by an interior detour.
           const { at, distance } = missed.to !== null && missed.to.distance <= worst.distance
             ? missed.to
             : worst;
+          if (spanLeast === -Infinity) {
+            // A witness on an unknown leaf is point evidence; the terminal instant is excluded.
+            if (at[0]! >= interval.end) {
+              one.open.push({ interval: during, missing });
+              continue;
+            }
+            one.breaches.push({
+              interval: { start: at[0]!, end: at[0]! },
+              startsBelow: missed.from !== null,
+              endsBelow: missed.to !== null,
+              least: distance,
+              worst: at[0]!,
+            });
+            continue;
+          }
           one.breaches.push({
             interval: during,
             startsBelow: missed.from !== null,

@@ -229,19 +229,42 @@ function measure(
       const whole = provePairs(request);
       least = Math.min(least, whole.least);
       for (const { pair, answer, interval: span, isSpent } of whole.rest) {
-        const before = blocked.length;
-        for (const { from: begin, to: finish, worst } of answer.spans)
-          if (worst !== null && (worst.gapUpperBound < gap ||
-            (worst.gapUpperBound === gap && worst.gapUpperBoundExclusive === true)))
-            breach(pair, begin[0]!, finish[0]!, worst);
-        if (blocked.length !== before) continue;
-        const firstOpen = answer.spans[0];
-        undecided.push({
-          start: firstOpen?.from[0] ?? span.start,
-          end: firstOpen?.to[0] ?? span.end,
-          reason: answer.type === "untested" ? "unsupported"
-            : answer.type === "undecided" && isSpent ? "budget" : "unresolved",
-        });
+        if (answer.spans.length === 0) {
+          undecided.push({
+            start: span.start,
+            end: span.end,
+            reason: answer.type === "untested" ? "unsupported"
+              : answer.type === "undecided" && isSpent ? "budget" : "unresolved",
+          });
+          continue;
+        }
+        for (const leaf of answer.spans) {
+          const { from: begin, to: finish, worst, least, missed, cause } = leaf;
+          const beginSecond: number = begin[0]!;
+          const endSecond: number = finish[0]!;
+          const reason = cause ?? (answer.type === "untested" ? "unsupported"
+            : answer.type === "undecided" && isSpent ? "budget" : "unresolved");
+          const below = (sample: AutoMoviePhysicsClearanceProof.IWorst): boolean =>
+            sample.at[0]! < span.end && (sample.gapUpperBound < gap ||
+              (sample.gapUpperBound === gap && sample.gapUpperBoundExclusive === true));
+          let found: boolean = false;
+          if (least === -Infinity) {
+            let previous: number = -Infinity;
+            for (const sample of [missed.from, worst, missed.to]) {
+              if (sample === null || !below(sample)) continue;
+              const at: number = sample.at[0]!;
+              if (at === previous) continue;
+              breach(pair, at, at, sample);
+              previous = at;
+              found = true;
+            }
+          } else if (worst !== null && below(worst)) {
+            breach(pair, beginSecond, endSecond, worst);
+            found = true;
+          }
+          if (!found)
+            undecided.push({ start: beginSecond, end: endSecond, reason });
+        }
       }
       return true;
     }
