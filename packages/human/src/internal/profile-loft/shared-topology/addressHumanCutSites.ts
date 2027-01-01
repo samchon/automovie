@@ -11,7 +11,13 @@ type Site = NonNullable<IHumanSurfaceNet.ICut["occurrence"]>;
  * sections. Keep the sketch, placement, child order and all widths intact.
  * A sketch name alone cannot distinguish the two uses of the pinna.
  */
-export function addressHumanCutSites(tree: Node) {
+export function addressHumanCutSites(tree: Node): {
+  tree: Node;
+  names: Map<string, string>;
+  twins: Map<string, string>;
+  occurrences: Map<string, Site | null>;
+  stock: Set<string>;
+} {
   const occurrences = new Map<string, Site | null>();
   const stock = new Set<string>();
   const cuts: { name: string; site: Site }[] = [];
