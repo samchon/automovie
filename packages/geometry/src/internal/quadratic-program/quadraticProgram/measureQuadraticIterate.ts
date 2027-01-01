@@ -1,5 +1,7 @@
 import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
 import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
+import { SAFE_OPERAND_BOUND } from "../SAFE_OPERAND_BOUND";
+import { SPLIT_FACTOR } from "../SPLIT_FACTOR";
 import { addCompensatedProduct } from "../addCompensatedProduct";
 import type { IQuadraticResiduals } from "./IQuadraticResiduals";
 import type { QuadraticData } from "./QuadraticData";
@@ -42,6 +44,17 @@ export function measureQuadraticIterate(
 
   for (let column: number = 0; column < n; column++) {
     const x: number = stateX[column]!;
+    // Only the interior solver supplies a reusable result. Split its
+    // bounded primal coordinate once for the entire sparse column.
+    const safeX: boolean =
+      into !== undefined && typeof x === "number" && Math.abs(x) <= SAFE_OPERAND_BOUND;
+    let xHigh: number = 0;
+    let xLow: number = 0;
+    if (safeX) {
+      const splitX: number = SPLIT_FACTOR * x;
+      xHigh = splitX - (splitX - x);
+      xLow = x - xHigh;
+    }
     const start: number = columns[column]!;
     const end: number = columns[column + 1]!;
     // Nearly parallel active bounds can carry large opposing multipliers.
@@ -51,11 +64,30 @@ export function measureQuadraticIterate(
     for (let at: number = start; at < end; at++) {
       const row: number = rows[at]!;
       const weight: number = values[at]!;
-      addCompensatedProduct(sum, 0, -weight, stateZ[row]!);
+      const negative: number = -weight;
+      const z: number = stateZ[row]!;
+      const bounded: boolean =
+        safeX &&
+        typeof weight === "number" &&
+        typeof z === "number" &&
+        Math.abs(weight) <= SAFE_OPERAND_BOUND &&
+        Math.abs(z) <= SAFE_OPERAND_BOUND;
+      let weightHigh: number = 0;
+      if (bounded) {
+        const splitWeight: number = SPLIT_FACTOR * weight;
+        const splitZ: number = SPLIT_FACTOR * z;
+        weightHigh = splitWeight - (splitWeight - weight);
+        const zHigh: number = splitZ - (splitZ - z);
+        // Subtract each signed high part separately to preserve zero signs.
+        const negativeHigh: number = -weightHigh;
+        addKnown(sum, negative, z, negativeHigh, negative - negativeHigh, zHigh, z - zHigh);
+      } else addCompensatedProduct(sum, 0, negative, z);
       if (dualTails !== undefined) sum[1] -= weight * dualTails[row]!;
       pair[0] = rz[row]!;
       pair[1] = tails[n + row]!;
-      addCompensatedProduct(pair, 0, weight, x);
+      if (bounded)
+        addKnown(pair, weight, x, weightHigh, weight - weightHigh, xHigh, xLow);
+      else addCompensatedProduct(pair, 0, weight, x);
       rz[row] = pair[0]!;
       tails[n + row] = pair[1]!;
     }
@@ -205,4 +237,24 @@ export function measureQuadraticIterate(
     relativeGap,
     ratio,
   };
+}
+
+// TwoProduct and TwoSum from addCompensatedProduct for bounded, pre-split operands.
+function addKnown(
+  target: Float64Array,
+  a: number,
+  b: number,
+  aHigh: number,
+  aLow: number,
+  bHigh: number,
+  bLow: number,
+): void {
+  const product: number = a * b;
+  const productError: number =
+    aLow * bLow - (product - aHigh * bHigh - aLow * bHigh - aHigh * bLow);
+  const high: number = target[0]!;
+  const sum: number = high + product;
+  const virtual: number = sum - high;
+  target[0] = sum;
+  target[1] += high - (sum - virtual) + (product - virtual) + productError;
 }
