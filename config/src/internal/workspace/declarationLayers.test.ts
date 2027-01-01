@@ -22,6 +22,34 @@ const breedCalls = ["Horse", "Pony", "Foal"].map((breed) => ({
   owner: "templates/animals/AutoMovieArchetypeEquid.ts#AutoMovieArchetypeEquid.part",
 }));
 
+// Moving a composition out of its provider's directory must preserve its
+// public calls. The barbell uses two operations through one Sleeve import.
+const coat = "garment-compositions/AutoMovieArchetypeCoat/garment-coat/";
+const hoodie = "garment-compositions/AutoMovieArchetypeHoodie/garment-hoodie/";
+const dress = "garment-compositions/AutoMovieArchetypeDress/garment-dress/declareDress";
+const compositionCalls = ([
+  [coat + "coatCollar", "garments", "Shirt", "collar"],
+  [coat + "coatStyle", "garments", "Shirt", "cuffs"],
+  [coat + "declareCoatBlock", "garments", "Shirt", "block"],
+  [coat + "declareCoatDraft", "garments", "Shirt", "draft"],
+  [hoodie + "hoodieStyle", "garments", "Shirt", "cuffs"],
+  [hoodie + "declareHoodieBlock", "garments", "Shirt", "block"],
+  [hoodie + "declareHoodieDraft", "garments", "Shirt", "draft"],
+  [dress, "garments", "Shirt", "block"],
+  [dress, "garments", "Skirt", "block"],
+  ["gym-apparatus/gym-parts/barSleeves", "gym", "Sleeve", "part"],
+  ["gym-apparatus/gym-parts/declareBarbellPart", "gym", "Sleeve", "part"],
+  ["gym-apparatus/gym-parts/declareBarbellPart", "gym", "Sleeve", "bar"],
+  ["declareHandCart", "vehicles", "ShoppingTrolley", "part"],
+  ["declareHandCart", "vehicles", "Wheelbarrow", "part"],
+] as const).map(([file, domain, name, method]) => {
+  const provider = "AutoMovieArchetype" + name;
+  return {
+    caller: "internal/templates/" + file + ".ts",
+    owner: "templates/" + domain + "/" + provider + ".ts#" + provider + "." + method,
+  };
+});
+
 /** Bind the same source folders in the checkout and in isolated fault cases. */
 function inspect(
   member: "archetypes" | "environments",
@@ -49,7 +77,7 @@ function inspect(
       assert.ok(project);
       const src = root + "/src";
       const folders = files ? Object.keys(files).map((file) => file.split("/")[0]!) : readdirSync(src);
-      const reused = member === "archetypes" && !files ? breedCalls : [];
+      const reused = member === "archetypes" && !files ? [...breedCalls, ...compositionCalls] : [];
       return violations(project, src, new Set(folders.filter((name) => Object.hasOwn(layers, name))), calls, reused);
     } finally {
       snapshot.dispose();
