@@ -70,6 +70,8 @@ test("Handgun gives each frame its legacy sites, controls and masses", () => {
 });
 
 test("Handgun slide moves back along -Z with sights and ejection while the muzzle stays fixed", () => {
+  const bounds = readPartProducts(compiler, AutoMovieArchetypeHandgun.part());
+  assert.ok(bounds.bounds !== null && Math.abs(bounds.bounds.max.y - 0.139) <= 1e-9, "slide top at stated height");
   readObjects({ g17: AutoMovieArchetypeHandgun.part(), bored: AutoMovieArchetypeHandgun.part({ build: { bore: 0.018, slide: { rack: 0.05 } } }) }, ({ site }) => {
     assertTriple(site("g17", "sight").at, [0, 0.139, -0.01], "rear sight", 1e-9);
     assertTriple(site("g17", "frontSight").at, [0, 0.139, 0.155], "front sight", 1e-9);
@@ -77,6 +79,8 @@ test("Handgun slide moves back along -Z with sights and ejection while the muzzl
     assertTriple(site("g17", "sight", { slide: 0.04 }).at, [0, 0.139, -0.05], "racked rear sight", 1e-9);
     assertTriple(site("g17", "ejection", { slide: 0.04 }).at, [0.009, 0.139, 0.061], "racked ejection", 1e-9);
     assertTriple(site("g17", "mouth", { slide: 0.04 }).at, [0, 0.124, 0.182], "fixed muzzle", 1e-9);
+    assertTriple(site("g17", "chamber").at, [0, 0.124, 0.068], "chamber at breech", 1e-9);
+    assertTriple(site("bored", "chamber").at, [0, 0.121, 0.068], "chamber with bore override", 1e-9);
     assertTriple(site("g17", "trigger").at, [0, 0.091, 0.07], "trigger rest", 1e-9);
     assertTriple(site("g17", "trigger", { trigger: 0.0125 }).at, [0, 0.091, 0.0575], "trigger pulled", 1e-9);
     assertTriple(site("g17", "magazineDrop", { magazineDrop: 0.111 }).at, [0, -0.111, 0.026], "dropped magazine", 1e-9);

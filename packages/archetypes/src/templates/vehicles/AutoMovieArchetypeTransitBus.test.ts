@@ -34,21 +34,24 @@ test("transit bus stands on four wheels with doorways, steering and optional fit
       assert.ok(Math.abs(bus.port("aisle").at[1] - AutoMovieArchetypeTransitBus.FLOOR) <= 1e-6);
       assert.ok(Math.abs(bus.follows("frontDoorFollower", "frontDoor", 0.4) - 0.4) <= 1e-6);
       const BUILD = TRANSIT_BUS;
-      const wheelX = BUILD.width / 2 - BUILD.tyre.inset - BUILD.tyre.width / 2;
-      const middle = 200 / TRANSIT_BUS_CAB.ratio;
-      const tangent = Math.tan(middle * Math.PI / 180);
-      const steer = (offset: number): number =>
-        Math.atan(tangent / (1 - (offset / BUILD.axle.wheelbase) * tangent)) * 180 / Math.PI;
-      // steerWheel.ts bounds axle-line error by 1 mm on a 10 m radius, i.e. atan(0.001/10) = 0.00573 degrees.
-      const physicalBound = Math.atan(0.001 / 10) * 180 / Math.PI;
+      const track = BUILD.width - 2 * BUILD.tyre.inset - BUILD.tyre.width;
+      const halfTrack = track / 2;
+      const steer = (input: number, side: 1 | -1): number => {
+        const middle = input / TRANSIT_BUS_CAB.ratio;
+        if (middle === 0) return 0;
+        const radius = BUILD.axle.wheelbase / Math.tan(middle * Math.PI / 180);
+        return Math.atan(BUILD.axle.wheelbase / (radius - side * halfTrack)) * 180 / Math.PI;
+      };
       const steered = (actual: number, expected: number, label: string): void =>
-        assert.ok(Math.abs(actual - expected) <= physicalBound, `${label}: ${actual} instead of ${expected} within physical bound ${physicalBound}`);
-      steered(bus.follows("frontLeftWheel", "wheel", 200), steer(wheelX), "left wheel steers inward more");
-      steered(bus.follows("frontRightWheel", "wheel", 200), steer(-wheelX), "right wheel steers outward less");
+        assert.ok(Math.abs(actual - expected) <= 1e-6, `${label}: ${actual} instead of ${expected}`);
+      for (const input of [200, -200]) {
+        steered(bus.follows("frontLeftWheel", "wheel", input), steer(input, 1), `left wheel at ${input}`);
+        steered(bus.follows("frontRightWheel", "wheel", input), steer(input, -1), `right wheel at ${input}`);
+      }
+      assert.ok(steer(200, 1) > 0 && steer(200, -1) > 0 && steer(200, 1) > steer(200, -1), "positive Ackermann inequality");
+      assert.ok(steer(-200, 1) < 0 && steer(-200, -1) < 0 && steer(-200, 1) > steer(-200, -1), "negative Ackermann inequality");
       assertNear(bus.follows("frontLeftWheel", "wheel", 0), 0, "straight left wheel");
       assertNear(bus.follows("frontRightWheel", "wheel", 0), 0, "straight right wheel");
-      assert.ok(bus.follows("frontLeftWheel", "wheel", -200) < 0, "reverse turn steers left negative");
-      assert.ok(bus.follows("frontRightWheel", "wheel", -200) < 0, "reverse turn steers right negative");
       bus.refuses({ frontDoor: -0.01 }, { accelerator: 25 });
     },
   );

@@ -51,6 +51,7 @@ test("RailCarriage trucks place wheels symmetrically at half gauge and follow au
   ] as const;
   for (const [label, truck] of cases) {
     const part = AutoMovieArchetypeRailCarriage.part({ build: { truck } });
+    read(part);
     const publication = requireArchetypeFixture(
       archetypeFamilyCompiler.model.compile(asPartCase("carriage", part)),
     );

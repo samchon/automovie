@@ -30,13 +30,15 @@ test("StageMatchlock adds match and jaw when lock options are provided", () => {
 
 test("StageMatchlock forwards build and lock dimension overrides into barrel, pan, serpentine and match", () => {
   const gun = AutoMovieArchetypeStageMatchlock.part({
-    build: { radius: 0.016, triggerTravel: 0.009 },
+    build: { radius: 0.016, bore: 0.014, triggerTravel: 0.009 },
     lock: { serpentine: 0.09, pan: { width: 0.03, height: 0.01, depth: 0.04 }, cord: 0.005, tail: 0.07, cock: 55 },
   });
   const barrel = gun.uses.barrel?.part;
   assert.ok(barrel !== undefined && barrel.type === "leaf" && barrel.element.shape.type === "tube");
   assert.equal(barrel.element.shape.stations[0]?.outer, 0.016);
-  assert.deepEqual(barrel.element.shape.stations[0]?.inner, { operator: "*", left: 0.5, right: 0.016 });
+  assert.deepEqual(barrel.element.shape.stations[1]?.outer, 0.016);
+  assert.deepEqual(barrel.element.shape.stations[0]?.inner, { operator: "*", left: 0.5, right: 0.014 });
+  assert.deepEqual(barrel.element.shape.stations[1]?.inner, { operator: "*", left: 0.5, right: 0.014 });
   const pan = gun.uses.pan?.part;
   assert.ok(pan !== undefined && pan.type === "leaf" && pan.element.shape.type === "box");
   assert.equal(pan.element.shape.width, 0.03);
@@ -92,4 +94,9 @@ test("StageMatchlock weighs a changed gun by its matter and a stated one as stat
   const deeper = readPartProducts(compiler, pan(0.01));
   const more = 7850 * 0.02 * 0.03 * 0.002;
   assert.ok(Math.abs((deeper.weight!.mass - own.weight!.mass) - more) <= 1e-9, "pan mass delta");
+  const bore = (value: number) => readPartProducts(compiler, AutoMovieArchetypeStageMatchlock.part({ build: { bore: value } }));
+  const narrow = bore(0.016);
+  const wide = bore(0.014);
+  const less = 7850 * Math.PI * (0.008 ** 2 - 0.007 ** 2) * 0.811;
+  assert.ok(Math.abs((narrow.weight!.mass - wide.weight!.mass) - less) <= 1e-6 * less, "matchlock bore mass delta");
 });

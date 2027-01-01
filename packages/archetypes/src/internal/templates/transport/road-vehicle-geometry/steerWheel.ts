@@ -35,7 +35,7 @@ export function steerWheel<D extends string>(props: {
     id: `${id}Steering`,
     leader: { of: "wheel" },
     follower: { of: id },
-    within: 0.005,
+    within: 1e-6,
     value: {
       type: "atan",
       of: {
