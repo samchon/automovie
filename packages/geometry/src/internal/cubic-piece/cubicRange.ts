@@ -1,6 +1,10 @@
 import type { ICubicRange } from "./ICubicRange";
 import { writeInteriorQuadraticRoots } from "./writeInteriorQuadraticRoots";
 
+// All caller reads precede the solve. Only the returned prefix is read,
+// with no caller code between writing the roots and evaluating the turns.
+const ROOTS = new Float64Array(2);
+
 /**
  * The range of a cubic or of one of its derivatives over `[from, to]`, read at the
  * ends and at the places where it turns back, without samples.
@@ -61,8 +65,15 @@ export function cubicRange(
     if (a === 0 || c === 0) {
       if (b !== 0) single = a === 0 ? -c / b : -b / a;
       count = single > 0 && single < 1 ? 1 : 0;
+    } else if (
+      ((a > 0 && b >= 0 && c > 0) || (a < 0 && b <= 0 && c < 0)) &&
+      Math.max(Math.abs(a), Math.abs(b), Math.abs(c)) < Infinity
+    ) {
+      // On the open unit interval every nonzero derivative term has
+      // the same sign. Comparing signs avoids underflow in a product.
+      count = 0;
     } else {
-      roots = new Float64Array(2);
+      roots = ROOTS;
       count = writeInteriorQuadraticRoots(a, b, c, roots);
     }
     for (let i: number = 0; i < count; ++i) {
