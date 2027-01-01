@@ -48,6 +48,13 @@ export function prepareRigFollowing(
   });
   const order = listRigFollowers(rig, new Set());
   const valuesOf = prepareJointValues(rig, order);
+  // Fixed links still carry their shared frames, but readJoint returns
+  // no coordinates for them or the root.
+  const joints: number[] = [];
+  for (const { link } of shared) {
+    const { parent, first } = rig.links[link]!;
+    if (parent >= 0 && first >= 0) joints.push(link);
+  }
   const own: ReadonlySet<number> = listOwnPlaced();
   const rigChannelIndex: Map<string, number> = new Map();
   for (let i: number = 0; i < rig.coordinates.length; ++i) {
@@ -77,18 +84,13 @@ export function prepareRigFollowing(
       led,
     );
     for (const link of own) led.delete(rig.links[link]!.id);
-    return poser.pose(
-      {
-        root: null,
-        values: [
-          ...channels.map(({ number, same }) => valueOf(same, values[number]!)),
-          ...shared.flatMap(({ link }) =>
-            valuesOf(link, frames).map(([number, value]) => valueOf(number, value)),
-          ),
-        ],
-      },
-      led,
-    );
+    const stated: IAutoMovieRigPose.IValue[] = [];
+    for (const { number, same } of channels)
+      stated.push(valueOf(same, values[number]!));
+    for (const link of joints)
+      for (const [number, value] of valuesOf(link, frames))
+        stated.push(valueOf(number, value));
+    return poser.pose({ root: null, values: stated }, led);
   };
 
   /** The links that this rig places by its own values, with all that hang on them. */

@@ -15,6 +15,11 @@ export function prepareFollowerOrder(
 ): (
   stated: ReadonlySet<number>,
 ) => IFollowerOrder {
+  if (rig.couplings.length === 0) {
+    // No coordinate can become a follower, whatever a pose states.
+    const empty: IFollowerOrder = { followers: [], order: [], cyclic: false };
+    return () => empty;
+  }
   let last: { readonly stated: ReadonlySet<number>; readonly answer: IFollowerOrder } | null = null;
   return (stated) => {
     if (last === null || !isAlike(last.stated, stated))
