@@ -11,8 +11,9 @@ export function activeLayers(
   const { layers, layerRuns, layerMinStart, layerMaxEnd, layerSpans } = edit;
   if (layers.length === 0) return [];
   function past(edge: IRatio): boolean {
-    const difference: bigint = time.n * edge.d - edge.n * time.d;
-    return left ? difference > 0n : difference >= 0n;
+    const sample: bigint = time.n * edge.d;
+    const boundary: bigint = edge.n * time.d;
+    return left ? sample > boundary : sample >= boundary;
   }
   if (layerRuns === undefined) {
     return layers.filter(
@@ -45,7 +46,8 @@ export function activeLayers(
     }
     if (lo < run.length) {
       const candidate: ILayerSpan = run[lo]!;
-      if (past(candidate.start) && !past(candidate.end)) active.push(candidate);
+      // The lower bound already found the first end that is not past.
+      if (past(candidate.start)) active.push(candidate);
     }
   }
   return active;
