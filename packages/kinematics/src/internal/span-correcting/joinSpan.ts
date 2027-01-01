@@ -18,6 +18,7 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
 import { findPieces } from "../pose-joining/findPieces";
+import { rootSections } from "../root-carrying/rootSections";
 import { worldHeldRoots } from "../root-carrying/worldHeldRoots";
 import { sourcesOfSection } from "../root-carrying/sourcesOfSection";
 import type { ISolvedKnot } from "./ISolvedKnot";
