@@ -437,8 +437,8 @@ describe("An end that comes to targets", (): void => {
     assertNear(answer.outcome.remains.value, angle - 2, "angle beyond the allowed cone", 0.5);
   });
 
-  test("a look meets its cone on both sides of the axis and reports the same intended miss when sideways is unreachable", () => {
-    for (const sign of [1, -1] as const) {
+  test.each([1, -1] as const)("a look meets its cone on side %d of the axis and reports the intended miss when sideways is unreachable", (sign) => {
+    {
       const target: IAutoMovieVector3 = { x: sign * 0.8, y: 0.6, z: 0.4 };
       const reached = playActs({
         seconds: 1.2, bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN })],

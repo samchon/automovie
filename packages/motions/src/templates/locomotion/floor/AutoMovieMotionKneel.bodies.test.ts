@@ -111,7 +111,10 @@ describe("Crouching and kneeling of a person", (): void => {
     const unbracedThigh = unbraced.frame("a", "rightThighFront", 0.9).position;
     assert.ok(distanceOf(bracedPalm, bracedThigh) < distanceOf(unbracedPalm, unbracedThigh) + 0.05, "braced places palm closer to thigh than unbraced");
     assertNear(distanceOf(unbraced.frame("a", null, 0.9, "left").position, unbraced.frame("a", null, 0.9).position), 0, "it goes on where it is lowest", 0.005);
+  });
 
+  test("the same holds and recovery bring the braced palms to the thighs within the declared spread", (): void => {
+    const body = placeAthlete("a", "f-average", "floor");
     // The same holds and recovery in both plays: the brace alone brings the palms to the thighs.
     const matched = (braced: boolean) => playActs({
       bodies: [GROUND, body],
@@ -131,8 +134,9 @@ describe("Crouching and kneeling of a person", (): void => {
       ];
       assert.ok(bracedDistance < unbracedDistance,
         `${side} braced palm-to-thigh ${bracedDistance} m is not smaller than unbraced ${unbracedDistance} m`);
-      // The palm is laid on the front of the thigh: x and y in the facing thigh frame stay
-      // within the declared 0.022 leg-length spread; the along-thigh coordinate is free.
+      // The palm is laid on the front of the thigh: the constrained residual in the facing
+      // thigh frame, the x-y distance, stays within the declared 0.022 leg-length spread;
+      // the along-thigh coordinate is free.
       const leg = distanceOf(bracedMatch.frame("a", null, 0).position, bracedMatch.frame("a", "leftSole", 0).position);
       const spread = 0.022 * leg;
       const { position, rotation } = bracedMatch.frame("a", `${side}ThighFront`, 0.9);
@@ -142,10 +146,9 @@ describe("Crouching and kneeling of a person", (): void => {
         AutoMovieGeometryQuaternion.inverse(facing),
         { x: placed.x - position.x, y: placed.y - position.y, z: placed.z - position.z },
       );
-      assert.ok(Math.abs(local.x) <= spread + 0.001001,
-        `${side} braced palm x ${local.x} m beyond the ${spread} m spread`);
-      assert.ok(Math.abs(local.y) <= spread + 0.001001,
-        `${side} braced palm y ${local.y} m beyond the ${spread} m spread`);
+      const residual = Math.hypot(local.x, local.y);
+      assert.ok(residual <= spread,
+        `${side} braced palm constrained residual ${residual} m (x ${local.x}, y ${local.y}) beyond the ${spread} m spread`);
     }
   });
 

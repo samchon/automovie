@@ -38,3 +38,21 @@ test("a missed bend cannot stand in for a met turn or a missing distance", () =>
   assert.throws(() => assertOnlyMissed(extra, "deg", "bends/way/plays"), /missed statements/);
   assert.throws(() => assertOnlyMissed(result, "m", "bends/way/plays"), /Expected a miss in m/);
 });
+
+test("the exact missed check rejects missing, wrong and additional findings", () => {
+  const answer = {
+    part: null, worst: 1,
+    outcome: { type: "nearest" as const, remains: { unit: "deg" as const, value: 1 } },
+  };
+  const fake = (errors: readonly { kind: string; reason: string }[], warnings: readonly { kind: string; reason: string }[], answers = [answer]) => ({
+    played: { report: { statements: [{ statement: { path: ["a", "b"] }, answers }] } },
+    errors, warnings,
+  }) as unknown as Parameters<typeof assertOnlyMissed>[0];
+  const finding = { kind: "missed", reason: "a/b is missed" };
+  assertOnlyMissed(fake([finding], []), "deg", "a/b");
+  assert.throws(() => assertOnlyMissed(fake([], []), "deg", "a/b"), /no missed finding/);
+  assert.throws(() => assertOnlyMissed(fake([finding, { kind: "missed", reason: "other/c is missed" }], []), "deg", "a/b"), /unrelated missed error/);
+  assert.throws(() => assertOnlyMissed(fake([finding], [{ kind: "missed", reason: "other/c is missed" }]), "deg", "a/b"), /unrelated missed warning/);
+  assert.throws(() => assertOnlyMissed(fake([finding], [], [{ ...answer, outcome: { type: "nearest", remains: { unit: "m", value: 1 } } }]), "deg", "a/b"), /unit of answer/);
+  assert.throws(() => assertOnlyMissed(fake([finding], [], [{ ...answer, outcome: { type: "nearest", remains: { unit: "deg", value: 0 } } }]), "deg", "a/b"), /residual of answer/);
+});

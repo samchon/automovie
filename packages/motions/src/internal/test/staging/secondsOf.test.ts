@@ -85,6 +85,46 @@ test("a pass reads its own phase and reuses its bound across different reference
   assert.equal(reads, 2);
 });
 
+test("a cycle of a midpoint and a following beat settles in either query order and both step lengths", (): void => {
+  for (const [step, load, out, back] of [[0.4, 0.6, 0.8, 1], [0.8, 0.6, 1, 1.4]] as const) {
+    const group = (): IAutoMovieStagingGroup => ({
+      type: "group", id: "kneel", statements: [
+        { type: "instant", id: "begin" },
+        after("load", at("begin"), load),
+        {
+          type: "instant", id: "out",
+          bounds: [{ after: { type: "between", from: at("load"), to: at("back"), share: 0.5 }, least: 0 }],
+        },
+        {
+          type: "instant", id: "back",
+          bounds: [
+            { after: at("load"), least: 0, prefers: step },
+            { after: at("out"), least: 0 },
+          ],
+        },
+      ],
+    });
+    for (const order of [["out", "back", "load"], ["back", "out", "load"], ["load", "out", "back"]] as const) {
+      const clock = secondsOf(group());
+      const values = { load, out, back } as const;
+      for (const name of order) assert.equal(clock(name), values[name], `${name} in order ${order.join(",")} at step ${step}`);
+      assert.equal(clock("out"), out);
+      assert.equal(clock("back"), back);
+    }
+  }
+});
+
+test("an inconsistent cycle of bounds fails explicitly", (): void => {
+  const clock = secondsOf({
+    type: "group", id: "loop", statements: [
+      { type: "instant", id: "begin" },
+      { type: "instant", id: "a", bounds: [{ after: at("b"), least: 1 }] },
+      { type: "instant", id: "b", bounds: [{ after: at("a"), least: 1 }] },
+    ],
+  });
+  assert.throws(() => clock("a"), /did not settle|no finite bound/);
+});
+
 test("a shared instant resolves in each enclosing group and each independent clock", (): void => {
   const shared = after("done", at("ready"), 0.25);
   const group = (id: string, delay: number): IAutoMovieStagingGroup => ({

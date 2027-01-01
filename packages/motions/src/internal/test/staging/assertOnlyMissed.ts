@@ -5,12 +5,13 @@ import type { drawActs } from "./drawActs";
 import { listMissed } from "./listMissed";
 
 /**
- * Require the exact intended missed statement and unit, rejecting unrelated misses or findings.
+ * Require the exact intended missed statements, ordered non-met answers, and matching findings.
  *
- * The list of non-met statement paths must equal the given paths, every listed statement must
- * carry a nearest or impossible outcome of the unit with a positive residual, and every compiler
- * finding must be a missed finding or a range warning; any other kind of error fails as an
- * unrelated substitute. A missed finding may also accompany a statement whose final answer is met.
+ * The list of non-met statement paths must equal the given paths. For each path, every non-met
+ * answer in report order must be a nearest or impossible outcome of the unit with a positive
+ * residual and a finite worst instant, and at least one missed finding must name that path.
+ * Every compiler error must be a missed finding naming an intended path; every warning must be
+ * a missed finding naming an intended path or a range warning naming an intended statement.
  */
 export function assertOnlyMissed(
   { played, errors, warnings }: ReturnType<typeof drawActs>,
@@ -18,15 +19,30 @@ export function assertOnlyMissed(
   ...paths: [string, ...string[]]
 ): void {
   assert.deepEqual([...listMissed(played)].sort(), [...paths].sort(), "missed statements");
-  for (const { statement, answers } of played.report.statements) {
-    if (!paths.includes(statement.path.join("/"))) continue;
-    const missed = answers.filter(({ outcome }) =>
-      (outcome.type === "nearest" || outcome.type === "impossible") &&
-      outcome.remains.unit === unit && outcome.remains.value > 0);
-    assert.ok(missed.length > 0, `Expected a miss in ${unit} at ${statement.path.join("/")}`);
+  const names = (reason: string): boolean => paths.some((path) => reason.includes(path));
+  for (const path of paths) {
+    const row = played.report.statements.find(({ statement }) => statement.path.join("/") === path);
+    assert.ok(row, `no statement ${path}`);
+    const nonMet = row.answers.filter(({ outcome }) => outcome.type !== "met");
+    assert.ok(nonMet.length > 0, `no non-met answer at ${path}`);
+    for (const [index, answer] of nonMet.entries()) {
+      const { outcome, part, worst } = answer;
+      assert.ok(outcome.type === "nearest" || outcome.type === "impossible",
+        `unexpected ${outcome.type} answer ${index} at ${path}`);
+      assert.equal(outcome.remains.unit, unit, `unit of answer ${index} at ${path}`);
+      assert.ok(outcome.remains.value > 0, `residual of answer ${index} at ${path}: ${outcome.remains.value}`);
+      assert.ok(worst !== null && Number.isFinite(worst), `worst instant of answer ${index} at ${path}: ${worst}`);
+      assert.ok(part === null || typeof part === "string", `part of answer ${index} at ${path}`);
+    }
+    assert.ok([...errors, ...warnings].some(({ kind, reason }) => kind === "missed" && reason.includes(path)),
+      `no missed finding names ${path}`);
   }
-  for (const { kind, reason } of errors)
+  for (const { kind, reason } of errors) {
     assert.ok(kind === "missed", `unrelated compiler error: ${kind}: ${reason}`);
-  for (const { kind, reason } of warnings)
+    assert.ok(names(reason), `unrelated missed error: ${reason}`);
+  }
+  for (const { kind, reason } of warnings) {
     assert.ok(kind === "missed" || kind === "range", `unrelated compiler warning: ${kind}: ${reason}`);
+    assert.ok(names(reason), `unrelated ${kind} warning: ${reason}`);
+  }
 }
