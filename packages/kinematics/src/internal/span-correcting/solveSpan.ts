@@ -8,6 +8,7 @@ import type {
 
 import { holdOf } from "../contact-resting/holdOf";
 import { isRolled } from "../contact-resting/isRolled";
+import { isOneSecond } from "../curve-writing/isOneSecond";
 import { isEdge } from "../frame-moving/isEdge";
 import { readPose } from "../frame-moving/readPose";
 import type { ILocked } from "../joint-keeping/ILocked";
@@ -118,9 +119,15 @@ export function solveSpan(
     originalLocks ??= holdLocks(timed, below.pieces);
     return originalLocks;
   };
+  // A decision named by cutSpans can also be a former worst second
+  // after a union. Keep its chosen representative through both refits.
+  const decision = timed.cut === null ? undefined : schedule.seconds[timed.cut];
+  const handover = decision === undefined ? undefined
+    : work.span.seconds.find((second) => isOneSecond(second, decision));
   // Former worst seconds that nothing names get a pose only where the way through the others misses them.
   const spared: ReadonlySet<number> = work.spared?.length
     ? listSparedSeconds(work.span, work.spared, [
+      ...(handover === undefined ? [] : [handover]),
       ...targets.map(({ second }) => second),
       ...work.knots.filter(hasRates).map(({ second }) => second),
       ...Array.from(work.span.statements).flatMap((index) => {
@@ -754,6 +761,7 @@ export function solveSpan(
   function protectedPoints(knots: readonly ISolvedKnot[]) {
     if (boundaries?.knots !== knots) {
       const points: number[] = [];
+      if (handover !== undefined) points.push(handover);
       const goals: number[] = [];
       // Adjacent cubics need not evaluate a shared tangent identically.
       // If higher derivatives alone require the split and the rate alone
