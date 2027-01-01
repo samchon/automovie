@@ -27,6 +27,9 @@ export namespace AutoMovieKinematicsLoadReading {
 
   /** Prepared relation-load reader whose context, index, and bearing tables are built once. */
   export interface IReader {
+    /** Fixed statement order and occurrence slots in occurrences-only mode. Owned by the reader. */
+    readonly index?: Int32Array;
+
     /** Read the load of each relation of the motion at one second and side, in their order. */
     readonly read: (
       second: number,
@@ -109,9 +112,12 @@ export namespace AutoMovieKinematicsLoadReading {
    * Builds the measurement context, bearing preparation, and collision-free occurrence index
    * once. For stationary motion with constant support on each phase, the reader selects
    * the corresponding prepared loads. Other movements retain instantaneous evaluation.
+   *
+   * With `"occurrences"`, retain only a fixed index of statements and resolved relation numbers.
+   * The first active reading orders the statements. Each reading owns its bearing workspace.
    */
-  export function prepare(props: IPrepareProps): IReader {
-    return prepareRelationLoads(props);
+  export function prepare(props: IPrepareProps, reuse: "reader" | "occurrences" = "reader"): IReader {
+    return prepareRelationLoads(props, reuse);
   }
 
   /**

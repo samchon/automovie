@@ -28,6 +28,8 @@ import {
 import type { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { findStaging } from "../motion-archive/findStaging";
+import type { IWorkspaceContext } from "../records/IWorkspaceContext";
+import { RESERVE_COPY } from "../records/RESERVE_COPY";
 import { equalValues } from "../records/equalValues";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { withLocalEdition } from "../records/withLocalEdition";
@@ -822,7 +824,10 @@ export function registerStaging(
     },
   });
 
-  type LoadSnapshot = { readonly source: AutoMovieKinematicsLoadReading.IPrepareProps | null };
+  type LoadSnapshot = {
+    readonly source: AutoMovieKinematicsLoadReading.IPrepareProps | null;
+    readonly direct: AutoMovieKinematicsLoadReading.IReader | null;
+  };
   const loadReader = props.records.record<
     Request,
     LoadSnapshot,
@@ -847,7 +852,14 @@ export function registerStaging(
       const source = timed === undefined || motion.relations.length === 0
         ? null
         : { staging: timed.staging, schedule: timed.schedule, motion };
-      const reader: LoadSnapshot = { source };
+      // Keep the fixed occurrence index visible to the store. Bearing work
+      // belongs to one instant and must never outlive the request.
+      const adopt = source && (context as IWorkspaceContext)[RESERVE_COPY]?.(
+        Int32Array.BYTES_PER_ELEMENT * (source.staging.statements.length + motion.relations.length), true,
+      );
+      const direct = source && AutoMovieKinematicsLoadReading.prepare(source, "occurrences");
+      adopt?.(direct?.index?.buffer);
+      const reader: LoadSnapshot = { source, direct };
       return drawn.success
         ? {
             success: true,
@@ -878,15 +890,12 @@ export function registerStaging(
       success: false, value: null, errors: reader.success ? [] : reader.errors,
       ...(reader.warnings && { warnings: reader.warnings }),
     };
-    // Only immutable inputs live in the record. Each caller owns its lazy
-    // occurrence index and bearing state, independently of session lifetime.
-    const { source } = reader.value;
+    // A published reader owns its workspace independently of session lifetime.
+    const { source, direct } = reader.value;
     const prepared = source && producer !== "staging.loads"
-      ? AutoMovieKinematicsLoadReading.prepare(source) : null;
+      ? AutoMovieKinematicsLoadReading.prepare(source) : direct;
     const value: IAutoMovieCompilerStaging.ILoadReader = {
-      read: ({ second, side }) => prepared
-        ? prepared.read(second, side)
-        : source ? AutoMovieKinematicsLoadReading.read({ ...source, second, side }) : [],
+      read: ({ second, side }) => prepared ? prepared.read(second, side) : [],
     };
     return { ...reader, value };
   };

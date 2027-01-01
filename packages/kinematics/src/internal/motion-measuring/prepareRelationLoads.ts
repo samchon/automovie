@@ -1,5 +1,6 @@
 import type {
   AutoMovieCompilerSide,
+  IAutoMovieStagingAddress,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsLoadReading } from "../../services/AutoMovieKinematicsLoadReading";
@@ -21,9 +22,10 @@ import { standingLoads } from "./standingLoads";
  */
 export function prepareRelationLoads(
   props: AutoMovieKinematicsLoadReading.IPrepareProps,
-  demand: "reader" | "instant" = "reader",
+  demand: "reader" | "instant" | "occurrences" = "reader",
 ): AutoMovieKinematicsLoadReading.IReader {
   const { motion } = props;
+  if (demand === "occurrences") return indexedReader(props);
   const search: ILoadSearch = {};
   let ready: Pick<AutoMovieKinematicsLoadReading.IReader, "read"> | undefined;
   return {
@@ -39,10 +41,62 @@ export function prepareRelationLoads(
   };
 }
 
+/** Retain just the address index. A measurement and its bearing tables live for one read. */
+function indexedReader(props: AutoMovieKinematicsLoadReading.IPrepareProps): AutoMovieKinematicsLoadReading.IReader {
+  const { motion, staging } = props;
+  const count = staging.statements.length;
+  const index = new Int32Array(count + motion.relations.length);
+  const order = index.subarray(0, count);
+  const slots = index.subarray(count);
+  let sorted = false;
+  const statementAt = (address: IAutoMovieStagingAddress): number => {
+    const { statements } = staging;
+    if (!sorted) {
+      for (let i = 0; i < count; ++i) order[i] = i;
+      // Stable order keeps the first statement when an address occurs twice.
+      order.sort((a, b) => compare(statements[a]!.address, statements[b]!.address));
+      sorted = true;
+    }
+    let low = 0;
+    let high = count;
+    while (low < high) {
+      const mid = low + Math.floor((high - low) / 2);
+      if (compare(statements[order[mid]!]!.address, address) < 0) low = mid + 1;
+      else high = mid;
+    }
+    return low < count && compare(statements[order[low]!]!.address, address) === 0 ? order[low]! : -1;
+  };
+  return {
+    index,
+    over: (query) => findLoadOver({ ...props, ...query }),
+    read(second, side) {
+      if (!motion.relations.some(({ interval }) => holdsAt(interval, second, side)))
+        return motion.relations.map(() => null);
+      const context = createContext(props, null, undefined, statementAt);
+      return activeReader(props, "instant", { context }, slots).read(second, side);
+    },
+  };
+}
+
+/** Compare whole paths and passes without allocating serialized keys. */
+function compare(a: IAutoMovieStagingAddress | null, b: IAutoMovieStagingAddress | null): number {
+  if (a === b) return 0;
+  if (a === null) return -1;
+  if (b === null) return 1;
+  if (a.path.length !== b.path.length) return a.path.length - b.path.length;
+  for (let i = 0; i < a.path.length; ++i)
+    if (a.path[i] !== b.path[i]) return a.path[i]! < b.path[i]! ? -1 : 1;
+  if (a.passes.length !== b.passes.length) return a.passes.length - b.passes.length;
+  for (let i = 0; i < a.passes.length; ++i)
+    if (a.passes[i] !== b.passes[i]) return a.passes[i]! - b.passes[i]!;
+  return 0;
+}
+
 function activeReader(
   props: AutoMovieKinematicsLoadReading.IPrepareProps,
   demand: "reader" | "instant",
   search: ILoadSearch,
+  slots?: Int32Array,
 ): Pick<AutoMovieKinematicsLoadReading.IReader, "read"> {
   const { motion } = props;
   search.context ??= createContext(props, null);
@@ -51,7 +105,7 @@ function activeReader(
     | number
     | { readonly type: "unknown"; readonly missing: string }
     | undefined
-  )[] = new Array(motion.relations.length);
+  )[] = slots ? [] : new Array(motion.relations.length);
 
   const read = (
     second: number,
@@ -60,13 +114,14 @@ function activeReader(
     let loadOf: ReturnType<typeof prepareLoads> | undefined;
     return motion.relations.map(({ interval }, r) => {
       if (!holdsAt(interval, second, side)) return null;
-      let index = occurrences[r];
+      let index = slots && slots[r] !== 0 ? slots[r]! - 1 : occurrences[r];
       if (index === undefined) {
         const resolved = loadStatement(context, motion.relations[r]!.statement);
         index = typeof resolved === "number"
           ? resolved
           : { type: "unknown" as const, missing: resolved };
-        occurrences[r] = index;
+        if (!slots) occurrences[r] = index;
+        else if (typeof index === "number") slots[r] = index + 1;
       }
       if (typeof index !== "number") return index;
       search.measure ??= prepareBearingMeasure(context);

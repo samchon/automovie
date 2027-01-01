@@ -368,6 +368,17 @@ export function registerPasses(
     readonly report: IAutoMovieStagingReport;
     readonly facts?: AutoMovieKinematicsStagingReporting.ICorrectionFacts;
   }
+  // The registry stores plain maps in key order. Preserve the report as
+  // built by ordering only its private lookup tables, never its findings.
+  function ordered<Value>(facts: ReadonlyMap<string, Value>): ReadonlyMap<string, Value> {
+    let previous: string | undefined;
+    for (const key of facts.keys()) {
+      if (previous !== undefined && previous > key)
+        return new Map([...facts.keys()].sort().map((name) => [name, facts.get(name)!]));
+      previous = key;
+    }
+    return facts;
+  }
   const reportStaging = records.record<
     { readonly unit: string; readonly props: Omit<AutoMovieKinematicsStagingReporting.IProps, "onCorrections"> },
     IMeasuredReport,
@@ -376,6 +387,7 @@ export function registerPasses(
   >({
     name: "stagingCompilation.report",
     settled: true,
+    frozen: true,
     identity: ({ unit }) => unit,
     compute: (context, { props }, before) => {
       let captured: AutoMovieKinematicsStagingReporting.ICorrectionFacts | undefined;
@@ -387,7 +399,7 @@ export function registerPasses(
           ? { previousCorrections: prior }
           : {}),
         onCorrections: (facts) => {
-          captured = facts;
+          captured = { cells: ordered(facts.cells), roots: ordered(facts.roots) };
         },
       }, boundTrial(currentTrial?.(), "a staging report"));
       if (!answer.success) return { ...answer, value: null };

@@ -17,18 +17,19 @@ import { viewPieces } from "./viewPieces";
  *
  * @param laid The motion before its corrections, or `null` when nobody knows it.
  * @param weigh Weighs the links of each rig for whoever asks beside these measures.
+ * @param statementAt Occurrence lookup shared across readings of the same staging.
  */
 export function createContext(
   { staging, schedule, motion, tracks = [] }: Pick<IMeasureContext, "staging" | "schedule" | "motion"> & Partial<Pick<IMeasureContext, "tracks">>,
   laid: IMeasureContext["laid"],
   weigh: NonNullable<IMeasureContext["weigh"]> = prepareWeights(),
+  statementAt: IMeasureContext["statementAt"] = prepareStatementNumbers(staging),
 ): IMeasureContext {
   // A coordinate trace reads its own curves without walking the placements
   // of other bodies or collecting the forces acting on them.
   let pieces: IMeasureContext["pieces"] | undefined;
   let influences: IMeasureContext["influences"] | undefined;
   let prepare: IMeasureContext["prepareSolids"];
-  const statementAt = prepareStatementNumbers(staging);
   return {
     staging,
     weigh,
