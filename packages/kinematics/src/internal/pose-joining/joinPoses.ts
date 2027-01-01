@@ -146,9 +146,18 @@ export function joinPoses(
 
     const free: boolean = unknown.root && !hasAttitudeBelow(below?.byBody.get(unknown.body) ?? null, unknown.body);
     const states: IBodyKnot[] = [];
+    const ahead: number = unknown.root ? 7 : 0;
+    const width = ahead + unknown.coordinates.length;
+    const sample = below ? {
+      values: new Float64Array(width),
+      rates: new Float64Array(width),
+      interior: new Uint8Array(width),
+      right: null,
+    } : null;
     let relative: Float64Array | undefined;
     let first: IAutoMovieResolvedPose.IBody | undefined;
     for (const knot of knots) {
+      if (sample) sample.right = null;
       const read = (pose: IAutoMovieResolvedPose): IPoseState | null =>
         readPoseState(props, unknown, holder!, pose, knot.second, told, bodyAt, sharedPlacement);
       const count: number = told.length;
@@ -169,11 +178,12 @@ export function joinPoses(
             knot.second,
             "right",
             told,
+            sample,
           )
         : undefined;
       const left: IPoseState | null = shared ?? read(earlier);
       if (left)
-        subtractBase(left, props, below, unknown, relation, knot.second, "left", told, relative);
+        subtractBase(left, props, below, unknown, relation, knot.second, "left", told, sample, relative);
       if (!after) continue;
       relative = start;
       const before: IPoseState = left ?? after;
@@ -190,7 +200,6 @@ export function joinPoses(
     }
     if (states.length === 0) continue;
 
-    const ahead: number = unknown.root ? 7 : 0;
     // Nothing, but for a root that nothing moves below: it waits at its nearest pose.
     const rest = (second: number, { values }: IPoseState): IBodyKnot => {
       const state: IPoseState = {
@@ -246,14 +255,33 @@ export function joinPoses(
                 cancelBelow(coefficients, at, below, unknown.body, axis, value,
                   times[0]!, times[piece]!, times[piece + 1]!)) continue;
             }
+            const seconds = times[piece + 1]! - times[piece]!;
+            const value = start.values[from + c]!;
+            const rate = start.rates[from + c]!;
+            const lastRate = end.rates[from + c]!;
+            // Fresh coefficients already contain +0. With two resting ends
+            // the cubic numerator retains -0 only when both rates are -0.
+            if (
+              rate === 0 &&
+              lastRate === 0 &&
+              Object.is(value, end.values[from + c]) &&
+              // Subtracting two overflowed endpoints would not give zero.
+              Math.abs(value) < Infinity &&
+              seconds > 0
+            ) {
+              coefficients[at] = value;
+              coefficients[at + 1] = rate;
+              coefficients[at + 3] = rate + lastRate;
+              continue;
+            }
             AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
               coefficients,
               at,
-              times[piece + 1]! - times[piece]!,
-              start.values[from + c]!,
-              start.rates[from + c]!,
+              seconds,
+              value,
+              rate,
               end.values[from + c]!,
-              end.rates[from + c]!,
+              lastRate,
             );
           }
         }
