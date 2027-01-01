@@ -1,6 +1,7 @@
 import type {
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
   IAutoMovieRigCoordinate,
   IAutoMovieStagingAssumed,
 } from "@automovie/interface";
@@ -45,18 +46,20 @@ export function reportAssumed(
   handed: readonly IAutoMovieStagingAssumed[],
   statementsAt: ReturnType<typeof prepareStatementsAt>,
 ): readonly IAutoMovieStagingAssumed[] {
-  const time: ReturnType<typeof askedTime> = askedTime(
-    context,
-    context.staging.statements[number]!,
-  );
+  const resolved: IAutoMovieResolvedStatement = context.staging.statements[number]!;
+  const { type } = resolved.statement;
+  const time: ReturnType<typeof askedTime> | null = type === "goal" || type === "relation" || type === "path"
+    ? askedTime(context, resolved)
+    : null;
   const all: readonly IAutoMovieStagingAssumed[] = [
     ...handed,
-    ...assumedPose(context, number, reads, time, statementsAt),
+    ...(time === null ? [] : assumedPose(context, number, reads, time, statementsAt)),
     ...assumedRest(context, number, statementsAt),
     ...growth(number),
-    ...assumedPlace(context, number, time, statementsAt),
-    ...assumedBearing(context, number, reads, time, statementsAt),
+    ...(time === null ? [] : assumedPlace(context, number, time, statementsAt)),
+    ...(time === null ? [] : assumedBearing(context, number, reads, time, statementsAt)),
   ];
+  if (all.length < 2) return all;
   const keyed = all.map((what) => ({
     what,
     key: orderOf(context.staging, what),

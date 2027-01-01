@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
-import { findComforts } from "../motion-measuring/findComforts";
 import type { askedTime } from "./askedTime";
 import type { prepareStatementsAt } from "./prepareStatementsAt";
 
@@ -28,18 +27,11 @@ export function assumedPose(
     typeof time === "string"
   )
     return [];
-  const based: ReadonlySet<number> = new Set(
-    statementsAt(time.interval.start).filter((one) => one.resolved.statement.type === "base").map(
-      (one) => one.resolved.bodies[0]!,
-    ),
-  );
-  const open: readonly number[] = reads.statements[number]!.may.filter((
-    { body, coordinates },
-  ) => coordinates.length > 0 && !based.has(body)).map(
-    ({ body }) => body,
-  );
-  return [
-    ...(open.some((body) => typeof findComforts(staging.bodies[body]!, null) === "string") ? [{ type: "costs" } as const] : []),
-    ...(open.length > 0 ? [{ type: "pose" } as const] : []),
-  ];
+  let open: boolean = false;
+  for (const { body, coordinates } of reads.statements[number]!.may) {
+    if (!coordinates.length || statementsAt.hasBase(body, time.interval.start)) continue;
+    if (!statementsAt.hasComfort(body)) return [{ type: "costs" }, { type: "pose" }];
+    open = true;
+  }
+  return open ? [{ type: "pose" }] : [];
 }
