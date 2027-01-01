@@ -1,44 +1,9 @@
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-const directed = vi.hoisted(() => {
-  const state = { calls: 0 };
-  const geometry = import("@automovie/geometry");
-  const wrap = <Args extends readonly unknown[], Result>(
-    fn: (...args: Args) => Result,
-  ): (...args: Args) => Result => (...args: Args): Result => {
-    ++state.calls;
-    return fn(...args);
-  };
-  return { state, geometry, wrap };
-});
-vi.mock("../clearance/lowerSum", async () => {
-  const { AutoMovieGeometryBinary64Operations: operations } = await directed.geometry;
-  return { lowerSum: directed.wrap(operations.lowerSum) };
-});
-vi.mock("../clearance/upperSum", async () => {
-  const { AutoMovieGeometryBinary64Operations: operations } = await directed.geometry;
-  return { upperSum: directed.wrap(operations.upperSum) };
-});
-vi.mock("../clearance/upperProduct", async () => {
-  const { AutoMovieGeometryBinary64Operations: operations } = await directed.geometry;
-  return { upperProduct: directed.wrap(operations.upperProduct) };
-});
-vi.mock("../clearance/upperDiv", async () => {
-  const { AutoMovieGeometryBinary64Operations: operations } = await directed.geometry;
-  return { upperDiv: directed.wrap(operations.upperDiv) };
-});
-vi.mock("./lowerProduct", async () => {
-  const { AutoMovieGeometryBinary64Operations: operations } = await directed.geometry;
-  return { lowerProduct: directed.wrap(operations.lowerProduct) };
-});
-vi.mock("./lowerDiv", async () => {
-  const { AutoMovieGeometryBinary64Operations: operations } = await directed.geometry;
-  return { lowerDiv: directed.wrap(operations.lowerDiv) };
-});
-
+import { loadInstrumentedWave } from "../test/instrumentedWave";
 import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
 import type { IPackedWaveTable } from "./IPackedWaveTable";
 import { encloseTrigError } from "./encloseTrigError";
@@ -1488,11 +1453,18 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
   );
 });
 
-test("counts directed wave angle proofs", () => {
+test("counts directed wave angle proofs", async () => {
+  const {
+    AutoMoviePhysicsFluidWaves,
+    AutoMovieGeometryMath,
+    encloseTrigError,
+    screenTrigCosineError,
+    directedCalls,
+  } = await loadInstrumentedWave();
   const G: number = 9.80665;
   const withAdjCount = <T>(fn: () => T): { value: T; calls: number } => {
-    const start: number = directed.state.calls;
-    return { value: fn(), calls: directed.state.calls - start };
+    const start: number = directedCalls.calls;
+    return { value: fn(), calls: directedCalls.calls - start };
   };
   {
     // 1. Direct encloseTrigError simplifications: n === 0 skips reduction directed ops,
@@ -1910,11 +1882,17 @@ test("counts scaling products across repeated normal reads", () => {
   assert.deepEqual(Array.from(lNorm), [0, 1, 0]);
 });
 
-test("keeps unknown Lagrangian trig bounds unclamped, runs lazy table refine once, and certifies tight-screen normals without allocations (#8829)", () => {
+test("keeps unknown Lagrangian trig bounds unclamped, runs lazy table refine once, and certifies tight-screen normals without allocations (#8829)", async () => {
+  const {
+    AutoMoviePhysicsFluidWaves,
+    AutoMovieGeometryMath,
+    encloseTrigError,
+    directedCalls,
+  } = await loadInstrumentedWave();
   const G: number = 9.80665;
   const countAdj = <T>(fn: () => T): { value: T; calls: number } => {
-    const start: number = directed.state.calls;
-    return { value: fn(), calls: directed.state.calls - start };
+    const start: number = directedCalls.calls;
+    return { value: fn(), calls: directedCalls.calls - start };
   };
   {
     // 1. Unknown Lagrangian trig bounds (`Infinity` from rest place 1 at x = 1e16):
