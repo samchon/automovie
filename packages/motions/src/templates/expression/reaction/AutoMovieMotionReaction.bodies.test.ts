@@ -252,17 +252,59 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
     assert.deepEqual(remaining, footWarnings(2), JSON.stringify(hardDrawn.warnings));
   });
 
-  test("a cut in a lean releases the four foot contacts and keeps the three recovery cues", () => {
-    const give = AutoMovieMotionReaction.give({
-      id: "gives", from: STAGE_START, until: { type: "instant", id: "cut" }, body: "a", stood: STAGE_START,
-      how: { lean: 9, goes: 0.06, times: [0.42, 0.31, 0.56] }, way: { x: 0, z: 1 },
-      share: 1, chestAngle: 3, side: "left", notices: 0.2,
+  const lean = {
+    id: "gives", from: STAGE_START, body: "a", stood: STAGE_START,
+    how: { lean: 9, goes: 0.06, times: [0.42, 0.31, 0.56] }, way: { x: 0, z: 1 },
+    share: 1, chestAngle: 3, side: "left", notices: 0.2,
+  } as const;
+  const recovery = [["given", 0.62], ["leaves", 0.93], ["end", 1.49]] as const;
+
+  test("a cut cancels direct and nested instants at equality without erasing a live alias", () => {
+    const cut = at("stop");
+    const beats = [after("before", STAGE_START, 0.25), after("equal", cut, 0), after("later", cut, 0.25)];
+    const { motion, second } = playActs({
+      bodies: [GROUND], seconds: 1,
+      statements: [
+        after("stop", STAGE_START, 0.5),
+        { type: "group", id: "outer", until: cut, statements: [
+          ...beats, { type: "group", id: "inner", statements: beats },
+        ] },
+        after("live", at("outer/inner/equal"), 0),
+      ],
     });
-    const played = playInterrupted(give, [placeStrider("a")], "a", "chest", 0.41,
-      [0, 1, 2, 3].map((i) => "goes/way/touch" + i));
-    for (const [name, time] of [["given", 0.62], ["leaves", 0.93], ["end", 1.49]] as const) {
+    for (const group of ["outer", "outer/inner"]) {
+      const path = (name: string) => group + "/" + name;
+      assert.equal(second(path("before")), 0.25);
+      for (const name of ["equal", "later"])
+        assert.deepEqual(motion.instants.filter(({ statement }) =>
+          statement.path.join("/") === path(name)).map((instant) => instant.second), [null]);
+    }
+    assert.equal(second("live"), 0.5);
+    assert.deepEqual(motion.events.filter(({ kind, statement }) =>
+      kind === "instant" && ["outer", "live"].includes(statement.path[0]!))
+      .map(({ statement, second }) => [statement.path.join("/"), second]),
+    [["outer/before", 0.25], ["outer/inner/before", 0.25], ["live", 0.5]]);
+  });
+
+  test("an uncut lean publishes both names of each recovery cue", () => {
+    const played = playActs({ bodies: [placeStrider("a")], statements: [AutoMovieMotionReaction.give(lean)] });
+    for (const [name, time] of recovery) {
       assertNear(played.second("gives/" + name), time, name);
       assert.equal(played.second("gives/way/goes/" + name), played.second("gives/" + name), name);
+    }
+  });
+
+  test("a cut in a lean releases the four foot contacts and keeps the three recovery cues", () => {
+    const give = AutoMovieMotionReaction.give({ ...lean, until: { type: "instant", id: "cut" } });
+    const played = playInterrupted(give, [placeStrider("a")], "a", "chest", 0.41,
+      [0, 1, 2, 3].map((i) => "goes/way/touch" + i));
+    for (const [name, time] of recovery) {
+      assertNear(played.second("gives/" + name), time, name);
+      const nested = "gives/way/goes/" + name;
+      assertNear(secondsOf(give, "way/goes")(name), time, nested);
+      assert.deepEqual(played.motion.instants.filter(({ statement }) =>
+        statement.path.join("/") === nested).map(({ second }) => second), [null], nested);
+      assert.ok(!played.motion.events.some(({ statement }) => statement.path.join("/") === nested), nested);
     }
   });
 

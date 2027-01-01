@@ -80,6 +80,13 @@ describe("Reactions: give, stagger, and fall", (): void => {
     const { beats, sites } = readSupports(goes, "a");
     assert.deepEqual(beats, ["begin", "still", "given", "leaves", "stands", "end"]);
     assert.deepEqual(beats.map(sites), beats.map(() => FEET));
+    // An implicit approach may start before the previous beat. Both the hip shift
+    // and chest lean must stop at given and wait for leaves before recovering.
+    for (const [index, from] of [[1, "still"], [2, "given"], [3, "leaves"]] as const)
+      for (const frame of ["root", "named0"]) {
+        const goal = findStatement(goes, `way/${frame}At${index}`, "goal");
+        assert.deepEqual(goal.approach, { from: at("@Passage/" + from), omitAtArrival: true });
+      }
   });
 
   test("giving way uses the authored stand and changes each duration independently", () => {
