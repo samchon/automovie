@@ -9,6 +9,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentDeclaration,
+  IAutoMovieFilmView,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 import { test } from "vitest";
@@ -436,11 +437,19 @@ test("validates practical material keys only on the layout active during their i
   const at1Right = fixture.prod.present(1, "right");
   const at1 = fixture.prod.read(1);
   const back = fixture.prod.read(0);
-  for (const result of [at0, at1Left, at1Right, at1, back]) assert.ok(result.success && result.value.picture.type === "play");
-  assert.equal(at0.value.picture.view.practicalSurfaces[0]?.material, "lit");
-  assert.equal(at1Left.value.picture.view.practicalSurfaces[0]?.material, "lit");
-  assert.equal(at1Right.value.picture.view.practicalSurfaces[0]?.material, "dark");
-  assert.equal(at1.value.picture.view.practicalSurfaces[0]?.material, "dark");
-  assert.equal(back.value.picture.view.practicalSurfaces[0]?.material, "lit");
+  const viewOf = (
+    result: ReturnType<typeof fixture.prod.read> | ReturnType<typeof fixture.prod.present>,
+  ): IAutoMovieFilmView => {
+    if (!result.success || result.value === null)
+      assert.fail(JSON.stringify(result.success ? [] : result.errors));
+    const value = result.value;
+    if (value.picture.type !== "play") assert.fail(JSON.stringify(value.picture));
+    return value.picture.view;
+  };
+  assert.equal(viewOf(at0).practicalSurfaces[0]?.material, "lit");
+  assert.equal(viewOf(at1Left).practicalSurfaces[0]?.material, "lit");
+  assert.equal(viewOf(at1Right).practicalSurfaces[0]?.material, "dark");
+  assert.equal(viewOf(at1).practicalSurfaces[0]?.material, "dark");
+  assert.equal(viewOf(back).practicalSurfaces[0]?.material, "lit");
   assert.equal(fixture.warnings.filter((finding) => finding.producer === "film.material").length, 0);
 });

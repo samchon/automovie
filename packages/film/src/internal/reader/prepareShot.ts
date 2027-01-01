@@ -1430,7 +1430,7 @@ export function prepareShot(
     const sharp: boolean = !focused || focused.depth <= 0;
     const activeTracks: IStateTracks =
       activeVisual === baseVisual ? baseTracks : stateTracks.get(activeVisual) ?? baseTracks;
-    const fire: ReturnType<typeof burn> = activeTracks.hasFlames
+    const fire: ReturnType<ReturnType<typeof prepareFlames>> = activeTracks.hasFlames
       ? activeTracks.burn(second - start, side, moved, posed.table, movedIndex)
       : { flames: [], lighting: activeVisual.lighting };
     const flameLighting: IAutoMovieFilmView["lighting"] = fire.lighting;

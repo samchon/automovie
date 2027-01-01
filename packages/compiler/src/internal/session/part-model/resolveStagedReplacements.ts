@@ -108,22 +108,29 @@ export function resolveStagedReplacements(
       found = match;
       owner = ground.body;
     }
-    const unique = found !== undefined && owner !== undefined && !ambiguous;
-    const expanded = unique && (found.path.length !== replaces.path.length ||
-      found.path.some((segment, i) => segment !== replaces.path[i]));
+    const uniqueFound = found !== undefined && owner !== undefined && !ambiguous
+      ? { found, owner }
+      : undefined;
+    const expanded = uniqueFound !== undefined && (uniqueFound.found.path.length !== replaces.path.length ||
+      uniqueFound.found.path.some((segment, i) => segment !== replaces.path[i]));
     accepted.push({
       body: body.id,
-      ground: unique ? owner : grounds[0]?.body ?? "",
-      path: unique ? found.path : replaces.path,
-      iterations: unique ? found.iterations : replaces.iterations,
+      ground: uniqueFound !== undefined ? uniqueFound.owner : grounds[0]?.body ?? "",
+      path: uniqueFound !== undefined ? uniqueFound.found.path : replaces.path,
+      iterations: uniqueFound !== undefined ? uniqueFound.found.iterations : replaces.iterations,
     });
-    if (body.start && unique && !expanded) continue;
+    if (body.start && uniqueFound !== undefined && !expanded) continue;
     (bodies ??= [...staging.bodies])[index] = {
       ...body,
-      replaces: { ...replaces, ...(unique ? { path: found.path, iterations: found.iterations } : {}) },
+      replaces: {
+        ...replaces,
+        ...(uniqueFound !== undefined
+          ? { path: uniqueFound.found.path, iterations: uniqueFound.found.iterations }
+          : {}),
+      },
       start: body.start ?? {
         in: { type: "world" },
-        place: unique ? found.frame : {
+        place: uniqueFound !== undefined ? uniqueFound.found.frame : {
           position: { x: 0, y: 0, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },

@@ -516,11 +516,13 @@ export function registerStaging(
             });
           const matchActive = (claim: IAutoMovieStagedMotion.IReplacement, referenceSecond: number) => {
             const matches: { readonly ground: string; readonly placement: IAutoMovieEnvironment.IPlacement }[] = [];
+            const axes = currentAxes;
+            if (axes === undefined) return { failed: true, matches };
             let failed = false;
             for (const ground of groundInfos) {
-              let layout = currentAxes.layoutOf?.(ground.body, referenceSecond, "right") ?? null;
+              let layout = axes.layoutOf?.(ground.body, referenceSecond, "right") ?? null;
               if (layout === null) {
-                const base = currentAxes.baseLayoutOf?.(ground.body) ?? null;
+                const base = axes.baseLayoutOf?.(ground.body) ?? null;
                 if (base === null) {
                   failed = true;
                   continue;
@@ -687,7 +689,7 @@ export function registerStaging(
               extraFindings.push(rigFinding({
                 kind: "conflict",
                 segments: participantSegments,
-                value: participantIds,
+                value: participantIds.join(","),
                 expected: "Replacement default starts that settle across dependent placements",
                 reason: `Replacement default starts form a dependency cycle among bodies ${participantIds.map((id) => `"${id}"`).join(", ")}.`,
                 fix: "Make the replaced placement's active frame independent of the replacement body, or give the body an explicit start.",
@@ -699,7 +701,7 @@ export function registerStaging(
               extraFindings.push(rigFinding({
                 kind: "conflict",
                 segments: participantSegments,
-                value: participantIds,
+                value: participantIds.join(","),
                 expected: "Replacement default starts resolved within the dependency chain",
                 reason: `Replacement default starts did not settle after the dependency chain among bodies ${participantIds.map((id) => `"${id}"`).join(", ")}.`,
                 fix: "Remove the circular placement dependency or give the body an explicit start.",
