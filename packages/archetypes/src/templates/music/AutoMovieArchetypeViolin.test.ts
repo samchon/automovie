@@ -135,18 +135,24 @@ test("raises the nut with the string clearance and keeps the board gap on both s
         `string end ${stringX.high} vs nut ${nutX.low} (reach ${endReach})`);
       const bodyTop = rib / (1 - 2 * 0.105);
       const boardT = 0.29 * fingerboard;
-      const nutTop = bodyTop + boardT + 0.05 * bridgeHeight;
+      const span = AutoMovieGeometryMath.hypot(rise, lateral);
+      const nutTop = bodyTop + boardT + 0.05 * bridgeHeight + strRX * (1 - lateral / span);
       assert.ok(Math.abs(nut.high - nutTop) < 1e-9, `${JSON.stringify(params)} nut top ${nut.high} vs ${nutTop}`);
-      assert.ok(Math.abs(string.low - nut.high) < 2e-6, `${JSON.stringify(params)} string underside ${string.low} vs nut ${nut.high}`);
       assert.ok(string.low - board.high >= 0.0005, `${JSON.stringify(params)} board gap ${string.low - board.high}`);
-      // Retain the previous 2e-6 m two-sided regression precision for the current inclined
-      // end; no wider error is claimed until the support geometry itself is corrected.
-      const expectedGap = strRX * Math.abs(-rise / expectedLength);
-      const contactAllowance = 2e-6;
+      // The flat end disc is tangent to the nut's top near edge at x = neck.
+      const center = [neckX, nutTop + strRX * (lateral / span), 0.5 * nutSpacingX] as const;
+      const contact = [neckX, nutTop, center[2] + strRX * (rise / span)] as const;
+      const offset = [contact[0] - center[0], contact[1] - center[1], contact[2] - center[2]] as const;
+      assert.ok(Math.abs(AutoMovieGeometryMath.hypot(offset[0], offset[1], offset[2]) - strRX) < 1e-12);
+      assert.ok(Math.abs(offset[1] * (-rise) + offset[2] * (-lateral)) < 1e-12, "contact point lies on end disc");
+      assert.ok(Math.abs(contact[2]) <= fingerboard / 2 + 1e-12, `contact z ${contact[2]} outside nut`);
+      const facetingAllowance = strRX * (1 - AutoMovieGeometryMath.cos(Math.PI / 20));
       const gap = reader.read({ type: "gap", state: {}, from: ids("string1"), to: ids("nut") });
       assert.ok(gap.success, JSON.stringify(gap));
-      assert.ok(Math.abs(gap.value.metres - expectedGap) <= contactAllowance,
-        `${JSON.stringify(params)} nut gap ${gap.value.metres} vs ${expectedGap} +- ${contactAllowance}`);
+      // The ideal cylinder is tangent at the contact point; the inscribed 20-sided tube
+      // lies inside it, so the measured gap is between zero contact and the sagitta.
+      assert.ok(gap.value.metres <= facetingAllowance + 1e-9,
+        `${JSON.stringify(params)} nut gap ${gap.value.metres} above ${facetingAllowance}`);
       const grip = built.model.affordances.find(({ id }) => id === "string1" || id.endsWith(":string1"));
       assert.ok(grip?.surface?.type === "line", JSON.stringify(grip));
       const gripLength = grip.surface.points.reduce((length, { x, y, z }, index) => {

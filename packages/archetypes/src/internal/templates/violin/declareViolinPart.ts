@@ -178,7 +178,17 @@ export function declareViolinPart(params: AutoMovieArchetypeViolin.IPartParams =
   const backY = scaleMeasure(0.5, plate);
   const bellyY = AutoMovieArchetypeMeasure.difference(bodyTop, scaleMeasure(0.5, plate));
   const nutLen: Measure = AutoMovieArchetypeMeasure.product([0.15, fingerboard]);
-  const nutDepth: Measure = AutoMovieArchetypeMeasure.sum([boardT, AutoMovieArchetypeMeasure.product([0.05, bridgeHeight])]);
+  const nutLateral: Measure = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.difference(bridgeSpacing, nutSpacing)]);
+  const nutRise: Measure = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([0.95, bridgeHeight]), boardT);
+  const nutSpan: Measure = AutoMovieArchetypeMeasure.sqrt(AutoMovieArchetypeMeasure.sum([
+    AutoMovieArchetypeMeasure.product([nutRise, nutRise]),
+    AutoMovieArchetypeMeasure.product([nutLateral, nutLateral]),
+  ]));
+  const nutContact: Measure = AutoMovieArchetypeMeasure.product([
+    strR,
+    AutoMovieArchetypeMeasure.difference(1, AutoMovieArchetypeMeasure.ratio(nutLateral, nutSpan)),
+  ]);
+  const nutDepth: Measure = AutoMovieArchetypeMeasure.sum([boardT, AutoMovieArchetypeMeasure.product([0.05, bridgeHeight]), nutContact]);
   const scrollR: Measure = AutoMovieArchetypeMeasure.product([0.5, fingerboard]);
   const scrollX: Measure = AutoMovieArchetypeMeasure.sum([neck, pegboxLen, AutoMovieArchetypeMeasure.product([0.35, fingerboard])]);
   add("frame", bodyPorts, "body", MAPLE, { type: "extrusion", outer: bowedRing(b.ribs[0]), holes: [bowedRing(b.ribs[1])], depth: rib }, AutoMovieArchetypeLocalFrame.facing([negBody, middle, 0], [1, 0, 0], [0, 0, 1]), 700, FINISH);
