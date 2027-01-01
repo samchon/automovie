@@ -331,3 +331,38 @@ test("alias-only historical mappings and displayed-id collisions resolve indepen
     subject: "createDog", variant: "pet", seed: null, state: {}, affordances: true,
   });
 });
+
+test("production catalogue replaces a compatible dispatcher and retains it when one cohort becomes incompatible", (): void => {
+  const child = (variants: readonly string[]): GalleryCatalogue.IProducer => ({
+    id: "createDog",
+    call: (() => ({})) as unknown as GalleryCatalogue.IProducer["call"],
+    variant: { key: "kind", values: variants },
+    producers: {},
+  });
+  const dispatcher = (selected: GalleryCatalogue.IProducer): GalleryCatalogue.IProducer => ({
+    id: "createQuadruped",
+    call: (() => ({})) as unknown as GalleryCatalogue.IProducer["call"],
+    variant: { key: "kind", values: ["dog"] },
+    producers: { dog: selected },
+  });
+  const compatibleChild = child(["dog", "sled"]);
+  const compatible = GalleryCatalogue.catalogue([{
+    id: "animals",
+    factories: [compatibleChild, dispatcher(compatibleChild)],
+  }]);
+  assert.deepEqual(compatible.aliases, [{
+    id: "createQuadruped",
+    variants: [{ id: "dog", subject: "createDog", variant: "dog" }],
+  }]);
+  assert.ok(compatible.groups[0]!.subjects.some(({ id }) => id === "createDog"));
+  assert.ok(!compatible.groups[0]!.subjects.some(({ id }) => id === "createQuadruped"));
+
+  const incompatibleChild = child(["sled", "wolf"]);
+  const incompatible = GalleryCatalogue.catalogue([{
+    id: "animals",
+    factories: [incompatibleChild, dispatcher(incompatibleChild)],
+  }]);
+  assert.deepEqual(incompatible.aliases, []);
+  assert.ok(incompatible.groups[0]!.subjects.some(({ id }) => id === "createQuadruped"),
+    "dispatcher is retained after cohort refusal");
+});

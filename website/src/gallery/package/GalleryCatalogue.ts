@@ -80,9 +80,10 @@ export namespace GalleryCatalogue {
    * @returns The displayed producers and aliases for dispatchers they
    *   represent.
    */
-  export function catalogue(): IGalleryCatalogue {
+  export function catalogue(
+    families: readonly ArchetypeRegistry.IFamily[] = ArchetypeRegistry.families(),
+  ): IGalleryCatalogue {
     const aliases: IGalleryCatalogue.IAlias[] = [];
-    const families = ArchetypeRegistry.families();
     const subjects = new Map<IProducer["call"], string>();
     for (const family of families)
       for (const factory of family.factories) subjects.set(factory.call, factory.id);

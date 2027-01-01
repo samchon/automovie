@@ -108,18 +108,31 @@ function loadPackages(api: API, files: Record<string, string>): IPackages {
       if (fs.existsSync(full)) sources.set(name, full);
     }
     for (const [key, exported] of Object.entries(manifest.exports ?? {})) {
-      if (key.startsWith("./") && !key.includes("*")) unresolvedEntries.add(`${name}/${key.slice(2)}`);
-      if (!key.startsWith("./") || key === "./package.json" || key.includes("*")) continue;
-      const specifier: string = `${name}/${key.slice(2)}`;
-      let subTypes: unknown = typeof exported === "string" ? exported : exported?.types;
-      if (typeof subTypes !== "string" || !/\.(?:d\.ts|ts)$/u.test(subTypes)) {
-        const candidate: string = path.join(typesHome, `${key.slice(2)}.d.ts`);
-        if (fs.existsSync(candidate)) subTypes = candidate;
+      if ((key !== "." && !key.startsWith("./")) || key.includes("*")) continue;
+      const specifier: string = key === "." ? name : `${name}/${key.slice(2)}`;
+      const explicit = typeof exported === "string" ? undefined : exported?.types;
+      const targets: string[] = [];
+      if (typeof explicit === "string") targets.push(explicit);
+      else if (typeof exported === "string") targets.push(exported);
+      else if (exported !== null && typeof exported === "object") {
+        for (const condition of Object.values(exported))
+          if (typeof condition === "string") targets.push(condition);
       }
-      if (typeof subTypes === "string" && /\.(?:d\.ts|ts)$/u.test(subTypes)) {
-        const full: string = path.isAbsolute(subTypes) ? subTypes : path.join(home, subTypes);
-        if (fs.existsSync(full)) sources.set(specifier, full);
+      const candidates: string[] = [];
+      for (const target of targets) {
+        const resolved = path.resolve(home, target);
+        if (/\.d\.(?:ts|cts|mts)$/u.test(resolved)) candidates.push(resolved);
+        else {
+          const stem = resolved.replace(/\.(?:c|m)?js$/u, "");
+          candidates.push(`${stem}.d.ts`, `${stem}.d.cts`, `${stem}.d.mts`,
+            path.join(resolved, "index.d.ts"));
+        }
       }
+      if (key !== ".")
+        candidates.push(path.join(typesHome, `${key.slice(2)}.d.ts`));
+      const full: string | undefined = candidates.find((candidate) => fs.existsSync(candidate));
+      if (full === undefined) unresolvedEntries.add(specifier);
+      else sources.set(specifier, full);
     }
   }
   const unresolvedThirdParty: string[] = [...declared].filter((name) =>
@@ -160,11 +173,8 @@ function loadPackages(api: API, files: Record<string, string>): IPackages {
       }
       exports.set(specifier, map);
     }
-    for (const name of unresolvedThirdParty)
-      if (!exports.has(name)) exports.set(name, new Map());
-    for (const entry of unresolvedEntries)
-      if (!exports.has(entry)) exports.set(entry, new Map());
-    return { entries, exports, declared };
+    for (const name of unresolvedThirdParty) unresolvedEntries.add(name);
+    return { entries, exports, declared, unresolved: unresolvedEntries };
   } finally {
     snapshot.dispose();
   }
@@ -356,7 +366,13 @@ function sourceErrors(
           return null;
         }
       }
-      return packages.exports.get(specifier) ?? null;
+      const map = packages.exports.get(specifier);
+      if (map === undefined) {
+        if (packages.unresolved.has(specifier))
+          errors.push(`${name}: package entry ${specifier} has no resolved declarations`);
+        return null;
+      }
+      return map;
     };
     for (const statement of retained.sourceFile.statements) {
       if (ts.isImportDeclaration(statement)) {
@@ -500,9 +516,16 @@ test("every generated scaffold import names a published export without an alias"
         assert.deepEqual(check('import { run } from "@automovie/host/not-exported";\n'), [
           "src/control.ts: @automovie/host/not-exported is not a published package entry",
         ]);
-        assert.equal(packages.exports.get("typescript")?.size, 0, "typescript has no declaration export map");
+        assert.ok(packages.exports.get("typescript")?.has("version"));
+        assert.ok(packages.exports.get("typescript")?.has("versionMajorMinor"));
+        assert.deepEqual(check('import { version, versionMajorMinor } from "typescript";\n'), []);
         assert.deepEqual(check('import { Missing } from "typescript";\n'), [
           "src/control.ts: missing public export Missing from typescript",
+        ]);
+        assert.ok(packages.exports.get("typescript/sync")?.has("API"));
+        assert.deepEqual(check('import { API } from "typescript/sync";\n'), []);
+        assert.deepEqual(check('import { Missing } from "typescript/sync";\n'), [
+          "src/control.ts: missing public export Missing from typescript/sync",
         ]);
         assert.ok((packages.exports.get("@wrtnlabs/evidence")?.size ?? 0) > 0);
         assert.deepEqual(check('import { EvidenceChecker } from "@wrtnlabs/evidence";\n'), []);
@@ -511,7 +534,7 @@ test("every generated scaffold import names a published export without an alias"
         ]);
         assert.deepEqual(check('import { useState } from "react";\n'), []);
         assert.deepEqual(check('import { Missing } from "react/package.json";\n'), [
-          "src/control.ts: missing public export Missing from react/package.json",
+          "src/control.ts: package entry react/package.json has no resolved declarations",
         ]);
       } else {
         assert.deepEqual(check('import { useState } from "react";\n'), [
