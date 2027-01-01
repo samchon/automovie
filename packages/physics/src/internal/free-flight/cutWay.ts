@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { upperHypot3 } from "../clearance/upperHypot3";
 import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import type { IFlightBody } from "./IFlightBody";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
@@ -96,6 +97,19 @@ export function cutWay(
         if (root.acceleration < Infinity && rate < Infinity)
           fit = seconds * (Math.sqrt(root.acceleration / (4 * distance)) + rate / (4 * distance));
         else uncertain?.();
+        // Hermite reproduces the carrier translation and the midpoint
+        // quadratic of the rotating offset. The two value remainders
+        // cost J h³/24 together and the endpoint slopes another J h³/32.
+        if (fit > 1 && still && lever === 0 && error === 0 && way.offsetJerk) {
+          const jerk = way.offsetJerk(from, to);
+          const h = upperSum(to, -from);
+          // Round 7/96 up to 1/8. Keep the acceleration subdivision
+          // unless the entire span fits without a cut.
+          if (jerk < Infinity) {
+            const change = upperProduct(h, upperProduct(h, upperProduct(h, jerk)));
+            if (change < Infinity && change <= 8 * distance) fit = 0;
+          }
+        }
       }
       // A unit quaternion has |q''| <= |angular acceleration|/2 + |angular speed|²/4.
       // Normalising a vector within e of q costs at most pi e radians of rotation.

@@ -42,6 +42,9 @@ export interface IFlightWay {
   /** The centre is cubic between knots, even if its acceleration changes. */
   readonly cubicCentre?: boolean;
 
+  /** Third derivative bound of the rotating offset after removing cubic translation. */
+  readonly offsetJerk?: (from: number, to: number) => number;
+
   /**
    * Optional certified world-space AABB (`[minX, minY, minZ, maxX, maxY, maxZ]`) of a sphere of
    * radius `reach` centred on the moving body over `[from, to]`.
