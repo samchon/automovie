@@ -1,11 +1,13 @@
 import type { IOwnerIndex } from "./IOwnerIndex";
 import type { IRecord } from "./IRecord";
+import { TrialExhausted } from "../job/TrialExhausted";
 import type { IStore } from "./IStore";
 import { canSortOwners } from "./canSortOwners";
 import { chargeMetadata } from "./chargeMetadata";
 import type { IForest } from "./inputs/IForest";
 import { linkOwners } from "./linkOwners";
 import { scopeHolds } from "./scopeHolds";
+import { sharedBytes } from "./sharedBytes";
 
 /**
  * Only a positive current-member proof can survive an edit without a visit.
@@ -25,16 +27,27 @@ export function indexOwners(
   const refused = (): boolean => trial?.checkpoint !== undefined &&
     (trial.usage().exceeded !== null || trial.usage().incomplete);
   if (refused()) return;
-  const releases = trial && [trial.reserve(bytes)];
-  if (refused()) {
-    releases?.[0]?.();
-    return;
-  }
+  const control = trial && (trial as unknown as Record<symbol, {
+    optional?<T>(run: () => T): T;
+  } | undefined>)[Symbol.for("automovie.compiler.trial.cleanup")];
+  const build = (): void => {
+    const releases = trial && [trial.reserve(bytes)];
+    if (refused()) {
+      releases?.[0]?.();
+      return;
+    }
+    try {
+      prepareIndex(store, forestsOf, bytes, releases, ordered);
+    } finally {
+      // Rejected proofs and failures have no retained owner.
+      if (releases) for (const release of releases) release();
+    }
+  };
   try {
-    prepareIndex(store, forestsOf, bytes, releases, ordered);
-  } finally {
-    // Rejected proofs and failures have no retained owner.
-    if (releases) for (const release of releases) release();
+    if (control?.optional) control.optional(build);
+    else build();
+  } catch (error) {
+    if (!(error instanceof TrialExhausted)) throw error;
   }
 }
 
@@ -99,8 +112,12 @@ function prepareIndex(
     }
   }
   // Optional acceleration is abandoned on bounded refusal; the ordinary walk remains.
-  if (trial?.checkpoint !== undefined &&
-      (trial.usage().exceeded !== null || trial.usage().incomplete)) return;
+  if (trial?.checkpoint !== undefined) {
+    const projectedWorking = (store.trialRoots ?? 0) + store.bytes + bytes +
+      (store.trialWorkspace ?? 0) - sharedBytes(store);
+    if (trial.usage().exceeded !== null || trial.usage().incomplete ||
+        projectedWorking > trial.usage().limits.retained) return;
+  }
   // Transfer the same storage to the session before sampling the new owner.
   if (releases) {
     for (const release of releases) release();

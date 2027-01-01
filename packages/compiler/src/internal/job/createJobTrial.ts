@@ -257,6 +257,15 @@ export function createJobTrial(
     value: {
       enter() { ++cleanupDepth; },
       exit() { --cleanupDepth; },
+      optional<T>(run: () => T): T {
+        const saved = cleanupDepth;
+        cleanupDepth = 0;
+        try {
+          return run();
+        } finally {
+          cleanupDepth = saved;
+        }
+      },
     },
   });
   return created;

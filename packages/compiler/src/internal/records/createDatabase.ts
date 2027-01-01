@@ -106,6 +106,38 @@ export function createDatabase(
     return { retained: store.bytes, peak: store.peak, inputs, ...pinMemory };
   }
 
+  function releasedByOwners(owners: ReadonlyMap<object, number>): number {
+    const refs = new Map<object, number>();
+    const released = new Set<object>();
+    const pending: object[] = [];
+    let bytes = 0;
+    const take = (owner: object): void => {
+      const held = store.charges.get(owner);
+      if (!held) return;
+      let ref = refs.get(owner);
+      if (ref === undefined) {
+        ref = held.references;
+        refs.set(owner, ref);
+      }
+      if (--ref > 0) {
+        refs.set(owner, ref);
+        return;
+      }
+      if (released.has(owner)) return;
+      released.add(owner);
+      bytes += held.bytes;
+      if (held.direct) bytes += (held.direct.size - 1) * 16;
+      if (held.children && held.children.size > 1) {
+        bytes += (held.children.size - 1) * 16;
+        for (const child of held.children.keys())
+          if (child !== owner) pending.push(child);
+      }
+    };
+    for (const owner of owners.keys()) take(owner);
+    while (pending.length) take(pending.pop()!);
+    return bytes;
+  }
+
   function projectedMemory(entry: string, next: IForest, nextInputs: number, released: number): IMemory {
     let pinned = 0;
     let seen: Set<IRoot> | undefined;
@@ -208,11 +240,17 @@ export function createDatabase(
         // Accepted root bytes include the copied binary data that the edit meter held.
         meter?.release();
         const forgetIndex = next.value !== current &&
-          (Array.isArray(change) || current.admissions !== next.value.admissions);
+          (Array.isArray(change) || current.admissions !== next.value.admissions ||
+            (ownersChanged && edits.some(({ before, after }) =>
+              !before || !after || before.node.type !== after.node.type)));
         const indexBytes = forgetIndex && store.ownerIndex
           ? (store.charges.get(store.ownerIndex)?.bytes ?? 0)
           : 0;
-        const projected = projectedMemory(entry, next.value, projectedInputs, indexBytes);
+        const overlay = next.value !== current && !snapshots.has(current)
+          ? overlayOwners.get(current)
+          : undefined;
+        const overlayBytes = overlay ? releasedByOwners(overlay) : 0;
+        const projected = projectedMemory(entry, next.value, projectedInputs, indexBytes + overlayBytes);
         const base = projected.inputs + projected.pinned + (store.trialWorkspace ?? 0) - sharedBytes(store);
         store.trialOwner ??= Object.freeze({});
         trial.sample("retained", base + projected.retained, store.trialOwner, base + projected.retained);
