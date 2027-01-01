@@ -104,7 +104,7 @@ export function declarePercussionRiflePart(input: {
       },
     },
     hammer: {
-      shape: { type: "box", width: 0.08, height: 0.02, depth: 0.112 },
+      shape: { type: "box", width: 0.074, height: 0.004, depth: 0.112 },
       frame: AutoMovieArchetypeLocalFrame.facing([-0.014, -0.012, sub(breech, 0.03)], [-1, 0, 0], [0, 0, 1]),
       material: "steel", color: lockColor, weight: weigh(STEEL),
       motion: { type: "hinge", range: [0, cockRange], control: "cock" },
