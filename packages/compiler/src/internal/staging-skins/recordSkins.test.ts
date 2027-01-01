@@ -931,6 +931,20 @@ test("#8707 deformed skin keys stay exact under empty/unrelated/partial/short ca
     const right = valuesAt(motion.value, body, 1, "right")[0]!;
     const restarted = valuesAt(cut, 0, 1, "left")[0]!;
     for (const value of [left, right, restarted]) assert.ok(Math.abs(value - angle) <= bend.tolerance.angle);
+    // The authored key starts the outgoing piece. Evaluate the incoming
+    // polynomial separately so that a rounding difference has a known source.
+    const curve = motion.value.curves[motion.value.bodies[body]!.coordinates[0]!]!;
+    assert.equal(curve.kind, "scalar");
+    const knot = curve.times.indexOf(1);
+    assert.ok(knot > 0 && knot < curve.times.length - 1);
+    const u = 1 - curve.times[knot - 1]!;
+    const offset = 4 * (knot - 1);
+    const k = curve.coefficients;
+    const evaluated = ((k[offset + 3]! * u + k[offset + 2]!) * u + k[offset + 1]!) * u + k[offset]!;
+    assert.equal(k[4 * knot], angle);
+    assert.equal(right, angle);
+    assert.equal(left, evaluated);
+    assert.equal(restarted, evaluated);
     const model = folded.source.model;
     assert.ok(model.rig);
     const drawn = AutoMovieKinematicsSkinKeys.follow(motion.value.bodies[body]!.rig, model.rig);
@@ -956,6 +970,8 @@ test("#8707 deformed skin keys stay exact under empty/unrelated/partial/short ca
     const pair = read(0.99, 1);
     const incoming = read(1, 1, "left");
     const outgoing = read(1, 1, "right");
+    assert.deepEqual(incoming, [expected(1, Float64Array.of(evaluated))]);
+    assert.deepEqual(outgoing, [expected(1, Float64Array.of(angle))]);
     assert.deepEqual(incoming, [expected(1, valuesAt(motion.value, body, 1, "left"))]);
     assert.deepEqual(outgoing, [expected(1, valuesAt(motion.value, body, 1, "right"))]);
     assert.deepEqual(pair, [
@@ -969,7 +985,7 @@ test("#8707 deformed skin keys stay exact under empty/unrelated/partial/short ca
     assert.deepEqual(read(0.99, 1), pair);
     const singles = [...read(0.99, 0.99), ...outgoing];
     comparisons.push(() => assert.deepEqual(pair, singles,
-      JSON.stringify({ left, right, restarted, pair, incoming, outgoing })));
+      JSON.stringify({ angle, evaluated, left, right, restarted, pair, incoming, outgoing })));
     return pair;
   };
   const collapsed = residuals(179.9);
