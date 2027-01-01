@@ -664,8 +664,15 @@ export function registerPartModelQueries(
     id: string,
     drawn?: IBoundPartTree["drawn"],
   ): ReturnType<typeof AutoMovieGeometryModel.scopePartResult> {
+    // The caller checks and mounts the receiver after scoping. Nested slots
+    // still constrain assembly and stay in the local geometry key.
+    let local = root;
+    if (root.slot !== undefined) {
+      const { slot: _slot, ...filling } = root;
+      local = filling;
+    }
     const placed = AutoMovieGeometryModel.scopePartResult(
-      assembleUse(context, { input: { root, drawn: drawn ?? emptyDraw } }), id,
+      assembleUse(context, { input: { root: local, drawn: drawn ?? emptyDraw } }), id,
     );
     // Qualification renames a root leaf from the physical part table. Its
     // material bindings must therefore be applied to the newly named parts.
