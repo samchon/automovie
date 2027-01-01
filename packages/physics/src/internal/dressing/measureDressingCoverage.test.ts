@@ -141,6 +141,30 @@ test("a nearly parallel skin triangle keeps its closed normal standoff", () => {
   }
 });
 
+test("complete direct coverage still validates a later panel on replay and undo", () => {
+  const layers = ["first", "second"].map((name) => ({ ...layer, name, positions: Float64Array.from(wearer.positions) }));
+  const requirements = {
+    ...coverage, regions: [{ ...coverage.regions[0]!, by: ["first", "second"] }],
+  };
+  const prepare = () => AutoMoviePhysicsDressing.prepareDressingCoverage(wearer, layers, requirements);
+  const read = prepare();
+  const first = Float32Array.of(0, 0, 0.25, 1, 0, 0.25, 0, 1, 0.25);
+  const second = first.slice();
+  for (const z of [0.25, 0.25, Infinity, 0.25, 0.75, 0.25]) {
+    second[8] = z;
+    const buffers = [first, second];
+    const result = read(wearer.positions, buffers);
+    assert.deepEqual(result, prepare()(wearer.positions, buffers));
+    assert.equal(result.success, z !== Infinity);
+    if (z === Infinity) assert.equal(result.regions[0]!.reason, "Nonfinite garment triangle.");
+    else {
+      const contributors: string[] = [];
+      assert.ok(read(wearer.positions, buffers, (_face, name) => contributors.push(name)).success);
+      assert.deepEqual(contributors, ["first"]);
+    }
+  }
+});
+
 test("direct coverage compares every posed corner and invalidates a changed panel or skin", () => {
   const prepare = () => AutoMoviePhysicsDressing.prepareDressingCoverage(
     wearer, [{ ...layer, positions: Float64Array.from(wearer.positions) }], coverage,

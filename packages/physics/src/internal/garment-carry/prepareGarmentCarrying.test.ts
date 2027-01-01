@@ -527,6 +527,29 @@ describe("garment carrying", () => {
     lattice.value(bent, seed);
     assert.ok(seed.some((value, i) => Math.abs(value - patch.positions[i]!) > 1e-3));
 
+    // Two adjustable particles share the stationary panel with two held
+    // corners. Check the returned cloth after contact, including replay
+    // and undo. No surface reaches the flat patch at its rest height.
+    const mixed = () => {
+      const carrier = prepareGarmentCarrying(support);
+      assert.ok(carrier.success);
+      const bound = carrier.value.bind({ ...wear(patch), held: [0, 3], tolerance: 1e-6 });
+      assert.ok(bound.success);
+      return bound.value;
+    };
+    const replay = mixed();
+    for (const pose of [bent, bent, support.positions, bent]) {
+      const result = replay(pose, [], () => assert.fail("collapsed face"),
+        () => assert.fail("pierced face"), () => assert.fail("unresolved settlement"));
+      assert.deepEqual(result, mixed()(pose, []));
+      for (let k = 0; k < result.length; k += 3) {
+        const displacement = Math.hypot(result[k]! - patch.positions[k]!,
+          result[k + 1]! - patch.positions[k + 1]!, result[k + 2]! - patch.positions[k + 2]!);
+        assert.ok(displacement <= 1e-6, JSON.stringify({ k, displacement }));
+        assert.ok(result[k]! < hinge && result[k + 2]! >= 0.001);
+      }
+    }
+
     const bind = () => {
       const carrier = prepareGarmentCarrying(support);
       assert.ok(carrier.success);
