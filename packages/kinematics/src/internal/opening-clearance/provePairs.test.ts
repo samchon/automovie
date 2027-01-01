@@ -171,6 +171,47 @@ test("touching padded leaves share one renewal without crossing a clear hole", (
   assert.deepEqual(domains, [[{ from: 0, to: 1 }], [{ from: 0, to: 0.5 }], [{ from: 0.75, to: 1 }]]);
 });
 
+test("a proven physical gap inside the final padding needs only the coarse proof", () => {
+  // The centres are 9/8 m apart and the radii sum to 1 m.
+  const distance = 1 / 8;
+  for (const margin of [1e-6, 1e-5 + 1e-9]) {
+    const { ask, asks, motion } = moving({ count: 1, speed: 0, bend: 0, at: () => [0, distance] });
+    const gap = distance - margin;
+    const { least, rest } = provePairs({ ...props, gap, ...motion, ask });
+    assert.deepEqual(rest, []);
+    assert.ok(least >= gap && least <= distance, String(least));
+    assert.deepEqual(asks.map(({ asked }) => asked.slack), [1e-3]);
+  }
+});
+
+test("a padded witness cannot close a missing lower bound or an exhausted proof", () => {
+  const distance = GAP + 1e-6;
+  const witness = {
+    distance, gapUpperBound: distance, pointA: { x: 0, y: 0, z: 0 },
+    pointB: { x: 0, y: distance, z: 0 }, normal: { x: 0, y: 1, z: 0 },
+  };
+  for (const cause of ["budget", "unsupported", "unresolved"] as const) {
+    const asks: number[] = [];
+    const least = cause === "unresolved" ? GAP - 1e-6 : GAP;
+    const { rest } = provePairs({
+      ...props, place: () => {}, vary: () => {}, bend: () => {},
+      ask: ({ slack }) => {
+        asks.push(slack);
+        return { success: true, value: [{
+          pair: 0, type: "below", least, reason: null,
+          spans: [{
+            from: Float64Array.of(0), to: Float64Array.of(1), least, cause,
+            missed: { from: null, to: null }, worst: { ...witness, at: Float64Array.of(0.5) },
+          }],
+        }] };
+      },
+    });
+    assert.deepEqual(asks, cause === "unresolved" ? props.slacks : [props.slacks[0]]);
+    assert.deepEqual(rest.map(({ answer }) => answer.spans[0]!.cause), [cause]);
+    assert.equal(rest[0]!.answer.least, least);
+  }
+});
+
 test("a padded minimum above the physical gap renews only until final slack or a stopped proof", () => {
   for (const cause of ["unresolved", "unsupported", "budget"] as const) {
     const asks: number[] = [];

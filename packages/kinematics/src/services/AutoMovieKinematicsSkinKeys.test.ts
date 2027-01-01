@@ -179,31 +179,31 @@ describe("AutoMovieKinematicsSkinKeys", (): void => {
     const slide = (bend: number): number => bend / 1000;
 
     // Replay Geometry's selector on the authored moving interval alone.
-    // Both rigs turn by the same angle. Only vertex zero moves, and the
-    // tube is two metres high. Count fractional solves as work too.
+    // The staged angle and the angle recovered from the model frame
+    // are separate guides. Only vertex zero moves on this two-metre tube.
     function checkSelection(
       calls: readonly number[],
       steps: number,
       bend: (pose: number) => number,
       shift: (degrees: number) => number,
     ): number {
-      const guides = Array.from({ length: steps + 1 }, (_, pose) => {
-        const angle = bend(pose) * Math.PI / 180;
-        return Float64Array.of(angle, angle);
-      });
+      const drawn = AutoMovieKinematicsSkinKeys.follow(folding.bodies[0]!.rig, model.rig!);
+      const followed = (pose: number) => drawn.pose(Float64Array.of(bend(pose))).values[0]!;
+      const guides = Array.from({ length: steps + 1 }, (_, pose) =>
+        Float64Array.of(bend(pose) * Math.PI / 180, followed(pose) * Math.PI / 180));
       const selected = new Set<number>();
       AutoMovieGeometryMotionKeys.select<AutoMovieGeometrySkinKeys.ISurface>(
         guides,
         (pose) => {
           selected.add(pose);
-          return shiftedBy(shift(bend(pose)));
+          return shiftedBy(shift(followed(pose)));
         },
         AutoMovieGeometrySkinKeys.prepareMiss(new Int32Array(), 1, Float64Array.of(2 / 350)),
         1, guides.map(() => new Float64Array(0)), () => Infinity,
       );
       const pending = guides.flatMap((_, pose) => selected.has(pose) ? [] : [pose]);
       // Selection comes first, then every remaining picture in order.
-      assert.deepEqual(calls, [...selected, ...pending].map(bend));
+      assert.deepEqual(calls, [...selected, ...pending].map(followed));
       return [...selected].filter(Number.isInteger).length;
     }
 
