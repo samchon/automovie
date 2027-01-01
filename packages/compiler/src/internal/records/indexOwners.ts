@@ -29,18 +29,22 @@ export function indexOwners(
   if (refused()) return;
   const control = trial && (trial as unknown as Record<symbol, {
     optional?<T>(run: () => T): T;
-    wouldExceedRetained?(delta: number): boolean;
+    wouldExceedRetained?(owner: object | undefined, projectedLocal: number): boolean;
   } | undefined>)[Symbol.for("automovie.compiler.trial.cleanup")];
   const build = (): void => {
     const raw = trial;
-    const checked = raw?.checkpoint ? {
-      ...raw,
-      debit(resource: Parameters<typeof raw.debit>[0], count?: number): boolean {
-        const ok = raw.debit(resource, count);
-        if (!ok) raw.checkpoint!("rebuilding the owner index");
-        return ok;
+    const checked = raw?.checkpoint ? new Proxy(raw, {
+      get(target, property, receiver): unknown {
+        if (property === "debit")
+          return (resource: Parameters<typeof target.debit>[0], count?: number): boolean => {
+            const ok = target.debit(resource, count);
+            if (!ok) target.checkpoint!("rebuilding the owner index");
+            return ok;
+          };
+        const value: unknown = Reflect.get(target, property, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
       },
-    } : raw;
+    }) : raw;
     const savedTrial = store.activeTrial;
     if (checked && checked !== savedTrial) store.activeTrial = checked;
     let releases: (() => void)[] | undefined;
@@ -131,12 +135,13 @@ function prepareIndex(
     const projectedWorking = (store.trialRoots ?? 0) + store.bytes + bytes +
       (store.trialWorkspace ?? 0) - sharedBytes(store);
     const control = trial as unknown as Record<symbol, {
-      wouldExceedRetained?(delta: number): boolean;
+      wouldExceedRetained?(owner: object | undefined, projectedLocal: number): boolean;
     } | undefined>;
     const retainedControl = control[Symbol.for("automovie.compiler.trial.cleanup")];
-    if (trial.usage().exceeded !== null || trial.usage().incomplete ||
-        projectedWorking > trial.usage().limits.retained ||
-        retainedControl?.wouldExceedRetained?.(bytes)) return;
+    if (trial.usage().exceeded !== null || trial.usage().incomplete) return;
+    if (retainedControl?.wouldExceedRetained) {
+      if (retainedControl.wouldExceedRetained(store.trialOwner, projectedWorking)) return;
+    } else if (projectedWorking > trial.usage().limits.retained) return;
   }
   // Transfer the same storage to the session before sampling the new owner.
   if (releases) {

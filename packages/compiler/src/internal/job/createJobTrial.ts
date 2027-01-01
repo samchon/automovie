@@ -266,8 +266,11 @@ export function createJobTrial(
           cleanupDepth = saved;
         }
       },
-      wouldExceedRetained(delta: number): boolean {
-        return mode === "bounded" && retained + delta > limits.retained;
+      wouldExceedRetained(owner: object | undefined, projectedLocal: number): boolean {
+        if (mode !== "bounded") return false;
+        const previous = owner ? sessions.get(owner)?.retained : undefined;
+        const projected = previous === undefined ? retained + projectedLocal : retained - previous + projectedLocal;
+        return projected > limits.retained;
       },
     },
   });
