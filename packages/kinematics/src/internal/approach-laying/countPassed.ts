@@ -36,9 +36,10 @@ export function countPassed(
     if (
       coefficients[offset + 2] === 0 &&
       coefficients[offset + 3] === 0 &&
-      Number.isFinite(seconds) &&
       seconds >= 0 &&
-      Number.isFinite(coefficients[offset + 1])
+      // Keep the full evaluation if the duration or a fitted slope overflowed.
+      seconds < Infinity &&
+      !AutoMovieGeometryMath.overflowsBinary64(coefficients[offset + 1]!)
     ) {
       const rate = coefficients[offset + 1]!;
       if (checkRate && (maxChange < 0 || Math.abs(rate) > maxRate)) {
