@@ -199,6 +199,22 @@ export function prepareReserveReader(
   // contributes at most two endpoints and one interior rate sample.
   let known: readonly ILooked[] = [];
   let previousStep: readonly ILooked[] = [];
+  // A step needs at most three new readings. Retire only buffers absent
+  // from both surviving steps, which can share either endpoint.
+  const spare: IMassReading[] = [];
+  const remember = (next: readonly ILooked[], reset = false): void => {
+    for (const one of previousStep) {
+      if (spare.length === 3) break;
+      if (one.found.success && !known.includes(one) && !next.includes(one))
+        spare.push(one.found.value);
+    }
+    if (reset) {
+      for (const one of known)
+        if (spare.length < 3 && one.found.success) spare.push(one.found.value);
+    }
+    previousStep = reset ? [] : known;
+    known = next;
+  };
   const look = (
     second: number,
     masses: readonly IMassPart[],
@@ -210,6 +226,7 @@ export function prepareReserveReader(
     const found: IAutoMovieStagingResult<IMassReading> = readMassParts(
       masses,
       phasePlacing(part, second, true, sideFor(second)),
+      spare.pop(),
     );
     return { second, masses, found };
   };
@@ -242,8 +259,7 @@ export function prepareReserveReader(
       }
       part = (found ?? parts.at(side === "right" ? -1 : 0))!;
       weigh = prepared.value(part.start);
-      known = [];
-      previousStep = [];
+      remember([], true);
     }
     const now: IAutoMovieStagingResult<readonly IMassPart[]> =
       part === parts[0] && second === part.start ? listed : weighAt(second);
@@ -266,12 +282,8 @@ export function prepareReserveReader(
       if (!inside.found.success) return inside.found;
       interior =
         { share: (middle - step.start) / seconds, rates: inside.found.value.rates };
-      previousStep = known;
-      known = [begin, inside, finish];
-    } else {
-      previousStep = known;
-      known = [begin, finish];
-    }
+      remember([begin, inside, finish]);
+    } else remember(begin === finish ? [begin] : [begin, finish]);
     const { centre, mass, ...own } = readMassLoad(
       masses,
       gravity,
