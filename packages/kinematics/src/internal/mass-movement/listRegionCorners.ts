@@ -12,28 +12,31 @@ export function listRegionCorners(
 ): readonly ILevelPoint[] {
   /** The side beyond which the last crossing lay. The next one is mostly beyond it too. */
   let last: number = 0;
-  const isInside = (corner: ILevelPoint): boolean => {
-    const fits = ({ x, z, most }: ILevelSide): boolean => x * corner.x + z * corner.z <=
-      most + near;
-    if (!fits(sides[last]!)) return false;
+  const fits = (
+    { x: nx, z: nz, most }: ILevelSide,
+    x: number,
+    z: number,
+  ): boolean => nx * x + nz * z <= most + near;
+  const isInside = (x: number, z: number): boolean => {
+    if (!fits(sides[last]!, x, z)) return false;
     for (let i = 0; i < sides.length; ++i) {
-      if (i === last || fits(sides[i]!)) continue;
+      if (i === last || fits(sides[i]!, x, z)) continue;
       last = i;
       return false;
     }
     return true;
   };
-  return sides.flatMap((one, index) =>
-    sides.slice(index + 1).flatMap((other): readonly ILevelPoint[] => {
+  const corners: ILevelPoint[] = [];
+  sides.forEach((one, index) =>
+    sides.slice(index + 1).forEach((other) => {
       const turn: number = one.x * other.z - one.z * other.x;
-      if (Math.abs(turn) < ALONG) return [];
-      const corner: ILevelPoint = {
-        x: (one.most * other.z - other.most * one.z) / turn,
-        z: (one.x * other.most - other.x * one.most) / turn,
-      };
-      return isInside(corner) ? [corner] : [];
+      if (Math.abs(turn) < ALONG) return;
+      const x: number = (one.most * other.z - other.most * one.z) / turn;
+      const z: number = (one.x * other.most - other.x * one.most) / turn;
+      if (isInside(x, z)) corners.push({ x, z });
     }),
   );
+  return corners;
 }
 
 /** Sine of the angle below which two sides run along each other. */
