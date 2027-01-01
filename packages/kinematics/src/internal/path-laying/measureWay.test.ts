@@ -26,6 +26,18 @@ describe("measureWay", () => {
     assert.equal(lengthOf(curve), 2.5);
   });
 
+  test("keeps a tiny exact line within a femtometre", () => {
+    // Along (1, 1), x = y = 1e-6 (t + t^2), whose length is 2e-6 sqrt 2.
+    const curve = pieceOf(
+      0, 1e-6, 1e-6, 0,
+      0, 1e-6, 1e-6, 0,
+      0, 0, 0, 0,
+    );
+    const { metres, difference } = measureWay(curve, 1e-15);
+    assert.ok(difference < 1e-15, `the bound ${difference} m is no rounding`);
+    assert.ok(Math.abs(metres[1]! - 2e-6 * Math.SQRT2) < 1e-15);
+  });
+
   test("sums a speed that is exactly a square without quadrature", () => {
     // x = 3s - s^3 and y = 3s^2 have the speed 3 + 3s^2, whose sum over a second is 4.
     const curve = pieceOf(

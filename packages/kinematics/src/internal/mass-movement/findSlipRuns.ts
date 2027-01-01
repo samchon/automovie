@@ -21,6 +21,9 @@ const BEND: number = 72 * Math.sqrt(3);
 /** Times that a part is halved at most. Each one makes the bound of its remainder eight times less. */
 const HALVINGS: number = 8;
 
+/** Share of the rest speed below which a sample is actually stopped, not merely slow. */
+const REST_SHARE: number = 1e-6;
+
 /**
  * Find the times in which a contact slides on.
  *
@@ -269,11 +272,16 @@ export function findSlipRuns(
       const next = samples[index + 1];
       const reverses = next && AutoMovieGeometryVector3.length(next.slip) > still &&
         AutoMovieGeometryVector3.dot(next.slip, ref) < 0;
-      const atKnot = sample.second === sample.stretch.end &&
-        (sample.second - high.second <= time ||
-          (AutoMovieGeometryVector3.length(sample.slip) <= still &&
-            next !== undefined &&
-            AutoMovieGeometryVector3.length(next.slip) <= still));
+      const atRest = (slip: IAutoMovieVector3): boolean =>
+        AutoMovieGeometryVector3.length(slip) <= still * REST_SHARE;
+      let atKnot = sample.second === sample.stretch.end && sample.second - high.second <= time;
+      if (!atKnot && sample.second === sample.stretch.end && next !== undefined &&
+        atRest(sample.slip) && atRest(next.slip)) {
+        const gap: number = sample.second - high.second;
+        const probe: number = sample.second - Math.min(time, gap / 2);
+        const before = probe < sample.second ? slip(sample.stretch, probe) : null;
+        atKnot = before !== null && !atRest(before);
+      }
       close(low.second, reverses || atKnot ? sample.second : low.second);
       continue;
     }

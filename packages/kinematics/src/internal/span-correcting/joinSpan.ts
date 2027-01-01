@@ -12,6 +12,7 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { delaysOfFrame } from "../frame-owners/delaysOfFrame";
 import type { ILocked } from "../joint-keeping/ILocked";
 import { holdLocks } from "../joint-keeping/holdLocks";
+import { readPose } from "../frame-moving/readPose";
 import type { IMadeMovement } from "../leg-solving/IMadeMovement";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -115,6 +116,7 @@ export function joinSpan(
   };
   const joinPart = (
     base: readonly IAutoMovieResolvedPieces[],
+    sequence: readonly IAutoMovieResolvedPieces[],
     body: number,
     life: IAutoMovieMotionInterval,
     within: IAutoMovieMotionInterval,
@@ -134,24 +136,36 @@ export function joinSpan(
         if (relationHeld(body, second)) return true;
         const knot = knots[at(second, false)];
         if (knot?.second !== second || !knot.before) return false;
-        if (!lookup || previousBase !== base) {
-          previousBase = base;
-          lookup = findPieces.reader(base);
-        }
-        const leftPart = lookup(body, second, "left");
-        const rightPart = lookup(body, second, "right");
-        if (!leftPart?.place || !leftPart.attitude || !rightPart?.place || !rightPart.attitude) return false;
-        const [lp, rp, la, ra, lv, rv, lw, rw] = [
-          new Float64Array(3), new Float64Array(3), new Float64Array(4), new Float64Array(4),
-          new Float64Array(3), new Float64Array(3), new Float64Array(4), new Float64Array(4),
+        const left = readPose({
+          passes: timed.passes, staging: timed.staging, pieces: sequence,
+          bodies: [body], second, side: "left",
+        });
+        const right = readPose({
+          passes: timed.passes, staging: timed.staging, pieces: sequence,
+          bodies: [body], second, side: "right",
+        });
+        if (!left.success || !right.success) return false;
+        const [a, b] = [
+          left.value.bodies.find((one) => one.body === body),
+          right.value.bodies.find((one) => one.body === body),
         ];
-        AutoMovieGeometryCubicPieceOperations.readStagedCurve(leftPart.place, second, "left", lp, lv);
-        AutoMovieGeometryCubicPieceOperations.readStagedCurve(rightPart.place, second, "right", rp, rv);
-        AutoMovieGeometryCubicPieceOperations.readStagedCurve(leftPart.attitude, second, "left", la, lw);
-        AutoMovieGeometryCubicPieceOperations.readStagedCurve(rightPart.attitude, second, "right", ra, rw);
-        const differs = (a: Float64Array, b: Float64Array): boolean =>
-          a.some((value, index) => value !== b[index]! && !(Number.isNaN(value) && Number.isNaN(b[index]!)));
-        return differs(lp, rp) || differs(la, ra) || differs(lv, rv) || differs(lw, rw);
+        if (a === undefined || b === undefined) return false;
+        const differs = (
+          first: { readonly x: number; readonly y: number; readonly z: number },
+          other: { readonly x: number; readonly y: number; readonly z: number },
+        ): boolean => first.x !== other.x || first.y !== other.y || first.z !== other.z;
+        const sign = a.root.rotation.x * b.root.rotation.x + a.root.rotation.y * b.root.rotation.y +
+          a.root.rotation.z * b.root.rotation.z + a.root.rotation.w * b.root.rotation.w < 0 ? -1 : 1;
+        const rates = a.velocity === null || b.velocity === null
+          ? a.velocity !== b.velocity
+          : differs(a.velocity.linear, b.velocity.linear) ||
+            differs(a.velocity.angular, b.velocity.angular);
+        return differs(a.root.position, b.root.position) ||
+          a.root.rotation.x !== sign * b.root.rotation.x ||
+          a.root.rotation.y !== sign * b.root.rotation.y ||
+          a.root.rotation.z !== sign * b.root.rotation.z ||
+          a.root.rotation.w !== sign * b.root.rotation.w ||
+          rates;
       }
       if (between === "clear") return false;
       const knot = knots[at(second, false)];
@@ -291,12 +305,12 @@ export function joinSpan(
         const sections = permission.free(body, within, axis);
         if (sections.length === 1 && sections[0] === within) full.push(axis);
         else for (const time of sections)
-          joinPart(base, body, life, time, {
+          joinPart(base, base, body, life, time, {
             body, root: false, coordinates: Int32Array.of(axis),
           }, time, -1, coordCorrections);
       }
       if (full.length > 0)
-        joinPart(base, body, life, within, {
+        joinPart(base, base, body, life, within, {
           body, root: false, coordinates: full.length === coordinates.length ? coordinates : Int32Array.from(full),
         }, within, -1, coordCorrections);
     }
@@ -368,6 +382,7 @@ export function joinSpan(
         : parts.filter((one) => covers(one.interval, time));
       joinPart(
         base,
+        parts,
         body,
         life,
         within,

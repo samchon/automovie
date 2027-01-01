@@ -272,10 +272,10 @@ export function turnAlong(
           const axis: Bounds = stretch.axis.bounds(ahead, from, to);
           return boundTurn([ahead, axis, multiplyBounds(axis, ahead)]);
         }
-        const side: Bounds | null = up
+        const side: Bounds | "aligned" | null = up
           ? sideBounds(ahead, from, to)
           : boundDirection([terms[0]!, terms[2]!], low, high);
-        if (up && side === null) {
+        if (side === "aligned") {
           const first = head(from, middle).ahead;
           const last = head(to, middle).ahead;
           const carried = carryUpright(first, last, from, to, nearestUp(first), null);
@@ -287,7 +287,7 @@ export function turnAlong(
     };
 
     /** Sizes of the level axis across the way and across an up direction that changes along it. */
-    function sideBounds(ahead: Bounds, from: number, to: number): Bounds | null {
+    function sideBounds(ahead: Bounds, from: number, to: number): Bounds | "aligned" | null {
       const outward: Bounds | null = up!.bounds(from, to);
       if (outward === null) return null;
       const level: Bounds = multiplyBounds(outward, ahead);
@@ -299,7 +299,7 @@ export function turnAlong(
       // Between its ends it strays from the straight line by an eighth of its second derivative.
       const shortest: number = leastLength(a!, b!, level[2] / 8);
       return shortest <= ALONG
-        ? null
+        ? "aligned"
         : boundUnit(level, multiplyBounds(level, level), shortest * shortest);
     }
 

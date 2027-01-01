@@ -44,9 +44,14 @@ describe("Times in which a contact slides", (): void => {
   });
 
   test("a slow nonzero end keeps the threshold bracket instead of the knot", (): void => {
-    const runs = find((second) => Math.max(0.0005, 0.01 * (1 - second)), [0, 1]);
-    assert.equal(runs.length, 1);
-    assert.ok(runs[0]!.to < 0.95, `run ends at ${runs[0]!.to}`);
+    for (const [knots, crossing] of [
+      [[0, 1], 0.9],
+      [[0, 1, 1.1], 10 / 11],
+    ] as const) {
+      const runs = find((second) => Math.max(0.0005, 0.01 * (1 - second)), knots);
+      assert.equal(runs.length, 1);
+      assert.ok(Math.abs(runs[0]!.to - crossing) <= TOLERANCE.time + 1e-9, `run ends at ${runs[0]!.to} instead of ${crossing}`);
+    }
   });
 
   test("an instant has none, and a slip that nobody can read has no answer", (): void => {
