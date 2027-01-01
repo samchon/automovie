@@ -2,22 +2,7 @@ import type { IAutoMovieCompilerJobRequest } from "../../session";
 import { bufferByteLength } from "../records/inputs/bufferByteLength";
 import { TrialExhausted } from "./TrialExhausted";
 
-const cleanupControls = new WeakMap<object, { enter(): void; exit(): void }>();
-
-/** Let mandatory cleanup finish and account for its work without replacing the primary failure. */
-export function withCleanup<T>(
-  trial: IAutoMovieCompilerJobRequest.ITrial | undefined,
-  run: () => T,
-): T {
-  const control = trial && cleanupControls.get(trial);
-  if (!control) return run();
-  control.enter();
-  try {
-    return run();
-  } finally {
-    control.exit();
-  }
-}
+const CLEANUP = Symbol.for("automovie.compiler.trial.cleanup");
 
 /** Proposed per-request rejection thresholds for the compiler experiment (#9165). */
 const CEILINGS: IAutoMovieCompilerJobRequest.ILimits = {
@@ -267,9 +252,11 @@ export function createJobTrial(
       live, allocated, reserved, peakReserved,
     }),
   };
-  cleanupControls.set(created, {
-    enter() { ++cleanupDepth; },
-    exit() { --cleanupDepth; },
+  Object.defineProperty(created, CLEANUP, {
+    value: {
+      enter() { ++cleanupDepth; },
+      exit() { --cleanupDepth; },
+    },
   });
   return created;
 }

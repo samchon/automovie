@@ -1,5 +1,5 @@
 import type { IAutoMovieCompilerExecution } from "../../session";
-import { withCleanup } from "../job/createJobTrial";
+import { withCleanup } from "../job/withCleanup";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
 import { exceedsCapacity } from "./exceedsCapacity";
