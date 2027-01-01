@@ -346,7 +346,7 @@ export function prepareGarmentSettle(props: {
       positions.slice(),
       positions.slice(),
     ];
-    const history = { before, last, displacement: 0 };
+    const history: IHistory = { before, last, displacement: 0 };
     let movement = 0;
     aside.clear.fill(-1);
     if (opposite) {
@@ -358,24 +358,26 @@ export function prepareGarmentSettle(props: {
     // only on that particle's position. Edge and face samples still need
     // all their corners, and the final residual reads every sample anew.
     let sampled = carried;
-    let changed: Uint32Array | undefined;
     for (let work = 0; work < SWEEPS;) {
       if (work === 0) look(positions, particles);
       else if (under.length) {
         let size = 0;
         for (const i of particles) {
           const at = 3 * i;
-          if (Object.is(positions[at], sampled[at]) &&
+          if (!history.lifted?.[i] && Object.is(positions[at], sampled[at]) &&
               Object.is(positions[at + 1], sampled[at + 1]) &&
               Object.is(positions[at + 2], sampled[at + 2])) continue;
-          changed ??= new Uint32Array(count);
-          changed[size++] = i;
+          // Compact in place. The write index never exceeds the particle read.
+          history.lifted ??= new Uint32Array(count);
+          history.lifted[size++] = i;
         }
-        if (size && changed) {
-          if (sampled === carried) sampled = positions.slice();
-          else sampled.set(positions);
-          look(positions, changed.subarray(0, size));
+        if (size && history.lifted) {
+          look(positions, history.lifted.subarray(0, size));
+          history.lifted.fill(0);
         }
+        // The rotation below saves the entry pose in before, except where
+        // a lift projects the history too. Those particles always refresh.
+        sampled = before;
       }
       // Rigid transport changes no material coordinate. Check contacts
       // anyway, since another layer may have moved independently.
@@ -831,6 +833,8 @@ export function prepareGarmentSettle(props: {
       for (let axis: number = 0; axis < 3; ++axis)
         positions[base + axis]! += short * planes[at + axis]!;
       if (!history) continue;
+      history.lifted ??= new Uint32Array(count);
+      history.lifted[base / 3] = 1;
       // The motion of the contact plane carries no momentum. Carry the
       // previous iterates onto it along the normal, preserving tangential
       // motion. Test convergence against the unshifted last iterate too.
@@ -876,6 +880,7 @@ interface IPart {
 
 /** Particle history for projecting onto the current contact planes. */
 interface IHistory {
+  lifted?: Uint32Array;
   readonly before: Float64Array;
   readonly last: Float64Array;
   displacement: number;
