@@ -9,6 +9,7 @@ import { test, vi } from "vitest";
 
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { createCompilerStorage } from "./createCompilerStorage";
+import { withArchiveTicket } from "./withArchiveTicket";
 
 const address: string = AutoMovieCompiler.jobAddress("job", "input", "sdk");
 const bytes: Uint8Array = Uint8Array.of(1, 2, 3, 4);
@@ -125,6 +126,33 @@ test.each(["same", "replaced", "denied"])("Windows renewal fallback under a tick
     assert.equal(renew.mock.calls.filter(([target]) => target === file).length, kind === "same" ? 1 : 0);
     assert.equal(existsSync(file + ".lock"), false);
     if (kind === "replaced") assert.deepEqual(readFileSync(file), Buffer.alloc(20, 5));
+  });
+});
+
+test("ticket cleanup preserves an undefined rejection before a failed unlock", async () => {
+  await withObject(async (_storage, file) => {
+    const lock = file + ".lock";
+    const folder = path.dirname(file);
+    const failure = new Error("unlock refused");
+    const operation = vi.fn<() => Promise<void>>().mockRejectedValue(undefined);
+    const remove = vi.spyOn(fs, "rmdir").mockRejectedValueOnce(failure);
+    syncBuiltinESMExports();
+    await assert.rejects(withArchiveTicket(file, false, operation), (error: unknown) => {
+      assert.ok(error instanceof AggregateError);
+      assert.ok(Object.hasOwn(error, "cause"));
+      assert.equal(error.cause, undefined);
+      assert.deepEqual(error.errors, [undefined, failure]);
+      return true;
+    });
+    assert.equal(operation.mock.calls.length, 1);
+    assert.deepEqual(remove.mock.calls, [[lock]]);
+    assert.deepEqual(await fs.readdir(lock), []);
+    assert.deepEqual((await fs.readdir(folder)).filter((name) => name.startsWith(".archive-")), []);
+    remove.mockRestore();
+    syncBuiltinESMExports();
+    await fs.rmdir(lock);
+    assert.equal(await withArchiveTicket(file, false, async () => 7), 7);
+    assert.equal(existsSync(lock), false);
   });
 });
 

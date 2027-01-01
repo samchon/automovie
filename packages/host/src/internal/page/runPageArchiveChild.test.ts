@@ -82,6 +82,48 @@ describe("runPageArchiveChild", (): void => {
     assert.equal(parent.usage().incomplete, false);
   });
 
+  test("an input checkpoint refusal releases every pipe hold before the spec", async () => {
+    const trial = AutoMovieCompiler.createJobTrial();
+    const refused = new Error("input refused");
+    const dropped = new Error("text release failed");
+    let holds = 0;
+    const released: number[] = [];
+    const work = run((_input, host) => {
+      host.beginTrial!(() => ({
+        ...trial,
+        hold(buffer) {
+          const release = trial.hold(buffer);
+          const id = ++holds;
+          return () => {
+            released.push(id);
+            release();
+          };
+        },
+        reserve(bytes, kind) {
+          const release = trial.reserve(bytes, kind);
+          const id = ++holds;
+          return () => {
+            released.push(id);
+            release();
+            if (id === holds - 1) throw dropped;
+          };
+        },
+        checkpoint() { throw refused; },
+      }));
+      assert.fail("the refused input reached the entry");
+    }, { spec: "payload", limits: trial.usage().limits });
+    await assert.rejects(work, (error: unknown) => {
+      assert.ok(error instanceof AggregateError);
+      assert.equal(error.cause, refused);
+      assert.deepEqual(error.errors, [refused, dropped]);
+      return true;
+    });
+    assert.ok(holds > 3);
+    assert.deepEqual(released, Array.from({ length: holds }, (_, index) => index + 1));
+    assert.equal(trial.usage().live, 0);
+    assert.equal(fs.existsSync(output), false);
+  });
+
   test("reports the original child error before sampling and release failures", async () => {
     const primary = new Error("entry refused");
     const sample = new Error("sample refused");

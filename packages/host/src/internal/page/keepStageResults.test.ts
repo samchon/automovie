@@ -112,6 +112,31 @@ describe("keepStageResults", (): void => {
     }
   });
 
+  test("a busy stage preserves its owner's ticket and clears both private paths", () => {
+    const { folder, ask, runs } = open();
+    try {
+      assert.equal(ask("one", 1), "answer");
+      const [name] = fs.readdirSync(folder);
+      assert.ok(name);
+      const file = path.join(folder, name);
+      fs.unlinkSync(file);
+      const lock = file + ".lock";
+      fs.mkdirSync(lock);
+      const ticket = "owner-" + process.pid + "-peer";
+      fs.writeFileSync(path.join(lock, ticket), "peer");
+      assert.equal(ask("one", 1, "busy"), "busy");
+      assert.deepEqual(fs.readdirSync(folder), [name + ".lock"]);
+      assert.equal(fs.readFileSync(path.join(lock, ticket), "utf8"), "peer");
+      fs.rmSync(lock, { recursive: true });
+      assert.equal(ask("one", 1, "published"), "published");
+      assert.equal(ask("one", 1, "ignored"), "published");
+      assert.equal(runs(), 3);
+      assert.deepEqual(fs.readdirSync(folder), [name]);
+    } finally {
+      fs.rmSync(path.dirname(folder), { recursive: true });
+    }
+  });
+
   test("stage addressing owns the old and wider buffers and refuses before dispatch", () => {
     const { folder } = open();
     const input = new Uint8Array(8192);

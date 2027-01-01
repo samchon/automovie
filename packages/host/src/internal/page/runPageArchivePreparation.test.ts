@@ -523,6 +523,40 @@ test("joined stdout and the parsed report stay charged through settlement even w
   assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
 });
 
+test("a resolved archive refusal precedes removal failure after a short file", async () => {
+  const failure = new Error("remove refused");
+  play = (child) => {
+    child.stdin!.on("finish", () => {
+      fs.writeFileSync(output, Buffer.alloc(82));
+      child.stdout!.write(report({ identity: IDENTITY, bytes: 83 }));
+      child.exit(0);
+    });
+  };
+  const remove = fsPromises.rm;
+  let attempts = 0;
+  vi.spyOn(fsPromises, "rm").mockImplementation(async (file, options) => {
+    await remove(file, options);
+    if (file === output) {
+      ++attempts;
+      throw failure;
+    }
+  });
+  syncBuiltinESMExports();
+  await assert.rejects(runResolvedArchive(
+    { success: true, root, script: "child();", esbuild: builder() },
+    "paint", { identity: IDENTITY }, { output, timeoutMs: 60_000 },
+  ), (error: unknown) => {
+    assert.ok(error instanceof AggregateError);
+    assert.deepEqual(error.cause, {
+      stage: "report", message: "The size of the archive does not match the bounded report.",
+    });
+    assert.deepEqual(error.errors, [error.cause, failure]);
+    return true;
+  });
+  assert.equal(attempts, 1);
+  assert.deepEqual(fs.readdirSync(path.dirname(output)), []);
+});
+
 test("a resolved archive preserves read, close, remove and release failures in order", async () => {
   const trial = AutoMovieCompiler.createJobTrial();
   const errors = ["read", "close", "remove", "release"].map((name) => new Error(name));
@@ -573,6 +607,54 @@ test("a resolved archive preserves read, close, remove and release failures in o
   });
   assert.equal(fs.existsSync(output), false);
   assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+});
+
+test("a pipe refusal and two cleanup failures preserve nested causes before spawn", async () => {
+  const trial = AutoMovieCompiler.createJobTrial();
+  const primary = new Error("input rejected");
+  const drop = new Error("release rejected");
+  const finish = new Error("settlement rejected");
+  const events: string[] = [];
+  const meter: IAutoMovieCompilerJobRequest.ITrial = {
+    ...trial,
+    beginChild() {
+      const child = trial.beginChild();
+      return { ...child, finish(value: unknown) {
+        events.push("finish");
+        child.finish(value);
+        throw finish;
+      } };
+    },
+    reserve(bytes, kind) {
+      const release = trial.reserve(bytes, kind);
+      return () => {
+        events.push("release");
+        release();
+        throw drop;
+      };
+    },
+    debit(resource, amount) {
+      if (resource === "traversed") {
+        events.push("debit");
+        throw primary;
+      }
+      return trial.debit(resource, amount);
+    },
+  };
+  await assert.rejects(prepare({ trial: meter }), (error: unknown) => {
+    assert.ok(error instanceof AggregateError);
+    assert.equal(error.errors.length, 2);
+    assert.equal(error.errors[1], finish);
+    assert.equal(error.cause, error.errors[0]);
+    assert.ok(error.cause instanceof AggregateError);
+    assert.equal(error.cause.cause, primary);
+    assert.deepEqual(error.cause.errors, [primary, drop]);
+    return true;
+  });
+  assert.deepEqual(events, ["debit", "release", "finish"]);
+  assert.equal(started.length, 0);
+  assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+  assert.deepEqual(fs.readdirSync(path.dirname(output)), []);
 });
 
 test("bounded refusal before spawn and terminal throws settle the child once", async () => {
