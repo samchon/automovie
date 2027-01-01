@@ -1,9 +1,9 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarmentPiece } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
-import type { AutoMovieArchetypeShirt } from "../../../../../templates/garments/AutoMovieArchetypeShirt";
-import { declareShirt } from "./declareShirt";
-import { shirtStyle } from "./shirtStyle";
+import type { AutoMovieArchetypeGarmentPiece } from "../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import type { AutoMovieArchetypeShirt } from "../../../templates/garments/AutoMovieArchetypeShirt";
+import { AutoMovieArchetypeShirtDraft } from "../../../templates/garments/AutoMovieArchetypeShirtDraft";
+import { shirtStyle } from "../garments/AutoMovieArchetypeShirt/garment-shirt/shirtStyle";
 import { upperBlock } from "./upperBlock";
 
 export function declareShirtBlock(
@@ -13,7 +13,7 @@ export function declareShirtBlock(
 ): AutoMovieArchetypeGarmentPiece.IBlock {
   return upperBlock(
     params,
-    (cut, attached) => declareShirt(undefined, cut, style === undefined
+    (cut, attached) => AutoMovieArchetypeShirtDraft.draft(undefined, cut, style === undefined
       ? shirtStyle(cut, attached)
       : { ...style, attachedWaist: attached ? true : undefined }),
     options,

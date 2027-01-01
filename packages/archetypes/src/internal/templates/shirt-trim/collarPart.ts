@@ -1,19 +1,19 @@
-import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import { AutoMovieArchetypeGarmentSeam } from "../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import type {
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSeam,
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarmentClosure } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentClosure";
-import type { AutoMovieArchetypeShirt } from "../../../../../templates/garments/AutoMovieArchetypeShirt";
-import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
-import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
-import { garmentLimits } from "../garment-pattern/garmentLimits";
-import { neckReach } from "./neckReach";
-import { SIMON_COLLAR } from "./SIMON_COLLAR";
-import { shirtLeaf } from "./shirtLeaf";
-import { shirtStand } from "./shirtStand";
+import { AutoMovieArchetypeGarmentClosure } from "../../../primitives/garment/AutoMovieArchetypeGarmentClosure";
+import type { AutoMovieArchetypeShirt } from "../../../templates/garments/AutoMovieArchetypeShirt";
+import { GARMENT_STAND } from "../garments/AutoMovieArchetypeShirt/garment-pattern/GARMENT_STAND";
+import type { IGarmentPart } from "../garments/AutoMovieArchetypeShirt/garment-pattern/IGarmentPart";
+import { garmentLimits } from "../garments/AutoMovieArchetypeShirt/garment-pattern/garmentLimits";
+import { neckReach } from "../garments/AutoMovieArchetypeShirt/garment-shirt/neckReach";
+import { SIMON_COLLAR } from "../garments/AutoMovieArchetypeShirt/garment-shirt/SIMON_COLLAR";
+import { shirtLeaf } from "../garments/AutoMovieArchetypeShirt/garment-shirt/shirtLeaf";
+import { shirtStand } from "../garments/AutoMovieArchetypeShirt/garment-shirt/shirtStand";
 
 const SIDES = ["left", "right"] as const;
 

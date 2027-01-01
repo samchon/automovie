@@ -1,8 +1,8 @@
-import { AutoMovieArchetypeGarmentPiece } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
-import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
+import { AutoMovieArchetypeGarmentPiece } from "../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import { GARMENT_QUARTERS } from "../garments/AutoMovieArchetypeShirt/garment-pattern/GARMENT_QUARTERS";
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt } from "../../../../../templates/garments/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../../../templates/garments/AutoMovieArchetypeShirt";
 
 /** The mirrored right front walks back from its side seam to the facing. */
 const PANELS: Readonly<Record<keyof AutoMovieArchetypeShirt.IQuarters, readonly string[]>> = {

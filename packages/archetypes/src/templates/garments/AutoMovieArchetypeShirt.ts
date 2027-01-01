@@ -3,9 +3,9 @@ import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMov
 import { BRIAN_BLOCK } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/BRIAN_BLOCK";
 import { JAEGER_POCKET } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/JAEGER_POCKET";
 import { SIMON_COLLAR } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/SIMON_COLLAR";
-import { collarPart } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/collarPart";
-import { cuffPart } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/cuffPart";
-import { declareShirtBlock } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/declareShirtBlock";
+import { collarPart } from "../../internal/templates/shirt-trim/collarPart";
+import { cuffPart } from "../../internal/templates/shirt-trim/cuffPart";
+import { declareShirtBlock } from "../../internal/templates/shirt-block/declareShirtBlock";
 import { declareShirt } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/declareShirt";
 import { fitCollarPart } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/fitCollarPart";
 

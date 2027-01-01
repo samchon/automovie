@@ -5,6 +5,8 @@ export * from "./AutoMovieArchetypeHandwear";
 export * from "./AutoMovieArchetypeHeadwear";
 export * from "./AutoMovieArchetypeHoodie";
 export * from "./AutoMovieArchetypeShirt";
+export * from "./AutoMovieArchetypeShirtDraft";
+export * from "./AutoMovieArchetypeShirtTrim";
 export * from "./AutoMovieArchetypeSkirt";
 export * from "./AutoMovieArchetypeSock";
 export * from "./AutoMovieArchetypeTrousers";
