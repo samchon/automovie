@@ -27,7 +27,7 @@ import {
   AutoMovieKinematicsFindingPlacing,
   AutoMovieKinematicsMotionBounding,
   AutoMovieKinematicsMotionPlaying,
-  AutoMovieKinematicsRigMaking,
+  type AutoMovieKinematicsRigMaking,
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
@@ -826,13 +826,11 @@ export function evaluateEnvironmentAxisChanges(
           const layout = baseLayoutOf(frame.body);
           const published = layout && anchors(layout);
           if (!published) continue;
-          const ids = AutoMovieKinematicsRigMaking.siteNames(
-            rig.links.map(({ id }) => id), published.keys(),
-          );
-          const points = new Set(rig.sites?.filter(({ surface }) => surface.type === "point").map(({ id }) => id));
-          const legacy: Record<string, string> = Object.create(null);
-          for (const [raw, id] of ids) if (points.has(id)) legacy[id] = raw;
-          names = legacy;
+          names = props.legacyPoints({
+            links: rig.links.map(({ id }) => id),
+            published: [...published.keys()],
+            points: rig.sites?.filter(({ surface }) => surface.type === "point").map(({ id }) => id) ?? [],
+          });
         }
         rigNames.set(frame.body, names);
       }
@@ -1332,6 +1330,11 @@ export namespace evaluateEnvironmentAxisChanges {
     ) => IAutoMovieEnvironmentDeclaration | undefined;
     readonly compileEnvironment: (decl: IAutoMovieEnvironmentDeclaration) => CompiledOutcome;
     readonly anchors: (layout: IAutoMovieCompiledEnvironment) => readonly IAutoMovieEnvironmentAnchor[] | null;
+    readonly legacyPoints: (input: {
+      readonly links: readonly string[];
+      readonly published: readonly string[];
+      readonly points: readonly string[];
+    }) => Readonly<Record<string, string>>;
     readonly collisionWorld: (layout: IAutoMovieCompiledEnvironment) => IAutoMovieEnvironmentCollisionWorld | null;
     readonly routes?: readonly IRouteCheck[];
   }
