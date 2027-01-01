@@ -56,7 +56,11 @@ describe("Times in which a contact slides", (): void => {
   });
 
   test("a slow approach that stops at a knot ends at the knot", (): void => {
-    const runs = find((second) => second >= 1 ? 0 : 0.1 * (1 - second) ** 2, [0, 1, 2]);
+    const runs = find((second) => {
+      if (second >= 1) return 0;
+      const rest: number = 1 - second;
+      return 0.1 * rest * rest;
+    }, [0, 1, 2]);
     assert.deepEqual(runs.map(({ from, to }) => [from, to]), [[0, 1]]);
   });
 
@@ -71,10 +75,25 @@ describe("Times in which a contact slides", (): void => {
     const runs = find((second) => {
       if (second <= 1) return 0.01 * (1 - second);
       const u: number = second - 1;
-      return 200 * u * (u - 0.125) ** 2;
+      const gap: number = u - 0.125;
+      return 200 * u * gap * gap;
     }, [0, 1, 2]);
-    assert.ok(runs.length >= 1);
+    assert.equal(runs.length, 2);
     assert.ok(Math.abs(runs[0]!.to - 0.95) <= TOLERANCE.time + 1e-9, `first run ends at ${runs[0]!.to}`);
+    assert.ok(runs[1]!.from >= 1.129 && runs[1]!.from <= 1.131, `renewed run starts at ${runs[1]!.from}`);
+    assert.equal(runs[1]!.to, 2);
+  });
+
+  test("a stop at a knot gives the same timing across equivalent knot partitions", (): void => {
+    const speed = (second: number): number =>
+      Math.max(0, 0.01 * (1 - second), 0.1 * (second - 1.5));
+    for (const knots of [[0, 1, 2], [0, 1, 1.25, 2]] as const) {
+      const runs = find(speed, knots);
+      assert.equal(runs.length, 2);
+      assert.equal(runs[0]!.to, 1);
+      assert.ok(Math.abs(runs[1]!.from - 1.505) <= TOLERANCE.time + 1e-9, `run starts at ${runs[1]!.from}`);
+      assert.equal(runs[1]!.to, 2);
+    }
   });
 
   test("an instant has none, and a slip that nobody can read has no answer", (): void => {

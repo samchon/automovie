@@ -176,26 +176,34 @@ function nearLine(
       const product: number = vector[c]! * pivot;
       const other: number = vector[axis]! * carrier[c]!;
       if (!(Math.abs(product) < Infinity && Math.abs(other) < Infinity)) return null;
-      if ((vector[c] !== 0 && pivot !== 0 && product === 0) ||
-        (vector[axis] !== 0 && carrier[c] !== 0 && other === 0)) return null;
-      const residual: number = (product - other) / Math.abs(pivot);
-      if (product !== other && residual === 0) return null;
+      if (tiny(product) || tiny(other)) return null;
+      const difference: number = product - other;
+      if (tiny(difference)) return null;
+      const residual: number = difference / Math.abs(pivot);
+      if (tiny(residual)) return null;
       residuals.push(residual);
       scale += (Math.abs(product) + Math.abs(other)) / Math.abs(pivot);
     }
-    error += weight * Math.hypot(...residuals);
+    error += weight * AutoMovieGeometryMath.norm(residuals);
   }
-  if (!Number.isFinite(error) || !Number.isFinite(scale)) return null;
   return {
     carrier,
     axis,
-    // Each residual component rounds its two products, their difference and the quotient by at
-    // most `(eps/2)` of its terms: `3 (eps/2) (|product| + |other|) / |pivot|` per component.
+    // Nonzero products, differences and residuals are normal, so each residual component rounds
+    // its terms by at most `(eps/2)`: `3 (eps/2) (|product| + |other|) / |pivot|` per component.
     // The norm is no larger than their sum, and weights 1, 2 and 3 add at most `9 (eps/2) scale`
     // = 4.5 eps scale. The norm and the weighted sum add below 8 eps scale, so the total stays
     // below 16 eps scale; 64 eps leaves margin for the accumulation of the three weights.
     error: error + 64 * Number.EPSILON * scale,
   };
+}
+
+/** Smallest positive normal binary64 value, below which relative rounding is not bounded by eps/2. */
+const LEAST_NORMAL: number = Number.MIN_VALUE / Number.EPSILON;
+
+/** Whether a nonzero value is subnormal and outside the relative rounding proof. */
+function tiny(value: number): boolean {
+  return value !== 0 && Math.abs(value) < LEAST_NORMAL;
 }
 
 /**

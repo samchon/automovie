@@ -274,22 +274,22 @@ export function findSlipRuns(
       let atKnot = sample.second === sample.stretch.end && sample.second - high.second <= time;
       if (!atKnot && sample.second === sample.stretch.end && next !== undefined &&
         stopped(sample.slip) && stopped(next.slip)) {
-        const following = next.stretch;
-        const firstAfter = samples[index + 2];
-        let rest: boolean = firstAfter !== undefined && firstAfter.stretch === following &&
-          firstAfter.second > sample.second;
-        for (
-          let afterIndex = index + 2;
-          rest && afterIndex < samples.length && samples[afterIndex]!.stretch === following;
-          ++afterIndex
-        )
-          if (!stopped(samples[afterIndex]!.slip)) rest = false;
-        if (rest && firstAfter !== undefined) {
+        const final: number = samples.at(-1)?.stretch.end ?? sample.second;
+        const reach: number = Math.min(time, final - sample.second);
+        const readAfter = (at: number): IAutoMovieVector3 | null => {
+          for (let afterIndex = samples.length - 1; afterIndex > index; --afterIndex) {
+            const stretch = samples[afterIndex]!.stretch;
+            if (at >= stretch.start && at <= stretch.end) return slip(stretch, at);
+          }
+          return null;
+        };
+        const middle = reach > 0 ? readAfter(sample.second + reach / 2) : null;
+        const end = reach > 0 ? readAfter(sample.second + reach) : null;
+        if (reach > 0 && middle !== null && stopped(middle) && end !== null && stopped(end)) {
           const gap: number = sample.second - high.second;
           const probe: number = sample.second - Math.min(time, gap / 2);
           const before = probe < sample.second ? slip(sample.stretch, probe) : null;
-          const afterProbe = slip(following, (sample.second + firstAfter.second) / 2);
-          atKnot = before !== null && !stopped(before) && afterProbe !== null && stopped(afterProbe);
+          atKnot = before !== null && !stopped(before);
         }
       }
       close(low.second, reverses || atKnot ? sample.second : low.second);

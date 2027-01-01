@@ -280,7 +280,7 @@ export function turnAlong(
           ? sideBounds(ahead, from, to)
           : boundDirection([terms[0]!, terms[2]!], low, high);
         if (side === "aligned") {
-          if (!alignedDomain(terms, low, high)) return null;
+          if (!alignedDomain(terms, low, high, middle)) return null;
           const axis = aligned.bounds(ahead, from, to);
           return boundTurn([ahead, axis, multiplyBounds(axis, ahead)]);
         }
@@ -288,18 +288,28 @@ export function turnAlong(
       },
     };
 
-    /** Whether the speed keeps the base forward within a right angle over the interval. */
+    /** Whether the heading keeps the base forward within a right angle over the interval. */
     function alignedDomain(
       terms: readonly (readonly number[])[],
       low: number,
       high: number,
+      middle: number,
     ): boolean {
+      const local: number = middleOf(low, high);
+      const value = (coeffs: readonly number[]): number =>
+        coeffs.reduceRight((sum, coefficient) => sum * local + coefficient, 0);
+      const raw: IAutoMovieVector3 = {
+        x: value(terms[0] ?? []),
+        y: value(terms[1] ?? []),
+        z: value(terms[2] ?? []),
+      };
+      const sign: number = V.dot(head(middle, middle).ahead, raw) < 0 ? -1 : 1;
       const directions: readonly number[] = [baseForward.x, baseForward.y, baseForward.z];
       const dotTerms: number[] = [0, 0, 0];
       for (const [component, axis] of directions.entries())
         for (const [order, coefficient] of (terms[component] ?? []).entries())
           dotTerms[order] = (dotTerms[order] ?? 0) + axis * coefficient;
-      return boundPolynomial(dotTerms, low, high).least >= 0;
+      return sign * boundPolynomial(dotTerms, low, high).least >= 0;
     }
 
     /** Sizes of the level axis across the way and across an up direction that changes along it. */

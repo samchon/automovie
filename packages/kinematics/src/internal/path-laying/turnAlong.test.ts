@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -38,13 +39,17 @@ describe("Turning along an aligned up direction", () => {
     const way = wayOf([0, width], [0, 1, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0]);
     const up: IUpright = {
       read: (at: number) => {
-        const length = Math.hypot(1, at);
+        const length = AutoMovieGeometryMath.hypot(1, at);
+        const cube = length * length * length;
         return {
           direction: { x: 1 / length, y: at / length, z: 0 },
-          change: { x: -at / length ** 3, y: 1 / length ** 3, z: 0 },
+          change: { x: -at / cube, y: 1 / cube, z: 0 },
         };
       },
-      bounds: (): Bounds => [1, 1e-7, 1e-7, 0, 0],
+      bounds: (): Bounds => {
+        const rate = 1e-8;
+        return [1, rate, AutoMovieGeometryMath.pow(rate, 2), AutoMovieGeometryMath.pow(rate, 3), AutoMovieGeometryMath.pow(rate, 4)];
+      },
     };
     const findings: StagedFinding[] = [];
     const turned = acceptStaged(turnAlong(
@@ -79,13 +84,23 @@ describe("Turning along an aligned up direction", () => {
           const theta = -0.01 + 0.02 * (at / width);
           const rate = 0.02 / width;
           return {
-            direction: { x: Math.sin(theta), y: 0, z: Math.cos(theta) },
-            change: { x: rate * Math.cos(theta), y: 0, z: -rate * Math.sin(theta) },
+            direction: { x: AutoMovieGeometryMath.sin(theta), y: 0, z: AutoMovieGeometryMath.cos(theta) },
+            change: {
+              x: rate * AutoMovieGeometryMath.cos(theta),
+              y: 0,
+              z: -rate * AutoMovieGeometryMath.sin(theta),
+            },
           };
         },
         bounds: (from: number, to: number): Bounds => {
           const rate = 0.02 * ((to - from) / width);
-          return [1, rate * 1.001, rate * rate, 0, 0];
+          return [
+            1,
+            rate,
+            rate * rate,
+            AutoMovieGeometryMath.pow(rate, 3),
+            AutoMovieGeometryMath.pow(rate, 4),
+          ];
         },
       };
       const findings: StagedFinding[] = [];
@@ -107,23 +122,58 @@ describe("Turning along an aligned up direction", () => {
   });
 
   test("reports an undecided near-antipodal heading without a carried bound", (): void => {
-    const way = wayOf([0, 1e-8], [0, 1e-4, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0]);
     const ahead: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize({ x: 1e-4, y: 0, z: -1 });
     const up: IUpright = {
       read: () => ({ direction: ahead, change: { x: 0, y: 0, z: 0 } }),
       bounds: (): Bounds => [1, 0, 0, 0, 0],
     };
-    const findings: StagedFinding[] = [];
-    const turned = acceptStaged(turnAlong(
-      way,
-      attitude,
-      start,
-      { backward: () => false, up },
-      0.1,
-      findings,
-    ));
-    assert.ok(findings.length > 0, "near-antipodal aligned heading has no finding");
-    assert.ok(turned.times.length > 2, "near-antipodal aligned heading was not subdivided");
-    assert.ok(turned.coefficients.every(Number.isFinite));
+    const run = (coefficients: readonly number[], backward: boolean) => {
+      const findings: StagedFinding[] = [];
+      const turned = acceptStaged(turnAlong(
+        wayOf([0, 1e-8], coefficients),
+        attitude,
+        start,
+        { backward: () => backward, up },
+        0.1,
+        findings,
+      ));
+      return { findings, knots: turned.times.length, turned };
+    };
+    const forward = run([0, 1e-4, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0], false);
+    const backward = run([0, -1e-4, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], true);
+    for (const { findings, knots } of [forward, backward]) {
+      assert.ok(findings.some((one) => one.kind === "range"), "near-antipodal heading lacks a range finding");
+      assert.ok(knots > 2, `near-antipodal heading was not subdivided: ${knots}`);
+    }
+    assert.deepEqual(forward.findings.map((one) => one.kind), backward.findings.map((one) => one.kind));
+    assert.equal(forward.knots, backward.knots);
+    assert.deepEqual(evaluateStagedCurve(forward.turned, 0, 0), evaluateStagedCurve(backward.turned, 0, 0));
+  });
+
+  test("certifies terminal and paired simple rests in both forward and backward representations", (): void => {
+    const up: IUpright = {
+      read: () => ({ direction: { x: 0, y: 0, z: 1 }, change: { x: 0, y: 0, z: 0 } }),
+      bounds: (): Bounds => [1, 0, 0, 0, 0],
+    };
+    const run = (coefficients: readonly number[], backward: boolean) => {
+      const findings: StagedFinding[] = [];
+      const turned = acceptStaged(turnAlong(
+        wayOf([0, 1], coefficients),
+        attitude,
+        start,
+        { backward: () => backward, up },
+        0.1,
+        findings,
+      ));
+      assert.deepEqual(findings.map((one) => one.kind), []);
+      assert.deepEqual(evaluateStagedCurve(turned, 0.5, 0), [0, 0, 0, 1]);
+      return turned;
+    };
+    // Terminal simple rest: speed 1-t along +Z, and its backward representation t-1.
+    run([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, -0.5, 0], false);
+    run([0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0.5, 0], true);
+    // Simple rests at both ends: speed t(1-t) along +Z, and its backward representation.
+    run([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, -1 / 3], false);
+    run([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -0.5, 1 / 3], true);
   });
 });
