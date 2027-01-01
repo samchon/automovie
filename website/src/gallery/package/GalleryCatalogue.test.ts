@@ -157,9 +157,14 @@ test("historical dispatcher order and saved addresses decode through the real ca
         subject: "createQuadruped", variant: kind, seed: null, state: {}, affordances: true,
       });
     } else {
-      assert.deepEqual(canonical, { subject: targetId, variant: "" }, `${kind}: canonical alias`);
+      const targetSubject = GalleryAddress.findSubject(catalogue, targetId)!;
+      const expectedVariant = targetSubject.variants.length === 0 ? "" : kind;
+      assert.ok(targetSubject.variants.length === 0 ||
+        targetSubject.variants.some(({ id }) => id === expectedVariant),
+      `${kind}: alias target offers the compatible choice`);
+      assert.deepEqual(canonical, { subject: targetId, variant: expectedVariant }, `${kind}: canonical alias`);
       assert.deepEqual(decoded, {
-        subject: targetId, variant: "", seed: null, state: {}, affordances: true,
+        subject: targetId, variant: expectedVariant, seed: null, state: {}, affordances: true,
       });
     }
     assert.deepEqual(GalleryAddress.decode(GalleryAddress.encode(decoded), catalogue), decoded, kind);
@@ -221,11 +226,9 @@ test("builds saved dispatcher variants against their independently selected targ
         compiler,
       );
       if (!savedModel.success) assert.fail(JSON.stringify(savedModel.errors));
-      const intendedCohort: string = targetId === "createDog" ? "sled" : "";
-      if (targetId === "createDog") assert.ok(target.variant.values.includes(intendedCohort));
-      const targetVariant = saved.subject === targetId && target.variant.values.includes(saved.variant)
-        ? saved.variant
-        : intendedCohort;
+      const fixedTargetVariant: Readonly<Record<string, string>> = { createDog: "sled" };
+      const targetVariant = fixedTargetVariant[targetId] ?? "";
+      if (targetId === "createDog") assert.ok(target.variant.values.includes(targetVariant));
       const targetModel = ArchetypeRegistry.construct(
         target,
         paramsFor(target, targetVariant),

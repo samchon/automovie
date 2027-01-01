@@ -46,12 +46,18 @@ test("independent public operations, entry graph, mirrors and clauses reconcile 
     ] as const)
       assert.deepEqual(classification[key], [], `${name}: ${key}`);
     assert.deepEqual(classification.entryOwners, classification.expectedOwners, `${name}: entry vs folder`);
-    const negativePatterns: string[] = config.claims.flatMap((claim) =>
-      (claim.files ?? []).filter((pattern) => pattern.startsWith("!")).map((pattern) => pattern.slice(1)));
     for (const owner of classification.sanctionedEntryExclusions) {
       const file = owner.slice("src/".length, owner.indexOf("#"));
-      assert.ok(negativePatterns.some((pattern) => minimatch(file, pattern, { dot: true })),
-        `${name}: sanctioned entry exclusion ${owner} matches a configured exclusion`);
+      const applicable = config.claims.some((claim) => {
+        if ((claim as { disabled?: boolean }).disabled === true) return false;
+        const patterns = claim.files ?? [];
+        const positives = patterns.filter((pattern) => !pattern.startsWith("!"));
+        const negatives = patterns.filter((pattern) => pattern.startsWith("!"))
+          .map((pattern) => pattern.slice(1));
+        return positives.some((pattern) => minimatch(file, pattern, { dot: true })) &&
+          negatives.some((pattern) => minimatch(file, pattern, { dot: true }));
+      });
+      assert.ok(applicable, `${name}: sanctioned entry exclusion ${owner} is selected then excluded by one active claim`);
     }
     assert.equal(classification.trueAnswers.length, reconciled.expectedAnswerCount,
       `${name}: one true answer per host and clause`);

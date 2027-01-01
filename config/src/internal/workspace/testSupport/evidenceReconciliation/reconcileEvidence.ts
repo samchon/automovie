@@ -354,16 +354,20 @@ export function reconcileEvidence(
     (claim as { disabled?: boolean }).disabled !== true);
   const activeClaims = config.claims.filter((claim) =>
     (claim as { disabled?: boolean }).disabled !== true);
-  const negativePatterns: string[] = activeClaims.flatMap((claim) =>
-    (claim.files ?? []).filter((pattern) => pattern.startsWith("!")).map((pattern) => pattern.slice(1)));
   if (hasActiveClaims) {
     for (const owner of publicEntry.operations) {
       if (allFolderOwners.has(owner) || inactiveOwners.has(owner)) continue;
       const file = owner.slice("src/".length, owner.indexOf("#"));
-      if (negativePatterns.some((pattern) => matches([pattern], file)))
-        sanctionedEntryExclusions.push(owner);
-      else
-        extraOwners.push(`entry ${owner} is exposed by entry but in no configured source or exclusion`);
+      const sanctioned = activeClaims.some((claim) => {
+        const patterns = claim.files ?? [];
+        const positives = patterns.filter((pattern) => !pattern.startsWith("!"));
+        const negatives = patterns.filter((pattern) => pattern.startsWith("!"))
+          .map((pattern) => pattern.slice(1));
+        return positives.some((pattern) => matches([pattern], file)) &&
+          negatives.some((pattern) => matches([pattern], file));
+      });
+      if (sanctioned) sanctionedEntryExclusions.push(owner);
+      else extraOwners.push(`entry ${owner} is exposed by entry but in no configured source or exclusion`);
     }
     for (const owner of allFolderOwners)
       if (!allEntryOwners.has(owner)) missingOwners.push(`${owner} is not reachable from ${publicEntry.entry}`);

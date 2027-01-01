@@ -460,6 +460,7 @@ test("every generated scaffold import names a published export without an alias"
         "src/shape.ts": "export class Shape { x: number = 1; }\n",
         "src/typeBarrel.ts": 'export type { Shape } from "./shape";\n',
         "src/valueBarrel.ts": 'export { Shape } from "./shape";\n',
+        "src/typeStarBarrel.ts": 'export type * from "./shape";\nexport type * as shapeNamespace from "./shape";\n',
       };
       const checkBarrel = (text: string): string[] =>
         sourceErrors(api, barrelFiles, "src/control.ts", text, packages, new Map());
@@ -468,6 +469,11 @@ test("every generated scaffold import names a published export without an alias"
         "src/control.ts: type-only export Shape imported as value from ./typeBarrel",
       ]);
       assert.deepEqual(checkBarrel('import type { Shape } from "./typeBarrel";\n'), []);
+      assert.deepEqual(checkBarrel('import { Shape } from "./typeStarBarrel";\n'), [
+        "src/control.ts: type-only export Shape imported as value from ./typeStarBarrel",
+      ]);
+      assert.deepEqual(checkBarrel('import type { Shape } from "./typeStarBarrel";\n'), []);
+      assert.deepEqual(checkBarrel('import type { shapeNamespace } from "./typeStarBarrel";\n'), []);
       assert.deepEqual(check('import { AutoMovieCliLint } from "automovie";\n'), []);
       assert.deepEqual(check('import { AutoMovieCliLint } from "automovie/src/index";\n'), [
         "src/control.ts: automovie/src/index is not a published package entry",
@@ -494,11 +500,18 @@ test("every generated scaffold import names a published export without an alias"
         assert.deepEqual(check('import { run } from "@automovie/host/not-exported";\n'), [
           "src/control.ts: @automovie/host/not-exported is not a published package entry",
         ]);
+        assert.equal(packages.exports.get("typescript")?.size, 0, "typescript has no declaration export map");
         assert.deepEqual(check('import { Missing } from "typescript";\n'), [
           "src/control.ts: missing public export Missing from typescript",
         ]);
+        assert.ok((packages.exports.get("@wrtnlabs/evidence")?.size ?? 0) > 0);
+        assert.deepEqual(check('import { EvidenceChecker } from "@wrtnlabs/evidence";\n'), []);
         assert.deepEqual(check('import { Missing } from "@wrtnlabs/evidence";\n'), [
           "src/control.ts: missing public export Missing from @wrtnlabs/evidence",
+        ]);
+        assert.deepEqual(check('import { useState } from "react";\n'), []);
+        assert.deepEqual(check('import { Missing } from "react/package.json";\n'), [
+          "src/control.ts: missing public export Missing from react/package.json",
         ]);
       } else {
         assert.deepEqual(check('import { useState } from "react";\n'), [
