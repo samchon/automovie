@@ -35,7 +35,7 @@ export function boundSolids(
   for (let i = 1; i < solids.length; ++i)
     if (nearerGap(solids[i]!, solids[chosen]!)) chosen = i;
   return solids.map((
-    { pair, distance, reading, change, drifts },
+    { pair, distance, reading, change, drifts, indices },
     index: number,
   ): IComparedRow => {
     const range: IAskedRange = asked ?? { least: gaps(pair), most: Infinity, leastRate: 0, mostRate: 0 };
@@ -44,6 +44,8 @@ export function boundSolids(
       // A wish that leaves less room than the slack is met at its greatest value.
       ...(reading && { reading }),
       part: null, pair, value: distance, unit: "m", asked: { ...range, least: Math.min(range.least + slack, Math.max(range.least, most)), most }, tolerance, change, drifts,
+      // Unprojected columns stay at positive zero after scaling by this row's tolerance.
+      ...(indices !== undefined && Number.isFinite(tolerance) && tolerance > 0 && { active: indices }),
     };
   });
 }

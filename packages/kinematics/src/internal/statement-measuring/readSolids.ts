@@ -365,6 +365,7 @@ export function readSolids(
         exact,
         change,
         drifts: aEntry.value.drifts && bEntry.value.drifts,
+        ...(readMoves !== undefined && indices !== null && { indices }),
       },
       findings: pairFindings,
     };
