@@ -589,6 +589,9 @@ importers:
       '@automovie/render':
         specifier: workspace:^
         version: link:../render
+      '@automovie/viewer':
+        specifier: workspace:^
+        version: link:../viewer
       '@ttsc/lint':
         specifier: catalog:samchon
         version: 0.41.3(ttsc@0.41.3(typescript@7.1.2))
@@ -604,6 +607,12 @@ importers:
       playwright-core:
         specifier: catalog:media
         version: 1.62.0
+      react:
+        specifier: catalog:react
+        version: 19.3.1
+      react-dom:
+        specifier: catalog:react
+        version: 19.3.1(react@19.3.1)
       rimraf:
         specifier: catalog:utils
         version: 6.1.3
