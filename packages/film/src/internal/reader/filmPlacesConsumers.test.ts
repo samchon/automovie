@@ -1956,6 +1956,16 @@ describe("AutoMovieFilmPresentation place consumers", (): void => {
 
     const postBase = postMotion({ x: -2, y: 1, z: 0 }, { x: 0, y: 0, z: 0 });
     const doorPath = ["r0", "wing", "ground", "saloon"] as const;
+    function doorSet(key: string, ids: string[]): IAutoMovieCompilerEnvironment.IInstances {
+      return {
+        path: ["r0", "wing", "ground"],
+        frame: unturned,
+        prototypes: [{ id: "panel", model: { key } as IAutoMovieCompilerEnvironment.IPrototype["model"] }],
+        transforms: ids.map((id) => ({
+          id, prototype: "panel", ...unturned, scale: { x: 1, y: 1, z: 1 },
+        })),
+      };
+    }
     const stepTimes = Float64Array.of(0, 1, 2, 3, 4);
     const leftCoeffs = Float64Array.of(
       0, 0, 0, 0,
@@ -2305,7 +2315,7 @@ describe("AutoMovieFilmPresentation place consumers", (): void => {
             };
           },
           instances: (env: IAutoMovieCompiledEnvironment) => ({
-            success: true as const, value: env === restEnv ? [] : [{ id: env.key }],
+            success: true as const, value: env === restEnv ? [] : [doorSet(env.key, ["saloon", "sign"])],
           }),
           roomFaces: ({
             environment: env,
@@ -2389,7 +2399,8 @@ describe("AutoMovieFilmPresentation place consumers", (): void => {
       assert.ok(r.success && r.value.picture.type === "play");
       const key = r.value.picture.view.environment!.key;
       assert.deepEqual(r.warnings?.map((row) => row.reason), ["posed " + key, "draw " + key]);
-      assert.deepEqual(r.value.picture.view.instances, [{ id: key }]);
+      // The poseable rig replaces the door, leaving the sign in this pose's set.
+      assert.deepEqual(r.value.picture.view.instances, [doorSet(key, ["sign"])]);
       return r.value.picture.view;
     });
     const [v0, v60, v90, v0Back, vRev90, vRev60, vRev0, vEq60] = views as [

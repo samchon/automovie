@@ -32,6 +32,9 @@ const rectangle: IAutoMovieRecoveryInput = {
   sourceSelectionIdentity: "rectangle-selection",
 };
 
+// Binary64 spacing on [1/2, 1) is 2^-53. Both addresses name the same cut.
+const ABOVE_HALF = 0.5 + 2 ** -53;
+
 function saved(
   input: IAutoMovieRecoveryInput,
   matchesSourceOrder: boolean,
@@ -302,8 +305,8 @@ test("shares one side cut at nonvertex heights and keeps both sides at vertex he
   const vertexTieBound: number = (2 + rectangle.verticesMm.length) * faces.length;
   assert.ok(vertex.ties() > 0 && vertex.ties() <= vertexTieBound, `${vertex.ties()} tie scans exceed ${vertexTieBound}`);
   // Direct mapped side reads perform one tie scan per station without a second side.
-  const directBundle = saved(rectangle, true, [0.5, 1.5]);
-  directBundle.levels = [{ coordinateMm: 0.5, beforeMm: 0.5, afterMm: 1.5 }];
+  const directBundle = saved(rectangle, true, [0.5, ABOVE_HALF]);
+  directBundle.levels = [{ coordinateMm: 0.5, beforeMm: 0.5, afterMm: ABOVE_HALF }];
   const direct = countedSource();
   const directResult = observeRecoveryOpenContinuation(direct.source, directBundle);
   assert.ok(directResult.success);
@@ -348,14 +351,22 @@ test("records ordered station sides and refuses ambiguous level addresses", (): 
     { coordinateMm: 0.5, heightMm: 0.5, side: null },
     { coordinateMm: 1.5, heightMm: 1.5, side: null },
   ]);
-  const mapped: IAutoMovieRecoveryMeshSections = {
+  const separated = observeRecoveryOpenContinuation(rectangle, {
     ...bundle,
     levels: [{ coordinateMm: 0.5, beforeMm: 0.5, afterMm: 1.5 }],
+  });
+  assert.equal(separated.success, false);
+  assert.equal(separated.value, null);
+  assert.equal(separated.errors[0]!.path, "$input.bundle.levels[0]");
+  assert.match(separated.errors[0]!.reason, /does not match its saved sections or curves/u);
+  const mapped: IAutoMovieRecoveryMeshSections = {
+    ...saved(rectangle, true, [0.5, ABOVE_HALF]),
+    levels: [{ coordinateMm: 0.5, beforeMm: 0.5, afterMm: ABOVE_HALF }],
   };
   const graph = requireRecoveryValue(observeRecoveryOpenContinuation(rectangle, mapped));
   assert.deepEqual(graph.stations, [
     { coordinateMm: 0.5, heightMm: 0.5, side: "below" },
-    { coordinateMm: 1.5, heightMm: 0.5, side: "above" },
+    { coordinateMm: ABOVE_HALF, heightMm: 0.5, side: "above" },
   ]);
   const ambiguous: IAutoMovieRecoveryMeshSections = {
     ...bundle,
