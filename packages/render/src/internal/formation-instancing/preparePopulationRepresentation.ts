@@ -126,7 +126,13 @@ export function preparePopulationRepresentation(
           continue;
         }
         const shaped: ReturnType<typeof flattenInstancedModel> = loaded === undefined
-          ? flattenInstancedModel(model, owner, { motions }, `${path}.parts`, input.resolveTexture)
+          ? flattenInstancedModel(
+              model,
+              owner,
+              motions === undefined ? undefined : { motions },
+              `${path}.parts`,
+              input.resolveTexture,
+            )
           : flattenInstancedObject(loaded, owner, `${path}.parts`, { motions });
         if (!shaped.success) errors.push(...shaped.errors);
         if (shaped.value === null) continue;
