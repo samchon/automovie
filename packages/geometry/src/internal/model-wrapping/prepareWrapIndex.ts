@@ -1,12 +1,15 @@
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
+import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 import type { ISurfaceGapBody } from "../surface-gap/ISurfaceGapBody";
 
 /**
  * Bound contiguous ranges of supports in declaration order. A correction
  * can move a bar during a visit, so test each remaining range against
  * the current endpoints. A negative index marks the end of the walk.
+ *
+ * @param parts Collect the same cores for workspace sizing in declaration order.
  */
-export function prepareWrapIndex(bodies: readonly ISurfaceGapBody[]): {
+export function prepareWrapIndex(bodies: readonly ISurfaceGapBody[], parts: ISeparationCore[]): {
   readonly body: (cursor: number) => number;
   readonly next: (
     cursor: number, fx: number, fy: number, fz: number,
@@ -43,8 +46,23 @@ export function prepareWrapIndex(bodies: readonly ISurfaceGapBody[]): {
     const at: number = boxes.length;
     const skip: number = at + 2 * (end - first) - 1;
     if (end === first + 1) {
-      const { centre, reach } = bodies[first]!;
-      const box: IBox = {
+      const { centre, reach, cores, nodes, frame, local, holds, spread } = bodies[first]!;
+      let bounded = frame === undefined && local === undefined && holds === "nothing" &&
+        spread === 0 && nodes.length >= 8 && cores !== null && cores.length > 0;
+      if (cores)
+        for (const core of cores) {
+          parts.push(core);
+          if (core.disc !== null) bounded = false;
+        }
+      // Convex parts without discs already have outward link-space bounds
+      // including the growth radius and turn error. Other bodies can have
+      // projected disc radii or a mesh-local tree. Keep their link ball.
+      const box: IBox = bounded ? {
+        index: first, skip,
+        x0: nodes[0]!, x1: nodes[3]!,
+        y0: nodes[1]!, y1: nodes[4]!,
+        z0: nodes[2]!, z1: nodes[5]!,
+      } : {
         index: first, skip,
         x0: lower(centre[0]! - reach), x1: upper(centre[0]! + reach),
         y0: lower(centre[1]! - reach), y1: upper(centre[1]! + reach),

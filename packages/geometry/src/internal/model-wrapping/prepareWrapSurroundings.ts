@@ -14,7 +14,8 @@ import { createSurfaceGap } from "../surface-gap/createSurfaceGap";
 import { createSurfaceGapWorkspace } from "../surface-gap/createSurfaceGapWorkspace";
 import { readSurfaceGap } from "../surface-gap/readSurfaceGap";
 import type { IWrapSurroundings } from "./IWrapSurroundings";
-import { prepareWrapIndex } from "./prepareWrapIndex";
+import type { prepareWrapIndex } from "./prepareWrapIndex";
+import { prepareWrapWorkspace } from "./prepareWrapWorkspace";
 
 const HERE: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -191,12 +192,8 @@ export function prepareWrapSurroundings(
   const segmentBody: IMutableBarBody = allocateBarBody(2);
   const pointBody: IMutableBarBody = allocateBarBody(1);
   writeSegmentBody(segmentBody, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1);
-  const work: ISurfaceGapWorkspace = createSurfaceGapWorkspace([
-    ...bodies,
-    segmentBody as unknown as ISurfaceGapBody,
-  ]);
+  const { index, work } = prepareWrapWorkspace(bodies, [segmentBody as unknown as ISurfaceGapBody]);
   const gap: ISurfaceGap = createSurfaceGap();
-  const index: ReturnType<typeof prepareWrapIndex> = prepareWrapIndex(bodies);
   const count: number = bodies.length;
   const bodyCentres: Float64Array = new Float64Array(3 * count);
   const bodyReaches: Float64Array = new Float64Array(count);

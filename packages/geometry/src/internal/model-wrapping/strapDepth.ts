@@ -13,7 +13,8 @@ import { createSurfaceGapWorkspace } from "../surface-gap/createSurfaceGapWorksp
 import { prepareSurfaceGap } from "../surface-gap/prepareSurfaceGap";
 import { readSurfaceGap } from "../surface-gap/readSurfaceGap";
 import { boxCorners } from "../vectors/vector3";
-import { prepareWrapIndex } from "./prepareWrapIndex";
+import type { prepareWrapIndex } from "./prepareWrapIndex";
+import { prepareWrapWorkspace } from "./prepareWrapWorkspace";
 
 /**
  * How much nearer to the parts than `gap` the flat bars come with their edges, metres.
@@ -22,7 +23,7 @@ import { prepareWrapIndex } from "./prepareWrapIndex";
  */
 export function strapDepth(
   bars: readonly IModelForm[], width: number, thickness: number, bodies: readonly ISurfaceGapBody[], gap: number,
-  index: ReturnType<typeof prepareWrapIndex> = prepareWrapIndex(bodies),
+  prepared?: ReturnType<typeof prepareWrapIndex>,
 ): number {
   if (!bodies.length) return 0;
   const here = { position: { x: 0, y: 0, z: 0 }, rotation: identity() };
@@ -43,7 +44,9 @@ export function strapDepth(
     }).value!;
   });
   if (!flat.length) return 0;
-  const work = createSurfaceGapWorkspace([...bodies, ...flat]);
+  const { index, work } = prepared
+    ? { index: prepared, work: createSurfaceGapWorkspace([...bodies, ...flat]) }
+    : prepareWrapWorkspace(bodies, flat);
   let depth: number = 0;
   for (const bar of flat) {
     const { nodes } = bar;
