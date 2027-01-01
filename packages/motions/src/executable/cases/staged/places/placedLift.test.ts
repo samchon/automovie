@@ -14,6 +14,8 @@ import type {
   IAutoMovieEnvironmentCarrier,
   IAutoMovieEnvironmentMechanism,
   IAutoMovieError,
+  IAutoMoviePartModel,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 import {
   afterAll,
@@ -23,7 +25,7 @@ import {
 
 afterAll(() => environmentCompiler.close());
 
-import { AutoMovieArchetypeElevator } from "@automovie/archetypes";
+import { AutoMovieArchetypeElevator, AutoMovieArchetypePart } from "@automovie/archetypes";
 import { requireFixture } from "./requireFixture";
 import { requireDrawnFaults } from "./requireDrawnFaults";
 
@@ -87,23 +89,65 @@ describe("a lift of the stock elevator", (): void => {
     const fill = stop?.doors?.fill;
     const call = stop?.fittings?.[0];
     assert.ok(
-      car !== undefined && !("part" in car.model) && car.model.type === "model" &&
-      fill?.type === "model" && !("part" in fill.model) && fill.model.type === "model" &&
-      call !== undefined && !("part" in call.model) && call.model.type === "model",
+      car !== undefined && "part" in car.model &&
+      fill?.type === "model" && "part" in fill.model &&
+      call !== undefined && "part" in call.model,
     );
-    assert.deepEqual(fill.model.draw, car.model.draw);
-    assert.deepEqual(call.model.draw, car.model.draw);
     // Every later stop declares the same doors and the same call plate. The compiler joins equal definitions.
     assert.deepEqual(others.map(({ id }) => id), ["roof", "deck"]);
     for (const { id, doors, fittings } of others) {
       assert.deepEqual(doors?.fill, fill, id);
       assert.deepEqual(fittings, stop?.fittings, id);
     }
-    const dimensions = requireFixture(environmentCompiler.model.product(car.model, { type: "dimensions" }));
+    const readDimensions = (carrier: IAutoMovieEnvironmentCarrier) => {
+      const [cab] = carrier.cars;
+      const [firstStop] = carrier.stops ?? [];
+      const doors = firstStop?.doors?.fill;
+      const plate = firstStop?.fittings?.[0];
+      assert.ok(
+        cab !== undefined && "part" in cab.model &&
+        doors?.type === "model" && "part" in doors.model &&
+        plate !== undefined && "part" in plate.model,
+      );
+      const catalogue = (use: IAutoMoviePartUse) => {
+        assert.ok(use.part.type === "assembly");
+        const draw = use.draw ?? use.part.draw;
+        assert.ok(draw);
+        assert.equal(use.seed ?? draw.seed, 31);
+        return draw;
+      };
+      const carDraw = catalogue(cab.model);
+      assert.deepEqual(catalogue(doors.model), carDraw);
+      assert.deepEqual(catalogue(plate.model), carDraw);
+      const dimensions = (model: IAutoMoviePartModel) =>
+        requireFixture(environmentCompiler.model.product(model, { type: "dimensions" }));
+      return {
+        car: dimensions(AutoMovieArchetypePart.model("car", cab.model)),
+        doors: dimensions(AutoMovieArchetypePart.model("doors", doors.model)),
+        call: dimensions(AutoMovieArchetypePart.model("call", plate.model)),
+      };
+    };
+    const stock = readDimensions(content);
+    assert.ok(nclose(stock.car.door!, 1.0, 1e-9), JSON.stringify(stock.car));
+    assert.ok(nclose(stock.car.doorHeight!, 2.1, 1e-9), JSON.stringify(stock.car));
+    assert.ok(nclose(stock.car.callHeight!, 1.067, 1e-9), JSON.stringify(stock.car));
+    assert.ok(nclose(stock.doors.door!, stock.car.door!, 1e-9), JSON.stringify(stock.doors));
+    assert.ok(nclose(stock.doors.doorHeight!, stock.car.doorHeight!, 1e-9), JSON.stringify(stock.doors));
+    const larger = lift({ car: { mass: 750, wall: 0.05, leaf: 0.03, width: 2.6, door: 1.06, callHeight: 1.1, rear: true } });
+    const wide = readDimensions(larger);
+    assert.ok(nclose(wide.car.door!, 1.06, 1e-9), JSON.stringify(wide.car));
+    assert.ok(nclose(wide.car.callHeight!, 1.1, 1e-9), JSON.stringify(wide.car));
+    assert.ok(nclose(wide.doors.door!, 1.06, 1e-9), JSON.stringify(wide.doors));
+    assert.ok(wide.car.door! > stock.car.door! && wide.doors.door! > stock.doors.door!);
     const place = compile(content);
     for (const { id, frame } of mechanism(place).stops) {
       const button = environmentAnchor(place, "lift", "stops", id, "call");
-      assert.ok(nclose(button.position.y - frame.position.y, dimensions.callHeight!, 1e-9));
+      assert.ok(nclose(button.position.y - frame.position.y, stock.car.callHeight!, 1e-9));
+    }
+    const widePlace = compile(larger);
+    for (const { id, frame } of mechanism(widePlace).stops) {
+      const button = environmentAnchor(widePlace, "lift", "stops", id, "call");
+      assert.ok(nclose(button.position.y - frame.position.y, 1.1, 1e-9));
     }
   });
 
@@ -414,8 +458,11 @@ describe("a lift of the stock elevator", (): void => {
     const free = compile(content);
     assert.deepEqual(requireFixture(environmentCompiler.environment.clearances(free)), []);
     const [car] = content.cars;
-    assert.ok(car !== undefined && !("part" in car.model) && car.model.type === "model");
-    const { door } = requireFixture(environmentCompiler.model.product(car.model, { type: "dimensions" }));
+    assert.ok(car !== undefined && "part" in car.model);
+    const { door } = requireFixture(environmentCompiler.model.product(
+      AutoMovieArchetypePart.model("car", car.model),
+      { type: "dimensions" },
+    ));
     const { x, z } = environmentAnchor(free, "lift", "stops", "lobby").position;
     // The wall is lower than the next stop and stands 0.2 m beside the closed leaf.
     const walled = requireFixture(compileEnvironment({
@@ -481,19 +528,13 @@ describe("a lift of the stock elevator", (): void => {
             id: "post",
             place: { offset: { x: -3, y: 0, z: 0 } },
             type: "place", content: AutoMovieEnvironmentFeature.model({
-                model: {
-                    type: "model",
-                    id: "post",
-                    name: "post",
-                    draw: { family: "post", units: {} },
-                    parts: [
-                      {
-                        id: "body",
-                        shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
-                      },
-                    ],
-                    physics: null,
-                },
+                model: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+                  element: {
+                    shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+                    weight: { type: "density", kgPerM3: 500 },
+                  },
+                  ports: {},
+                })),
                 anchors: {
                   sill: {
                     position: {
