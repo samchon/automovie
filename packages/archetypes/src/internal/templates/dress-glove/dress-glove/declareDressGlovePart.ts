@@ -1,3 +1,4 @@
+import { DRESS_GLOVE_REFERENCE } from "./DRESS_GLOVE_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
@@ -29,9 +30,9 @@ const MATTER = {
 
 /** A hollow five-fingered glove standing on its open cuff, fingers along `+Y` and palm toward `+Z`. */
 export function declareDressGlovePart(
-  params: AutoMovieArchetypeDressGlove.IPartParams,
-  reference: typeof AutoMovieArchetypeDressGlove.REFERENCE,
+  params: AutoMovieArchetypeDressGlove.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeDressGlove.REFERENCE = DRESS_GLOVE_REFERENCE;
   const kind: AutoMovieArchetypeDressGlove.Kind = params.kind ?? "leather";
   const side: "left" | "right" = params.side ?? "right";
   const { size, kg } = ownSizes(reference[kind], params, [params.build]);

@@ -1,3 +1,5 @@
+import { TOOTHBRUSH_REFERENCE } from "./TOOTHBRUSH_REFERENCE";
+import { TOOTHBRUSH_BUILD } from "../handheld-accessories/TOOTHBRUSH_BUILD";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeToothbrush } from "../../../../templates/props/AutoMovieArchetypeToothbrush";
@@ -35,12 +37,12 @@ const TUFTS: number = 7;
  * handle, the head that ends it with its rows of tufts standing up.
  */
 export function declareToothbrushPart(
-  params: AutoMovieArchetypeToothbrush.IPartParams,
-  reference: Readonly<
-    Record<"length" | "width" | "mass" | "headLength" | "headHeight", number>
-  >,
-  build: AutoMovieArchetypeToothbrush.IBuild,
+  params: AutoMovieArchetypeToothbrush.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: Readonly<
+    Record<"length" | "width" | "mass" | "headLength" | "headHeight", number>
+  > = TOOTHBRUSH_REFERENCE;
+  const build: AutoMovieArchetypeToothbrush.IBuild = { ...TOOTHBRUSH_BUILD, ...params.build };
   const { size, kg } = ownSizes(reference, params, [
     params.bristleHeight,
     params.tufts,

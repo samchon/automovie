@@ -1,3 +1,6 @@
+import { PACKING_TOOLS_REFERENCE } from "./PACKING_TOOLS_REFERENCE";
+import { PACKING_TOOLS_COLORS } from "./PACKING_TOOLS_COLORS";
+import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -20,11 +23,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A retractable box cutter or packing-tape dispenser with coupled unwinding roll thinning. */
 export function declarePackingToolPart(
-  params: AutoMovieArchetypePackingTools.IPartParams,
-  reference: typeof AutoMovieArchetypePackingTools.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypePackingTools.COLORS,
-  units: typeof AutoMovieArchetypePackingTools.UNITS,
+  params: AutoMovieArchetypePackingTools.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypePackingTools.REFERENCE = PACKING_TOOLS_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypePackingTools.COLORS = PACKING_TOOLS_COLORS;
+  const units: typeof AutoMovieArchetypePackingTools.UNITS = PACKING_TOOLS_UNITS;
   const raw = params as Readonly<Record<string, unknown>>;
   const kind = (raw.kind as AutoMovieArchetypePackingTools.Kind | undefined) ?? "boxCutter";
   const row = reference[kind] as Readonly<Record<string, number>>;

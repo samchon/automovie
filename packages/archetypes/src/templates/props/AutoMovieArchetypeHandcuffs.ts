@@ -1,6 +1,5 @@
+import { HANDCUFFS_CHOICES } from "../../internal/templates/handcuffs/hand-prop-parts/HANDCUFFS_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-
-import { kindsOf } from "../../internal/templates/handcuffs/authored-measures/kindsOf";
 
 import { declareHandcuffsPart } from "../../internal/templates/handcuffs/hand-prop-parts/declareHandcuffsPart";
 
@@ -10,7 +9,6 @@ import { HANDCUFFS_COLORS } from "../../internal/templates/handcuffs/wearable-ge
 import { HANDCUFFS_MODELS } from "../../internal/templates/handcuffs/wearable-geometry/HANDCUFFS_MODELS";
 import { HANDCUFFS_REFERENCE } from "../../internal/templates/handcuffs/wearable-geometry/HANDCUFFS_REFERENCE";
 import { HANDCUFFS_UNITS } from "../../internal/templates/handcuffs/wearable-geometry/HANDCUFFS_UNITS";
-
 
 export namespace AutoMovieArchetypeHandcuffs {
   /** Detail level shared by this template's authored parameter records. */
@@ -25,8 +23,8 @@ export namespace AutoMovieArchetypeHandcuffs {
    * and keys. A model's mass holds for the model's sizes at every perimeter. Any other pair
    * weighs by the steel of its solids, which leave out the lockwork, unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareHandcuffsPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHandcuffsPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -226,28 +224,8 @@ export namespace AutoMovieArchetypeHandcuffs {
       Record<HardwareDimension | keyof IReference | "chain", number>
     >;
     "700C-6X": Readonly<Record<HardwareDimension | keyof IReference, number>>;
-  }> = {
-    "700C": {
-      ...HANDCUFFS_REFERENCE,
-      strand: 0.0035,
-      link: 0.003,
-      boxLength: 0.0145,
-      boxHeight: 0.012,
-      boxWidth: 0.028,
-      chain: 0.048,
-    },
-    "700C-6X": {
-      ...HANDCUFFS_REFERENCE,
-      strand: 0.0035,
-      link: 0.003,
-      boxLength: 0.0145,
-      boxHeight: 0.012,
-      boxWidth: 0.028,
-    },
-  };
+  }> = HANDCUFFS_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    model: kindsOf<Model>(HANDCUFFS_MODELS),
-  } as const;
+  export const CHOICES = HANDCUFFS_CHOICES;
 }

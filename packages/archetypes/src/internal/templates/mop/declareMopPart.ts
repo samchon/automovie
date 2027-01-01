@@ -1,3 +1,6 @@
+import { MOP_REFERENCE } from "./MOP_REFERENCE";
+import { MOP_COLORS } from "./MOP_COLORS";
+import { MOP_UNITS } from "./MOP_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -15,11 +18,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A flat mop with a two-control swivel pad on a two-hand shaft. */
 export function declareMopPart(
-  params: AutoMovieArchetypeMop.IPartParams,
-  reference: typeof AutoMovieArchetypeMop.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeMop.COLORS,
-  units: typeof AutoMovieArchetypeMop.UNITS,
+  params: AutoMovieArchetypeMop.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeMop.REFERENCE = MOP_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeMop.COLORS = MOP_COLORS;
+  const units: typeof AutoMovieArchetypeMop.UNITS = MOP_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const keys = ["width", "length", "shaftDiameter", "upperGripHeight", "lowerGripHeight", "headHeight", "headDepth", "swivel"];
   const same = keys.every((key) => (params as Readonly<Record<string, unknown>>)[key] === undefined) && params.handle === undefined;

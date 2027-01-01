@@ -1,3 +1,6 @@
+import { BROOM_REFERENCE } from "./BROOM_REFERENCE";
+import { BROOM_COLORS } from "./BROOM_COLORS";
+import { BROOM_UNITS } from "./BROOM_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
@@ -17,11 +20,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A broom standing on bristles with a two-hand shaft and an optional bristle lean hinge. */
 export function declareBroomPart(
-  params: AutoMovieArchetypeBroom.IPartParams,
-  reference: typeof AutoMovieArchetypeBroom.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeBroom.COLORS,
-  units: typeof AutoMovieArchetypeBroom.UNITS,
+  params: AutoMovieArchetypeBroom.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeBroom.REFERENCE = BROOM_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeBroom.COLORS = BROOM_COLORS;
+  const units: typeof AutoMovieArchetypeBroom.UNITS = BROOM_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const keys = ["width", "length", "shaftDiameter", "upperGripHeight", "lowerGripHeight", "headHeight", "headDepth", "bristle", "lean"];
   const same = keys.every((key) => (params as Readonly<Record<string, unknown>>)[key] === undefined) && params.handle === undefined;

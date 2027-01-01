@@ -1,3 +1,7 @@
+import { VACUUM_CLEANER_REFERENCE } from "./VACUUM_CLEANER_REFERENCE";
+import { VACUUM_CLEANER_BUILD } from "./VACUUM_CLEANER_BUILD";
+import { VACUUM_CLEANER_COLORS } from "./VACUUM_CLEANER_COLORS";
+import { VACUUM_CLEANER_UNITS } from "./VACUUM_CLEANER_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -25,12 +29,12 @@ type Matter = {
 
 /** An upright cleaner on its floor head, whose wand leans back and carries canister and loop. */
 export function declareVacuumCleanerPart(
-  params: AutoMovieArchetypeVacuumCleaner.IPartParams,
-  reference: typeof AutoMovieArchetypeVacuumCleaner.REFERENCE,
-  buildInput: typeof AutoMovieArchetypeVacuumCleaner.BUILD,
-  colorsInput: typeof AutoMovieArchetypeVacuumCleaner.COLORS,
-  units: typeof AutoMovieArchetypeVacuumCleaner.UNITS,
+  params: AutoMovieArchetypeVacuumCleaner.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeVacuumCleaner.REFERENCE = VACUUM_CLEANER_REFERENCE;
+  const buildInput: typeof AutoMovieArchetypeVacuumCleaner.BUILD = VACUUM_CLEANER_BUILD;
+  const colorsInput: typeof AutoMovieArchetypeVacuumCleaner.COLORS = VACUUM_CLEANER_COLORS;
+  const units: typeof AutoMovieArchetypeVacuumCleaner.UNITS = VACUUM_CLEANER_UNITS;
   const form = { ...buildInput, ...params.build };
   const colors = { ...colorsInput, ...params.colors };
   const same = Object.keys(reference).every((key) =>

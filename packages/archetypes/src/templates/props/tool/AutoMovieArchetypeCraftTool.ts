@@ -1,3 +1,6 @@
+import { CRAFT_TOOL_FORMS } from "../../../internal/templates/craftTool/CRAFT_TOOL_FORMS";
+import { CRAFT_TOOL_COLORS } from "../../../internal/templates/craftTool/CRAFT_TOOL_COLORS";
+import { CRAFT_TOOL_UNITS } from "../../../internal/templates/craftTool/CRAFT_TOOL_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import { declareCraftToolPart } from "../../../internal/templates/craftTool/declareCraftToolPart";
@@ -35,13 +38,7 @@ export namespace AutoMovieArchetypeCraftTool {
   }
 
   /** The parts of each kind. */
-  export const FORMS: Readonly<Record<Kind, IForm>> = {
-    paintbrush: { name: "paintbrush", material: "wood", end: "hairs", butt: "plain" },
-    baton: { name: "baton", material: "wood", end: "point", stitch: false, butt: "plain" },
-    needle: { name: "needle", material: "steel", end: "point", stitch: false, butt: "eye" },
-    knittingNeedle: { name: "knitting needle", material: "wood", end: "point", stitch: true, butt: { material: "wood", held: false } },
-    loopTool: { name: "loop tool", material: "wood", end: "loop", butt: "plain" },
-  };
+  export const FORMS: Readonly<Record<Kind, IForm>> = CRAFT_TOOL_FORMS;
 
   /** The affordance ids. */
   export type Affordance = "grip" | "tip" | "stitch" | "eye";
@@ -63,17 +60,10 @@ export namespace AutoMovieArchetypeCraftTool {
   }
 
   /** The authored colors by shaft material. */
-  export const COLORS: Readonly<Record<IForm["material"], Readonly<Record<Colored, string>>>> = {
-    steel: { shaft: "#b9bec4", loop: "#b9bec4", ferrule: "#b9bec4", hairs: "#8a5a35", knob: "#3b3430", cork: "#b58a5a" },
-    wood: { shaft: "#c8a874", loop: "#b9bec4", ferrule: "#b9bec4", hairs: "#8a5a35", knob: "#3b3430", cork: "#b58a5a" },
-  };
+  export const COLORS: Readonly<Record<IForm["material"], Readonly<Record<Colored, string>>>> = CRAFT_TOOL_COLORS;
 
   /** Units of each drawn dimension. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    length: "m", radius: "m", grip: "m", mass: "kg", tipLength: "m", tipRadius: "m",
-    ferrule: "m", knob: "m", knobLength: "m", eye: "m", stitch: "m", loop: "m", wire: "m",
-    belly: "m", bellyHeight: "m", flat: "m", eyeWidth: "m", knobChamfer: "m",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = CRAFT_TOOL_UNITS;
 
   /** The names a caller may choose from. */
   export const CHOICES = { kind: KINDS } as const;
@@ -97,7 +87,7 @@ export namespace AutoMovieArchetypeCraftTool {
    *
    * @param params What differs from the kind's estimated tool.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCraftToolPart(params, FORMS, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCraftToolPart(params);
   }
 }

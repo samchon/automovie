@@ -1,3 +1,6 @@
+import { HAMMER_REFERENCE } from "./HAMMER_REFERENCE";
+import { HAMMER_COLORS } from "./HAMMER_COLORS";
+import { HAMMER_UNITS } from "./HAMMER_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
@@ -19,11 +22,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A hammer standing on its butt with a handle, striking face and split claw or ball peen. */
 export function declareHammerPart(
-  params: AutoMovieArchetypeHammer.IPartParams,
-  reference: typeof AutoMovieArchetypeHammer.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeHammer.COLORS,
-  units: typeof AutoMovieArchetypeHammer.UNITS,
+  params: AutoMovieArchetypeHammer.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeHammer.REFERENCE = HAMMER_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeHammer.COLORS = HAMMER_COLORS;
+  const units: typeof AutoMovieArchetypeHammer.UNITS = HAMMER_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const peen = params.peen ?? "claw";
   const keys = [

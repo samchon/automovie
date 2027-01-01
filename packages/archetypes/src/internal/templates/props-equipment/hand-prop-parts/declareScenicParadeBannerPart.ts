@@ -1,3 +1,4 @@
+import { SCENIC_PARADE_BANNER_REFERENCE } from "./SCENIC_PARADE_BANNER_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicParadeBanner } from "../../../../templates/props/AutoMovieArchetypeScenicParadeBanner";
@@ -19,9 +20,9 @@ const { less, times } = MEASURE;
 
 /** A two-pole parade banner standing on the origin along `+Y`, its panel facing `+Z`. */
 export function declareScenicParadeBannerPart(
-  params: AutoMovieArchetypeScenicParadeBanner.IPartParams,
-  reference: typeof AutoMovieArchetypeScenicParadeBanner.REFERENCE,
+  params: AutoMovieArchetypeScenicParadeBanner.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeScenicParadeBanner.REFERENCE = SCENIC_PARADE_BANNER_REFERENCE;
   const { size, kg } = ownSizes(reference, params);
   const { width, panelHeight, depth, poleHeight, poleDiameter } = size;
   const colors = { ...SCENIC_PARADE_BANNER_COLORS, poles: undefined, ...params.colors };

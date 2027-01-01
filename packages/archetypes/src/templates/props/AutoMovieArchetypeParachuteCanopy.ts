@@ -1,3 +1,5 @@
+import { PARACHUTE_CANOPY_REFERENCE } from "../../internal/templates/props-equipment/production-gear/PARACHUTE_CANOPY_REFERENCE";
+import { PARACHUTE_CANOPY_COLORS } from "../../internal/templates/props-equipment/production-gear/PARACHUTE_CANOPY_COLORS";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareParachuteCanopyPart } from "../../internal/templates/props-equipment/production-gear/declareParachuteCanopyPart";
 
@@ -18,11 +20,7 @@ export namespace AutoMovieArchetypeParachuteCanopy {
   type Colored = "canopy" | "line" | "riser";
 
   /** Default colors of the canopy parts. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    canopy: "#d9603b",
-    line: "#e8e4da",
-    riser: "#3d3a35",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = PARACHUTE_CANOPY_COLORS;
 
   /** Units of every dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -34,13 +32,7 @@ export namespace AutoMovieArchetypeParachuteCanopy {
   };
 
   /** Reference sizes of one open canopy, metres and kilograms. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    radius: 4.5,
-    height: 8,
-    thickness: 0.002,
-    lineRadius: 0.002,
-    mass: 0.75,
-  };
+  export const REFERENCE: Readonly<Record<Dimension, number>> = PARACHUTE_CANOPY_REFERENCE;
 
   /** What differs from the reference canopy. */
   export interface IPartParams
@@ -50,7 +42,7 @@ export namespace AutoMovieArchetypeParachuteCanopy {
   }
 
   /** Declare an open canopy part with a harness, eight lines and two risers. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareParachuteCanopyPart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareParachuteCanopyPart(params);
   }
 }

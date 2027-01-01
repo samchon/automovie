@@ -1,3 +1,5 @@
+import { WOOD_STOCK_REFERENCE } from "./WOOD_STOCK_REFERENCE";
+import { WOOD_STOCK_COLORS } from "./WOOD_STOCK_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -28,10 +30,10 @@ const KERF: number = 0.002;
 
 /** Declare a board standing along `X` (with optional parting cut and hold) or a sawhorse. */
 export function declareWoodStockPart(
-  params: AutoMovieArchetypeWoodStock.IPartParams,
-  reference: typeof AutoMovieArchetypeWoodStock.REFERENCE,
-  colors: typeof AutoMovieArchetypeWoodStock.COLORS,
+  params: AutoMovieArchetypeWoodStock.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeWoodStock.REFERENCE = WOOD_STOCK_REFERENCE;
+  const colors: typeof AutoMovieArchetypeWoodStock.COLORS = WOOD_STOCK_COLORS;
   return params.kind === "sawhorse"
     ? declareSawhorse(params, reference.sawhorse, params.color ?? params.colors?.sawhorse ?? colors.sawhorse)
     : declareBoard(params, reference.board, params.color ?? params.colors?.board ?? colors.board);

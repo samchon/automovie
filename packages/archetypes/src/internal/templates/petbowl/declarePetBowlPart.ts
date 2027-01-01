@@ -1,3 +1,5 @@
+import { PET_BOWL_REFERENCE } from "./PET_BOWL_REFERENCE";
+import { PET_BOWL_COLORS } from "./PET_BOWL_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -35,10 +37,10 @@ function site(
 
 /** A pet bowl, scoop or food bag composed from public turned, bar and block primitives. */
 export function declarePetBowlPart(
-  params: AutoMovieArchetypePetBowl.IPartParams,
-  reference: AutoMovieArchetypePetBowl.IReference,
-  colors: typeof AutoMovieArchetypePetBowl.COLORS,
+  params: AutoMovieArchetypePetBowl.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: AutoMovieArchetypePetBowl.IReference = PET_BOWL_REFERENCE;
+  const colors: typeof AutoMovieArchetypePetBowl.COLORS = PET_BOWL_COLORS;
   if (params.kind === "foodScoop") return scoop(params, reference.foodScoop, { ...colors.foodScoop, ...params.colors });
   if (params.kind === "foodBag") return bag(params, reference.foodBag, { ...colors.foodBag, ...params.colors });
   return bowl(params, reference.bowl, { ...colors.bowl, ...params.colors });

@@ -1,3 +1,5 @@
+import { SHOWCASE_MODELS } from "../../internal/templates/showcase/SHOWCASE_MODELS";
+import { SHOWCASE_REFERENCE } from "../../internal/templates/showcase/SHOWCASE_REFERENCE";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -6,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareShowcasePart } from "../../internal/templates/showcase/declareShowcasePart";
-import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 
 /** Constructs a glass display counter that the clerk opens from behind. */
 export namespace AutoMovieArchetypeShowcase {
@@ -59,25 +60,10 @@ export namespace AutoMovieArchetypeShowcase {
   /** Recorded Econoco Full Vision length and mass pairs in SI units. */
   export const MODELS: Readonly<
     Record<Exclude<Model, "specimen">, Readonly<Record<"length" | "mass", number>>>
-  > = {
-    "PW/SC482": { length: 48 * AutoMovieArchetypeUnits.INCH, mass: 170 * AutoMovieArchetypeUnits.POUND },
-    "PW/SC702": { length: 70 * AutoMovieArchetypeUnits.INCH, mass: 190 * AutoMovieArchetypeUnits.POUND },
-  };
+  > = SHOWCASE_MODELS;
 
   /** The sizes that no model fixes, until an author states others. */
-  export const REFERENCE: Readonly<Record<Exclude<Dimension, "length" | "mass">, number>> = {
-    height: 38 * AutoMovieArchetypeUnits.INCH,
-    depth: 20 * AutoMovieArchetypeUnits.INCH,
-    base: 0.1,
-    post: 0.025,
-    glass: 0.006,
-    shelfDepth: 0.35,
-    overlap: 0.05,
-    trackGap: 0.004,
-    slotWidth: 0.02,
-    slotHeight: 0.08,
-    slotInset: 0.03,
-  };
+  export const REFERENCE: Readonly<Record<Exclude<Dimension, "length" | "mass">, number>> = SHOWCASE_REFERENCE;
 
   /** The affordance ids. */
   export type Affordance =

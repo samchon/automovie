@@ -1,3 +1,4 @@
+import { HANDCUFFS_REFERENCE } from "./HANDCUFFS_REFERENCE";
 import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHandcuffs } from "../../../../templates/props/AutoMovieArchetypeHandcuffs";
@@ -39,9 +40,9 @@ const CUFFS = [
  * until the key turns.
  */
 export function declareHandcuffsPart(
-  params: AutoMovieArchetypeHandcuffs.IPartParams,
-  references: typeof AutoMovieArchetypeHandcuffs.REFERENCE,
+  params: AutoMovieArchetypeHandcuffs.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const references: typeof AutoMovieArchetypeHandcuffs.REFERENCE = HANDCUFFS_REFERENCE;
   const colors = { ...HANDCUFFS_COLORS, ...params.colors };
   const model: AutoMovieArchetypeHandcuffs.Model = params.model ?? "700C";
   const usual = { ...references[model], ...HANDCUFFS_MODELS[model] };

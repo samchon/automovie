@@ -1,3 +1,4 @@
+import { VAULTING_TABLE_BANDS } from "../../internal/templates/vaulting-table/VAULTING_TABLE_BANDS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
@@ -6,19 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareVaultingTablePart } from "../../internal/templates/vaulting-table/declareVaultingTablePart";
-import { AutoMovieArchetypeDraw } from "../../primitives/assembly/AutoMovieArchetypeDraw";
-
-const VAULTING_TABLE_NORMS_SOURCE = {
-  type: "web",
-  title: "Wikipedia, Vault (gymnastics)",
-  address: "https://en.wikipedia.org/wiki/Vault_(gymnastics)",
-  reads: "the vaulting table of the FIG apparatus norms, 135 cm high for men and 125 cm for women, 120 cm long and 90 cm wide, each to 1 cm; the norms were not read",
-} as const;
-
-const TOP_BANDS = {
-  length: AutoMovieArchetypeDraw.band("m", 1.19, 1.21, VAULTING_TABLE_NORMS_SOURCE),
-  width: AutoMovieArchetypeDraw.band("m", 0.89, 0.91, VAULTING_TABLE_NORMS_SOURCE),
-} as const;
 
 /** The vaulting table or horse a gymnast's hands push off from. */
 export namespace AutoMovieArchetypeVaultingTable {
@@ -59,16 +47,7 @@ export namespace AutoMovieArchetypeVaultingTable {
   } as const;
 
   /** The band of each free vaulting table dimension, by kind. */
-  export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>> = {
-    men: {
-      ...TOP_BANDS,
-      height: AutoMovieArchetypeDraw.band("m", 1.34, 1.36, VAULTING_TABLE_NORMS_SOURCE),
-    },
-    women: {
-      ...TOP_BANDS,
-      height: AutoMovieArchetypeDraw.band("m", 1.24, 1.26, VAULTING_TABLE_NORMS_SOURCE),
-    },
-  };
+  export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>> = VAULTING_TABLE_BANDS;
 
   /** Allowed discrete choice names. */
   export const CHOICES = {

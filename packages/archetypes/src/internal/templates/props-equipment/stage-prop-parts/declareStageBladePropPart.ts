@@ -1,3 +1,4 @@
+import { STAGE_BLADE_PROP_REFERENCE } from "./STAGE_BLADE_PROP_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageBladeProp } from "../../../../templates/props/AutoMovieArchetypeStageBladeProp";
@@ -28,9 +29,9 @@ const OCTAGON = less(1, Math.SQRT1_2);
 
 /** A padded stage blade (foil, epee, sabre, shinai or longsword) standing along `+Y`. */
 export function declareStageBladePropPart(
-  params: AutoMovieArchetypeStageBladeProp.IPartParams,
-  reference: typeof AutoMovieArchetypeStageBladeProp.REFERENCE,
+  params: AutoMovieArchetypeStageBladeProp.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeStageBladeProp.REFERENCE = STAGE_BLADE_PROP_REFERENCE;
   const kind: AutoMovieArchetypeStageBladeProp.Kind = params.kind ?? "foil";
   const profile = { ...STAGE_BLADE_PROFILES[kind], ...params.form };
   const colors = { blade: profile.color, ...STAGE_BLADE_COLORS, ...params.colors };

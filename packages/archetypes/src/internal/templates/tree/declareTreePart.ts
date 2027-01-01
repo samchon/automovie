@@ -1,3 +1,8 @@
+import { TREE_FORMS } from "./TREE_FORMS";
+import { TREE_JENKINS } from "./TREE_JENKINS";
+import { TREE_BREAST_HEIGHT } from "./TREE_BREAST_HEIGHT";
+import { TREE_UNITS } from "./TREE_UNITS";
+import { TREE_BANDS } from "./TREE_BANDS";
 import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
@@ -21,13 +26,13 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A standing tree composed via BranchingPlant (beam trunk, rosette foliage cluster) and hinged lower branches. */
 export function declareTreePart(
-  params: AutoMovieArchetypeTree.IPartParams,
-  forms: typeof AutoMovieArchetypeTree.FORMS,
-  jenkins: typeof AutoMovieArchetypeTree.JENKINS,
-  breastHeight: typeof AutoMovieArchetypeTree.BREAST_HEIGHT,
-  units: typeof AutoMovieArchetypeTree.UNITS,
-  published: typeof AutoMovieArchetypeTree.BANDS,
+  params: AutoMovieArchetypeTree.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const forms: typeof AutoMovieArchetypeTree.FORMS = TREE_FORMS;
+  const jenkins: typeof AutoMovieArchetypeTree.JENKINS = TREE_JENKINS;
+  const breastHeight: typeof AutoMovieArchetypeTree.BREAST_HEIGHT = TREE_BREAST_HEIGHT;
+  const units: typeof AutoMovieArchetypeTree.UNITS = TREE_UNITS;
+  const published: typeof AutoMovieArchetypeTree.BANDS = TREE_BANDS;
   const kind: AutoMovieArchetypeTree.Kind = params.kind ?? "whiteOak";
   const baseForm = forms[kind];
   const form = {

@@ -1,3 +1,7 @@
+import { FOOD_REFERENCE } from "./FOOD_REFERENCE";
+import { FOOD_SIZES } from "./FOOD_SIZES";
+import { FOOD_MODELS } from "./FOOD_MODELS";
+import { FOOD_COLORS } from "./FOOD_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -38,12 +42,12 @@ function site(
 
 /** Food lying on the origin: bread loaf with `tear` slide, apple with stalk, or drumstick. */
 export function declareFoodPart(
-  params: AutoMovieArchetypeFood.IPartParams,
-  reference: typeof AutoMovieArchetypeFood.REFERENCE,
-  sizes: typeof AutoMovieArchetypeFood.SIZES,
-  models: typeof AutoMovieArchetypeFood.MODELS,
-  defaultColors: typeof AutoMovieArchetypeFood.COLORS,
+  params: AutoMovieArchetypeFood.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeFood.REFERENCE = FOOD_REFERENCE;
+  const sizes: typeof AutoMovieArchetypeFood.SIZES = FOOD_SIZES;
+  const models: typeof AutoMovieArchetypeFood.MODELS = FOOD_MODELS;
+  const defaultColors: typeof AutoMovieArchetypeFood.COLORS = FOOD_COLORS;
   const kind: AutoMovieArchetypeFood.Kind = params.kind ?? "bread";
   const palette = { ...defaultColors, ...params.colors };
 

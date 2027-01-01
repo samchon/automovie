@@ -1,7 +1,10 @@
+import { TREE_BANDS } from "../../internal/templates/tree/TREE_BANDS";
+import { TREE_FORMS } from "../../internal/templates/tree/TREE_FORMS";
+import { TREE_JENKINS } from "../../internal/templates/tree/TREE_JENKINS";
+import { TREE_BREAST_HEIGHT } from "../../internal/templates/tree/TREE_BREAST_HEIGHT";
+import { TREE_UNITS } from "../../internal/templates/tree/TREE_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelShapePattern, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { TREE_FIR_WOOD } from "../../internal/templates/tree/TREE_FIR_WOOD";
-import { TREE_OAK_WOOD } from "../../internal/templates/tree/TREE_OAK_WOOD";
 import { declareTreePart } from "../../internal/templates/tree/declareTreePart";
 
 /** A standing tree with a crown of drawn leaves, on request with branches to climb. */
@@ -21,13 +24,10 @@ export namespace AutoMovieArchetypeTree {
   }
 
   /** Jenkins et al. 2003 biomass equations. */
-  export const JENKINS: Readonly<Record<Kind, IEquation>> = {
-    whiteOak: { b0: -2.0127, b1: 2.4342, stemWood: [-0.3065, -5.424], stemBark: [-2.0129, -1.6805] },
-    douglasFir: { b0: -2.2304, b1: 2.4435, stemWood: [-0.3737, -1.8055], stemBark: [-2.098, -1.1432] },
-  };
+  export const JENKINS: Readonly<Record<Kind, IEquation>> = TREE_JENKINS;
 
   /** Breast height, metres. */
-  export const BREAST_HEIGHT: number = 1.3716;
+  export const BREAST_HEIGHT: number = TREE_BREAST_HEIGHT;
 
   /** The affordance ids. */
   export type Affordance = "trunk" | "bole" | `branch${number}` | `seat${number}`;
@@ -42,10 +42,7 @@ export namespace AutoMovieArchetypeTree {
   export type Dimension = TreeDimension | BranchDimension | "branches" | "dryMass" | "dryStem";
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    height: "m", dbh: "m", crownBase: "", moisture: "", branchHeight: "m", branchGap: "m",
-    branchDiameter: "m", branchLength: "m", branches: "", dryMass: "kg", dryStem: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = TREE_UNITS;
 
   /** Where the tree's own dimensions come from. */
   export type Source = "published" | "specimen";
@@ -87,73 +84,10 @@ export namespace AutoMovieArchetypeTree {
   }
 
   /** How each kind is drawn. */
-  export const FORMS: Readonly<Record<Kind, IForm>> = {
-    whiteOak: {
-      root: { spread: 1.386 },
-      wood: TREE_OAK_WOOD,
-      leaf: { seed: 1, length: 0.12, width: 0.06, widest: 0.42, count: 12, start: 0.3, pitch: 35, scaled: true, vary: 0.2 },
-      colors: { bark: "#6b4a2b", leaf: "#4f6b3a" },
-    },
-    douglasFir: {
-      root: { spread: 1.244 },
-      wood: TREE_FIR_WOOD,
-      leaf: { seed: 2, length: 0.08, width: 0.02, widest: 0.42, count: 16, start: 0.25, pitch: 40, scaled: true, vary: 0.2 },
-      colors: { bark: "#6b4a2b", leaf: "#35503a" },
-    },
-  };
-
-  const TREE_SILVICS = {
-    type: "web",
-    title: "USDA Forest Service, Silvics of North America, white oak (Quercus alba)",
-    address: "https://research.fs.usda.gov/silvics/white-oak",
-    reads: '"often 24 to 30 m (80 to 100 ft) in height and 91 to 122 cm (36 to 48 in) in d.b.h."',
-  } as const;
-  const TREE_CROWN = {
-    type: "web",
-    title: "USDA Forest Service, Allegheny National Forest 1998–2001 FHM, Table 4, p. 23, white oak",
-    address: "https://research.fs.usda.gov/download/treesearch/21810.pdf",
-    reads: "live crown ratios 25–49.9% and 50–74.9% account for 40.9% and 54.8% of basal area. Crown base is the complement",
-  } as const;
-  const TREE_MOISTURE = {
-    type: "web",
-    title: "Wood Handbook, FPL-GTR-190 (2010), Table 4-1, average moisture content of green wood",
-    address: "https://research.fs.usda.gov/download/treesearch/37428.pdf",
-    reads: "oak, white, heartwood 64 %, sapwood 78 %; p. 4-2",
-  } as const;
-  const TREE_WIND_RIVER = {
-    type: "web",
-    title: "Ishii and Wilson 2001, Canadian Journal of Forest Research 31:1250-1261, Table 1",
-    address: "https://da.lib.kobe-u.ac.jp/da/kernel/90000778/90000778.pdf",
-    reads: "six Douglas-firs of a 450-year stand at Wind River, Washington, 50.8 to 61.6 m tall and 87.1 to 153.5 cm d.b.h.; p. 1252",
-  } as const;
-  const TREE_LIVE_CROWN = {
-    type: "web",
-    title: "Hummel 2009, Northwest Science 83(3), p. 244",
-    address: "https://research.fs.usda.gov/download/treesearch/34502.pdf",
-    reads: "\"The LCR of the former (0.64) is greater than the latter (0.45)\", the live crown ratios of two 450-year Douglas-fir stands, the live crown's length over the tree's height; the crown base share is one less it",
-  } as const;
-  const TREE_FIR_MOISTURE = {
-    type: "web",
-    title: "Wood Handbook, FPL-GTR-190 (2010), Table 4-1, average moisture content of green wood",
-    address: "https://research.fs.usda.gov/download/treesearch/37428.pdf",
-    reads: "Douglas-fir, coast type, heartwood 37 %, sapwood 115 %; p. 4-2",
-  } as const;
+  export const FORMS: Readonly<Record<Kind, IForm>> = TREE_FORMS;
 
   /** Published bands for mature trees, with crown base measured from the ground. */
-  export const BANDS: Readonly<Record<Kind, Readonly<Record<TreeDimension, IAutoMovieModelBand>>>> = {
-    whiteOak: {
-      height: { minimum: 24, maximum: 30, unit: "m", source: TREE_SILVICS },
-      dbh: { minimum: 0.91, maximum: 1.22, unit: "m", source: TREE_SILVICS },
-      crownBase: { minimum: 1 - 0.749, maximum: 1 - 0.25, unit: "", source: TREE_CROWN },
-      moisture: { minimum: 0.64, maximum: 0.78, unit: "", source: TREE_MOISTURE },
-    },
-    douglasFir: {
-      height: { minimum: 50.8, maximum: 61.6, unit: "m", source: TREE_WIND_RIVER },
-      dbh: { minimum: 0.871, maximum: 1.535, unit: "m", source: TREE_WIND_RIVER },
-      crownBase: { minimum: 1 - 0.64, maximum: 1 - 0.45, unit: "", source: TREE_LIVE_CROWN },
-      moisture: { minimum: 0.37, maximum: 1.15, unit: "", source: TREE_FIR_MOISTURE },
-    },
-  };
+  export const BANDS: Readonly<Record<Kind, Readonly<Record<TreeDimension, IAutoMovieModelBand>>>> = TREE_BANDS;
 
   /** The names a caller may choose from. */
   export const CHOICES = { kind: KINDS } as const;
@@ -209,7 +143,7 @@ export namespace AutoMovieArchetypeTree {
    *
    * @param params The kind, the branches and the sizes.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareTreePart(params, FORMS, JENKINS, BREAST_HEIGHT, UNITS, BANDS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTreePart(params);
   }
 }

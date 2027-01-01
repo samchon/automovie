@@ -1,3 +1,8 @@
+import { UMBRELLA_MODELS } from "./UMBRELLA_MODELS";
+import { UMBRELLA_REFERENCE } from "./UMBRELLA_REFERENCE";
+import { UMBRELLA_BUILD } from "./UMBRELLA_BUILD";
+import { UMBRELLA_COLORS } from "./UMBRELLA_COLORS";
+import { UMBRELLA_UNITS } from "./UMBRELLA_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -21,13 +26,13 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A stick umbrella with a sliding runner, articulated stretchers, canopy gores and coupled ribs. */
 export function declareUmbrellaPart(
-  params: AutoMovieArchetypeUmbrella.IPartParams,
-  models: typeof AutoMovieArchetypeUmbrella.MODELS,
-  reference: typeof AutoMovieArchetypeUmbrella.REFERENCE,
-  buildInput: typeof AutoMovieArchetypeUmbrella.BUILD,
-  colorsInput: typeof AutoMovieArchetypeUmbrella.COLORS,
-  units: typeof AutoMovieArchetypeUmbrella.UNITS,
+  params: AutoMovieArchetypeUmbrella.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const models: typeof AutoMovieArchetypeUmbrella.MODELS = UMBRELLA_MODELS;
+  const reference: typeof AutoMovieArchetypeUmbrella.REFERENCE = UMBRELLA_REFERENCE;
+  const buildInput: typeof AutoMovieArchetypeUmbrella.BUILD = UMBRELLA_BUILD;
+  const colorsInput: typeof AutoMovieArchetypeUmbrella.COLORS = UMBRELLA_COLORS;
+  const units: typeof AutoMovieArchetypeUmbrella.UNITS = UMBRELLA_UNITS;
   const build = { ...buildInput, ...params.build };
   const open: boolean = params.open ?? reference.open;
   const modelName = params.model ?? "classic";

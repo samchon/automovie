@@ -1,3 +1,4 @@
+import { AXILLARY_CRUTCH_REFERENCE } from "./AXILLARY_CRUTCH_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAxillaryCrutch } from "../../../../templates/props/AutoMovieArchetypeAxillaryCrutch";
@@ -32,9 +33,9 @@ const WALL: number = 0.0025;
  * behind the hand, which carry the handgrip between them and the pad on top.
  */
 export function declareAxillaryCrutchPart(
-  params: AutoMovieArchetypeAxillaryCrutch.IPartParams,
-  reference: typeof AutoMovieArchetypeAxillaryCrutch.REFERENCE,
+  params: AutoMovieArchetypeAxillaryCrutch.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeAxillaryCrutch.REFERENCE = AXILLARY_CRUTCH_REFERENCE;
   const { size, kg } = ownSizes(
     {
       ...reference,

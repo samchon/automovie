@@ -1,3 +1,6 @@
+import { HAND_SAW_REFERENCE } from "./HAND_SAW_REFERENCE";
+import { HAND_SAW_COLORS } from "./HAND_SAW_COLORS";
+import { HAND_SAW_UNITS } from "./HAND_SAW_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
@@ -20,11 +23,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A hand saw with a toothed blade outline, a tooth ledge and a transverse handle. */
 export function declareHandSawPart(
-  params: AutoMovieArchetypeHandSaw.IPartParams,
-  reference: typeof AutoMovieArchetypeHandSaw.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeHandSaw.COLORS,
-  units: typeof AutoMovieArchetypeHandSaw.UNITS,
+  params: AutoMovieArchetypeHandSaw.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeHandSaw.REFERENCE = HAND_SAW_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeHandSaw.COLORS = HAND_SAW_COLORS;
+  const units: typeof AutoMovieArchetypeHandSaw.UNITS = HAND_SAW_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const keys = [
     "bladeWidth",

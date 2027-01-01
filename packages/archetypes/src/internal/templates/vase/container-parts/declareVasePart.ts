@@ -1,3 +1,5 @@
+import { VASE_REFERENCE } from "./VASE_REFERENCE";
+import { VESSEL_BANDS } from "../container-geometry/VESSEL_BANDS";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVase } from "../../../../templates/props/AutoMovieArchetypeVase";
@@ -12,9 +14,12 @@ import { roundVessel } from "../object-parts/roundVessel";
 
 /** An open vase with an upright wall. */
 export function declareVasePart(
-  params: AutoMovieArchetypeVase.IPartParams,
-  reference: Readonly<Record<AutoMovieArchetypeVase.Dimension, number>>,
+  params: AutoMovieArchetypeVase.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: Readonly<Record<AutoMovieArchetypeVase.Dimension, number>> = {
+      ...VASE_REFERENCE,
+      height: VESSEL_BANDS.vase.height.value,
+    };
   const build = VESSEL_BUILDS.vase;
   const matter: IObjectPart.Matter = params.matter ?? "glass";
   const { size, kg } = ownSizes(reference, params, [params.wall, params.floor, params.foot, params.matter]);

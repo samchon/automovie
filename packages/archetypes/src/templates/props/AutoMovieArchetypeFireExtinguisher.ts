@@ -1,12 +1,11 @@
+import { FIRE_EXTINGUISHER_KINDS } from "../../internal/templates/fire-extinguisher/hand-prop-parts/FIRE_EXTINGUISHER_KINDS";
+import { FIRE_EXTINGUISHER_CHOICES } from "../../internal/templates/fire-extinguisher/hand-prop-parts/FIRE_EXTINGUISHER_CHOICES";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-
-import { kindsOf } from "../../internal/templates/fire-extinguisher/authored-measures/kindsOf";
 
 import { declareFireExtinguisherPart } from "../../internal/templates/fire-extinguisher/hand-prop-parts/declareFireExtinguisherPart";
 import { FIRE_EXTINGUISHER_COLORS } from "../../internal/templates/fire-extinguisher/handheld-accessories/FIRE_EXTINGUISHER_COLORS";
 
 import type { FIRE_EXTINGUISHER_MODELS } from "../../internal/templates/fire-extinguisher/handheld-accessories/FIRE_EXTINGUISHER_MODELS";
-
 
 export namespace AutoMovieArchetypeFireExtinguisher {
   /** Detail level shared by this template's authored parameter records. */
@@ -78,15 +77,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
   export type Kind = keyof typeof FIRE_EXTINGUISHER_MODELS | "specimen";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    lb2_5: true,
-    lb5: true,
-    lb10: true,
-    lb10Short: true,
-    lb20: true,
-    lb30: true,
-    specimen: true,
-  });
+  export const KINDS: readonly Kind[] = FIRE_EXTINGUISHER_KINDS;
 
   /**
    * The height from the base to the valve's top, the width from the lever's end
@@ -200,14 +191,5 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    * The names a caller may choose from, by the parameter that takes them. A `specimen`,
    * of which the author states the sizes, is not among them.
    */
-  export const CHOICES = {
-    kind: kindsOf<Exclude<Kind, "specimen">>({
-      lb2_5: true,
-      lb5: true,
-      lb10: true,
-      lb10Short: true,
-      lb20: true,
-      lb30: true,
-    }),
-  } as const;
+  export const CHOICES = FIRE_EXTINGUISHER_CHOICES;
 }

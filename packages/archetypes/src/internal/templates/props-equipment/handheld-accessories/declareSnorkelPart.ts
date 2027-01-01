@@ -1,3 +1,4 @@
+import { SNORKEL_REFERENCE } from "./SNORKEL_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSnorkel } from "../../../../templates/props/AutoMovieArchetypeSnorkel";
@@ -25,9 +26,9 @@ const TUBE_DEFAULTS = {
 
 /** A snorkel mounted at its mouthpiece origin with its vertical barrel rising along `+Y`. */
 export function declareSnorkelPart(
-  params: AutoMovieArchetypeSnorkel.IPartParams,
-  reference: typeof AutoMovieArchetypeSnorkel.REFERENCE,
+  params: AutoMovieArchetypeSnorkel.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeSnorkel.REFERENCE = SNORKEL_REFERENCE;
   const { size, kg } = ownSizes(
     { ...TUBE_DEFAULTS, ...reference },
     params,

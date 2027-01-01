@@ -1,3 +1,5 @@
+import { CANDLE_REFERENCE } from "../../internal/templates/candle/CANDLE_REFERENCE";
+import { CANDLE_COLORS } from "../../internal/templates/candle/CANDLE_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -11,21 +13,14 @@ export namespace AutoMovieArchetypeCandle {
   export type Colored = "wax" | "wick";
 
   /** A candle's authored default colours. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    wax: "#f4efe1",
-    wick: "#3b3631",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = CANDLE_COLORS;
 
   /** Reference specimen measurements in metres and kilograms. */
   export const REFERENCE: Readonly<{
     length: number;
     diameter: number;
     mass: number;
-  }> = {
-    length: 0.255,
-    diameter: 0.022,
-    mass: 0.0645,
-  };
+  }> = CANDLE_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -51,7 +46,7 @@ export namespace AutoMovieArchetypeCandle {
    *
    * It has `grip` round the wax and `light` at the end of the wick.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCandlePart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCandlePart(params);
   }
 }

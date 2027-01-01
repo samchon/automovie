@@ -1,3 +1,6 @@
+import { SPINNING_ROD_REFERENCE } from "./SPINNING_ROD_REFERENCE";
+import { SPINNING_ROD_COLORS } from "./SPINNING_ROD_COLORS";
+import { SPINNING_ROD_UNITS } from "./SPINNING_ROD_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -20,11 +23,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A spinning rod with a hinged reel crank, coupled rotor, line guides and optional bending blank. */
 export function declareSpinningRodPart(
-  params: AutoMovieArchetypeSpinningRod.IPartParams,
-  reference: typeof AutoMovieArchetypeSpinningRod.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeSpinningRod.COLORS,
-  units: typeof AutoMovieArchetypeSpinningRod.UNITS,
+  params: AutoMovieArchetypeSpinningRod.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeSpinningRod.REFERENCE = SPINNING_ROD_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeSpinningRod.COLORS = SPINNING_ROD_COLORS;
+  const units: typeof AutoMovieArchetypeSpinningRod.UNITS = SPINNING_ROD_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const keys = [
     "length",

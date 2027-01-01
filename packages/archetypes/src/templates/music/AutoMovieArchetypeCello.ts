@@ -188,7 +188,7 @@ export namespace AutoMovieArchetypeCello {
   } as const;
 
   /** A cello or its bow as a composable part. */
-  export function part(params: IPartParams = { kind: "cello" }): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareCelloPart(params);
   }
 }

@@ -8,7 +8,6 @@ import { INFUSION_STAND_COLORS } from "../../internal/templates/infusion-stand/m
 
 import { MOBILITY_AID_UNITS } from "../../internal/templates/infusion-stand/mobility-aid-geometry/MOBILITY_AID_UNITS";
 
-
 export namespace AutoMovieArchetypeInfusionStand {
   /** Detail level shared by this template's authored parameter records. */
   interface IDetailOptions {
@@ -27,7 +26,7 @@ export namespace AutoMovieArchetypeInfusionStand {
    * The published mass holds at every height, and a stand of other sizes weighs
    * by its matter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareInfusionStandPart(params);
   }
 

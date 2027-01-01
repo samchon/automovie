@@ -1,3 +1,5 @@
+import { BOOK_REFERENCE } from "./BOOK_REFERENCE";
+import { BOOK_COLORS } from "./BOOK_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -56,10 +58,10 @@ function paperLeaf(
 
 /** A closed book on its back at the origin, spine at `-X`, with hinge, cover and page joints. */
 export function declareBookPart(
-  params: AutoMovieArchetypeBook.IPartParams,
-  reference: typeof AutoMovieArchetypeBook.REFERENCE,
-  colors: typeof AutoMovieArchetypeBook.COLORS,
+  params: AutoMovieArchetypeBook.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeBook.REFERENCE = BOOK_REFERENCE;
+  const colors: typeof AutoMovieArchetypeBook.COLORS = BOOK_COLORS;
   const width: Measure = params.width ?? reference.width;
   const length: Measure = params.length ?? reference.length;
   const thickness: Measure = params.thickness ?? reference.thickness;

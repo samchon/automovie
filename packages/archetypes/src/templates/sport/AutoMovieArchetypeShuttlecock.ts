@@ -1,3 +1,4 @@
+import { SHUTTLECOCK_BANDS } from "../../internal/templates/shuttlecock/SHUTTLECOCK_BANDS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
@@ -6,13 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareShuttlecockPart } from "../../internal/templates/shuttlecock/declareShuttlecockPart";
-import { AutoMovieArchetypeDraw } from "../../primitives/assembly/AutoMovieArchetypeDraw";
-
-const SHUTTLECOCK_BWF_SOURCE = {
-  type: "web",
-  title: "BWF Laws of Badminton, 26 April 2025, 2.2",
-  address: "https://badminton.dk/wp-content/uploads/2025/11/Section-4.1-Laws-of-Badminton-26-April-2025-V5.0-1-.pdf",
-} as const;
 
 /** A feathered badminton shuttlecock. */
 export namespace AutoMovieArchetypeShuttlecock {
@@ -32,12 +26,7 @@ export namespace AutoMovieArchetypeShuttlecock {
   };
 
   /** BWF Law 2.2's shuttlecock dimensions and mass limits. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {
-    corkDiameter: AutoMovieArchetypeDraw.band("m", 0.025, 0.028, SHUTTLECOCK_BWF_SOURCE),
-    featherLength: AutoMovieArchetypeDraw.band("m", 0.062, 0.07, SHUTTLECOCK_BWF_SOURCE),
-    skirtDiameter: AutoMovieArchetypeDraw.band("m", 0.058, 0.068, SHUTTLECOCK_BWF_SOURCE),
-    mass: AutoMovieArchetypeDraw.band("kg", 0.00474, 0.0055, SHUTTLECOCK_BWF_SOURCE),
-  };
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = SHUTTLECOCK_BANDS;
 
   /** Reference feather measurements, metres. */
   export const REFERENCE = {

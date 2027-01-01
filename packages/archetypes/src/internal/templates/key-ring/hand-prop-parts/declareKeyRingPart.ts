@@ -1,3 +1,4 @@
+import { KEY_RING_REFERENCE } from "./KEY_RING_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeKeyRing } from "../../../../templates/props/AutoMovieArchetypeKeyRing";
@@ -29,9 +30,9 @@ const MINIMUM_KEYS = 0;
  * each square to the wire and swinging about it.
  */
 export function declareKeyRingPart(
-  params: AutoMovieArchetypeKeyRing.IPartParams,
-  reference: typeof AutoMovieArchetypeKeyRing.REFERENCE,
+  params: AutoMovieArchetypeKeyRing.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeKeyRing.REFERENCE = KEY_RING_REFERENCE;
   const colors = { ...KEY_RING_COLORS, ...params.colors };
   const { size, kg } = ownSizes(reference, params, [
     params.keyCount,

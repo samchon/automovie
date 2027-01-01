@@ -1,3 +1,4 @@
+import { FEEDING_BOTTLE_REFERENCE } from "./FEEDING_BOTTLE_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
@@ -20,9 +21,9 @@ type Measure = IObjectPart.Measure;
 
 /** An infant's bottle, its barrel drawn in to a hollow teat. */
 export function declareFeedingBottlePart(
-  params: AutoMovieArchetypeFeedingBottle.IPartParams,
-  reference: typeof AutoMovieArchetypeFeedingBottle.REFERENCE,
+  params: AutoMovieArchetypeFeedingBottle.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeFeedingBottle.REFERENCE = FEEDING_BOTTLE_REFERENCE;
   const build: AutoMovieArchetypeFeedingBottle.IBuild = {
     ...FEEDING_BOTTLE_BUILD,
     ...params.build,

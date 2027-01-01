@@ -1,3 +1,5 @@
+import { CLOTH_REFERENCE } from "./CLOTH_REFERENCE";
+import { CLOTH_COLORS } from "./CLOTH_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -27,10 +29,10 @@ function site(
 
 /** A towel or sheet lying flat, or a flag mounted on its staff. */
 export function declareClothPart(
-  params: AutoMovieArchetypeCloth.IPartParams,
-  reference: typeof AutoMovieArchetypeCloth.REFERENCE,
-  colors: typeof AutoMovieArchetypeCloth.COLORS,
+  params: AutoMovieArchetypeCloth.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeCloth.REFERENCE = CLOTH_REFERENCE;
+  const colors: typeof AutoMovieArchetypeCloth.COLORS = CLOTH_COLORS;
   const palette = { ...colors, ...(params.model === "flag" ? params.colors ?? {} : {}) };
   if (params.model === "flag") return flag(params, reference.flag, palette);
   const model = params.model ?? "towel";

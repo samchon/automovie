@@ -1,3 +1,6 @@
+import { HAMMOCK_REFERENCE } from "./HAMMOCK_REFERENCE";
+import { HAMMOCK_BUILD } from "./HAMMOCK_BUILD";
+import { HAMMOCK_COLORS } from "./HAMMOCK_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelShapeLoft,
@@ -30,11 +33,11 @@ const ENDS = [
 
 /** A quilted cloth between two spreader bars roped to two posts along `X`, swinging on `hanger`. */
 export function declareHammockPart(
-  params: AutoMovieArchetypeHammock.IPartParams,
-  reference: typeof AutoMovieArchetypeHammock.REFERENCE,
-  defaultBuild: typeof AutoMovieArchetypeHammock.BUILD,
-  defaultColors: typeof AutoMovieArchetypeHammock.COLORS,
+  params: AutoMovieArchetypeHammock.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeHammock.REFERENCE = HAMMOCK_REFERENCE;
+  const defaultBuild: typeof AutoMovieArchetypeHammock.BUILD = HAMMOCK_BUILD;
+  const defaultColors: typeof AutoMovieArchetypeHammock.COLORS = HAMMOCK_COLORS;
   const build = {
     ropes: (params.build?.ropes ?? defaultBuild.ropes) as readonly number[],
     cloth: typeof params.build?.cloth === "number" ? params.build.cloth : defaultBuild.cloth,

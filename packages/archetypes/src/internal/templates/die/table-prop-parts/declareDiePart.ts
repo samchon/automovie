@@ -1,3 +1,4 @@
+import { DIE_REFERENCE } from "./DIE_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDie } from "../../../../templates/props/AutoMovieArchetypeDie";
@@ -21,9 +22,9 @@ const { plus, times } = MEASURE;
 
 /** A six-sided plastic die resting on its six, with its pips printed on every side. */
 export function declareDiePart(
-  params: AutoMovieArchetypeDie.IPartParams,
-  { mass }: Pick<AutoMovieArchetypeDie.IParams, "mass">,
+  params: AutoMovieArchetypeDie.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const { mass }: Pick<AutoMovieArchetypeDie.IParams, "mass"> = DIE_REFERENCE;
   const { size, kg } = ownSizes({ side: DIE.side, mass }, params);
   const { side } = size;
   const half: Measure = times(0.5, side);

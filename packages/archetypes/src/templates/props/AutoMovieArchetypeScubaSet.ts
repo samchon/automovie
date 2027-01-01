@@ -1,6 +1,7 @@
+import { SCUBA_SET_PUBLIC_REFERENCE } from "../../internal/templates/props-equipment/wearable-geometry/SCUBA_SET_PUBLIC_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelLine, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 import { SCUBA_SET_COLORS } from "../../internal/templates/props-equipment/wearable-geometry/SCUBA_SET_COLORS";
-import { SCUBA_SET_REFERENCE } from "../../internal/templates/props-equipment/wearable-geometry/SCUBA_SET_REFERENCE";
+
 import { SCUBA_SET_UNITS } from "../../internal/templates/props-equipment/wearable-geometry/SCUBA_SET_UNITS";
 import { declareScubaSetPart } from "../../internal/templates/props-equipment/wearable-geometry/declareScubaSetPart";
 
@@ -65,12 +66,7 @@ export namespace AutoMovieArchetypeScubaSet {
    * One complete layout for display and for callers without a measured scuba
    * set. Its sizes are estimates that an author can state over.
    */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    ...SCUBA_SET_REFERENCE,
-    length: 0.65,
-    diameter: 0.18,
-    mass: 17.5,
-  };
+  export const REFERENCE: Readonly<Record<Dimension, number>> = SCUBA_SET_PUBLIC_REFERENCE;
 
   /**
    * The parts that have a color of their own:
@@ -131,7 +127,7 @@ export namespace AutoMovieArchetypeScubaSet {
   }
 
   /** Declare a scuba cylinder, buoyancy jacket and regulator with `wear`, `regulator` and `hosePort`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareScubaSetPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareScubaSetPart(params);
   }
 }

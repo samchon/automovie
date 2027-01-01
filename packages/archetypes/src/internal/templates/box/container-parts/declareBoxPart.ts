@@ -1,3 +1,4 @@
+import { BOX_REFERENCE } from "./BOX_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieModelConstraint, IAutoMovieModelLimit, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBox } from "../../../../templates/props/AutoMovieArchetypeBox";
@@ -27,9 +28,9 @@ type Dim = "width" | "height" | "depth" | "board" | "minorReach" | "load" | "rat
 
 /** A folding or taped-shut carton, plain walls or two handles at its sides. */
 export function declareBoxPart(
-  params: AutoMovieArchetypeBox.IPartParams,
-  reference: Readonly<Record<"width" | "height" | "depth" | "mass", number>>,
+  params: AutoMovieArchetypeBox.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: Readonly<Record<"width" | "height" | "depth" | "mass", number>> = BOX_REFERENCE;
   const build: AutoMovieArchetypeBox.IBuild = {
     board: params.build?.board ?? BOX_BUILD.board,
     bar: { ...BOX_BUILD.bar, ...params.build?.bar },

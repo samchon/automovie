@@ -1,3 +1,6 @@
+import { WALL_CLOCK_REFERENCE } from "./WALL_CLOCK_REFERENCE";
+import { WALL_CLOCK_COLORS } from "./WALL_CLOCK_COLORS";
+import { WALL_CLOCK_UNITS } from "./WALL_CLOCK_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -41,11 +44,11 @@ const HANDS = [
 
 /** A round clock with its back on the wall, whose second hand drives the other two. */
 export function declareWallClockPart(
-  params: AutoMovieArchetypeWallClock.IPartParams,
-  reference: typeof AutoMovieArchetypeWallClock.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeWallClock.COLORS,
-  units: typeof AutoMovieArchetypeWallClock.UNITS,
+  params: AutoMovieArchetypeWallClock.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeWallClock.REFERENCE = WALL_CLOCK_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeWallClock.COLORS = WALL_CLOCK_COLORS;
+  const units: typeof AutoMovieArchetypeWallClock.UNITS = WALL_CLOCK_UNITS;
   const baseKeys = [
     "diameter", "depth", "rim", "hourLength", "minuteLength", "secondLength", "handThickness",
   ];

@@ -1,0 +1,1 @@
+export const HAMMER_THROW_SOURCE = { type: "web" as const, title: "World Athletics Competition and Technical Rules, 2020 edition", address: "https://athletics.lv/file/download/61151", reads: "Technical Rule 36.4 to 36.8, the hammer" } as const;

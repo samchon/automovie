@@ -1,3 +1,4 @@
+import { BOX_REFERENCE } from "../../internal/templates/box/container-parts/BOX_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 import { BOX_BUILD } from "../../internal/templates/box/container-geometry/BOX_BUILD";
 import { BOX_COLORS } from "../../internal/templates/box/container-geometry/BOX_COLORS";
@@ -161,12 +162,7 @@ export namespace AutoMovieArchetypeBox {
    */
   export const REFERENCE: Readonly<
     Pick<IParams, "width" | "height" | "depth" | "mass">
-  > = {
-    width: 0.43,
-    height: 0.33,
-    depth: 0.36,
-    mass: 0.6,
-  };
+  > = BOX_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -235,7 +231,7 @@ export namespace AutoMovieArchetypeBox {
    *
    * @param params What differs from the reference carton.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareBoxPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBoxPart(params);
   }
 }

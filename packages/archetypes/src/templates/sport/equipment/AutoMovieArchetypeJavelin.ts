@@ -1,7 +1,7 @@
+import { JAVELIN_BANDS } from "../../../internal/templates/sport-equipment/JAVELIN_BANDS";
 import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareJavelinPart } from "../../../internal/templates/sport-equipment/declareJavelinPart";
-import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 
 /** Declares a javelin for competition. */
 export namespace AutoMovieArchetypeJavelin {
@@ -18,19 +18,8 @@ export namespace AutoMovieArchetypeJavelin {
   export const UNITS: Readonly<Record<Dimension, "m" | "kg" | "">> = {
     length: "m", diameter: "m", balance: "m", cordWidth: "m", headLength: "m", tip: "m", nose: "", headEnd: "", front: "", rear: "", tail: "", end: "m", mass: "kg",
   };
-  const source = { type: "web" as const, title: "World Athletics Competition and Technical Rules, 2020 edition", address: "https://athletics.lv/file/download/61151", reads: "Technical Rule 38.7 to 38.13, the javelin" } as const;
-  export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>> = {
-    men: {
-      length: AutoMovieArchetypeDraw.band("m", 2.6, 2.7, source),
-      diameter: AutoMovieArchetypeDraw.band("m", 0.025, 0.03, source),
-      balance: AutoMovieArchetypeDraw.band("m", 0.9, 1.06, source),
-    },
-    women: {
-      length: AutoMovieArchetypeDraw.band("m", 2.2, 2.3, source),
-      diameter: AutoMovieArchetypeDraw.band("m", 0.02, 0.025, source),
-      balance: AutoMovieArchetypeDraw.band("m", 0.8, 0.92, source),
-    },
-  };
+
+  export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>> = JAVELIN_BANDS;
   export interface IPartParams extends Readonly<Partial<Record<Exclude<Dimension, "mass"> | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly kind?: Kind;
     readonly cordThickness?: IAutoMovieModelDeclaration.IExpression<string>;
@@ -42,4 +31,3 @@ export namespace AutoMovieArchetypeJavelin {
   }
   export const CHOICES = { kind: ["men", "women"] as const } as const;
 }
-

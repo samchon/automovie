@@ -1,3 +1,4 @@
+import { FEEDING_BOTTLE_REFERENCE } from "../../internal/templates/feeding-bottle/container-parts/FEEDING_BOTTLE_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { FEEDING_BOTTLE_BUILD } from "../../internal/templates/feeding-bottle/container-geometry/FEEDING_BOTTLE_BUILD";
 import { FEEDING_BOTTLE_COLORS } from "../../internal/templates/feeding-bottle/container-geometry/FEEDING_BOTTLE_COLORS";
@@ -119,14 +120,7 @@ export namespace AutoMovieArchetypeFeedingBottle {
    */
   export const REFERENCE: Readonly<
     Record<Exclude<Dimension, "milkMass">, number>
-  > = {
-    height: 0.18,
-    diameter: 0.06,
-    teatLength: 0.03,
-    teatDiameter: 0.016,
-    mass: 0.22,
-    teatMass: 0.012,
-  };
+  > = FEEDING_BOTTLE_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -172,7 +166,7 @@ export namespace AutoMovieArchetypeFeedingBottle {
    *
    * @param params What differs from the default bottle.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareFeedingBottlePart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFeedingBottlePart(params);
   }
 }

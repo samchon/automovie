@@ -1,3 +1,4 @@
+import { BOXING_GLOVE_CHOICES } from "../../internal/templates/gym/gym-parts/BOXING_GLOVE_CHOICES";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -8,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { PartMeasure } from "../../internal/templates/gym/animal-parts/PartMeasure";
-import { kindsOf } from "../../internal/templates/gym/authored-measures/kindsOf";
+
 import { declareBoxingGlovePart } from "../../internal/templates/gym/gym-parts/declareBoxingGlovePart";
 import { BOXING_GLOVE_BANDS } from "../../internal/templates/gym/training-apparatus/BOXING_GLOVE_BANDS";
 import { BOXING_GLOVE_UNITS } from "../../internal/templates/gym/training-apparatus/BOXING_GLOVE_UNITS";
@@ -109,9 +110,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * The names a caller may choose from, by the parameter that takes them. A `specimen`,
    * of which the author states the sizes, is not among them.
    */
-  export const CHOICES = {
-    weight: kindsOf<Weight>(BOXING_GLOVE_WEIGHTS),
-  } as const;
+  export const CHOICES = BOXING_GLOVE_CHOICES;
 
   /** Reference glove width in metres. */
   export const REFERENCE = { width: 0.13 } as const;

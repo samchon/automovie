@@ -1,3 +1,4 @@
+import { GUITAR_BANDS } from "../../internal/templates/guitar/GUITAR_BANDS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -6,14 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareGuitarPart } from "../../internal/templates/guitar/declareGuitarPart";
-import { AutoMovieArchetypeDraw } from "../../primitives/assembly/AutoMovieArchetypeDraw";
-import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
-
-const D28_SOURCE = {
-  type: "web" as const,
-  title: "Martin D-28 acoustic guitar specification",
-  address: "https://www.martinguitar.com/guitars/standard-series/D-28.html",
-} as const;
 
 /** Declares a steel-string guitar with frets, strings and tuning pegs. */
 export namespace AutoMovieArchetypeGuitar {
@@ -91,11 +84,7 @@ export namespace AutoMovieArchetypeGuitar {
   };
 
   /** Published figures of a Martin D-28. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> = {
-    scale: AutoMovieArchetypeDraw.value("m", 25.4 * AutoMovieArchetypeUnits.INCH, D28_SOURCE),
-    nut: AutoMovieArchetypeDraw.value("m", 1.75 * AutoMovieArchetypeUnits.INCH, D28_SOURCE),
-    saddle: AutoMovieArchetypeDraw.value("m", (2 + 5 / 32) * AutoMovieArchetypeUnits.INCH, D28_SOURCE),
-  };
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> = GUITAR_BANDS;
 
   /** Colored parts. */
   export type Colored = "side" | "top" | "neck" | "board" | "bone" | "metal";

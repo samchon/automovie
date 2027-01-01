@@ -1,5 +1,7 @@
+import { NECKTIE_CHOICES } from "../../internal/templates/props-equipment/necktie/NECKTIE_CHOICES";
+import { NECKTIE_REFERENCE } from "../../internal/templates/props-equipment/necktie/NECKTIE_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelLine, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/props-equipment/authored-measures/kindsOf";
+
 import { NECKTIE_COLORS } from "../../internal/templates/props-equipment/necktie/NECKTIE_COLORS";
 import { NECKTIE_UNITS } from "../../internal/templates/props-equipment/necktie/NECKTIE_UNITS";
 import { declareNecktiePart } from "../../internal/templates/props-equipment/necktie/declareNecktiePart";
@@ -145,34 +147,10 @@ export namespace AutoMovieArchetypeNecktie {
   export const REFERENCE: {
     readonly necktie: Omit<INecktieParams, "kind" | "location" | "id">;
     readonly bowtie: Omit<IBowtieParams, "kind" | "location" | "id">;
-  } = {
-    necktie: {
-      length: 0.55,
-      bladeWidth: 0.08,
-      tailWidth: 0.045,
-      knotDrop: 0.08,
-      knotSize: 0.05,
-      collarRadius: 0.065,
-      thickness: 0.002,
-      mass: 0.06,
-    },
-    bowtie: {
-      wingSpan: 0.12,
-      wingHeight: 0.06,
-      knotSize: 0.025,
-      collarRadius: 0.065,
-      thickness: 0.004,
-      mass: 0.03,
-    },
-  };
+  } = NECKTIE_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      necktie: true,
-      bowtie: true,
-    }),
-  } as const;
+  export const CHOICES = NECKTIE_CHOICES;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -197,7 +175,7 @@ export namespace AutoMovieArchetypeNecktie {
       });
 
   /** Declare a necktie (with `knotDrop` slider) or bow tie standing on `y = 0`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareNecktiePart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareNecktiePart(params);
   }
 }

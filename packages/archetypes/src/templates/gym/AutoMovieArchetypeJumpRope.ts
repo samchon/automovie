@@ -1,3 +1,4 @@
+import { JUMP_ROPE_CHOICES } from "../../internal/templates/gym/gym-parts/JUMP_ROPE_CHOICES";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -6,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { PartMeasure } from "../../internal/templates/gym/animal-parts/PartMeasure";
-import { kindsOf } from "../../internal/templates/gym/authored-measures/kindsOf";
 
 import { declareJumpRopePart } from "../../internal/templates/gym/gym-parts/declareJumpRopePart";
 import { JUMP_ROPE_CABLES } from "../../internal/templates/gym/training-apparatus/JUMP_ROPE_CABLES";
@@ -141,17 +141,7 @@ export namespace AutoMovieArchetypeJumpRope {
    * The names a caller may choose from, by the parameter that takes them. A `specimen`,
    * of which the author states the sizes, is not among them.
    */
-  export const CHOICES = {
-    cable: kindsOf<Cable>({
-      "10ft": true,
-      "11ft": true,
-    }),
-    handle: kindsOf<Handle>({
-      "SR-1": true,
-      "SR-1S": true,
-      "SR-1L": true,
-    }),
-  } as const;
+  export const CHOICES = JUMP_ROPE_CHOICES;
 
   /** Reference mass in kilograms. */
   export const REFERENCE = { mass: 0.15 } as const;

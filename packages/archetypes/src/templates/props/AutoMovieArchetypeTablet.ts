@@ -1,5 +1,6 @@
+import { TABLET_CHOICES } from "../../internal/templates/tablet/device-forms/TABLET_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/tablet/authored-measures/kindsOf";
+
 import { declareTabletPart } from "../../internal/templates/tablet/device-forms/declareTabletPart";
 import { HANDHELD_DEVICE_UNITS } from "../../internal/templates/tablet/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import { TABLET_BUILD } from "../../internal/templates/tablet/handheld-electronics/TABLET_BUILD";
@@ -22,8 +23,8 @@ export namespace AutoMovieArchetypeTablet {
    * The power key is the control `topButton`. It stands out by its stroke and goes down flush.
    * A tablet of the author's own sizes weighs by its matter unless `kg` states its mass.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareTabletPart(params, MODELS, { ...BUILD, ...params.build });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTabletPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -148,5 +149,5 @@ export namespace AutoMovieArchetypeTablet {
   > = TABLET_MODELS;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
+  export const CHOICES = TABLET_CHOICES;
 }

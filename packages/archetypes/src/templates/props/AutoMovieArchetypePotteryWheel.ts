@@ -1,3 +1,5 @@
+import { POTTERY_WHEEL_REFERENCE } from "../../internal/templates/potterywheel/POTTERY_WHEEL_REFERENCE";
+import { POTTERY_WHEEL_COLORS } from "../../internal/templates/potterywheel/POTTERY_WHEEL_COLORS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declarePotteryWheelPart } from "../../internal/templates/potterywheel/declarePotteryWheelPart";
@@ -11,11 +13,7 @@ export namespace AutoMovieArchetypePotteryWheel {
   /** Coloured parts. */
   export type Colored = "stand" | "head" | "clay";
   /** Default colours. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    stand: "#4a4d50",
-    head: "#7b8086",
-    clay: "#9c6b4a",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = POTTERY_WHEEL_COLORS;
   /** Sizes of the wheel and clay. */
   export interface ISize {
     readonly height: number;
@@ -38,19 +36,7 @@ export namespace AutoMovieArchetypePotteryWheel {
     colors?: Readonly<Partial<Record<Colored, string>>>;
   }
   /** Reference sizes. */
-  export const REFERENCE: Readonly<ISize> = {
-    height: 0.75,
-    head: 0.35,
-    headThickness: 0.03,
-    column: 0.12,
-    clay: 0.08,
-    floor: 0.02,
-    wall: 0.015,
-    start: 0.1,
-    rise: 0.12,
-    mark: 0.1,
-    mass: 18,
-  };
+  export const REFERENCE: Readonly<ISize> = POTTERY_WHEEL_REFERENCE;
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
   /** What differs from the reference wheel. */
@@ -60,7 +46,7 @@ export namespace AutoMovieArchetypePotteryWheel {
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
   /** Declare a potter's wheel standing on the origin along +Y. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declarePotteryWheelPart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePotteryWheelPart(params);
   }
 }

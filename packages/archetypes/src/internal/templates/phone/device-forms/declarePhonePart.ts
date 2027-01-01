@@ -1,3 +1,5 @@
+import { PHONE_MODELS } from "../handheld-electronics/PHONE_MODELS";
+import { PHONE_BUILD } from "../handheld-electronics/PHONE_BUILD";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypePhone } from "../../../../templates/props/AutoMovieArchetypePhone";
@@ -29,10 +31,10 @@ const RIM: number = 0.3;
 
 /** An upright phone: a frame between two plates of glass, with the wake key at `+X`. */
 export function declarePhonePart(
-  params: AutoMovieArchetypePhone.IPartParams,
-  models: typeof AutoMovieArchetypePhone.MODELS,
-  build: AutoMovieArchetypePhone.IBuild,
+  params: AutoMovieArchetypePhone.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const models: typeof AutoMovieArchetypePhone.MODELS = PHONE_MODELS;
+  const build: AutoMovieArchetypePhone.IBuild = { ...PHONE_BUILD, ...params.build };
   const { size, kg, sizing } = deviceCase("phone", params.model ?? "iphone16", models, params);
   const { width, height, thickness } = size;
   const { display, earpiece, lens, microphone, sideButton, selfie, hold } = build;

@@ -1,3 +1,5 @@
+import { PARACHUTE_CANOPY_REFERENCE } from "./PARACHUTE_CANOPY_REFERENCE";
+import { PARACHUTE_CANOPY_COLORS } from "./PARACHUTE_CANOPY_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -17,10 +19,10 @@ type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** An open round canopy on eight lines, with a harness and two risers. */
 export function declareParachuteCanopyPart(
-  params: AutoMovieArchetypeParachuteCanopy.IPartParams,
-  reference: Readonly<Record<AutoMovieArchetypeParachuteCanopy.Dimension, number>>,
-  defaults: Readonly<Record<"canopy" | "line" | "riser", string>>,
+  params: AutoMovieArchetypeParachuteCanopy.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: Readonly<Record<AutoMovieArchetypeParachuteCanopy.Dimension, number>> = PARACHUTE_CANOPY_REFERENCE;
+  const defaults: Readonly<Record<"canopy" | "line" | "riser", string>> = PARACHUTE_CANOPY_COLORS;
   const radius: Measure = params.radius ?? reference.radius;
   const height: Measure = params.height ?? reference.height;
   const thickness: Measure = params.thickness ?? reference.thickness;

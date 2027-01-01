@@ -1,3 +1,6 @@
+import { MAKEUP_ITEM_REFERENCE } from "../../internal/templates/makeupitem/MAKEUP_ITEM_REFERENCE";
+import { MAKEUP_ITEM_BUILDS } from "../../internal/templates/makeupitem/MAKEUP_ITEM_BUILDS";
+import { MAKEUP_ITEM_COLORS } from "../../internal/templates/makeupitem/MAKEUP_ITEM_COLORS";
 import type {
   IAutoMovieColor,
   IAutoMovieModelDeclaration,
@@ -49,16 +52,7 @@ export namespace AutoMovieArchetypeMakeupItem {
     | MascaraWandDimension
     | MascaraWandOpenDimension;
   /** Default colours. */
-  export const COLORS = {
-    handle: "#1d1a19",
-    ferrule: "#c9a55c",
-    bristles: "#6b4a3a",
-    tube: "#1d1b22",
-    mascara: "#0b0a0c",
-    cap: "#8a2f52",
-    rod: "#c9c9cc",
-    brush: "#111013",
-  } as const;
+  export const COLORS = MAKEUP_ITEM_COLORS;
   /** Coloured parts. */
   export type Colored = keyof typeof COLORS;
   /** Brush build proportions. */
@@ -73,10 +67,7 @@ export namespace AutoMovieArchetypeMakeupItem {
     readonly root: number;
   }
   /** Default builds. */
-  export const BUILDS: Readonly<{ makeupBrush: IBrushBuild; mascaraWand: IWandBuild }> = {
-    makeupBrush: { belly: 0.6 },
-    mascaraWand: { belly: 0.5, tip: 0.4, end: { radius: 0.8, length: 0.1 }, root: 0.05 },
-  };
+  export const BUILDS: Readonly<{ makeupBrush: IBrushBuild; mascaraWand: IWandBuild }> = MAKEUP_ITEM_BUILDS;
   /** Reference dimensions. */
   export interface IReference {
     readonly makeupBrush: Readonly<Record<BrushDimension, number>>;
@@ -84,36 +75,7 @@ export namespace AutoMovieArchetypeMakeupItem {
     readonly mascaraWand: Readonly<Record<MascaraWandDimension, number>>;
   }
   /** Reference specimens. */
-  export const REFERENCE: IReference = {
-    makeupBrush: {
-      handleLength: 0.133,
-      handleDiameter: 0.012,
-      ferruleLength: 0.027,
-      ferruleDiameter: 0.012,
-      bristleLength: 0.045,
-      bristleDiameter: 0.03,
-      mass: 0.0495,
-    },
-    mascaraTube: {
-      tubeLength: 0.0725,
-      tubeDiameter: 0.018,
-      wallThickness: 0.0018,
-      capLength: 0.035,
-      capDiameter: 0.018,
-      mass: 0.018,
-    },
-    mascaraWand: {
-      tubeLength: 0.0725,
-      wallThickness: 0.0018,
-      capLength: 0.035,
-      capDiameter: 0.018,
-      stemLength: 0.042,
-      stemDiameter: 0.0025,
-      brushLength: 0.025,
-      brushDiameter: 0.009,
-      mass: 0.007,
-    },
-  };
+  export const REFERENCE: IReference = MAKEUP_ITEM_REFERENCE;
   /** Mascara fill inside a tube. */
   export interface IMascara { readonly level: number; readonly density?: number }
   /** Choices. */
@@ -150,7 +112,7 @@ export namespace AutoMovieArchetypeMakeupItem {
   /** Any makeup item params. */
   export type IPartParams = IBrushPartParams | IMascaraTubePartParams | IMascaraWandPartParams;
   /** Declare a grooming item on the origin. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareMakeupItemPart(params, REFERENCE, BUILDS, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareMakeupItemPart(params);
   }
 }

@@ -1,3 +1,5 @@
+import { HOSPITAL_BED_BUILD } from "../../internal/templates/hospital-bed/HOSPITAL_BED_BUILD";
+import { HOSPITAL_BED_BANDS } from "../../internal/templates/hospital-bed/HOSPITAL_BED_BANDS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
@@ -9,13 +11,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareHospitalBedPart } from "../../internal/templates/hospital-bed/declareHospitalBedPart";
-import { AutoMovieArchetypeDraw } from "../../primitives/assembly/AutoMovieArchetypeDraw";
-
-const GOBED_SOURCE = {
-  type: "web" as const,
-  title: "Stryker GoBed II bed specification sheet",
-  address: "https://www.stryker.com/us/en/acute-care/products/gobed-ii.html",
-} as const;
 
 /** Constructs a hospital bed that rolls, lifts, sits up and drops its rails. */
 export namespace AutoMovieArchetypeHospitalBed {
@@ -69,28 +64,7 @@ export namespace AutoMovieArchetypeHospitalBed {
   }
 
   /** The build where the author states none. */
-  export const BUILD: Readonly<IBuild> = {
-    lowest: 0.368,
-    highest: 0.737,
-    caster: 0.152,
-    casterWidth: 0.03,
-    casterRoom: 0.02,
-    casterMount: 0.5,
-    casterTrail: 0.03,
-    casterArm: 0.008,
-    casterSpread: 1 / 3,
-    chassis: 0.06,
-    column: 0.06,
-    columnPlace: 0.25,
-    columnFloor: 0.05,
-    columnWall: 0.009,
-    columnPlay: 0.001,
-    deck: 0.04,
-    panel: 0.02,
-    backrest: 0.4,
-    backrestTurn: 60,
-    mattressDensity: 0.3,
-  };
+  export const BUILD: Readonly<IBuild> = HOSPITAL_BED_BUILD;
 
   /** What has a color of its own. */
   export type Colored = "frame" | "mattress" | "tyre";
@@ -115,18 +89,7 @@ export namespace AutoMovieArchetypeHospitalBed {
   };
 
   /** The published sizes. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> = {
-    width: AutoMovieArchetypeDraw.value("m", 0.91, { ...GOBED_SOURCE, reads: "the patient surface" }),
-    length: AutoMovieArchetypeDraw.value("m", 2.13, { ...GOBED_SOURCE, reads: "the patient surface" }),
-    overallLength: AutoMovieArchetypeDraw.value("m", 2.394, GOBED_SOURCE),
-    overallWidth: AutoMovieArchetypeDraw.value("m", 1.016, GOBED_SOURCE),
-    litter: AutoMovieArchetypeDraw.band("m", 0.368, 0.737, { ...GOBED_SOURCE, reads: "the litter top's range" }),
-    rail: AutoMovieArchetypeDraw.value("m", 0.22, {
-      type: "web",
-      title: "Hospital bed siderail height estimate",
-      address: "https://www.stryker.com/us/en/acute-care/products/gobed-ii.html",
-    }),
-  };
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> = HOSPITAL_BED_BANDS;
 
   /** Reference measurements in metres and kilograms. */
   export const REFERENCE = { mass: 200, thickness: 0.15 } as const;

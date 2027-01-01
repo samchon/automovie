@@ -1,3 +1,5 @@
+import { CHOPSTICKS_REFERENCE } from "../../internal/templates/chopsticks/CHOPSTICKS_REFERENCE";
+import { CHOPSTICKS_COLORS } from "../../internal/templates/chopsticks/CHOPSTICKS_COLORS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -21,7 +23,7 @@ export namespace AutoMovieArchetypeChopsticks {
   export type Colored = "sticks";
 
   /** Authored default colours. */
-  export const COLORS: Readonly<Record<Colored, string>> = { sticks: "#a0743c" };
+  export const COLORS: Readonly<Record<Colored, string>> = CHOPSTICKS_COLORS;
 
   /** Compatibility create-style parameters. */
   export interface IParams {
@@ -46,9 +48,7 @@ export namespace AutoMovieArchetypeChopsticks {
   export const CHOICES = { kind: ["pair", "single"] as const } as const;
 
   /** Estimated sizes of a pair. */
-  export const REFERENCE: Readonly<Omit<ISize, "hold">> = {
-    length: 0.24, diameter: 0.006, gripLength: 0.06, spread: 12, mass: 0.02,
-  };
+  export const REFERENCE: Readonly<Omit<ISize, "hold">> = CHOPSTICKS_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeChopsticks {
   }
 
   /** Declare one chopstick or a pair in a hand. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareChopsticksPart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareChopsticksPart(params);
   }
 }

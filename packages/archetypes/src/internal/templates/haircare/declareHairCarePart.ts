@@ -1,3 +1,8 @@
+import { HAIR_CARE_REFERENCE } from "./HAIR_CARE_REFERENCE";
+import { HAIR_CARE_PADDLE_BUILD } from "./HAIR_CARE_PADDLE_BUILD";
+import { HAIR_CARE_ROUND_BUILD } from "./HAIR_CARE_ROUND_BUILD";
+import { HAIR_CARE_DRYER_BUILD } from "./HAIR_CARE_DRYER_BUILD";
+import { HAIR_CARE_COLORS } from "./HAIR_CARE_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -43,15 +48,15 @@ function site(
 
 /** Declare a paddle/round hairbrush or pistol-grip hairdryer on the origin. */
 export function declareHairCarePart(
-  params: AutoMovieArchetypeHairCare.IPartParams,
-  reference: typeof AutoMovieArchetypeHairCare.REFERENCE,
-  builds: {
+  params: AutoMovieArchetypeHairCare.IPartParams = {},
+): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeHairCare.REFERENCE = HAIR_CARE_REFERENCE;
+  const builds: {
     readonly paddle: AutoMovieArchetypeHairCare.IPaddleBuild;
     readonly round: AutoMovieArchetypeHairCare.IRoundBuild;
     readonly dryer: AutoMovieArchetypeHairCare.IDryerBuild;
-  },
-  defaultColors: typeof AutoMovieArchetypeHairCare.COLORS,
-): IAutoMoviePartAssembly {
+  } = { paddle: HAIR_CARE_PADDLE_BUILD, round: HAIR_CARE_ROUND_BUILD, dryer: HAIR_CARE_DRYER_BUILD };
+  const defaultColors: typeof AutoMovieArchetypeHairCare.COLORS = HAIR_CARE_COLORS;
   if (params.kind === "hairdryer") {
     const ref = reference.hairdryer;
     const form = { ...builds.dryer, ...params.build };

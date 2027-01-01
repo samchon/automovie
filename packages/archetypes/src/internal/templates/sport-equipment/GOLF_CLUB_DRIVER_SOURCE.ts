@@ -1,0 +1,1 @@
+export const GOLF_CLUB_DRIVER_SOURCE = { type: "web" as const, title: "PING G440 MAX driver", address: "https://ping.com/clubs/drivers/g440-max", reads: "standard 45 1/2 and 46 in by shaft" } as const;

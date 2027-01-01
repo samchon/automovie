@@ -1,3 +1,4 @@
+import { CRUTCH_REFERENCE } from "./CRUTCH_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrutch } from "../../../../templates/props/AutoMovieArchetypeCrutch";
@@ -36,9 +37,9 @@ const FALL = [[0, 1], [0.06, 1.8], [0.25, 2.5], [0.5, 2.7], [0.75, 2.5], [0.94, 
  * from the handle to the middle of the half cuff, which is open to the front.
  */
 export function declareCrutchPart(
-  params: AutoMovieArchetypeCrutch.IPartParams,
-  reference: typeof AutoMovieArchetypeCrutch.REFERENCE,
+  params: AutoMovieArchetypeCrutch.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeCrutch.REFERENCE = CRUTCH_REFERENCE;
   const { size, kg } = ownSizes(
     { ...reference, ...CRUTCH_PUBLISHED, height: publishedSize(CRUTCH_BANDS.height) },
     params,

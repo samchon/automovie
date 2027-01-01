@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypeKerb {
   export type IInput = IPartParams;
 
   /** Declare a road kerb or concrete step as a reusable part. */
-  export function part(params: IPartParams = { kind: "kerb" }): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareKerbPart(params);
   }
 }

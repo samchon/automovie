@@ -1,3 +1,4 @@
+import { CARRY_BASKET_REFERENCE } from "./CARRY_BASKET_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCarryBasket } from "../../../../templates/props/AutoMovieArchetypeCarryBasket";
@@ -17,9 +18,9 @@ import { BASKET_MODELS } from "../tableware-geometry/BASKET_MODELS";
 
 /** An open basket under one handle that turns down to its side. */
 export function declareCarryBasketPart(
-  params: AutoMovieArchetypeCarryBasket.IPartParams,
-  reference: typeof AutoMovieArchetypeCarryBasket.REFERENCE,
+  params: AutoMovieArchetypeCarryBasket.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeCarryBasket.REFERENCE = CARRY_BASKET_REFERENCE;
   const matter: IObjectPart.Matter = params.matter ?? "steel";
   const model = params.model ?? "risatorp25";
   const { size, kg } = ownSizes(

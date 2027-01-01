@@ -1,3 +1,6 @@
+import { TABLEWARE_MODELS } from "./TABLEWARE_MODELS";
+import { TABLEWARE_REFERENCE } from "./TABLEWARE_REFERENCE";
+import { TABLEWARE_UNITS } from "./TABLEWARE_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -20,11 +23,11 @@ const SHARES = { foot: 0.6, footInset: 0.3, held: 0.2 } as const;
 
 /** A flat piece with its foot on the origin, its floor and wall preserving the authored outline. */
 export function declareTablewarePart(
-  params: AutoMovieArchetypeTableware.IPartParams,
-  models: typeof AutoMovieArchetypeTableware.MODELS,
-  reference: typeof AutoMovieArchetypeTableware.REFERENCE,
-  units: typeof AutoMovieArchetypeTableware.UNITS,
+  params: AutoMovieArchetypeTableware.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const models: typeof AutoMovieArchetypeTableware.MODELS = TABLEWARE_MODELS;
+  const reference: typeof AutoMovieArchetypeTableware.REFERENCE = TABLEWARE_REFERENCE;
+  const units: typeof AutoMovieArchetypeTableware.UNITS = TABLEWARE_UNITS;
   const kind: AutoMovieArchetypeTableware.Kind = params.kind ?? "plate";
   const selected: string | undefined = kind === "saucer"
     ? undefined

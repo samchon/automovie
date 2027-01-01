@@ -1,3 +1,5 @@
+import { PET_BOWL_REFERENCE } from "../../internal/templates/petbowl/PET_BOWL_REFERENCE";
+import { PET_BOWL_COLORS } from "../../internal/templates/petbowl/PET_BOWL_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -34,11 +36,7 @@ export namespace AutoMovieArchetypePetBowl {
   export type Colored<Name extends Kind> = Name extends "bowl" ? "shell" | "foot" : Name extends "foodScoop" ? "cup" | "handle" : "bag" | "food";
 
   /** The authored default colors. */
-  export const COLORS: { readonly [Name in Kind]: Readonly<Record<Colored<Name>, string>> } = {
-    bowl: { shell: "#5d7f8c", foot: "#2c2f33" },
-    foodScoop: { cup: "#d9dde0", handle: "#3a2a1e" },
-    foodBag: { bag: "#c9583a", food: "#7a5230" },
-  };
+  export const COLORS: { readonly [Name in Kind]: Readonly<Record<Colored<Name>, string>> } = PET_BOWL_COLORS;
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -62,19 +60,7 @@ export namespace AutoMovieArchetypePetBowl {
   }
 
   /** One layout of each kind for callers without a measured specimen. */
-  export const REFERENCE: IReference = {
-    bowl: {
-      baseDiameter: 0.24, rimDiameter: 0.18, floorDiameter: 0.13, height: 0.075,
-      wallThickness: 0.008, floorThickness: 0.012, footHeight: 0.008, mass: 0.45,
-    },
-    foodScoop: {
-      cupDiameter: 0.11, cupBaseDiameter: 0.075, cupDepth: 0.07, wallThickness: 0.004,
-      handleLength: 0.11, handleWidth: 0.025, handleThickness: 0.012, mass: 0.06,
-    },
-    foodBag: {
-      bagWidth: 0.17, bagDepth: 0.075, bagHeight: 0.28, wallThickness: 0.001, fill: 0.16, mass: 0.05,
-    },
-  };
+  export const REFERENCE: IReference = PET_BOWL_REFERENCE;
 
   /** The names a caller may choose from. */
   export const CHOICES = { kind: ["bowl", "foodScoop", "foodBag"] as const } as const;
@@ -124,7 +110,7 @@ export namespace AutoMovieArchetypePetBowl {
   export type IPartParams = IBowlPartParams | IScoopPartParams | IFoodBagPartParams;
 
   /** Declare a floor bowl, food scoop or bag of food on the origin. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declarePetBowlPart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePetBowlPart(params);
   }
 }

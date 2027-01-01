@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeMedal {
   }
 
   /** Declare a hanging medal on a closed ribbon loop with `grip`, `wear`, `nape` and `seam`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareMedalPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareMedalPart(params);
   }
 }

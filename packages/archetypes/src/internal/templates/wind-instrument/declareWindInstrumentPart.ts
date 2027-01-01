@@ -1,3 +1,4 @@
+import { WIND_INSTRUMENT_COLORS } from "./WIND_INSTRUMENT_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -85,9 +86,9 @@ function withWindKindCheck(
 
 /** Declare a flute, saxophone or trumpet as a composable part. */
 export function declareWindInstrumentPart(
-  params: AutoMovieArchetypeWindInstrument.IPartParams,
-  defaults: AutoMovieArchetypeWindInstrument.IColors,
+  params: AutoMovieArchetypeWindInstrument.IPartParams = { kind: "flute" },
 ): IAutoMoviePartAssembly {
+  const defaults: AutoMovieArchetypeWindInstrument.IColors = WIND_INSTRUMENT_COLORS;
   const assembly = (() => {
     switch (params.kind) {
       case "flute": return declareFlute(params, { ...defaults.flute, ...params.colors?.flute });

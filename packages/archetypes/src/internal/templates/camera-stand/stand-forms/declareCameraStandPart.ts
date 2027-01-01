@@ -1,3 +1,4 @@
+import { CAMERA_STAND_REFERENCE } from "./CAMERA_STAND_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCameraStand } from "../../../../templates/props/AutoMovieArchetypeCameraStand";
@@ -30,9 +31,9 @@ const TUBES = { matter: "aluminium" } as const;
 
 /** A telescoping tripod with a sprung clamp on a pan and tilt head, plain or in a ring light. */
 export function declareCameraStandPart(
-  params: AutoMovieArchetypeCameraStand.IPartParams,
-  reference: typeof AutoMovieArchetypeCameraStand.REFERENCE,
+  params: AutoMovieArchetypeCameraStand.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeCameraStand.REFERENCE = CAMERA_STAND_REFERENCE;
   const colors = { ...CAMERA_STAND_COLORS, ...params.colors };
   const light = params.kind === "ringLightStand"
     ? ownSizes(reference.ringLightStand, params, [params.build])

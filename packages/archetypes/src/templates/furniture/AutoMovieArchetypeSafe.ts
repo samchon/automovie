@@ -1,3 +1,4 @@
+import { SAFE_REFERENCE } from "../../internal/templates/safe/SAFE_REFERENCE";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -6,9 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareSafePart } from "../../internal/templates/safe/declareSafePart";
-import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
-
-const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** Constructs a hollow steel safe with a door, a lever and a dial. */
 export namespace AutoMovieArchetypeSafe {
@@ -83,27 +81,7 @@ export namespace AutoMovieArchetypeSafe {
   export const BUILD: Readonly<IBuild> = { release: 0.9 };
 
   /** Reference dimensions of an AMSEC BFX6030 safe in SI units. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    height: 59.25 * INCH,
-    width: 30 * INCH,
-    depth: 26 * INCH,
-    clearHeight: 51.75 * INCH,
-    clearWidth: (22 + 5 / 16) * INCH,
-    door: 4.75 * INCH,
-    wall: 0.05,
-    shelfThickness: 0.015,
-    swing: 110,
-    handleHeight: 0.9,
-    handleInset: 0.16,
-    handleLength: 0.16,
-    handleDiameter: 0.02,
-    handleClearance: 0.05,
-    handleTurn: 90,
-    dialHeight: 1.1,
-    dialDiameter: 0.08,
-    dialDepth: 0.03,
-    mass: 1081 * AutoMovieArchetypeUnits.POUND,
-  };
+  export const REFERENCE: Readonly<Record<Dimension, number>> = SAFE_REFERENCE;
 
   /** What a safe part is made to. */
   export interface IPartParams

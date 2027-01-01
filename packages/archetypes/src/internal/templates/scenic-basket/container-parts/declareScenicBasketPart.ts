@@ -1,3 +1,4 @@
+import { SCENIC_BASKET_PART_REFERENCE } from "./SCENIC_BASKET_PART_REFERENCE";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelShapeTube,
@@ -43,9 +44,9 @@ function ellipseRing(rx: Measure, rz: Measure, y: Measure) {
 
 /** A round or elliptical coil basket with a lid that lifts off, or a flared fish basket of flat panels. */
 export function declareScenicBasketPart(
-  params: AutoMovieArchetypeScenicBasket.IPartParams,
-  reference: typeof AutoMovieArchetypeScenicBasket.PART_REFERENCE,
+  params: AutoMovieArchetypeScenicBasket.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeScenicBasket.PART_REFERENCE = SCENIC_BASKET_PART_REFERENCE;
   const hasOval = params.width !== undefined || params.depth !== undefined;
   if (params.kind === "woodenFishBasket") {
     const { size, kg } = ownSizes(reference, params, [params.kind, params.build, params.width, params.depth]);

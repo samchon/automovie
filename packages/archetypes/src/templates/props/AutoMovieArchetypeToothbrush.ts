@@ -1,3 +1,4 @@
+import { TOOTHBRUSH_REFERENCE } from "../../internal/templates/props-equipment/table-prop-parts/TOOTHBRUSH_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSqueeze, IAutoMoviePartAssembly } from "@automovie/interface";
 import { GROOMING_PROP_DRAW_UNITS } from "../../internal/templates/props-equipment/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
 import { TOOTHBRUSH_BUILD } from "../../internal/templates/props-equipment/handheld-accessories/TOOTHBRUSH_BUILD";
@@ -14,8 +15,8 @@ export namespace AutoMovieArchetypeToothbrush {
    * by `tufts`, which spreads them evenly along the head. Another brush weighs by its plastic
    * unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareToothbrushPart(params, REFERENCE, { ...BUILD, ...params.build });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareToothbrushPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -122,11 +123,5 @@ export namespace AutoMovieArchetypeToothbrush {
    */
   export const REFERENCE: Readonly<
     Pick<IParams, "length" | "width" | "mass" | "headLength" | "headHeight">
-  > = {
-    length: 0.185,
-    width: 0.011,
-    mass: 0.021,
-    headLength: 0.028,
-    headHeight: 0.017,
-  };
+  > = TOOTHBRUSH_REFERENCE;
 }

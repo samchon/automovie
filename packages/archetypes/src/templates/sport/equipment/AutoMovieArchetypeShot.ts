@@ -1,7 +1,7 @@
+import { SHOT_BANDS } from "../../../internal/templates/sport-equipment/SHOT_BANDS";
 import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { declareShotPart } from "../../../internal/templates/sport-equipment/declareShotPart";
-import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 
 /** Declares a shot for competition. */
 export namespace AutoMovieArchetypeShot {
@@ -20,11 +20,7 @@ export namespace AutoMovieArchetypeShot {
 
   export const UNITS: Readonly<Record<Dimension, "m" | "kg">> = { diameter: "m", mass: "kg" };
 
-  const SOURCE = { type: "web" as const, title: "World Athletics Competition and Technical Rules, 2020 edition", address: "https://athletics.lv/file/download/61151", reads: "Technical Rule 33.5, the shot" } as const;
-  export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>> = {
-    men: { diameter: AutoMovieArchetypeDraw.band("m", 0.11, 0.13, SOURCE) },
-    women: { diameter: AutoMovieArchetypeDraw.band("m", 0.095, 0.11, SOURCE) },
-  };
+  export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>> = SHOT_BANDS;
 
   export interface IPartParams {
     readonly kind?: Kind;
@@ -41,7 +37,3 @@ export namespace AutoMovieArchetypeShot {
 
   export const CHOICES = { kind: ["men", "women"] as const } as const;
 }
-
-
-
-

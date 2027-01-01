@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeSwitch {
     readonly kind?: Kind;
     readonly colors?: Readonly<Partial<Record<"plate" | "face", string>>>;
   }
-  export function part(params: IPartParams = { kind: "rocker" }): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareSwitchPart(params);
   }
 }

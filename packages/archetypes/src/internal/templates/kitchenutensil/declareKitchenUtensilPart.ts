@@ -1,3 +1,6 @@
+import { KITCHEN_UTENSIL_REFERENCE } from "./KITCHEN_UTENSIL_REFERENCE";
+import { KITCHEN_UTENSIL_COLORS } from "./KITCHEN_UTENSIL_COLORS";
+import { KITCHEN_UTENSIL_ROLLING_PIN_HANDLE } from "./KITCHEN_UTENSIL_ROLLING_PIN_HANDLE";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -82,11 +85,11 @@ function rectRing(w: Measure, h: Measure) {
 
 /** Declare a peeler, grater, rolling pin, spatula, whisk or tongs on the origin. */
 export function declareKitchenUtensilPart(
-  params: AutoMovieArchetypeKitchenUtensil.IPartParams,
-  reference: typeof AutoMovieArchetypeKitchenUtensil.REFERENCE,
-  defaultColors: typeof AutoMovieArchetypeKitchenUtensil.COLORS,
-  rollingPinHandle: readonly AutoMovieArchetypeKitchenUtensil.ITurning[],
+  params: AutoMovieArchetypeKitchenUtensil.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeKitchenUtensil.REFERENCE = KITCHEN_UTENSIL_REFERENCE;
+  const defaultColors: typeof AutoMovieArchetypeKitchenUtensil.COLORS = KITCHEN_UTENSIL_COLORS;
+  const rollingPinHandle: readonly AutoMovieArchetypeKitchenUtensil.ITurning[] = KITCHEN_UTENSIL_ROLLING_PIN_HANDLE;
   const colors = { ...defaultColors, ...params.colors };
 
   if (params.kind === "rollingPin") {

@@ -1,3 +1,5 @@
+import { SCISSORS_COLORS } from "../../../internal/templates/scissors/SCISSORS_COLORS";
+import { SCISSORS_UNITS } from "../../../internal/templates/scissors/SCISSORS_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import { declareScissorsPart } from "../../../internal/templates/scissors/declareScissorsPart";
@@ -14,9 +16,7 @@ export namespace AutoMovieArchetypeScissors {
   export type Colored = "lowerBlade" | "upperBlade" | "lowerRing" | "upperRing";
 
   /** The authored colours of scissors. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    lowerBlade: "#c9ccd0", upperBlade: "#b9bcc0", lowerRing: "#2c2f33", upperRing: "#2c2f33",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = SCISSORS_COLORS;
 
   /** The scissors' size, metres, degrees and kilograms. */
   export interface ISize {
@@ -42,10 +42,7 @@ export namespace AutoMovieArchetypeScissors {
   }
 
   /** Units of the dimensions. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    length: "m", blade: "m", bladeWidth: "m", thickness: "m", overlap: "m", ring: "m",
-    bow: "m", bowHeight: "m", screw: "m", opening: "degrees", mass: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = SCISSORS_UNITS;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -67,7 +64,7 @@ export namespace AutoMovieArchetypeScissors {
    *
    * @param params What differs from the household scissors.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareScissorsPart(params, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareScissorsPart(params);
   }
 }

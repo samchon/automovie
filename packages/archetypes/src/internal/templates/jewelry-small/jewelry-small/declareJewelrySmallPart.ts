@@ -1,3 +1,4 @@
+import { JEWELRY_SMALL_REFERENCE } from "./JEWELRY_SMALL_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJewelrySmall } from "../../../../templates/props/AutoMovieArchetypeJewelrySmall";
@@ -23,9 +24,9 @@ const SWING_DEFAULT: number = 60;
 
 /** Declare an earring, bracelet or decorative hairpin standing on `y = 0`. */
 export function declareJewelrySmallPart(
-  params: AutoMovieArchetypeJewelrySmall.IPartParams,
-  reference: typeof AutoMovieArchetypeJewelrySmall.REFERENCE,
+  params: AutoMovieArchetypeJewelrySmall.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeJewelrySmall.REFERENCE = JEWELRY_SMALL_REFERENCE;
   const kind: AutoMovieArchetypeJewelrySmall.Kind = params.kind ?? "earring";
   if (kind === "bracelet") {
     return declareBraceletPart(

@@ -1,3 +1,5 @@
+import { FORK_REFERENCE } from "../../internal/templates/fork/FORK_REFERENCE";
+import { FORK_COLORS } from "../../internal/templates/fork/FORK_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
@@ -30,12 +32,10 @@ export namespace AutoMovieArchetypeFork {
   export type Colored = "tines" | "handle";
 
   /** Authored default colours. */
-  export const COLORS: Readonly<Record<Colored, string>> = { tines: "#b9bcc0", handle: "#b9bcc0" };
+  export const COLORS: Readonly<Record<Colored, string>> = FORK_COLORS;
 
   /** Reference blade and grip measurements in metres. */
-  export const REFERENCE: Readonly<Record<"blade" | "bladeWidth" | "gripDiameter", number>> = {
-    blade: 0.045, bladeWidth: 0.025, gripDiameter: 0.0095,
-  };
+  export const REFERENCE: Readonly<Record<"blade" | "bladeWidth" | "gripDiameter", number>> = FORK_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeFork {
   }
 
   /** Declare a fork standing on its butt with its tines along `+Y`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareForkPart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareForkPart(params);
   }
 }

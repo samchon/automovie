@@ -1,3 +1,6 @@
+import { GRASS_FORM } from "../../internal/templates/grass/GRASS_FORM";
+import { GRASS_COLORS } from "../../internal/templates/grass/GRASS_COLORS";
+import { GRASS_UNITS } from "../../internal/templates/grass/GRASS_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { declareGrassPart } from "../../internal/templates/grass/declareGrassPart";
@@ -27,18 +30,13 @@ export namespace AutoMovieArchetypeGrass {
   }
 
   /** Little bluestem's form. */
-  export const FORM: Readonly<IForm> = {
-    blades: 8, bladeLean: 15, bladeThickness: 0.001, culms: 5, culmBearing: 0,
-    culmRadius: 0.0015, crown: 0.25, raceme: 0.15, racemeRadius: 0.003,
-  };
+  export const FORM: Readonly<IForm> = GRASS_FORM;
 
   /** The parts that have a color of their own. */
   export type Colored = "blade" | "culm" | "raceme";
 
   /** Little bluestem's authored colors. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    blade: "#8a9a5b", culm: "#9a8f6a", raceme: "#b7a77a",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = GRASS_COLORS;
 
   /** Source location, model id, source, form and any fixed dimensions. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -50,9 +48,7 @@ export namespace AutoMovieArchetypeGrass {
   }
 
   /** Units of the dimensions. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    height: "m", width: "m", blade: "m", bladeWidth: "m", mass: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = GRASS_UNITS;
 
   /** Little bluestem's bands. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> = {
@@ -84,7 +80,7 @@ export namespace AutoMovieArchetypeGrass {
    *
    * @param params The sizes, the form and the mass.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareGrassPart(params, { mass: 0.02 }, FORM, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareGrassPart(params);
   }
 }

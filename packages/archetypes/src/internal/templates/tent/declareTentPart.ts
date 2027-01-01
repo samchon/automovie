@@ -1,3 +1,6 @@
+import { TENT_BUILD } from "./TENT_BUILD";
+import { TENT_COLORS } from "./TENT_COLORS";
+import { TENT_BANDS } from "./TENT_BANDS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -56,11 +59,11 @@ const ROWS = [
  * dual-detail hip roof ends and four hinged door flaps with mirror symmetries.
  */
 export function declareTentPart(
-  input: AutoMovieArchetypeTent.IPartParams,
-  defaultBuild: Readonly<AutoMovieArchetypeTent.IBuild>,
-  defaultColors: Readonly<Record<AutoMovieArchetypeTent.Colored, string>>,
-  bandsByKind: typeof AutoMovieArchetypeTent.BANDS,
+  input: AutoMovieArchetypeTent.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const defaultBuild: Readonly<AutoMovieArchetypeTent.IBuild> = TENT_BUILD;
+  const defaultColors: Readonly<Record<AutoMovieArchetypeTent.Colored, string>> = TENT_COLORS;
+  const bandsByKind: typeof AutoMovieArchetypeTent.BANDS = TENT_BANDS;
   const bands = bandsByKind[input.kind ?? "reliefFamily"];
   const middleOf = (band: { readonly minimum: IAutoMovieModelDeclaration.IExpression<never>; readonly maximum: IAutoMovieModelDeclaration.IExpression<never> }): M =>
     AutoMovieArchetypeMeasure.product<never>([0.5, AutoMovieArchetypeMeasure.sum<never>([band.minimum, band.maximum])]);

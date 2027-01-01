@@ -1,5 +1,7 @@
+import { STAGE_WEAPON_PROP_KINDS } from "../../internal/templates/props-equipment/stage-prop-parts/STAGE_WEAPON_PROP_KINDS";
+import { STAGE_WEAPON_PROP_REFERENCE } from "../../internal/templates/props-equipment/stage-prop-parts/STAGE_WEAPON_PROP_REFERENCE";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/props-equipment/authored-measures/kindsOf";
+
 import { STAGE_AXE } from "../../internal/templates/props-equipment/stage-prop-geometry/STAGE_AXE";
 import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "../../internal/templates/props-equipment/stage-prop-geometry/STAGE_SHAFT_DISPLAY_HEIGHTS";
 import { STAGE_WEAPON_COLORS } from "../../internal/templates/props-equipment/stage-prop-geometry/STAGE_WEAPON_COLORS";
@@ -16,18 +18,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
    * The padded silhouette variants admitted by the factory and listed in the
    * catalogue.
    */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    mace: true,
-    pike: true,
-    shuo: true,
-    halberd: true,
-    longBlade: true,
-    crescentBlade: true,
-    sideBlade: true,
-    serpentBlade: true,
-    offsetHammer: true,
-    linked: true,
-  });
+  export const KINDS: readonly Kind[] = STAGE_WEAPON_PROP_KINDS;
 
   /**
    * The outlines:
@@ -236,27 +227,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<"height" | "mass", number>>>
-  > = {
-    mace: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.mace, mass: 0.2 },
-    pike: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.pike, mass: 0.2 },
-    shuo: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.shuo, mass: 0.2 },
-    halberd: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.halberd, mass: 0.2 },
-    longBlade: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.longBlade, mass: 0.2 },
-    crescentBlade: {
-      height: STAGE_SHAFT_DISPLAY_HEIGHTS.crescentBlade,
-      mass: 0.2,
-    },
-    sideBlade: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.sideBlade, mass: 0.2 },
-    serpentBlade: {
-      height: STAGE_SHAFT_DISPLAY_HEIGHTS.serpentBlade,
-      mass: 0.2,
-    },
-    offsetHammer: {
-      height: STAGE_SHAFT_DISPLAY_HEIGHTS.offsetHammer,
-      mass: 0.2,
-    },
-    linked: { height: STAGE_SHAFT_DISPLAY_HEIGHTS.linked, mass: 0.2 },
-  };
+  > = STAGE_WEAPON_PROP_REFERENCE;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -281,7 +252,7 @@ export namespace AutoMovieArchetypeStageWeaponProp {
   }
 
   /** Declare a padded shafted stage weapon standing along `+Y`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareStageWeaponPropPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareStageWeaponPropPart(params);
   }
 }

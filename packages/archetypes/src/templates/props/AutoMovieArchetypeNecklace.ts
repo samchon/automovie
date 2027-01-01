@@ -1,5 +1,6 @@
+import { NECKLACE_KINDS } from "../../internal/templates/props-equipment/handheld-accessories/NECKLACE_KINDS";
 import type { AutoMovieModelMaterial, AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelLine, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/props-equipment/authored-measures/kindsOf";
+
 import { NECKLACE_BANDS } from "../../internal/templates/props-equipment/handheld-accessories/NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "../../internal/templates/props-equipment/handheld-accessories/NECKLACE_CLASP";
 import { NECKLACE_FORMS } from "../../internal/templates/props-equipment/handheld-accessories/NECKLACE_FORMS";
@@ -22,10 +23,7 @@ export namespace AutoMovieArchetypeNecklace {
   export type Kind = "chain" | "ribbon";
 
   /** Both admitted closed-loop kinds. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    chain: true,
-    ribbon: true,
-  });
+  export const KINDS: readonly Kind[] = NECKLACE_KINDS;
 
   /** What each kind is built of where its author says nothing. */
   export const FORMS: Readonly<Record<Kind, Readonly<IForm>>> = NECKLACE_FORMS;
@@ -172,7 +170,7 @@ export namespace AutoMovieArchetypeNecklace {
   }
 
   /** Declare a chain or ribbon necklace lying in XZ with clasp, pendant and grip sites. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareNecklacePart(params, BANDS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareNecklacePart(params);
   }
 }

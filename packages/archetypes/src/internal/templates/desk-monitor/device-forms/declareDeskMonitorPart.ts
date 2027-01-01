@@ -1,3 +1,5 @@
+import { DESK_MONITOR_REFERENCE } from "./DESK_MONITOR_REFERENCE";
+import { MONITOR_BUILD } from "../desk-monitor/MONITOR_BUILD";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDeskMonitor } from "../../../../templates/props/AutoMovieArchetypeDeskMonitor";
@@ -24,10 +26,10 @@ const PANELS: number = 1;
  * and socket, counted from `+X`.
  */
 export function declareDeskMonitorPart(
-  params: AutoMovieArchetypeDeskMonitor.IPartParams,
-  references: typeof AutoMovieArchetypeDeskMonitor.REFERENCE,
-  build: AutoMovieArchetypeDeskMonitor.IBuild,
+  params: AutoMovieArchetypeDeskMonitor.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const references: typeof AutoMovieArchetypeDeskMonitor.REFERENCE = DESK_MONITOR_REFERENCE;
+  const build: AutoMovieArchetypeDeskMonitor.IBuild = { ...MONITOR_BUILD, ...params.build };
   const kind: AutoMovieArchetypeDeskMonitor.Kind = params.kind ?? "single";
   const { screenGap } = references.dualStand;
   const { size, kg } = ownSizes(

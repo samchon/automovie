@@ -1,3 +1,7 @@
+import { IRONING_SET_REFERENCE } from "./IRONING_SET_REFERENCE";
+import { IRONING_SET_IRON_BUILD } from "./IRONING_SET_IRON_BUILD";
+import { IRONING_SET_BOARD_BUILD } from "./IRONING_SET_BOARD_BUILD";
+import { IRONING_SET_COLORS } from "./IRONING_SET_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -45,12 +49,12 @@ function site(
 
 /** Declare a steam clothes iron or folding ironing board on the origin. */
 export function declareIroningSetPart(
-  params: AutoMovieArchetypeIroningSet.IPartParams,
-  reference: typeof AutoMovieArchetypeIroningSet.REFERENCE,
-  ironBuild: AutoMovieArchetypeIroningSet.IIronBuild,
-  boardBuild: AutoMovieArchetypeIroningSet.IBoardBuild,
-  defaultColors: typeof AutoMovieArchetypeIroningSet.COLORS,
+  params: AutoMovieArchetypeIroningSet.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeIroningSet.REFERENCE = IRONING_SET_REFERENCE;
+  const ironBuild: AutoMovieArchetypeIroningSet.IIronBuild = IRONING_SET_IRON_BUILD;
+  const boardBuild: AutoMovieArchetypeIroningSet.IBoardBuild = IRONING_SET_BOARD_BUILD;
+  const defaultColors: typeof AutoMovieArchetypeIroningSet.COLORS = IRONING_SET_COLORS;
   if (params.kind === "ironingBoard") {
     const ref = reference.ironingBoard;
     const form = { ...boardBuild, ...params.build };

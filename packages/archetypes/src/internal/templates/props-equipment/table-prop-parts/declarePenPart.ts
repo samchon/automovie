@@ -1,3 +1,4 @@
+import { PEN_REFERENCE } from "./PEN_REFERENCE";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelConstraint,
@@ -44,9 +45,9 @@ const FILLED: number = 789;
  * stands out of its base toward `-Z` and sinks into the barrel.
  */
 export function declarePenPart(
-  params: AutoMovieArchetypePen.IPartParams,
-  reference: Readonly<Record<AutoMovieArchetypePen.Dimension, number>>,
+  params: AutoMovieArchetypePen.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: Readonly<Record<AutoMovieArchetypePen.Dimension, number>> = PEN_REFERENCE;
   const { clickButton } = params;
   const { size, kg } = ownSizes(reference, params, [
     clickButton,

@@ -1,7 +1,6 @@
+import { CAMEL_CHOICES } from "../../internal/templates/fauna/animal-parts/CAMEL_CHOICES";
 import type { IAutoMovieCompilerLocation, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/fauna/authored-measures/kindsOf";
-import { CAMEL_COHORTS_MEASURES } from "../../internal/templates/fauna/quadruped-anatomy/CAMEL_COHORTS_MEASURES";
 import { CAMEL_COLORS } from "../../internal/templates/fauna/quadruped-anatomy/CAMEL_COLORS";
 import { CAMEL_CONSTRUCTION } from "../../internal/templates/fauna/quadruped-anatomy/CAMEL_CONSTRUCTION";
 import { CAMEL_HUMPS } from "../../internal/templates/fauna/quadruped-anatomy/CAMEL_HUMPS";
@@ -106,9 +105,7 @@ export namespace AutoMovieArchetypeCamel {
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    cohort: kindsOf<CamelCohortsName>(CAMEL_COHORTS_MEASURES),
-  } as const;
+  export const CHOICES = CAMEL_CHOICES;
 
   /** What an author may state of a camel that is one part. */
   export interface IPartParams

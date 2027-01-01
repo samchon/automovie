@@ -1,3 +1,4 @@
+import { WIND_INSTRUMENT_COLORS } from "../../internal/templates/wind-instrument/WIND_INSTRUMENT_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
@@ -41,11 +42,7 @@ export namespace AutoMovieArchetypeWindInstrument {
     trumpet: Readonly<Record<TrumpetColored, string>>;
   }
   /** Default colors. */
-  export const COLORS: Readonly<IColors> = {
-    flute: { tube: "#d0d4d9", key: "#c4c8cd", hole: "#1d1f22" },
-    saxophone: { body: "#d4af37", bell: "#d4af37", key: "#c9a84c", mouthpiece: "#1d1f22" },
-    trumpet: { body: "#d4af37", bell: "#d4af37", mouthpiece: "#c9cdd2", piston: "#b9bcc2", button: "#e8e0cf" },
-  };
+  export const COLORS: Readonly<IColors> = WIND_INSTRUMENT_COLORS;
   /** Units. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
     length: "m", diameter: "m", keyDiameter: "m", keyTravel: "m", bodyLength: "m", bodyDiameter: "m",
@@ -162,7 +159,7 @@ export namespace AutoMovieArchetypeWindInstrument {
   }[Own];
 
   /** A flute, saxophone or trumpet as a composable part. */
-  export function part(params: IPartParams = { kind: "flute" }): IAutoMoviePartAssembly {
-    return declareWindInstrumentPart(params, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareWindInstrumentPart(params);
   }
 }

@@ -1,3 +1,4 @@
+import { HEADPHONES_REFERENCE } from "./HEADPHONES_REFERENCE";
 import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHeadphones } from "../../../../templates/props/AutoMovieArchetypeHeadphones";
@@ -56,9 +57,9 @@ const SIDES = [
  * of its two ends.
  */
 export function declareHeadphonesPart(
-  params: AutoMovieArchetypeHeadphones.IPartParams,
-  references: typeof AutoMovieArchetypeHeadphones.REFERENCE,
+  params: AutoMovieArchetypeHeadphones.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const references: typeof AutoMovieArchetypeHeadphones.REFERENCE = HEADPHONES_REFERENCE;
   const { kind = "overEar", spread } = params;
   const pads = params.pads ?? (kind === "overEar" ? "ring" : "flat");
   const build: AutoMovieArchetypeHeadphones.IBuild = { ...HEADPHONES_BUILD, ...params.build };

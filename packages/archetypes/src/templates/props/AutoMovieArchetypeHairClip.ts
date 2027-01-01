@@ -1,6 +1,6 @@
+import { HAIR_CLIP_CHOICES } from "../../internal/templates/hair-clip/hair-clip/HAIR_CLIP_CHOICES";
+import { HAIR_CLIP_REFERENCE } from "../../internal/templates/hair-clip/hair-clip/HAIR_CLIP_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-
-import { kindsOf } from "../../internal/templates/hair-clip/authored-measures/kindsOf";
 
 import { HAIR_CLIP_BUILDS } from "../../internal/templates/hair-clip/hair-clip/HAIR_CLIP_BUILDS";
 import { HAIR_CLIP_COLORS } from "../../internal/templates/hair-clip/hair-clip/HAIR_CLIP_COLORS";
@@ -8,7 +8,6 @@ import { HAIR_CLIP_COLORS } from "../../internal/templates/hair-clip/hair-clip/H
 import { HAIR_CLIP_UNITS } from "../../internal/templates/hair-clip/hair-clip/HAIR_CLIP_UNITS";
 
 import { declareHairClipPart } from "../../internal/templates/hair-clip/hair-clip/declareHairClipPart";
-
 
 export namespace AutoMovieArchetypeHairClip {
   /** Detail level shared by this template's authored parameter records. */
@@ -220,37 +219,10 @@ export namespace AutoMovieArchetypeHairClip {
     readonly clawClip: Omit<IClawParams, "kind" | "location" | "id">;
     readonly bobbyPin: Omit<IBobbyParams, "kind" | "location" | "id">;
     readonly headband: Omit<IHeadbandParams, "kind" | "location" | "id">;
-  } = {
-    clawClip: {
-      width: 0.07,
-      height: 0.04,
-      depth: 0.04,
-      thickness: 0.004,
-      jawAngle: 25,
-      mass: 0.015,
-    },
-    bobbyPin: {
-      width: 0.006,
-      length: 0.05,
-      thickness: 0.001,
-      mass: 0.0005,
-    },
-    headband: {
-      width: 0.135,
-      height: 0.115,
-      thickness: 0.008,
-      mass: 0.02,
-    },
-  };
+  } = HAIR_CLIP_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      clawClip: true,
-      bobbyPin: true,
-      headband: true,
-    }),
-  } as const;
+  export const CHOICES = HAIR_CLIP_CHOICES;
 
   /** A size of a part in metres or degrees, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -285,7 +257,7 @@ export namespace AutoMovieArchetypeHairClip {
       });
 
   /** Declare a claw clip, bobby pin or headband standing on `y = 0`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareHairClipPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHairClipPart(params);
   }
 }

@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeHandhold {
   export type IInput = IPartParams;
 
   /** Declare a transit grab pole or hanging strap as a composable part. */
-  export function part(params: IPartParams = { kind: "pole" }): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareHandholdPart(params);
   }
 }

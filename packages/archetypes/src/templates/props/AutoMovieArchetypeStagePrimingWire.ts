@@ -1,3 +1,4 @@
+import { STAGE_PRIMING_WIRE_REFERENCE } from "../../internal/templates/props-equipment/stage-prop-parts/STAGE_PRIMING_WIRE_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
 import { HAND_TOOL_DRAW_UNITS } from "../../internal/templates/props-equipment/hand-tool-geometry/HAND_TOOL_DRAW_UNITS";
 import type { IHandToolDrawParams } from "../../internal/templates/props-equipment/hand-tool-geometry/IHandToolDrawParams";
@@ -51,9 +52,7 @@ export namespace AutoMovieArchetypeStagePrimingWire {
    * Reference mass in kilograms, for display and for callers without a weighed
    * priming wire.
    */
-  export const REFERENCE: Readonly<Pick<IParams, "mass">> = {
-    mass: 0.025,
-  };
+  export const REFERENCE: Readonly<Pick<IParams, "mass">> = STAGE_PRIMING_WIRE_REFERENCE;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -69,7 +68,7 @@ export namespace AutoMovieArchetypeStagePrimingWire {
   }
 
   /** Declare a priming wire standing along `+Y` with `grip` on its ring and `face` at its point. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareStagePrimingWirePart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareStagePrimingWirePart(params);
   }
 }

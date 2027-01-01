@@ -36,7 +36,7 @@ const RELIEF: number = 0.00005;
 
 /** An upright compact camera, its lens toward `+Z` and its round grip bar at `-X`. */
 export function declareCameraPart(
-  params: AutoMovieArchetypeCamera.IPartParams,
+  params: AutoMovieArchetypeCamera.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const model: AutoMovieArchetypeCamera.Model = params.model ?? "grIII";
   const isSpecimen: boolean = params.sizes === "specimen";

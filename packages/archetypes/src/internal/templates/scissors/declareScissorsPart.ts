@@ -1,3 +1,5 @@
+import { SCISSORS_COLORS } from "./SCISSORS_COLORS";
+import { SCISSORS_UNITS } from "./SCISSORS_UNITS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartLeaf, IAutoMoviePartUse } from "@automovie/interface";
 
 import { AutoMovieArchetypeBar } from "../../../primitives/shapes/AutoMovieArchetypeBar";
@@ -12,10 +14,10 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** Scissors lying flat with two crossed halves, rings and a pivot hinge. */
 export function declareScissorsPart(
-  params: AutoMovieArchetypeScissors.IPartParams,
-  colorsInput: typeof AutoMovieArchetypeScissors.COLORS,
-  units: typeof AutoMovieArchetypeScissors.UNITS,
+  params: AutoMovieArchetypeScissors.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const colorsInput: typeof AutoMovieArchetypeScissors.COLORS = SCISSORS_COLORS;
+  const units: typeof AutoMovieArchetypeScissors.UNITS = SCISSORS_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const get = (key: string, fallback: number): M =>
     ((params as Readonly<Record<string, unknown>>)[key] as M | undefined) ?? fallback;

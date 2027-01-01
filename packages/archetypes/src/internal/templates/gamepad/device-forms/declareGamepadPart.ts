@@ -1,3 +1,5 @@
+import { GAMEPAD_REFERENCE } from "./GAMEPAD_REFERENCE";
+import { GAMEPAD_BUILD } from "../gamepad/GAMEPAD_BUILD";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGamepad } from "../../../../templates/props/AutoMovieArchetypeGamepad";
@@ -50,10 +52,10 @@ const BUTTONS = [
 
 /** A controller lying flat, its triggers toward `+Z` and its left side toward `+X`. */
 export function declareGamepadPart(
-  params: AutoMovieArchetypeGamepad.IPartParams,
-  reference: typeof AutoMovieArchetypeGamepad.REFERENCE,
-  build: AutoMovieArchetypeGamepad.IBuild,
+  params: AutoMovieArchetypeGamepad.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeGamepad.REFERENCE = GAMEPAD_REFERENCE;
+  const build: AutoMovieArchetypeGamepad.IBuild = { ...GAMEPAD_BUILD, ...params.build };
   const { size, kg } = ownSizes(reference, params, [params.triggerHeight]);
   const { width, bodyDepth, bodyHeight, gripDiameter, dPadSize, buttonDiameter } = size;
   const { stickDiameter, stickHeight, stickTilt, triggerWidth, triggerLength } = size;

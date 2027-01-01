@@ -1,3 +1,5 @@
+import { TISSUE_REFERENCE } from "./TISSUE_REFERENCE";
+import { TISSUE_COLORS } from "./TISSUE_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -18,10 +20,10 @@ const PADS = 0.02;
 
 /** One tissue that lies flat and loose with grip and working face. */
 export function declareTissuePart(
-  params: AutoMovieArchetypeTissue.IPartParams,
-  reference: typeof AutoMovieArchetypeTissue.REFERENCE,
-  colors: typeof AutoMovieArchetypeTissue.COLORS,
+  params: AutoMovieArchetypeTissue.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeTissue.REFERENCE = TISSUE_REFERENCE;
+  const colors: typeof AutoMovieArchetypeTissue.COLORS = TISSUE_COLORS;
   const width: M = params.width ?? reference.width;
   const length: M = params.length ?? reference.length;
   const thickness: M = params.thickness ?? reference.thickness;

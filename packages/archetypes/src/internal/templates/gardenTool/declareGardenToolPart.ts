@@ -1,3 +1,6 @@
+import { GARDEN_TOOL_REFERENCE } from "./GARDEN_TOOL_REFERENCE";
+import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
+import { GARDEN_TOOL_COLORS } from "./GARDEN_TOOL_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -21,11 +24,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** Declare the garden tool or plant of the requested kind. */
 export function declareGardenToolPart(
-  params: AutoMovieArchetypeGardenTool.IPartParams,
-  reference: typeof AutoMovieArchetypeGardenTool.REFERENCE,
-  forms: AutoMovieArchetypeGardenTool.IForms,
-  colors: AutoMovieArchetypeGardenTool.IColors,
+  params: AutoMovieArchetypeGardenTool.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeGardenTool.REFERENCE = GARDEN_TOOL_REFERENCE;
+  const forms: AutoMovieArchetypeGardenTool.IForms = GARDEN_TOOLS_FORMS;
+  const colors: AutoMovieArchetypeGardenTool.IColors = GARDEN_TOOL_COLORS;
   switch (params.kind) {
     case undefined:
     case "handTrowel":

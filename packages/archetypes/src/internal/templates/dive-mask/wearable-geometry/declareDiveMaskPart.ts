@@ -1,3 +1,4 @@
+import { DIVE_MASK_PUBLIC_REFERENCE } from "./DIVE_MASK_PUBLIC_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDiveMask } from "../../../../templates/props/AutoMovieArchetypeDiveMask";
@@ -22,9 +23,9 @@ const { plus, less, times } = MEASURE;
 
 /** A diving mask centred on its lens, `+Z` out of the face and `+Y` up. */
 export function declareDiveMaskPart(
-  params: AutoMovieArchetypeDiveMask.IPartParams,
-  reference: typeof AutoMovieArchetypeDiveMask.REFERENCE,
+  params: AutoMovieArchetypeDiveMask.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeDiveMask.REFERENCE = DIVE_MASK_PUBLIC_REFERENCE;
   const { size, kg } = ownSizes(reference, params);
   const colors = { ...DIVE_MASK_COLORS, ...params.colors };
   const { mass: _referenceMass, ...bindings } = size;

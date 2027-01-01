@@ -1,5 +1,7 @@
+import { SCENIC_BASKET_KINDS } from "../../internal/templates/scenic-basket/container-parts/SCENIC_BASKET_KINDS";
+import { SCENIC_BASKET_PART_REFERENCE } from "../../internal/templates/scenic-basket/container-parts/SCENIC_BASKET_PART_REFERENCE";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/scenic-basket/authored-measures/kindsOf";
+
 import type { IScenicContainerInputs } from "../../internal/templates/scenic-basket/container-geometry/IScenicContainerInputs";
 import { SCENIC_BASKET_BUILDS } from "../../internal/templates/scenic-basket/container-geometry/SCENIC_BASKET_BUILDS";
 import { SCENIC_BASKET_COLORS } from "../../internal/templates/scenic-basket/container-geometry/SCENIC_BASKET_COLORS";
@@ -141,10 +143,7 @@ export namespace AutoMovieArchetypeScenicBasket {
   }
 
   /** The two basket shapes in coil then fish order. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    coilBasket: true,
-    woodenFishBasket: true,
-  });
+  export const KINDS: readonly Kind[] = SCENIC_BASKET_KINDS;
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
@@ -168,7 +167,7 @@ export namespace AutoMovieArchetypeScenicBasket {
    * Sizes of a round basket where the author of a {@link part} states none, metres and
    * kilograms. The diameter lies between the width and the depth of {@link REFERENCE}.
    */
-  export const PART_REFERENCE = { diameter: 0.4, height: 0.4, mass: 1 } as const;
+  export const PART_REFERENCE = SCENIC_BASKET_PART_REFERENCE;
 
   /** Kind, piece, sizes, build, colors and mass of a coil basket part. */
   export interface ICoilPartParams {
@@ -246,7 +245,7 @@ export namespace AutoMovieArchetypeScenicBasket {
    *
    * @param params What differs from the default basket.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareScenicBasketPart(params, PART_REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareScenicBasketPart(params);
   }
 }

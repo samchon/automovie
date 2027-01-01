@@ -1,3 +1,4 @@
+import { CHESS_BOARD_REFERENCE } from "./CHESS_BOARD_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeChessBoard } from "../../../../templates/props/AutoMovieArchetypeChessBoard";
@@ -30,9 +31,9 @@ const MOULDING = [
 
 /** A wooden chessboard resting on the origin, with 32 dark squares and 64 named square sites. */
 export function declareChessBoardPart(
-  params: AutoMovieArchetypeChessBoard.IPartParams,
-  reference: typeof AutoMovieArchetypeChessBoard.REFERENCE,
+  params: AutoMovieArchetypeChessBoard.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeChessBoard.REFERENCE = CHESS_BOARD_REFERENCE;
   const { size, kg } = ownSizes(reference, params);
   const { square, border, thickness } = size;
   const colors = { ...CHESS_BOARD_COLORS, ...params.colors };

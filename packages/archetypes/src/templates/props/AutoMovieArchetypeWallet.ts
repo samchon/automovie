@@ -1,3 +1,4 @@
+import { WALLET_REFERENCE } from "../../internal/templates/props-equipment/table-prop-parts/WALLET_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareWalletPart } from "../../internal/templates/props-equipment/table-prop-parts/declareWalletPart";
 import { WALLET_COLORS } from "../../internal/templates/props-equipment/wallet/WALLET_COLORS";
@@ -14,8 +15,8 @@ export namespace AutoMovieArchetypeWallet {
    * opens. The lesser sizes take their shares unless they are stated, and another wallet
    * weighs by its leather unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareWalletPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareWalletPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -126,11 +127,5 @@ export namespace AutoMovieArchetypeWallet {
   > = {};
 
   /** One wallet; its sizes are estimates. */
-  export const REFERENCE = {
-    width: 0.11,
-    height: 0.09,
-    thickness: 0.018,
-    foldTravel: 175,
-    mass: 0.08,
-  } as const satisfies Omit<IParams, "location" | "id">;
+  export const REFERENCE = WALLET_REFERENCE;
 }

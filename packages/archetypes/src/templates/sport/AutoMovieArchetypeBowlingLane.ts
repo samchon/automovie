@@ -1,9 +1,7 @@
+import { BOWLING_LANE_REFERENCE } from "../../internal/templates/bowling-lane/BOWLING_LANE_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareBowlingLanePart } from "../../internal/templates/bowling-lane/declareBowlingLanePart";
-import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
-
-const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** A ten-pin bowling lane with its approach, gutters and pin spots. */
 export namespace AutoMovieArchetypeBowlingLane {
@@ -38,19 +36,7 @@ export namespace AutoMovieArchetypeBowlingLane {
   };
 
   /** Reference measurements in metres and kilograms. */
-  export const REFERENCE = {
-    spacing: 12 * INCH,
-    headpin: 720 * INCH,
-    pit: 34.1875 * INCH,
-    approach: 180 * INCH,
-    foulLine: INCH,
-    gutter: 9.25 * INCH,
-    gutterDrop: 0.11,
-    slab: 0.12,
-    spot: 1.125 * INCH,
-    inlay: 0.0005,
-    mass: 1000,
-  } as const;
+  export const REFERENCE = BOWLING_LANE_REFERENCE;
 
   /** Default colors by part. */
   export const COLORS: Readonly<Record<Colored, string>> = {

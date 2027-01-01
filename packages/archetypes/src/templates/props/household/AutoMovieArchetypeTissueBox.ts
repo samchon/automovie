@@ -1,3 +1,6 @@
+import { TISSUE_BOX_REFERENCE } from "../../../internal/templates/tissueBox/TISSUE_BOX_REFERENCE";
+import { TISSUE_BOX_COLORS } from "../../../internal/templates/tissueBox/TISSUE_BOX_COLORS";
+import { TISSUE_BOX_UNITS } from "../../../internal/templates/tissueBox/TISSUE_BOX_UNITS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
@@ -57,32 +60,10 @@ export namespace AutoMovieArchetypeTissueBox {
   export type Colored = "carton" | "tissue";
 
   /** The authored colours, as `#rrggbb`. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    carton: "#7fa7c9",
-    tissue: "#f6f4f0",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = TISSUE_BOX_COLORS;
 
   /** Every measurement's unit. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    length: "m",
-    width: "m",
-    side: "m",
-    height: "m",
-    wallThickness: "m",
-    slotLength: "m",
-    slotWidth: "m",
-    tipHeight: "m",
-    tipThickness: "m",
-    stackHeight: "m",
-    stackGap: "m",
-    gatherWidth: "m",
-    fanWidth: "m",
-    fanHeight: "m",
-    tipWidth: "m",
-    fanSway: "m",
-    tipSway: "m",
-    mass: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = TISSUE_BOX_UNITS;
 
   /** No kind has a measured range; the author states every value. */
   export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>> = {
@@ -94,29 +75,7 @@ export namespace AutoMovieArchetypeTissueBox {
   export const REFERENCE: Readonly<{
     rectangular: Readonly<Record<SharedDimension | "length" | "width", number>>;
     cube: Readonly<Record<SharedDimension | "side", number>>;
-  }> = {
-    rectangular: {
-      length: 0.225,
-      width: 0.115,
-      height: 0.052,
-      wallThickness: 0.002,
-      slotLength: 0.13,
-      slotWidth: 0.025,
-      tipHeight: 0.04,
-      tipThickness: 0.001,
-      mass: 0.16258,
-    },
-    cube: {
-      side: 0.111,
-      height: 0.124,
-      wallThickness: 0.002,
-      slotLength: 0.06,
-      slotWidth: 0.03,
-      tipHeight: 0.04,
-      tipThickness: 0.001,
-      mass: 0.16158,
-    },
-  };
+  }> = TISSUE_BOX_REFERENCE;
 
   /** Source position and optional scene ID of any kind. */
   export interface IShared
@@ -178,7 +137,7 @@ export namespace AutoMovieArchetypeTissueBox {
    *
    * @param params The kind and what differs from {@link REFERENCE}.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareTissueBoxPart(params, REFERENCE, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTissueBoxPart(params);
   }
 }

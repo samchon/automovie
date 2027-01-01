@@ -1,3 +1,4 @@
+import { LURE_REFERENCE } from "./LURE_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLure } from "../../../../templates/props/AutoMovieArchetypeLure";
@@ -22,9 +23,9 @@ const { plus, less, times } = MEASURE;
 
 /** A fishing plug lying along `+Z` centred on the origin, with diving lip and two swinging hooks. */
 export function declareLurePart(
-  params: AutoMovieArchetypeLure.IPartParams,
-  reference: typeof AutoMovieArchetypeLure.REFERENCE,
+  params: AutoMovieArchetypeLure.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeLure.REFERENCE = LURE_REFERENCE;
   const { size, kg } = ownSizes(reference, params, [params.lip, params.hook, params.wire, params.build]);
   const build = { ...LURE_BUILD, ...params.build };
   const colors = { ...LURE_COLORS, ...params.colors };

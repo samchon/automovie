@@ -1,3 +1,4 @@
+import { BARBELL_CHOICES } from "../../internal/templates/gym/gym-parts/BARBELL_CHOICES";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -6,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { PartMeasure } from "../../internal/templates/gym/animal-parts/PartMeasure";
-import { kindsOf } from "../../internal/templates/gym/authored-measures/kindsOf";
 
 import { declareBarbellPart } from "../../internal/templates/gym/gym-parts/declareBarbellPart";
 import { BARBELL_BANDS } from "../../internal/templates/gym/load-models/BARBELL_BANDS";
@@ -108,12 +108,7 @@ export namespace AutoMovieArchetypeBarbell {
   > = BARBELL_BANDS;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      mens: true,
-      womens: true,
-    }),
-  } as const;
+  export const CHOICES = BARBELL_CHOICES;
 
   /** Reference grip spacing, hand width and load in metres and kilograms. */
   export const REFERENCE = { grip: 0.6, hand: 0.1, load: 0 } as const;

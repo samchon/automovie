@@ -1,3 +1,4 @@
+import { CIGARETTE_REFERENCE } from "../../internal/templates/cigarette/table-prop-parts/CIGARETTE_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { CIGARETTE_COLORS } from "../../internal/templates/cigarette/handheld-accessories/CIGARETTE_COLORS";
@@ -6,7 +7,6 @@ import { SMOKING_PROP_DRAW_UNITS } from "../../internal/templates/cigarette/hand
 
 import { declareCigarettePart } from "../../internal/templates/cigarette/table-prop-parts/declareCigarettePart";
 
-
 export namespace AutoMovieArchetypeCigarette {
 /**
    * The cigarette as a composable part, the reference one where the author states no other.
@@ -14,8 +14,8 @@ export namespace AutoMovieArchetypeCigarette {
    * It lies along `+Z` from its filter end at zero to its lit end, resting on the ground.
    * Another one weighs by its tobacco and filter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCigarettePart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCigarettePart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -88,10 +88,5 @@ export namespace AutoMovieArchetypeCigarette {
    */
   export const REFERENCE: Readonly<
     Required<Pick<IParams, "length" | "diameter" | "filter" | "mass">>
-  > = {
-    length: 0.084,
-    diameter: 0.0079,
-    filter: 0.025,
-    mass: 0.0009,
-  };
+  > = CIGARETTE_REFERENCE;
 }

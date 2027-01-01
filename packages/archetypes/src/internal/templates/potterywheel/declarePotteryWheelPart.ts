@@ -1,3 +1,5 @@
+import { POTTERY_WHEEL_REFERENCE } from "./POTTERY_WHEEL_REFERENCE";
+import { POTTERY_WHEEL_COLORS } from "./POTTERY_WHEEL_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -18,10 +20,10 @@ const WET_CLAY_KG_PER_M3: number = 1800;
 
 /** A potter's wheel standing on the origin with endless `head` hinge and `raise` clay wall morph. */
 export function declarePotteryWheelPart(
-  params: AutoMovieArchetypePotteryWheel.IPartParams,
-  reference: typeof AutoMovieArchetypePotteryWheel.REFERENCE,
-  colors: typeof AutoMovieArchetypePotteryWheel.COLORS,
+  params: AutoMovieArchetypePotteryWheel.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypePotteryWheel.REFERENCE = POTTERY_WHEEL_REFERENCE;
+  const colors: typeof AutoMovieArchetypePotteryWheel.COLORS = POTTERY_WHEEL_COLORS;
   const height: Measure = params.height ?? reference.height;
   const headDiameter: Measure = params.head ?? reference.head;
   const headThickness: Measure = params.headThickness ?? reference.headThickness;

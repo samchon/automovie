@@ -1,3 +1,5 @@
+import { HANDKERCHIEF_REFERENCE } from "./HANDKERCHIEF_REFERENCE";
+import { HANDKERCHIEF_COLOR } from "./HANDKERCHIEF_COLOR";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -26,10 +28,10 @@ function site(
 
 /** A folded eight-layer handkerchief packet or one loose square sheet. */
 export function declareHandkerchiefPart(
-  params: AutoMovieArchetypeHandkerchief.IPartParams,
-  reference: typeof AutoMovieArchetypeHandkerchief.REFERENCE,
-  defaultColor: string,
+  params: AutoMovieArchetypeHandkerchief.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeHandkerchief.REFERENCE = HANDKERCHIEF_REFERENCE;
+  const defaultColor: string = HANDKERCHIEF_COLOR;
   const side: Measure = params.sideLength ?? reference.sideLength;
   const thickness: Measure = params.thickness ?? reference.thickness;
   const arealMass: Measure = params.arealMass ?? reference.arealMass;

@@ -1,3 +1,4 @@
+import { PLANK_COFFER_REFERENCE } from "../../internal/templates/plank-coffer/container-parts/PLANK_COFFER_REFERENCE";
 import type { IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 import type { IScenicContainerInputs } from "../../internal/templates/plank-coffer/container-geometry/IScenicContainerInputs";
 import { PLANK_COFFER_BUILD } from "../../internal/templates/plank-coffer/container-geometry/PLANK_COFFER_BUILD";
@@ -83,12 +84,7 @@ export namespace AutoMovieArchetypePlankCoffer {
    * 0.4 by 0.3 m exterior and 1 kg mass. Pass all four dimensions explicitly to
    * `create`; they remain required inputs, not defaults.
    */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    width: 0.5,
-    height: 0.4,
-    depth: 0.3,
-    mass: 1,
-  };
+  export const REFERENCE: Readonly<Record<Dimension, number>> = PLANK_COFFER_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -134,7 +130,7 @@ export namespace AutoMovieArchetypePlankCoffer {
    *
    * @param params What differs from the reference coffer.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declarePlankCofferPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePlankCofferPart(params);
   }
 }

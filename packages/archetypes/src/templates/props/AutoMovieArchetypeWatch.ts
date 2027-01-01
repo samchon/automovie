@@ -1,3 +1,4 @@
+import { WATCH_REFERENCE } from "../../internal/templates/watch/device-forms/WATCH_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareWatchPart } from "../../internal/templates/watch/device-forms/declareWatchPart";
 import { WATCH_COLORS } from "../../internal/templates/watch/wearable-geometry/WATCH_COLORS";
@@ -21,8 +22,8 @@ export namespace AutoMovieArchetypeWatch {
    * F-91W's mass holds for that watch, and any other one weighs by its matter unless `kg`
    * states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareWatchPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareWatchPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -247,9 +248,5 @@ export namespace AutoMovieArchetypeWatch {
    */
   export const REFERENCE: Readonly<
     Pick<IFlat, "depth" | "thickness" | "strapWidth">
-  > = {
-    depth: 0.22,
-    thickness: 0.002,
-    strapWidth: 0.018,
-  };
+  > = WATCH_REFERENCE;
 }

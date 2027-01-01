@@ -1,3 +1,4 @@
+import { STAGE_SLING_REFERENCE } from "./STAGE_SLING_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
@@ -23,9 +24,9 @@ const { plus, less, times } = MEASURE;
 
 /** A hand sling folded from the pouch at the origin up to its finger loop and release knot. */
 export function declareStageSlingPart(
-  params: AutoMovieArchetypeStageSling.IPartParams,
-  reference: typeof AutoMovieArchetypeStageSling.REFERENCE,
+  params: AutoMovieArchetypeStageSling.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeStageSling.REFERENCE = STAGE_SLING_REFERENCE;
   const { size, kg } = ownSizes(
     {
       length: publishedSize(THROWERS_BANDS.sling.length!),

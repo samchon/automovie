@@ -1,3 +1,8 @@
+import { FISHING_ROD_MODELS } from "../../../internal/templates/fishingRod/FISHING_ROD_MODELS";
+import { FISHING_ROD_CHOICES } from "../../../internal/templates/fishingRod/FISHING_ROD_CHOICES";
+import { FISHING_ROD_REFERENCE } from "../../../internal/templates/fishingRod/FISHING_ROD_REFERENCE";
+import { FISHING_ROD_COLORS } from "../../../internal/templates/fishingRod/FISHING_ROD_COLORS";
+import { FISHING_ROD_UNITS } from "../../../internal/templates/fishingRod/FISHING_ROD_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import { declareFishingRodPart } from "../../../internal/templates/fishingRod/declareFishingRodPart";
@@ -11,31 +16,22 @@ export namespace AutoMovieArchetypeFishingRod {
   export type Dimension = "length" | "mass" | "shaftDiameter" | "gripLength" | "blankDiameter";
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    length: "m", mass: "kg", shaftDiameter: "m", gripLength: "m", blankDiameter: "m",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = FISHING_ROD_UNITS;
 
   /** The read rods. */
   export type Model = "NJX602MLFS" | "NJX702MLFS" | "NJX702MHFS" | "NJX802MLFS" | "NJX802MHFS" | "NJX802HFS" | "NJX902MLFS";
 
   /** The length and weight of each read rod. */
-  export const MODELS: Readonly<Record<Model, Readonly<Record<"length" | "mass", number>>>> = {
-    NJX602MLFS: { length: 1.83, mass: 0.106 }, NJX702MLFS: { length: 2.13, mass: 0.131 },
-    NJX702MHFS: { length: 2.13, mass: 0.133 }, NJX802MLFS: { length: 2.44, mass: 0.141 },
-    NJX802MHFS: { length: 2.44, mass: 0.157 }, NJX802HFS: { length: 2.44, mass: 0.165 },
-    NJX902MLFS: { length: 2.74, mass: 0.178 },
-  };
+  export const MODELS: Readonly<Record<Model, Readonly<Record<"length" | "mass", number>>>> = FISHING_ROD_MODELS;
 
   /** The names a caller may choose from. */
-  export const CHOICES = { model: Object.keys(MODELS) as Model[] } as const;
+  export const CHOICES = FISHING_ROD_CHOICES;
 
   /** The parts that have a color of their own. */
   export type Colored = "handle" | "blank";
 
   /** The authored colors of a fishing rod. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    handle: "#b58a5a", blank: "#2c2f33",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = FISHING_ROD_COLORS;
 
   /** The scene id, sizes, bend, handle and colors. */
   export interface IParams {
@@ -51,7 +47,7 @@ export namespace AutoMovieArchetypeFishingRod {
   }
 
   /** Reference handle shaft diameter. */
-  export const REFERENCE: Readonly<Record<"shaftDiameter", number>> = { shaftDiameter: 0.035 };
+  export const REFERENCE: Readonly<Record<"shaftDiameter", number>> = FISHING_ROD_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -70,7 +66,7 @@ export namespace AutoMovieArchetypeFishingRod {
    *
    * @param params What differs from the recorded rod.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareFishingRodPart(params, MODELS, REFERENCE, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFishingRodPart(params);
   }
 }

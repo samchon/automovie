@@ -1,3 +1,4 @@
+import { VASE_REFERENCE } from "../../internal/templates/vase/container-parts/VASE_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
 import type { IVesselInputs } from "../../internal/templates/vase/container-geometry/IVesselInputs";
 import { VESSEL_BANDS } from "../../internal/templates/vase/container-geometry/VESSEL_BANDS";
@@ -47,10 +48,7 @@ export namespace AutoMovieArchetypeVase {
    * specimen is measured: 155 mm diameter and 1.2 kg mass. Pass them explicitly
    * to `create`; they remain required inputs, not defaults.
    */
-  export const REFERENCE: Readonly<Record<"diameter" | "mass", number>> = {
-    diameter: 0.155,
-    mass: 1.2,
-  };
+  export const REFERENCE: Readonly<Record<"diameter" | "mass", number>> = VASE_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -93,10 +91,7 @@ export namespace AutoMovieArchetypeVase {
    *
    * @param params What differs from the default vase.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareVasePart(params, {
-      ...REFERENCE,
-      height: VESSEL_BANDS.vase.height.value,
-    });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareVasePart(params);
   }
 }

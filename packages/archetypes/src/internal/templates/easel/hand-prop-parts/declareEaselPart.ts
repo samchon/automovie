@@ -1,3 +1,4 @@
+import { EASEL_REFERENCE } from "./EASEL_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEasel } from "../../../../templates/props/AutoMovieArchetypeEasel";
@@ -26,9 +27,9 @@ const FRAME = { rise: 0.2, bar: 0.03, ledge: 0.06, back: 0.5, depth: 0.02 } as c
  * the crossbar, stands behind at `+Z` and folds in against the other two.
  */
 export function declareEaselPart(
-  params: AutoMovieArchetypeEasel.IPartParams,
-  reference: typeof AutoMovieArchetypeEasel.REFERENCE,
+  params: AutoMovieArchetypeEasel.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeEasel.REFERENCE = EASEL_REFERENCE;
   const colors = { ...EASEL_COLORS, ...params.colors };
   const { size, kg } = ownSizes({ ...FRAME, ...reference }, params, [
     params.canvas,

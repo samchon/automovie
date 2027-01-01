@@ -1,3 +1,6 @@
+import { SERVING_TRAY_MODELS } from "../../internal/templates/servingtray/SERVING_TRAY_MODELS";
+import { SERVING_TRAY_REFERENCE } from "../../internal/templates/servingtray/SERVING_TRAY_REFERENCE";
+import { SERVING_TRAY_COLOR } from "../../internal/templates/servingtray/SERVING_TRAY_COLOR";
 import type {
   AutoMovieModelMaterial,
   AutoMovieModelUnit,
@@ -20,17 +23,13 @@ export namespace AutoMovieArchetypeServingTray {
   export type Affordance = "inside" | "leftGrip" | "rightGrip" | "push" | "rest";
 
   /** The authored default colour. */
-  export const COLOR: string = "#6b4a2f";
+  export const COLOR: string = SERVING_TRAY_COLOR;
 
   /** The sizes read of each named model. */
   export type Figures = Readonly<Partial<Record<"width" | "depth" | "height", number>>>;
 
   /** The outside of each read tray. */
-  export const MODELS: Readonly<Record<Exclude<Model, "specimen">, Figures>> = {
-    smorling: { width: 0.36, depth: 0.2, height: 0.03 },
-    grilltider: { width: 0.4, depth: 0.3, height: 0.02 },
-    smula: { width: 0.52, depth: 0.35, height: 0.03 },
-  };
+  export const MODELS: Readonly<Record<Exclude<Model, "specimen">, Figures>> = SERVING_TRAY_MODELS;
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -41,7 +40,7 @@ export namespace AutoMovieArchetypeServingTray {
   export const CHOICES = { model: ["smorling", "grilltider", "smula"] as const } as const;
 
   /** Reference wall thickness and mass in metres and kilograms. */
-  export const REFERENCE: Readonly<Record<"mass" | "wall", number>> = { mass: 0.7, wall: 0.012 };
+  export const REFERENCE: Readonly<Record<"mass" | "wall", number>> = SERVING_TRAY_REFERENCE;
 
   /** Source location, model and authored sizes for the compatibility type. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -65,7 +64,7 @@ export namespace AutoMovieArchetypeServingTray {
   }
 
   /** Declare a serving tray lying on the origin, its width along `X`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareServingTrayPart(params, MODELS, REFERENCE, COLOR);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareServingTrayPart(params);
   }
 }

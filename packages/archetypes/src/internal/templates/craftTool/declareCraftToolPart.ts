@@ -1,3 +1,6 @@
+import { CRAFT_TOOL_FORMS } from "./CRAFT_TOOL_FORMS";
+import { CRAFT_TOOL_COLORS } from "./CRAFT_TOOL_COLORS";
+import { CRAFT_TOOL_UNITS } from "./CRAFT_TOOL_UNITS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartPort, IAutoMoviePartUse } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
@@ -19,11 +22,11 @@ const SIZES: Readonly<Record<AutoMovieArchetypeCraftTool.Kind, Readonly<Record<s
 
 /** A slender hand tool worked by its tip, along +Z from butt to tip. */
 export function declareCraftToolPart(
-  params: AutoMovieArchetypeCraftTool.IPartParams,
-  forms: typeof AutoMovieArchetypeCraftTool.FORMS,
-  colorsInput: typeof AutoMovieArchetypeCraftTool.COLORS,
-  units: typeof AutoMovieArchetypeCraftTool.UNITS,
+  params: AutoMovieArchetypeCraftTool.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const forms: typeof AutoMovieArchetypeCraftTool.FORMS = CRAFT_TOOL_FORMS;
+  const colorsInput: typeof AutoMovieArchetypeCraftTool.COLORS = CRAFT_TOOL_COLORS;
+  const units: typeof AutoMovieArchetypeCraftTool.UNITS = CRAFT_TOOL_UNITS;
   const kind = params.kind ?? "paintbrush";
   const form = params.form ?? forms[kind];
   const defaults = SIZES[kind];

@@ -1,3 +1,4 @@
+import { ACCESSORY_WEARABLE_REFERENCE } from "../../internal/templates/accessory-wearable/accessory-wearable/ACCESSORY_WEARABLE_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { ACCESSORY_UNITS } from "../../internal/templates/accessory-wearable/accessory-wearable/ACCESSORY_UNITS";
@@ -9,7 +10,6 @@ import { BELT_LOOP } from "../../internal/templates/accessory-wearable/accessory
 import { BELT_TONGUE } from "../../internal/templates/accessory-wearable/accessory-wearable/BELT_TONGUE";
 
 import { declareBeltPart } from "../../internal/templates/accessory-wearable/accessory-wearable/declareBeltPart";
-
 
 export namespace AutoMovieArchetypeAccessoryWearable {
   /** Detail level shared by this template's authored parameter records. */
@@ -174,14 +174,7 @@ export namespace AutoMovieArchetypeAccessoryWearable {
    * One belt for display and for callers without a measured one. Its sizes are
    * estimates that an author can state over.
    */
-  export const REFERENCE: Readonly<Record<StrapDimension | "length", number>> = {
-    length: 1.05,
-    width: 0.035,
-    buckleWidth: 0.05,
-    thickness: 0.004,
-    pinTravel: 120,
-    mass: 0.2,
-  };
+  export const REFERENCE: Readonly<Record<StrapDimension | "length", number>> = ACCESSORY_WEARABLE_REFERENCE;
 
   /** An estimated waist that the belt of {@link REFERENCE} goes round. */
   export const WAIST: Readonly<IWaist> = { breadth: 0.31, depth: 0.22 };
@@ -224,7 +217,7 @@ export namespace AutoMovieArchetypeAccessoryWearable {
    * derives the length unless supplied. A measured sheet hangs from the buckle
    * and takes its shape from its holds instead of the closure control.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareBeltPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBeltPart(params);
   }
 }

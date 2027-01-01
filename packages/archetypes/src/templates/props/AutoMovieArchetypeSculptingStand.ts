@@ -1,3 +1,5 @@
+import { SCULPTING_STAND_REFERENCE } from "../../internal/templates/sculptingstand/SCULPTING_STAND_REFERENCE";
+import { SCULPTING_STAND_COLORS } from "../../internal/templates/sculptingstand/SCULPTING_STAND_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -32,11 +34,7 @@ export namespace AutoMovieArchetypeSculptingStand {
   export type Colored = "base" | "column" | "disc";
 
   /** The authored default colours, as `#rrggbb`. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    base: "#3f454b",
-    column: "#5b6168",
-    disc: "#a9784a",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = SCULPTING_STAND_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -51,15 +49,7 @@ export namespace AutoMovieArchetypeSculptingStand {
   };
 
   /** One standing layout whose sizes an author can state over. */
-  export const REFERENCE: IMeasures = {
-    height: 1.05,
-    discDiameter: 0.35,
-    discThickness: 0.025,
-    columnDiameter: 0.05,
-    baseDiameter: 0.45,
-    baseThickness: 0.03,
-    mass: 14,
-  };
+  export const REFERENCE: IMeasures = SCULPTING_STAND_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -76,8 +66,7 @@ export namespace AutoMovieArchetypeSculptingStand {
    *
    * `turn` turns the wooden disc without limit, with `top` on it and `edge` at `+Z`.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareSculptingStandPart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSculptingStandPart(params);
   }
 }
-

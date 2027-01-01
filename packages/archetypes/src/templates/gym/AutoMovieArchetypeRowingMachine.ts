@@ -1,3 +1,4 @@
+import { ROWING_MACHINE_CHOICES } from "../../internal/templates/gym/gym-parts/ROWING_MACHINE_CHOICES";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -5,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import type { PartMeasure } from "../../internal/templates/gym/animal-parts/PartMeasure";
-import { kindsOf } from "../../internal/templates/gym/authored-measures/kindsOf";
 
 import { declareRowingMachinePart } from "../../internal/templates/gym/gym-parts/declareRowingMachinePart";
 import { ROWING_MACHINE_LEGS } from "../../internal/templates/gym/training-apparatus/ROWING_MACHINE_LEGS";
@@ -162,12 +162,7 @@ export namespace AutoMovieArchetypeRowingMachine {
    * The names a caller may choose from, by the parameter that takes them. A `specimen`,
    * of which the author states the sizes, is not among them.
    */
-  export const CHOICES = {
-    legs: kindsOf<Legs>({
-      standard: true,
-      tall: true,
-    }),
-  } as const;
+  export const CHOICES = ROWING_MACHINE_CHOICES;
 
   /** Reference measurements in metres and degrees. */
   export const REFERENCE = {

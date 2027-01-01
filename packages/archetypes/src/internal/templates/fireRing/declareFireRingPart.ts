@@ -1,3 +1,6 @@
+import { FIRE_RING_BANDS } from "./FIRE_RING_BANDS";
+import { FIRE_RING_COLORS } from "./FIRE_RING_COLORS";
+import { FIRE_RING_UNITS } from "./FIRE_RING_UNITS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
@@ -11,11 +14,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A steel band round a fire, one wall whether round or made of flat plates. */
 export function declareFireRingPart(
-  input: AutoMovieArchetypeFireRing.IPartParams,
-  sizeBands: typeof AutoMovieArchetypeFireRing.BANDS,
-  defaultColors: typeof AutoMovieArchetypeFireRing.COLORS,
-  units: typeof AutoMovieArchetypeFireRing.UNITS,
+  input: AutoMovieArchetypeFireRing.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const sizeBands: typeof AutoMovieArchetypeFireRing.BANDS = FIRE_RING_BANDS;
+  const defaultColors: typeof AutoMovieArchetypeFireRing.COLORS = FIRE_RING_COLORS;
+  const units: typeof AutoMovieArchetypeFireRing.UNITS = FIRE_RING_UNITS;
   const published = sizeBands[input.kind ?? "campground"];
   const diameter: M = input.diameter ?? published.diameter.value;
   const height: M = input.height ?? published.height.value;

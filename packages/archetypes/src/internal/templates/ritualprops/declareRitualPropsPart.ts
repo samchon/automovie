@@ -1,3 +1,6 @@
+import { RITUAL_PROPS_REFERENCE } from "./RITUAL_PROPS_REFERENCE";
+import { RITUAL_PROPS_BUILDS } from "./RITUAL_PROPS_BUILDS";
+import { RITUAL_PROPS_COLORS } from "./RITUAL_PROPS_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -78,11 +81,11 @@ function site(
 
 /** Declare a meditation cushion, prayer mat, incense stick or incense burner on the origin. */
 export function declareRitualPropsPart(
-  params: AutoMovieArchetypeRitualProps.IPartParams,
-  reference: typeof AutoMovieArchetypeRitualProps.REFERENCE,
-  builds: typeof AutoMovieArchetypeRitualProps.BUILDS,
-  defaultColors: typeof AutoMovieArchetypeRitualProps.COLORS,
+  params: AutoMovieArchetypeRitualProps.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeRitualProps.REFERENCE = RITUAL_PROPS_REFERENCE;
+  const builds: typeof AutoMovieArchetypeRitualProps.BUILDS = RITUAL_PROPS_BUILDS;
+  const defaultColors: typeof AutoMovieArchetypeRitualProps.COLORS = RITUAL_PROPS_COLORS;
   const colors = { ...defaultColors, ...params.colors };
 
   if (params.kind === "prayerMat") {

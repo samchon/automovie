@@ -1,3 +1,5 @@
+import { BOOK_REFERENCE } from "../../internal/templates/book/BOOK_REFERENCE";
+import { BOOK_COLORS } from "../../internal/templates/book/BOOK_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -16,7 +18,7 @@ export namespace AutoMovieArchetypeBook {
   export type Colored = "cover" | "pages";
 
   /** Default book colours. */
-  export const COLORS: Readonly<Record<Colored, string>> = { cover: "#8d4636", pages: "#f4f2ec" };
+  export const COLORS: Readonly<Record<Colored, string>> = BOOK_COLORS;
 
   /** Compatibility create-style parameters. */
   export interface IParams extends Record<Dimension, number> {
@@ -27,9 +29,7 @@ export namespace AutoMovieArchetypeBook {
   }
 
   /** Reference paperback measurements and mass. */
-  export const REFERENCE: Readonly<Pick<IParams, Dimension>> = {
-    length: 0.206, width: 0.133, thickness: 0.024, leaf: 0.0001, mass: 0.25,
-  };
+  export const REFERENCE: Readonly<Pick<IParams, Dimension>> = BOOK_REFERENCE;
 
   /** Units of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypeBook {
   }
 
   /** Declare a closed book on its back at the origin, its spine at `-X`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareBookPart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBookPart(params);
   }
 }

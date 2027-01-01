@@ -1,3 +1,5 @@
+import { LADLE_REFERENCE } from "../../internal/templates/ladle/LADLE_REFERENCE";
+import { LADLE_COLORS } from "../../internal/templates/ladle/LADLE_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
@@ -29,10 +31,10 @@ export namespace AutoMovieArchetypeLadle {
   export type Colored = "bowl" | "handle";
 
   /** Authored default colours. */
-  export const COLORS: Readonly<Record<Colored, string>> = { bowl: "#b9bcc0", handle: "#b9bcc0" };
+  export const COLORS: Readonly<Record<Colored, string>> = LADLE_COLORS;
 
   /** Reference handle grip diameter in metres. */
-  export const REFERENCE: Readonly<Record<"gripDiameter", number>> = { gripDiameter: 0.0095 };
+  export const REFERENCE: Readonly<Record<"gripDiameter", number>> = LADLE_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -45,7 +47,7 @@ export namespace AutoMovieArchetypeLadle {
   }
 
   /** Declare a ladle standing on its hook, with its bowl toward `+Y`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareLadlePart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLadlePart(params);
   }
 }

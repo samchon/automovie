@@ -1,3 +1,6 @@
+import { ASHTRAY_MODELS } from "../../internal/templates/ashtray/ASHTRAY_MODELS";
+import { ASHTRAY_BUILD } from "../../internal/templates/ashtray/ASHTRAY_BUILD";
+import { ASHTRAY_COLORS } from "../../internal/templates/ashtray/ASHTRAY_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -46,17 +49,10 @@ export namespace AutoMovieArchetypeAshtray {
   }
 
   /** Default ashtray build. */
-  export const BUILD: Readonly<IBuild> = {
-    wall: 0.005,
-    floor: 0.005,
-    foot: 1,
-    roughness: 0.12,
-    material: "glass",
-    notches: { count: 4, turn: 12, depth: 0.25 },
-  };
+  export const BUILD: Readonly<IBuild> = ASHTRAY_BUILD;
 
   /** Default colour. */
-  export const COLORS: Readonly<Record<"body", string>> = { body: "#8fa3ad" };
+  export const COLORS: Readonly<Record<"body", string>> = ASHTRAY_COLORS;
 
   /** Units of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -64,10 +60,7 @@ export namespace AutoMovieArchetypeAshtray {
   };
 
   /** Recorded sizes and masses. */
-  export const MODELS: Readonly<Record<Model, Readonly<Record<Dimension, number>>>> = {
-    nachtmann: { diameter: 0.1, height: 0.03, mass: 0.258 },
-    harris: { diameter: 0.168, height: 0.035, mass: 1.7 },
-  };
+  export const MODELS: Readonly<Record<Model, Readonly<Record<Dimension, number>>>> = ASHTRAY_MODELS;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -85,7 +78,7 @@ export namespace AutoMovieArchetypeAshtray {
   }
 
   /** Declare an ashtray standing on the origin. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareAshtrayPart(params, MODELS, BUILD, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareAshtrayPart(params);
   }
 }

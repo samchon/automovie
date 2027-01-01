@@ -1,3 +1,4 @@
+import { NECKLACE_BANDS } from "./NECKLACE_BANDS";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
@@ -23,9 +24,9 @@ const { plus, less, most, times } = MEASURE;
 
 /** An elliptical necklace lying in XZ with its back at the origin and pendant toward `+Z`. */
 export function declareNecklacePart(
-  params: AutoMovieArchetypeNecklace.IPartParams,
-  reference: typeof AutoMovieArchetypeNecklace.BANDS,
+  params: AutoMovieArchetypeNecklace.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeNecklace.BANDS = NECKLACE_BANDS;
   const kind: AutoMovieArchetypeNecklace.Kind = params.kind ?? "chain";
   const form: AutoMovieArchetypeNecklace.IForm = { ...NECKLACE_FORMS[kind], ...params.form };
   const bands = reference[kind];

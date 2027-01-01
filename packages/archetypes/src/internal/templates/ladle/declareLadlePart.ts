@@ -1,3 +1,5 @@
+import { LADLE_REFERENCE } from "./LADLE_REFERENCE";
+import { LADLE_COLORS } from "./LADLE_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -20,10 +22,10 @@ function steel(allocated: boolean, color: string) {
 
 /** A ladle composed from a straight handle bar and turned bowl with hook and face sites. */
 export function declareLadlePart(
-  params: AutoMovieArchetypeLadle.IPartParams,
-  reference: typeof AutoMovieArchetypeLadle.REFERENCE,
-  colors: typeof AutoMovieArchetypeLadle.COLORS,
+  params: AutoMovieArchetypeLadle.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeLadle.REFERENCE = LADLE_REFERENCE;
+  const colors: typeof AutoMovieArchetypeLadle.COLORS = LADLE_COLORS;
   const length: Measure = params.length ?? 0.32;
   const bowl: Measure = params.bowl ?? 0.09;
   const gripDiameter: Measure = params.gripDiameter ?? reference.gripDiameter;

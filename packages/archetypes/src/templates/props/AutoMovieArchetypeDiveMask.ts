@@ -1,11 +1,11 @@
+import { DIVE_MASK_PUBLIC_REFERENCE } from "../../internal/templates/dive-mask/wearable-geometry/DIVE_MASK_PUBLIC_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelLine, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { DIVE_MASK_COLORS } from "../../internal/templates/dive-mask/wearable-geometry/DIVE_MASK_COLORS";
-import { DIVE_MASK_REFERENCE } from "../../internal/templates/dive-mask/wearable-geometry/DIVE_MASK_REFERENCE";
+
 import { DIVE_MASK_UNITS } from "../../internal/templates/dive-mask/wearable-geometry/DIVE_MASK_UNITS";
 
 import { declareDiveMaskPart } from "../../internal/templates/dive-mask/wearable-geometry/declareDiveMaskPart";
-
 
 export namespace AutoMovieArchetypeDiveMask {
   /** Detail level shared by this template's authored parameter records. */
@@ -57,12 +57,7 @@ export namespace AutoMovieArchetypeDiveMask {
    * One complete layout for display and for callers without a measured diving
    * mask. Its sizes are estimates that an author can state over.
    */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    ...DIVE_MASK_REFERENCE,
-    width: 0.155,
-    height: 0.08,
-    mass: 0.2,
-  };
+  export const REFERENCE: Readonly<Record<Dimension, number>> = DIVE_MASK_PUBLIC_REFERENCE;
 
   /**
    * The parts that have a color of their own:
@@ -119,7 +114,7 @@ export namespace AutoMovieArchetypeDiveMask {
   }
 
   /** Declare a diving mask centred on its lens with `wear`, `nose` and strap mount sites. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareDiveMaskPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareDiveMaskPart(params);
   }
 }

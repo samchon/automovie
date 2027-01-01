@@ -69,7 +69,7 @@ export namespace AutoMovieArchetypeFloorHazardPatch {
   export type IInput = IPartParams;
 
   /** Declare a puddle, wet floor patch or folding wet floor sign as a reusable part. */
-  export function part(params: IPartParams = { kind: "puddle" }): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareFloorHazardPatchPart(params);
   }
 }

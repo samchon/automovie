@@ -1,3 +1,8 @@
+import { HAIR_CARE_REFERENCE } from "../../internal/templates/haircare/HAIR_CARE_REFERENCE";
+import { HAIR_CARE_PADDLE_BUILD } from "../../internal/templates/haircare/HAIR_CARE_PADDLE_BUILD";
+import { HAIR_CARE_ROUND_BUILD } from "../../internal/templates/haircare/HAIR_CARE_ROUND_BUILD";
+import { HAIR_CARE_DRYER_BUILD } from "../../internal/templates/haircare/HAIR_CARE_DRYER_BUILD";
+import { HAIR_CARE_COLORS } from "../../internal/templates/haircare/HAIR_CARE_COLORS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareHairCarePart } from "../../internal/templates/haircare/declareHairCarePart";
@@ -46,14 +51,9 @@ export namespace AutoMovieArchetypeHairCare {
   /** Round brush build proportions. */
   export interface IRoundBuild { readonly first: number; readonly last: number; readonly root: number }
   /** Default builds. */
-  export const DRYER_BUILD: Readonly<IDryerBuild> = {
-    intake: 0.8, intakeBore: 0.7, bore: 0.9, shoulder: 0.15, narrowing: 0.8, nozzleBore: 0.85,
-    tip: 0.85, tipBore: 0.7, motor: 0.45, motorEnd: 0.6, grilleBack: 0.03, grilleRing: 0.6,
-    grilleReach: 0.75, grilleWire: 0.02, spokeWire: 0.03, spokes: 12, corner: 0.15, root: 0.1,
-    switchPlace: 0.75, switchWidth: 0.5, switchHeight: 0.15, switchDepth: 0.12,
-  };
-  export const PADDLE_BUILD: Readonly<IPaddleBuild> = { neck: 0.14, cushion: 0.84, dome: 0.5, field: 0.56, face: 0.64 };
-  export const ROUND_BUILD: Readonly<IRoundBuild> = { first: 0.1, last: 0.9, root: 0.9 };
+  export const DRYER_BUILD: Readonly<IDryerBuild> = HAIR_CARE_DRYER_BUILD;
+  export const PADDLE_BUILD: Readonly<IPaddleBuild> = HAIR_CARE_PADDLE_BUILD;
+  export const ROUND_BUILD: Readonly<IRoundBuild> = HAIR_CARE_ROUND_BUILD;
   /** Colours. */
   export type PaddleColored = "handle" | "bristle" | "head" | "cushion";
   export type RoundColored = "handle" | "bristle" | "barrel";
@@ -62,21 +62,13 @@ export namespace AutoMovieArchetypeHairCare {
     paddle: Readonly<Record<PaddleColored, string>>;
     round: Readonly<Record<RoundColored, string>>;
     hairdryer: Readonly<Record<DryerColored, string>>;
-  }> = {
-    paddle: { handle: "#5a2a3a", bristle: "#201c1a", head: "#5a2a3a", cushion: "#c9899b" },
-    round: { handle: "#5a2a3a", bristle: "#201c1a", barrel: "#9a6b4a" },
-    hairdryer: { body: "#2f3742", dark: "#15181d", switch: "#d8d8da" },
-  };
+  }> = HAIR_CARE_COLORS;
   /** Reference dimensions. */
   export const REFERENCE: Readonly<{
     hairbrush: Readonly<Record<PaddleDimension, number>> & { readonly head: "paddle" };
     round: Readonly<Record<RoundBrushDimension, number>> & { readonly head: "round" };
     hairdryer: Readonly<Record<DryerDimension, number>>;
-  }> = {
-    hairbrush: { head: "paddle", handleLength: 0.0986, handleWidth: 0.032, handleThickness: 0.018, headLength: 0.13, headWidth: 0.0762, headThickness: 0.018, bristleLength: 0.014, mass: 0.12 },
-    round: { head: "round", handleLength: 0.12, handleWidth: 0.028, handleThickness: 0.022, headLength: 0.12, headWidth: 0.043, bristleLength: 0.012, mass: 0.09 },
-    hairdryer: { bodyDiameter: 0.09, bodyLength: 0.19, nozzleDiameter: 0.055, nozzleLength: 0.05, handleLength: 0.13, handleWidth: 0.032, handleDepth: 0.038, switchTravel: 0.008, mass: 0.55 },
-  };
+  }> = HAIR_CARE_REFERENCE;
   /** Choices. */
   export const CHOICES = { kind: ["hairbrush", "hairdryer"] as const } as const;
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
@@ -115,7 +107,7 @@ export namespace AutoMovieArchetypeHairCare {
   /** Any hair-care tool params. */
   export type IPartParams = IPaddlePartParams | IRoundPartParams | IDryerPartParams;
   /** Declare a hair-care tool on the origin. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareHairCarePart(params, REFERENCE, { paddle: PADDLE_BUILD, round: ROUND_BUILD, dryer: DRYER_BUILD }, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHairCarePart(params);
   }
 }

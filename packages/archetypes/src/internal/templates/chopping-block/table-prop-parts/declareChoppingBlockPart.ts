@@ -1,3 +1,4 @@
+import { CHOPPING_BLOCK_REFERENCE } from "./CHOPPING_BLOCK_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeChoppingBlock } from "../../../../templates/props/AutoMovieArchetypeChoppingBlock";
@@ -15,9 +16,9 @@ const { times } = MEASURE;
 
 /** A sawn round of pine standing on its end, on which logs are split. */
 export function declareChoppingBlockPart(
-  params: AutoMovieArchetypeChoppingBlock.IPartParams,
-  reference: Readonly<Record<AutoMovieArchetypeChoppingBlock.Dimension, number>>,
+  params: AutoMovieArchetypeChoppingBlock.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: Readonly<Record<AutoMovieArchetypeChoppingBlock.Dimension, number>> = CHOPPING_BLOCK_REFERENCE;
   const { size, kg } = ownSizes(reference, params);
   const { radius, height } = size;
   return declareObjectPart({

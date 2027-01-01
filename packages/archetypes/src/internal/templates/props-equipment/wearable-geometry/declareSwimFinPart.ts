@@ -1,3 +1,4 @@
+import { SWIM_FIN_PUBLIC_REFERENCE } from "./SWIM_FIN_PUBLIC_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSwimFin } from "../../../../templates/props/AutoMovieArchetypeSwimFin";
@@ -17,9 +18,9 @@ const { plus, less, times } = MEASURE;
 
 /** A full-foot rubber swimming fin standing on `y = 0` with its blade reaching along `+Z`. */
 export function declareSwimFinPart(
-  params: AutoMovieArchetypeSwimFin.IPartParams,
-  reference: typeof AutoMovieArchetypeSwimFin.REFERENCE,
+  params: AutoMovieArchetypeSwimFin.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeSwimFin.REFERENCE = SWIM_FIN_PUBLIC_REFERENCE;
   const { size, kg } = ownSizes(reference, params, [params.roofLength, params.counterHeight]);
   const colors = { ...SWIM_FIN_COLORS, ...params.colors };
   const {

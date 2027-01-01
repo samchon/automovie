@@ -81,7 +81,7 @@ export namespace AutoMovieArchetypeHandrailBar {
   export type IInput = IPartParams;
 
   /** Declare a horizontal bar as a reusable part exposing the `bar` grip site. */
-  export function part(params: IPartParams = { kind: "high" }): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareHandrailBarPart(params);
   }
 }

@@ -1,3 +1,5 @@
+import { TABLET_MODELS } from "../handheld-electronics/TABLET_MODELS";
+import { TABLET_BUILD } from "../handheld-electronics/TABLET_BUILD";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTablet } from "../../../../templates/props/AutoMovieArchetypeTablet";
@@ -27,10 +29,10 @@ const RELIEF: number = 0.00005;
 
 /** An upright tablet: a metal shell behind one plate of glass, with the power key on top. */
 export function declareTabletPart(
-  params: AutoMovieArchetypeTablet.IPartParams,
-  models: typeof AutoMovieArchetypeTablet.MODELS,
-  build: AutoMovieArchetypeTablet.IBuild,
+  params: AutoMovieArchetypeTablet.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const models: typeof AutoMovieArchetypeTablet.MODELS = TABLET_MODELS;
+  const build: AutoMovieArchetypeTablet.IBuild = { ...TABLET_BUILD, ...params.build };
   const { size, kg, sizing } = deviceCase("tablet", params.model ?? "wifi", models, params);
   const { width, height, thickness } = size;
   const { display, lens, topButton } = build;

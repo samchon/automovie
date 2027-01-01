@@ -1,3 +1,6 @@
+import { WOODWORKING_TOOL_REFERENCE } from "./WOODWORKING_TOOL_REFERENCE";
+import { WOODWORKING_TOOL_COLORS } from "./WOODWORKING_TOOL_COLORS";
+import { WOODWORKING_TOOL_UNITS } from "./WOODWORKING_TOOL_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -20,11 +23,11 @@ type MeasureKey = Exclude<AutoMovieArchetypeWoodworkingTool.Dimension, "mass" | 
 
 /** Sanding block, counted sliding-leaf measuring tape with lock button, and chisel with ferrule and neck. */
 export function declareWoodworkingToolPart(
-  params: AutoMovieArchetypeWoodworkingTool.IPartParams,
-  reference: typeof AutoMovieArchetypeWoodworkingTool.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeWoodworkingTool.COLORS,
-  units: typeof AutoMovieArchetypeWoodworkingTool.UNITS,
+  params: AutoMovieArchetypeWoodworkingTool.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeWoodworkingTool.REFERENCE = WOODWORKING_TOOL_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeWoodworkingTool.COLORS = WOODWORKING_TOOL_COLORS;
+  const units: typeof AutoMovieArchetypeWoodworkingTool.UNITS = WOODWORKING_TOOL_UNITS;
   const kind: AutoMovieArchetypeWoodworkingTool.Kind = params.kind ?? "sandingBlock";
   const row: Readonly<Record<string, number>> = reference[kind];
   const colors = { ...colorsInput, ...params.colors };

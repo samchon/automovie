@@ -1,11 +1,11 @@
+import { LACE_UP_SHOE_PUBLIC_REFERENCE } from "../../internal/templates/lace-up-shoe/wearable-geometry/LACE_UP_SHOE_PUBLIC_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { LACE_UP_SHOE_COLORS } from "../../internal/templates/lace-up-shoe/wearable-geometry/LACE_UP_SHOE_COLORS";
-import { LACE_UP_SHOE_REFERENCE } from "../../internal/templates/lace-up-shoe/wearable-geometry/LACE_UP_SHOE_REFERENCE";
+
 import { LACE_UP_SHOE_UNITS } from "../../internal/templates/lace-up-shoe/wearable-geometry/LACE_UP_SHOE_UNITS";
 
 import { declareLaceUpShoePart } from "../../internal/templates/lace-up-shoe/wearable-geometry/declareLaceUpShoePart";
-
 
 export namespace AutoMovieArchetypeLaceUpShoe {
   /** Detail level shared by this template's authored parameter records. */
@@ -107,12 +107,7 @@ export namespace AutoMovieArchetypeLaceUpShoe {
    */
   export const REFERENCE: Readonly<
     Record<FootprintDimension | keyof IReference, number>
-  > = {
-    ...LACE_UP_SHOE_REFERENCE,
-    length: 0.27,
-    width: 0.115,
-    mass: 0.24,
-  };
+  > = LACE_UP_SHOE_PUBLIC_REFERENCE;
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -171,7 +166,7 @@ export namespace AutoMovieArchetypeLaceUpShoe {
   }
 
   /** Declare a lace-up shoe standing on its sole with `toes` hinge and eyelet sites. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareLaceUpShoePart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLaceUpShoePart(params);
   }
 }

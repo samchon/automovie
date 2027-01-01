@@ -35,7 +35,9 @@ function levelSection(y: M, length: M, depth: M) {
 }
 
 /** Declare a road kerb or free-standing concrete step as a reusable part. */
-export function declareKerbPart(params: AutoMovieArchetypeKerb.IPartParams = { kind: "kerb" }): IAutoMoviePartAssembly {
+export function declareKerbPart(
+  params: AutoMovieArchetypeKerb.IPartParams = { kind: "kerb" },
+): IAutoMoviePartAssembly {
   const kind = params.kind ?? "kerb";
   const form = params.form ?? KERB_FORMS[kind];
   const ref = KERB_REFERENCE[kind];

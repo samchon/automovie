@@ -1,3 +1,4 @@
+import { SALOON_DOOR_CHOICES } from "../../internal/templates/saloon-door/SALOON_DOOR_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieModelOption, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { SALOON_DOOR_CONSTANTS } from "../../internal/templates/saloon-door/SALOON_DOOR_CONSTANTS";
@@ -31,7 +32,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
   }
   export const BUILD: Readonly<IBuild> = SALOON_DOOR_BUILD;
   export const BANDS: Readonly<Record<"height" | "thickness", IAutoMovieModelValue>> = SALOON_DOOR_BANDS;
-  export const CHOICES = { size: Object.keys(SALOON_DOOR_OPENINGS) as readonly Opening[] } as const;
+  export const CHOICES = SALOON_DOOR_CHOICES;
   export const REFERENCE = { gap: 0.4572, mass: 8 } as const;
 
   export interface IPartParams

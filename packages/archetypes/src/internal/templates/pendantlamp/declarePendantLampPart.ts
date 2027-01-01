@@ -1,3 +1,5 @@
+import { PENDANT_LAMP_SIZES } from "./PENDANT_LAMP_SIZES";
+import { PENDANT_LAMP_COLORS } from "./PENDANT_LAMP_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -17,10 +19,10 @@ const DEFAULT_SWAY_DEG: number = 45;
 
 /** A pendant lamp hanging from its ceiling hook with nested `swing` / `swingSide` hinges. */
 export function declarePendantLampPart(
-  params: AutoMovieArchetypePendantLamp.IPartParams,
-  sizes: typeof AutoMovieArchetypePendantLamp.SIZES,
-  colors: typeof AutoMovieArchetypePendantLamp.COLORS,
+  params: AutoMovieArchetypePendantLamp.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const sizes: typeof AutoMovieArchetypePendantLamp.SIZES = PENDANT_LAMP_SIZES;
+  const colors: typeof AutoMovieArchetypePendantLamp.COLORS = PENDANT_LAMP_COLORS;
   const height: Measure = params.height ?? sizes.height;
   const shadeDiameter: Measure = params.shade ?? sizes.shade;
   const cord: Measure = params.cord ?? sizes.cord;

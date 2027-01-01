@@ -1,3 +1,6 @@
+import { COMPACT_MIRROR_REFERENCE } from "./COMPACT_MIRROR_REFERENCE";
+import { COMPACT_MIRROR_BUILDS } from "./COMPACT_MIRROR_BUILDS";
+import { COMPACT_MIRROR_COLORS } from "./COMPACT_MIRROR_COLORS";
 import type {
   IAutoMovieColor,
   IAutoMovieModelDeclaration,
@@ -59,11 +62,11 @@ function withSites(
 
 /** A shut compact on its base, or a hand mirror on its back with its handle toward `+Z`. */
 export function declareCompactMirrorPart(
-  params: AutoMovieArchetypeCompactMirror.IPartParams,
-  reference: typeof AutoMovieArchetypeCompactMirror.REFERENCE,
-  builds: typeof AutoMovieArchetypeCompactMirror.BUILDS,
-  defaultColors: typeof AutoMovieArchetypeCompactMirror.COLORS,
+  params: AutoMovieArchetypeCompactMirror.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeCompactMirror.REFERENCE = COMPACT_MIRROR_REFERENCE;
+  const builds: typeof AutoMovieArchetypeCompactMirror.BUILDS = COMPACT_MIRROR_BUILDS;
+  const defaultColors: typeof AutoMovieArchetypeCompactMirror.COLORS = COMPACT_MIRROR_COLORS;
   return params.kind === "handMirror"
     ? handMirror(params, reference.handMirror, builds.handMirror, defaultColors.handMirror)
     : compact(

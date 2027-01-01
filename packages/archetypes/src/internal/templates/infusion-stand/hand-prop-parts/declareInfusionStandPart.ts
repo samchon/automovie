@@ -31,7 +31,9 @@ function each(use: string, name: string): IAutoMoviePartAssembly.ICourseRef {
 }
 
 /** The first leg and hook face +Z. Each wheel rolls in its own swivelling fork. */
-export function declareInfusionStandPart(params: AutoMovieArchetypeInfusionStand.IPartParams): IAutoMoviePartAssembly {
+export function declareInfusionStandPart(
+  params: AutoMovieArchetypeInfusionStand.IPartParams = {},
+): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes(
     { diameter: INFUSION_STAND_BANDS.diameter.value, width: INFUSION_STAND_BANDS.width.value, mass: INFUSION_STAND_BANDS.mass.value },
     params,

@@ -1,3 +1,4 @@
+import { CHOPPING_BLOCK_REFERENCE } from "../../internal/templates/chopping-block/table-prop-parts/CHOPPING_BLOCK_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { CHOPPING_BLOCK_COLORS } from "../../internal/templates/chopping-block/handheld-accessories/CHOPPING_BLOCK_COLORS";
@@ -5,7 +6,6 @@ import { CHOPPING_BLOCK_COLORS } from "../../internal/templates/chopping-block/h
 import { CHOPPING_BLOCK_UNITS } from "../../internal/templates/chopping-block/handheld-accessories/CHOPPING_BLOCK_UNITS";
 
 import { declareChoppingBlockPart } from "../../internal/templates/chopping-block/table-prop-parts/declareChoppingBlockPart";
-
 
 export namespace AutoMovieArchetypeChoppingBlock {
   /** Detail level shared by this template's authored parameter records. */
@@ -18,8 +18,8 @@ export namespace AutoMovieArchetypeChoppingBlock {
    * It stands on its end at the origin, and its port `top` carries the log that is split.
    * Another block weighs as pine unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareChoppingBlockPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareChoppingBlockPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -73,9 +73,5 @@ export namespace AutoMovieArchetypeChoppingBlock {
    * Reference specimen dimensions in metres and kilograms, for display and for
    * callers without a measured chopping block.
    */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    radius: 0.2,
-    height: 0.55,
-    mass: 35,
-  };
+  export const REFERENCE: Readonly<Record<Dimension, number>> = CHOPPING_BLOCK_REFERENCE;
 }

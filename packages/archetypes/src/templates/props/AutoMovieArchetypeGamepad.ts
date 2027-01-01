@@ -1,3 +1,4 @@
+import { GAMEPAD_REFERENCE } from "../../internal/templates/gamepad/device-forms/GAMEPAD_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareGamepadPart } from "../../internal/templates/gamepad/device-forms/declareGamepadPart";
 import { GAMEPAD_BUILD } from "../../internal/templates/gamepad/gamepad/GAMEPAD_BUILD";
@@ -18,8 +19,8 @@ export namespace AutoMovieArchetypeGamepad {
    * The reference mass holds for the reference sizes, and any other controller weighs by its
    * matter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareGamepadPart(params, REFERENCE, { ...BUILD, ...params.build });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareGamepadPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -136,25 +137,7 @@ export namespace AutoMovieArchetypeGamepad {
   > = {};
 
   /** One controller; its sizes are estimates. */
-  export const REFERENCE = {
-    width: 0.15,
-    bodyDepth: 0.065,
-    bodyHeight: 0.035,
-    gripDiameter: 0.038,
-    gripLength: 0.065,
-    stickDiameter: 0.018,
-    stickHeight: 0.012,
-    stickSpread: 0.06,
-    stickTilt: 20,
-    dPadSize: 0.022,
-    buttonDiameter: 0.008,
-    buttonTravel: 0.002,
-    controlSpread: 0.045,
-    triggerWidth: 0.025,
-    triggerLength: 0.018,
-    triggerTravel: 20,
-    mass: 0.25,
-  } as const satisfies Readonly<Record<AuthoredDimension, number>>;
+  export const REFERENCE = GAMEPAD_REFERENCE;
 
   /** One section of a trigger. */
   export interface ITriggerSection {

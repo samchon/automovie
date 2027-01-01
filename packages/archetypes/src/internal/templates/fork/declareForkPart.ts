@@ -1,3 +1,5 @@
+import { FORK_REFERENCE } from "./FORK_REFERENCE";
+import { FORK_COLORS } from "./FORK_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -20,10 +22,10 @@ function steel(allocated: boolean, color: string) {
 
 /** A steel fork on its butt with individually spaced tines on a common bridge. */
 export function declareForkPart(
-  params: AutoMovieArchetypeFork.IPartParams,
-  reference: typeof AutoMovieArchetypeFork.REFERENCE,
-  colors: typeof AutoMovieArchetypeFork.COLORS,
+  params: AutoMovieArchetypeFork.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeFork.REFERENCE = FORK_REFERENCE;
+  const colors: typeof AutoMovieArchetypeFork.COLORS = FORK_COLORS;
   const length: Measure = params.length ?? 0.19;
   const blade: Measure = params.blade ?? reference.blade;
   const bladeWidth: Measure = params.bladeWidth ?? reference.bladeWidth;

@@ -1,3 +1,6 @@
+import { SHRUB_FORM } from "../../internal/templates/shrub/SHRUB_FORM";
+import { SHRUB_COLORS } from "../../internal/templates/shrub/SHRUB_COLORS";
+import { SHRUB_UNITS } from "../../internal/templates/shrub/SHRUB_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { declareShrubPart } from "../../internal/templates/shrub/declareShrubPart";
@@ -26,17 +29,13 @@ export namespace AutoMovieArchetypeShrub {
   }
 
   /** A boxwood's form. */
-  export const FORM: Readonly<IForm> = {
-    stems: 3, crownBase: 0.2, stemFoot: 0.3, stemHeart: 0.4, stemRadius: 0.02,
-  };
+  export const FORM: Readonly<IForm> = SHRUB_FORM;
 
   /** The parts that have a color of their own. */
   export type Colored = "crown" | "stem";
 
   /** A boxwood's authored colors. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    crown: "#3f5f2f", stem: "#5a4530",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = SHRUB_COLORS;
 
   /** Source location, model id, source, form and any fixed dimensions. */
   export interface IParams extends Partial<Record<AuthoredDimension, number>> {
@@ -48,9 +47,7 @@ export namespace AutoMovieArchetypeShrub {
   }
 
   /** Units of the dimensions. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    height: "m", width: "m", mass: "kg", stemRise: "m", stemRun: "m", stemLength: "m",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = SHRUB_UNITS;
 
   /** Common boxwood's bands. */
   export const BANDS: Readonly<Record<AuthoredDimension, IAutoMovieModelBand>> = {
@@ -78,7 +75,7 @@ export namespace AutoMovieArchetypeShrub {
    *
    * @param params The sizes, the form and the mass.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareShrubPart(params, { mass: 1 }, FORM, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareShrubPart(params);
   }
 }

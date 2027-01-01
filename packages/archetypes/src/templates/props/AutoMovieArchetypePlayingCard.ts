@@ -1,5 +1,7 @@
+import { PLAYING_CARD_CHOICES } from "../../internal/templates/props-equipment/table-prop-parts/PLAYING_CARD_CHOICES";
+import { PLAYING_CARD_REFERENCE } from "../../internal/templates/props-equipment/table-prop-parts/PLAYING_CARD_REFERENCE";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/props-equipment/authored-measures/kindsOf";
+
 import { PLAYING_CARD_COLORS } from "../../internal/templates/props-equipment/handheld-accessories/PLAYING_CARD_COLORS";
 import type { TabletopStackContact } from "../../internal/templates/props-equipment/handheld-accessories/TabletopStackContact";
 import { declarePlayingCardPart } from "../../internal/templates/props-equipment/table-prop-parts/declarePlayingCardPart";
@@ -14,8 +16,8 @@ export namespace AutoMovieArchetypePlayingCard {
    * it by the middle of its short edge toward `+Z`, and its port `top` carries the next card.
    * Another card weighs by its coated stock unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declarePlayingCardPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePlayingCardPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -115,21 +117,11 @@ export namespace AutoMovieArchetypePlayingCard {
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    suit: kindsOf<Suit>({
-      hearts: true,
-      diamonds: true,
-      clubs: true,
-      spades: true,
-    }),
-  } as const;
+  export const CHOICES = PLAYING_CARD_CHOICES;
 
   /**
    * Reference stock thickness and mass in metres and kilograms, for display and
    * for callers without a measured playing card.
    */
-  export const REFERENCE: Readonly<Pick<ICard, "thickness" | "mass">> = {
-    thickness: 0.0003,
-    mass: 0.0018,
-  };
+  export const REFERENCE: Readonly<Pick<ICard, "thickness" | "mass">> = PLAYING_CARD_REFERENCE;
 }

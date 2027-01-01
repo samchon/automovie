@@ -1,5 +1,7 @@
+import { SCENIC_STANDARD_KINDS } from "../../internal/templates/props-equipment/hand-prop-parts/SCENIC_STANDARD_KINDS";
+import { SCENIC_STANDARD_REFERENCE } from "../../internal/templates/props-equipment/hand-prop-parts/SCENIC_STANDARD_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/props-equipment/authored-measures/kindsOf";
+
 import { declareScenicStandardPart } from "../../internal/templates/props-equipment/hand-prop-parts/declareScenicStandardPart";
 import { SCENIC_STANDARD_COLORS } from "../../internal/templates/props-equipment/handheld-accessories/SCENIC_STANDARD_COLORS";
 import { SCENIC_STANDARD_UNITS } from "../../internal/templates/props-equipment/handheld-accessories/SCENIC_STANDARD_UNITS";
@@ -17,10 +19,7 @@ export namespace AutoMovieArchetypeScenicStandard {
   export type Kind = "banner" | "roundel";
 
   /** The recognized silhouette choices. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    banner: true,
-    roundel: true,
-  });
+  export const KINDS: readonly Kind[] = SCENIC_STANDARD_KINDS;
 
   /**
    * The affordance ids. The staff stands up `+Y` from its foot at the origin:
@@ -107,13 +106,7 @@ export namespace AutoMovieArchetypeScenicStandard {
    * Reference specimen measurements in metres and kilograms, for display and
    * for callers without a measured scenic standard.
    */
-  export const REFERENCE: Readonly<Record<StatedDimension, number>> = {
-    length: 1.7,
-    shaftDiameter: 0.036,
-    headSpan: 0.53,
-    faceDepth: 0.016,
-    mass: 1.1,
-  };
+  export const REFERENCE: Readonly<Record<StatedDimension, number>> = SCENIC_STANDARD_REFERENCE;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -144,7 +137,7 @@ export namespace AutoMovieArchetypeScenicStandard {
    *
    * @param params The kind and what differs from {@link REFERENCE}.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareScenicStandardPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareScenicStandardPart(params);
   }
 }

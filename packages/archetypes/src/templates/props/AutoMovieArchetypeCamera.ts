@@ -1,5 +1,6 @@
+import { CAMERA_CHOICES } from "../../internal/templates/camera/device-forms/CAMERA_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/camera/authored-measures/kindsOf";
+
 import { declareCameraPart } from "../../internal/templates/camera/device-forms/declareCameraPart";
 import { CAMERA_BUILD } from "../../internal/templates/camera/handheld-electronics/CAMERA_BUILD";
 import { CAMERA_COLORS } from "../../internal/templates/camera/handheld-electronics/CAMERA_COLORS";
@@ -21,7 +22,7 @@ export namespace AutoMovieArchetypeCamera {
    * {@link Affordance}, the shutter key's top among them. A published mass holds for the
    * published sizes, and any other camera weighs by its matter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareCameraPart(params);
   }
 
@@ -187,5 +188,5 @@ export namespace AutoMovieArchetypeCamera {
   > = CAMERA_MODELS;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
+  export const CHOICES = CAMERA_CHOICES;
 }

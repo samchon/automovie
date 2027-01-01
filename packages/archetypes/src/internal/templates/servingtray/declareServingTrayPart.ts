@@ -1,3 +1,6 @@
+import { SERVING_TRAY_MODELS } from "./SERVING_TRAY_MODELS";
+import { SERVING_TRAY_REFERENCE } from "./SERVING_TRAY_REFERENCE";
+import { SERVING_TRAY_COLOR } from "./SERVING_TRAY_COLOR";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -33,11 +36,11 @@ function bodySite(
 
 /** A low serving tray composed from one block, shell mass expression and six contact sites. */
 export function declareServingTrayPart(
-  params: AutoMovieArchetypeServingTray.IPartParams,
-  models: typeof AutoMovieArchetypeServingTray.MODELS,
-  reference: typeof AutoMovieArchetypeServingTray.REFERENCE,
-  defaultColor: string,
+  params: AutoMovieArchetypeServingTray.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const models: typeof AutoMovieArchetypeServingTray.MODELS = SERVING_TRAY_MODELS;
+  const reference: typeof AutoMovieArchetypeServingTray.REFERENCE = SERVING_TRAY_REFERENCE;
+  const defaultColor: string = SERVING_TRAY_COLOR;
   const model = params.model ?? "smorling";
   const isSpecimen = model === "specimen";
   const figures: AutoMovieArchetypeServingTray.Figures = isSpecimen ? {} : models[model];

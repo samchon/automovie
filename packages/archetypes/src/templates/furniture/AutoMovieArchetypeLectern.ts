@@ -1,3 +1,4 @@
+import { LECTERN_REFERENCE } from "../../internal/templates/lectern/LECTERN_REFERENCE";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -27,10 +28,7 @@ export namespace AutoMovieArchetypeLectern {
     width: "m", depth: "m", height: "m", slope: "degrees", slab: "m", panel: "m",
     pitch: "degrees", rise: "m", run: "m", seat: "m", mass: "kg",
   };
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
-    width: 23 * 0.0254, depth: 15.75 * 0.0254, height: 46 * 0.0254, slope: 15,
-    slab: 0.02, panel: 0.018, mass: 22.5,
-  };
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = LECTERN_REFERENCE;
 
   /** Declare a lectern as a part whose sites and ports carry the names of {@link Affordance}. */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {

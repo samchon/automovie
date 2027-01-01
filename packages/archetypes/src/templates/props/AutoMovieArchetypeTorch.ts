@@ -1,5 +1,7 @@
+import { TORCH_CHOICES } from "../../internal/templates/props-equipment/hand-prop-parts/TORCH_CHOICES";
+import { TORCH_REFERENCE } from "../../internal/templates/props-equipment/hand-prop-parts/TORCH_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/props-equipment/authored-measures/kindsOf";
+
 import { declareTorchPart } from "../../internal/templates/props-equipment/hand-prop-parts/declareTorchPart";
 import { LIGHT_COLORS } from "../../internal/templates/props-equipment/practical-lighting/LIGHT_COLORS";
 import { TORCH_MODELS } from "../../internal/templates/props-equipment/practical-lighting/TORCH_MODELS";
@@ -19,8 +21,8 @@ export namespace AutoMovieArchetypeTorch {
    * `switchPush` on the button. A model's mass holds for the model's sizes, and any other
    * flashlight weighs by its matter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareTorchPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTorchPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -129,9 +131,7 @@ export namespace AutoMovieArchetypeTorch {
   export const MODELS: Readonly<Record<Model, Figures>> = TORCH_MODELS;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    model: kindsOf<Model>(TORCH_MODELS),
-  } as const;
+  export const CHOICES = TORCH_CHOICES;
 
   /**
    * Reference head and switch measurements in metres, for display and for
@@ -139,9 +139,5 @@ export namespace AutoMovieArchetypeTorch {
    */
   export const REFERENCE: Readonly<
     Pick<IParams, "headLength" | "switchOffset" | "switchTravel">
-  > = {
-    headLength: 0.04,
-    switchOffset: 0.02,
-    switchTravel: 0.002,
-  };
+  > = TORCH_REFERENCE;
 }

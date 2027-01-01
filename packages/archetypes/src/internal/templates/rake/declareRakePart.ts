@@ -1,3 +1,6 @@
+import { RAKE_REFERENCE } from "./RAKE_REFERENCE";
+import { RAKE_COLORS } from "./RAKE_COLORS";
+import { RAKE_UNITS } from "./RAKE_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -18,11 +21,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A rake or hoe standing on its individual tines or blade with the handle up. */
 export function declareRakePart(
-  params: AutoMovieArchetypeRake.IPartParams,
-  reference: typeof AutoMovieArchetypeRake.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeRake.COLORS,
-  units: typeof AutoMovieArchetypeRake.UNITS,
+  params: AutoMovieArchetypeRake.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeRake.REFERENCE = RAKE_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeRake.COLORS = RAKE_COLORS;
+  const units: typeof AutoMovieArchetypeRake.UNITS = RAKE_UNITS;
   const kind = params.kind ?? "rake";
   const form = params.form ?? { name: kind, head: kind === "hoe" ? "blade" : "tines" };
   const row = reference[kind];

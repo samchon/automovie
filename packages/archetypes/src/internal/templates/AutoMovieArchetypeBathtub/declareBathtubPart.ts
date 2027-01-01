@@ -26,7 +26,9 @@ function place(at: P, out?: P, along?: P): IAutoMoviePartPort["frame"] {
 }
 
 /** Declare a bath along the wall at `Z = 0`, whose bather leans on its `-X` end. */
-export function declareBathtubPart(params: AutoMovieArchetypeBathtub.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareBathtubPart(
+  params: AutoMovieArchetypeBathtub.IPartParams = {},
+): IAutoMoviePartAssembly {
   const b = BATHTUB_BANDS;
   const val = (x: { readonly value?: number; readonly minimum?: number; readonly maximum?: number } | undefined, fallback: number): number => (x && "value" in x && typeof x.value === "number" ? x.value : fallback);
   const color = params.colors?.body ?? BATHTUB_COLORS.body;

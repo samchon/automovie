@@ -1,3 +1,5 @@
+import { CANDLE_REFERENCE } from "./CANDLE_REFERENCE";
+import { CANDLE_COLORS } from "./CANDLE_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -20,10 +22,10 @@ function matter(kind: "wax" | "fabric", allocated: boolean, color: string) {
 
 /** A candle shaft and wick composed from public turned and bar leaves. */
 export function declareCandlePart(
-  params: AutoMovieArchetypeCandle.IPartParams,
-  reference: typeof AutoMovieArchetypeCandle.REFERENCE,
-  colors: typeof AutoMovieArchetypeCandle.COLORS,
+  params: AutoMovieArchetypeCandle.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeCandle.REFERENCE = CANDLE_REFERENCE;
+  const colors: typeof AutoMovieArchetypeCandle.COLORS = CANDLE_COLORS;
   const length: Measure = params.length ?? reference.length;
   const diameter: Measure = params.diameter ?? reference.diameter;
   const wick: Measure = params.wick ?? 0.006;

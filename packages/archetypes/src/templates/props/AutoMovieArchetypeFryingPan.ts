@@ -1,3 +1,6 @@
+import { FRYING_PAN_REFERENCE } from "../../internal/templates/fryingpan/FRYING_PAN_REFERENCE";
+import { FRYING_PAN_BUILD } from "../../internal/templates/fryingpan/FRYING_PAN_BUILD";
+import { FRYING_PAN_COLORS } from "../../internal/templates/fryingpan/FRYING_PAN_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -37,11 +40,7 @@ export namespace AutoMovieArchetypeFryingPan {
   export const BANDS: Readonly<Record<never, IAutoMovieModelBand>> = {};
 
   /** One skillet layout for callers without a measured pan. */
-  export const REFERENCE: Readonly<Record<PrimaryDimension, number>> = {
-    diameter: 0.28, depth: 0.05, floorDiameter: 0.22, wallThickness: 0.003,
-    handleLength: 0.19, handleRise: 0.035, handleWidth: 0.035, handleThickness: 0.016,
-    mass: 1.1,
-  };
+  export const REFERENCE: Readonly<Record<PrimaryDimension, number>> = FRYING_PAN_REFERENCE;
 
   /** The short loop handle opposite the long handle. */
   export interface IHelperHandle { length: number; width: number; thickness: number }
@@ -69,19 +68,13 @@ export namespace AutoMovieArchetypeFryingPan {
   }
 
   /** Stock places for pan handle fixtures. */
-  export const BUILD: Readonly<IBuild> = {
-    tang: 0.18, tangWidth: 0.6, tangThickness: 0.44,
-    ends: { tang: 0.3, tip: 0.5 }, root: 0.6,
-    bracket: { from: 0.35, to: 0.85 }, bracketDepth: 1.6, helper: 0.8,
-  };
+  export const BUILD: Readonly<IBuild> = FRYING_PAN_BUILD;
 
   /** Coloured parts of the pan. */
   export type Colored = "pan" | "handle" | "fitting";
 
   /** Default colours of each part. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    pan: "#8a9096", handle: "#3a2a1e", fitting: "#5b5f63",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = FRYING_PAN_COLORS;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -97,7 +90,7 @@ export namespace AutoMovieArchetypeFryingPan {
   }
 
   /** Declare a skillet standing on its base with its long handle toward `+Z`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareFryingPanPart(params, REFERENCE, BUILD, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFryingPanPart(params);
   }
 }

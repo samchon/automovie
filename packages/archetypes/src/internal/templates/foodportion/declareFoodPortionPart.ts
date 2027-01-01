@@ -1,3 +1,5 @@
+import { FOOD_PORTION_SIZES } from "./FOOD_PORTION_SIZES";
+import { FOOD_PORTION_COLORS } from "./FOOD_PORTION_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -16,10 +18,10 @@ type Dim = "width" | "height" | "depth" | "mass";
 
 /** A slab of food on its underside with top, pick and rest contact sites. */
 export function declareFoodPortionPart(
-  params: AutoMovieArchetypeFoodPortion.IPartParams,
-  sizes: typeof AutoMovieArchetypeFoodPortion.SIZES,
-  colors: typeof AutoMovieArchetypeFoodPortion.COLORS,
+  params: AutoMovieArchetypeFoodPortion.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const sizes: typeof AutoMovieArchetypeFoodPortion.SIZES = FOOD_PORTION_SIZES;
+  const colors: typeof AutoMovieArchetypeFoodPortion.COLORS = FOOD_PORTION_COLORS;
   const kind: AutoMovieArchetypeFoodPortion.Kind = params.kind ?? "steak";
   const size = sizes[kind];
   const width: Measure = params.width ?? size.width;

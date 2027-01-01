@@ -1,5 +1,7 @@
+import { HEADPHONES_CHOICES } from "../../internal/templates/headphones/device-forms/HEADPHONES_CHOICES";
+import { HEADPHONES_REFERENCE } from "../../internal/templates/headphones/device-forms/HEADPHONES_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/headphones/authored-measures/kindsOf";
+
 import { declareHeadphonesPart } from "../../internal/templates/headphones/device-forms/declareHeadphonesPart";
 import { HEADPHONES_BUILD } from "../../internal/templates/headphones/headphones/HEADPHONES_BUILD";
 import { HEADPHONES_COLORS } from "../../internal/templates/headphones/headphones/HEADPHONES_COLORS";
@@ -18,8 +20,8 @@ export namespace AutoMovieArchetypeHeadphones {
    * {@link Affordance}. A reference mass holds for the reference sizes and pads, and any other
    * pair weighs by its matter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareHeadphonesPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHeadphonesPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -187,34 +189,8 @@ export namespace AutoMovieArchetypeHeadphones {
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<AuthoredDimension, number>>>
-  > = {
-    overEar: {
-      width: 0.15,
-      cupDiameter: 0.09,
-      cupDepth: 0.03,
-      bandHeight: 0.105,
-      bandThickness: 0.005,
-      stretch: 0.015,
-      swivel: 90,
-      mass: 0.27,
-    },
-    onEar: {
-      width: 0.15,
-      cupDiameter: 0.066,
-      cupDepth: 0.024,
-      bandHeight: 0.115,
-      bandThickness: 0.004,
-      stretch: 0.015,
-      swivel: 90,
-      mass: 0.19,
-    },
-  };
+  > = HEADPHONES_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      overEar: true,
-      onEar: true,
-    }),
-  } as const;
+  export const CHOICES = HEADPHONES_CHOICES;
 }

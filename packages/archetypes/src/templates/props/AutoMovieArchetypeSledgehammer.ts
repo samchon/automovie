@@ -1,5 +1,7 @@
+import { SLEDGEHAMMER_CHOICES } from "../../internal/templates/props-equipment/hand-prop-parts/SLEDGEHAMMER_CHOICES";
+import { SLEDGEHAMMER_REFERENCE } from "../../internal/templates/props-equipment/hand-prop-parts/SLEDGEHAMMER_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/props-equipment/authored-measures/kindsOf";
+
 import { declareSledgehammerPart } from "../../internal/templates/props-equipment/hand-prop-parts/declareSledgehammerPart";
 import { SLEDGEHAMMER_COLORS } from "../../internal/templates/props-equipment/hand-tool-geometry/SLEDGEHAMMER_COLORS";
 import { SLEDGEHAMMER_FORMS } from "../../internal/templates/props-equipment/hand-tool-geometry/SLEDGEHAMMER_FORMS";
@@ -180,12 +182,7 @@ export namespace AutoMovieArchetypeSledgehammer {
     SLEDGEHAMMER_UNITS;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      sledgehammer: true,
-      pickaxe: true,
-    }),
-  } as const;
+  export const CHOICES = SLEDGEHAMMER_CHOICES;
 
   /**
    * Reference specimen measurements for each striking tool kind, for display
@@ -196,10 +193,7 @@ export namespace AutoMovieArchetypeSledgehammer {
       Record<"length" | "head" | "headMass" | "mass", number>
     >;
     pickaxe: Readonly<Record<"length" | "headMass" | "mass", number>>;
-  }> = {
-    sledgehammer: { length: 0.9, head: 0.2, headMass: 4.5, mass: 5.5 },
-    pickaxe: { length: 0.9, headMass: 3.5, mass: 4.5 },
-  };
+  }> = SLEDGEHAMMER_REFERENCE;
 
   /** A size of a part in metres or kilograms, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -225,7 +219,7 @@ export namespace AutoMovieArchetypeSledgehammer {
    *
    * @param params The kind and what differs from its reference sizes.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareSledgehammerPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSledgehammerPart(params);
   }
 }

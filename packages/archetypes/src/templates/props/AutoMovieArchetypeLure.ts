@@ -1,3 +1,4 @@
+import { LURE_REFERENCE } from "../../internal/templates/props-equipment/hand-prop-parts/LURE_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareLurePart } from "../../internal/templates/props-equipment/hand-prop-parts/declareLurePart";
 import { LURE_BUILD } from "../../internal/templates/props-equipment/handheld-accessories/LURE_BUILD";
@@ -97,11 +98,7 @@ export namespace AutoMovieArchetypeLure {
    */
   export const REFERENCE: Readonly<
     Record<"length" | "thickness" | "mass", number>
-  > = {
-    length: 0.04,
-    thickness: 0.01,
-    mass: 0.008,
-  };
+  > = LURE_REFERENCE;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -124,7 +121,7 @@ export namespace AutoMovieArchetypeLure {
    *
    * @param params What differs from {@link REFERENCE}.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareLurePart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLurePart(params);
   }
 }

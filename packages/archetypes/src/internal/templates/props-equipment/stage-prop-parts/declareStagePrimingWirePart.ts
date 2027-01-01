@@ -1,3 +1,4 @@
+import { STAGE_PRIMING_WIRE_REFERENCE } from "./STAGE_PRIMING_WIRE_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStagePrimingWire } from "../../../../templates/props/AutoMovieArchetypeStagePrimingWire";
@@ -19,9 +20,9 @@ const { less, times } = MEASURE;
 
 /** A field gun's priming wire standing along `+Y`, its ring at the bottom and point on top. */
 export function declareStagePrimingWirePart(
-  params: AutoMovieArchetypeStagePrimingWire.IPartParams,
-  reference: typeof AutoMovieArchetypeStagePrimingWire.REFERENCE,
+  params: AutoMovieArchetypeStagePrimingWire.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeStagePrimingWire.REFERENCE = STAGE_PRIMING_WIRE_REFERENCE;
   const { size, kg } = ownSizes(
     {
       length: MEASURE.plus(PRIMING_WIRE.ring, PRIMING_WIRE.field),

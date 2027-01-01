@@ -1,3 +1,4 @@
+import { VALVE_CHOICES } from "../../internal/templates/valve/VALVE_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { VALVE_CONSTANTS } from "../../internal/templates/valve/VALVE_CONSTANTS";
@@ -13,7 +14,7 @@ export namespace AutoMovieArchetypeValve {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = VALVE_UNITS;
   export type Colored = keyof typeof VALVE_COLORS;
   export const COLORS: Readonly<Record<Colored, string>> = VALVE_COLORS;
-  export const CHOICES = { model: Object.keys(MODELS) as readonly Model[] } as const;
+  export const CHOICES = VALVE_CHOICES;
   export const REFERENCE = VALVE_REFERENCE;
   export interface IPartParams extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
     readonly model?: Model;

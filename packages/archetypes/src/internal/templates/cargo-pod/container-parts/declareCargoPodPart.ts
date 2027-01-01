@@ -1,3 +1,4 @@
+import { CARGO_POD_REFERENCE } from "./CARGO_POD_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCargoPod } from "../../../../templates/props/AutoMovieArchetypeCargoPod";
@@ -22,9 +23,9 @@ type Measure = IObjectPart.Measure;
 
 /** A pod in three steps, a narrower base, a shell and a cap, whose front swings out as a hatch. */
 export function declareCargoPodPart(
-  params: AutoMovieArchetypeCargoPod.IPartParams,
-  reference: Readonly<Record<AutoMovieArchetypeCargoPod.Dimension, number>>,
+  params: AutoMovieArchetypeCargoPod.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: Readonly<Record<AutoMovieArchetypeCargoPod.Dimension, number>> = CARGO_POD_REFERENCE;
   const build = CARGO_POD_BUILD;
   const matter: IObjectPart.Matter = params.matter ?? "plastic";
   const { size, kg } = ownSizes(reference, params, [params.matter]);

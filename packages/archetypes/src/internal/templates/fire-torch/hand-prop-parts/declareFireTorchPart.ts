@@ -1,3 +1,4 @@
+import { FIRE_TORCH_REFERENCE } from "./FIRE_TORCH_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFireTorch } from "../../../../templates/props/AutoMovieArchetypeFireTorch";
@@ -22,9 +23,9 @@ const HEAD_DENSITY: number = 340;
  * A period torch upright on the origin along `+Y`, its wrapped burning head on top of its shaft.
  */
 export function declareFireTorchPart(
-  params: AutoMovieArchetypeFireTorch.IPartParams,
-  reference: typeof AutoMovieArchetypeFireTorch.REFERENCE,
+  params: AutoMovieArchetypeFireTorch.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeFireTorch.REFERENCE = FIRE_TORCH_REFERENCE;
   const { size, kg } = ownSizes(reference, params, [params.headLength]);
   const { length, diameter, headDiameter } = size;
   const headLength: Measure = params.headLength ?? headDiameter;

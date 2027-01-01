@@ -1,7 +1,7 @@
+import { ICE_HOCKEY_STICK_BANDS } from "../../../internal/templates/sport-equipment/ICE_HOCKEY_STICK_BANDS";
 import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareIceHockeyStickPart } from "../../../internal/templates/sport-equipment/declareIceHockeyStickPart";
-import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 
 /** Declares an ice hockey stick. */
 export namespace AutoMovieArchetypeIceHockeyStick {
@@ -18,15 +18,8 @@ export namespace AutoMovieArchetypeIceHockeyStick {
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
     length: 1.63, reach: 0.32, width: 0.03, depth: 0.025, curve: 0.03, lie: 135, neck: 0.08, mass: 0.4,
   };
-  const source = {
-    type: "web" as const,
-    title: "IIHF Official Rule Book 2026/27, Rule 10.1",
-    address: "https://test.rulebook.iihf.com/documents/rule-book-2026-27/10",
-    reads: "blade 5.0 to 7.6 cm wide",
-  } as const;
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {
-    head: AutoMovieArchetypeDraw.band("m", 0.05, 0.076, source),
-  };
+
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = ICE_HOCKEY_STICK_BANDS;
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "lean"> | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly hand?: "left" | "right";

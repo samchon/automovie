@@ -1,3 +1,4 @@
+import { GAMING_CHIP_REFERENCE } from "./GAMING_CHIP_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGamingChip } from "../../../../templates/props/AutoMovieArchetypeGamingChip";
@@ -19,9 +20,9 @@ const FILLED: number = 2537;
 
 /** One plastic chip lying flat on its underside. */
 export function declareGamingChipPart(
-  params: AutoMovieArchetypeGamingChip.IPartParams,
-  reference: Readonly<Record<AutoMovieArchetypeGamingChip.Dimension, number>>,
+  params: AutoMovieArchetypeGamingChip.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: Readonly<Record<AutoMovieArchetypeGamingChip.Dimension, number>> = GAMING_CHIP_REFERENCE;
   const { size, kg } = ownSizes(reference, params);
   const { diameter, thickness } = size;
   const radius: IObjectPart.Measure = times(0.5, diameter);

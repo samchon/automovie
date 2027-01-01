@@ -1,3 +1,8 @@
+import { SHAVING_RAZOR_MODELS } from "./SHAVING_RAZOR_MODELS";
+import { SHAVING_RAZOR_REFERENCE } from "./SHAVING_RAZOR_REFERENCE";
+import { SHAVING_RAZOR_BUILD } from "./SHAVING_RAZOR_BUILD";
+import { SHAVING_RAZOR_COLORS } from "./SHAVING_RAZOR_COLORS";
+import { SHAVING_RAZOR_UNITS } from "./SHAVING_RAZOR_UNITS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
@@ -12,13 +17,13 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A razor along +Z with a handle grip and a hinged pivoting cartridge head. */
 export function declareShavingRazorPart(
-  params: AutoMovieArchetypeShavingRazor.IPartParams,
-  models: typeof AutoMovieArchetypeShavingRazor.MODELS,
-  reference: typeof AutoMovieArchetypeShavingRazor.REFERENCE,
-  _buildInput: typeof AutoMovieArchetypeShavingRazor.BUILD,
-  colorsInput: typeof AutoMovieArchetypeShavingRazor.COLORS,
-  units: typeof AutoMovieArchetypeShavingRazor.UNITS,
+  params: AutoMovieArchetypeShavingRazor.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const models: typeof AutoMovieArchetypeShavingRazor.MODELS = SHAVING_RAZOR_MODELS;
+  const reference: typeof AutoMovieArchetypeShavingRazor.REFERENCE = SHAVING_RAZOR_REFERENCE;
+  const _buildInput: typeof AutoMovieArchetypeShavingRazor.BUILD = SHAVING_RAZOR_BUILD;
+  const colorsInput: typeof AutoMovieArchetypeShavingRazor.COLORS = SHAVING_RAZOR_COLORS;
+  const units: typeof AutoMovieArchetypeShavingRazor.UNITS = SHAVING_RAZOR_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const model = params.model ?? "gilletteMach3";
   const row = models[model];

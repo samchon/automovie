@@ -1,3 +1,4 @@
+import { DRUM_KIT_REFERENCE } from "../../internal/templates/drum-kit/DRUM_KIT_REFERENCE";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
@@ -6,9 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareDrumKitPart } from "../../internal/templates/drum-kit/declareDrumKitPart";
-import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
-
-const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** Declares the seated drum kit of a band. */
 export namespace AutoMovieArchetypeDrumKit {
@@ -86,16 +84,7 @@ export namespace AutoMovieArchetypeDrumKit {
     rideSide: "m", rideFront: "m", crashSide: "m", crashFront: "m", throneBack: "m", mass: "kg",
   };
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {};
-  export const REFERENCE = {
-    throneHeight: 0.5, throneDiameter: 0.34, bassDiameter: 22 * INCH, bassDepth: 17 * INCH,
-    snareDiameter: 14 * INCH, snareDepth: 5.5 * INCH, snareHeight: 0.65, tomDiameter: 12 * INCH,
-    tomDepth: 8 * INCH, tomHeight: 0.82, floorTomDiameter: 16 * INCH, floorTomDepth: 15 * INCH,
-    hiHatDiameter: 0.36, hiHatHeight: 0.85, hiHatGap: 0.05, cymbalDiameter: 0.5,
-    rideHeight: 1, crashHeight: 1.15, pedalLength: 0.28, pedalHeight: 0.07, pedalTravel: 12,
-    standDiameter: 0.024, standSpread: 0.2, snareSide: 0.27, snareBack: 0.27, tomSide: 0.19,
-    tomFront: 0.21, floorTomSide: 0.45, floorTomBack: 0.27, hiHatSide: 0.6, hiHatBack: 0.27,
-    rideSide: 0.6, rideFront: 0.12, crashSide: 0.48, crashFront: 0.45, throneBack: 0.6, mass: 30,
-  } as const satisfies Readonly<Record<Dimension, number>>;
+  export const REFERENCE = DRUM_KIT_REFERENCE;
 
   export interface IPartParams extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
     readonly build?: Readonly<Partial<IBuild>>;

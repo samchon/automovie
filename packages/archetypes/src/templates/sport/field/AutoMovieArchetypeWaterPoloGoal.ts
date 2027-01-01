@@ -1,3 +1,4 @@
+import { WATER_POLO_GOAL_BANDS } from "../../../internal/templates/sport-field/WATER_POLO_GOAL_BANDS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -7,13 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareWaterPoloGoalPart } from "../../../internal/templates/sport-field/declareWaterPoloGoalPart";
-import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
-
-const WATER_POLO_GOAL_RULES_SOURCE = {
-  type: "web",
-  title: "World Aquatics Competition Regulations, Part 6 — Water Polo Rules, WP 1.7",
-  address: "https://resources.fina.org/fina/document/2023/12/06/28a74a7d-4e7b-46b9-b9b9-504eb8a316f1/Competition-Regulations-version-from-2023.pdf",
-} as const;
 
 /** A floating water polo goal at the waterline facing +Z. */
 export namespace AutoMovieArchetypeWaterPoloGoal {
@@ -43,11 +37,7 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
     width: "m", height: "m", bar: "m", depth: "m", mass: "kg", drop: "m", run: "m", slope: "m",
   };
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> = {
-    width: AutoMovieArchetypeDraw.value("m", 3, WATER_POLO_GOAL_RULES_SOURCE),
-    height: AutoMovieArchetypeDraw.value("m", 0.9, WATER_POLO_GOAL_RULES_SOURCE),
-    bar: AutoMovieArchetypeDraw.value("m", 0.075, WATER_POLO_GOAL_RULES_SOURCE),
-  };
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> = WATER_POLO_GOAL_BANDS;
   export const REFERENCE = { depth: 0.55, mass: 35 } as const;
 
   export interface IPartParams {

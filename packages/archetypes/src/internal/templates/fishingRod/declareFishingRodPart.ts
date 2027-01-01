@@ -1,3 +1,7 @@
+import { FISHING_ROD_MODELS } from "./FISHING_ROD_MODELS";
+import { FISHING_ROD_REFERENCE } from "./FISHING_ROD_REFERENCE";
+import { FISHING_ROD_COLORS } from "./FISHING_ROD_COLORS";
+import { FISHING_ROD_UNITS } from "./FISHING_ROD_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
@@ -18,12 +22,12 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A fishing rod standing on its butt with a hinged bending blank and axial tip. */
 export function declareFishingRodPart(
-  params: AutoMovieArchetypeFishingRod.IPartParams,
-  models: typeof AutoMovieArchetypeFishingRod.MODELS,
-  reference: typeof AutoMovieArchetypeFishingRod.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeFishingRod.COLORS,
-  units: typeof AutoMovieArchetypeFishingRod.UNITS,
+  params: AutoMovieArchetypeFishingRod.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const models: typeof AutoMovieArchetypeFishingRod.MODELS = FISHING_ROD_MODELS;
+  const reference: typeof AutoMovieArchetypeFishingRod.REFERENCE = FISHING_ROD_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeFishingRod.COLORS = FISHING_ROD_COLORS;
+  const units: typeof AutoMovieArchetypeFishingRod.UNITS = FISHING_ROD_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const model = params.model ?? "NJX702MLFS";
   const row = models[model];

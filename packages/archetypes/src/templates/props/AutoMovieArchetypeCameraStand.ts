@@ -1,13 +1,14 @@
+import { CAMERA_STAND_CHOICES } from "../../internal/templates/camera-stand/stand-forms/CAMERA_STAND_CHOICES";
+import { CAMERA_STAND_LAYOUT } from "../../internal/templates/camera-stand/stand-forms/CAMERA_STAND_LAYOUT";
+import { CAMERA_STAND_REFERENCE } from "../../internal/templates/camera-stand/stand-forms/CAMERA_STAND_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/camera-stand/authored-measures/kindsOf";
 import { CAMERA_STAND_BUILD } from "../../internal/templates/camera-stand/camera-stand/CAMERA_STAND_BUILD";
 import { CAMERA_STAND_COLORS } from "../../internal/templates/camera-stand/camera-stand/CAMERA_STAND_COLORS";
 
 import { CAMERA_STAND_UNITS } from "../../internal/templates/camera-stand/camera-stand/CAMERA_STAND_UNITS";
 
 import { declareCameraStandPart } from "../../internal/templates/camera-stand/stand-forms/declareCameraStandPart";
-
 
 export namespace AutoMovieArchetypeCameraStand {
   /** Detail level shared by this template's authored parameter records. */
@@ -22,8 +23,8 @@ export namespace AutoMovieArchetypeCameraStand {
    * {@link Affordance}, with `foot0` to `foot2` on the ground. A reference mass holds for the reference sizes, and any other stand
    * weighs by its matter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCameraStandPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCameraStandPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -187,45 +188,11 @@ export namespace AutoMovieArchetypeCameraStand {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { tripod: {}, ringLightStand: {} };
 
-  const layout = {
-    spread: 0.6,
-    hubHeight: 0.35,
-    legDiameter: 0.018,
-    columnDiameter: 0.028,
-    columnHeight: 1.1,
-    columnTravel: 0.2,
-    overlap: 0.25,
-    plateWidth: 0.07,
-    plateDepth: 0.05,
-    plateThickness: 0.008,
-    clampHeight: 0.06,
-    clampTravel: 0.04,
-    switchDiameter: 0.015,
-    switchTravel: 0.001,
-    panTravel: 170,
-    tiltDown: 45,
-    tiltUp: 60,
-    mass: 1.2,
-  } as const;
+  const layout = CAMERA_STAND_LAYOUT;
 
   /** One layout of each kind; its sizes are estimates. */
-  export const REFERENCE = {
-    tripod: layout,
-    ringLightStand: {
-      ...layout,
-      ringDiameter: 0.32,
-      ringThickness: 0.035,
-      mass: 1.6,
-    },
-  } as const satisfies Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  >;
+  export const REFERENCE = CAMERA_STAND_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      tripod: true,
-      ringLightStand: true,
-    }),
-  } as const;
+  export const CHOICES = CAMERA_STAND_CHOICES;
 }

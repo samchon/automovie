@@ -1,3 +1,6 @@
+import { RAKE_REFERENCE } from "../../../internal/templates/rake/RAKE_REFERENCE";
+import { RAKE_COLORS } from "../../../internal/templates/rake/RAKE_COLORS";
+import { RAKE_UNITS } from "../../../internal/templates/rake/RAKE_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import { declareRakePart } from "../../../internal/templates/rake/declareRakePart";
@@ -33,24 +36,16 @@ export namespace AutoMovieArchetypeRake {
   export type Colored = "head" | "handle";
 
   /** The authored colors of a rake or hoe. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    head: "#5c6066", handle: "#b98d5b",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = RAKE_COLORS;
 
   /** Units of each dimension. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    length: "m", width: "m", headSize: "m", reach: "m", thickness: "m",
-    bladeHeight: "m", handleDiameter: "m", mass: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = RAKE_UNITS;
 
   /** The names a caller may choose from. */
   export const CHOICES = { kind: KINDS } as const;
 
   /** Reference measurements for each kind, in metres and kilograms. */
-  export const REFERENCE = {
-    rake: { length: 1.6, width: 0.5, mass: 1.1 },
-    hoe: { length: 1.4, width: 0.16, mass: 1 },
-  } as const;
+  export const REFERENCE = RAKE_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -72,7 +67,7 @@ export namespace AutoMovieArchetypeRake {
    *
    * @param params What differs from the reference tool of its kind.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareRakePart(params, REFERENCE, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRakePart(params);
   }
 }

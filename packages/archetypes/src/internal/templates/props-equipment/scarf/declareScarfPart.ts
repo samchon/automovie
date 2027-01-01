@@ -1,3 +1,4 @@
+import { SCARF_REFERENCE } from "./SCARF_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScarf } from "../../../../templates/props/AutoMovieArchetypeScarf";
@@ -28,9 +29,9 @@ const { plus, less, times } = MEASURE;
 
 /** Declare a woven scarf lying flat or worn round a neck (`drapedOpen`, `singleLoop`, `parisKnot`). */
 export function declareScarfPart(
-  params: AutoMovieArchetypeScarf.IPartParams,
-  reference: typeof AutoMovieArchetypeScarf.REFERENCE,
+  params: AutoMovieArchetypeScarf.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeScarf.REFERENCE = SCARF_REFERENCE;
   const color: string = params.color ?? SCARF_LOOK.color;
   const cloth = reference[params.drape ?? "flat"];
   const bindings = {

@@ -1,3 +1,4 @@
+import { CONSOLE_REFERENCE } from "../../internal/templates/console/CONSOLE_REFERENCE";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -32,10 +33,7 @@ export namespace AutoMovieArchetypeConsole {
   };
   export const SIZES: Readonly<Record<Exclude<Size, "specimen">, Readonly<Partial<Record<Dimension, number>>>>> = CONSOLE_SIZES;
   export const CHOICES = { size: ["48in", "60in", "72in"] as const };
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
-    height: 29 * 0.0254, depth: 34.625 * 0.0254, reach: 20 * 0.0254, slab: 1.125 * 0.0254,
-    panel: 0.03, sheet: 0.0015, mass: 85,
-  };
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = CONSOLE_REFERENCE;
 
   /** Declare a console as a part whose sites and ports carry the names of {@link Affordance}. */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {

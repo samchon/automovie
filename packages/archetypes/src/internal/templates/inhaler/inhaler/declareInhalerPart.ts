@@ -1,3 +1,4 @@
+import { INHALER_PUBLIC_REFERENCE } from "./INHALER_PUBLIC_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
@@ -22,9 +23,9 @@ const { plus, less, times } = MEASURE;
 
 /** A pressurized metered-dose inhaler standing on its foot with its mouthpiece toward `+Z`. */
 export function declareInhalerPart(
-  params: AutoMovieArchetypeInhaler.IPartParams,
-  reference: typeof AutoMovieArchetypeInhaler.REFERENCE,
+  params: AutoMovieArchetypeInhaler.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeInhaler.REFERENCE = INHALER_PUBLIC_REFERENCE;
   const { size, kg } = ownSizes(
     reference,
     params,

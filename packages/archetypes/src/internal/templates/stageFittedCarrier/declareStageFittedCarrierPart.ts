@@ -1,3 +1,5 @@
+import { STAGE_FITTED_CARRIER_PUBLIC_REFERENCE } from "./STAGE_FITTED_CARRIER_PUBLIC_REFERENCE";
+import { STAGE_FITTED_CARRIER_COLORS } from "./STAGE_FITTED_CARRIER_COLORS";
 import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
@@ -94,10 +96,10 @@ const foamMatter = (color: string, shared: boolean): AutoMovieArchetypeMatter.Ma
  * closed base along `+Y` with `mouth`, `seated`, `opening` and `belt` sites.
  */
 export function declareStageFittedCarrierPart(
-  params: AutoMovieArchetypeStageFittedCarrier.IPartParams,
-  reference: Readonly<Partial<Record<Dimension, number>>>,
-  defaultColors: AutoMovieArchetypeStageFittedCarrier.Colors,
+  params: AutoMovieArchetypeStageFittedCarrier.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: Readonly<Partial<Record<Dimension, number>>> = STAGE_FITTED_CARRIER_PUBLIC_REFERENCE;
+  const defaultColors: AutoMovieArchetypeStageFittedCarrier.Colors = STAGE_FITTED_CARRIER_COLORS;
   const colors = { ...defaultColors, ...params.colors };
   const statedMass: M | undefined = params.kg ?? params.mass;
   const overridesShape =

@@ -1,3 +1,5 @@
+import { CLOTH_REFERENCE } from "../../internal/templates/cloth/CLOTH_REFERENCE";
+import { CLOTH_COLORS } from "../../internal/templates/cloth/CLOTH_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -32,7 +34,7 @@ export namespace AutoMovieArchetypeCloth {
   export type Colored = "cloth" | "staff";
 
   /** Default flag colours. */
-  export const COLORS: Readonly<Record<Colored, string>> = { cloth: "#b8322a", staff: "#8a6a45" };
+  export const COLORS: Readonly<Record<Colored, string>> = CLOTH_COLORS;
 
   /** Compatibility create-style parameter type. */
   export type IParams = {
@@ -56,14 +58,7 @@ export namespace AutoMovieArchetypeCloth {
   export const CHOICES = { model: MODELS } as const;
 
   /** Reference specimen measurements for each model. */
-  export const REFERENCE = {
-    towel: { id: "towel", width: 0.7, length: 1.35, thickness: 0.0045, arealMass: 0.55 },
-    sheet: { id: "sheet", width: 2.21, length: 2.515, thickness: 0.00035, arealMass: 0.13 },
-    flag: {
-      id: "flag", width: 0.755, length: 1.215, thickness: 0.00035, arealMass: 0.105,
-      staffLength: 1.95, staffDiameter: 0.0275, staffMass: 0.695,
-    },
-  } as const;
+  export const REFERENCE = CLOTH_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -93,7 +88,7 @@ export namespace AutoMovieArchetypeCloth {
   export type IPartParams = ILooseClothPartParams | IFlagPartParams;
 
   /** Declare a towel, flat sheet or mounted flag as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareClothPart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareClothPart(params);
   }
 }

@@ -1,24 +1,15 @@
+import { CUE_REFERENCE } from "../../../internal/templates/sport-equipment/CUE_REFERENCE";
+import { CUE_BANDS } from "../../../internal/templates/sport-equipment/CUE_BANDS";
 import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareCuePart } from "../../../internal/templates/sport-equipment/declareCuePart";
-import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
-import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 
 /** Declares a pool cue of two pieces. */
 export namespace AutoMovieArchetypeCue {
   export type Affordance = "butt" | "grip" | "tip";
   export type Shape = "length" | "buttLength" | "joint" | "collar" | "pin" | "taper" | "ferrule" | "leather";
   export type Dimension = Shape | "butt" | "tip" | "mass";
-  export const REFERENCE: Readonly<Record<Shape, number>> = {
-    length: 58 * AutoMovieArchetypeUnits.INCH,
-    buttLength: 29 * AutoMovieArchetypeUnits.INCH,
-    joint: 0.0215,
-    collar: 0.02,
-    pin: 0.008,
-    taper: 0.3,
-    ferrule: 0.019,
-    leather: 0.006,
-  };
+  export const REFERENCE: Readonly<Record<Shape, number>> = CUE_REFERENCE;
   export const UNITS: Readonly<Record<Dimension, "m" | "kg">> = {
     length: "m", buttLength: "m", joint: "m", collar: "m", pin: "m",
     taper: "m", ferrule: "m", leather: "m", butt: "m", tip: "m", mass: "kg",
@@ -35,15 +26,8 @@ export namespace AutoMovieArchetypeCue {
   export const COLORS: Readonly<Record<Colored, string>> = {
     butt: "#3b2414", joint: "#b9bcc2", pin: "#d5b45a", shaft: "#e8d8b8", ferrule: "#f3efe4", tip: "#3d5a86",
   };
-  const weightSource = {
-    type: "web" as const,
-    title: "McDermott FAQ",
-    address: "https://www.mcdermottcue.com/faq.php",
-    reads: "18 to 21 oz",
-  } as const;
-  export const BANDS: Readonly<Partial<Record<Exclude<Dimension, "butt" | "tip">, IAutoMovieModelBand>>> = {
-    mass: AutoMovieArchetypeDraw.band("kg", 18 * AutoMovieArchetypeUnits.OUNCE, 21 * AutoMovieArchetypeUnits.OUNCE, weightSource),
-  };
+
+  export const BANDS: Readonly<Partial<Record<Exclude<Dimension, "butt" | "tip">, IAutoMovieModelBand>>> = CUE_BANDS;
   export const CHOICES = {
     buttSize: ["standard", "skinny", "average"] as const,
     shaft: ["11.5mm", "12mm", "12.5mm", "13mm"] as const,

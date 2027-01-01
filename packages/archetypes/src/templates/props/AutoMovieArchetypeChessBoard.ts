@@ -1,9 +1,9 @@
+import { CHESS_BOARD_REFERENCE } from "../../internal/templates/chess-board/table-prop-parts/CHESS_BOARD_REFERENCE";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { CHESS_BOARD_COLORS } from "../../internal/templates/chess-board/handheld-accessories/CHESS_BOARD_COLORS";
 
 import { declareChessBoardPart } from "../../internal/templates/chess-board/table-prop-parts/declareChessBoardPart";
-
 
 export namespace AutoMovieArchetypeChessBoard {
   /** Detail level shared by this template's authored parameter records. */
@@ -64,12 +64,7 @@ export namespace AutoMovieArchetypeChessBoard {
    * border, 15 mm thickness, 1.2 kg mass). Pass all four dimensions explicitly
    * to `create`; they remain required inputs, not defaults.
    */
-  export const REFERENCE: Readonly<IBoard> = {
-    square: 0.055,
-    border: 0.02,
-    thickness: 0.015,
-    mass: 1.2,
-  };
+  export const REFERENCE: Readonly<IBoard> = CHESS_BOARD_REFERENCE;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -89,7 +84,7 @@ export namespace AutoMovieArchetypeChessBoard {
    *
    * @param params What differs from {@link REFERENCE}.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareChessBoardPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareChessBoardPart(params);
   }
 }

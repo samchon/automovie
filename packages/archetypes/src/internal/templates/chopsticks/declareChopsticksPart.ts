@@ -1,3 +1,5 @@
+import { CHOPSTICKS_REFERENCE } from "./CHOPSTICKS_REFERENCE";
+import { CHOPSTICKS_COLORS } from "./CHOPSTICKS_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -14,10 +16,10 @@ type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** One stick along `+Z`, or a pair whose upper stick hinges at `pinch` to close on the tips. */
 export function declareChopsticksPart(
-  params: AutoMovieArchetypeChopsticks.IPartParams,
-  reference: typeof AutoMovieArchetypeChopsticks.REFERENCE,
-  colors: typeof AutoMovieArchetypeChopsticks.COLORS,
+  params: AutoMovieArchetypeChopsticks.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeChopsticks.REFERENCE = CHOPSTICKS_REFERENCE;
+  const colors: typeof AutoMovieArchetypeChopsticks.COLORS = CHOPSTICKS_COLORS;
   const pair: boolean = params.kind !== "single";
   const length: Measure = params.length ?? reference.length;
   const diameter: Measure = params.diameter ?? reference.diameter;

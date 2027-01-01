@@ -1,3 +1,5 @@
+import { REMOTE_MODELS } from "../handheld-electronics/REMOTE_MODELS";
+import { REMOTE_BUILD } from "../handheld-electronics/REMOTE_BUILD";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRemote } from "../../../../templates/props/AutoMovieArchetypeRemote";
@@ -23,10 +25,10 @@ const HOUSING: number = 1580;
 
 /** An upright remote whose round keys stand out of its front by their stroke. */
 export function declareRemotePart(
-  params: AutoMovieArchetypeRemote.IPartParams,
-  models: typeof AutoMovieArchetypeRemote.MODELS,
-  build: AutoMovieArchetypeRemote.IBuild,
+  params: AutoMovieArchetypeRemote.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const models: typeof AutoMovieArchetypeRemote.MODELS = REMOTE_MODELS;
+  const build: AutoMovieArchetypeRemote.IBuild = { ...REMOTE_BUILD, ...params.build };
   const { size, kg, sizing } = deviceCase("remote", params.model ?? "siri", models, params);
   const { width, height, thickness } = size;
   const { button, keys, hold } = build;

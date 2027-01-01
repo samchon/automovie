@@ -1,3 +1,4 @@
+import { CHESS_PIECE_REFERENCE } from "./CHESS_PIECE_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch } from "../../../../primitives/shapes/AutoMovieArchetypeSketch";
@@ -56,9 +57,9 @@ const TOWER_DRAWING = turnedForm([
 
 /** A wooden chess piece standing on its base at the origin along `+Y`. */
 export function declareChessPiecePart(
-  params: AutoMovieArchetypeChessPiece.IPartParams,
-  reference: typeof AutoMovieArchetypeChessPiece.REFERENCE,
+  params: AutoMovieArchetypeChessPiece.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeChessPiece.REFERENCE = CHESS_PIECE_REFERENCE;
   const kind: AutoMovieArchetypeChessPiece.Kind = params.kind ?? "pawn";
   const side: AutoMovieArchetypeChessPiece.Side = params.side ?? "white";
   const crown: Readonly<AutoMovieArchetypeChessPiece.Head> = params.head ?? CHESS_PIECE_HEADS[kind];

@@ -1,3 +1,4 @@
+import { FINGER_RING_REFERENCE } from "../../internal/templates/finger-ring/wearable-geometry/FINGER_RING_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { FINGER_RING_BANDS } from "../../internal/templates/finger-ring/wearable-geometry/FINGER_RING_BANDS";
@@ -5,7 +6,6 @@ import { FINGER_RING_COLORS } from "../../internal/templates/finger-ring/wearabl
 import { FINGER_RING_UNITS } from "../../internal/templates/finger-ring/wearable-geometry/FINGER_RING_UNITS";
 
 import { declareFingerRingPart } from "../../internal/templates/finger-ring/wearable-geometry/declareFingerRingPart";
-
 
 export namespace AutoMovieArchetypeFingerRing {
 /**
@@ -61,10 +61,7 @@ export namespace AutoMovieArchetypeFingerRing {
    * Reference wire diameter and mass in metres and kilograms, for display and
    * for callers without a measured ring.
    */
-  export const REFERENCE: Readonly<Pick<IParams, "wire" | "mass">> = {
-    wire: 0.002,
-    mass: 0.005,
-  };
+  export const REFERENCE: Readonly<Pick<IParams, "wire" | "mass">> = FINGER_RING_REFERENCE;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -80,7 +77,7 @@ export namespace AutoMovieArchetypeFingerRing {
   }
 
   /** Declare a plain finger ring centred in the XY plane with endless `spin` hinge. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareFingerRingPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFingerRingPart(params);
   }
 }

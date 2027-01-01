@@ -1,3 +1,4 @@
+import { CARGO_POD_REFERENCE } from "../../internal/templates/cargo-pod/container-parts/CARGO_POD_REFERENCE";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { CARGO_POD_BUILD } from "../../internal/templates/cargo-pod/container-geometry/CARGO_POD_BUILD";
 import { CARGO_POD_COLORS } from "../../internal/templates/cargo-pod/container-geometry/CARGO_POD_COLORS";
@@ -101,12 +102,7 @@ export namespace AutoMovieArchetypeCargoPod {
    * by 0.3 m exterior and 1 kg mass. Pass all four dimensions explicitly to
    * `create`; they remain required inputs, not defaults.
    */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    width: 0.5,
-    height: 0.4,
-    depth: 0.3,
-    mass: 1,
-  };
+  export const REFERENCE: Readonly<Record<Dimension, number>> = CARGO_POD_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -144,7 +140,7 @@ export namespace AutoMovieArchetypeCargoPod {
    *
    * @param params What differs from the reference pod.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCargoPodPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCargoPodPart(params);
   }
 }

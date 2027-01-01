@@ -1,9 +1,10 @@
+import { GROOMING_BRUSH_CHOICES } from "../../internal/templates/equid/animal-parts/GROOMING_BRUSH_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMoviePartLeaf } from "@automovie/interface";
 import { GROOMING_BRUSH_BANDS } from "../../internal/templates/equid/animal-care-props/GROOMING_BRUSH_BANDS";
 import { GROOMING_BRUSH_COLORS } from "../../internal/templates/equid/animal-care-props/GROOMING_BRUSH_COLORS";
 import { GROOMING_BRUSH_MODELS } from "../../internal/templates/equid/animal-care-props/GROOMING_BRUSH_MODELS";
 import { GROOMING_BRUSH_UNITS } from "../../internal/templates/equid/animal-care-props/GROOMING_BRUSH_UNITS";
-import { kindsOf } from "../../internal/templates/equid/authored-measures/kindsOf";
+
 import type { PartMeasure } from "../../internal/templates/equid/animal-parts/PartMeasure";
 import { declareGroomingBrushPart } from "../../internal/templates/equid/animal-parts/declareGroomingBrushPart";
 
@@ -67,9 +68,7 @@ export namespace AutoMovieArchetypeGroomingBrush {
    * The names a caller may choose from, by the parameter that takes them. A `specimen`,
    * of which the author states the sizes, is not among them.
    */
-  export const CHOICES = {
-    model: kindsOf<Exclude<Model, "specimen">>(GROOMING_BRUSH_MODELS),
-  } as const;
+  export const CHOICES = GROOMING_BRUSH_CHOICES;
 
   /** Reference measurements in kilograms and metres. */
   export const REFERENCE = { mass: 0.2, backThickness: 0.02 } as const;

@@ -1,5 +1,6 @@
+import { POUR_VESSEL_KINDS } from "../../internal/templates/pour-vessel/container-parts/POUR_VESSEL_KINDS";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartCage, IAutoMoviePartUse } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/pour-vessel/authored-measures/kindsOf";
+
 import { POUR_VESSEL_BUILDS } from "../../internal/templates/pour-vessel/container-geometry/POUR_VESSEL_BUILDS";
 import { POUR_VESSEL_COLORS } from "../../internal/templates/pour-vessel/container-geometry/POUR_VESSEL_COLORS";
 import { POUR_VESSEL_MODELS } from "../../internal/templates/pour-vessel/container-geometry/POUR_VESSEL_MODELS";
@@ -15,10 +16,7 @@ export namespace AutoMovieArchetypePourVessel {
    * The serving vessel variants admitted by the factory and listed in the
    * catalogue.
    */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    cup: true,
-    pitcher: true,
-  });
+  export const KINDS: readonly Kind[] = POUR_VESSEL_KINDS;
 
   /** The receiving cup or the pouring pitcher. */
   export type Kind = "cup" | "pitcher";

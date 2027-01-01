@@ -1,3 +1,5 @@
+import { SPOON_REFERENCE } from "./SPOON_REFERENCE";
+import { SPOON_COLORS } from "./SPOON_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -20,10 +22,10 @@ function steel(allocated: boolean, color: string) {
 
 /** A spoon composed from a straight handle bar and a turned bowl on a public rig. */
 export function declareSpoonPart(
-  params: AutoMovieArchetypeSpoon.IPartParams,
-  reference: typeof AutoMovieArchetypeSpoon.REFERENCE,
-  colors: typeof AutoMovieArchetypeSpoon.COLORS,
+  params: AutoMovieArchetypeSpoon.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeSpoon.REFERENCE = SPOON_REFERENCE;
+  const colors: typeof AutoMovieArchetypeSpoon.COLORS = SPOON_COLORS;
   const length: Measure = params.length ?? reference.length;
   const bowl: Measure = params.bowl ?? reference.bowl;
   const gripDiameter: Measure = params.gripDiameter ?? reference.gripDiameter;

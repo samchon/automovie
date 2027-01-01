@@ -1,3 +1,4 @@
+import { STAGE_WEAPON_PROP_REFERENCE } from "./STAGE_WEAPON_PROP_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageWeaponProp } from "../../../../templates/props/AutoMovieArchetypeStageWeaponProp";
@@ -28,9 +29,9 @@ const { plus, less, times } = MEASURE;
 
 /** A padded stage shafted weapon (mace, pike, halberd, pole blade, hammer or flail) along `+Y`. */
 export function declareStageWeaponPropPart(
-  params: AutoMovieArchetypeStageWeaponProp.IPartParams,
-  reference: typeof AutoMovieArchetypeStageWeaponProp.REFERENCE,
+  params: AutoMovieArchetypeStageWeaponProp.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeStageWeaponProp.REFERENCE = STAGE_WEAPON_PROP_REFERENCE;
   const kind: AutoMovieArchetypeStageWeaponProp.Kind = params.kind ?? "mace";
   const form = { ...STAGE_WEAPON_FORMS[kind], ...params.form };
   const axe = { ...STAGE_AXE, ...params.axe };
