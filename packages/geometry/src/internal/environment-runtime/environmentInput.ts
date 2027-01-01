@@ -210,11 +210,15 @@ export function environmentInput(
         const rows = targetRows ?? drawn.get(node);
         const fresh: IAutoMovieCompilerFinding[] = [];
         for (const e of found) {
-          // An inline model reads its enclosing declaration again. Report
-          // that declaration's admission once, before any of its uses.
-          if (hasFinding(told, e) || (e.producer === "compiler" && hasFinding(errors, e))) continue;
+          if (hasFinding(told, e)) continue;
+          // An inline model can repeat the enclosing declaration's admission.
+          // A referenced model's rejected edit, however, was first reported
+          // by address lookup. Its publication depends on that same edit at
+          // the original compiler path, once across all the model's products.
+          if (e.producer === "compiler" && !root.success && hasFinding(root.errors, e)) continue;
           told.push(e);
-          fresh.push(e);
+          if (e.producer === "compiler" && hasFinding(errors, e)) dependency(e);
+          else fresh.push(e);
         }
         if (!fresh.length) return;
         if (rows) {
