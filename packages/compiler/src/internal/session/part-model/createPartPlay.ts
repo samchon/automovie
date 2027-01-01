@@ -56,6 +56,7 @@ export function createPartPlay(
   interface IRide {
     readonly place: ICreatePartPlayProps.IRidingPlace;
     chain?: readonly ICreatePartPlayProps.IRidingPlace[];
+    stationary?: IAutoMovieRigidTransform;
   }
 
   // Index each place once. Copying every ancestor path here costs quadratic
@@ -363,7 +364,7 @@ export function createPartPlay(
         // Compose each riding link exactly once via Geometry's single-pass `poseRidingPlaces`
         // callback: static carriers return parent-relative rest frames, while dynamic carriers
         // return `{ frame, absolute: true }` so Geometry multiplies `carrierWorld * restOffset` once.
-        const worldMap = AutoMovieGeometryEnvironment.poseRidingPlaces(
+        const resolved = ride.stationary ?? AutoMovieGeometryEnvironment.poseRidingPlaces(
           ridingChain(rides, ride),
           (node): AutoMovieGeometryEnvironment.RidingPlaceCarrierFrame => {
             const meta = rides.get(node.id)!.place;
@@ -408,7 +409,7 @@ export function createPartPlay(
             }
             return { frame: carrierWorld, absolute: true };
           },
-        );
+        ).get(body)!;
         if (missingCarrier !== undefined) {
           return {
             success: false,
@@ -426,7 +427,12 @@ export function createPartPlay(
             ],
           };
         }
-        const resolved = worldMap.get(body)!;
+        // Only a chain with no moving ancestor has one frame for both sides
+        // of every seek. Keep the composed frame private to this playback.
+        if (support === undefined && ride.stationary === undefined) {
+          ride.stationary = resolved;
+          delete ride.chain;
+        }
         let metresPerSecond: readonly [number, number, number] = carrierLinear;
         if (carrierOrigin !== undefined) {
           const rx = resolved.position.x - carrierOrigin.x;
