@@ -187,11 +187,25 @@ export function clearGarmentStart(
             Math.ceil(AutoMovieGeometryMath.log(maxEdge / limit) / Math.LN2),
           )
         : 0;
+      // Each shared corner has the same weights on the original face.
+      // Averaging previously rounded positions could change the bound.
+      const boundCorner = (
+        shared: GarmentPoint[] | undefined, slot: number,
+        u: number, v: number, w: number,
+      ): GarmentPoint => {
+        const known = shared?.[slot];
+        if (known) return known;
+        const point: GarmentPoint = blend(a, b, c, u, v, w);
+        if (shared) shared[slot] = point;
+        return point;
+      };
       const checkSubTriangle = (
         w0a: number, w0b: number, w0c: number,
         w1a: number, w1b: number, w1c: number,
         w2a: number, w2b: number, w2c: number,
         depth: number,
+        shared: GarmentPoint[] | undefined,
+        slot0: number, slot1: number, slot2: number,
         /** The middle of the triangle around it, and what was read there. The inner one of four has the same. */
         above?: { readonly at: GarmentPoint; readonly raw: IGarmentDistance.IProbe },
       ): void => {
@@ -215,11 +229,12 @@ export function clearGarmentStart(
           deepest =
             { out: raw.resolveOut(), by: most - known, weights: [wa, wb, wc] };
         if (depth >= maxDepth) return;
-        const bound: number = gap + Math.max(
-          span(blend(a, b, c, w0a, w0b, w0c), at),
-          span(blend(a, b, c, w1a, w1b, w1c), at),
-          span(blend(a, b, c, w2a, w2b, w2c), at),
-        );
+        const p0: GarmentPoint = boundCorner(shared, slot0, w0a, w0b, w0c);
+        const r0: number = span(p0, at);
+        const p1: GarmentPoint = boundCorner(shared, slot1, w1a, w1b, w1c);
+        const r1: number = span(p1, at);
+        const p2: GarmentPoint = boundCorner(shared, slot2, w2a, w2b, w2c);
+        const bound: number = gap + Math.max(r0, r1, span(p2, at));
         if (known === undefined ? isBeyond(raw, bound) : known >= bound) return;
         const m01a: number = (w0a + w1a) * 0.5;
         const m01b: number = (w0b + w1b) * 0.5;
@@ -231,6 +246,9 @@ export function clearGarmentStart(
         const m20b: number = (w2b + w0b) * 0.5;
         const m20c: number = (w2c + w0c) * 0.5;
         const next: number = depth + 1;
+        // Only nonterminal children read bounds. Slots 3, 4 and 5 hold
+        // midpoints 01, 20 and 12 in the order they are first requested.
+        const children: GarmentPoint[] | undefined = next < maxDepth ? [p0, p1, p2] : undefined;
         checkSubTriangle(
           w0a,
           w0b,
@@ -242,6 +260,7 @@ export function clearGarmentStart(
           m20b,
           m20c,
           next,
+          children, 0, 3, 4,
         );
         checkSubTriangle(
           m01a,
@@ -254,6 +273,7 @@ export function clearGarmentStart(
           m12b,
           m12c,
           next,
+          children, 3, 1, 5,
         );
         checkSubTriangle(
           m20a,
@@ -266,6 +286,7 @@ export function clearGarmentStart(
           w2b,
           w2c,
           next,
+          children, 4, 5, 2,
         );
         checkSubTriangle(
           m01a,
@@ -278,10 +299,11 @@ export function clearGarmentStart(
           m20b,
           m20c,
           next,
+          children, 3, 5, 4,
           { at, raw },
         );
       };
-      checkSubTriangle(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, {
+      checkSubTriangle(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, undefined, 0, 1, 2, {
         at: middle,
         raw: first,
       });
