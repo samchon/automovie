@@ -328,7 +328,7 @@ export function findSlipRuns(
         (one) => AutoMovieGeometryVector3.length(one) > still && AutoMovieGeometryVector3.dot(one, ref) > 0,
       );
       if (!split) return null;
-      const [low, high] = split;
+      const [low] = split;
       if (low !== last) (run as IOpenRun).parts.push(low);
       const next = samples[index + 1];
       const reverses = next && AutoMovieGeometryVector3.length(next.slip) > still &&
