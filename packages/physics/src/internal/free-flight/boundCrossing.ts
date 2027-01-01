@@ -65,6 +65,7 @@ import { upperTotal } from "./upperTotal";
  * @param since Second from which on both flights go under the law ahead.
  * @param before What both are apart at the end of these movements.
  * @param spans Enclosures before a release.
+ * @param earlierStart Request more of the incoming law when the window reaches into a retained prefix.
  * @returns The second at which both are behind the event, what they are apart then, also by parts where friction ends the slip of a ball
  *   that stays, and the greatest error up to there as a multiple of `distance` or `angle`. `null` where nothing is proved.
  */
@@ -75,6 +76,7 @@ export function boundCrossing(
   since: number,
   before: IDrift,
   spans: readonly IFlightSpan[],
+  earlierStart?: (from: number) => void,
 ): { readonly until: number; readonly gap: IDrift; readonly grip: IFlightGrip | null; readonly most: number; readonly supported?: number | undefined } | null {
   const { body, mass, solids, ball: radius, distance, angle, gravity } = given;
   const [earlier, later]: readonly [IFlightPart, IFlightPart] = [ahead[ahead.length - 1]!, behind[0]!];
@@ -183,7 +185,11 @@ export function boundCrossing(
   for (let round: number = 0; round < TRIES; ++round) {
     const [window, pull, twist, pullBehind, twistBehind] = assumed;
     const [from, to]: readonly [number, number] = [lowerSum(second, -window), upperSum(second, window)];
-    if (from < since || outside?.pushes.some((push) => push.second >= from && push.second <= to)) return null;
+    if (from < since) {
+      earlierStart?.(from);
+      return null;
+    }
+    if (outside?.pushes.some((push) => push.second >= from && push.second <= to)) return null;
     const carrier: IFrameBound | null = goesEvenly(other, from, to) ? EVEN : carryAlong(from, to);
     if (!carrier) return null;
     const [near, own]: readonly (IBend | null)[] = [bendOf(ahead, from, second), bendOf(behind, second, to)];
