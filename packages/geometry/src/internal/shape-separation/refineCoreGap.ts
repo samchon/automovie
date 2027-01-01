@@ -38,14 +38,16 @@ export function refineCoreGap(
   let point: Point = support([1n, 0n, 0n]);
   let simplex: Point[] = [point];
   let divisor = 1n;
-  let square = dot(point, point);
-  while (square !== 0n) {
+  // dot(point, point) = residual * divisor. Cancel the positive divisor
+  // in comparisons and restore it only for the final squared numerator.
+  let residual = dot(point, point);
+  while (residual !== 0n) {
     const low = lowest(negate(point)), high = highest(point);
     const next = subtract(low, high);
     // A supporting plane through the projection proves optimality.
-    if (dot(next, point) * divisor >= square)
-      return gap(square, divisor, false, point, false, high, low);
-    let closest = square;
+    if (dot(next, point) >= residual)
+      return gap(residual * divisor, divisor, false, point, false, high, low);
+    let closest = residual;
     let denominator = divisor;
     let projected = point;
     let kept = simplex;
@@ -55,9 +57,9 @@ export function refineCoreGap(
       for (let j = simplex.length === 1 ? i : i + 1; j < simplex.length; ++j) {
         const u = subtract(simplex[i]!, next), v = subtract(simplex[j]!, next);
         const q = projectTriangleGrid([-next[0], -next[1], -next[2], ...u, ...v, 1n]);
-        if (q.residual * denominator * denominator >= closest * q.divisor) continue;
+        if (q.residual * denominator >= closest * q.divisor) continue;
         denominator = q.divisor;
-        closest = q.residual * denominator;
+        closest = q.residual;
         projected = [component(0), component(1), component(2)];
         kept = [];
         if (q.s + q.t < denominator) kept.push(next);
@@ -74,7 +76,7 @@ export function refineCoreGap(
     simplex = kept;
     point = projected;
     divisor = denominator;
-    square = closest;
+    residual = closest;
   }
 
   // Two intersecting segments need only part by their radii.
