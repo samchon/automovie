@@ -77,9 +77,11 @@ export function readAddition(
       until,
     );
   const tell = (
-    ...told: readonly [finding: Parameters<typeof tellAddition>[1], severity?: "warning"]
+    finding: Parameters<typeof tellAddition>[1],
+    severity?: "warning",
+    field?: "follows",
   ): null => {
-    findings.push(tellAddition(statement, ...told));
+    findings.push(tellAddition(statement, finding, severity, field));
     return null;
   };
   const silent = (field: string): null => tell({
@@ -112,7 +114,7 @@ export function readAddition(
     else tell({
       kind: "missing", value: 1, expected: "The values of the measure that it follows",
       reason: "The addition follows a measure, and its values were not handed on. It is laid with the factor 1.", fix: "Read the measure over the movement below, or state no measure.",
-    }, "warning");
+    }, "warning", "follows");
   }
   if (ramp > 0) scales.push(rampPieces(ramp, begin, end));
 
