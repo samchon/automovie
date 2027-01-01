@@ -1962,7 +1962,8 @@ describe("AutoMovieFilmPresentation place consumers", (): void => {
         frame: unturned,
         prototypes: [{ id: "panel", model: { key } as IAutoMovieCompilerEnvironment.IPrototype["model"] }],
         transforms: ids.map((id) => ({
-          id, prototype: "panel", ...unturned, scale: { x: 1, y: 1, z: 1 },
+          id, prototype: "panel", translation: { x: 0, y: 0, z: 0 },
+          rotation: IDENTITY_ROT, scale: { x: 1, y: 1, z: 1 },
         })),
       };
     }
