@@ -77,7 +77,7 @@ export function registerFitting(
     };
     const draw: typeof read = !trial && !track ? read : (posed) => {
       const bytes = coordinates * Float32Array.BYTES_PER_ELEMENT;
-      const work = boundTrial(trial, "fitting a layer");
+      const work = trial?.checkpoint ? boundTrial(trial, "fitting a layer") : trial;
       work?.debit("operations", coordinates);
       work?.debit("traversed", bytes);
       releaseLayers = work?.reserve(bytes);

@@ -50,6 +50,7 @@ export function stage(
     ? { add: change as readonly IAutoMovieDeclaration[] }
     : change as IAutoMovieCompilerEdit;
   const roots: Map<string, IRoot> | undefined = replace ? new Map() : undefined;
+  const selected = replaceCollection ? new Map<string, IRoot>() : undefined;
   type Findings = NonNullable<IRoot["told"]>;
   // A replacement supplies the complete set. In an edit the first operation
   // on each name wins, so only that name's previous findings need comparison.
@@ -159,6 +160,7 @@ export function stage(
       if (!sound) {
         if (existing !== undefined) {
           if (replace) roots!.set(key, existing);
+          selected?.set(key, existing);
           setAdmission(key, rootErrors);
         }
       } else if (!next) {
@@ -170,6 +172,7 @@ export function stage(
         }
       } else {
         const kept: IRoot = existing && existing !== next && unchanged(existing, next, meter) ? existing : next;
+        selected?.set(key, kept);
         setAdmission(key, rootTold.length > 0 ? rootTold : undefined);
         if (replace) {
           roots!.set(key, kept);
@@ -180,12 +183,17 @@ export function stage(
       }
     }
   }
-  if (replaceCollection) {
+  let reordered = false;
+  if (replaceCollection && selected) {
     const collection = prior.collections.get(collectionKey(replaceCollection));
+    const order = selected.keys();
     for (const id of collection?.members.keys() ?? []) {
       meter?.debit("dependencies");
       const key = rootKey(prior.kinds, { type: replaceCollection, id });
-      if (touched.has(key)) continue;
+      if (selected.has(key)) {
+        if (order.next().value !== key) reordered = true;
+        continue;
+      }
       const before = prior.roots.get(key);
       if (!before) continue;
       setAdmission(key);
@@ -198,6 +206,18 @@ export function stage(
   else if (replace && (replacement || prior.admissions.size)) {
     const next = replacement ?? new Map<string, Findings>();
     if (!sameAdmissions(prior.admissions, next, meter)) finalAdmissions = orderedIndex(next);
+  }
+  // An incremental update keeps surviving ids in place and appends new ids.
+  // Rebuild only when that would change the requested order of alternatives.
+  if (reordered && selected) {
+    const ordered = new Map<string, IRoot>();
+    for (const [key, root] of prior.roots) {
+      meter?.debit("dependencies");
+      if (root.node.type !== replaceCollection) ordered.set(key, root);
+    }
+    for (const [key, root] of selected) ordered.set(key, root);
+    const value = indexForest(prior, ordered, stamp, finalAdmissions, meter);
+    return errors.length ? { success: false, value, errors } : { success: true, value };
   }
   const rootsSame: boolean = replace
     ? isSameOrder(prior.roots, roots!, meter)

@@ -349,10 +349,10 @@ export function createDatabase(
     return source;
   }
 
-  // Edits replace the forest. A host reload can replace the production
-  // token without an edit. Pins follow only their own immutable forest.
+  // A trace can describe several local edits through its read tokens. Only
+  // an external reload or a released pin invalidates that evidence.
   function observeSource(trace: ITrace, source: string | ISourcePin, forest: IForest): void {
-    const generation = typeof source === "string" ? forest.production ?? forest.stamp : forest.stamp;
+    const generation = typeof source === "string" ? forest.production ?? lifetime : forest.stamp;
     const previous = trace.sources.get(source);
     if (previous === undefined) trace.sources.set(source, generation);
     else if (previous !== generation) trace.complete = false;
@@ -628,7 +628,7 @@ export function createDatabase(
                 }
                 const current = snapshot(typeof observed === "string" ? observed : observed.entry);
                 const latest = typeof observed === "string"
-                  ? current?.production ?? current?.stamp
+                  ? current?.production ?? lifetime
                   : pins.get(observed)?.stamp;
                 if (!current || latest !== generation) {
                   collector.complete = false;

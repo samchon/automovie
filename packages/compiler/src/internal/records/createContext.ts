@@ -181,7 +181,8 @@ export function createContext(
       },
       work() {
         check();
-        return boundTrial(store.activeTrial, "a provider calculation");
+        const trial = store.activeTrial;
+        return trial?.checkpoint ? boundTrial(trial, "a provider calculation") : trial;
       },
     }),
     digest(value: unknown): string {
