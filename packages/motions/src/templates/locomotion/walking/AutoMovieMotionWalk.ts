@@ -31,6 +31,7 @@ import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMot
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
+type IBeat = AutoMovieMotionPassage.ICourse.IBeat;
 
 /**
  * A person who stands walks over stated footfalls, on a level floor, up a slope, round corners,
@@ -469,29 +470,34 @@ export namespace AutoMovieMotionWalk {
       value: seconds,
       factor: shared,
     });
+    const balanced: readonly AutoMovieMotionPassage.ICourse.IBalance[] = [
+      { bodies: [bodyOf.id(body)], from: "begin", to: strides[0]!.departure },
+      { bodies: [bodyOf.id(body)], from: strides.at(-1)!.landing, to: null },
+    ];
+    const beats: [IBeat, ...IBeat[]] = [
+      beat(strides[0]!.departure, strides[0]!.step.waits ?? loads, {
+        sets: "begin",
+        root: { frame: onPart(body), in: before(bearing, 0), tips: 0, spread: spreads.over },
+        named: [standsOn({ body, stood }).massOver({ [`${bearing}Sole`]: 1 })],
+      }),
+    ];
+    strides.forEach(({ side, departure, landing, step: { to, waits, lift, leans } }, index) => {
+      if (index !== 0) beats.push(beat(departure, waits ?? overlap));
+      beats.push(
+        beat(`mid${index + 1}`, swing, { sets: departure, named: [{ frame: soleOf(side), in: mixed(before(side, index), to, 0.5, 0.5), place: { x: 0, y: lift, z: 0 }, spread: spreads.sole }] }),
+        beat(landing, swing, {
+          root: {
+            frame: onPart(body),
+            in: mixed(before(otherOf(side), index), to, sum(1, { value: leans, factor: -1 }), leans),
+            place: { x: 0, z: 0 }, facing: 0, leans: 0, tips: 0, spread: spreads.over,
+          },
+        }),
+      );
+    });
     return AutoMovieMotionPassage.course({
       id, location, from, ...(until === undefined ? {} : { until }),
-      balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: strides[0]!.departure }, { bodies: [bodyOf.id(body)], from: strides.at(-1)!.landing, to: null }],
-      beats: [
-        beat(strides[0]!.departure, strides[0]!.step.waits ?? loads, {
-          sets: "begin",
-          root: { frame: onPart(body), in: before(bearing, 0), tips: 0, spread: spreads.over },
-          named: [standsOn({ body, stood }).massOver({ [`${bearing}Sole`]: 1 })],
-        }),
-        ...strides.flatMap(({ side, departure, landing, step: { to, waits, lift, leans } }, index) => {
-          return [
-            ...(index === 0 ? [] : [beat(departure, waits ?? overlap)]),
-            beat(`mid${index + 1}`, swing, { sets: departure, named: [{ frame: soleOf(side), in: mixed(before(side, index), to, 0.5, 0.5), place: { x: 0, y: lift, z: 0 }, spread: spreads.sole }] }),
-            beat(landing, swing, {
-              root: {
-                frame: onPart(body),
-                in: mixed(before(otherOf(side), index), to, sum(1, { value: leans, factor: -1 }), leans),
-                place: { x: 0, z: 0 }, facing: 0, leans: 0, tips: 0, spread: spreads.over,
-              },
-            }),
-          ];
-        }),
-      ],
+      balanced,
+      beats,
       contacts: feet.stands.map(({ side, step, from, to }): IContact => {
         const span = { from, to, sets: null };
         if (step !== null) return { a: step.to, b: soleOf(side), hold: foothold.HOLDS.Sole, ...span };
