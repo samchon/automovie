@@ -67,51 +67,52 @@ export function prepareScalarCurveGroupReader(
       const group: ITimeGroup = groups[g]!;
       const times: Float64Array = group.times;
       const last: number = group.last;
-      const firstTime: number = times[0]!;
-      let piece: number;
-      let u: number;
-      let outside: boolean;
-      if (isLeft ? firstTime >= second : firstTime > second) {
-        piece = 0;
-        u = 0;
-        outside = true;
-      } else {
-        const lastTime: number = times[last]!;
-        if (isLeft ? lastTime < second : lastTime <= second) {
-          piece = last - 1;
-          u = lastTime - times[last - 1]!;
-          outside = true;
+      const cursor: number = group.cursor;
+      const start: number = times[cursor]!;
+      let piece: number = -1;
+      let u: number = 0;
+      let outside: boolean = false;
+      // A hit needs only the current pair of knots. On a miss, only the
+      // endpoint in the direction of travel can supply an outside hold.
+      if (isLeft ? start < second : start <= second) {
+        const end: number = times[cursor + 1]!;
+        if (isLeft ? end >= second : end > second) {
+          piece = cursor;
+          u = Math.max(0, second - start);
         } else {
-          outside = false;
-          const c: number = group.cursor;
-          if (
-            isLeft
-              ? times[c]! < second && times[c + 1]! >= second
-              : times[c]! <= second && times[c + 1]! > second
-          ) {
-            piece = c;
-          } else if (
-            c + 1 < last &&
-            (isLeft
-              ? times[c + 1]! < second && times[c + 2]! >= second
-              : times[c + 1]! <= second && times[c + 2]! > second)
-          ) {
-            piece = c + 1;
-            group.cursor = piece;
-          } else {
-            let low: number = 0;
-            let high: number = last;
-            while (high - low > 1) {
-              const middle: number = low + ((high - low) >> 1);
-              if (isLeft ? times[middle]! < second : times[middle]! <= second)
-                low = middle;
-              else high = middle;
+          const lastTime: number = cursor + 1 === last ? end : times[last]!;
+          if (isLeft ? lastTime < second : lastTime <= second) {
+            piece = last - 1;
+            u = lastTime - (piece === cursor ? start : times[piece]!);
+            outside = true;
+          } else if (cursor + 1 < last) {
+            const next: number = cursor + 2 === last ? lastTime : times[cursor + 2]!;
+            if (isLeft ? next >= second : next > second) {
+              piece = cursor + 1;
+              group.cursor = piece;
+              u = Math.max(0, second - end);
             }
-            piece = low;
-            group.cursor = piece;
           }
-          u = Math.max(0, second - times[piece]!);
         }
+      } else {
+        const firstTime: number = cursor === 0 ? start : times[0]!;
+        if (isLeft ? firstTime >= second : firstTime > second) {
+          piece = 0;
+          outside = true;
+        }
+      }
+      if (piece < 0) {
+        let low: number = 0;
+        let high: number = last;
+        while (high - low > 1) {
+          const middle: number = low + ((high - low) >> 1);
+          if (isLeft ? times[middle]! < second : times[middle]! <= second)
+            low = middle;
+          else high = middle;
+        }
+        piece = low;
+        group.cursor = piece;
+        u = Math.max(0, second - times[piece]!);
       }
       const coeffOff: number = 4 * piece;
       const atTerminal: boolean = outside && u > 0;
