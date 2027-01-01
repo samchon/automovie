@@ -736,13 +736,18 @@ export function registerPartModelQueries(
             return { success: false, value: null, errors: [] };
           const key = JSON.stringify(path);
           // A keyed placement supplies its own draw, scale and slot bindings.
-          const root = bound.copyAt([key]) ?? declared;
+          const binding = bound.useAt(key);
+          const tree = binding?.tree;
+          let root = declared;
+          if (binding)
+            root = binding.keyed ? binding.tree.root : binding.tree.copyAt([binding.root]) ?? declared;
           if (root.part === undefined || root.part === null)
             return { success: false, value: null, errors: [] };
           const slot = root.slot;
           const align = slot?.demand?.mount !== undefined || slot?.names !== undefined;
-          const placement = bound.placement(path);
-          const independent = !placement?.tree.mounted && bound.independent(path);
+          const placement = tree?.placement ? binding : undefined;
+          const independent = !placement?.tree.mounted && tree !== undefined &&
+            tree.copies.size === 0 && tree.references.size === 0;
           if (!placement && !independent && !align) return undefined;
           const id = path.join("/");
           const shared = independent ? placeLocal(context, root, id, placement?.tree.drawn) : undefined;
@@ -775,7 +780,7 @@ export function registerPartModelQueries(
         scaleOf: (path) => bound.scaleAt(path),
         replacedPaths: replaced,
       });
-      if (resolved.value === null) return joined(resolved, [bound, told]);
+      if (resolved.value === null || !bound.mayHaveSlots) return joined(resolved, [bound, told]);
       const slotted = applySpaceSlots(bound.space, resolved.value, measureExtent, mounts, bound.copyAt);
       const nextResolved = slotted.compiled === resolved.value
         ? resolved
