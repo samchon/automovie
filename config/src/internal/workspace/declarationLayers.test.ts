@@ -146,8 +146,17 @@ function violations(project: Project, src: string, unchecked: Set<string>): stri
         active.set(target.id, chain.length - 1);
         const next = layers[layer ?? (folder === "internal/templates" ? "templates" : "primitives")];
         if (layer && (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node))) {
-          for (const type of references(node, target, node.body)) visit(type, next);
-          delegate(node, layer);
+          // Overloads share a symbol. Check every signature and the unique
+          // implementation before marking the symbol visited.
+          const bodies: (ts.FunctionDeclaration | ts.MethodDeclaration)[] = [];
+          for (const declaration of target.declarations) {
+            const signature = declaration.resolve();
+            if (!signature || !(ts.isFunctionDeclaration(signature) || ts.isMethodDeclaration(signature))) continue;
+            for (const type of references(signature, target, signature.body)) visit(type, next);
+            if (signature.body) bodies.push(signature);
+          }
+          if (bodies.length === 1) delegate(bodies[0]!, layer);
+          else report("Expected one delegated call");
         } else if (layer && ts.isVariableDeclaration(node) &&
           (checker.getTypeOfSymbol(target).getCallSignatures().length > 0 ||
             (node.initializer && (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer)))))
@@ -307,6 +316,21 @@ test("refuses a value hidden in the signature of a public delegate", () => {
     "templates/Input.ts": 'import { declareCartPart } from "../internal/primitives/cart"; export type Input = ReturnType<typeof declareCartPart>;',
   });
   assert.deepEqual(errors, ["Forbidden dependency: templates/Runner.ts#make -> templates/Input.ts#Input -> internal/primitives/cart.ts#declareCartPart"]);
+});
+
+test("checks every overload signature and exactly one forwarding implementation", () => {
+  const check = (source: string) => build("export function build(x: number) { return x; }", {
+    "templates/Runner.ts": 'import { build } from "../internal/templates/build"; ' +
+      'import { declareCartPart } from "../internal/primitives/cart"; ' +
+      "export function make(x: 1): number; " + source,
+  });
+  const forward = "export function make(x: number) { return build(x); }";
+  assert.deepEqual(check("export function make(x: 2): number; " + forward), []);
+  assert.deepEqual(check("export function make(x: ReturnType<typeof declareCartPart>): number; " + forward),
+    ["Forbidden dependency: templates/Runner.ts#make -> internal/primitives/cart.ts#declareCartPart"]);
+  for (const body of ["", forward + forward, "export function make(x: number) { return build(x + 1); }",
+    "export function make(x = 1) { return build(x); }"])
+    assert.deepEqual(check(body), ["Expected one delegated call: templates/Runner.ts#make"]);
 });
 
 test("refuses public logic and delegation outside the matching body folder", () => {

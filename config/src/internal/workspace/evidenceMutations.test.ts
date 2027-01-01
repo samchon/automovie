@@ -411,6 +411,18 @@ test("a merged namespace member requires its actual named value import", async (
     assert.equal(inspect('import { type bound as selected } from "./bounds";'), undefined);
     assert.equal(inspect('import { other as selected } from "./bounds";'), "src/bounds.ts#other");
     assert.equal(inspect(valid), "src/bounds.ts#bound");
+    write(root, "src/index.ts", 'export * as Mesh from "./surface";');
+    write(root, "src/surface.ts", 'export { box } from "./shapes";');
+    assert.equal(inspect(valid), "src/bounds.ts#bound");
+    assert.equal(inspect('import { other as selected } from "./bounds";'), "src/bounds.ts#other");
+    assert.equal(inspect(valid, "const selected = () => 2;"), undefined);
+    write(root, "src/surface.ts", 'export type { box } from "./shapes";');
+    const forwarded = publicEntryOperations(root);
+    assert.deepEqual(forwarded.problems, []);
+    const mesh = forwarded.exposures.find((item) => item.name === "Mesh");
+    assert.ok(mesh);
+    assert.deepEqual(mesh.operations, []);
+    assert.equal(mesh.aliases?.has("box.face"), false);
   });
 });
 
