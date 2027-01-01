@@ -1,3 +1,6 @@
+import { COOKING_POT_SIZES } from "../../internal/templates/cookingpot/COOKING_POT_SIZES";
+import { COOKING_POT_BUILDS } from "../../internal/templates/cookingpot/COOKING_POT_BUILDS";
+import { COOKING_POT_COLORS } from "../../internal/templates/cookingpot/COOKING_POT_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -7,7 +10,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { declareCookingPotPart } from "../../internal/templates/cookingpot/declareCookingPotPart";
+import { declareCookingPotPart } from "../../internal/templates/cooking-vessel/declareCookingPotPart";
 import { declarePotLidPart } from "../../internal/templates/cookingpot/declarePotLidPart";
 import type { AutoMovieArchetypeMatter } from "../../primitives/physics/AutoMovieArchetypeMatter";
 
@@ -67,41 +70,11 @@ export namespace AutoMovieArchetypeCookingPot {
     readonly knob: string;
   }
 
-  const LID_BUILD: ILidBuild = {
-    plate: 0.003,
-    lip: 0.01,
-    slack: 0.001,
-    knob: { diameter: 0.034, height: 0.016, stem: 0.014, neck: 0.5 },
-    lift: 0.12,
-  };
-
   /** Default builds per kind. */
-  export const BUILDS: Readonly<Record<Kind, IBuild>> = {
-    saucepan: {
-      wall: 0.005,
-      floor: 0.005,
-      foot: 1,
-      grip: 0.025,
-      roughness: 0.35,
-      handle: 0.18,
-      lid: LID_BUILD,
-    },
-    stockpot: {
-      wall: 0.005,
-      floor: 0.005,
-      foot: 1,
-      grip: 0.025,
-      roughness: 0.35,
-      sides: { bar: 0.1, stand: 0.03 },
-      lid: LID_BUILD,
-    },
-  };
+  export const BUILDS: Readonly<Record<Kind, IBuild>> = COOKING_POT_BUILDS;
 
   /** Default colours per kind. */
-  export const COLORS: Readonly<Record<Kind, IColors>> = {
-    saucepan: { body: "#b9bcc0", handle: "#2c2f33", lid: "#c4c7cb", knob: "#2c2f33" },
-    stockpot: { body: "#b9bcc0", handle: "#2c2f33", lid: "#c4c7cb", knob: "#2c2f33" },
-  };
+  export const COLORS: Readonly<Record<Kind, IColors>> = COOKING_POT_COLORS;
 
   /** Units of each dimension. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -117,10 +90,7 @@ export namespace AutoMovieArchetypeCookingPot {
   };
 
   /** Published sizes and reference masses. */
-  export const SIZES: Readonly<Record<Kind, Readonly<Record<Dimension, number>>>> = {
-    saucepan: { diameter: 0.17, height: 0.1, mass: 1.1 },
-    stockpot: { diameter: 0.2286, height: 0.1524, mass: 2.4 },
-  };
+  export const SIZES: Readonly<Record<Kind, Readonly<Record<Dimension, number>>>> = COOKING_POT_SIZES;
 
   /** Names a caller may choose from. */
   export const CHOICES = { kind: ["saucepan", "stockpot"] as const } as const;
@@ -163,12 +133,12 @@ export namespace AutoMovieArchetypeCookingPot {
   }
 
   /** Declare a pot standing on the origin. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCookingPotPart(params, SIZES, BUILDS, COLORS, lid);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCookingPotPart(params);
   }
 
   /** Declare the lid of a pot standing on its lip. */
   export function lid(params: ILidPartParams): IAutoMoviePartAssembly {
-    return declarePotLidPart(params, BUILDS.saucepan.lid, COLORS.saucepan);
+    return declarePotLidPart(params);
   }
 }

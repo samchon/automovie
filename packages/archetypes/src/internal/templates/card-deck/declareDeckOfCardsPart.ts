@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeTabletopCard } from "../../../templates/props/AutoMovieArchetypeTabletopCard";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieCompilerCollection,
@@ -13,13 +14,12 @@ import type { AutoMovieArchetypeTabletopSocialProps } from "../../../templates/p
 export function declareDeckOfCardsPart(
   collection: IAutoMovieCompilerCollection,
   params: AutoMovieArchetypeTabletopSocialProps.IDeckOfCardsPartParams,
-  make: typeof AutoMovieArchetypeTabletopSocialProps.part,
 ): IAutoMovieResult<readonly IAutoMoviePartModel[], IAutoMovieArchetypeError> {
   const { cards, id = "card", ...card } = params;
   const maximum = 0xffff_ffff;
   let definition: IAutoMoviePartAssembly | undefined;
   const result = collection(cards, 0, maximum, (index) => {
-    definition ??= make({ ...card, kind: "singleCard" });
+    definition ??= AutoMovieArchetypeTabletopCard.part({ ...card, kind: "singleCard" });
     return AutoMovieArchetypePart.model(`${id}${index}`, AutoMovieArchetypePart.use(definition));
   });
   if (!result.success) {

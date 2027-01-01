@@ -1,3 +1,7 @@
+import { AutoMovieArchetypePotLid } from "../../../templates/props/AutoMovieArchetypePotLid";
+import { COOKING_POT_SIZES } from "../cookingpot/COOKING_POT_SIZES";
+import { COOKING_POT_BUILDS } from "../cookingpot/COOKING_POT_BUILDS";
+import { COOKING_POT_COLORS } from "../cookingpot/COOKING_POT_COLORS";
 import type {
   IAutoMovieModelLimit,
   IAutoMoviePart,
@@ -13,9 +17,9 @@ import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieA
 import { AutoMovieArchetypeBar } from "../../../primitives/shapes/AutoMovieArchetypeBar";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
 import type { AutoMovieArchetypeCookingPot } from "../../../templates/props/AutoMovieArchetypeCookingPot";
-import type { Measure } from "./Measure";
-import { POT_WALL } from "./POT_WALL";
-import { matterOf } from "./matterOf";
+import type { Measure } from "../cookingpot/Measure";
+import { POT_WALL } from "../cookingpot/POT_WALL";
+import { matterOf } from "../cookingpot/matterOf";
 
 const LONG_HANDLE_LENGTH: number = 0.18;
 
@@ -25,12 +29,11 @@ const SIDE_HANDLE = { length: 0.1, stand: 0.03 } as const;
 
 /** A steel saucepan or stockpot with handle(s) and optional sliding lid. */
 export function declareCookingPotPart(
-  params: AutoMovieArchetypeCookingPot.IPartParams,
-  sizes: typeof AutoMovieArchetypeCookingPot.SIZES,
-  builds: typeof AutoMovieArchetypeCookingPot.BUILDS,
-  defaultColors: typeof AutoMovieArchetypeCookingPot.COLORS,
-  lidFactory: typeof AutoMovieArchetypeCookingPot.lid,
+  params: AutoMovieArchetypeCookingPot.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const sizes: typeof AutoMovieArchetypeCookingPot.SIZES = COOKING_POT_SIZES;
+  const builds: typeof AutoMovieArchetypeCookingPot.BUILDS = COOKING_POT_BUILDS;
+  const defaultColors: typeof AutoMovieArchetypeCookingPot.COLORS = COOKING_POT_COLORS;
   const kind: AutoMovieArchetypeCookingPot.Kind = params.kind ?? "saucepan";
   const isSpecimen: boolean = params.sizes === "specimen";
   const own = sizes[kind];
@@ -197,7 +200,7 @@ export function declareCookingPotPart(
     const lidUse: IAutoMoviePartUse =
       params.lid === true
         ? AutoMovieArchetypePart.use(
-            lidFactory({
+            AutoMovieArchetypePotLid.part({
               diameter,
               wall,
               matter: matterKind,

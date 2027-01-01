@@ -1,3 +1,7 @@
+import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "../../internal/templates/tabletopsocialprops/TABLETOP_SOCIAL_PROPS_REFERENCE";
+import { TABLETOP_SOCIAL_PROPS_COLORS } from "../../internal/templates/tabletopsocialprops/TABLETOP_SOCIAL_PROPS_COLORS";
+import { TABLETOP_SOCIAL_PROPS_HEAD } from "../../internal/templates/tabletopsocialprops/TABLETOP_SOCIAL_PROPS_HEAD";
+import { TABLETOP_SOCIAL_PROPS_SIGN } from "../../internal/templates/tabletopsocialprops/TABLETOP_SOCIAL_PROPS_SIGN";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieCompilerCollection,
@@ -7,7 +11,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { declareDeckOfCardsPart } from "../../internal/templates/tabletopsocialprops/declareDeckOfCardsPart";
+import { declareDeckOfCardsPart } from "../../internal/templates/card-deck/declareDeckOfCardsPart";
 import { declareTabletopSocialPropsPart } from "../../internal/templates/tabletopsocialprops/declareTabletopSocialPropsPart";
 
 /** Declares tabletop social props: card deck, card hand, single card, matchbox, match stick and chess clock. */
@@ -25,15 +29,10 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   export interface ISign { readonly width: number; readonly height: number; readonly bar: number; readonly gap: number; readonly dots: number }
   export type Reading = `${number}:${number}` | `${number}:${number}:${number}`;
   export type Deck<T> = IAutoMovieResult<readonly T[], IAutoMovieArchetypeError>;
-  export const COLORS = {
-    face: "#f3efe4", back: "#7a1f2b", stick: "#d8b37a", head: "#7d1f1a", sleeve: "#b83c2e",
-    tray: "#d9c7a0", strike: "#4b3626", case: "#2b2f36", display: "#b9c4a8", digits: "#1d211a", button: "#d8dade",
-  } as const;
+  export const COLORS = TABLETOP_SOCIAL_PROPS_COLORS;
   export type Colored = keyof typeof COLORS;
-  export const HEAD: readonly IHeadStation[] = [
-    { along: 0, out: 0.7 }, { along: 0.25, out: 1 }, { along: 0.6, out: 0.95 }, { along: 0.85, out: 0.65 }, { along: 1, out: 0.3 },
-  ];
-  export const SIGN: Readonly<ISign> = { width: 0.36, height: 0.66, bar: 0.08, gap: 0.1, dots: 0.26 };
+  export const HEAD: readonly IHeadStation[] = TABLETOP_SOCIAL_PROPS_HEAD;
+  export const SIGN: Readonly<ISign> = TABLETOP_SOCIAL_PROPS_SIGN;
   export const REFERENCE: Readonly<{
     cardDeck: Readonly<Record<CardDeckDimension, number>> & Readonly<{ cards: number }>;
     cardHand: Readonly<Record<CardHandDimension, number>> & Readonly<{ cards: number }>;
@@ -41,14 +40,7 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
     matchbox: Readonly<Record<MatchboxDimension, number>> & Readonly<{ matches: number }>;
     matchStick: Readonly<Record<MatchStickDimension, number>>;
     chessClock: Readonly<Record<ChessClockDimension, number>>;
-  }> = {
-    cardDeck: { cards: 52, cardWidth: 0.063, cardLength: 0.088, cardThickness: 0.0003, cut: 0.075, fanInset: 0.008, fanAngle: 110, corner: 0.003, margin: 0.003, mass: 0.095 },
-    singleCard: { cardWidth: 0.063, cardLength: 0.088, cardThickness: 0.0003, fanInset: 0.008, corner: 0.003, margin: 0.003, mass: 0.0018 },
-    cardHand: { cards: 5, cardWidth: 0.063, cardLength: 0.088, cardThickness: 0.0003, fanInset: 0.012, fanAngle: 60, corner: 0.003, margin: 0.003, mass: 0.009 },
-    matchbox: { matches: 9, width: 0.036, height: 0.015, length: 0.053, wall: 0.001, play: 0.00025, strikeLength: 0.045, strikeThickness: 0.0002, trayTravel: 0.035, stickLength: 0.045, stickWidth: 0.0022, headLength: 0.006, headDiameter: 0.0034, mass: 0.007 },
-    matchStick: { stickLength: 0.045, stickWidth: 0.0022, headLength: 0.006, headDiameter: 0.0034, mass: 0.00013 },
-    chessClock: { width: 0.2, height: 0.085, depth: 0.07, caseCorner: 0.007, displayRise: 0.0018, displayWidth: 0.07, displayHeight: 0.035, buttonDiameter: 0.036, buttonRise: 0.012, buttonTravel: 0.006, mass: 0.35 },
-  };
+  }> = TABLETOP_SOCIAL_PROPS_REFERENCE;
   export const CHOICES = { kind: ["cardDeck", "cardHand", "singleCard", "matchbox", "matchStick", "chessClock"] as const } as const;
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
   export interface ISharedPartParams { readonly colors?: Readonly<Partial<Record<Colored, string>>>; readonly kg?: number }
@@ -66,14 +58,14 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   export interface IDeckOfCardsPartParams extends Omit<ISingleCardPartParams, "kind"> { readonly cards: number; readonly id?: string }
   export interface IParams { readonly location?: unknown; readonly id?: string; readonly kind?: string; readonly [key: string]: unknown }
   /** Declare a tabletop prop on the origin. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareTabletopSocialPropsPart(params, REFERENCE, COLORS, HEAD, SIGN);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTabletopSocialPropsPart(params);
   }
   /** Declare a deck whose every card is an independent part model. */
   export function deckOfCards(
     collection: IAutoMovieCompilerCollection,
     params: IDeckOfCardsPartParams,
   ): Deck<IAutoMoviePartModel> {
-    return declareDeckOfCardsPart(collection, params, part);
+    return declareDeckOfCardsPart(collection, params);
   }
 }

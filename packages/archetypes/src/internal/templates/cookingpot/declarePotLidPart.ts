@@ -1,3 +1,5 @@
+import { COOKING_POT_BUILDS } from "./COOKING_POT_BUILDS";
+import { COOKING_POT_COLORS } from "./COOKING_POT_COLORS";
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
@@ -14,9 +16,9 @@ const LID_PLATE: number = 0.0015;
 /** Declare a pot lid standing on its lip, with knob and downward `seat` site. */
 export function declarePotLidPart(
   params: AutoMovieArchetypeCookingPot.ILidPartParams,
-  build: AutoMovieArchetypeCookingPot.ILidBuild,
-  defaultColors: AutoMovieArchetypeCookingPot.IColors,
 ): IAutoMoviePartAssembly {
+  const build: AutoMovieArchetypeCookingPot.ILidBuild = COOKING_POT_BUILDS.saucepan.lid;
+  const defaultColors: AutoMovieArchetypeCookingPot.IColors = COOKING_POT_COLORS.saucepan;
   const kind: AutoMovieArchetypeMatter.Kind = params.matter ?? "steel";
   const lip: Measure = params.lip ?? build.lip;
   const plateThick: Measure = params.plate ?? LID_PLATE;
