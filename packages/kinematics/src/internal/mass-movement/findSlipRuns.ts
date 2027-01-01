@@ -333,14 +333,16 @@ export function findSlipRuns(
       const next = samples[index + 1];
       const reverses = next && AutoMovieGeometryVector3.length(next.slip) > still &&
         AutoMovieGeometryVector3.dot(next.slip, ref) < 0;
-      let atKnot = false;
-      if (sample.second === sample.stretch.end && next !== undefined &&
-        stopped(sample.slip) && stopped(next.slip)) {
-        const gap: number = sample.second - high.second;
-        if (restsAfter(sample.second) && movingBefore(sample, Math.min(time, gap / 2), ref))
-          atKnot = true;
+      if (sample.second === sample.stretch.end && next !== undefined && stopped(sample.slip)) {
+        if (stopped(next.slip) && restsAfter(sample.second) &&
+          movingBefore(sample, time, ref)) {
+          close(low.second, sample.second);
+        } else {
+          close(low.second, low.second);
+        }
+        continue;
       }
-      if (atKnot || reverses) {
+      if (reverses) {
         close(low.second, sample.second);
         continue;
       }

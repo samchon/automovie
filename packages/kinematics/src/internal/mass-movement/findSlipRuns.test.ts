@@ -221,30 +221,35 @@ describe("Times in which a contact slides", (): void => {
   });
 
   test("a pending stop does not extend through opposite slow motion or a renewed slow pulse", (): void => {
-    const knots = [0, 0.9, 1, 1.25, 1.5, 2] as const;
-    for (const sign of [-1, 1]) {
-      const speeds = [0.01, 0.001, 0, sign * 0.0004, 0, 0] as const;
-      const speed = (second: number): number => {
-        for (let index = 0; index + 1 < knots.length; ++index) {
-          if (second < knots[index]! || second > knots[index + 1]!) continue;
-          const share = (second - knots[index]!) / (knots[index + 1]! - knots[index]!);
-          return speeds[index]! + share * (speeds[index + 1]! - speeds[index]!);
-        }
-        return 0;
-      };
-      const check = (runs: readonly ISlipRun[] | null): void => {
-        assert.ok(runs !== null);
-        assert.equal(runs.length, 1);
-        assert.ok(Math.abs(runs[0]!.to - 0.95) <= TOLERANCE.time + 1e-9, `run ends at ${runs[0]!.to}`);
-        assert.ok(runs[0]!.to < 1, `run was extended to ${runs[0]!.to}`);
-      };
-      check(find(speed, knots));
-      check(findSlipRuns(
-        (_, second) => ({ x: speed(second), y: 0, z: 0 }),
-        knots,
-        TOLERANCE,
-        () => 0,
-      ));
+    const fixtures = [
+      { knots: [0, 0.9, 1, 1.25, 1.5, 2], speeds: (sign: number): readonly number[] => [0.01, 0.001, 0, sign * 0.0004, 0, 0] },
+      { knots: [0, 1, 1.25, 1.5, 2], speeds: (sign: number): readonly number[] => [0.01, 0, sign * 0.0004, 0, 0] },
+    ] as const;
+    for (const { knots, speeds } of fixtures) {
+      for (const sign of [-1, 1]) {
+        const values = speeds(sign);
+        const speed = (second: number): number => {
+          for (let index = 0; index + 1 < knots.length; ++index) {
+            if (second < knots[index]! || second > knots[index + 1]!) continue;
+            const share = (second - knots[index]!) / (knots[index + 1]! - knots[index]!);
+            return values[index]! + share * (values[index + 1]! - values[index]!);
+          }
+          return 0;
+        };
+        const check = (runs: readonly ISlipRun[] | null): void => {
+          assert.ok(runs !== null);
+          assert.equal(runs.length, 1);
+          assert.ok(Math.abs(runs[0]!.to - 0.95) <= TOLERANCE.time + 1e-9, `run ends at ${runs[0]!.to}`);
+          assert.ok(runs[0]!.to < 1, `run was extended to ${runs[0]!.to}`);
+        };
+        check(find(speed, knots));
+        check(findSlipRuns(
+          (_, second) => ({ x: speed(second), y: 0, z: 0 }),
+          knots,
+          TOLERANCE,
+          () => 0,
+        ));
+      }
     }
   });
 
