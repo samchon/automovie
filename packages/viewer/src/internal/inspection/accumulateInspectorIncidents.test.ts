@@ -6,6 +6,7 @@ import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieV
 import type { IInspectorIncidentGroup } from "./IInspectorIncidentGroup";
 import { accumulateInspectorIncidents } from "./accumulateInspectorIncidents";
 import { createInspectorIncidentAccumulator } from "./createInspectorIncidentAccumulator";
+import { readInspectorIncidentAppendToken } from "./readInspectorIncidentAppendToken";
 import { readInspectorIncidentGroups } from "./readInspectorIncidentGroups";
 import { recordInspectorIncidentAppend } from "./recordInspectorIncidentAppend";
 
@@ -160,6 +161,68 @@ describe("accumulateInspectorIncidents", (): void => {
     assert.deepEqual(
       readInspectorIncidentGroups(state).map((group) => group.finding.key),
       ["d", "c", "b", "a"],
+    );
+  });
+
+  test("validates same-array replacement at equal length and with growth", (): void => {
+    const state = createInspectorIncidentAccumulator();
+    const a = first(observed("a", 1));
+    const b = first(observed("b", 2));
+    const c = first(observed("c", 3));
+    const d = first(observed("d", 4));
+    const e = first(observed("e", 5));
+    const incidents = [a, b, c];
+    accumulateInspectorIncidents(state, incidents);
+    incidents[1] = d;
+    accumulateInspectorIncidents(state, incidents);
+    assert.deepEqual(
+      readInspectorIncidentGroups(state).map((group) => group.finding.key),
+      ["c", "d", "a"],
+    );
+    const grown = [a, b, c];
+    const grownState = createInspectorIncidentAccumulator();
+    accumulateInspectorIncidents(grownState, grown);
+    grown[1] = d;
+    grown.push(e);
+    accumulateInspectorIncidents(grownState, grown);
+    assert.deepEqual(
+      readInspectorIncidentGroups(grownState).map((group) => group.finding.key),
+      ["e", "c", "d", "a"],
+    );
+  });
+
+  test("handles skipped publications and branching with lightweight tokens", (): void => {
+    const state = createInspectorIncidentAccumulator();
+    const a = first(observed("a", 1));
+    const b = first(observed("b", 2));
+    const c = first(observed("c", 3));
+    const d = first(observed("d", 4));
+    const base = [a];
+    const second = [a, b];
+    const third = [a, b, c];
+    recordInspectorIncidentAppend(base, []);
+    recordInspectorIncidentAppend(second, base);
+    recordInspectorIncidentAppend(third, second);
+    accumulateInspectorIncidents(state, base);
+    accumulateInspectorIncidents(state, third);
+    assert.deepEqual(
+      readInspectorIncidentGroups(state).map((group) => group.finding.key),
+      ["c", "b", "a"],
+    );
+    const token = readInspectorIncidentAppendToken(third);
+    assert.ok(token !== undefined);
+    assert.equal(token.depth, 3);
+    assert.equal(Object.values(token).some((value) => Array.isArray(value)), false);
+    // Branching from an earlier token falls back to validation and replaces the fold.
+    const branchA = [a, b, d];
+    const branchB = [a, c];
+    recordInspectorIncidentAppend(branchA, base);
+    recordInspectorIncidentAppend(branchB, base);
+    accumulateInspectorIncidents(state, branchA);
+    accumulateInspectorIncidents(state, branchB);
+    assert.deepEqual(
+      readInspectorIncidentGroups(state).map((group) => group.finding.key),
+      ["c", "a"],
     );
   });
 

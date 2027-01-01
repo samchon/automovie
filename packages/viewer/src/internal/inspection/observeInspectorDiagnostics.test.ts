@@ -517,6 +517,42 @@ describe("observeInspectorDiagnostics", (): void => {
     assert.equal(log.active.size, 0);
   });
 
+  test("keeps an ordered first-only foot visit followed by the hand episode", (): void => {
+    const { log, incidents } = logged();
+    const foot = finding(4, { key: "foot", paths: ["hero/foot"] });
+    const both = (
+      time: IAutoMovieInspectionDiagnostics.ITime,
+      findings: readonly IAutoMovieInspectionDiagnostics.IFinding[],
+    ): IAutoMovieInspectionDiagnostics => ({
+      ...packet(time, findings),
+      coverage: [
+        { check: "contact", key: "hand", required: true, success: true },
+        { check: "contact", key: "foot", required: true, success: true },
+      ],
+    });
+    observeInspectorDiagnostics(log, both(frame(1), [finding(1), foot]), still);
+    observeInspectorDiagnostics(log, both(frame(1), [finding(1), foot]), still);
+    observeInspectorDiagnostics(log, both(frame(2), [finding(2)]), still);
+    observeInspectorDiagnostics(log, packet(frame(3), []), still);
+    assert.deepEqual(
+      incidents.map((entry) =>
+        entry.kind === "first"
+          ? ["first", entry.observation.finding.key, entry.observation.time.outputFrame]
+          : ["episode", entry.episode.first.finding.key, entry.episode.samples],
+      ),
+      [["first", "hand", 1], ["first", "foot", 1], ["episode", "hand", 2]],
+    );
+    const groups = groupInspectorIncidents(incidents);
+    assert.deepEqual(
+      groups.map((group): [string, string[], number] => [
+        group.finding.key,
+        group.visits.map(({ incident }) => incident.kind),
+        group.visits.length,
+      ]),
+      [["hand", ["episode"], 1], ["foot", ["first"], 1]],
+    );
+  });
+
   test("keeps one grouping visit for a paused unlinked opening with an earlier active run", (): void => {
     const { log, incidents } = logged();
     observeInspectorDiagnostics(log, packet(frame(1), [finding(1)]), still);

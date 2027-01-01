@@ -1,4 +1,5 @@
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
+import type { IInspectorIncidentAppendToken } from "./IInspectorIncidentAppendToken";
 import type { IInspectorIncidentGroupState } from "./IInspectorIncidentGroupState";
 
 /** One finding and its accumulated incidents while incidents are folded in order. */
@@ -14,6 +15,9 @@ export interface IInspectorIncidentAccumulator {
 
   /** Last incident array folded, used to recognize producer appends. */
   source: readonly IAutoMovieViewerInspectorScene.IIncident[] | undefined;
+
+  /** Lightweight append token of the last folded array, when producer-marked. */
+  sourceToken: IInspectorIncidentAppendToken | undefined;
 
   /** Groups in the order their finding was reported last. */
   readonly groups: Map<string, IInspectorIncidentGroupState>;

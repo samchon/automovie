@@ -78,7 +78,7 @@ test("visits a later leaf whose nearer triangle improves the first leaf's farthe
   const triangles: ILinkSurfaceTriangle[] = [far, near];
   const tree = {
     box: Float64Array.of(
-      0, 0, 0, 100, 100, 0,
+      0, 0, 0, 101, 101, 0,
       0, 0, 0, 100, 100, 0,
       100, 100, 0, 101, 101, 0,
     ),

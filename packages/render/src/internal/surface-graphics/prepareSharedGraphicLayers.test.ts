@@ -1,5 +1,6 @@
 import type {
   IAutoMovieColor,
+  IAutoMovieFilmShading,
   IAutoMovieFont,
   IAutoMovieModel,
   IAutoMovieSurfaceGraphic,
@@ -9,7 +10,10 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { createFilmIndirectStage } from "../film-compositing/createFilmIndirectStage";
+import { prepareFilmIndirectProbes } from "../film-compositing/prepareFilmIndirectProbes";
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
 import { prepare } from "./prepare";
 import { prepareSharedGraphicLayers } from "./prepareSharedGraphicLayers";
@@ -282,16 +286,56 @@ describe("prepareSharedGraphicLayers", (): void => {
       });
     const visible = (): boolean[] => root.children.map((group): boolean => group.visible);
 
-    show(1);
-    const held: THREE.Object3D[] = [...root.children[1]!.children];
-    const drawn: string[] = picture(root.children[1]!);
-    const complete: string[] = completePicture(root.children[1]!);
+    const probeScene = new THREE.Scene();
+    const probeBox = new THREE.Mesh(
+      new THREE.BoxGeometry(4, 4, 4),
+      new THREE.MeshBasicMaterial(),
+    );
+    probeBox.layers.set(1);
+    const probeLight = new THREE.PointLight(0xffffff, 1);
+    probeLight.layers.set(1);
+    probeScene.add(probeBox, probeLight);
+    let probeRenders: number = 0;
+    let activeTarget: THREE.WebGLRenderTarget | null = null;
+    const clearColor = new THREE.Color();
+    const probeRenderer: IAutoMovieRenderFilmIndirectRenderer = {
+      capabilities: { maxTextureSize: 64 },
+      shadowMap: { enabled: false, autoUpdate: false },
+      autoClear: true,
+      toneMapping: THREE.NoToneMapping,
+      toneMappingExposure: 1,
+      getRenderTarget: (): THREE.WebGLRenderTarget | null => activeTarget,
+      setRenderTarget: (next): void => {
+        activeTarget = next;
+      },
+      getClearColor: (target): THREE.Color => target.copy(clearColor),
+      getClearAlpha: (): number => 0,
+      setClearColor: (): void => {},
+      clear: (): void => {},
+      render: (): void => {
+        ++probeRenders;
+      },
+      readRenderTargetPixels: (_target, _x, _y, _w, _h, buffer): void => {
+        buffer.fill(0);
+      },
+    } as unknown as IAutoMovieRenderFilmIndirectRenderer;
+    const probeStage = createFilmIndirectStage();
+    let probes: IAutoMovieFilmShading.IProbes = {
+      min: { x: 0, y: 0, z: 0 },
+      max: { x: 1, y: 0, z: 0 },
+      spacing: 1,
+      layer: 1,
+      revision: "0",
+    };
+    prepareFilmIndirectProbes(probeStage, probeRenderer, probeScene, probes);
+    assert.equal(probeRenders, 24);
+    let probeTexture = probeStage.probes!.texture;
     const stats = (group: THREE.Object3D): {
       readonly bytes: number;
       readonly bufferCount: number;
       readonly buffers: ReadonlySet<object>;
       readonly geometries: ReadonlySet<object>;
-      readonly ranges: number[][];
+      readonly ranges: string[];
       readonly normals: number[];
       readonly versions: number;
       readonly updateRanges: number;
@@ -331,8 +375,8 @@ describe("prepareSharedGraphicLayers", (): void => {
         bufferCount: buffers.size,
         buffers,
         geometries,
-        ranges,
-        normals,
+        ranges: ranges.map(([start, count]) => `${start}:${count}`).sort(),
+        normals: normals.sort((a, b) => a - b),
         versions,
         updateRanges,
         meshes,
@@ -350,42 +394,96 @@ describe("prepareSharedGraphicLayers", (): void => {
       assert.equal(actual.versions, expected.versions);
       assert.equal(actual.updateRanges, expected.updateRanges);
     };
-    const freshOne = build(graphics[1]!, []);
-    assert.deepEqual(complete, completePicture(freshOne));
-    const heldStats = stats(root.children[1]!);
-    sameShape(heldStats, stats(freshOne));
-    assert.equal(heldStats.versions, 0);
-    assert.equal(heldStats.updateRanges, 0);
+    interface ISnapshot {
+      readonly children: THREE.Object3D[];
+      readonly stats: ReturnType<typeof stats>;
+      readonly complete: string[];
+      readonly drawn: string[];
+    }
+    const freshGroups: Map<number, THREE.Group> = new Map([
+      [0, build(graphics[0]!, [])],
+      [1, build(graphics[1]!, [])],
+    ]);
+    const snapshots: Map<number, ISnapshot> = new Map();
+    const capture = (key: number): void => {
+      const group = root.children[key]!;
+      const snapshot: ISnapshot = {
+        children: [...group.children],
+        stats: stats(group),
+        complete: completePicture(group),
+        drawn: picture(group),
+      };
+      snapshots.set(key, snapshot);
+      const fresh: THREE.Group = freshGroups.get(key)!;
+      assert.deepEqual(snapshot.complete, completePicture(fresh));
+      sameShape(snapshot.stats, stats(fresh));
+      assert.equal(snapshot.stats.versions, 0);
+      assert.equal(snapshot.stats.updateRanges, 0);
+    };
+    show(0);
+    capture(0);
+    show(1);
+    capture(1);
+    const sharedChildren: THREE.Object3D[] = snapshots.get(0)!.children.filter(
+      (child) => snapshots.get(1)!.children.includes(child),
+    );
+    assert.ok(sharedChildren.length > 0);
     let released: number = 0;
-    for (const mesh of held)
-      (mesh as THREE.Mesh).geometry.addEventListener("dispose", (): void => {
-        ++released;
-      });
-    show(null);
+    for (const key of [0, 1])
+      for (const child of snapshots.get(key)!.children)
+        if (child instanceof THREE.Mesh)
+          child.geometry.addEventListener("dispose", (): void => {
+            ++released;
+          });
+    const checkVisible = (key: number): void => {
+      assert.deepEqual(visible(), [key === 0, key === 1]);
+      const group: THREE.Object3D = root.children[key]!;
+      const snapshot: ISnapshot = snapshots.get(key)!;
+      assert.equal(group.children.length, snapshot.children.length);
+      for (const child of snapshot.children)
+        assert.ok(group.children.includes(child));
+      assert.deepEqual(picture(group), snapshot.drawn);
+      assert.deepEqual(completePicture(group), snapshot.complete);
+      const current = stats(group);
+      sameShape(current, snapshot.stats);
+      assert.equal(current.buffers.size, snapshot.stats.buffers.size);
+      for (const buffer of snapshot.stats.buffers)
+        assert.ok(current.buffers.has(buffer));
+      assert.equal(current.geometries.size, snapshot.stats.geometries.size);
+      for (const geometry of snapshot.stats.geometries)
+        assert.ok(current.geometries.has(geometry));
+      assert.equal(current.versions, 0);
+      assert.equal(current.updateRanges, 0);
+      for (const shared of sharedChildren)
+        assert.ok(group.children.includes(shared));
+    };
+    const transition = (key: number | null, litRevision: boolean = false): void => {
+      const before: number = probeRenders;
+      if (litRevision) {
+        probeLight.intensity = 2;
+        probes = { ...probes, revision: "1" };
+      }
+      prepareFilmIndirectProbes(probeStage, probeRenderer, probeScene, probes);
+      assert.equal(probeRenders - before, litRevision ? 24 : 0);
+      if (litRevision) {
+        assert.notEqual(probeStage.probes!.texture, probeTexture);
+        probeTexture = probeStage.probes!.texture;
+      } else assert.equal(probeStage.probes!.texture, probeTexture);
+      show(key);
+    };
+    transition(null);
     assert.deepEqual(visible(), [false, false]);
-    show(1);
-    assert.deepEqual(visible(), [false, true]);
-    assert.deepEqual(root.children[1]!.children, held);
-    assert.deepEqual(picture(root.children[1]!), drawn);
-    assert.deepEqual(completePicture(root.children[1]!), complete);
-    const revealed = stats(root.children[1]!);
-    sameShape(revealed, heldStats);
-    assert.deepEqual([...revealed.buffers], [...heldStats.buffers]);
-    assert.deepEqual([...revealed.geometries], [...heldStats.geometries]);
+    transition(1);
+    checkVisible(1);
+    transition(0, true);
+    checkVisible(0);
+    transition(null);
+    assert.deepEqual(visible(), [false, false]);
+    transition(1);
+    checkVisible(1);
+    transition(0);
+    checkVisible(0);
     assert.equal(released, 0);
-    // Change one display digit, then undo back to the first key; both match fresh redraw data.
-    show(0);
-    assert.deepEqual(visible(), [true, false]);
-    const freshZero = build(graphics[0]!, []);
-    assert.deepEqual(completePicture(root.children[0]!), completePicture(freshZero));
-    sameShape(stats(root.children[0]!), stats(freshZero));
-    show(null);
-    show(1);
-    assert.deepEqual(visible(), [false, true]);
-    assert.deepEqual(root.children[1]!.children, held);
-    assert.equal(released, 0);
-    show(0);
-    assert.deepEqual(completePicture(root.children[0]!), completePicture(freshZero));
     prepared.value.dispose();
   });
 });

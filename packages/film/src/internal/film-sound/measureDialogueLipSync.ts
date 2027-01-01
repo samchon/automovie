@@ -10,6 +10,8 @@ import { lipSyncWindowFrames } from "../lip-sync/lipSyncWindowFrames";
 import { measureLipSyncLag } from "../lip-sync/measureLipSyncLag";
 import { dialogueFrameLevels } from "../sound-mixing/dialogueFrameLevels";
 import { prepareSoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
+import type { IBoundSpeakerWindow } from "./IBoundSpeakerWindow";
+import type { IIndexedSpeakerBinding } from "./IIndexedSpeakerBinding";
 import type { IMeasureDialogueLipSyncProps } from "./IMeasureDialogueLipSyncProps";
 
 /**
@@ -33,10 +35,8 @@ export function measureDialogueLipSync(
     LIP_SYNC_WINDOW_SECONDS,
   );
   if (lines.length === 0) return [];
-  const speakerIndex: Map<
-    string | undefined,
-    { readonly binding: IAutoMovieDialogueSpeakerBinding; readonly own: number }[]
-  > = new Map();
+  const speakerIndex: Map<string | undefined, IIndexedSpeakerBinding[]> =
+    new Map();
   const firstOwn: Map<IAutoMovieDialogueSpeakerBinding, number> = new Map();
   for (let position: number = 0; position < speakers.length; ++position) {
     const binding: IAutoMovieDialogueSpeakerBinding = speakers[position]!;
@@ -46,9 +46,7 @@ export function measureDialogueLipSync(
       firstOwn.set(binding, own);
     }
     const key: string | undefined = binding.speaker;
-    let bucket:
-      | { readonly binding: IAutoMovieDialogueSpeakerBinding; readonly own: number }[]
-      | undefined = speakerIndex.get(key);
+    let bucket: IIndexedSpeakerBinding[] | undefined = speakerIndex.get(key);
     if (bucket === undefined) {
       bucket = [];
       speakerIndex.set(key, bucket);
@@ -59,12 +57,9 @@ export function measureDialogueLipSync(
   return lines.flatMap(
     (entry: IAutoMovieMixFilmSound.ILine): IAutoMovieDialogueLipSync[] => {
       const { line } = entry;
-      const bound: readonly {
-        readonly binding: IAutoMovieDialogueSpeakerBinding;
-        readonly own: number;
-        readonly startFrame: number;
-        readonly endFrame: number;
-      }[] = (speakerIndex.get(line.speaker) ?? [])
+      const bound: readonly IBoundSpeakerWindow[] = (
+        speakerIndex.get(line.speaker) ?? []
+      )
         .map(({ binding, own }) => ({
           binding,
           own,

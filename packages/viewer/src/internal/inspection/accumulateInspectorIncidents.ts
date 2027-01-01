@@ -2,10 +2,11 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IInspectorIncidentAccumulator } from "./IInspectorIncidentAccumulator";
+import type { IInspectorIncidentAppendToken } from "./IInspectorIncidentAppendToken";
 import type { IInspectorIncidentGroupState } from "./IInspectorIncidentGroupState";
 import { findingKey } from "./findingKey";
 import { inspectorIncidentIdentityOf } from "./inspectorIncidentIdentityOf";
-import { readInspectorIncidentAppendSource } from "./readInspectorIncidentAppendSource";
+import { readInspectorIncidentAppendToken } from "./readInspectorIncidentAppendToken";
 
 /**
  * Fold newly appended incidents into the accumulator. Producer-marked appends
@@ -16,9 +17,20 @@ export function accumulateInspectorIncidents(
   state: IInspectorIncidentAccumulator,
   incidents: readonly IAutoMovieViewerInspectorScene.IIncident[],
 ): void {
-  if (incidents === state.source && incidents.length === state.count) return;
+  if (
+    incidents === state.source &&
+    state.sourceToken !== undefined &&
+    incidents.length === state.count
+  )
+    return;
+  const token: IInspectorIncidentAppendToken | undefined =
+    readInspectorIncidentAppendToken(incidents);
   const proven: boolean =
-    state.count > 0 && isProvenAppend(state.source, state.count, incidents);
+    state.count > 0 &&
+    token !== undefined &&
+    state.sourceToken !== undefined &&
+    isTokenDescendant(token, state.sourceToken) &&
+    incidents.length >= state.count;
   let isPrefixExtension: boolean = proven;
   if (!isPrefixExtension && state.count <= incidents.length) {
     if (state.count === 0) isPrefixExtension = true;
@@ -73,21 +85,16 @@ export function accumulateInspectorIncidents(
   state.first = incidents.length === 0 ? undefined : firstIncident;
   state.last = incidents.length === 0 ? undefined : lastIncident;
   state.source = incidents;
+  state.sourceToken = token;
 }
 
-function isProvenAppend(
-  source: readonly IAutoMovieViewerInspectorScene.IIncident[] | undefined,
-  count: number,
-  incidents: readonly IAutoMovieViewerInspectorScene.IIncident[],
+function isTokenDescendant(
+  token: IInspectorIncidentAppendToken,
+  ancestor: IInspectorIncidentAppendToken,
 ): boolean {
-  if (source === undefined || incidents.length < count) return false;
-  let cursor: readonly IAutoMovieViewerInspectorScene.IIncident[] | undefined =
-    incidents;
-  let steps: number = 0;
-  while (cursor !== undefined && cursor !== source) {
-    cursor = readInspectorIncidentAppendSource(cursor);
-    ++steps;
-    if (steps > count + 1) return false;
-  }
-  return cursor === source;
+  if (token.depth < ancestor.depth) return false;
+  let cursor: IInspectorIncidentAppendToken | undefined = token;
+  while (cursor !== undefined && cursor.depth > ancestor.depth)
+    cursor = cursor.previous;
+  return cursor === ancestor;
 }
