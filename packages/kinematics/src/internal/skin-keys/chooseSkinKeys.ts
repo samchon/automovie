@@ -165,9 +165,19 @@ export function chooseSkinKeys(
       new Set(reads),
     );
 
+    // A change of rate can retrace the preceding part. Index its solves by
+    // one moving guide, then check every declared input before sharing.
+    // Keep no earlier part and never use a repeated pose to infer a hold.
+    let previousPart: Map<number, ISolve> | undefined;
+    let currentPart: Map<number, ISolve> | undefined;
     /** Pictures left open by the selector because the moving span was not proven. */
     const unproven: number[] = [];
-    const keys: readonly IAutoMovieSkinTrack.IKey[] = parts.flatMap(splitHolds);
+    const keys: readonly IAutoMovieSkinTrack.IKey[] = parts.flatMap((part, index) => {
+      previousPart = currentPart;
+      currentPart = index + 1 < parts.length && skin.depends !== undefined &&
+        (leading.length > 0 || following.length > 0) ? new Map() : undefined;
+      return splitHolds(part);
+    });
     if (unproven.length > 0)
       findings.push(stagedFinding(PRODUCER, {
         kind: "undecided",
@@ -282,7 +292,15 @@ export function chooseSkinKeys(
       const surfaceAt = (pose: number): AutoMovieGeometrySkinKeys.ISurface => {
         const known = surfaces.get(pose);
         if (known !== undefined) return known;
-        const made: ISolve = solveAt(pictureAt(pose).posed);
+        const picture = pictureAt(pose);
+        const guide = leading.length > 0 ? picture.values[leading[0]!]!
+          : following.length > 0 ? picture.posed.values[following[0]!]! : 0;
+        const prior = previousPart?.get(guide);
+        const made: ISolve = prior && sharesSurface(skin, prior.posed, picture.posed)
+          ? prior
+          : solveAt(picture.posed);
+        latest = made;
+        currentPart?.set(guide, made);
         if (pose === count) ended = made;
         solved.set(pose, made.rounding);
         surfaces.set(pose, made.surface);
