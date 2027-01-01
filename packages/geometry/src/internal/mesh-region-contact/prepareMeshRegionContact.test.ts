@@ -91,7 +91,11 @@ describe("prepareMeshRegionContact", (): void => {
       assert.ok(Math.abs(pair!.depth! - depth) < 1e-12);
       return count;
     }
-    assert.equal(reads(0.024), reads(0.002));
+    const deep = reads(0.024);
+    const shallow = reads(0.002);
+    const again = [reads(0.024), reads(0.002)];
+    assert.equal(deep, shallow, JSON.stringify({ deep, shallow, again }));
+    assert.deepEqual(again, [deep, shallow]);
   });
 
   it("does not flood a crossing pocket beyond the opposing rim", (): void => {
@@ -537,11 +541,13 @@ describe("prepareMeshRegionContact", (): void => {
     const [building, apart, ...later]: number[] = poses.map(made);
     assert.deepEqual(measured[1], []);
     assert.ok(building! > apart!, `${building} elements to build, ${apart} to measure a pose apart`);
-    assert.deepEqual(later, [apart, apart]);
+    const replay = poses.map(made);
+    assert.deepEqual(measured.slice(poses.length), measured.slice(0, poses.length));
     poses.forEach((pose: number[], k: number): void => {
       if (k !== 1) assert.ok(measured[k]!.some(({ depth }): boolean => depth !== null && depth > 0));
       assert.deepEqual(measured[k], prepareMeshRegionContact(surface, MARGIN / 10).measure(pose).pairs);
     });
+    assert.deepEqual(later, [apart, apart], JSON.stringify({ building, apart, later, replay }));
   });
 
   it("refuses a pose or a region map of another vertex count", (): void => {

@@ -337,20 +337,31 @@ describe("planRoute", () => {
     const body = prepareRouteBody(walker, ground, 1);
     const room = prepareRouteRoom(scene, body, walker);
     const from = body.settle({ x: 0, z: 0, heading: 0 }, 0);
-    const leg = prepareRouteLegs(body, ground, room, 0, 1, 1 / 64, 0);
+    const stations: number[] = [];
+    const leg = prepareRouteLegs({
+      ...body,
+      carry(previous, pose, course, turn) {
+        stations.push(pose.z);
+        return body.carry(previous, pose, course, turn);
+      },
+    }, ground, room, 0, 1, 1 / 64, 0);
     const piece = { course: 0, turn: 0, length: 1 };
 
     reads = 0;
     const trial = leg(from, piece, Infinity);
     assert.ok(trial !== null && trial.breach === null);
     near(trial.to.pose.z, 1);
-    // The first reading establishes level ground through the endpoint.
     assert.ok(reads <= 2);
+    assert.ok(stations.length > 0 && stations.length <= 2);
+    assert.equal(stations.at(-1), 1);
+    stations.length = 0;
     reads = 0;
     const measured = leg(from, piece, Infinity, false);
     assert.deepEqual(measured?.to, trial.to);
-    // The final measurement keeps the half-gap sampling interval.
-    assert.equal(reads, 128);
+    // The constant height is prepared once. Count actual transported poses
+    // at half-gap spacing, independently of how the floor stores its height.
+    assert.equal(reads, 0);
+    assert.deepEqual(stations, Array.from({ length: 128 }, (_, i) => (i + 1) / 128));
   });
 
   it("answers a horse, a wheelchair and a cart apart on one way", () => {

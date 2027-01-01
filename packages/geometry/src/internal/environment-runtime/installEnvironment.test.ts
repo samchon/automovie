@@ -2725,10 +2725,22 @@ test("evaluates declared sights through installEnvironment with state filtering 
   assert.deepEqual(spaceBlocked.errors[0]!.segments, ["space", "sights", 0]);
   assert.match(spaceBlocked.errors[0]!.reason, /spaceView/);
   assert.match(spaceBlocked.errors[0]!.reason, /screen/);
-  assert.deepEqual(spaceBlocked.errors[1]!.segments, ["space", "wing", "layout", "sights", 0]);
+  // The harness returns relative findings before Compiler joins the public path.
+  function layoutSight(
+    finding: { readonly segments: readonly (string | number)[] },
+    path: readonly string[],
+    sourcePath: readonly (string | number)[],
+    suffix: readonly (string | number)[],
+  ): void {
+    assert.ok("via" in finding);
+    assert.deepEqual(finding.via, [{ segments: ["space", ...path, "layout"], sourcePath }]);
+    assert.deepEqual(finding.segments, suffix);
+  }
+  const wing = ["space", "children", 0, "space", "layout"];
+  layoutSight(spaceBlocked.errors[1]!, ["wing"], wing, ["sights", 0]);
   assert.match(spaceBlocked.errors[1]!.reason, /wingView/);
   assert.match(spaceBlocked.errors[1]!.reason, /baffle/);
-  assert.deepEqual(spaceBlocked.errors[2]!.segments, ["space", "wing", "layout", "space", "sights", 0]);
+  layoutSight(spaceBlocked.errors[2]!, ["wing"], wing, ["space", "sights", 0]);
   assert.match(spaceBlocked.errors[2]!.reason, /wingInnerView/);
   assert.match(spaceBlocked.errors[2]!.reason, /baffle/);
 
@@ -2807,10 +2819,11 @@ test("evaluates declared sights through installEnvironment with state filtering 
   assert.deepEqual(deepOnlyRes.errors[0]!.segments, ["space", "children", 0, "space", "children", 0, "space", "sights", 0]);
   assert.match(deepOnlyRes.errors[0]!.reason, /alcoveSpaceSight/);
   assert.match(deepOnlyRes.errors[0]!.reason, /curtain/);
-  assert.deepEqual(deepOnlyRes.errors[1]!.segments, ["space", "annex", "layout", "space", "sights", 0]);
+  layoutSight(deepOnlyRes.errors[1]!, ["annex"], ["space", "children", 0, "space", "layout"], ["space", "sights", 0]);
   assert.match(deepOnlyRes.errors[1]!.reason, /annexSpaceOnly/);
   assert.match(deepOnlyRes.errors[1]!.reason, /divider/);
-  assert.deepEqual(deepOnlyRes.errors[2]!.segments, ["space", "annex", "alcove", "layout", "sights", 0]);
+  layoutSight(deepOnlyRes.errors[2]!, ["annex", "alcove"],
+    ["space", "children", 0, "space", "children", 0, "space", "layout"], ["sights", 0]);
   assert.match(deepOnlyRes.errors[2]!.reason, /alcoveView/);
   assert.match(deepOnlyRes.errors[2]!.reason, /curtain/);
 });

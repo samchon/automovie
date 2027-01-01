@@ -5347,7 +5347,7 @@ test("an unmet mount keeps local geometry and descendants without creating its j
     const bad = build("absent");
     assert.ok(!bad.success && bad.value);
     assert.deepEqual(bad.errors.slice(0, 2).map(({ kind, segments, value }) => [kind, segments, value]), [
-      ["reference", ["root", "uses", "arm", "slot", "demand", "mount"], "absent"],
+      ["reference", ["root", "part", "uses", "arm", "slot", "demand", "mount"], "absent"],
       ["reference", ["root", "joins", "hinge", "to", "name"], role],
     ]);
     assert.equal(bad.value.ownLinks, undefined);

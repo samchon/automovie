@@ -84,7 +84,9 @@ test("where the loft breaks at a turn, less is dropped than the smooth curves al
     // The same passes leave the second sketch out where the loft does not break.
     assert.ok(!AutoMovieGeometryLoftAssembly.reduce(smooth, tolerance, { pinned: every }).rows.includes(1));
     const without = AutoMovieGeometryLoftAssembly.prepareDistance({ ...broken, rows: broken.rows.filter((_, i) => i !== 1) });
-    assert.ok(broken.rows[1]!.some((at) => Math.abs(without(at)) > 2 * tolerance + broken.detail));
+    const distances = broken.rows[1]!.map((at) => Math.abs(without(at)));
+    assert.ok(distances.some((distance) => distance > 2 * tolerance + broken.detail),
+      JSON.stringify({ degrees, distances, detail: broken.detail, tolerance }));
 
     const kept = AutoMovieGeometryLoftAssembly.reduce(broken, tolerance);
     assert.ok(kept.rows.includes(1));

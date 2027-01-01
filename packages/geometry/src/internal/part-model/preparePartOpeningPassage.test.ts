@@ -58,7 +58,7 @@ test("the free rings hold the points that no silhouette covers, once each", (): 
     Math.abs(x - cx) < half && Math.abs(y - cy) < half;
   for (const state of [OPEN, { left: 60, right: -75 }, { left: 90, right: -45 }]) {
     const read = at(state);
-    assert.ok(read.success);
+    assert.ok(read.success, JSON.stringify({ state, errors: read.success ? [] : read.errors }));
     // A leaf of 0.45 m by 40 mm turns about its end, which stands on the edge of the cut.
     const width = (degrees: number): number =>
       0.45 * Math.cos((degrees * Math.PI) / 180) + 0.02 * Math.abs(Math.sin((degrees * Math.PI) / 180));

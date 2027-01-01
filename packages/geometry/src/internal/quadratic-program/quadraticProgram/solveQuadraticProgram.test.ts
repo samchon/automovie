@@ -153,7 +153,9 @@ describe("solveQuadraticProgram", () => {
     for (const e of [1, 1e-2, 1e-4, 1e-6, 1e-8])
       for (const order of [false, true]) {
         const r = contact(e, 0, order);
-        assert.equal(r.status, 1, `corner ${e}/${order} status`);
+        assert.equal(r.status, 1, `corner ${e}/${order} status ${JSON.stringify({
+          result: r, reversed: r.status === 1 ? undefined : contact(e, 0, !order),
+        })}`);
         assert.ok(r.primal.every((v: number): boolean => Math.abs(v - 1) < 1e-7), `corner ${e}/${order} optimum`);
         assert.ok(r.maximumViolation < 1e-8, `corner ${e}/${order} feasible`);
         assert.ok(Math.abs(r.objective - 2.5) < 1e-7, `corner ${e}/${order} objective`);
