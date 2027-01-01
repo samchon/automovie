@@ -354,8 +354,29 @@ export function prepareGarmentSettle(props: {
       carried.set(positions);
     }
     let solve: ReturnType<typeof sheet.begin> | undefined;
+    // Supports are fixed within this settle call. Particle planes depend
+    // only on that particle's position. Edge and face samples still need
+    // all their corners, and the final residual reads every sample anew.
+    let sampled = carried;
+    let changed: Uint32Array | undefined;
     for (let work = 0; work < SWEEPS;) {
-      look(positions, particles);
+      if (work === 0) look(positions, particles);
+      else if (under.length) {
+        let size = 0;
+        for (const i of particles) {
+          const at = 3 * i;
+          if (Object.is(positions[at], sampled[at]) &&
+              Object.is(positions[at + 1], sampled[at + 1]) &&
+              Object.is(positions[at + 2], sampled[at + 2])) continue;
+          changed ??= new Uint32Array(count);
+          changed[size++] = i;
+        }
+        if (size && changed) {
+          if (sampled === carried) sampled = positions.slice();
+          else sampled.set(positions);
+          look(positions, changed.subarray(0, size));
+        }
+      }
       // Rigid transport changes no material coordinate. Check contacts
       // anyway, since another layer may have moved independently.
       if (!solve && deformed(positions)) solve = sheet.begin(carried, limits);
