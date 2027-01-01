@@ -275,7 +275,7 @@ describe("installInstructions", () => {
 
 /** Read Host's registry through the same help entry a production calls. */
 async function hostOptions(): Promise<Map<string, Set<string>>> {
-  const host: IProductionHost = require("@automovie/host/executable");
+  const host: IProductionHost = require("@automovie/host");
   let output = "";
   const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
     output += String(chunk);

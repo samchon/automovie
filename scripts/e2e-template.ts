@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import { createRequire, findPackageJSON } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { packedEntryErrors } from "@automovie/config/packed-entry-errors";
-import { sdkArchiveErrors } from "@automovie/config/sdk-archive";
-import { installedConsumerErrors } from "@automovie/config/sdk-consumer";
+import { installedConsumerErrors, packedEntryErrors, sdkArchiveErrors } from "@automovie/config";
 
 type IPackageManifest = Parameters<typeof sdkArchiveErrors>[0] & { private?: boolean };
 
@@ -97,7 +95,9 @@ if (door.wall.from !== "hall" || door.wall.to !== "studio" ||
 
       const entry: string = createRequire(manifest).resolve(name);
       const owner: NodeJS.Require = createRequire(entry);
-      assert.deepEqual(Object.keys(owner(name + "/package.json").dependencies ?? {}), [shared]);
+      const packageFile = findPackageJSON(name, manifest);
+      assert.ok(packageFile && fs.realpathSync(packageFile).startsWith(directory + path.sep), name);
+      assert.deepEqual(Object.keys(owner(packageFile).dependencies ?? {}), [shared]);
       for (const file of [entry, owner.resolve(shared)])
         assert.ok(fs.realpathSync(file).startsWith(directory + path.sep), "External resolution: " + file);
       for (const other of [...archives.keys(), "@automovie/config"])
@@ -143,19 +143,27 @@ function checkInstalledConsumer(
   const names = sdkNames({ ...manifest.dependencies, ...manifest.devDependencies });
   assert.deepEqual(sdkNames({ ...consumer.dependencies, ...consumer.devDependencies }), names);
   assert.deepEqual(consumer.scripts, manifest.scripts);
+  checkPackedHelp(production, base);
   const members: Parameters<typeof installedConsumerErrors>[0][number][] = [];
   const queue = new Map(names.map((name) => [name, base]));
   for (const [name, parent] of queue) {
     assert.ok(archives.has(name), "Missing SDK archive " + name);
     const source = JSON.parse(read(path.join(workspace, "packages",
       name === "automovie" ? "cli" : name.slice("@automovie/".length)), "package.json"));
-    // Compiler does not expose package.json as a public entry.
+    assert.deepEqual(source.exports, { ".": "./src/index.ts" }, name + " workspace entry");
     const located = findPackageJSON(name, parent);
     assert.ok(located, name);
     const file: string = fs.realpathSync(located);
     const load = createRequire(parent);
     const folder: string = path.dirname(file);
     const installed = JSON.parse(read(folder, "package.json"));
+    assert.deepEqual(Object.keys(installed.exports), ["."], name + " installed root");
+    if (name === "@automovie/compiler") {
+      assert.deepEqual(installed.exports["."], {
+        types: "./lib/index.d.ts", import: "./lib/index.mjs", default: "./lib/index.mjs",
+      });
+      assert.ok(!fs.existsSync(path.join(folder, "lib/core/index.mjs")));
+    }
     const resolved: Record<string, string> = {};
     for (const [key, entry] of Object.entries(installed.exports as IPackageManifest["publishConfig"]["exports"])) {
       if (typeof entry === "string") continue;
@@ -181,6 +189,44 @@ function checkInstalledConsumer(
   }), []);
 }
 
+/** Exercise the installed launcher and Host without starting any production engine. */
+function checkPackedHelp(production: string, base: string): void {
+  const cli = findPackageJSON("automovie", base);
+  const host = findPackageJSON("@automovie/host", base);
+  assert.ok(cli && host);
+  const load = createRequire(base);
+  const bin = path.resolve(path.dirname(cli), load(cli).bin.automovie);
+  const peers = load(host).peerDependenciesMeta;
+  const forbidden = [
+    "@automovie/compiler", "@automovie/geometry",
+    ...Object.keys(peers).filter((name) => peers[name].optional),
+  ];
+  const monitor = `
+    import { registerHooks } from "node:module";
+    const forbidden = ${JSON.stringify(forbidden)};
+    const loaded = new Set();
+    let hostLoaded = false;
+    registerHooks({
+      load(url, context, next) {
+        if (url.includes("/node_modules/@automovie/host/")) hostLoaded = true;
+        for (const name of forbidden)
+          if (url.includes("/node_modules/" + name + "/")) loaded.add(name);
+        return next(url, context);
+      },
+    });
+    process.on("exit", () => {
+      if (!hostLoaded) throw new Error("Help did not load the installed Host");
+      if (loaded.size) throw new Error("Help loaded " + [...loaded].join(", "));
+    });
+  `;
+  const help = execFileSync(process.execPath, [
+    "--no-global-search-paths", "--import", "data:text/javascript," + encodeURIComponent(monitor),
+    bin, "--help",
+  ], { cwd: production, encoding: "utf8" });
+  assert.match(help, /^Launcher commands:/mu);
+  assert.match(help, /^Production commands:/mu);
+}
+
 /** Check the launcher tarball outside every SDK dependency tree. */
 function checkStandaloneLauncher(
   directory: string,
@@ -203,7 +249,7 @@ function checkStandaloneLauncher(
       "--eval",
       `import assert from "node:assert/strict";
        import { spawnSync } from "node:child_process";
-       import { createRequire } from "node:module";
+       import { createRequire, findPackageJSON } from "node:module";
        import { dirname, join } from "node:path";
        import { AutoMovieCliCommand } from "automovie";
        const load = createRequire(import.meta.resolve("automovie"));
@@ -212,7 +258,8 @@ function checkStandaloneLauncher(
          "@automovie/geometry", "@automovie/physics", "@automovie/kinematics", "@automovie/film",
        ])
          assert.throws(() => load.resolve(name), { code: "MODULE_NOT_FOUND" });
-       const manifest = load.resolve("automovie/package.json");
+       const manifest = findPackageJSON("automovie", import.meta.url);
+       assert.ok(manifest);
        const entry = join(dirname(manifest), load(manifest).bin.automovie);
        const missing = spawnSync(process.execPath, ["--no-global-search-paths", entry, "build"], {
          encoding: "utf8",
