@@ -1,9 +1,8 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieCaptureSubject } from "@automovie/interface";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { hashBytes } from "../file/hashBytes";
+import { hashPlainContent } from "../file/hashPlainContent";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import type { IRenderInputs } from "./IRenderInputs";
 import { renderPartition } from "./renderPartition";
@@ -73,17 +72,17 @@ export async function renderSpanKeys(
     }
     dependencies.push(assets);
   }
-  const common = hashBytes(AutoMovieCompiler.encode([
+  const common = hashPlainContent([
     4, inputs.environment, commonFiles, request, backend,
     // The delivered cut is reported from the new subject. Its play clocks
     // are already bound by Film at the frames and nested edges they affect.
     { ...subject, cut: undefined, schedule: undefined }, schedule.rate, schedule.terminal,
-  ]));
+  ]);
   const keys = spans.map(({ startFrame, endFrame, identity }, index) =>
-    dependencies[index] === null ? null : hashBytes(AutoMovieCompiler.encode([
+    dependencies[index] === null ? null : hashPlainContent([
       common, startFrame, endFrame, identity, dependencies[index],
       schedule.frames.slice(startFrame, endFrame),
-    ])),
+    ]),
   );
   return keys.some((key) => key !== null) ? keys : undefined;
 }

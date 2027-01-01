@@ -10,6 +10,7 @@ import * as path from "node:path";
 
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { hashBytes } from "../file/hashBytes";
+import { hashPlainContent } from "../file/hashPlainContent";
 import { readErrorCode } from "../file/readErrorCode";
 import { touchFile } from "../file/touchFile";
 import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
@@ -79,18 +80,18 @@ export async function openRenderCheckpoint(
   // first would silently strip the behaviour of a class-valued property.
   let request: readonly string[];
   try {
-    request = [hashBytes(AutoMovieCompiler.encode([
+    request = [hashPlainContent([
       rendererIdentity, props.subject, props.props, props.background ?? "scene",
       props.passes ?? [], props.tracks ?? [], props.pose ?? "bone-segments",
       props.flow === true, profile,
-    ]))];
+    ])];
   } catch (cause) {
     if (!(cause instanceof TypeError)) throw cause;
     return fresh("The render request contains opaque values. Drawing live without a checkpoint.");
   }
-  const signature: string = hashBytes(AutoMovieCompiler.encode([
+  const signature: string = hashPlainContent([
     4, identity, inputs?.environment, inputs?.sdk, inputs && [...inputs.files], ...request,
-  ]));
+  ]);
   await fs.mkdir(directory, { recursive: true });
   const staging: string = await fs.mkdtemp(path.join(directory, ".render-"));
   const lock: string = path.join(directory, ".render-checkpoint");
@@ -275,7 +276,7 @@ export async function openRenderCheckpoint(
         const recovered: IManifest = candidate(recovery.generation);
         if (validManifest(recovered) &&
             (props.subject === null || recovered.subject.name === props.subject) &&
-            hashBytes(AutoMovieCompiler.encode(recovered)) === recovery.manifestDigest)
+            hashPlainContent(recovered) === recovery.manifestDigest)
           manifest = recovered;
       }
       if (!validManifest(manifest) ||
@@ -292,7 +293,7 @@ export async function openRenderCheckpoint(
     checkMount();
     const { subject, backend }: IManifest = manifest;
     if (mounted && (mounted.backend !== backend || mounted.depth !== manifest.depth ||
-        mounted.subject !== hashBytes(AutoMovieCompiler.encode(subject))))
+        mounted.subject !== hashPlainContent(subject)))
       throw new Error(`The mounted renderer does not match the checkpoint in ${directory}`);
     // A complete local replay needs no sibling directory or lease. All
     // simultaneous misses share the same acquisition and source generation.
@@ -320,7 +321,7 @@ export async function openRenderCheckpoint(
       const file: string = await stageFile(recoveryFile, pack(recoveryOf(manifest)));
       await fs.rename(file, recoveryFile);
     }
-    const frameIdentity: string = hashBytes(AutoMovieCompiler.encode(manifest));
+    const frameIdentity: string = hashPlainContent(manifest);
     // The frames earlier attempts retained, listed once: a frame the
     // checkpoint lacks then reaches the draw session with no disk probe ahead
     // of it, so frames asked for together reach it in the order asked.
@@ -372,7 +373,7 @@ export async function openRenderCheckpoint(
               await opening;
             if (
               session.backend !== backend ||
-              hashBytes(AutoMovieCompiler.encode({ ...manifest, subject: session.subject })) !== frameIdentity ||
+              hashPlainContent({ ...manifest, subject: session.subject }) !== frameIdentity ||
               (manifest.depth !== undefined &&
                 (session.depth !== undefined) !== manifest.depth)
             )
@@ -456,9 +457,7 @@ export async function openRenderCheckpoint(
                 return draw(await turn.session());
               owned = target;
               active.add(target);
-              call = hashBytes(
-                AutoMovieCompiler.encode([seconds, passes, inspectionDiagnostics, background, diagnosticPass, options]),
-              );
+              call = hashPlainContent([seconds, passes, inspectionDiagnostics, background, diagnosticPass, options]);
               if (kept.has(index)) {
                 const staged = pending.get(target);
                 const decode = (bytes: Buffer) =>
@@ -649,7 +648,7 @@ function recoveryOf(manifest: IManifest): IRecovery {
     version: 1,
     generation: manifest.generation,
     signature: manifest.signature,
-    manifestDigest: hashBytes(AutoMovieCompiler.encode(manifest)),
+    manifestDigest: hashPlainContent(manifest),
   };
 }
 
@@ -841,7 +840,7 @@ async function previousFrames(
       }
       return false;
     }
-    const identity = hashBytes(AutoMovieCompiler.encode(metadata));
+    const identity = hashPlainContent(metadata);
     held = true;
     return { directory: latest, lock, ticket, covers, identity };
   } catch {

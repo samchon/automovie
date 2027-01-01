@@ -1,4 +1,3 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import type { AutoMovieRenderVideo } from "@automovie/render";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -6,6 +5,7 @@ import * as path from "node:path";
 import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { hashBytes } from "../file/hashBytes";
+import { hashPlainContent } from "../file/hashPlainContent";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import type { IRenderInputs } from "./IRenderInputs";
 import { createRenderIdentityReader } from "./createRenderIdentityReader";
@@ -37,7 +37,6 @@ async function deliver(
   const plates: Readonly<Record<string, string>> = Object.freeze(structuredClone(input.plates));
   const delivery = structuredClone(input.delivery);
   const props = { width, height, plates, eventSound };
-  const digest = (value: unknown): string => hashBytes(AutoMovieCompiler.encode(value));
   signal?.throwIfAborted();
   const directory: string = await fs.realpath(root);
   const loaded = loadPlateRenderer(root, folder !== undefined);
@@ -95,12 +94,12 @@ async function deliver(
     let inputs: IRenderInputs | undefined;
     let checkpoint: AutoMovieHostRender.ICheckpoint | undefined;
     if (initial && folder !== undefined) {
-      const source: string = digest(session.subject);
-      const rendererIdentity: string = digest([
+      const source: string = hashPlainContent(session.subject);
+      const rendererIdentity: string = hashPlainContent([
         session.backend, process.platform, process.arch, process.versions,
         initial.sdk, loaded.identity,
       ]);
-      const identity: string = digest([initial.identity, rendererIdentity, source, props]);
+      const identity: string = hashPlainContent([initial.identity, rendererIdentity, source, props]);
       let changed: boolean = false;
       inputs = {
         ...initial,
@@ -117,14 +116,14 @@ async function deliver(
           if (latest.identity !== initial.identity || latest.sdk !== initial.sdk ||
               latest.generation !== initial.generation || !loaded.current() ||
               mount !== render.AutoMovieRenderVideo.mountPlates ||
-              source !== digest(session.subject)) changed = true;
+              source !== hashPlainContent(session.subject)) changed = true;
           return !changed;
         },
       };
       checkpoint = {
         identity,
         rendererIdentity,
-        directory: path.join(folder, digest([identity, subject, delivery, background]).slice(0, 16)),
+        directory: path.join(folder, hashPlainContent([identity, subject, delivery, background]).slice(0, 16)),
       };
     }
     return renderVideoImplementation({
