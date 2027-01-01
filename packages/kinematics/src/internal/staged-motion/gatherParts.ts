@@ -33,6 +33,7 @@ export function gatherParts(
       1] = { curve, interval: { start: before.interval.start, end: entry.interval.end } };
     else parts.push({ curve, interval: entry.interval });
   }
+  if (parts.length < 2) return parts;
   return parts.map((part, index) => {
     const { interval: { start, end }, curve } = part;
     const [first, last] = [curve.times[0]!, curveEnd(curve)];
