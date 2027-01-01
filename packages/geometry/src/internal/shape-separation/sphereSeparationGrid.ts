@@ -89,7 +89,10 @@ export function sphereSeparationGrid(
   placeAxis(2, az, z);
   // Rotate the two sets of offsets independently, then add their exact
   // world centres. Two capsule axes need both on the same grid.
-  for (let at = start; at < grid.length; at += 3) {
+  if (!centred && !turns && !secondTurns && split === grid.length &&
+    split - start >= 24 && (split - start) % 3 === 0) {
+    placeFirstVertices();
+  } else for (let at = start; at < grid.length; at += 3) {
     const first = at < split;
     const link = first ? linkA : linkB;
     const centre = first ? 3 : 6;
@@ -100,6 +103,25 @@ export function sphereSeparationGrid(
     grid[at + 2] = grid[centre + 2]! + z;
   }
   return { grid, radius: grid[1]! + grid[2]!, squared, scale, denominator: 1n };
+
+  function placeFirstVertices(): void {
+    // Expand the shared link turn once. Keep the grid unit squared on
+    // the diagonal even when the quaternion is not exactly unit length.
+    const qx = grid[linkA]!, qy = grid[linkA + 1]!, qz = grid[linkA + 2]!, w = grid[linkA + 3]!;
+    const dx = qx + qx, dy = qy + qy, dz = qz + qz;
+    const xx = dx * qx, yy = dy * qy, zz = dz * qz;
+    const xy = dx * qy, xz = dx * qz, yz = dy * qz;
+    const wx = w * dx, wy = w * dy, wz = w * dz;
+    const m00 = square - yy - zz, m01 = xy - wz, m02 = xz + wy;
+    const m10 = xy + wz, m11 = square - xx - zz, m12 = yz - wx;
+    const m20 = xz - wy, m21 = yz + wx, m22 = square - xx - yy;
+    for (let at = start; at < split; at += 3) {
+      const vx = grid[at]!, vy = grid[at + 1]!, vz = grid[at + 2]!;
+      grid[at] = grid[3]! + m00 * vx + m01 * vy + m02 * vz;
+      grid[at + 1] = grid[4]! + m10 * vx + m11 * vy + m12 * vz;
+      grid[at + 2] = grid[5]! + m20 * vx + m21 * vy + m22 * vz;
+    }
+  }
 
   function placeAxis(axis: number, offsetA: bigint, offsetB: bigint): void {
     // Reuse the translation slots for the exact world centres.
