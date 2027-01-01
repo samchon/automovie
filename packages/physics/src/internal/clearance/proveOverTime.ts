@@ -368,7 +368,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         const openItem: IClearanceOpen = spanPairs[i]!;
         const travel = known === undefined ? travels.of(openItem.index) : known[i]!.travel;
         const reading: IClearanceEnd = read(openItem.index, between, travel);
-        const prior = fine && props.blockedGap !== undefined ? travel : undefined;
+        const prior = fine && (props.preserveLeaves || props.blockedGap !== undefined) ? travel : undefined;
         spanPairs[i] = {
           index: openItem.index,
           first: openItem.first,
@@ -609,6 +609,15 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       deepestLimit < upperSum(-slack, -gape) &&
       first.near > -slack && second.near > -slack && first.near !== second.near &&
       travel > 0 && travel < (open.previousTravel ?? Infinity);
+    // A measurement keeps its mixed crossing bracket. On either side,
+    // matching endpoint signs do not prove the intervening duration.
+    // Refine only while the travel term can still decide the sign.
+    if (fine && !last && until === "each" && props.preserveLeaves &&
+        props.blockedGap === undefined && !below && !open.obstruction &&
+        travel > 0 && travel < (open.previousTravel ?? Infinity) &&
+        ((!breached && first.near > -slack && second.near > -slack) ||
+          (first.breach && second.breach && first.far < -slack && second.far < -slack)))
+      return false;
     const vague: boolean = fine && !refineEdge &&
       lowerSum(
         lowerSum(lowerHalf(first.far), lowerHalf(second.far)),
@@ -624,7 +633,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       deepest &&
       (fine ||
       below))) {
-      if (below && props.blockedGap !== undefined &&
+      if (below && (props.preserveLeaves || props.blockedGap !== undefined) &&
           (!open.obstruction || bound < open.obstruction.ceiling))
         open.obstruction = {
           ceiling: bound,
