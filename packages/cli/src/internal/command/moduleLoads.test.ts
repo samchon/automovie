@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { fileURLToPath } from "node:url";
+import { findPackageJSON } from "node:module";
+import { pathToFileURL } from "node:url";
 import { afterEach, describe, test, vi } from "vitest";
 
 const GUARDED = [
@@ -52,7 +53,7 @@ async function withCwd(root: string, run: () => Promise<void>): Promise<void> {
 }
 
 function manifestVersion(): string {
-  const file: string = fileURLToPath(new URL("../../../package.json", import.meta.url));
+  const file: string = findPackageJSON(pathToFileURL(__filename))!;
   const manifest = JSON.parse(fs.readFileSync(file, "utf8")) as { readonly version?: unknown };
   assert.equal(typeof manifest.version, "string");
   return manifest.version as string;

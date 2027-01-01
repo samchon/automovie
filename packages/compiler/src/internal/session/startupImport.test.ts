@@ -8,7 +8,7 @@ import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 const state = vi.hoisted(() => {
   const loaded: string[] = [];
   const installs: string[] = [];
-  let stub: unknown;
+  let stub: object;
   stub = new Proxy(function () {}, {
     get: (_target, property) => {
       if (property === Symbol.toPrimitive) return () => "";
