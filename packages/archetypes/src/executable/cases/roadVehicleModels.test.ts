@@ -24,10 +24,29 @@ const near = (actual: number, expected: number, label: string): void =>
     `${label}: ${actual} is not ${expected}`,
   );
 
-const siteOf = ({ model }: IAutoMovieModelPublication, id: string): IAutoMovieModelPlace => {
-  const site = model.affordances.find((one) => one.id === id);
+const placesOf = (machine: IAutoMovieModelPublication): IAutoMovieModelPlace[] => {
+  const { affordances } = requireArchetypeFixture(compiler.model.product(machine, { type: "scene" }));
+  assert.ok(affordances);
+  return affordances;
+};
+
+const siteOf = (machine: IAutoMovieModelPublication, id: string): IAutoMovieModelPlace => {
+  const site = machine.model.affordances.find((one) => one.id === id);
   assert.ok(site, id);
   return site;
+};
+
+const carrierOf = (machine: IAutoMovieModelPublication, id: string): IAutoMovieModelPlace => {
+  const carrier = placesOf(machine).find((one) => one.id === id);
+  assert.ok(carrier?.kind, id);
+  return carrier;
+};
+
+const radiusOf = (machine: IAutoMovieModelPublication, spin: string): number => {
+  const bands = requireArchetypeFixture(compiler.model.product(machine, { type: "rollingBands" }));
+  const onAxle = Object.values(bands).filter(({ joint }) => joint === spin);
+  assert.equal(onAxle.length, 1, spin);
+  return onAxle[0]!.radius;
 };
 
 /** Outer diameter of a tyre, metres, from its marking: width in millimetres, height in percent of it, rim in inches. */
@@ -35,7 +54,7 @@ const tyreOf = (width: number, aspect: number, rim: number): number => rim * 0.0
 
 /** How far the axis of a steered fork leans from upright, degrees. */
 const rakeOf = (machine: IAutoMovieModelPublication): number =>
-  (Math.acos(AutoMovieGeometryTransform.axis(siteOf(machine, "steering").frame, "y").y) * 180) / Math.PI;
+  (Math.acos(AutoMovieGeometryTransform.axis(carrierOf(machine, "steering").frame, "y").y) * 180) / Math.PI;
 
 const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
 afterAll(() => compiler.close());
@@ -70,7 +89,7 @@ describe("a car", (): void => {
     for (const [dimension, size] of Object.entries(own))
       assert.equal(dimensions[dimension], size, dimension);
     near(
-      siteOf(car, "frontLeftSpin").frame.translation.z - siteOf(car, "rearLeftSpin").frame.translation.z,
+      carrierOf(car, "frontLeftSpin").frame.translation.z - carrierOf(car, "rearLeftSpin").frame.translation.z,
       own.wheelbase,
       "wheelbase",
     );
@@ -97,7 +116,7 @@ describe("a car", (): void => {
       const car = requireArchetypeFixture(compiler.model.compile(asPartCase("case", AutoMovieArchetypeCar.part({
         ...params,
       }), { seed: 3 })));
-      const ids = new Set(car.model.affordances.map(({ id }) => id));
+      const ids = new Set(placesOf(car).map(({ id }) => id));
       for (const id of ["driverDoor", "passengerDoor", opens]) assert.ok(ids.has(id), `${params.name}: ${id}`);
       for (const id of ["rearLeftDoor", "rearSeat", "slidingDoor"]) assert.ok(!ids.has(id), `${params.name}: ${id}`);
     }
@@ -134,7 +153,7 @@ describe("a car", (): void => {
         // A car without a cockpit has no mirrors, which alone do not count.
         width: () => archetypeExtent(reader, "x").size,
         height: () => archetypeExtent(reader, "y").high,
-        wheelbase: () => siteOf(car, "frontLeftSpin").frame.translation.z - siteOf(car, "rearLeftSpin").frame.translation.z,
+        wheelbase: () => carrierOf(car, "frontLeftSpin").frame.translation.z - carrierOf(car, "rearLeftSpin").frame.translation.z,
         tyre: () => archetypeExtent(reader, "y", ["wheel-front-left"]).size,
         bedFloor: () => archetypeExtent(reader, "y", ["bed-floor"]).high,
         mass: () => car.model.properties!.mass,
@@ -204,7 +223,7 @@ describe("a car", (): void => {
         // What ends at the hinge ahead of the leaf: the wing, or the shut front door.
         const ahead = archetypeExtent(reader, "z", name === "driver" ? ["wing-front-left"] : sheetsOf("driver")).low;
         for (const share of [0, 0.25, 0.5, 0.75, 1]) {
-          const state = { [joint]: [share * siteOf(car, joint).travel!] };
+          const state = { [joint]: [share * carrierOf(car, joint).travel!] };
           const front: number = archetypeExtent(reader, "z", [...sheetsOf(name), `door-handle-${name}`], state).high;
           assert.ok(front <= ahead + 1e-9, `${name} at ${share}: ${front} goes past ${ahead}`);
           const metres: number = gap(state, [glass], pillars);
@@ -236,7 +255,7 @@ describe("a car", (): void => {
         ...CAR_INPUTS.van, kind: "van", drive: "left", build: { sliding: { ...sliding, ...guide } },
       }), { seed: 7 })));
       const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["extent", "gap"], sites: [] }));
-      const way: number = siteOf(car, "slidingDoor").travel!;
+      const way: number = carrierOf(car, "slidingDoor").travel!;
       const read = (part: string, axis: "x" | "z", at = 0) => archetypeExtent(reader, axis, [part], { slidingDoor: [at] });
       const gap = (from: string[], to: string[]) => (at: number): number =>
         requireArchetypeFixture(reader.read({ type: "gap", state: { slidingDoor: [at] }, from, to })).metres;
@@ -278,7 +297,7 @@ describe("a car", (): void => {
         const outside = archetypeExtent(reader, "x", [piece]).high;
         near(outside, 1.016, piece);
       }
-      const way = siteOf(car, "slidingDoor").travel!;
+      const way = carrierOf(car, "slidingDoor").travel!;
       for (const travel of [0, way / 2, way]) {
         const state = { slidingDoor: [travel] };
         const grip = "door-handle-sliding";
@@ -348,14 +367,19 @@ describe("a car", (): void => {
       asPartCase("case", AutoMovieArchetypeCar.part({ ...CAR_INPUTS.sedan, kind: "sedan", model: "corolla" }), { seed: 42 }),
     ));
     const reader = requireArchetypeFixture(compiler.model.prepare(car, {
-      tables: ["pose"], sites: ["frontLeftWheel", "frontLeftSpin"],
+      tables: ["pose"], sites: [], poseAffordances: "scene",
     }));
-    const before = structuredClone(car.model.affordances.find((site) => site.id === "frontLeftSpin")!.parts);
+    const rest = carrierOf(car, "frontLeftSpin").parts;
+    assert.ok(rest?.length);
+    const before = [...rest];
     const earlier = requireArchetypeFixture(reader.read({ type: "pose", state: { wheel: [30] } }));
-    car.model.affordances.find((site) => site.id === "frontLeftSpin")!.parts!.pop();
+    rest.pop();
+    const first = earlier.affordances.find((site) => site.id === "frontLeftSpin")!.parts;
+    assert.deepEqual(first, before);
+    first!.pop();
     const later = requireArchetypeFixture(reader.read({ type: "pose", state: { wheel: [30] } }));
-    for (const other of [earlier, later])
-      assert.deepEqual(other.affordances.find((site) => site.id === "frontLeftSpin")!.parts, before);
+    assert.deepEqual(later.affordances.find((site) => site.id === "frontLeftSpin")!.parts, before);
+    assert.deepEqual(carrierOf(car, "frontLeftSpin").parts, before);
   });
 
   test("keeps all four hubs upright at rest and turns them with the tyres", (): void => {
@@ -385,7 +409,7 @@ describe("a car", (): void => {
       const car = build({ kind, drive: "left" }, 7);
       const wheelbase: number = car.model.dimensions.wheelbase!;
       const radius: number = car.model.dimensions.wheelDiameter! / 2;
-      const lock: number = siteOf(car, "wheel").travel!;
+      const lock: number = carrierOf(car, "wheel").travel!;
       near(lock, (car.model.dimensions.lockTurns! * 360) / 2, `${kind} lock`);
       for (const [spin, steer, end] of [
         ["frontLeftSpin", "frontLeftWheel", 1],
@@ -393,8 +417,8 @@ describe("a car", (): void => {
         ["rearLeftSpin", null, -1],
         ["rearRightSpin", null, -1],
       ] as const) {
-        const wheel = siteOf(car, spin);
-        near(wheel.rollingRadius!, radius, `${kind} ${spin} radius`);
+        const wheel = carrierOf(car, spin);
+        near(radiusOf(car, spin), radius, `${kind} ${spin} radius`);
         near(wheel.frame.translation.y, radius, `${kind} ${spin} height`);
         near(wheel.frame.translation.z, (end * wheelbase) / 2, `${kind} ${spin} axle`);
         if (steer !== null) assert.equal(wheel.rides, steer, `${kind} ${spin}`);
@@ -403,7 +427,7 @@ describe("a car", (): void => {
       const { state } = requireArchetypeFixture(reader.read({ type: "state", state: { wheel: [lock] } }));
       // Where each front wheel's axle meets the rear axle's line, left of the middle.
       const [left, right] = (["frontLeftWheel", "frontRightWheel"] as const).map((id) =>
-        siteOf(car, id).frame.translation.x + wheelbase / Math.tan((state[id]![0]! * Math.PI) / 180),
+        carrierOf(car, id).frame.translation.x + wheelbase / Math.tan((state[id]![0]! * Math.PI) / 180),
       );
       // The table between two rows is straight.
       assert.ok(Math.abs(left! - right!) <= 0.01, `${kind} turns about ${left} and ${right}`);
@@ -414,7 +438,7 @@ describe("a car", (): void => {
       })).state;
       for (const id of ["frontLeftWheel", "frontRightWheel"] as const) {
         const steered: number = (round[id]![0]! * Math.PI) / 180;
-        const across: number = 10 - siteOf(car, id).frame.translation.x;
+        const across: number = 10 - carrierOf(car, id).frame.translation.x;
         const miss: number = across * Math.sin(steered) - wheelbase * Math.cos(steered);
         assert.ok(Math.abs(miss) <= 0.001, `${kind} ${id} misses the centre by ${miss} m`);
       }
@@ -428,20 +452,23 @@ describe("a car", (): void => {
         const label: string = `${kind} ${drive}`;
         const side: number = drive === "left" ? 1 : -1;
         const reader = requireArchetypeFixture(compiler.model.prepare(car, {
-          tables: ["direction", "distance"], sites: ["accelerator", "wheel"],
+          tables: ["direction", "distance"], sites: ["acceleratorFace"],
         }));
         const plane = requireArchetypeFixture(reader.read({
-          type: "direction", state: {}, from: { site: "accelerator", axis: "z" }, to: "z",
+          type: "direction", state: {}, from: { site: "acceleratorFace", axis: "y" }, to: "y",
         }));
         near(plane.angleDegrees!, 60, label);
-        const pedal = car.model.affordances.find((site) => site.id === "accelerator")!.frame;
-        const wheel = car.model.affordances.find((site) => site.id === "wheel")!.frame.translation;
+        const pedal = carrierOf(car, "accelerator").frame;
+        const wheel = carrierOf(car, "wheel").frame.translation;
         const floor: number =
           kind === "van"
             ? car.model.dimensions.sideStep!
             : AutoMovieArchetypeCar.FLOOR;
-        // The plate stands 5 mm proud of the pedal plane, along the sole.
-        const ball = { site: "accelerator", offset: { y: -0.005 } };
+        // The pad centre is 5 mm from the pedal plane and its face another 5 mm out.
+        const ball = { site: "acceleratorFace", offset: { y: -0.01 } };
+        near(requireArchetypeFixture(reader.read({
+          type: "distance", state: {}, from: { at: pedal.translation }, to: ball,
+        })).metres, 0, label + " pedal plane");
         near(
           requireArchetypeFixture(reader.read({
             type: "distance", state: {}, from: { at: { y: floor } }, to: ball, along: "y",
@@ -457,7 +484,7 @@ describe("a car", (): void => {
         near(wheel.x, side * AutoMovieArchetypeCar.OCCUPANT, `${label} x`);
         near(
           requireArchetypeFixture(reader.read({
-            type: "distance", state: {}, from: { site: "wheel" }, to: ball, along: "z",
+            type: "distance", state: {}, from: { at: wheel }, to: ball, along: "z",
           })).metres,
           AutoMovieArchetypeCar.WHEEL_AFT,
           `${label} reach`,
@@ -532,8 +559,8 @@ describe("a bicycle's running gear", (): void => {
     near(rakeOf(bicycle), 90 - dimensions.headAngle!, "caster");
     assert.equal(dimensions.lean, BICYCLE_INPUTS.lean);
     for (const spin of ["frontSpin", "rearSpin"]) {
-      const wheel = siteOf(bicycle, spin);
-      near(wheel.rollingRadius!, dimensions.wheelDiameter! / 2, `${spin} radius`);
+      const wheel = carrierOf(bicycle, spin);
+      near(radiusOf(bicycle, spin), dimensions.wheelDiameter! / 2, `${spin} radius`);
       near(wheel.frame.translation.y, dimensions.wheelDiameter! / 2, `${spin} height`);
       near(wheel.frame.translation.x, 0, `${spin} track`);
     }
@@ -590,7 +617,7 @@ describe("a bicycle's frame", (): void => {
       asPartCase("case", AutoMovieArchetypeBicycle.part({ ...BICYCLE_INPUTS, ...params })),
     ));
   const axle = (bicycle: ReturnType<typeof build>, id: "front" | "rear") =>
-    bicycle.model.affordances.find((site) => site.id === `${id}Spin`)!.frame.translation;
+    carrierOf(bicycle, `${id}Spin`).frame.translation;
 
   test("keeps level axles and a road bicycle's wheelbase from the shortest stock stem to the longest", (): void => {
     for (const stem of [0.07, 0.14]) {
@@ -764,8 +791,8 @@ describe("a motorcycle's running gear", (): void => {
         ["frontSpin", dimensions.frontWheelDiameter!, 1],
         ["rearSpin", dimensions.wheelDiameter!, -1],
       ] as const) {
-        const wheel = siteOf(machine, spin);
-        near(wheel.rollingRadius!, diameter / 2, `${spin} radius`);
+        const wheel = carrierOf(machine, spin);
+        near(radiusOf(machine, spin), diameter / 2, `${spin} radius`);
         near(wheel.frame.translation.y, diameter / 2, `${spin} height`);
         near(wheel.frame.translation.z, (end * dimensions.wheelbase!) / 2, `${spin} axle`);
       }
