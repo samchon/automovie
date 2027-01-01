@@ -7,6 +7,7 @@ import { API, type Project, type Symbol, SymbolFlags } from "typescript/sync";
 import { test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
+import { commonArchetypeCalls } from "./testSupport/commonArchetypeCalls.ts";
 
 const layers = {
   primitives: ["internal/primitives", "primitives", "interface"],
@@ -14,7 +15,13 @@ const layers = {
 };
 
 /** Bind the same source folders in the checkout and in isolated fault cases. */
-function inspect(member: "archetypes" | "environments", files?: Record<string, string>): string[] {
+type CommonCall = Pick<(typeof commonArchetypeCalls)[number], "caller" | "owner" | "original">;
+
+function inspect(
+  member: "archetypes" | "environments",
+  files?: Record<string, string>,
+  calls: readonly CommonCall[] = member === "archetypes" && !files ? commonArchetypeCalls : [],
+): string[] {
   const root = path.join(findWorkspaceRoot(process.cwd()), "packages", member).replaceAll("\\", "/");
   const config = root + "/tsconfig.json";
   const settings = JSON.stringify({
@@ -36,7 +43,7 @@ function inspect(member: "archetypes" | "environments", files?: Record<string, s
       assert.ok(project);
       const src = root + "/src";
       const folders = files ? Object.keys(files).map((file) => file.split("/")[0]!) : readdirSync(src);
-      return violations(project, src, new Set(folders.filter((name) => Object.hasOwn(layers, name))));
+      return violations(project, src, new Set(folders.filter((name) => Object.hasOwn(layers, name))), calls);
     } finally {
       snapshot.dispose();
     }
@@ -46,11 +53,14 @@ function inspect(member: "archetypes" | "environments", files?: Record<string, s
 }
 
 /** Follow the binding selected from each barrel, including a value named by a type query. */
-function violations(project: Project, src: string, unchecked: Set<string>): string[] {
+function violations(project: Project, src: string, unchecked: Set<string>, calls: readonly CommonCall[]): string[] {
   const checker = project.checker;
   const errors: string[] = [];
   const visited = new Set<number>();
   const delegates = new Set<number>();
+  const implementations = new Map<number, number>();
+  const operations = new Map<string, number>();
+  const callers = new Map(calls.map(({ caller }) => [caller, new Set<number>()] as const));
   const internalCalls: { id: number; path: string }[] = [];
   const active = new Map<number, number>();
   const chain: string[] = [];
@@ -77,6 +87,7 @@ function violations(project: Project, src: string, unchecked: Set<string>): stri
     }
     node.forEachChild(collect);
     const result = new Map<number, Symbol>();
+    const invoked = callers.size ? callers.get(relative(node.getSourceFile().fileName)) : undefined;
     for (const [index, binding] of checker.getSymbolAtLocation(names).entries()) {
       const name = names[index]!;
       const parent = name.parent;
@@ -87,6 +98,9 @@ function violations(project: Project, src: string, unchecked: Set<string>): stri
         reference = checker.getPropertyOfType(checker.getTypeAtLocation(parent.parent), name.text);
       if (!reference) continue;
       const target = resolve(reference);
+      if (invoked && ts.isPropertyAccessExpression(parent) && parent.name === name &&
+        ts.isCallExpression(parent.parent) && parent.parent.expression === parent)
+        invoked.add(target.id);
       if (target.id === self.id && !(ts.isCallExpression(parent) && parent.expression === name)) continue;
       if (target.flags & SymbolFlags.Module &&
         (ts.isPropertyAccessExpression(parent) || ts.isQualifiedName(parent))) continue;
@@ -104,7 +118,7 @@ function violations(project: Project, src: string, unchecked: Set<string>): stri
     return found;
   }
 
-  function delegate(node: ts.FunctionDeclaration | ts.MethodDeclaration, layer: keyof typeof layers): void {
+  function delegate(node: ts.FunctionDeclaration | ts.MethodDeclaration, layer: keyof typeof layers, id: number): void {
     const statements = node.body?.statements;
     const only = statements?.length === 1 ? statements[0] : undefined;
     const call = only && ts.isReturnStatement(only) ? only.expression : undefined;
@@ -115,6 +129,7 @@ function violations(project: Project, src: string, unchecked: Set<string>): stri
       const body = symbol && resolve(symbol);
       if (body && body.flags & SymbolFlags.Function) {
         delegates.add(body.id);
+        implementations.set(id, body.id);
         visit(body, ["internal/" + layer]);
         return;
       }
@@ -155,7 +170,7 @@ function violations(project: Project, src: string, unchecked: Set<string>): stri
             for (const type of references(signature, target, signature.body)) visit(type, next);
             if (signature.body) bodies.push(signature);
           }
-          if (bodies.length === 1) delegate(bodies[0]!, layer);
+          if (bodies.length === 1) delegate(bodies[0]!, layer, target.id);
           else report("Expected one delegated call");
         } else if (layer && ts.isVariableDeclaration(node) &&
           (checker.getTypeOfSymbol(target).getCallSignatures().length > 0 ||
@@ -191,7 +206,11 @@ function violations(project: Project, src: string, unchecked: Set<string>): stri
     const source = target.valueDeclaration?.resolve()?.getSourceFile();
     if (!source || !/^(primitives|templates)\//u.test(relative(source.fileName))) return;
     if (target.flags & (SymbolFlags.Module | SymbolFlags.Class)) {
-      for (const child of checker.getExportsOfModule(target)) start(child);
+      for (const child of checker.getExportsOfModule(target)) {
+        if (calls.length && child.flags & SymbolFlags.Function)
+          operations.set(relative(source.fileName) + "#" + target.name + "." + child.name, child.id);
+        start(child);
+      }
     } else if (target.flags & (SymbolFlags.Function | SymbolFlags.Method | SymbolFlags.Variable)) {
       if (!(target.flags & SymbolFlags.Variable) || checker.getTypeOfSymbol(target).getCallSignatures().length)
         unchecked.delete(relative(source.fileName).split("/")[0]!);
@@ -208,6 +227,15 @@ function violations(project: Project, src: string, unchecked: Set<string>): stri
   }
   for (const call of internalCalls)
     if (delegates.has(call.id)) errors.push("Private builder dependency: " + call.path);
+  for (const { caller, owner, original } of calls) {
+    const added = operations.get(owner);
+    const previous = operations.get(original);
+    if (added === undefined || !callers.get(caller)?.has(added))
+      errors.push("Missing public call: " + caller + " -> " + owner);
+    if (added === undefined || previous === undefined || !implementations.has(added) ||
+      implementations.get(added) !== implementations.get(previous))
+      errors.push("Different implementation: " + owner + " and " + original);
+  }
   for (const folder of unchecked) errors.push("No public operation in " + folder);
   return errors;
 }
@@ -316,6 +344,30 @@ test("refuses a value hidden in the signature of a public delegate", () => {
     "templates/Input.ts": 'import { declareCartPart } from "../internal/primitives/cart"; export type Input = ReturnType<typeof declareCartPart>;',
   });
   assert.deepEqual(errors, ["Forbidden dependency: templates/Runner.ts#make -> templates/Input.ts#Input -> internal/primitives/cart.ts#declareCartPart"]);
+});
+
+test("a common builder needs a bound call and the original implementation", () => {
+  const caller = "internal/templates/build.ts";
+  const owner = "templates/Leaf.ts#Leaf.part";
+  const original = "templates/Runner.ts#Runner.part";
+  function check(expression: string, body = "leaf"): string[] {
+    return inspect("archetypes", {
+      "templates/Runner.ts": `import { build } from "../internal/templates/build";
+        import { leaf } from "../internal/templates/leaf";
+        export namespace Runner {
+          export function make(x: number) { return build(x); }
+          export function part(x: number) { return leaf(x); }
+        }`,
+      "templates/Leaf.ts": `import { leaf, other } from "../internal/templates/leaf";
+        export namespace Leaf { export function part(x: number) { return ${body}(x); } }`,
+      "internal/templates/leaf.ts": "export function leaf(x: number) { return x; } export function other(x: number) { return x; }",
+      [caller]: `import { Leaf as selected } from "../../templates/Leaf";
+        export function build(x: number) { return ${expression}; }`,
+    }, [{ caller, owner, original }]);
+  }
+  assert.deepEqual(check("selected.part(x)"), []);
+  assert.deepEqual(check("selected.part && x"), ["Missing public call: " + caller + " -> " + owner]);
+  assert.deepEqual(check("selected.part(x)", "other"), ["Different implementation: " + owner + " and " + original]);
 });
 
 test("checks every overload signature and exactly one forwarding implementation", () => {

@@ -12,6 +12,7 @@ import { minimatch } from "minimatch";
 import { test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
+import { commonArchetypeCalls } from "./testSupport/commonArchetypeCalls.ts";
 import { reconcileEvidence } from "./testSupport/evidenceReconciliation/reconcileEvidence.ts";
 
 const PACKAGES: readonly string[] = [
@@ -44,6 +45,23 @@ test("independent public operations, entry graph, mirrors and clauses reconcile 
     const { classification } = reconciled;
     // Collect local mismatches before asserting the clean-graph gate.
     const entry = reconciled.publicEntry;
+    if (name === "archetypes") {
+      const expected = commonArchetypeCalls.map(({ owner }) => "src/" + owner).sort();
+      const modules = new Set(commonArchetypeCalls.map(({ module }) => "src/" + module));
+      const added = (owner: string): boolean => modules.has(owner.split("#")[0]!);
+      const exposed = entry.exposures.filter((item) => item.value)
+        .flatMap((item) => item.operations.filter(added).map((owner) => [item.name, owner]));
+      const answers = reconciled.mirrors.answers.filter((answer) => added(answer.owner));
+      const expectedAnswers = commonArchetypeCalls.map(({ owner, module, layer }) => [
+        "src/" + owner, "predicate/" + module.slice(0, -3) + ".md",
+        ".agents/skills/contracts/" + layer + ".md#no-hidden-calculation", "evidence", "true",
+      ]);
+      assert.deepEqual(classification.expectedOwners.filter(added).sort(), expected);
+      assert.deepEqual(exposed.sort(), commonArchetypeCalls.map(({ exportName, owner }) =>
+        [exportName, "src/" + owner]).sort());
+      assert.deepEqual(answers.map(({ owner, mirror, target, kind, status }) =>
+        [owner, mirror, target, kind, status]).sort(), expectedAnswers.sort());
+    }
     if (name === "geometry" || name === "physics" || name === "kinematics") {
       const methods: string[] = [];
       function requireBranch(namespace: string, owners: string[]) {
