@@ -1,17 +1,16 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { QUADRUPED_KINDS } from "../../internal/templates/fauna/quadruped-anatomy/QUADRUPED_KINDS";
-import type { CreateCohortQuadrupedAffordance } from "../../internal/templates/fauna/quadruped-placement/CreateCohortQuadrupedAffordance";
-import { AutoMovieArchetypeEquid } from "../../internal/templates/fauna/support/AutoMovieArchetypeEquid";
-import { AutoMovieArchetypeHorse } from "../../internal/templates/fauna/support/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypePony } from "../../internal/templates/fauna/support/AutoMovieArchetypePony";
-import { AutoMovieArchetypeCamel } from "./AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeDeer } from "./AutoMovieArchetypeDeer";
-import { AutoMovieArchetypeCat } from "./AutoMovieArchetypeCat";
-import { AutoMovieArchetypeDog } from "./AutoMovieArchetypeDog";
-import { AutoMovieArchetypeDonkey } from "./AutoMovieArchetypeDonkey";
-import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
-import { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
+import { QUADRUPED_KINDS } from "../../internal/templates/quadruped-dispatch/QUADRUPED_KINDS";
+import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
+import type { AutoMovieArchetypePony } from "./AutoMovieArchetypePony";
+import type { AutoMovieArchetypeCamel } from "./AutoMovieArchetypeCamel";
+import type { AutoMovieArchetypeDeer } from "./AutoMovieArchetypeDeer";
+import type { AutoMovieArchetypeCat } from "./AutoMovieArchetypeCat";
+import type { AutoMovieArchetypeDog } from "./AutoMovieArchetypeDog";
+import type { AutoMovieArchetypeDonkey } from "./AutoMovieArchetypeDonkey";
+import type { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
+import type { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
 import { declareQuadrupedDispatchPart } from "../../internal/templates/quadruped-dispatch/declareQuadrupedDispatchPart";
 
 /** Four-legged animals of every kind, over one shared body. */
@@ -75,7 +74,7 @@ export namespace AutoMovieArchetypeQuadruped {
   export type Affordance =
     | AutoMovieArchetypeEquid.Affordance
     | AutoMovieArchetypeOx.Affordance
-    | CreateCohortQuadrupedAffordance;
+    | AutoMovieArchetypeDog.Affordance;
 
   /** Each species retains its own required measurements. */
   export type IParams =
