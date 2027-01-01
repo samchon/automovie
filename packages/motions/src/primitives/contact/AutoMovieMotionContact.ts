@@ -408,12 +408,12 @@ export namespace AutoMovieMotionContact {
         after("end", at(`leave${sites.length - 1}`), 0),
       ],
       way: sites.map(({ on }: IPress.ISite, index: number): StatementDraft =>
-        joined(`touch${index}`, during(at(`contact${index}`), at(`leave${index}`)), on, facing(end), stated({
+        joined(`touch${index}`, during(at(`contact${index}`), at(`leave${index}`)), on, facing(end), {
           hold: held,
           begin: approached({ over: 0, clear }, at(index === 0 ? "begin" : `leave${index - 1}`)),
           end: { over: 0, clear },
           load: force === null ? undefined : { type: "force" as const, normal: force },
-        }))),
+        })),
     }));
   }
 

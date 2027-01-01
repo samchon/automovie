@@ -34,14 +34,19 @@ export function act<Props extends IAutoMovieMotionStart>(
     ...moments,
     ...lasting,
   ]);
-  statements.push(stated({
-    type: "group" as const,
+  const actions = located(location, way);
+  const until = props.until;
+  const source = location === undefined ? {} : { location };
+  statements.push({
+    type: "group",
     id: "way",
-    location,
+    ...source,
     label: wayLabel,
-    statements: located(location, way),
-    bindings,
-    until: props.until,
-  }));
-  return stated({ type: "group", id, location, label, statements });
+    statements: actions,
+    ...(bindings === undefined ? {} : { bindings }),
+    ...(until === undefined ? {} : { until }),
+  });
+  const group: IAutoMovieStagingGroup = { type: "group", id, ...source, label, statements };
+  // An untyped caller can omit the id. Keep it absent for validation.
+  return id === undefined ? stated(group) : group;
 }
