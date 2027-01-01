@@ -485,7 +485,7 @@ test("measures actual separation and reports a swept clearance finding across jo
       },
       controls: { right: { joint: "right" } },
     }), {
-      relations: [{ type: "apart", id: "clear", things: ["left"], from: ["right"], distance }],
+      relations: [{ type: "apart", things: ["left"], from: ["right"], distance }],
     });
     const valid = readPartProducts(compiler, make(0));
     assert.deepEqual([valid.errors, valid.warnings], [[], []]);

@@ -215,7 +215,7 @@ test("shared reference copies keep definition work bounded and occurrences linea
 });
 
 test("a course of repeated subject parts keeps definition work constant and counts every occurrence at N and 2N", () => {
-  const counts: Record<number, { definition: Record<string, number>; coldEvents: number }> = {};
+  const counts: Record<number, { definition: Record<string, number>; placement: Record<string, number>; coldEvents: number }> = {};
   for (const count of [8, 16]) {
     const events: string[] = [];
     using compiler = open(events);
@@ -238,7 +238,7 @@ test("a course of repeated subject parts keeps definition work constant and coun
     const definition = tally(events, DEFINITION_EVENTS);
     const placement = tally(events, PLACEMENT_EVENTS);
     assert.ok((definition["partModel.compile"] ?? 0) <= 2, JSON.stringify(definition));
-    counts[count] = { definition, coldEvents: events.length };
+    counts[count] = { definition, placement, coldEvents: events.length };
     const expected = expectedAt(BASE, count);
     assert.equal(scene.parts.length, BASE.parts * count, `course ${count} occurrences`);
     near(extent.min.x, BASE.extent.min.x, `course ${count} min.x`);

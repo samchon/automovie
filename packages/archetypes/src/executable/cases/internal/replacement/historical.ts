@@ -65,7 +65,7 @@ export function loadPinnedExports<Name extends string>(
     if (extracted.status !== 0)
       throw new Error(`tar extract ${revision} failed: ${extracted.stderr ?? extracted.error?.message ?? extracted.status}`);
     const entries = Object.entries(modules) as [Name, string][];
-    const lines = entries.map(([name, module], i) => {
+    const lines = entries.map(([, module], i) => {
       const target = path.join(temporary, "packages/archetypes/src", module).replaceAll("\\", "/");
       if (!fs.existsSync(target)) throw new Error(`pinned module missing at ${revision}: ${module}`);
       return `export * as m${i} from ${JSON.stringify(target)};`;
