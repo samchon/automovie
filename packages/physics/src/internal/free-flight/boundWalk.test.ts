@@ -6,10 +6,12 @@ import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlig
 import { createFindingReport } from "../findings/createFindingReport";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlown } from "./IFlown";
+import { boundCrossing } from "./boundCrossing";
 import { boundReflections } from "./boundReflections";
 import { boundTilt } from "./boundTilt";
 import { boundWalk } from "./boundWalk";
 import { clearsWindow } from "./clearsWindow";
+import { joinRelease } from "./joinRelease";
 import { keepSteps } from "./keepSteps";
 import { prepareFlightCase } from "./prepareFlightCase";
 import { walkFlight } from "./walkFlight";
@@ -1309,7 +1311,25 @@ describe("boundWalk", (): void => {
     assert.equal(flown.parted.length, 1);
     assert.equal(flown.touches[0]!.second, flown.parted[0]!.second);
     const bound = boundWalk(given, flown);
-    assert.ok(bound > 0 && bound * given.distance <= given.near / 2, String(bound));
+    // Isolate the window from accumulated drift. With an exact incoming
+    // state the upward jump alone exceeds the 0.5 m/s release threshold.
+    const joint = joinRelease(flown);
+    assert.ok(joint);
+    const parts = flown.ways.map((way, index) => ({ way, mark: joint.marks[index]! }));
+    const index = parts.findIndex(({ mark }) => mark.event?.type === "touch");
+    assert.ok(index > 0);
+    const incoming = parts[index - 1]!.way;
+    const outgoing = parts[index]!.way;
+    const exact = { place: 0, turn: 0, speed: 0, turning: 0, energy: 0 };
+    const window = boundCrossing(given, parts.slice(0, index), parts.slice(index), parts[0]!.way.start, exact, []);
+    const before = joint.released(incoming, incoming.end, exact);
+    const after = joint.released(outgoing, outgoing.start, exact);
+    const detail = JSON.stringify({ bound: String(bound), before, after, window: window?.until ?? null,
+      incoming: [incoming.start, incoming.end], outgoing: [outgoing.start, outgoing.end], missed: flown.missed });
+    assert.equal(before, false, detail);
+    assert.equal(after, true, detail);
+    assert.ok(window && window.until >= outgoing.start, detail);
+    assert.ok(bound > 0 && bound * given.distance <= given.near / 2, detail);
     const state = new Float64Array(13);
     flown.ways[flown.ways.length - 1]!.read(end, state);
     const x = hit ** 3 / 6 + (end - hit) * hit ** 2 / 2;

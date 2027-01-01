@@ -581,9 +581,12 @@ describe("solveSheetRest", (): void => {
       const one = prepareLoose(createFindingReport("wound"), requestGarment(
         cloth, thickness, raiseObstacles([bar(radius, 24, 0.4, thickness)], thickness), [], [[tied, tied + wound]], NONE, 0.5));
       const { crosses } = prepareSpan(one, 0, 1 / 60, createState(one, layStart(one, 0), 0, one.rest.slice())).meshes!;
-      const { rests, state: { places } } = settleLoose(one, { left: one.props.most }, true);
+      const budget = { left: one.props.most };
+      const { rests, state: { places } } = settleLoose(one, budget, true);
       assert.equal(rests, true);
       assert.deepEqual([one.rest, places].map((all) => listPierced(one, crosses, all).length), [0, 0]);
+      const work = one.props.most - budget.left;
+      assert.ok(work > 0 && work <= one.props.most, JSON.stringify({ wound, laps, wide, long, rise, work }));
     }
   });
 

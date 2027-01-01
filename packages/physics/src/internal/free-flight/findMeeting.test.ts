@@ -15,6 +15,8 @@ import { prepareClearanceReader } from "../clearance/prepareClearanceReader";
 import { createFindingReport } from "../findings/createFindingReport";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightWay } from "./IFlightWay";
+import { PICTURE } from "./PICTURE";
+import { cutWay } from "./cutWay";
 import { findMeeting } from "./findMeeting";
 import { holdRoot } from "./holdRoot";
 import { prepareArc } from "./prepareArc";
@@ -100,6 +102,51 @@ function makePlate(
 }
 
 describe("free-flight optimization guards (R11, W29, W48)", (): void => {
+  test("a ride spends the jerk allowance only on eligible position cuts", () => {
+    const body = prepareFlightBody(makeBall(0.1, 1));
+    // One second makes Jh³ exactly J. Conservative acceleration alone
+    // requires several pieces even at the largest distance below.
+    const way: IFlightWay = {
+      start: 0, end: 1, knots: [], step: Infinity,
+      read: (_second, out) => { out[6] = 1; },
+      pace: () => ({ speed: 2, acceleration: 4, turning: 0, twist: 0 }),
+      offsetJerk: () => 1,
+    };
+    const distance = 1 / 8;
+    const below = AutoMovieGeometryMath.adjacentFloat64(distance, false);
+    const above = AutoMovieGeometryMath.adjacentFloat64(distance, true);
+    assert.ok(cutWay(body, way, below, 1).length > 2);
+    for (const d of [distance, above]) assert.deepEqual(cutWay(body, way, d, 1), [0, 1]);
+    for (const jerk of [Infinity, NaN])
+      assert.ok(cutWay(body, { ...way, offsetJerk: () => jerk }, distance, 1).length > 2);
+    const guarded = { ...way, offsetJerk: (): never => assert.fail("ineligible ride") };
+    const changing = { ...body, firm: false, stands: () => false, boundCentre: () => ({ speed: 1, acceleration: 1 }) };
+    assert.ok(cutWay(changing, guarded, distance, 1).length > 2);
+    const offset = { ...body, read: (_second: number, out: Float64Array) => { out[0] = 1; } };
+    assert.ok(cutWay(offset, guarded, distance, 1).length > 2);
+    const rate = { ...guarded, pace: () => ({ ...way.pace!(0, 1), rateError: 1 }) };
+    assert.ok(cutWay(body, rate, distance, 1).length > 2);
+    const turning = { ...way, pace: () => ({ ...way.pace!(0, 1), twist: 1 }) };
+    assert.ok(cutWay(body, turning, distance, 0.01).length > 2);
+    assert.equal(cutWay(body, { ...way, step: PICTURE }, distance, 1).length, 61);
+    assert.deepEqual(cutWay(body, { ...way, knots: [0.5] }, distance, 1), [0, 0.5, 1]);
+  });
+
+  test("a normalized ride bounds the interior jerk and rejects a vanishing quaternion", () => {
+    const place = makeLine("place", [0, 0, 0]);
+    const attitude = makeLine("attitude", [0, 0, 0, 1]);
+    const state = Float64Array.of(1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    // q=(0,t,0,1) carries x to z=-2t/(1+t²), whose third derivative
+    // at zero is 12. On the short interval its norm stays above zero.
+    attitude.coefficients[5] = 1;
+    const ride = rideSolid({ place, attitude }, state, 0, 1);
+    const bound = ride.offsetJerk!(0, 1 / 128);
+    assert.ok(bound >= 12 && bound < Infinity);
+    const singular = makeLine("attitude", [0, 0, 0, 1]);
+    singular.coefficients[13] = -2;
+    assert.equal(rideSolid({ place, attitude: singular }, state, 0, 1).offsetJerk!(0, 1), Infinity);
+  });
+
   test.each([-1, 1])("retains the first hit of a rotated offset at either distant origin (%i)", (sign) => {
     for (const origin of [0, sign * 2 ** 54, 0]) {
       const x = origin - 2 * sign;

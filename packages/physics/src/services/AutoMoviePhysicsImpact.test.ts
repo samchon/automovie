@@ -364,6 +364,9 @@ describe("Speeds after an impact", (): void => {
     // The nearest double to 1/3 is below it. The rounded quotient
     // equals friction, but 3 * friction - 1 is exactly -2^-54.
     { inertia: 2, friction: 1 / 3, rate: -(2 ** -55) },
+    // One ULP changes (3 * friction - 1) / 2 by 3 * 2^-55.
+    { inertia: 2, friction: 1 / 3 - 2 ** -54, rate: -(2 ** -53) },
+    { inertia: 2, friction: 1 / 3 + 2 ** -54, rate: 0 },
   ].map((row) => ({ ...row, exponent }))))(
     "a centered friction disk distinguishes adjacent limits mass=2^$exponent inertia=$inertia friction=$friction",
     ({ exponent, inertia, friction, rate }) => {

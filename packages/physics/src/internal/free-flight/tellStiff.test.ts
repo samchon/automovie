@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -8,6 +9,7 @@ import { PICTURE } from "./PICTURE";
 import { SHORTEST } from "./SHORTEST";
 import { aimBounce } from "./aimBounce";
 import { aimFlight } from "./aimFlight";
+import { boundRetreat } from "./boundRetreat";
 import { prepareFlightCase } from "./prepareFlightCase";
 import { readPull } from "./readPull";
 import { rollBall } from "./rollBall";
@@ -62,6 +64,52 @@ test("sticking and rebounding shots each pay for one transverse correction", () 
       assert.deepEqual([renewals, live], [1, 0]);
     }
   }
+});
+
+test("a no-op force reader leaves gravity alone at both predictor samples", () => {
+  const source = prepare(0);
+  const samples: number[] = [];
+  const step = readPull({
+    ...source, gravity: { x: 0, y: -8, z: 0 },
+    outside: { ...source.outside!, read: (second, _state, out) => {
+      samples.push(second);
+      assert.deepEqual(Array.from(out), [0, 0, 0, 0, 0, 0]);
+    } },
+  }, STATE.slice(), 0, PICTURE);
+  assert.deepEqual(samples, [0, AutoMovieGeometryMath.adjacentFloat64(PICTURE, false)]);
+  assert.deepEqual(step.pull, [0, -8, 0]);
+  assert.deepEqual(step.twist, [0, 0, 0]);
+  assert.equal(step.stiffError, 0);
+  assert.equal(step.length, PICTURE);
+});
+
+test.each([-4, 4])("a nonzero load projects only the moving retreat at %i N", (force) => {
+  const source = prepare(0);
+  const projections: number[] = [];
+  const given: IFlightCase = {
+    ...source, gravity: ZERO,
+    outside: {
+      ...source.outside!,
+      read: (_second, _state, out) => { out[0] = force; },
+      changes: { knots: [], read: (_from, _to, begin) => {
+        projections.push(begin[7]!);
+        return {
+          force: { terms: [Math.abs(force), 0, 0], rest: 0 },
+          moment: { terms: [0, 0, 0], rest: 0 },
+        };
+      } },
+      varies: { knots: [], read: () => ({ force: 0, moment: 0, driving: { force: 0, moment: 0 } }) },
+    },
+  };
+  // x(t) = 1 + t ± 2t². Only the negative load reaches the target at t=1.
+  const way = {
+    start: -1, end: 0, knots: [], step: Infinity,
+    read: (t: number, out: Float64Array) => { out.set(STATE); out[0] = 1 + t; },
+  };
+  const apart = { place: 0, speed: 0, turn: 0, turning: 0 };
+  const target = fixed("place", [0, RADIUS, 0]);
+  assert.equal(boundRetreat(given, target, { way, to: 0, apart }, 1, 0.1, 0), force > 0);
+  assert.deepEqual(projections, [1]);
 });
 
 test("halving a temporal ramp releases every predictor buffer on the last renewal", () => {
