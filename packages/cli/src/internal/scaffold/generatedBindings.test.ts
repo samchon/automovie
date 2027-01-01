@@ -188,24 +188,39 @@ function resolveCatalogSpecifier(
   return specifier;
 }
 
+type Version = [number, number, number];
+
+function parseVersion(text: string): Version {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/u.exec(text);
+  if (match === null) throw new Error(`unsupported version ${text}`);
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+function compareVersion(a: Version, b: Version): number {
+  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+}
+
 /** Minimal semver check for the caret and exact ranges used by published peers. */
 function satisfies(version: string, range: string): boolean {
-  const parseVersion = (text: string): [number, number, number] => {
-    const match = /^(\d+)\.(\d+)\.(\d+)$/u.exec(text);
-    if (match === null) throw new Error(`unsupported version ${text}`);
-    return [Number(match[1]), Number(match[2]), Number(match[3])];
-  };
-  const compare = (a: [number, number, number], b: [number, number, number]): number =>
-    a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
   const current = parseVersion(version);
-  if (/^\d+\.\d+\.\d+$/u.test(range)) return compare(current, parseVersion(range)) === 0;
+  if (/^\d+\.\d+\.\d+$/u.test(range)) return compareVersion(current, parseVersion(range)) === 0;
   const match = /^\^(\d+)\.(\d+)\.(\d+)$/u.exec(range);
   if (match === null) throw new Error(`unsupported range ${range}`);
-  const base: [number, number, number] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  if (compare(current, base) < 0) return false;
+  const base: Version = [Number(match[1]), Number(match[2]), Number(match[3])];
+  if (compareVersion(current, base) < 0) return false;
   if (base[0] > 0) return current[0] === base[0];
   if (base[1] > 0) return current[0] === 0 && current[1] === base[1];
   return current[0] === 0 && current[1] === 0 && current[2] === base[2];
+}
+
+function rangeUpper(range: string): Version {
+  if (/^\d+\.\d+\.\d+$/u.test(range)) return parseVersion(range);
+  const match = /^\^(\d+)\.(\d+)\.(\d+)$/u.exec(range);
+  if (match === null) throw new Error(`unsupported range ${range}`);
+  const base: Version = [Number(match[1]), Number(match[2]), Number(match[3])];
+  if (base[0] > 0) return [base[0] + 1, 0, 0];
+  if (base[1] > 0) return [0, base[1] + 1, 0];
+  return [0, 0, base[2] + 1];
 }
 
 function peerProblems(
@@ -243,7 +258,10 @@ function peerProblems(
       }
       if (!satisfies(versionMatch[1]!, effectivePeer)) {
         problems.push(`${manifest.name} peer ${peer} ${installed} misses ${effectivePeer}`);
+        continue;
       }
+      if (compareVersion(rangeUpper(installed), rangeUpper(effectivePeer)) > 0)
+        problems.push(`${manifest.name} peer ${peer} ${installed} exceeds ${effectivePeer}`);
     }
   return problems;
 }
@@ -283,6 +301,17 @@ test("published peer ranges resolve against the production scaffold and reject i
   assert.deepEqual(
     peerProblems(incompatible, { three: "0.186.0" }, repository.catalogs, versions, cliVersion),
     ["fake peer three 0.186.0 misses ^0.187.0"],
+  );
+  const exactPeer: IManifest[] = [{ name: "fake", peerDependencies: { x: "1.0.0" } }];
+  assert.deepEqual(peerProblems(exactPeer, { x: "^1.0.0" }, repository.catalogs, versions, cliVersion), [
+    "fake peer x ^1.0.0 exceeds 1.0.0",
+  ]);
+  const optionalPresent: IManifest[] = [{
+    name: "fake", peerDependencies: { x: "1.0.0" }, peerDependenciesMeta: { x: { optional: true } },
+  }];
+  assert.deepEqual(
+    peerProblems(optionalPresent, { x: "^1.0.0" }, repository.catalogs, versions, cliVersion),
+    ["fake peer x ^1.0.0 exceeds 1.0.0"],
   );
   assert.equal(satisfies("0.187.0", "^0.187.0"), true);
   assert.equal(satisfies("0.188.0", "^0.187.0"), false);

@@ -196,16 +196,28 @@ test("hand-authored operations, entry graph, mirrors and classifications reconci
     assert.equal(reconciled.classification.trueAnswers.length, EXPECTED_OPERATIONS.length * CLAUSES.length);
     assert.equal(reconciled.mirrors.owners.length, EXPECTED_OPERATIONS.length);
 
-    // Generated output is inside the configured scope and needs an answer.
+    // Generated output in the wrong mirror and unexported from the entry is reported explicitly.
     write(root, "src/generated/output.ts", "export function generated(): number { return 1; }\n");
     write(root, "predicate/shapes.md", `${mirrorOf()}\n${answer("src/generated/output.ts#generated")}\n`);
+    const wrongMirror = reconcile(root, await analyze(root));
+    assert.equal(wrongMirror.graphClean, true, JSON.stringify(wrongMirror.graphDiagnostics));
+    assert.ok(wrongMirror.classification.expectedOwners.includes("src/generated/output.ts#generated"));
+    assert.ok(wrongMirror.classification.missingOwners.some((line) =>
+      line.includes("src/generated/output.ts#generated") && line.includes("not reachable")));
+    assert.ok(wrongMirror.classification.mirrorPathMismatches.some((line) =>
+      line.includes("predicate/generated/output.md")));
+    // A correctly mirrored, reachable generated answer reconciles cleanly.
+    write(root, "predicate/shapes.md", mirrorOf());
+    write(root, "predicate/generated/output.md", answer("src/generated/output.ts#generated"));
+    write(root, "src/index.ts", 'export * from "./shapes";\nexport * from "./generated/output";\n');
     const generated = reconcile(root, await analyze(root));
     assert.equal(generated.graphClean, true, JSON.stringify(generated.graphDiagnostics));
-    assert.ok(generated.classification.expectedOwners.includes("src/generated/output.ts#generated"));
-    write(root, "predicate/shapes.md", mirrorOf());
+    assert.deepEqual(generated.problems, []);
+    fs.rmSync(path.join(root, "predicate/generated/output.md"));
     const missingGenerated = reconcile(root, await analyze(root));
     assert.ok(missingGenerated.classification.missingMirrors.some((line) => line.includes("src/generated/output.ts#generated")));
     fs.rmSync(path.join(root, "src/generated/output.ts"));
+    write(root, "src/index.ts", 'export * from "./shapes";\n');
     // A test file is excluded by the configured pattern and needs no answer.
     write(root, "src/shapes.test.ts", "export function fixture(): number { return 1; }\n");
     const excluded = reconcile(root, await analyze(root));
@@ -230,65 +242,76 @@ test("mutations are classified and keep complete ordered diagnostics and identit
       mirror?: string;
       source?: string;
       clause?: string;
+      codes: readonly string[];
       check: (classification: ReturnType<typeof reconcile>["classification"]) => string[];
       contains: readonly string[];
     }[] = [
       {
         name: "missing answer",
+        codes: ["graph-checklist-missing"],
         mirror: withOp(missingSection),
         check: (c) => c.missingAnswers,
         contains: ["Shapes.operation", "ownership-and-demand"],
       },
       {
         name: "malformed answer",
+        codes: ["graph-malformed-satisfaction"],
         mirror: withOp(opSection.replace("- satisfied: true", "- satisfied: maybe")),
         check: (c) => c.malformedAnswers,
         contains: ["Shapes.operation", "ownership-and-demand", "invalid-status"],
       },
       {
         name: "false answer",
+        codes: ["graph-unsatisfied"],
         mirror: withOp(opSection.replace("- satisfied: true", "- satisfied: false")),
         check: (c) => c.falseAnswers,
         contains: ["Shapes.operation", "ownership-and-demand", "false"],
       },
       {
         name: "duplicate answer",
+        codes: ["graph-duplicate-evidence"],
         mirror: `${base}\n${opSection}`,
         check: (c) => c.duplicateAnswers,
         contains: ["Shapes.operation", "ownership-and-demand", "2 answers"],
       },
       {
         name: "forbidden exclusion",
+        codes: ["graph-forbidden-exclusion"],
         mirror: withOp(opSection.replace("## @evidence ", "## @evidenceExclude ")),
         check: (c) => c.forbiddenExclusions,
         contains: ["Shapes.operation", "ownership-and-demand", "excludes"],
       },
       {
         name: "unknown owner",
+        codes: ["evidence-files-owner"],
         mirror: base.replace("# src/shapes.ts#Shapes.operation", "# src/shapes.ts#Shapes.lost"),
         check: (c) => c.unknownOwners,
         contains: ["Shapes.lost", "predicate/shapes.md"],
       },
       {
         name: "new export",
+        codes: ["graph-checklist-missing"],
         source: `${SHAPES}\nexport function added(): number { return 2; }\n`,
         check: (c) => c.missingMirrors,
         contains: ["src/shapes.ts#added", "public geometry functions"],
       },
       {
         name: "renamed export",
+        codes: ["evidence-files-owner", "graph-checklist-missing"],
         source: SHAPES.replace("export function operation", "export function renamedOperation"),
         check: (c) => c.missingMirrors,
         contains: ["src/shapes.ts#Shapes.renamedOperation", "public geometry functions"],
       },
       {
         name: "removed alias export",
+        codes: ["evidence-files-owner"],
         source: SHAPES.replace("export { helper as exposedHelper };\n", ""),
         check: (c) => c.unknownOwners,
         contains: ["src/shapes.ts#exposedHelper"],
       },
       {
         name: "changed clause anchor",
+        codes: ["graph-checklist-missing"],
         clause: "# Clauses\n\n## Ownership and need\n\n## Calculation, accuracy and efficiency\n\n## Reuse and preparation\n",
         check: (c) => c.unknownAnswers,
         contains: ["ownership-and-demand", "public geometry functions"],
@@ -307,21 +330,18 @@ test("mutations are classified and keep complete ordered diagnostics and identit
       for (const fragment of mutation.contains)
         assert.ok(joined.includes(fragment), `${mutation.name}: ${fragment} in ${joined}`);
       assert.equal(analysis.graph.success, false, mutation.name);
+      assert.ok(analysis.report.exitCode > 0, mutation.name);
       const diagnostics = analysis.report.diagnostics;
       assert.ok(diagnostics.length > 0, mutation.name);
-      assert.ok(diagnostics.every((entry) => typeof entry.code === "string" && entry.code.length > 0), mutation.name);
+      assert.deepEqual(diagnostics.map(({ code }) => code), mutation.codes, mutation.name);
       const claimName = "public geometry functions";
+      assert.ok(diagnostics.every((entry) => entry.claim === 0 && entry.message.includes(claimName)),
+        `${mutation.name}: complete ordered diagnostics claim identity`);
+      const diagnosticText = diagnostics.map(({ message }) => message).join("\n");
       for (const fragment of mutation.contains.filter((value) =>
         value.startsWith("Shapes.") || value.startsWith("ownership") || value.startsWith("excludes")))
-        assert.ok(diagnostics.some((entry) => entry.message.includes(fragment)) ||
-          found.some((line) => line.includes(fragment)), `${mutation.name}: diagnostic identity ${fragment}`);
-      if (mutation.name !== "changed clause anchor")
-        assert.ok(diagnostics.some((entry) => entry.message.includes(claimName) || entry.claim === 0),
-          `${mutation.name}: claim identity`);
-      else
-        assert.ok(diagnostics.some((entry) => entry.code === "graph-empty-reference" ||
-          entry.message.includes("Ownership") || entry.message.includes("clause") || entry.claim === 0),
-        "changed clause anchor: claim/clause identity");
+        assert.ok(diagnosticText.includes(fragment), `${mutation.name}: diagnostic identity ${fragment}`);
+      assert.ok(diagnosticText.includes(claimName), `${mutation.name}: claim name`);
       if (mutation.source !== undefined) write(root, "src/shapes.ts", SHAPES);
       if (mutation.clause !== undefined)
         write(root, CLAUSE_FILE, `# Clauses\n\n${CLAUSES.map((clause) => `## ${clause}\n`).join("\n")}`);

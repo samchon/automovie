@@ -43,6 +43,7 @@ export interface IEvidenceClassification {
   readonly entryOwners: string[];
   readonly missingOwners: string[];
   readonly extraOwners: string[];
+  readonly sanctionedEntryExclusions: string[];
   readonly unknownOwners: string[];
   readonly missingMirrors: string[];
   readonly duplicateMirrors: string[];
@@ -201,6 +202,7 @@ export function reconcileEvidence(
   const entryOwners: string[] = [];
   const missingOwners: string[] = [];
   const extraOwners: string[] = [];
+  const sanctionedEntryExclusions: string[] = [];
   const unknownOwners: string[] = [];
   const missingMirrors: string[] = [];
   const duplicateMirrors: string[] = [];
@@ -235,13 +237,9 @@ export function reconcileEvidence(
     expected: string[];
     clauses: string[];
     claim: IEvidenceGraphClaim | undefined;
-    obligation: IEvidenceCheckAnalysis["graph"]["claims"][number]["obligations"][number] | undefined;
+    obligations: IEvidenceCheckAnalysis["graph"]["claims"][number]["obligations"];
   }[] = [];
 
-  function findObligation(index: number) {
-    const graphClaim = analysis.graph.claims.find((entry) => entry.claim === index);
-    return graphClaim?.obligations[0];
-  }
 
   for (const [index, claimConfig] of config.claims.entries()) {
     const claimName = claimConfig.name ?? String(index);
@@ -285,26 +283,45 @@ export function reconcileEvidence(
 
     const clauses = expectedClauses.get(claimName) ?? [];
     expectedAnswerCount += expected.length * clauses.length;
-    const clauseSlugs = clauses.map((target) => target.slice(target.indexOf("#") + 1));
     const graphClaim = analysis.graphInput.claims.find((entry) => (entry.index ?? 0) === index);
-    const reference = graphClaim?.references[0];
-    const referenceSlugs = reference === undefined
-      ? []
-      : reference.inventory.units
-          .filter(({ id }) => reference.unitIds.includes(id))
-          .map(({ identity }) => identity[0]!)
-          .sort();
-    const expectedSlugs = [...clauseSlugs].sort();
-    if (JSON.stringify(referenceSlugs) !== JSON.stringify(expectedSlugs)) {
-      for (const slugName of expectedSlugs)
-        if (!referenceSlugs.includes(slugName)) missingClauses.push(`${claimName}: clause ${slugName} missing from reference units`);
-      for (const slugName of referenceSlugs)
-        if (!expectedSlugs.includes(slugName)) extraClauses.push(`${claimName}: reference unit ${slugName} has no clause heading`);
-      if (referenceSlugs.length !== expectedSlugs.length && missingClauses.length === 0 && extraClauses.length === 0)
-        missingClauses.push(`${claimName}: clause multiplicity differs ${referenceSlugs.length} vs ${expectedSlugs.length}`);
+    const configReferences = Array.isArray(claimConfig.reference) ? claimConfig.reference : [claimConfig.reference];
+    const expectedRefLists: string[][] = configReferences.map((reference) =>
+      ((reference as { files?: readonly string[] }).files ?? []).flatMap((file) => {
+        const full = path.resolve(home, file);
+        if (!fs.existsSync(full) || !file.endsWith(".md")) return [];
+        return fs.readFileSync(full, "utf8").split(/\r?\n/u).flatMap((line) => {
+          const match = /^## (.+?)\s*$/u.exec(line);
+          return match === null ? [] : [`${file}#${slug(match[1]!)}`];
+        });
+      }),
+    );
+    const graphReferences = graphClaim?.references ?? [];
+    if (graphReferences.length !== expectedRefLists.length)
+      missingClauses.push(`${claimName}: reference count ${graphReferences.length} vs ${expectedRefLists.length}`);
+    for (const [refIndex, reference] of graphReferences.entries()) {
+      const expectedList: string[] = [...(expectedRefLists[refIndex] ?? [])].sort();
+      const actualList: string[] = reference.inventory.units
+        .filter(({ id }) => reference.unitIds.includes(id))
+        .map(({ id, identity }) => {
+          const sites = reference.inventory.units.find((unit) => unit.id === id)?.sites;
+          const address = reference.inventory.addresses.find((entry) =>
+            entry.unitId === id && sites?.some((site) => site.file === entry.file));
+          const file = address === undefined ? "?" : path.relative(home, address.file).replaceAll("\\", "/");
+          return `${file}#${identity[0]}`;
+        })
+        .sort();
+      if (JSON.stringify(expectedList) !== JSON.stringify(actualList)) {
+        const counts = new Map<string, number>();
+        for (const value of expectedList) counts.set(value, (counts.get(value) ?? 0) + 1);
+        for (const value of actualList) counts.set(value, (counts.get(value) ?? 0) - 1);
+        for (const [value, count] of counts) {
+          if (count > 0) missingClauses.push(`${claimName}: reference ${refIndex} clause ${value} missing x${count}`);
+          if (count < 0) extraClauses.push(`${claimName}: reference ${refIndex} clause ${value} extra x${-count}`);
+        }
+      }
     }
     claimResults.push({
-      claimName, expected, clauses, claim: graphClaim, obligation: findObligation(index),
+      claimName, expected, clauses, claim: graphClaim, obligations: graphClaim?.obligations ?? [],
     });
   }
 
@@ -333,7 +350,7 @@ export function reconcileEvidence(
   }
 
   for (const result of claimResults) {
-    const { claimName, expected, clauses, claim, obligation } = result;
+    const { claimName, expected, clauses, claim, obligations } = result;
     const expectedPairs = new Set<string>();
     for (const owner of expected)
       for (const target of clauses) expectedPairs.add(`${owner}|${target}`);
@@ -377,15 +394,6 @@ export function reconcileEvidence(
     const definitions = definingMap(home, claim);
     const expectedHostUnits = new Map<string, string>();
     for (const [unitId, address] of definitions) expectedHostUnits.set(address, unitId);
-    const clauseUnitByTarget = new Map<string, string>();
-    const reference = claim.references[0];
-    if (reference !== undefined)
-      for (const target of clauses) {
-        const slugName = target.slice(target.indexOf("#") + 1);
-        const unit = reference.inventory.units.find(({ id, identity }) =>
-          reference.unitIds.includes(id) && identity[0] === slugName);
-        if (unit !== undefined) clauseUnitByTarget.set(target, unit.id);
-      }
     const bindings = new Map(
       (claim.detachedHostBindings ?? []).map(({ hostId, unitId }) => [hostId, unitId]),
     );
@@ -427,59 +435,65 @@ export function reconcileEvidence(
     for (const pair of checkerPairs.keys()) {
       if (!expectedPairs.has(pair)) unknownAnswers.push(`${claimName}: checker answer for unexpected ${pair}`);
     }
-    if (obligation === undefined) {
-      edgeProblems.push(`${claimName}: no obligation`);
-      continue;
-    }
-    if (!obligation.active || !obligation.complete)
-      edgeProblems.push(`${claimName}: obligation active=${obligation.active} complete=${obligation.complete}`);
-    const expectedUnitPairs = new Set<string>();
-    for (const owner of expected) {
-      const hostUnit = expectedHostUnits.get(owner);
-      if (hostUnit === undefined) {
-        edgeProblems.push(`${claimName}: expected owner ${owner} has no selected unit`);
+    if (obligations.length === 0) edgeProblems.push(`${claimName}: no obligation`);
+    for (const obligation of obligations) {
+      if (!obligation.active || !obligation.complete)
+        edgeProblems.push(`${claimName}: obligation active=${obligation.active} complete=${obligation.complete}`);
+      const reference = claim.references[obligation.reference] ?? claim.references[0];
+      if (reference === undefined) {
+        edgeProblems.push(`${claimName}: obligation reference ${obligation.reference} is missing`);
         continue;
       }
-      for (const target of clauses) {
-        const clauseUnit = clauseUnitByTarget.get(target);
-        if (clauseUnit === undefined) {
-          edgeProblems.push(`${claimName}: clause ${target} has no selected unit`);
+      const expectedUnitPairs = new Set<string>();
+      for (const owner of expected) {
+        const hostUnit = expectedHostUnits.get(owner);
+        if (hostUnit === undefined) {
+          edgeProblems.push(`${claimName}: expected owner ${owner} has no selected unit`);
           continue;
         }
-        expectedUnitPairs.add(`${hostUnit}|${clauseUnit}`);
+        for (const clauseUnit of reference.unitIds)
+          expectedUnitPairs.add(`${hostUnit}|${clauseUnit}`);
       }
-    }
-    const edgeCounts = new Map<string, number>();
-    for (const edge of obligation.edges) {
-      if (edge.kind !== "evidence")
-        edgeProblems.push(`${claimName}: non-evidence edge ${edge.kind}`);
-      for (const host of edge.hostUnitIds)
-        for (const clause of edge.unitIds) {
-          const key = `${host}|${clause}`;
-          if (!expectedUnitPairs.has(key))
-            edgeProblems.push(`${claimName}: unknown edge ${definitions.get(host) ?? host} -> ${clause}`);
-          edgeCounts.set(key, (edgeCounts.get(key) ?? 0) + 1);
+      const edgeCounts = new Map<string, number>();
+      for (const edge of obligation.edges) {
+        if (edge.kind !== "evidence")
+          edgeProblems.push(`${claimName}: non-evidence edge ${edge.kind}`);
+        for (const host of edge.hostUnitIds)
+          for (const clause of edge.unitIds) {
+            const key = `${host}|${clause}`;
+            if (!expectedUnitPairs.has(key))
+              edgeProblems.push(`${claimName}: unknown edge ${definitions.get(host) ?? host} -> ${clause}`);
+            edgeCounts.set(key, (edgeCounts.get(key) ?? 0) + 1);
+          }
+      }
+      for (const pair of expectedUnitPairs) {
+        const count = edgeCounts.get(pair) ?? 0;
+        if (count !== 1) {
+          const [host, clause] = pair.split("|") as [string, string];
+          edgeProblems.push(`${claimName}: edge count ${count} for ${definitions.get(host) ?? host} -> ${clause}`);
         }
-    }
-    for (const pair of expectedUnitPairs) {
-      const count = edgeCounts.get(pair) ?? 0;
-      if (count !== 1) {
-        const [host, clause] = pair.split("|") as [string, string];
-        edgeProblems.push(`${claimName}: edge count ${count} for ${definitions.get(host) ?? host} -> ${clause}`);
       }
-    }
-    const coveredHosts = new Set(obligation.hostCoverage.map(({ hostUnitId }) => hostUnitId));
-    for (const unitId of expectedHostUnits.values())
-      if (!coveredHosts.has(unitId))
-        edgeProblems.push(`${claimName}: host ${definitions.get(unitId) ?? unitId} lacks coverage`);
-    for (const coverage of obligation.hostCoverage) {
-      if (coverage.missingUnitIds.length > 0)
-        edgeProblems.push(`${claimName}: host ${definitions.get(coverage.hostUnitId) ?? coverage.hostUnitId} missing coverage`);
+      const coveredHosts = new Set(obligation.hostCoverage.map(({ hostUnitId }) => hostUnitId));
+      for (const unitId of expectedHostUnits.values())
+        if (!coveredHosts.has(unitId))
+          edgeProblems.push(`${claimName}: host ${definitions.get(unitId) ?? unitId} lacks coverage`);
+      for (const coverage of obligation.hostCoverage) {
+        if (coverage.missingUnitIds.length > 0)
+          edgeProblems.push(`${claimName}: host ${definitions.get(coverage.hostUnitId) ?? coverage.hostUnitId} missing coverage`);
+      }
     }
   }
 
-  for (const owner of allEntryOwners)
-    if (!allFolderOwners.has(owner)) extraOwners.push(`entry ${owner} is not in any configured source`);
+  const negativePatterns: string[] = config.claims.flatMap((claim) =>
+    (claim.files ?? []).filter((pattern) => pattern.startsWith("!")).map((pattern) => pattern.slice(1)));
+  for (const owner of publicEntry.operations) {
+    if (allFolderOwners.has(owner)) continue;
+    const file = owner.slice("src/".length, owner.indexOf("#"));
+    if (negativePatterns.some((pattern) => matches([pattern], file)))
+      sanctionedEntryExclusions.push(owner);
+    else
+      extraOwners.push(`entry ${owner} is exposed by entry but in no configured source or exclusion`);
+  }
   for (const owner of allFolderOwners)
     if (!allEntryOwners.has(owner)) missingOwners.push(`${owner} is not reachable from ${publicEntry.entry}`);
 
@@ -497,7 +511,7 @@ export function reconcileEvidence(
     classification: {
       expectedOwners: expectedOwners.sort(),
       entryOwners: entryOwners.sort(),
-      missingOwners, extraOwners, unknownOwners, missingMirrors, duplicateMirrors,
+      missingOwners, extraOwners, sanctionedEntryExclusions, unknownOwners, missingMirrors, duplicateMirrors,
       mirrorPathMismatches, missingAnswers, duplicateAnswers, malformedAnswers,
       falseAnswers, trueAnswers, unknownAnswers, forbiddenExclusions, unboundHosts, unmatchedTargets,
       missingClauses, extraClauses, inactiveClaims, edgeProblems,

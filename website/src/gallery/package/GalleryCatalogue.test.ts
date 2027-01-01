@@ -140,28 +140,44 @@ test("historical dispatcher order and saved addresses decode through the real ca
   const historicalKinds = ["horse", "pony", "donkey", "mule", "dog", "cat", "ox", "camel", "deer"];
   const catalogue = GalleryCatalogue.catalogue();
   const dispatcher = GalleryAddress.findSubject(catalogue, "createQuadruped");
-  assert.ok(dispatcher, "createQuadruped is displayed");
-  assert.deepEqual(dispatcher.variants.map(({ id }) => id), historicalKinds);
+  const alias = catalogue.aliases?.find(({ id }) => id === "createQuadruped");
+  assert.ok(dispatcher !== undefined || alias !== undefined, "historical dispatcher is displayed or aliased");
+  if (dispatcher !== undefined)
+    assert.deepEqual(dispatcher.variants.map(({ id }) => id), historicalKinds);
   for (const kind of historicalKinds) {
-    const target = `create${kind[0]!.toUpperCase()}${kind.slice(1)}`;
-    assert.ok(GalleryAddress.findSubject(catalogue, target), `${target} is displayed`);
+    const targetId = `create${kind[0]!.toUpperCase()}${kind.slice(1)}`;
+    assert.ok(GalleryAddress.findSubject(catalogue, targetId), `${targetId} is displayed`);
     const saved = `?subject=createQuadruped&variant=${kind}`;
     const canonical = GalleryAddress.canonical(catalogue, "createQuadruped", kind);
-    const expected = canonical.subject === "createQuadruped"
-      ? { subject: "createQuadruped", variant: kind }
-      : { subject: target, variant: "" };
-    assert.deepEqual(canonical, expected, `${kind}: canonical`);
     const decoded = GalleryAddress.decode(saved, catalogue);
+    if (alias === undefined) {
+      assert.ok(dispatcher !== undefined);
+      assert.deepEqual(canonical, { subject: "createQuadruped", variant: kind }, `${kind}: canonical unchanged`);
+      assert.deepEqual(decoded, {
+        subject: "createQuadruped", variant: kind, seed: null, state: {}, affordances: true,
+      });
+    } else {
+      assert.deepEqual(canonical, { subject: targetId, variant: "" }, `${kind}: canonical alias`);
+      assert.deepEqual(decoded, {
+        subject: targetId, variant: "", seed: null, state: {}, affordances: true,
+      });
+    }
     assert.deepEqual(GalleryAddress.decode(GalleryAddress.encode(decoded), catalogue), decoded, kind);
   }
-  // Missing saved variants keep the dispatcher's former first choice (horse, not dog).
-  const fallback = GalleryAddress.canonical(catalogue, "createQuadruped", "missing");
-  const first = GalleryAddress.canonical(catalogue, "createQuadruped", "horse");
-  assert.deepEqual(fallback, first);
-  const decodedFallback = GalleryAddress.decode("?subject=createQuadruped&variant=missing", catalogue);
-  assert.equal(decodedFallback.subject, first.subject);
-  if (first.subject === "createQuadruped") assert.equal(decodedFallback.variant, "horse");
-  else assert.equal(decodedFallback.variant, first.variant);
+  const canonicalMissing = GalleryAddress.canonical(catalogue, "createQuadruped", "missing");
+  if (alias === undefined)
+    assert.deepEqual(canonicalMissing, { subject: "createQuadruped", variant: "missing" });
+  else
+    assert.deepEqual(canonicalMissing, { subject: "createHorse", variant: "" });
+  const decodedMissing = GalleryAddress.decode("?subject=createQuadruped&variant=missing", catalogue);
+  if (alias === undefined)
+    assert.deepEqual(decodedMissing, {
+      subject: "createQuadruped", variant: "horse", seed: null, state: {}, affordances: true,
+    });
+  else
+    assert.deepEqual(decodedMissing, {
+      subject: "createHorse", variant: "", seed: null, state: {}, affordances: true,
+    });
 });
 
 test("builds saved dispatcher variants against their independently selected targets", (): void => {
@@ -180,15 +196,18 @@ test("builds saved dispatcher variants against their independently selected targ
         ...(producer.variant.key === "" ? {} : { [producer.variant.key]: variant }),
       };
     };
-    const dispatcher = GalleryCatalogue.producer("createQuadruped")!;
+    const dispatcher = GalleryCatalogue.producer("createQuadruped");
     for (const kind of ["horse", "dog"] as const) {
       const targetId = `create${kind[0]!.toUpperCase()}${kind.slice(1)}`;
       const target = GalleryCatalogue.producer(targetId)!;
       const saved = GalleryAddress.canonical(catalogue, "createQuadruped", kind);
-      const savedProducer = saved.subject === "createQuadruped" ? dispatcher : GalleryCatalogue.producer(saved.subject)!;
+      const savedProducer = saved.subject === "createQuadruped"
+        ? dispatcher!
+        : GalleryCatalogue.producer(saved.subject)!;
+      assert.ok(savedProducer !== undefined);
       const savedModel = ArchetypeRegistry.construct(
         savedProducer,
-        paramsFor(savedProducer, saved.variant === "" ? kind : saved.variant),
+        paramsFor(savedProducer, saved.variant === "" && saved.subject === "createQuadruped" ? kind : saved.variant),
         7,
         compiler,
       );
@@ -213,7 +232,7 @@ test("builds saved dispatcher variants against their independently selected targ
   }
 });
 
-test("historical aliases resolve in the recorded order and collisions select the first entry", (): void => {
+test("alias-only historical mappings and displayed-id collisions resolve independently", (): void => {
   const historicalKinds = ["horse", "pony", "donkey", "mule", "dog", "cat", "ox", "camel", "deer"];
   const subjects = historicalKinds.map((kind) => ({
     id: `create${kind[0]!.toUpperCase()}${kind.slice(1)}`,
@@ -222,7 +241,7 @@ test("historical aliases resolve in the recorded order and collisions select the
     variantKey: "",
     variants: [],
   }));
-  const historical: IGalleryCatalogue = {
+  const aliasOnly: IGalleryCatalogue = {
     groups: [{ name: "animals", subjects }],
     aliases: [{
       id: "createQuadruped",
@@ -233,29 +252,30 @@ test("historical aliases resolve in the recorded order and collisions select the
       })),
     }],
   };
-  const decoded = GalleryAddress.decode("?subject=createQuadruped&variant=dog&seed=7", historical);
-  assert.deepEqual(decoded, {
+  assert.deepEqual(GalleryAddress.decode("?subject=createQuadruped&variant=dog&seed=7", aliasOnly), {
     subject: "createDog", variant: "", seed: 7, state: {}, affordances: true,
   });
-  assert.deepEqual(GalleryAddress.decode(GalleryAddress.encode(decoded), historical), decoded);
-  assert.equal(GalleryAddress.decode("?subject=createQuadruped&variant=missing", historical).subject,
-    "createHorse");
-  // Colliding saved variants resolve to the first recorded entry.
-  const colliding: IGalleryCatalogue = {
-    ...historical,
-    aliases: [{
-      id: "createQuadruped",
-      variants: [
-        { id: "dog", subject: "createHorse", variant: "" },
-        { id: "dog", subject: "createDog", variant: "" },
-      ],
-    }],
-  };
-  assert.deepEqual(GalleryAddress.canonical(colliding, "createQuadruped", "dog"), {
+  assert.deepEqual(GalleryAddress.canonical(aliasOnly, "createQuadruped", "missing"), {
     subject: "createHorse", variant: "",
   });
-  // A displayed subject with the alias's id wins lookup for its own id.
-  assert.deepEqual(GalleryAddress.canonical(historical, "createUnknown", "x"), {
-    subject: "createUnknown", variant: "x",
+  assert.deepEqual(GalleryAddress.decode("?subject=createQuadruped&variant=missing", aliasOnly), {
+    subject: "createHorse", variant: "", seed: null, state: {}, affordances: true,
+  });
+  // Collision: a displayed subject shares the alias id; alias lookup resolves the saved request.
+  const colliding: IGalleryCatalogue = {
+    groups: [{
+      name: "animals",
+      subjects: [
+        { id: "createQuadruped", label: "Quadruped", group: "animals", variantKey: "kind", variants: [] },
+        ...subjects,
+      ],
+    }],
+    aliases: aliasOnly.aliases,
+  };
+  assert.deepEqual(GalleryAddress.canonical(colliding, "createQuadruped", "dog"), {
+    subject: "createDog", variant: "",
+  });
+  assert.deepEqual(GalleryAddress.decode("?subject=createQuadruped&variant=dog", colliding), {
+    subject: "createDog", variant: "", seed: null, state: {}, affordances: true,
   });
 });

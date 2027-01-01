@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
+import { minimatch } from "minimatch";
 import { test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
@@ -45,6 +46,13 @@ test("independent public operations, entry graph, mirrors and clauses reconcile 
     ] as const)
       assert.deepEqual(classification[key], [], `${name}: ${key}`);
     assert.deepEqual(classification.entryOwners, classification.expectedOwners, `${name}: entry vs folder`);
+    const negativePatterns: string[] = config.claims.flatMap((claim) =>
+      (claim.files ?? []).filter((pattern) => pattern.startsWith("!")).map((pattern) => pattern.slice(1)));
+    for (const owner of classification.sanctionedEntryExclusions) {
+      const file = owner.slice("src/".length, owner.indexOf("#"));
+      assert.ok(negativePatterns.some((pattern) => minimatch(file, pattern, { dot: true })),
+        `${name}: sanctioned entry exclusion ${owner} matches a configured exclusion`);
+    }
     assert.equal(classification.trueAnswers.length, reconciled.expectedAnswerCount,
       `${name}: one true answer per host and clause`);
     assert.equal(reconciled.mirrors.owners.length, classification.expectedOwners.length, `${name}: mirror owners`);

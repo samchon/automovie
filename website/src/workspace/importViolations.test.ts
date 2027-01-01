@@ -80,7 +80,7 @@ test("reports missing roots, unpublished subpaths, relative reaches and private 
         `import { rootPrivate } from ${JSON.stringify("@automovie/config")};`,
         `import { cli } from ${JSON.stringify("automovie")};`,
         `import { cliDeep } from ${JSON.stringify("automovie/src/index")};`,
-        `import { secret } from ${JSON.stringify("../../packages/demo/src/index")};`,
+        `import { secret } from ${JSON.stringify("../../../packages/demo/src/index")};`,
       ].join("\n") + "\n",
     );
     fs.writeFileSync(
@@ -98,11 +98,11 @@ test("reports missing roots, unpublished subpaths, relative reaches and private 
       new Set(["@automovie/config", "@automovie/config/secret"]),
     );
     assert.deepEqual(violations.sort(), [
-      "website/src/pages/page.ts: ../../packages/demo/src/index reaches package sources",
+      "website/src/pages/page.ts: ../../../packages/demo/src/index reaches package sources",
       "website/src/pages/page.ts: @automovie/config uses private tooling in site source",
       "website/src/pages/page.ts: @automovie/config/secret uses private tooling in site source",
-      "website/src/pages/page.ts: @automovie/missing/deep is not a published package entry",
       "website/src/pages/page.ts: @automovie/missing is not a published package entry",
+      "website/src/pages/page.ts: @automovie/missing/deep is not a published package entry",
       "website/src/pages/page.ts: automovie/src/index is not a published package entry",
     ]);
   } finally {

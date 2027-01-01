@@ -85,6 +85,7 @@ function loadPackages(api: API, files: Record<string, string>): IPackages {
     const entry = manifest.exports?.["."];
     let types: unknown = typeof entry === "string" ? entry : entry?.types;
     types ??= manifest.types ?? manifest.typings;
+    let typesHome: string = home;
     if (typeof types !== "string" || !/\.(?:d\.ts|ts)$/u.test(types)) {
       const typesName: string = name.startsWith("@")
         ? `@types/${name.slice(1).replace("/", "__")}`
@@ -93,12 +94,29 @@ function loadPackages(api: API, files: Record<string, string>): IPackages {
       if (typesManifestFile !== null) {
         const typesManifest = readJson<{ types?: string; typings?: string }>(typesManifestFile);
         const relative: unknown = typesManifest.types ?? typesManifest.typings;
-        if (typeof relative === "string") types = path.join(path.dirname(typesManifestFile), relative);
+        if (typeof relative === "string") {
+          types = path.join(path.dirname(typesManifestFile), relative);
+          typesHome = path.dirname(typesManifestFile);
+        }
       }
     }
-    if (typeof types !== "string") continue;
-    const full: string = path.isAbsolute(types) ? types : path.join(home, types);
-    if (fs.existsSync(full)) sources.set(name, full);
+    if (typeof types === "string") {
+      const full: string = path.isAbsolute(types) ? types : path.join(home, types);
+      if (fs.existsSync(full)) sources.set(name, full);
+    }
+    for (const [key, exported] of Object.entries(manifest.exports ?? {})) {
+      if (!key.startsWith("./") || key === "./package.json") continue;
+      const specifier: string = `${name}/${key.slice(2)}`;
+      let subTypes: unknown = typeof exported === "string" ? exported : exported?.types;
+      if (typeof subTypes !== "string" || !/\.(?:d\.ts|ts)$/u.test(subTypes)) {
+        const candidate: string = path.join(typesHome, `${key.slice(2)}.d.ts`);
+        if (fs.existsSync(candidate)) subTypes = candidate;
+      }
+      if (typeof subTypes === "string") {
+        const full: string = path.isAbsolute(subTypes) ? subTypes : path.join(home, subTypes);
+        if (fs.existsSync(full)) sources.set(specifier, full);
+      }
+    }
   }
   const snapshot = api.createSnapshot({
     createPrograms: [{
@@ -290,6 +308,10 @@ function sourceErrors(
       }
       const pkg = packageName(specifier);
       if (specifier.startsWith("@automovie/") || pkg === "automovie") {
+        if (!packages.declared.has(pkg)) {
+          errors.push(`${name}: ${specifier} is not declared in this scaffold`);
+          return null;
+        }
         if (!packages.entries.has(specifier)) {
           errors.push(`${name}: ${specifier} is not a published package entry`);
           return null;
@@ -415,27 +437,46 @@ test("every generated scaffold import names a published export without an alias"
       assert.deepEqual(check('export { missing as alias } from "./helper";\n'), [
         "src/control.ts: re-export source missing missing from ./helper",
       ]);
-      assert.deepEqual(check('import { useState as use } from "react";\n'), [
-        "src/control.ts: named import alias useState as use",
-      ]);
-      assert.deepEqual(check('import { Missing } from "react";\n'), [
-        "src/control.ts: missing public export Missing from react",
-      ]);
-      assert.deepEqual(check('import * as unknown from "unknown-pkg";\n'), [
-        "src/control.ts: unknown-pkg is not a declared package",
-      ]);
-      assert.deepEqual(check('import "unknown-pkg";\n'), [
-        "src/control.ts: unknown-pkg is not a declared package",
-      ]);
-      assert.deepEqual(check('import "react";\n'), []);
-      assert.deepEqual(check('import { run } from "@automovie/host/executable";\n'), []);
-      assert.deepEqual(check('import { run } from "@automovie/host/not-exported";\n'), [
-        "src/control.ts: @automovie/host/not-exported is not a published package entry",
-      ]);
       assert.deepEqual(check('import { AutoMovieCliLint } from "automovie";\n'), []);
       assert.deepEqual(check('import { AutoMovieCliLint } from "automovie/src/index";\n'), [
         "src/control.ts: automovie/src/index is not a published package entry",
       ]);
+      if (kind === "production") {
+        assert.deepEqual(check('import { useState as use } from "react";\n'), [
+          "src/control.ts: named import alias useState as use",
+        ]);
+        assert.deepEqual(check('import { Missing } from "react";\n'), [
+          "src/control.ts: missing public export Missing from react",
+        ]);
+        assert.deepEqual(check('import { renderToString } from "react-dom/server";\n'), []);
+        assert.deepEqual(check('import { Missing } from "react-dom/server";\n'), [
+          "src/control.ts: missing public export Missing from react-dom/server",
+        ]);
+        assert.deepEqual(check('import * as unknown from "unknown-pkg";\n'), [
+          "src/control.ts: unknown-pkg is not a declared package",
+        ]);
+        assert.deepEqual(check('import "unknown-pkg";\n'), [
+          "src/control.ts: unknown-pkg is not a declared package",
+        ]);
+        assert.deepEqual(check('import "react";\n'), []);
+        assert.deepEqual(check('import { run } from "@automovie/host/executable";\n'), []);
+        assert.deepEqual(check('import { run } from "@automovie/host/not-exported";\n'), [
+          "src/control.ts: @automovie/host/not-exported is not a published package entry",
+        ]);
+      } else {
+        assert.deepEqual(check('import { useState } from "react";\n'), [
+          "src/control.ts: react is not a declared package",
+        ]);
+        assert.deepEqual(check('import { run } from "@automovie/host/executable";\n'), [
+          "src/control.ts: @automovie/host/executable is not declared in this scaffold",
+        ]);
+        assert.deepEqual(check('import * as unknown from "unknown-pkg";\n'), [
+          "src/control.ts: unknown-pkg is not a declared package",
+        ]);
+        assert.deepEqual(check('import "unknown-pkg";\n'), [
+          "src/control.ts: unknown-pkg is not a declared package",
+        ]);
+      }
     } finally {
       api.close();
     }
