@@ -40,9 +40,11 @@ export function refineCoreGap(
   let divisor = 1n;
   let square = dot(point, point);
   while (square !== 0n) {
-    const next = support(point);
+    const low = lowest(negate(point)), high = highest(point);
+    const next = subtract(low, high);
     // A supporting plane through the projection proves optimality.
-    if (dot(next, point) * divisor >= square) return gap(square, divisor, false, point);
+    if (dot(next, point) * divisor >= square)
+      return gap(square, divisor, false, point, false, high, low);
     let closest = square;
     let denominator = divisor;
     let projected = point;
@@ -133,10 +135,14 @@ export function refineCoreGap(
     return subtract(lowest(negate(axis)), highest(axis));
   }
 
-  function gap(squared: bigint, denominator: bigint, interior: boolean, axis?: Point, tied: boolean = false): ISphereSeparationGrid {
+  function gap(
+    squared: bigint, denominator: bigint, interior: boolean, axis?: Point,
+    tied: boolean = false, high?: Point, low?: Point,
+  ): ISphereSeparationGrid {
     if (witnesses && axis) {
+      // The extrema give the plane heights. Tied features still need clipping.
       const contact = sharedGridWitness(
-        left, right, axis, dot(highest(axis), axis), dot(lowest(negate(axis)), axis),
+        left, right, axis, dot(high ?? highest(axis), axis), dot(low ?? lowest(negate(axis)), axis),
       );
       if (contact) {
         let x = denominator, y = contact.divisor;
@@ -162,16 +168,16 @@ export function refineCoreGap(
     // boundary even when the gap itself rounds to an exact power of two.
     const k = axis?.findIndex((v) => v !== 0n) ?? -1;
     const axial = axis && k >= 0 && axis.every((v, i) => i === k || v === 0n)
-      ? supports(axis, k) : undefined;
+      ? supports(axis, k, high ?? highest(axis), low ?? lowest(negate(axis))) : undefined;
     return { grid: [], squared, denominator, radius: radius * denominator, scale, interior,
       ...(axial && { axial }),
       ...(axis && { direction: [...axis] }) };
   }
 
-  function supports(axis: Point, k: number): NonNullable<ISphereSeparationGrid["axial"]> {
+  function supports(axis: Point, k: number, high: Point, low: Point): NonNullable<ISphereSeparationGrid["axial"]> {
     const sign = axis[k]! < 0n ? -1n : 1n;
-    const start = highest(axis)[k]! + radiusA * sign;
-    const end = lowest(negate(axis))[k]! - radiusB * sign;
+    const start = high[k]! + radiusA * sign;
+    const end = low[k]! - radiusB * sign;
     return {
       axis: k === 0 ? "x" : k === 1 ? "y" : "z",
       first: roundSeparationCoordinate(start, scale), second: roundSeparationCoordinate(end, scale), middle: roundSeparationCoordinate(start + end, scale - 1),
