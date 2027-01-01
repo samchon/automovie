@@ -9,7 +9,7 @@ import type {
   IAutoMoviePartPort,
   IAutoMoviePartUse,
 } from "@automovie/interface";
-import { attachLoadMount } from "../../internal/templates/equid/part-templates/attachLoadMount";
+import { attachLoadMount } from "../../internal/templates/animal-mounts/attachLoadMount";
 import { declareLoadBoxPart } from "../../internal/templates/equid/part-templates/declareLoadBoxPart";
 import { declareLoadMountPart } from "../../internal/templates/equid/part-templates/declareLoadMountPart";
 

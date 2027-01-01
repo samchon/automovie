@@ -1,3 +1,4 @@
+export * from "./AutoMovieArchetypeAnimalTack";
 export * from "./AutoMovieArchetypeBird";
 export * from "./AutoMovieArchetypeCamel";
 export * from "./AutoMovieArchetypeCat";
@@ -15,6 +16,7 @@ export * from "./AutoMovieArchetypeHobble";
 export * from "./AutoMovieArchetypeHorse";
 export * from "./AutoMovieArchetypeInsect";
 export * from "./AutoMovieArchetypeJellyfish";
+export * from "./AutoMovieArchetypeLoadCarrier";
 export * from "./AutoMovieArchetypeLoadMount";
 export * from "./AutoMovieArchetypeLungeWhip";
 export * from "./AutoMovieArchetypeMule";

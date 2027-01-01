@@ -1,10 +1,10 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypeLoadMount } from "../../../../templates/animals/AutoMovieArchetypeLoadMount";
-import type { PartMeasure } from "./PartMeasure";
+import { AutoMovieArchetypeLoadMount } from "../../../templates/animals/AutoMovieArchetypeLoadMount";
+import type { PartMeasure } from "../equid/animal-parts/PartMeasure";
 
 /**
- * Pure declarative pack-load assembly composing `declareLoadMountPart` with independently
+ * Pure declarative pack-load assembly composing `AutoMovieArchetypeLoadMount.part` with independently
  * selectable left and right pack boxes.
  */
 export function declarePackLoadPart(input: {

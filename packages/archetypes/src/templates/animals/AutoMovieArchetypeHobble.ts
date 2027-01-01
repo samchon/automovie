@@ -10,7 +10,7 @@ import type {
 import { HOBBLE_BUILD } from "../../internal/templates/equid/tack/HOBBLE_BUILD";
 import { HOBBLE_COLORS } from "../../internal/templates/equid/tack/HOBBLE_COLORS";
 import type { PartMeasure } from "../../internal/templates/equid/animal-parts/PartMeasure";
-import { attachHobble } from "../../internal/templates/equid/animal-parts/attachHobble";
+import { attachHobble } from "../../internal/templates/animal-mounts/attachHobble";
 import { declareHobblePart } from "../../internal/templates/equid/animal-parts/declareHobblePart";
 
 /** A fore hobble fitted to one equid's cannons. */

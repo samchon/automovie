@@ -8,8 +8,8 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 import type { PartMeasure } from "../../internal/templates/equid/animal-parts/PartMeasure";
-import { attachPackLoad } from "../../internal/templates/equid/animal-parts/attachPackLoad";
-import { declarePackLoadPart } from "../../internal/templates/equid/animal-parts/declarePackLoadPart";
+import { attachPackLoad } from "../../internal/templates/animal-mounts/attachPackLoad";
+import { declarePackLoadPart } from "../../internal/templates/pack-load/declarePackLoadPart";
 
 /** Identical boxes mounted on opposite faces of the same pack saddle. */
 export namespace AutoMovieArchetypePackLoad {

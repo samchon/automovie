@@ -9,7 +9,7 @@ import type {
 
 import { QUADRUPED_EQUIPMENT_COLORS } from "../../internal/templates/fauna/quadruped-equipment/QUADRUPED_EQUIPMENT_COLORS";
 import type { PartMeasure } from "../../internal/templates/fauna/animal-parts/PartMeasure";
-import { attachQuadrupedEquipment } from "../../internal/templates/fauna/animal-parts/attachQuadrupedEquipment";
+import { attachQuadrupedEquipment } from "../../internal/templates/animal-mounts/attachQuadrupedEquipment";
 import { declareQuadrupedEquipmentPart } from "../../internal/templates/fauna/animal-parts/declareQuadrupedEquipmentPart";
 
 /**
