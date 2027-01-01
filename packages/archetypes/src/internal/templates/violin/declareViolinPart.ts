@@ -178,15 +178,22 @@ export function declareViolinPart(params: AutoMovieArchetypeViolin.IPartParams =
   const backY = scaleMeasure(0.5, plate);
   const bellyY = AutoMovieArchetypeMeasure.difference(bodyTop, scaleMeasure(0.5, plate));
   const nutLen: Measure = AutoMovieArchetypeMeasure.product([0.15, fingerboard]);
-  const nutGap: Measure = AutoMovieArchetypeMeasure.difference(bridgeSpacing, nutSpacing);
+  const nutGapRaw: Measure = AutoMovieArchetypeMeasure.difference(bridgeSpacing, nutSpacing);
+  const nutGap: Measure = AutoMovieArchetypeMeasure.greatest([nutGapRaw, AutoMovieArchetypeMeasure.product([-1, nutGapRaw])]);
   const nutLateral: Measure = AutoMovieArchetypeMeasure.product([0.5, nutGap]);
   const nutRise: Measure = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([0.95, bridgeHeight]), boardT);
-  const nutSpanOf = (lateral: Measure, rise: Measure): Measure => AutoMovieArchetypeMeasure.sqrt(AutoMovieArchetypeMeasure.sum([
-    AutoMovieArchetypeMeasure.product([rise, rise]),
-    AutoMovieArchetypeMeasure.product([lateral, lateral]),
-  ]));
-  const nutRatio = (lateral: Measure, rise: Measure): Measure =>
-    AutoMovieArchetypeMeasure.ratio(lateral, nutSpanOf(lateral, rise));
+  const nutRatio = (lateral: Measure, rise: Measure): Measure => {
+    const square: Measure = AutoMovieArchetypeMeasure.sum([
+      AutoMovieArchetypeMeasure.product([rise, rise]),
+      AutoMovieArchetypeMeasure.product([lateral, lateral]),
+    ]);
+    const positive: Measure = AutoMovieArchetypeMeasure.gt(square, 0);
+    const span: Measure = AutoMovieArchetypeMeasure.sqrt(AutoMovieArchetypeMeasure.sum([square, 1e-24]));
+    return AutoMovieArchetypeMeasure.sum([
+      AutoMovieArchetypeMeasure.product([positive, AutoMovieArchetypeMeasure.ratio(lateral, span)]),
+      AutoMovieArchetypeMeasure.difference(1, positive),
+    ]);
+  };
   const nutOuter: Measure = nutRatio(nutLateral, nutRise);
   const nutContact: Measure = AutoMovieArchetypeMeasure.product([
     strR,
