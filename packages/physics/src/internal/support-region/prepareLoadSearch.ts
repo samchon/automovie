@@ -416,6 +416,9 @@ export function prepareLoadSearch(
     return true;
   }
 
+  // A nested climb can replace other columns even if its caller catches a throw.
+  let generation: number = 0;
+
   /**
    * Raise a goal until it is as good as asked for, or has no end.
    *
@@ -431,6 +434,16 @@ export function prepareLoadSearch(
     missing: number,
     stopLimit: number,
   ): ILoadOutcome {
+    if (generation < Number.MAX_SAFE_INTEGER) ++generation;
+    const id: number = generation;
+    const eligible: boolean =
+      warm === undefined && typeof toX === "number" && typeof toZ === "number" &&
+      id < Number.MAX_SAFE_INTEGER;
+    let mask: number = 15;
+    let w0: number = 0;
+    let w1: number = 0;
+    let w2: number = 0;
+    let w3: number = 0;
     const isReach: boolean = missing === 0;
     const maxExcessOpen: number = SUPPORT_RESOLUTION * extent;
     for (let left: number = DIGITS * (bearingCount + ROWS);; --left) {
@@ -446,10 +459,10 @@ export function prepareLoadSearch(
       const p2z: number = places[5]!;
       const p3x: number = places[6]!;
       const p3z: number = places[7]!;
-      const w0: number = owners[0]! < 0 ? missing : toX * p0x + toZ * p0z;
-      const w1: number = owners[1]! < 0 ? missing : toX * p1x + toZ * p1z;
-      const w2: number = owners[2]! < 0 ? missing : toX * p2x + toZ * p2z;
-      const w3: number = owners[3]! < 0 ? missing : toX * p3x + toZ * p3z;
+      if (mask & 1) w0 = owners[0]! < 0 ? missing : toX * p0x + toZ * p0z;
+      if (mask & 2) w1 = owners[1]! < 0 ? missing : toX * p1x + toZ * p1z;
+      if (mask & 4) w2 = owners[2]! < 0 ? missing : toX * p2x + toZ * p2z;
+      if (mask & 8) w3 = owners[3]! < 0 ? missing : toX * p3x + toZ * p3z;
       const value: number = isReach ? 0 : w0 * s0 + w1 * s1 + w2 * s2 + w3 * s3;
       const held: number = s0 + s1 + s2 + s3;
       const c0: number = w0 / lu[0]!;
@@ -499,7 +512,10 @@ export function prepareLoadSearch(
           // Contacts that squeeze without moving the place gain nothing but rounding.
           closed = excess <= maxExcessOpen;
         } else {
-          if (exchange(leaving, leavingRatio)) continue;
+          if (exchange(leaving, leavingRatio)) {
+            mask = eligible && generation === id ? 1 << leaving : 15;
+            continue;
+          }
           // A failed pivot leaves the current basis and its excess intact.
           closed = true;
         }
