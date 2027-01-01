@@ -1,7 +1,7 @@
-import { HORSE_BODY } from "../quadruped-anatomy/HORSE_BODY";
+import { AutoMovieArchetypeEquid } from "../../../templates/animals/AutoMovieArchetypeEquid";
 
 export const FOAL_REFERENCE = {
-  body: HORSE_BODY,
+  body: AutoMovieArchetypeEquid.BODY,
   age: 0,
   withersHeight: 0.9235,
   girth: 0.7504,

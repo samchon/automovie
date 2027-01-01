@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquid } from "../../../templates/animals/AutoMovieArchetypeEquid";
-import { HORSE_REFERENCE } from "../equid/animal-parts/HORSE_REFERENCE";
+import { HORSE_REFERENCE } from "./HORSE_REFERENCE";
 
 /** Declare a horse with its own reference sizes. */
 export function declareHorsePart(

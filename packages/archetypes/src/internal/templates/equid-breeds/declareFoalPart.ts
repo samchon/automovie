@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquid } from "../../../templates/animals/AutoMovieArchetypeEquid";
-import { FOAL_REFERENCE } from "../equid/animal-parts/FOAL_REFERENCE";
+import { FOAL_REFERENCE } from "./FOAL_REFERENCE";
 
 /** Declare a foal with its own reference sizes. */
 export function declareFoalPart(

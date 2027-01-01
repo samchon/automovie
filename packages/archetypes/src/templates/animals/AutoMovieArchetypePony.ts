@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
-import { PONY_RECIPE_MEASURES } from "../../internal/templates/equid/quadruped-anatomy/PONY_RECIPE_MEASURES";
+import { PONY_RECIPE_MEASURES } from "../../internal/templates/equid-breeds/PONY_RECIPE_MEASURES";
 import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
 import { declarePonyPart } from "../../internal/templates/equid-breeds/declarePonyPart";
-import { PONY_REFERENCE } from "../../internal/templates/equid/animal-parts/PONY_REFERENCE";
+import { PONY_REFERENCE } from "../../internal/templates/equid-breeds/PONY_REFERENCE";
 
 /** A pony of its author's measures, bare or under tack. */
 export namespace AutoMovieArchetypePony {

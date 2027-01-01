@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquid } from "../../../templates/animals/AutoMovieArchetypeEquid";
-import { PONY_REFERENCE } from "../equid/animal-parts/PONY_REFERENCE";
+import { PONY_REFERENCE } from "./PONY_REFERENCE";
 
 /** Declare a pony with its own reference sizes. */
 export function declarePonyPart(
