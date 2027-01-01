@@ -21,7 +21,15 @@ export function indexOwners(
   // and room for every record to return to the pending set.
   const bytes: number = 24 + 40 * store.records.size;
   if (store.records.size < 2 || bytes > store.capacity - store.bytes) return;
-  const releases = store.activeTrial && [store.activeTrial.reserve(bytes)];
+  const trial = store.activeTrial;
+  const refused = (): boolean => trial?.checkpoint !== undefined &&
+    (trial.usage().exceeded !== null || trial.usage().incomplete);
+  if (refused()) return;
+  const releases = trial && [trial.reserve(bytes)];
+  if (refused()) {
+    releases?.[0]?.();
+    return;
+  }
   try {
     prepareIndex(store, forestsOf, bytes, releases, ordered);
   } finally {
@@ -90,6 +98,9 @@ function prepareIndex(
       if (!child.released && !index.slots.has(child)) return;
     }
   }
+  // Optional acceleration is abandoned on bounded refusal; the ordinary walk remains.
+  if (trial?.checkpoint !== undefined &&
+      (trial.usage().exceeded !== null || trial.usage().incomplete)) return;
   // Transfer the same storage to the session before sampling the new owner.
   if (releases) {
     for (const release of releases) release();

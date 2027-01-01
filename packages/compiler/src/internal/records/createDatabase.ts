@@ -106,7 +106,7 @@ export function createDatabase(
     return { retained: store.bytes, peak: store.peak, inputs, ...pinMemory };
   }
 
-  function projectedMemory(entry: string, next: IForest, nextInputs: number): IMemory {
+  function projectedMemory(entry: string, next: IForest, nextInputs: number, released: number): IMemory {
     let pinned = 0;
     let seen: Set<IRoot> | undefined;
     for (const [forest, { entry: owner }] of snapshots) {
@@ -119,7 +119,13 @@ export function createDatabase(
         pinned += root.bytes;
       }
     }
-    return { retained: store.bytes, peak: store.peak, inputs: nextInputs, pinned, snapshots: snapshots.size };
+    return {
+      retained: store.bytes - released,
+      peak: store.peak,
+      inputs: nextInputs,
+      pinned,
+      snapshots: snapshots.size,
+    };
   }
 
   function idle(): void {
@@ -201,7 +207,12 @@ export function createDatabase(
       if (trial) {
         // Accepted root bytes include the copied binary data that the edit meter held.
         meter?.release();
-        const projected = projectedMemory(entry, next.value, projectedInputs);
+        const forgetIndex = next.value !== current &&
+          (Array.isArray(change) || current.admissions !== next.value.admissions);
+        const indexBytes = forgetIndex && store.ownerIndex
+          ? (store.charges.get(store.ownerIndex)?.bytes ?? 0)
+          : 0;
+        const projected = projectedMemory(entry, next.value, projectedInputs, indexBytes);
         const base = projected.inputs + projected.pinned + (store.trialWorkspace ?? 0) - sharedBytes(store);
         store.trialOwner ??= Object.freeze({});
         trial.sample("retained", base + projected.retained, store.trialOwner, base + projected.retained);
