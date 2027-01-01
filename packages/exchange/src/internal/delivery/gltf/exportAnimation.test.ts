@@ -1490,12 +1490,14 @@ describe.each(["glb", "gltf"] as const)("captured STEP openings in %s", (format:
     calls: string[],
     samples: number,
     count: number,
-    fault?: "first" | "throw" | "later" | "binding" | "throwLater",
+    fault?: "first" | "throw" | "later" | "binding" | "throwLater" | "cancelLater" | "providerCapacity",
     opening: number = 0,
   ): ReturnType<typeof AutoMovieExport.write> {
     const scratch: Float64Array = new Float64Array(3);
     const position: Float64Array = new Float64Array(3);
+    const signal = { aborted: false };
     return AutoMovieExport.write({
+      ...(fault === "cancelLater" && { signal }),
       request: {
         ...request,
         target: { ...request.target, format },
@@ -1511,6 +1513,12 @@ describe.each(["glb", "gltf"] as const)("captured STEP openings in %s", (format:
           channels: [scale, { ...root, times: [0, 1] }],
           sample(t: number, side: "at" | "before" | "after"): Float64Array[] | IAutoMovieExportError {
             calls.push(t + side);
+            if (fault === "cancelLater" && calls.length === 3) signal.aborted = true;
+            if (fault === "providerCapacity" && calls.length === 3)
+              return {
+                domain: "export", severity: "error", kind: "capacity", path: "fixture.pool",
+                value: 3, expected: "available frame", reason: "pool exhausted", fix: "release a frame",
+              };
             if ((fault === "throw" && calls.length === 1) || (fault === "throwLater" && calls.length === 3))
               throw new Error("lost frame");
             if (((fault === "first" || fault === "binding") && calls.length === 1) ||
@@ -1638,6 +1646,36 @@ describe.each(["glb", "gltf"] as const)("captured STEP openings in %s", (format:
     assert.equal(doc.getRoot().listAnimations().length, 0);
     assert.deepEqual(doc.getRoot().listScenes()[0]!.listChildren()[0]!.getScale(), [1, 1, 1]);
   });
+
+  test("capture cutoff keeps both spans' scale findings behind the exhausted allowance", async () => {
+    const calls: string[] = [];
+    const result = await deliver(calls, 6, 2, undefined, Number.MIN_VALUE);
+    assert.deepEqual(calls, ["0at", "0after", "1at", "1before", "0at", "0after", "release"]);
+    assert.ok(!result.success);
+    const [failure, ...prior] = result.errors;
+    assert.deepEqual([failure!.kind, failure!.path, failure!.value], ["capacity", "limits.samples", 7]);
+    assert.deepEqual(prior.map(({ path }) => JSON.parse(path)), [
+      ["take-0", "model", "model-1", "scale"], ["take-1", "model", "model-1", "scale"],
+    ]);
+    for (const item of prior) assert.match(item.reason, /flattens or mirrors/u);
+  });
+
+  test.each(["providerCapacity", "cancelLater", "later"] as const)(
+    "capture cutoff preserves prior evidence and the original %s refusal", async (fault) => {
+      const calls: string[] = [];
+      const result = await deliver(calls, 8, 2, fault, Number.MIN_VALUE);
+      assert.deepEqual(calls, ["0at", "0after", "1at", "release"]);
+      assert.ok(!result.success);
+      assert.equal(result.errors.length, 2);
+      const capacity = fault === "providerCapacity";
+      const prior = result.errors[capacity ? 1 : 0]!;
+      assert.match(prior.reason, /flattens or mirrors/u);
+      const failure = result.errors[capacity ? 0 : 1]!;
+      assert.deepEqual([failure.kind, failure.path, failure.value], capacity
+        ? ["capacity", "fixture.pool", 3]
+        : fault === "cancelLater" ? ["cancelled", "signal", null] : ["revision", "fixture.pose", 1]);
+    },
+  );
 
   test("keeps the earlier scale finding when the next key throws", async (): Promise<void> => {
     const calls: string[] = [];

@@ -1284,6 +1284,18 @@ describe("renderDrawnVideo", (): void => {
     let stagedReads: number = 0;
     let layerReads: number = 0;
     const origLayerCamera = trackedProd.layerCamera.bind(trackedProd);
+    // Film sends exact frame ratios to its retained reader. Only the fixture's
+    // numeric trajectory and sample timestamp need seconds as a number.
+    type Instant = number | { readonly n: bigint; readonly d: bigint };
+    let ratioReads = 0;
+    function secondsOf(instant: Instant): number {
+      if (typeof instant === "number") return instant;
+      ++ratioReads;
+      assert.ok(instant.d > 0n);
+      const seconds = Number(instant.n) / Number(instant.d);
+      assert.ok(seconds >= 0 && seconds < Infinity);
+      return seconds;
+    }
     Object.defineProperties(trackedProd, {
       layerCamera: {
         configurable: true,
@@ -1294,8 +1306,9 @@ describe("renderDrawnVideo", (): void => {
       },
       layerStaged: {
         configurable: true,
-        value: (_entryId: string, second: number) => {
+        value: (_entryId: string, instant: Instant) => {
           ++stagedReads;
+          const second = secondsOf(instant);
           return {
             success: true as const,
             value: {
@@ -1318,8 +1331,9 @@ describe("renderDrawnVideo", (): void => {
       },
       layer: {
         configurable: true,
-        value: (entryId: string, second: number) => {
+        value: (entryId: string, instant: Instant) => {
           ++layerReads;
+          const second = secondsOf(instant);
           return {
             success: true as const,
             value: {
@@ -1525,7 +1539,28 @@ describe("renderDrawnVideo", (): void => {
 
     // 1. Browser capture describeDrawScene -> JSON CDP round-trip -> Node renderDrawnVideo (without production prop)
     //    matches direct in-process renderDrawnVideo({ production }) bit-for-bit on soundtrack WAV, digest, and warnings!
-    const describedSubject: IAutoMovieCaptureSubject = describeDrawScene("staged-video", drawScene);
+    function describeSound(): IAutoMovieCaptureSubject {
+      const before = ratioReads;
+      const subject = describeDrawScene("staged-video", drawScene);
+      assert.ok(ratioReads > before);
+      const trajectories = subject.soundSourcePreparation;
+      const cart = trajectories?.lines?.["l1"]?.place;
+      const kiosk = trajectories?.cues?.["kiosk-cue"]?.place;
+      assert.ok(cart && kiosk);
+      // JSON converts nonfinite coordinates to null. Check every original key first.
+      for (const place of [cart, kiosk])
+        for (const { position } of place.keys)
+          for (const coordinate of [position.x, position.y, position.z])
+            assert.ok(Math.abs(coordinate) < Infinity);
+      assert.equal(cart.keys[0]!.position.x, cartOffsetX);
+      assert.equal(kiosk.keys[0]!.position.x, siteOffsetX + 1);
+      const cut = kiosk.keys.find(({ frame }) => frame === 6);
+      assert.ok(cut?.cut);
+      // At 6/24 seconds the listener turns 180 degrees and the kiosk has moved half a metre.
+      assert.equal(cut.position.x, -(siteOffsetX + 1.5));
+      return subject;
+    }
+    const describedSubject: IAutoMovieCaptureSubject = describeSound();
     const serializedSubject: IAutoMovieCaptureSubject = JSON.parse(
       JSON.stringify(describedSubject),
     ) as IAutoMovieCaptureSubject;
@@ -1562,7 +1597,7 @@ describe("renderDrawnVideo", (): void => {
     cartOffsetX = -4;
     siteOffsetX = -3;
     const editedSubject: IAutoMovieCaptureSubject = JSON.parse(
-      JSON.stringify(describeDrawScene("staged-video", drawScene)),
+      JSON.stringify(describeSound()),
     ) as IAutoMovieCaptureSubject;
     const viaEdited: IHost = host(editedSubject, { read });
     const editedVideo: IAutoMovieDrawnVideoResult = requireVideoValue(
@@ -1577,7 +1612,7 @@ describe("renderDrawnVideo", (): void => {
     cartOffsetX = 4;
     siteOffsetX = 3;
     const restoredSubject: IAutoMovieCaptureSubject = JSON.parse(
-      JSON.stringify(describeDrawScene("staged-video", drawScene)),
+      JSON.stringify(describeSound()),
     ) as IAutoMovieCaptureSubject;
     const viaRestored: IHost = host(restoredSubject, { read });
     const restoredVideo: IAutoMovieDrawnVideoResult = requireVideoValue(

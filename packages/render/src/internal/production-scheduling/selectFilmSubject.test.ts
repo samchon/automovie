@@ -54,6 +54,7 @@ import { maskRoots } from "../semantic-mask/maskRoots";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import { createModel } from "../test/engine/createModel";
+import { prepareFilmSurfaceGraphics } from "./prepareFilmSurfaceGraphics";
 import { selectFilmSubject } from "./selectFilmSubject";
 
 interface IRecord {
@@ -2692,6 +2693,72 @@ describe("selectFilmSubject", (): void => {
     };
     await run([0, 1, 2, 3, 2, 1, 0]);
     for (const second of [1, 2, 3]) await run([second]);
+  });
+
+  test("a fresh display after a refused seek replaces earlier empty graphics", async () => {
+    const base = createTestProduction([{ shot: "sign", duration: 2 }]);
+    const scene = new THREE.Scene();
+    const panel = new THREE.Group();
+    panel.name = "panel";
+    scene.add(panel);
+    const plain = { ...createModel(), affordances: [] };
+    const display: IAutoMovieModel = {
+      ...plain,
+      affordances: [{ id: "face", frame: { translation: { x: 0, y: 1, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+        extent: null, width: 1, depth: 0.5 }],
+    };
+    let refused = true;
+    let shared = false;
+    const reads: number[] = [];
+    const reader: IAutoMovieProductionReader = Object.assign(Object.create(base) as IAutoMovieProductionReader, {
+      layer(entryId: string, seconds: number) {
+        reads.push(seconds);
+        if (seconds === 0.75 && refused)
+          return { success: false, value: null, errors: [{ reason: "refused", path: ["layer"] }] };
+        return { success: true, value: { type: "play", entryId, view: {
+          shotId: "sign", shotSecond: seconds, environmentChanges: false,
+          draws: [{ placement: "panel", model: seconds === 0 ? plain : display }],
+          surfaceGraphics: seconds === 0.75 ? [{
+            node: "panel", surface: "face", key: 0,
+            graphic: { emission: { kind: "emissive", luminance: 50 },
+              background: { r: 1, g: 0, b: 0, a: null, hex: null }, layers: [] },
+          }] : [],
+          fonts: [],
+        } } };
+      },
+    });
+    const graphics = prepareFilmSurfaceGraphics({
+      reader, scene, camera: new THREE.PerspectiveCamera(), placeAt: () => {},
+      playAt: () => base.layout.entries[0]!, hasLayer: () => shared,
+    });
+    const visible = (): boolean => {
+      let found = false;
+      panel.traverseVisible((node) => { if (node.name.includes("face")) found = true; });
+      return found;
+    };
+    try {
+      await graphics.ready(0);
+      await graphics.ready(0.25);
+      assert.deepEqual(reads, [0]);
+      shared = true;
+      await graphics.ready(0.5);
+      shared = false;
+      await graphics.ready(0.75);
+      await graphics.ready(0.5);
+      assert.deepEqual(reads, [0, 0.5, 0.75]);
+      assert.equal(visible(), false);
+      refused = false;
+      await graphics.ready(0.75);
+      assert.equal(visible(), true);
+      await graphics.ready(0.5);
+      assert.equal(visible(), false);
+      await graphics.ready(0.75);
+      assert.equal(visible(), true);
+      assert.deepEqual(reads, [0, 0.5, 0.75, 0.75, 0.5, 0.75]);
+    } finally {
+      graphics.dispose();
+    }
   });
 
   test("skips static layer reads without graphic tracks", async (): Promise<void> => {
