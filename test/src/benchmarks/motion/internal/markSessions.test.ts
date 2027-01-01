@@ -97,6 +97,56 @@ test("session accounting instruments the complete physical owner set before acce
   assert.equal(legacyMarked.split('name: "ownership.descriptors"').length, 6);
 });
 
+test("session accounting charges one span correction before either horizon and preserves lazy mass reads", () => {
+  const file = "packages/kinematics/src/internal/span-correcting/correctSpans.ts";
+  const legacy = "const until: number = lookUntil(timed, targets);";
+  const current = "const until: number = lookUntil(timed, targets, timed.cut === null ? [] : askLed(timed, step));";
+  const charge = 'ownerProbe.publish({ name: "corrections.spans", amount: 1, mode: "add" });';
+  const mark = (text: string) => markSessions().instrument(file, text);
+  const live = mark(source(file));
+  assert.equal(live.split(charge).length, 2);
+  assert.ok(live.includes(charge + "\n" + current));
+  for (const site of [legacy, current]) {
+    const marked = mark(site.replace("lookUntil(", "lookUntil /* horizon */ (\n"));
+    const body = marked.slice(0, marked.indexOf("import * as openProbe"));
+    assert.equal(body.trim(), charge + "\n" + site);
+    const program = stripTypeScriptTypes(body + "\nuntil");
+    for (const cut of [null, 0]) {
+      const events: string[] = [];
+      const timed = { get cut() { events.push("cut"); return cut; } };
+      const targets = [{}];
+      const masses = [{}];
+      const result: unknown = runInNewContext(program, {
+        timed, targets, step: 3,
+        ownerProbe: { publish: () => events.push("charge") },
+        askLed(input: unknown, step: number) {
+          events.push("mass");
+          assert.equal(input, timed);
+          assert.equal(step, 3);
+          return masses;
+        },
+        lookUntil(...args: unknown[]) {
+          events.push("horizon");
+          assert.equal(args.length, site === legacy ? 2 : 3);
+          assert.equal(args[0], timed);
+          assert.equal(args[1], targets);
+          if (site === current && cut === null) assert.ok(Array.isArray(args[2]) && args[2].length === 0);
+          if (site === current && cut !== null) assert.equal(args[2], masses);
+          return 17;
+        },
+      });
+      assert.equal(result, 17);
+      assert.deepEqual(events, site === legacy ? ["charge", "horizon"] :
+        cut === null ? ["charge", "cut", "horizon"] : ["charge", "cut", "mass", "horizon"]);
+    }
+    for (const extra of [legacy, current, "lookUntil(timed, other);"])
+      assert.throws(() => mark(site + "\n" + extra), /Unexpected/u);
+  }
+  for (const wrong of ["", "// " + current, JSON.stringify(legacy), current.replace("===", "!=="),
+    current.replace("askLed(timed, step)", "askLed(timed, 0)")])
+    assert.throws(() => mark(wrong), /Unexpected span horizon/u);
+});
+
 test("session accounting records one solve before either reuse strategy and counts only fresh searches", () => {
   const file = "packages/kinematics/src/internal/pose-solve/solvePose.ts";
   const previous = "const reused = props.rounds === 0 && previous !== undefined ? reuse(props, previous) : null;";

@@ -543,9 +543,16 @@ export function markSessions() {
       case movement + "schedule-setting/stretchTimes.ts":
         tally("if (solve === null) return", "clock.stretchAttempts");
         break;
-      case movement + "span-correcting/correctSpans.ts":
-        tally("const until: number = lookUntil(timed, targets);", "corrections.spans");
+      case movement + "span-correcting/correctSpans.ts": {
+        const horizons = [
+          "const until: number = lookUntil(timed, targets);",
+          "const until: number = lookUntil(timed, targets, timed.cut === null ? [] : askLed(timed, step));",
+        ].filter(code.has);
+        assert.equal(horizons.length, 1, "Unexpected span horizon in " + file);
+        assert.equal(code.find("lookUntil(").length, 1, "Unexpected lookUntil calls in " + file);
+        tally(horizons[0]!, "corrections.spans");
         break;
+      }
       case movement + "target-solving/solveMoment.ts": {
         const visit = "const weights: ReturnType<typeof weighUnknowns> = weighUnknowns({";
         replace(visit, count("components.visited") + "; " + note("component",
