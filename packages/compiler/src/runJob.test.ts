@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import { AutoMovieCompiler, type IAutoMovieCompilerJobRequest } from "./index";
 import { createJobQueue } from "./internal/job/createJobQueue";
+import { TrialExhausted } from "./internal/job/TrialExhausted";
 import { createDatabase } from "./internal/records/createDatabase";
 import { createStorage } from "./internal/test/createStorage";
 
@@ -1155,6 +1156,87 @@ test("a refused generation lookup cannot reach storage, production or verificati
   assert.equal(trial.usage().exceeded, "dependencies");
   assert.equal(trial.usage().reserved, 0);
 });
+
+test.each(["delivery", "registration", "verification", "refusal", "abort"])(
+  "a caller settles once across reentrant detach and failed cleanup (%s)", async (stage) => {
+    const database = createDatabase();
+    const trial = AutoMovieCompiler.createJobTrial();
+    const controller = new AbortController();
+    const failure = new Error(stage);
+    const refusal = new TrialExhausted("live", "verification");
+    let callerDrops = 0;
+    let sessionDrops = 0;
+    let verified = 0;
+    let finished!: () => void;
+    const detached = new Promise<void>((resolve) => { finished = resolve; });
+    const caller = new Proxy(controller.signal, {
+      get(target, key) {
+        if (key === "addEventListener") return (...args: Parameters<AbortSignal["addEventListener"]>) => {
+          target.addEventListener(...args);
+          if (stage === "registration") throw failure;
+          if (stage === "abort") controller.abort();
+        };
+        if (key === "removeEventListener") return (...args: Parameters<AbortSignal["removeEventListener"]>) => {
+          ++callerDrops;
+          target.dispatchEvent(new Event("abort"));
+          target.removeEventListener(...args);
+          const reason: unknown = undefined;
+          throw reason;
+        };
+        const value = Reflect.get(target, key, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const signal = new Proxy(database.signal, {
+      get(target, key) {
+        if (key === "removeEventListener") return (...args: Parameters<AbortSignal["removeEventListener"]>) => {
+          target.removeEventListener(...args);
+          if (++sessionDrops === 1) {
+            finished();
+            if (stage === "registration" || stage === "verification" || stage === "abort")
+              throw new Error("session cleanup");
+          }
+        };
+        const value = Reflect.get(target, key, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    try {
+      const source = database.snapshot("")!;
+      source.jobs = Object.defineProperty(controller, "signal", { value: caller });
+      const queue = createJobQueue({ ...database, signal }, { concurrency: 1, maximumBytes: 1 });
+      const job: IAutoMovieCompilerJobRequest = {
+        trial, storage: createStorage(), name: "settle", identity: "input", sdkIdentity: "sdk", maximumBytes: 1,
+        run: async () => ({ identity: "input", bytes: Uint8Array.of(7) }),
+        verify() {
+          ++verified;
+          if (stage === "verification") throw failure;
+          if (stage === "refusal") throw refusal;
+          return null;
+        },
+      };
+      const [answer] = await Promise.allSettled([queue("", job)]);
+      await detached;
+      if (stage === "refusal") {
+        assert.ok(answer.status === "fulfilled" && !answer.value.success);
+        assert.equal(answer.value.errors[0]?.kind, "result");
+        assert.equal(answer.value.errors[0]?.reason, refusal.message);
+      } else {
+        assert.equal(answer.status, "rejected");
+        assert.equal(answer.reason, stage === "verification" || stage === "registration" ? failure : undefined);
+      }
+      assert.equal(verified, stage === "registration" || stage === "abort" ? 0 : 1);
+      assert.deepEqual([callerDrops, sessionDrops, trial.usage().live, trial.usage().reserved], [1, 1, 0, 0]);
+      source.jobs = new AbortController();
+      const retry = await queue("", { ...job, verify: () => null });
+      assert.ok(retry.success);
+      assert.deepEqual(retry.value.bytes, Uint8Array.of(7));
+      assert.deepEqual([callerDrops, sessionDrops, trial.usage().live, trial.usage().reserved], [1, 2, 0, 0]);
+    } finally {
+      database.close();
+    }
+  },
+);
 
 test("a throwing session detach releases the only queue slot and byte before retry", async () => {
   const database = createDatabase();
