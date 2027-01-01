@@ -33,11 +33,12 @@ function products(compiler: Pick<IAutoMovieCompilerFamilies, "environment">, lay
 
 function findingsOf(result: {
   readonly success: boolean;
+  readonly errors?: readonly unknown[];
   readonly warnings?: readonly unknown[];
-}): { readonly errors: readonly unknown[]; readonly warnings: readonly unknown[] } {
+}): { readonly errors?: readonly unknown[]; readonly warnings?: readonly unknown[] } {
   return {
-    errors: result.success ? [] : (result as { readonly errors: readonly unknown[] }).errors,
-    warnings: result.warnings ?? [],
+    ...(result.success ? {} : { errors: result.errors }),
+    ...(result.warnings !== undefined && { warnings: result.warnings }),
   };
 }
 
@@ -597,21 +598,29 @@ test.each(["relation", "outline", "model"] as const)(
     assert.ok(compiler.replace([malformedInput]).success);
     const malformed = compiler.environment.compile("market");
     assert.ok(!malformed.success && malformed.errors.length > 0);
-    assert.deepEqual(malformed, freshRead(malformedInput).result);
+    assert.ok(malformed.value !== null);
+    const freshMalformed = freshRead(malformedInput);
+    assert.deepEqual(malformed, freshMalformed.result);
+    assert.deepEqual(compiler.environment.display(malformed.value), freshMalformed.shown);
+    assert.deepEqual(products(compiler, malformed.value), freshMalformed.products);
     const validInput = market(false, 8);
     assert.ok(compiler.replace([validInput]).success);
     const recovered = compiler.environment.compile("market");
     assert.ok(recovered.success);
     const freshRecovered = freshRead(validInput);
     assert.deepEqual(recovered, freshRecovered.result);
+    assert.deepEqual(compiler.environment.display(recovered.value!), freshRecovered.shown);
     assert.deepEqual(products(compiler, recovered.value!), freshRecovered.products);
     assert.ok(compiler.replace([market(true, 11)]).success);
     const undone = compiler.environment.compile("market");
     assert.deepEqual(undone, malformed);
+    assert.deepEqual(compiler.environment.display(undone.value!), freshMalformed.shown);
+    assert.deepEqual(products(compiler, undone.value!), freshMalformed.products);
 
     const restoredRead = async (
       input: IAutoMovieEnvironmentDeclaration,
       expected: ReturnType<AutoMovieCompiler["environment"]["compile"]>,
+      expectedFresh: ReturnType<typeof freshRead>,
       key: string,
     ) => {
       const firstRuns: string[] = [];
@@ -620,6 +629,7 @@ test.each(["relation", "outline", "model"] as const)(
         observe({ type, name }) { if (type === "execute") firstRuns.push(name); },
       });
       assert.ok(first.replace([input]).success);
+      const firstCalls = storage.calls.length;
       const stored = await first.keepResult({
         key: ["environment", "market", key],
         run: () => first.environment.compile("market"),
@@ -629,6 +639,9 @@ test.each(["relation", "outline", "model"] as const)(
       assert.equal(stored.success, expected.success);
       assert.deepEqual(stored.value.value, expected.value);
       assert.deepEqual(findingsOf(stored), findingsOf(expected));
+      assert.deepEqual(first.environment.display(stored.value.value), expectedFresh.shown);
+      assert.deepEqual(products(first, stored.value.value), expectedFresh.products);
+      assert.ok(storage.calls.slice(firstCalls).includes("store"));
       assert.ok(firstRuns.length > 0);
       const runs: string[] = [];
       using restored = new AutoMovieCompiler({
@@ -636,6 +649,7 @@ test.each(["relation", "outline", "model"] as const)(
         observe({ type, name }) { if (type === "execute") runs.push(name); },
       });
       assert.ok(restored.replace([input]).success);
+      const restoreCalls = storage.calls.length;
       const kept = await restored.keepResult({
         key: ["environment", "market", key],
         run: () => restored.environment.compile("market"),
@@ -645,13 +659,17 @@ test.each(["relation", "outline", "model"] as const)(
       assert.equal(kept.success, expected.success);
       assert.deepEqual(kept.value.value, expected.value);
       assert.deepEqual(findingsOf(kept), findingsOf(expected));
-      assert.ok(storage.calls.includes("read"));
+      assert.deepEqual(restored.environment.display(kept.value.value), expectedFresh.shown);
+      assert.deepEqual(products(restored, kept.value.value), expectedFresh.products);
+      const restoreTrace = storage.calls.slice(restoreCalls);
+      assert.ok(restoreTrace.includes("read"));
+      assert.ok(!restoreTrace.includes("store"));
       const opaque = new Set(["environment.place", "environment.solids", "environment.elements"]);
       assert.ok(runs.length > 0 && runs.every((name) => opaque.has(name)), JSON.stringify(runs));
       assert.ok(runs.length < firstRuns.length, `${runs.length} vs ${firstRuns.length}`);
     };
-    await restoredRead(market(true, 11), malformed, "malformed");
-    await restoredRead(market(false, 8), recovered, "valid");
+    await restoredRead(market(true, 11), malformed, freshMalformed, "malformed");
+    await restoredRead(market(false, 8), recovered, freshRecovered, "valid");
   },
 );
 
@@ -945,27 +963,33 @@ test.each([8, 16])("assembles and draws a space of %i weighted models without we
   assert.deepEqual(compiler.environment.display(result.value), display);
   assert.deepEqual(compiler.environment.compile("hall"), result);
 
-  // A changed weight changes only the mass answer; drawing still weighs nothing.
-  const changedRuns: string[] = [];
-  using changed = new AutoMovieCompiler({
-    observe({ type, name }) {
-      if (type === "execute") changedRuns.push(name);
-    },
-  });
-  assert.ok(changed.replace([...ids.map((id) => weightedCube(id, 3)), hall]).success);
-  const changedHall = changed.environment.compile("hall");
+  // A same-session mass-only edit reuses shapes, keeps drawing data and weighs nothing.
+  assert.ok(compiler.parts.replace(ids.map((id, index) => weightedCube(id, index === 0 ? 3 : 2))).success);
+  runs.length = 0;
+  const changedHall = compiler.environment.compile("hall");
   assert.ok(changedHall.success, JSON.stringify(changedHall.success || changedHall.errors));
-  const changedDisplay = changed.environment.display(changedHall.value);
+  assert.deepEqual(findingsOf(changedHall), findingsOf(result));
+  const changedDisplay = compiler.environment.display(changedHall.value);
   assert.ok(changedDisplay.success);
-  assert.deepEqual(changedDisplay.value.length, count);
-  assert.deepEqual(changedRuns.filter((name) =>
-    ["partModel.bodyMass", "partModel.finishMass", "partModel.mass"].includes(name)), []);
-  changedRuns.length = 0;
-  const changedProperties = changed.model.product({ target: "part-model", id: ids[0]! }, { type: "properties" });
+  assert.deepEqual(findingsOf(changedDisplay), findingsOf(display));
+  const drawingData = (draws: typeof display.value) => draws.map(({ placement, model }) => ({
+    placement, id: model.id, name: model.name, materials: model.materials, parts: model.parts,
+  }));
+  assert.deepEqual(drawingData(changedDisplay.value), drawingData(display.value));
+  const placementData = (placements: typeof result.value.placements) => placements.map(({
+    id, path, frame, bounds, iterations,
+  }) => ({ id, path, frame, bounds, iterations }));
+  assert.deepEqual(placementData(changedHall.value.placements), placementData(result.value.placements));
+  assert.equal(countOf("partModel.forms"), 0);
+  assert.equal(countOf("partModel.drawing"), 0);
+  assert.deepEqual(weighed(), []);
+  runs.length = 0;
+  const changedProperties = compiler.model.product({ target: "part-model", id: ids[0]! }, { type: "properties" });
   assert.ok(changedProperties.success && changedProperties.value !== null);
   assert.ok(nclose(changedProperties.value.mass, 3, 1e-12));
   assert.ok(nclose(changedProperties.value.inertia.xx, 1 / 2, 1e-12));
-  assert.equal(changedRuns.filter((name) => name === "partModel.mass").length, 1);
-  assert.equal(changedRuns.filter((name) => name === "partModel.finishMass").length, 1);
-  assert.equal(changedRuns.filter((name) => name === "partModel.bodyMass").length, 0);
+  assert.deepEqual(findingsOf(changedProperties), findingsOf(properties));
+  assert.equal(countOf("partModel.mass"), 1);
+  assert.equal(countOf("partModel.finishMass"), 1);
+  assert.equal(countOf("partModel.bodyMass"), 0);
 });

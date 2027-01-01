@@ -7,8 +7,10 @@ import type { IAutoMovieCompilerGenerator } from "../../session";
 import { box } from "../test/box";
 import { countInstalls } from "../test/countInstalls";
 import { DECLARATION_KINDS } from "../test/DECLARATION_KINDS";
+import { stillFilm } from "../test/stillFilm";
 import { createSession } from "./createSession";
 import type { IRegisteredKind } from "./IRegisteredKind";
+import type { IServices } from "./IServices";
 import { productionServices } from "./productionServices";
 import { sessionKinds } from "./sessionKinds";
 
@@ -77,6 +79,17 @@ function observedGenerator(
 const SNAPSHOT_READS = {
   version: 1, products: 1, rows: 1, durability: 1, staging: 1, archives: 1, install: 1,
 } as const;
+
+function findingsOf(result: {
+  readonly success: boolean;
+  readonly errors?: readonly unknown[];
+  readonly warnings?: readonly unknown[];
+}): { readonly errors?: readonly unknown[]; readonly warnings?: readonly unknown[] } {
+  return {
+    ...(result.success ? {} : { errors: result.errors }),
+    ...(result.warnings !== undefined && { warnings: result.warnings }),
+  };
+}
 
 test("import and construction register nothing and a narrow film request installs only film", () => {
   const { services, installed } = countInstalls(productionServices);
@@ -282,4 +295,119 @@ test("public compiler snapshots generators once and stateless operations leave t
   assert.equal(observed.calls.install, 1);
   assert.equal(observed.calls.product, 2);
   assert.deepEqual(observed.reads, SNAPSHOT_READS);
+});
+
+
+test("the baseline key array and the own-property loop have equal order with added descriptor probes", () => {
+  const measure = (candidate: boolean) => {
+    const probes = { ownKeys: 0, descriptor: 0, get: 0 };
+    let keyArrays = 0;
+    const target = { orchard: ["restExtent"], meadow: [] };
+    const observed = new Proxy(target, {
+      ownKeys(inner) {
+        ++probes.ownKeys;
+        return Reflect.ownKeys(inner);
+      },
+      getOwnPropertyDescriptor(inner, key) {
+        ++probes.descriptor;
+        return Reflect.getOwnPropertyDescriptor(inner, key);
+      },
+      get(inner, key, receiver) {
+        if (typeof key === "string") ++probes.get;
+        return Reflect.get(inner, key, receiver);
+      },
+    });
+    const seen: string[] = [];
+    if (!candidate) {
+      ++keyArrays;
+      for (const name of Object.keys(observed)) seen.push(name);
+    } else {
+      for (const name in observed) if (Object.hasOwn(observed, name)) seen.push(name);
+    }
+    return { seen, probes, keyArrays };
+  };
+  const baseline = measure(false);
+  const candidate = measure(true);
+  assert.deepEqual(baseline.seen, ["orchard", "meadow"]);
+  assert.deepEqual(candidate.seen, baseline.seen);
+  assert.deepEqual(candidate.probes.ownKeys, baseline.probes.ownKeys);
+  assert.deepEqual(candidate.probes.get, baseline.probes.get);
+  assert.equal(baseline.keyArrays, 1);
+  assert.equal(candidate.keyArrays, 0);
+  assert.ok(candidate.probes.descriptor > baseline.probes.descriptor,
+    `${candidate.probes.descriptor} vs ${baseline.probes.descriptor}`);
+  const kinds = sessionKinds([{
+    products: { orchard: ["restExtent"], meadow: [] } as never,
+    rows: { orchard: {} },
+  } as unknown as IAutoMovieCompilerGenerator]);
+  assert.deepEqual([...kinds.keys()].slice(0, 2), baseline.seen);
+  assert.equal(kinds.size, DECLARATION_KINDS.size + 2);
+});
+
+test("a film request with populated generators registers the same narrow families and answers as zero generators", () => {
+  const observed = Array.from({ length: 8 }, (_, i) => observedGenerator(
+    "v" + i,
+    { ["kind-" + i]: ["restExtent"] },
+    { rows: { ["kind-" + i]: {} } },
+  ));
+  const { services, installed } = countInstalls(productionServices);
+  let providerPasses = 0;
+  const wrappedServices: IServices = {
+    ...services,
+    model(registry, host) {
+      ++providerPasses;
+      const providers = host.providers();
+      assert.ok(providers.length >= observed.length);
+      return services.model(registry, host);
+    },
+  };
+  const zero = countInstalls(productionServices);
+  const generated = createSession({ generators: observed.map((one) => one.generator) }, wrappedServices);
+  const control = createSession({}, zero.services);
+  try {
+    assert.ok(generated.database.submit("", [stillFilm(100, 0)]).success);
+    assert.ok(control.database.submit("", [stillFilm(100, 0)]).success);
+    assert.deepEqual(installed, []);
+    assert.deepEqual(zero.installed, []);
+    assert.equal(generated.database.store.queries.size, 0);
+    assert.equal(control.database.store.queries.size, 0);
+    for (const one of observed) {
+      assert.deepEqual(one.reads, SNAPSHOT_READS);
+      assert.deepEqual(one.calls, { install: 0, product: 0 });
+    }
+    const read = (session: ReturnType<typeof createSession>) => {
+      const prepared = session.open("").film.prepare("film");
+      assert.ok(prepared.success && prepared.value !== null);
+      return prepared.value.frame(10);
+    };
+    const generatedFrame = read(generated);
+    const controlFrame = read(control);
+    assert.ok(generatedFrame.success);
+    assert.deepEqual(generatedFrame, controlFrame);
+    assert.deepEqual(findingsOf(generatedFrame), findingsOf(controlFrame));
+    assert.deepEqual(installed, zero.installed);
+    const generatedQueries = [...generated.database.store.queries.keys()].sort();
+    const controlQueries = [...control.database.store.queries.keys()].sort();
+    assert.deepEqual(generatedQueries, controlQueries);
+    assert.ok(generatedQueries.length > 0);
+    assert.ok(providerPasses <= 1);
+    const repeatQueries = generated.database.store.queries.size;
+    const repeatFrame = read(generated);
+    assert.deepEqual(repeatFrame, generatedFrame);
+    assert.equal(generated.database.store.queries.size, repeatQueries);
+    assert.deepEqual(installed, zero.installed);
+    assert.ok(providerPasses <= 1);
+    assert.ok(generated.database.submit("other", [stillFilm(100, 0)]).success);
+    const otherFrame = read(generated);
+    assert.deepEqual(otherFrame, generatedFrame);
+    assert.equal(generated.database.store.queries.size, repeatQueries);
+    assert.deepEqual(installed, zero.installed);
+    for (const one of observed) {
+      assert.deepEqual(one.reads, SNAPSHOT_READS);
+      assert.deepEqual(one.calls, { install: 0, product: 0 });
+    }
+  } finally {
+    generated.database.close();
+    control.database.close();
+  }
 });

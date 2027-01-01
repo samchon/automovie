@@ -1026,7 +1026,7 @@ test("nested mass rows retain link coordinates and finish nested link properties
         hinge: port(0.2, 0, 0),
       }) },
       rootExtra: { part: leaf(0.1, 0.1, 0.1, 0.7, { base: port(0, 0, 0) }) },
-      arm: { part: leaf(0.4, 0.1, 0.1, 2, {
+      arm: { part: leaf(0.4, 0.1, 0.2, 2, {
         pin: port(0, 0, 0),
         tip1: port(0.1, 0, 0),
         tip2: port(0.2, 0, 0),
@@ -1157,17 +1157,38 @@ test("nested mass rows retain link coordinates and finish nested link properties
   assert.deepEqual(finished, eager.value);
 
   // Independent parallel-axis expectations in each carrying link's frame.
-  interface Row { readonly mass: number; readonly x: number; readonly ixx: number; readonly iyy: number; }
-  const boxInertia = (mass: number, width: number, height: number, depth: number): { ixx: number; iyy: number } => ({
+  interface Row {
+    readonly mass: number;
+    readonly x: number;
+    readonly ixx: number;
+    readonly iyy: number;
+    readonly izz: number;
+  }
+  const boxInertia = (
+    mass: number,
+    width: number,
+    height: number,
+    depth: number,
+  ): { ixx: number; iyy: number; izz: number } => ({
     ixx: mass * (height * height + depth * depth) / 12,
-    iyy: mass * (width * width + height * height) / 12,
+    iyy: mass * (width * width + depth * depth) / 12,
+    izz: mass * (width * width + height * height) / 12,
+  });
+  const scaledInertia = (
+    inertia: { ixx: number; iyy: number; izz: number },
+    factor: number,
+  ): { ixx: number; iyy: number; izz: number } => ({
+    ixx: inertia.ixx * factor,
+    iyy: inertia.iyy * factor,
+    izz: inertia.izz * factor,
   });
   const summarize = (rows: readonly Row[]) => {
     const mass = rows.reduce((sum, one) => sum + one.mass, 0);
     const cx = rows.reduce((sum, one) => sum + one.mass * one.x, 0) / mass;
     const ixx = rows.reduce((sum, one) => sum + one.ixx, 0);
-    const iyy = rows.reduce((sum, one) => sum + one.iyy + one.mass * (one.x - cx) ** 2, 0);
-    return { mass, cx, ixx, iyy };
+    const iyy = rows.reduce((sum, one) => sum + one.iyy + one.mass * (one.x - cx) * (one.x - cx), 0);
+    const izz = rows.reduce((sum, one) => sum + one.izz + one.mass * (one.x - cx) * (one.x - cx), 0);
+    return { mass, cx, ixx, iyy, izz };
   };
   const rootExpected = summarize([
     { mass: 0.3, x: 0, ...boxInertia(0.3, 0.2, 0.2, 0.2) },
@@ -1175,7 +1196,7 @@ test("nested mass rows retain link coordinates and finish nested link properties
     { mass: 0.7, x: 0.25, ...boxInertia(0.7, 0.1, 0.1, 0.1) },
   ]);
   const armExpected = summarize([
-    { mass: 2, x: 0, ...boxInertia(2, 0.4, 0.1, 0.1) },
+    { mass: 2, x: 0, ...boxInertia(2, 0.4, 0.1, 0.2) },
     { mass: 0.5, x: 0.1, ...boxInertia(0.5, 0.1, 0.1, 0.1) },
     { mass: 0.25, x: 0.2, ...boxInertia(0.25, 0.1, 0.1, 0.1) },
   ]);
@@ -1186,7 +1207,7 @@ test("nested mass rows retain link coordinates and finish nested link properties
     expectPoint(actual.centerOfMass, { x: expected.cx, y: 0, z: 0 });
     assert.ok(nclose(actual.inertia.xx, expected.ixx, 1e-12), `${link} ixx ${actual.inertia.xx}`);
     assert.ok(nclose(actual.inertia.yy, expected.iyy, 1e-12), `${link} iyy ${actual.inertia.yy}`);
-    assert.ok(nclose(actual.inertia.zz, expected.iyy, 1e-12), `${link} izz ${actual.inertia.zz}`);
+    assert.ok(nclose(actual.inertia.zz, expected.izz, 1e-12), `${link} izz ${actual.inertia.zz}`);
     for (const cross of [actual.inertia.xy, actual.inertia.xz, actual.inertia.yz])
       assert.ok(nclose(cross, 0, 1e-12), `${link} cross ${cross}`);
   }
@@ -1224,9 +1245,40 @@ test("nested mass rows retain link coordinates and finish nested link properties
   assert.equal(scaledRow(0.03125).link, scaledArm);
   expectPoint(scaledRow(0.03125).localCom, { x: 0.1, y: 0, z: 0 });
   const scaledFinished = AutoMovieGeometryModel.finishPartMass(scaledParent);
-  assert.ok(scaledFinished.linkProperties[scaledRoot] !== undefined);
-  assert.ok(nclose(scaledFinished.linkProperties[scaledRoot]!.mass, 0.3 + (1 + 0.7) * 0.125, 1e-12));
-  assert.ok(nclose(scaledFinished.linkProperties[scaledArm]!.mass, (2 + 0.5 + 0.25) * 0.125, 1e-12));
+  const scaledArmExpected = summarize([
+    { mass: 2 * 0.125, x: 0, ...scaledInertia(boxInertia(2, 0.4, 0.1, 0.2), 0.03125) },
+    { mass: 0.5 * 0.125, x: 0.05, ...scaledInertia(boxInertia(0.5, 0.1, 0.1, 0.1), 0.03125) },
+    { mass: 0.25 * 0.125, x: 0.1, ...scaledInertia(boxInertia(0.25, 0.1, 0.1, 0.1), 0.03125) },
+  ]);
+  const scaledRootExpected = summarize([
+    { mass: 0.3, x: 0, ...boxInertia(0.3, 0.2, 0.2, 0.2) },
+    { mass: 1 * 0.125, x: 0.3, ...scaledInertia(boxInertia(1, 0.2, 0.2, 0.2), 0.03125) },
+    { mass: 0.7 * 0.125, x: 0.275, ...scaledInertia(boxInertia(0.7, 0.1, 0.1, 0.1), 0.03125) },
+  ]);
+  assert.deepEqual(Object.keys(scaledFinished.linkProperties).sort(), [scaledArm, scaledRoot].sort());
+  for (const [link, expected] of [
+    [scaledRoot, scaledRootExpected],
+    [scaledArm, scaledArmExpected],
+  ] as const) {
+    const actual = scaledFinished.linkProperties[link]!;
+    assert.ok(nclose(actual.mass, expected.mass, 1e-12), `${link} mass ${actual.mass}`);
+    expectPoint(actual.centerOfMass, { x: expected.cx, y: 0, z: 0 });
+    assert.ok(nclose(actual.inertia.xx, expected.ixx, 1e-12), `${link} ixx ${actual.inertia.xx}`);
+    assert.ok(nclose(actual.inertia.yy, expected.iyy, 1e-12), `${link} iyy ${actual.inertia.yy}`);
+    assert.ok(nclose(actual.inertia.zz, expected.izz, 1e-12), `${link} izz ${actual.inertia.zz}`);
+    for (const cross of [actual.inertia.xy, actual.inertia.xz, actual.inertia.yz])
+      assert.ok(nclose(cross, 0, 1e-12), `${link} cross ${cross}`);
+  }
+  // The uniformly scaled arm tensor follows the fifth-power factor from the unscaled arm link.
+  const unscaledArm = finished.linkProperties[armLink]!;
+  const scaledArmActual = scaledFinished.linkProperties[scaledArm]!;
+  assert.ok(nclose(scaledArmActual.mass, unscaledArm.mass * 0.125, 1e-12));
+  assert.ok(nclose(scaledArmActual.centerOfMass.x, unscaledArm.centerOfMass.x * 0.5, 1e-12));
+  for (const axis of ["xx", "yy", "zz"] as const)
+    assert.ok(nclose(scaledArmActual.inertia[axis], unscaledArm.inertia[axis] * 0.03125, 1e-12),
+      `arm scaled ${axis}`);
+  for (const cross of ["xy", "xz", "yz"] as const)
+    assert.ok(nclose(scaledArmActual.inertia[cross], 0, 1e-12), `arm scaled ${cross}`);
 });
 
 test("deferred mass never needs a physical form for a simple drawing", () => {

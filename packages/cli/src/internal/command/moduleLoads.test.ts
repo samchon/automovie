@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, test, vi } from "vitest";
 
 const GUARDED = [
@@ -40,6 +41,23 @@ async function withRoot(run: (root: string) => Promise<void>): Promise<void> {
   }
 }
 
+async function withCwd(root: string, run: () => Promise<void>): Promise<void> {
+  const previous: string = process.cwd();
+  process.chdir(root);
+  try {
+    await run();
+  } finally {
+    process.chdir(previous);
+  }
+}
+
+function manifestVersion(): string {
+  const file: string = fileURLToPath(new URL("../../../package.json", import.meta.url));
+  const manifest = JSON.parse(fs.readFileSync(file, "utf8")) as { readonly version?: unknown };
+  assert.equal(typeof manifest.version, "string");
+  return manifest.version as string;
+}
+
 describe("CLI dispatch module loads", () => {
   afterEach(() => {
     vi.resetModules();
@@ -47,22 +65,24 @@ describe("CLI dispatch module loads", () => {
     vi.restoreAllMocks();
   });
 
-  test("version prints the manifest version without loading the SDK or a production host", async () => {
+  test("version prints the actual manifest version without loading the SDK or a production host", async () => {
     vi.resetModules();
     guardHeavy();
     const stdout = capture(process.stdout);
-    const { runCliCommand } = await import("./runCliCommand");
-    assert.equal(await runCliCommand(["node", "automovie", "--version"], process.cwd()), 0);
-    assert.match(stdout.join("").trim(), /^\d+\.\d+\.\d+$/u);
+    const { AutoMovieCliCommand } = await import("../../command/AutoMovieCliCommand");
+    assert.equal(await AutoMovieCliCommand.run(["node", "automovie", "--version"]), 0);
+    assert.equal(stdout.join("").trim(), manifestVersion());
   });
 
   test("help resolves without an installed host or SDK modules", async () => {
     vi.resetModules();
     guardHeavy();
     const stdout = capture(process.stdout);
-    const { runCliCommand } = await import("./runCliCommand");
+    const { AutoMovieCliCommand } = await import("../../command/AutoMovieCliCommand");
     await withRoot(async (root: string): Promise<void> => {
-      assert.equal(await runCliCommand(["node", "automovie", "--help"], root), 0);
+      await withCwd(root, async (): Promise<void> => {
+        assert.equal(await AutoMovieCliCommand.run(["node", "automovie", "--help"]), 0);
+      });
     });
     assert.ok(stdout.join("").length > 0);
   });
@@ -72,25 +92,32 @@ describe("CLI dispatch module loads", () => {
     guardHeavy();
     const stdout = capture(process.stdout);
     const stderr = capture(process.stderr);
-    const { runCliCommand } = await import("./runCliCommand");
-    assert.equal(await runCliCommand(["node", "automovie", "--version", "extra"], process.cwd()), 1);
+    const { AutoMovieCliCommand } = await import("../../command/AutoMovieCliCommand");
+    assert.equal(await AutoMovieCliCommand.run(["node", "automovie", "--version", "extra"]), 1);
     assert.match(stderr.join(""), /--version must be the only argument\./u);
     assert.equal(stdout.join(""), "");
-    assert.equal(await runCliCommand(["node", "automovie", "--version"], process.cwd()), 0);
-    assert.match(stdout.join("").trim(), /^\d+\.\d+\.\d+$/u);
+    assert.equal(await AutoMovieCliCommand.run(["node", "automovie", "--version"]), 0);
+    assert.equal(stdout.join("").trim(), manifestVersion());
   });
 
-  test("a compiler-using graph loads through the same boundary detector", async () => {
+  test("a real create command runs through its external file boundary with SDK guards active", async () => {
     vi.resetModules();
     guardHeavy();
-    await assert.rejects(async () => {
-      await import("@automovie/compiler");
-    }, (error: unknown) => {
-      const message = error instanceof Error
-        ? `${error.message} ${(error as { cause?: Error }).cause?.message ?? ""}`
-        : String(error);
-      assert.match(message, /eager load of @automovie\/compiler/u);
-      return true;
+    capture(process.stdout);
+    const { AutoMovieCliCommand } = await import("../../command/AutoMovieCliCommand");
+    await withRoot(async (root: string): Promise<void> => {
+      const directory: string = path.join(root, "film");
+      await withCwd(root, async (): Promise<void> => {
+        assert.equal(
+          await AutoMovieCliCommand.run(["node", "automovie", "create", directory, "--name", "demo-film"]),
+          0,
+        );
+      });
+      const manifest = JSON.parse(fs.readFileSync(path.join(directory, "package.json"), "utf8")) as {
+        readonly name?: unknown;
+      };
+      assert.equal(manifest.name, "demo-film");
+      assert.ok(fs.readdirSync(directory).length > 1);
     });
   });
 });

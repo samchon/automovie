@@ -118,13 +118,13 @@ test.each([8, 16])("prepares and reads %i declared mesh drawings by reference wi
       type: "leaf",
       element: {
         shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
-        drawing: { type: "mesh", mesh: {
-          positions: positions.slice(), indices: indices.slice(), normals: null, uvs: null, skin: null,
-        } },
         weight: { type: "measured", kg: 2 },
         color: "#808080",
         roughness: 0.5,
       },
+      drawing: { type: "mesh", mesh: {
+        positions: positions.slice(), indices: indices.slice(), normals: null, uvs: null, skin: null,
+      } },
       ports: { base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
     } },
   });
@@ -139,7 +139,13 @@ test.each([8, 16])("prepares and reads %i declared mesh drawings by reference wi
   const countOf = (name: string): number => runs.filter((one) => one === name).length;
   const weighed = (): number[] =>
     ["partModel.bodyMass", "partModel.finishMass", "partModel.mass"].map(countOf);
-  using fresh = new AutoMovieCompiler({ capacity: 0 });
+  const freshRuns: string[] = [];
+  using fresh = new AutoMovieCompiler({
+    capacity: 0,
+    observe({ type, name }) {
+      if (type === "execute") freshRuns.push(name);
+    },
+  });
   assert.ok(fresh.parts.replace(ids.map(meshModel)).success);
   for (const id of ids) {
     const ref = { type: "reference", target: "part-model", id } as const;
@@ -156,7 +162,9 @@ test.each([8, 16])("prepares and reads %i declared mesh drawings by reference wi
       assert.ok(meshPositions.length > 0 && meshPositions.length % 3 === 0);
       const corners = new Set<string>();
       for (let i = 0; i < meshPositions.length; i += 3) {
-        const [x, y, z] = [meshPositions[i]!, meshPositions[i + 1]!, meshPositions[i + 2]!];
+        const x: number = meshPositions[i]!;
+        const y: number = meshPositions[i + 1]!;
+        const z: number = meshPositions[i + 2]!;
         assert.ok(nclose(Math.abs(x), 0.1, 1e-12), String(x));
         assert.ok(nclose(Math.abs(y), 0.1, 1e-12), String(y));
         assert.ok(nclose(Math.abs(z), 0.1, 1e-12), String(z));
@@ -174,7 +182,9 @@ test.each([8, 16])("prepares and reads %i declared mesh drawings by reference wi
       assert.ok(normals !== null);
       assert.equal(normals.length, meshPositions.length);
       for (let i = 0; i < normals.length; i += 3) {
-        const [x, y, z] = [normals[i]!, normals[i + 1]!, normals[i + 2]!];
+        const x: number = normals[i]!;
+        const y: number = normals[i + 1]!;
+        const z: number = normals[i + 2]!;
         assert.equal([x, y, z].filter((value) => Math.abs(value) === 1).length, 1);
         assert.equal([x, y, z].filter((value) => value === 0).length, 2);
       }
@@ -188,6 +198,8 @@ test.each([8, 16])("prepares and reads %i declared mesh drawings by reference wi
         assert.deepEqual(read, freshRead);
         assert.deepEqual(prepared.value.read({ type: "mesh", part, state: {} }), read);
         assert.deepEqual(weighed(), [0, 0, 0]);
+        assert.deepEqual(freshRuns.filter((name) =>
+          ["partModel.bodyMass", "partModel.finishMass", "partModel.mass"].includes(name)), []);
       } finally {
         freshPrepared.value.close();
       }
@@ -265,6 +277,27 @@ test("nested part-model mass products keep link coordinates and weigh once", () 
   const moments = compiler.model.product(ref, { type: "moments" });
   assert.ok(moments.success && moments.value !== null);
   assert.equal(Object.keys(moments.value).length, 2);
+  const freshMoments = fresh.model.product(ref, { type: "moments" });
+  assert.ok(freshMoments.success && freshMoments.value !== null);
+  assert.deepEqual(moments, freshMoments);
+  const byMass = Object.values(moments.value).sort((left, right) => left.mass - right.mass);
+  assert.equal(byMass.length, 2);
+  assert.ok(nclose(byMass[0]!.mass, 1, 1e-12));
+  assert.deepEqual(byMass[0]!.centerOfMass, { x: 0, y: 0, z: 0 });
+  for (const axis of ["x", "y", "z"] as const)
+    assert.ok(nclose(byMass[0]!.inertia[axis], 0.08 / 12, 1e-12), `base moment ${axis}`);
+  assert.ok(nclose(byMass[0]!.inertiaRotation.x, 0, 1e-12));
+  assert.ok(nclose(byMass[0]!.inertiaRotation.y, 0, 1e-12));
+  assert.ok(nclose(byMass[0]!.inertiaRotation.z, 0, 1e-12));
+  assert.ok(nclose(byMass[0]!.inertiaRotation.w, 1, 1e-12));
+  assert.ok(nclose(byMass[1]!.mass, 2, 1e-12));
+  assert.deepEqual(byMass[1]!.centerOfMass, { x: 0.5, y: 0, z: 0 });
+  for (const axis of ["x", "y", "z"] as const)
+    assert.ok(nclose(byMass[1]!.inertia[axis], 2 * 0.08 / 12, 1e-12), `child moment ${axis}`);
+  assert.ok(nclose(byMass[1]!.inertiaRotation.x, 0, 1e-12));
+  assert.ok(nclose(byMass[1]!.inertiaRotation.y, 0, 1e-12));
+  assert.ok(nclose(byMass[1]!.inertiaRotation.z, 0, 1e-12));
+  assert.ok(nclose(byMass[1]!.inertiaRotation.w, 1, 1e-12));
   const properties = compiler.model.product(ref, { type: "properties" });
   assert.ok(properties.success && properties.value !== null);
   assert.ok(nclose(properties.value.mass, 3, 1e-12));
@@ -287,6 +320,9 @@ test("nested part-model mass products keep link coordinates and weigh once", () 
   runs.length = 0;
   const scene = compiler.model.product(ref, { type: "scene" });
   assert.ok(scene.success && scene.value.body !== null);
+  const freshScene = fresh.model.product(ref, { type: "scene" });
+  assert.ok(freshScene.success && freshScene.value.body !== null);
+  assert.deepEqual(scene, freshScene);
   assert.ok(scene.value.body.centerOfMass !== null);
   assert.ok(nclose(scene.value.body.mass, 3, 1e-12));
   assert.ok(nclose(scene.value.body.centerOfMass.x, 1 / 3, 1e-12));
