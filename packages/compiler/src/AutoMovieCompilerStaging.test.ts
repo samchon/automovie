@@ -2257,7 +2257,12 @@ describe("What a staging wants to have reported", (): void => {
     });
 
     test("timed admission reuses published point names through a literal collision, edit and undo", () => {
-      using retained = new AutoMovieCompiler();
+      const fallback: string[] = [];
+      using retained = new AutoMovieCompiler({
+        observe({ name, type }) {
+          if (name === "stagingCompilation.legacyPoints") fallback.push(type);
+        },
+      });
       using rebuild = vi.spyOn(AutoMovieKinematicsRigMaking, "siteNames");
       const control = AutoMovieKinematicsRigMaking.siteNames(["ground"], ["ground", "ground#contact"]);
       assert.equal(control.get("ground"), "ground#contact#contact");
@@ -2309,6 +2314,7 @@ describe("What a staging wants to have reported", (): void => {
       readFrame(true, "patch");
       assert.deepEqual(readFrame(false), first);
       assert.deepEqual(calls, Array(20).fill(0));
+      assert.deepEqual(fallback, []);
     });
 
     test.each(["absent", "empty"])("timed admission distinguishes an %s point table and skips surface selectors", (table) => {
@@ -2361,6 +2367,97 @@ describe("What a staging wants to have reported", (): void => {
         assert.equal(rebuild.mock.calls.length, 0);
       }
       assert.ok(legacy.mock.calls.length > 0);
+    });
+
+    test("timed admission reuses legacy names across clock edits and keys each naming input", () => {
+      const make = AutoMovieKinematicsRigMaking.environment;
+      // Model older rigs from three editions of the lamp. Change one naming
+      // input at a time while keeping the selected bench and its relation.
+      using legacy = vi.spyOn(AutoMovieKinematicsRigMaking, "environment").mockImplementation((...args) => {
+        const { publishedPoints: _names, ...rig } = make(...args);
+        const x = args[2].find(({ path }) => path[0] === "lamp")?.frame.position.x;
+        assert.equal(rig.links.length, 1);
+        const root = x === 6 ? "foundation" : "ground";
+        return {
+          ...rig,
+          links: [{ ...rig.links[0]!, id: root }],
+          sites: rig.sites!.filter(({ id }) => x !== 7 || id !== "lamp").map((site) => ({
+            ...site,
+            id: site.id === "lantern" ? "lamp" : site.id,
+            on: { ...site.on, id: root },
+          })),
+        };
+      });
+      using rebuild = vi.spyOn(AutoMovieKinematicsRigMaking, "siteNames");
+      const names: string[] = [];
+      let plays = 0;
+      using compiler = new AutoMovieCompiler({
+        observe({ name, type }) {
+          if (name === "stagingCompilation.legacyPoints" && (type === "execute" || type === "reuse"))
+            names.push(type);
+          if (name === "stagingCompilation.played" && type === "execute") ++plays;
+        },
+      });
+      const base = marketDecl();
+      const ask = (second: number, x: number, renamed = false) => {
+        const environment: IAutoMovieEnvironmentDeclaration = {
+          ...base,
+          entries: base.entries.map((entry) => entry.type === "place" && entry.id === "lamp"
+            ? { ...entry, id: renamed ? "lantern" : "lamp", place: { offset: { x, y: 0, z: 0 } } }
+            : entry),
+        };
+        const stage = makeMarketStaging("legacy-edit", second, [
+          switchAt("wrecked"),
+          {
+            type: "relation", id: "attached",
+            during: { type: "interval", from: { type: "instant", id: "crash" }, to: { type: "instant", id: "stop" } },
+            a: { type: "body", body: "sitter" },
+            b: { type: "body", body: "market", frame: "bench" },
+            meet: "frames",
+          },
+        ], [{
+          id: "sitter", rig: { type: "reference", target: "rig", id: "ball" },
+          start: { in: { type: "world" }, place: { position: { x: -3, y: 0.25, z: 0 }, rotation: still } },
+        }]);
+        assert.ok(compiler.replace([stage, environment, ball]).success);
+        const result = compiler.staging.motion({ staging: stage.id });
+        assert.ok(!result.success);
+        assert.deepEqual(result.errors.filter(({ producer, kind }) =>
+          producer === "staging.environmentAxes" && kind === "reference"
+        ).map(({ segments, value, reason }) => [segments, value, reason]), [
+          [["statements", 4, "b", "frame"], "bench",
+            `Relation "attached" refers to frame "bench" absent from "market" at ${second} s.`],
+        ]);
+        return result;
+      };
+      const first = ask(1, 5);
+      assert.deepEqual(names, ["execute"]);
+      const before = plays;
+      assert.deepEqual(compiler.staging.motion({ staging: "legacy-edit" }), first);
+      assert.equal(plays, before);
+      assert.deepEqual(names, ["execute"]);
+      ask(2, 5);
+      assert.equal(plays, before + 1);
+      assert.deepEqual(names, ["execute", "reuse"]);
+      assert.deepEqual(ask(1, 5), first);
+      assert.equal(rebuild.mock.calls.length, 1);
+      names.length = 0;
+      ask(3, 6); // Link only.
+      ask(4, 7); // Point set differs from the original.
+      ask(5, 5, true); // Published anchor differs from the original.
+      ask(6, 5); // Force another play with the original naming inputs.
+      assert.deepEqual(names, ["execute", "execute", "execute", "reuse"]);
+      assert.equal(rebuild.mock.calls.length, 4);
+      const inputs = rebuild.mock.calls.map(([links, published]) => [[...links], [...published]]);
+      const original = inputs[0]![1]!;
+      assert.ok(original.includes("lamp"));
+      assert.deepEqual(inputs, [
+        [["ground"], original],
+        [["foundation"], original],
+        [["ground"], original],
+        [["ground"], original.map((id) => id === "lamp" ? "lantern" : id)],
+      ]);
+      assert.ok(legacy.mock.calls.length >= 4);
     });
 
     test("checks a selected relation's frame against the layout on the right of the cut", () => {
