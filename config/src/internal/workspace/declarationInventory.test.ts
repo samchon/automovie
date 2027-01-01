@@ -7,7 +7,9 @@ import { test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
 import { placeConsumers, placeLedger, placeSources } from "./placeLedger.ts";
-import { commonArchetypeCalls, initialCommonCalls, mountAndShirtCalls } from "./testSupport/commonArchetypeCalls.ts";
+import { commonArchetypeCalls } from "./testSupport/commonArchetypeCalls.ts";
+import { initialCommonCalls } from "./testSupport/initialCommonCalls.ts";
+import { mountAndShirtCalls } from "./testSupport/mountAndShirtCalls.ts";
 
 interface IIdentity {
   module: string;
