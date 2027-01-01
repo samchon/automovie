@@ -1391,6 +1391,26 @@ describe("Unread names across referenced models", (): void => {
     ]);
   });
 
+  test("a replacement draw forwards width without hiding a plain sibling's default", (): void => {
+    const draw: IAutoMovieModelDraw = { family: "outer", units: { width: "m" }, fixed: { width: 0.3 } };
+    const changed = reference("panel", { draw });
+    const plain = reference("panel");
+    const panel: IAutoMoviePartUse = {
+      draw: { family: "panel", units: { width: "m" } }, values: { width: 0.2 }, part: boxLeaf(),
+    };
+    const original = size("references", "panel", "root", "values", "width");
+    const replacement = size("root", "part", "uses", "changed", "draw", "fixed", "width");
+    assert.deepEqual(unreadOf({ part: around({ changed }) }, { panel }), [replacement]);
+    for (const [uses, expected] of [
+      [{ changed, plain }, [replacement, original]],
+      [{ plain, changed }, [original, replacement]],
+    ] as const) {
+      const root = { part: around(uses) };
+      assert.deepEqual(unreadOf(root, { panel }), expected);
+      assert.deepEqual(unreadOf(root, { panel: { ...panel, part: boxLeaf({ dimension: "width" }) } }), []);
+    }
+  });
+
   test("a size with a unit or a limit alone is not handed on and makes no row active", (): void => {
     const unit: IAutoMovieModelDraw = { family: "outer", units: { width: "m" } };
     const limited: IAutoMovieModelDraw = {

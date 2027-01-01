@@ -69,6 +69,37 @@ describe("measureQuadraticIterate", () => {
     }
   });
 
+  test("retains both residuals when a rounded product equals the right hand side", () => {
+    // (1 + h)(1 - h) = 1 - h² rounds to 1. Subtracting 1 first exposes the tail.
+    const h = 1 / 134217728;
+    const input: QuadraticData = {
+      ...data, p: Float64Array.of(0), q: Float64Array.of(-1), normq: 1,
+      values: Float64Array.of(1 + h),
+    };
+    const reading = measureQuadraticIterate(input, {
+      ...state, x: Float64Array.of(1 - h), s: Float64Array.of(0), z: Float64Array.of(1 - h),
+    }, createQuadraticResiduals(input));
+    assert.equal(reading.rx[0], h * h);
+    assert.equal(reading.rz[0], -h * h);
+  });
+
+  test("measures the gap before equal rounded objectives hide it", () => {
+    // The linear cost is exactly 1 - h² and the dual cost is exactly 1.
+    const h = 1 / 134217728;
+    const input: QuadraticData = {
+      ...data, p: Float64Array.of(0), q: Float64Array.of(1 + h), normq: 1 + h,
+      values: Float64Array.of(-1), b: Float64Array.of(-1),
+    };
+    const reading = measureQuadraticIterate(input, {
+      ...state, x: Float64Array.of(1 - h), s: Float64Array.of(0), z: Float64Array.of(1),
+    }, createQuadraticResiduals(input));
+    assert.equal(reading.objective, 1);
+    assert.equal(reading.dualObjective, 1);
+    assert.equal(reading.gap, h * h);
+    assert.equal(reading.relativeGap, h * h);
+    assert.equal(reading.rt, -h * h);
+  });
+
   test("reads both objectives, their gap and the scaled residual norms", () => {
     const reading = measureQuadraticIterate(data, state, createQuadraticResiduals(data));
     // Primal x^2 - 4 x = -3; dual -b'z - x'Px / 2 = -3.
