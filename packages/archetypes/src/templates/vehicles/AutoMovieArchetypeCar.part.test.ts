@@ -101,8 +101,10 @@ test("Car exposes rearDoorAxle, buttonPress, seatHeight, wiper follower and slid
     ),
     "Ackermann steering couplings",
   );
-  assert.ok((hatchRead.dimensions?.seatHeight ?? 0) >= 0.127, "seatHeight lower SAE J1100 bound");
-  assert.ok((hatchRead.dimensions?.seatHeight ?? 0) <= 0.405, "seatHeight upper SAE J1100 bound");
+  const seatHeight = hatchRead.dimensions?.["drawn/seatHeight"];
+  assert.ok(typeof seatHeight === "number", "drawn seat height");
+  assert.ok(seatHeight >= 0.127, "seatHeight lower SAE J1100 bound");
+  assert.ok(seatHeight <= 0.405, "seatHeight upper SAE J1100 bound");
 
   const van = read(AutoMovieArchetypeCar.part({ kind: "van", model: "transitL1" }));
   const sliding = van.couplings?.find((c) => c.type === "table" && c.follower.of === "drawn:slidingDoorOut");
