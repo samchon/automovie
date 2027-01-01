@@ -5,6 +5,7 @@ import { test } from "vitest";
 import type { ISurfaceGapBody } from "../surface-gap/ISurfaceGapBody";
 import { createSurfaceGap } from "../surface-gap/createSurfaceGap";
 import { createSurfaceGapWorkspace } from "../surface-gap/createSurfaceGapWorkspace";
+import { packSurfaceGapTriangles } from "../surface-gap/packSurfaceGapTriangles";
 import { prepareSurfaceGap } from "../surface-gap/prepareSurfaceGap";
 import { readSurfaceGap } from "../surface-gap/readSurfaceGap";
 import { countArrayElements } from "../test/countArrayElements";
@@ -20,6 +21,87 @@ const cube = (under: number): ISurfaceGapBody => prepareSurfaceGap({
 
 /** A gap to the picometre, since a distance is found by a search. */
 const rounded = (gap: number): number => Math.round(gap * 1e12) / 1e12;
+
+test("wrap preparation reads each core once and excludes overlapping balls with separated boxes", () => {
+  const origin = { x: 0, y: 0, z: 0 };
+  const frame = { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const point = prepareSurfaceGap({ kind: "points", parts: [[origin]], radius: 0, disc: null }).value!;
+  for (const count of [8, 16]) {
+    const visits: number[] = [];
+    const bodies = Array.from({ length: count }, (_, index) => {
+      const support = cube(index === count - 1 ? 0.25 : 0.5);
+      return { ...support, cores: new Proxy(support.cores!, {
+        get(target, key) {
+          if (key === "0") visits.push(index);
+          return Reflect.get(target, key, target);
+        },
+      }) };
+    });
+    const around = prepareWrapSurroundings(bodies);
+    assert.deepEqual(visits, bodies.map((_, i) => i));
+    const work = createSurfaceGapWorkspace([...bodies, point]);
+    const gap = createSurfaceGap();
+    visits.length = 0;
+    const direct: number[] = [];
+    for (const body of bodies)
+      if (readSurfaceGap(body, frame, point, frame, 0.375, work, gap)) direct.push(rounded(gap.distance));
+    assert.deepEqual(direct, [0.25]);
+    assert.equal(visits.length, count);
+    visits.length = 0;
+    const actual: number[] = [];
+    around.meet(() => origin, () => origin, 0.375, (distance) => actual.push(rounded(distance)));
+    assert.deepEqual(actual, direct);
+    assert.deepEqual(visits, [count - 1]);
+  }
+});
+
+test("wrap candidates retain disc and ground bounds despite stale external hints", () => {
+  const coin = prepareSurfaceGap({
+    kind: "points", parts: [[{ x: 0, y: 0, z: 0 }]], radius: 0,
+    disc: { axis: { x: 0, y: 1, z: 0 }, radius: 1 },
+  }).value!;
+  const ground = packSurfaceGapTriangles(
+    Float64Array.of(-1, 0, -1, 0, 0, 1, 1, 0, -1),
+    { holds: "ground", floor: 0, spread: 0, seeds: Float64Array.of(0, 0, 0) },
+  );
+  const stale = { ...coin, hasDisc: false };
+  const { index } = prepareWrapSurroundings([coin, cube(0.5), ground, stale]);
+  // Below the disc and triangle planes but inside their enclosing balls.
+  // The cube ends at -0.5 and its tighter box excludes this segment.
+  const hits: number[] = [];
+  let cursor = 0;
+  for (;;) {
+    cursor = index.next(cursor, 0, -0.25, 0, 0.25, -0.25, 0, 0.125);
+    if (cursor < 0) break;
+    hits.push(index.body(cursor));
+    ++cursor;
+  }
+  assert.deepEqual(hits, [0, 2, 3]);
+});
+
+test("wrap bounds include growth and equality across nested and repeated reads", () => {
+  const ball = prepareSurfaceGap({
+    kind: "points", parts: [[{ x: 0, y: -1, z: 0 }]], radius: 0.75, disc: null,
+  }).value!;
+  const around = prepareWrapSurroundings([ball, cube(0.5)]);
+  const point = () => ({ x: 0, y: 0, z: 0 });
+  const first = around.index.next(0, 0, 0, 0, 0, 0, 0, 0.25);
+  assert.ok(first >= 0);
+  assert.equal(around.index.body(first), 0);
+  assert.equal(around.index.next(first + 1, 0, 0, 0, 0, 0, 0, 0.25), -1);
+  const gaps: number[] = [];
+  const read = (limit: number) => around.meet(point, point, limit, (gap) => gaps.push(rounded(gap)));
+  read(0.25);
+  assert.deepEqual(gaps, []);
+  around.meet(point, point, 1, (gap) => {
+    gaps.push(rounded(gap));
+    if (gaps.length === 1) read(0.375);
+  });
+  assert.deepEqual(gaps, [0.25, 0.25, 0.5]);
+  gaps.length = 0;
+  read(1);
+  assert.deepEqual(gaps, [0.25, 0.5]);
+});
 
 test("wrapping prunes distant faces before exact projection of a point bar", () => {
   const origin = { x: 0, y: 0, z: 0 };

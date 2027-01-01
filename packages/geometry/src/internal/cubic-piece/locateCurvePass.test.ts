@@ -2,11 +2,80 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { cubicRange } from "./cubicRange";
 import { cubicTravel } from "./cubicTravel";
+import { curveKnotSecond } from "./curveKnotSecond";
 import { locateCurvePass } from "./locateCurvePass";
 import { locateCurvePiece } from "./locateCurvePiece";
 import { readStagedCurve } from "./readStagedCurve";
+
+test("a single pass needs no total period when both local spans are finite", () => {
+  const length = powerOfTwo(1023);
+  const times = Float64Array.of(-length, 0, length);
+  // Neither local span overflows. Only repeating this clock needs their sum.
+  assert.deepEqual(locateCurvePiece(times, 0, "right"), { piece: 1, pass: 0, seconds: 0, outside: false });
+  assert.deepEqual(locateCurvePiece(times, 0, "left"), { piece: 0, pass: 0, seconds: length, outside: false });
+  assert.throws(() => locateCurvePiece(times, 0, "right", 2), /representable positive period/);
+});
+
+test("shifted knots retain both sides when the first two starts round together", () => {
+  const span = Number.MAX_SAFE_INTEGER + 1;
+  const curve: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1, 2, span),
+    coefficients: Float64Array.of(3, 0, 0, 0, 5, 2, 0, 0, 9, 0, 0, 0),
+    repeats: { count: 2, rise: Float64Array.of(10) }, terminal: Float64Array.of(21),
+  };
+  const value = new Float64Array(1);
+  const rate = new Float64Array(1);
+  // At 2^53 the spacing is two. The one-second knot rounds back to the pass start.
+  for (const [second, side, piece, pass, local, outside, position, speed] of [
+    [span, "right", 1, 1, 0, false, 15, 2],
+    [span + 2, "left", 1, 1, 2, false, 19, 2],
+    [span + 2, "right", 2, 1, 0, false, 19, 0],
+    [2 * span, "right", 2, 1, span - 2, true, 31, 0],
+    [2 * span, "left", 2, 1, span - 2, false, 19, 0],
+    [span, "left", 2, 0, span - 2, false, 9, 0],
+    [span, "right", 1, 1, 0, false, 15, 2],
+  ] as const) {
+    assert.deepEqual(locateCurvePiece(curve.times, second, side, 2), { piece, pass, seconds: local, outside });
+    readStagedCurve(curve, second, side, value, rate);
+    assert.deepEqual([value[0], rate[0]], [position, speed]);
+  }
+});
+
+test("a staged read shares both endpoints across the binary search", () => {
+  for (const count of [16, 32]) {
+    let reads = 0;
+    const times = new Proxy(Float64Array.from({ length: count + 1 }, (_, i) => i), {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const coefficients = Float64Array.from({ length: 4 * count }, (_, i) =>
+      i % 4 === 0 ? i / 4 : i % 4 === 1 ? 1 : 0);
+    const values = new Float64Array(1);
+    const limit = 2 + (31 - Math.clz32(count));
+    for (const second of [count - 0.5, 0.5]) {
+      reads = 0;
+      readStagedCurve({ kind: "scalar", width: 1, times, coefficients }, second, "right", values);
+      assert.equal(values[0], second);
+      assert.ok(reads <= limit);
+      // Locating each comparison independently also reads both ends of its pass.
+      reads = 0;
+      let low = 0;
+      let high = count;
+      while (high - low > 1) {
+        const middle = (low + high) / 2;
+        if (curveKnotSecond(times, middle, 0) <= second) low = middle;
+        else high = middle;
+      }
+      assert.equal(low, Math.floor(second));
+      assert.ok(reads > limit);
+    }
+  }
+});
 
 test("the two sides of a repeated knot use their own polynomial, rise and rate", () => {
   const curve: IAutoMovieStagedCurve = {
