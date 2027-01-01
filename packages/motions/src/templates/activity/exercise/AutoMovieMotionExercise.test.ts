@@ -564,26 +564,62 @@ describe("Exercises by their names", (): void => {
     const declared = declaredSites[relationB.site];
     if (declared === undefined || declared.surface.type !== "patch") assert.fail(`${toes} has no patch`);
     const outline = declared.surface.outline;
-    const edge = ([["still", "right"], ["loaded1", "right"], ["takeoff1", "left"], ["landed1", "right"], ["absorbed1", "right"], ["end", "right"]] as const).map(([name, side]) => {
-      const { position, rotation } = played.frame("a", toes, beat(name), side);
+    // Keep the original left absorbed1 sample and add the right one, the intervening
+    // support beats and interval interiors on both leads. The rectangular patch is
+    // paired by common local z and opposite x; both endpoints of the lowest bearing
+    // width edge are checked individually on the ground.
+    const samples: readonly (readonly [string, number, "left" | "right"])[] = [
+      ["still", beat("still"), "right"], ["loaded1", beat("loaded1"), "right"],
+      ["takeoff1", beat("takeoff1"), "left"], ["landed1", beat("landed1"), "right"],
+      ["absorbed1-left", beat("absorbed1"), "left"], ["absorbed1-right", beat("absorbed1"), "right"],
+      ["end", beat("end"), "right"],
+      ...(support === "left"
+        ? [["still", beat("still"), "left"], ["loaded1", beat("loaded1"), "left"],
+          ["landed1", beat("landed1"), "left"], ["end", beat("end"), "left"]] as const
+        : [["takeoff1", beat("takeoff1"), "right"]] as const),
+      ["still-loaded1", (beat("still") + beat("loaded1")) / 2, support],
+      ["loaded1-takeoff1", (beat("loaded1") + beat("takeoff1")) / 2, support],
+      ["landed1-absorbed1", (beat("landed1") + beat("absorbed1")) / 2, support],
+      ["absorbed1-end", (beat("absorbed1") + beat("end")) / 2, support],
+    ];
+    const edge = samples.map(([name, second, side]) => {
+      const { position, rotation } = played.frame("a", toes, second, side);
       const width = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });
       const corners = outline.map(({ x, z }) => {
         const offset = AutoMovieGeometryQuaternion.rotateVector(rotation, { x, y: 0, z });
-        return { x: position.x + offset.x, y: position.y + offset.y, z: position.z + offset.z };
+        return { x: position.x + offset.x, y: position.y + offset.y, z: position.z + offset.z, localX: x, localZ: z };
       });
-      const low = Math.min(...corners.map(({ y }) => y));
-      const supporting = corners.filter(({ y }) => y <= low + 1e-6);
-      return { beat: name, side, slope: width.y, low, supporting: supporting.map(({ y }) => y), corners: corners.map(({ y }) => y) };
+      const pairs = [...new Set(outline.map(({ z }) => z))].map((localZ) => corners.filter((corner) => corner.localZ === localZ));
+      const lowPair = pairs.reduce((a, b) => (Math.min(...a.map(({ y }) => y)) <= Math.min(...b.map(({ y }) => y)) ? a : b));
+      return {
+        beat: name, side, second, slope: width.y,
+        pairs: pairs.map((pair) => pair.map(({ x, y, z, localX, localZ }) => ({ x, y, z, localX, localZ }))),
+        supporting: lowPair.map(({ x, y }) => ({ x, y })),
+        corners: corners.map(({ y }) => y),
+      };
     });
-    for (const { beat: name, slope, low, supporting, corners } of edge) {
-      assertNear(slope, 0, `${lead}-lead ${name} pad width`, Math.sin(0.5 * Math.PI / 180));
-      assertNear(low, 0, `${lead}-lead ${name} supporting edge on the ground`, 0.001);
-      assert.ok(supporting.length >= 2, `${lead}-lead ${name} supporting edge has two endpoints`);
-      assert.ok(corners.every((y) => y >= -0.001), `${lead}-lead ${name} pad does not sink into the ground`);
+    const failures: string[] = [];
+    const widthLimit = Math.sin(0.5 * Math.PI / 180);
+    for (const { beat: name, side, slope, pairs, supporting, corners } of edge) {
+      if (pairs.some((pair) => pair.length !== 2 || pair[0]!.localX * pair[1]!.localX >= 0)) failures.push(`${lead}-lead ${name} ${side} patch pairs do not have two opposite-x endpoints: ${JSON.stringify(pairs)}`);
+      if (supporting.length !== 2) failures.push(`${lead}-lead ${name} ${side} supporting edge has ${supporting.length} endpoints: ${JSON.stringify(supporting)}`);
+      const low = Math.min(...corners);
+      const label = `${lead}-lead ${name} ${side}`;
+      const requireEdge = (accepted: boolean, message: string): void => {
+        if (!accepted) failures.push(`${label} ${message}`);
+      };
+      requireEdge(Math.abs(low) <= 0.001, `lowest corner is ${low} m from the ground`);
+      requireEdge(corners.filter((y) => y <= low + 1e-6).length >= 2, "fewer than two corners at the lowest edge");
+      requireEdge(Math.abs(slope) <= widthLimit, `pad width slope ${slope} exceeds ${widthLimit}`);
+      for (const [index, { y }] of supporting.entries()) {
+        requireEdge(Math.abs(y) <= 0.001, `supporting edge endpoint ${index} is ${y} m from the ground`);
+      }
+      requireEdge(corners.every((y) => y >= -0.001 && y < Infinity), `invalid pad heights ${JSON.stringify(corners)}`);
     }
-    assert.deepEqual(skip.errors, [], skip.errors.length ? [
+    const diagnostics = [
       "Toe edge " + JSON.stringify(edge),
       traceLegLimit(played, "a", `${support}UpperLeg`, [heel, toes], [`${support}LowerLeg`, `${support}Toes`]),
-    ].join("\n") : undefined);
+    ].join("\n");
+    assert.deepEqual([...failures, ...skip.errors.map((error) => `skip error: ${JSON.stringify(error)}`)], [], diagnostics);
   });
 });

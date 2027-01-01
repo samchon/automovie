@@ -163,7 +163,12 @@ function keyedMotion(cases: readonly IStagedCase[], name: string, act: string, p
     assert.ok(sample?.type === "present" && sample.rates);
     return sample.rates;
   };
-  return { axis, rates, count: keys.keys.length, value: (name: string, second: number, axis?: string) => play.value(body.id, name, second, axis) };
+  const ratesAt = (second: number, side: "left" | "right") => {
+    const sample = play.reader.read({ second, side, rates: true }).bodies[0];
+    assert.ok(sample?.type === "present" && sample.rates);
+    return sample.rates;
+  };
+  return { axis, rates, ratesAt, count: keys.keys.length, value: (name: string, second: number, axis?: string) => play.value(body.id, name, second, axis) };
 }
 
 test("the rope passes twice through its lowest point without stopping", () => {
@@ -233,10 +238,12 @@ test("the neck rolls twice with flexion a quarter cycle from abduction, without 
   }
   // Through-speed at the seven interior turns: the passing axis alternates flexion and
   // abduction, with signs negative, positive, positive, negative, negative, positive,
-  // positive. Each played one-sided rate is compared with a four-point one-sided
-  // derivative of the played positions, exact for a cubic on either side of the key.
-  // With h = 0.01 s and positions within 15 degrees, the roundoff of the formula is
-  // below 1e-9 deg/s, so 1e-6 deg/s leaves ample room without accepting a stop.
+  // positive. Each played one-sided rate at the key is compared with a four-point
+  // one-sided derivative of the played positions on the same side, exact for a cubic.
+  // The stencil spans 3h = 0.03 s inside the 0.3 s segment; its fourth difference is
+  // checked to stay zero, so the samples lie in one cubic piece. With h = 0.01 s and
+  // positions within 15 degrees, the formula roundoff is below 1e-9 deg/s and the time
+  // arithmetic roundoff is below 1e-8 deg/s, so 1e-6 deg/s (and 1e-6 relative) is ample.
   const signs = [-1, 1, 1, -1, -1, 1, 1] as const;
   const h = 0.01;
   const epsilon = 1e-4;
@@ -245,6 +252,11 @@ test("the neck rolls twice with flexion a quarter cycle from abduction, without 
     (-11 * f0 + 18 * f1 - 9 * f2 + 2 * f3) / (6 * h);
   const backward = (f0: number, fm1: number, fm2: number, fm3: number): number =>
     (11 * f0 - 18 * fm1 + 9 * fm2 - 2 * fm3) / (6 * h);
+  const checkThrough = (rate: number, expected: number, sign: number, what: string): void => {
+    assert.ok(sign * expected > derivative, `${what}: derivative ${expected}`);
+    assert.ok(sign * rate > derivative, `${what}: stopped or reversed rate ${rate}`);
+    assertNear(rate, expected, what, Math.max(derivative, Math.abs(expected) * 1e-6));
+  };
   for (let quarter = 1; quarter <= 7; ++quarter) {
     const second = 0.4 + quarter * 0.3;
     const passing = quarter % 2 === 1 ? flexion : abduction;
@@ -252,15 +264,25 @@ test("the neck rolls twice with flexion a quarter cycle from abduction, without 
     const sign = signs[quarter - 1]!;
     const value = (at: number): number => neck.value("neck", at, axis);
     const f0 = value(second);
-    const right = forward(f0, value(second + h), value(second + 2 * h), value(second + 3 * h));
-    const left = backward(f0, value(second - h), value(second - 2 * h), value(second - 3 * h));
-    const rateRight = neck.rates(second + epsilon)[passing]!;
-    const rateLeft = neck.rates(second - epsilon)[passing]!;
-    assert.ok(sign * right > derivative, `right through-speed ${right} at ${second}`);
-    assert.ok(sign * left > derivative, `left through-speed ${left} at ${second}`);
-    assertNear(rateRight, right, `right ${axis} rate at ${second}`, Math.max(derivative, Math.abs(right) * 1e-6));
-    assertNear(rateLeft, left, `left ${axis} rate at ${second}`, Math.max(derivative, Math.abs(left) * 1e-6));
-    assert.ok(sign * rateRight > derivative, `stopped or reversed right ${axis} at ${second}`);
-    assert.ok(sign * rateLeft > derivative, `stopped or reversed left ${axis} at ${second}`);
+    const f1 = value(second + h), f2 = value(second + 2 * h), f3 = value(second + 3 * h), f4 = value(second + 4 * h);
+    const m1 = value(second - h), m2 = value(second - 2 * h), m3 = value(second - 3 * h), m4 = value(second - 4 * h);
+    assertNear(f0 - 4 * f1 + 6 * f2 - 4 * f3 + f4, 0, `right cubic piece at ${second}`, 1e-9);
+    assertNear(f0 - 4 * m1 + 6 * m2 - 4 * m3 + m4, 0, `left cubic piece at ${second}`, 1e-9);
+    const right = forward(f0, f1, f2, f3);
+    const left = backward(f0, m1, m2, m3);
+    const rateRight = neck.ratesAt(second, "right")[passing]!;
+    const rateLeft = neck.ratesAt(second, "left")[passing]!;
+    checkThrough(rateRight, right, sign, `right ${axis} through-speed at ${second}`);
+    checkThrough(rateLeft, left, sign, `left ${axis} through-speed at ${second}`);
+    checkThrough(neck.rates(second + epsilon)[passing]!, right, sign, `right ${axis} rate at ${second + epsilon}`);
+    checkThrough(neck.rates(second - epsilon)[passing]!, left, sign, `left ${axis} rate at ${second - epsilon}`);
+    const [turns, passes] = quarter % 2 === 0 ? [flexion, abduction] : [abduction, flexion];
+    assertNear(neck.ratesAt(second, "left")[turns]!, 0, `left turning rate at ${second}`, 0.001);
+    assertNear(neck.ratesAt(second, "right")[turns]!, 0, `right turning rate at ${second}`, 0.001);
+    assert.ok(Math.abs(neck.ratesAt(second, "left")[passes]!) > 1e-6, `left passing rate at ${second}`);
+    assert.ok(Math.abs(neck.ratesAt(second, "right")[passes]!) > 1e-6, `right passing rate at ${second}`);
   }
+  // The through-speed check rejects stopped and reversed controls.
+  assert.throws(() => checkThrough(0, 20, 1, "stopped"), /stopped or reversed/);
+  assert.throws(() => checkThrough(-20, 20, 1, "reversed"), /stopped or reversed/);
 });

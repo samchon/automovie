@@ -314,11 +314,23 @@ describe("What acts on a body from outside", (): void => {
     assertNear(stillAt.z, 0, "still buoy keeps z", 0.001);
     // At the quarter period the surface at the origin is at its crest level + amplitude, so
     // buoyancy lifts the cube. Buoyancy is at most twice the weight of the fully submerged cube,
-    // so the net acceleration is at most g upward and g downward; from rest the rise is bounded
-    // by g T^2 / 8 (T = 4 quarter), and the swell must move it measurably from still water.
+    // so the buoyancy net acceleration is at most g upward and g downward. In moving fluid the
+    // drag of the flow adds force: the fluid law bounds it by 0.5 density Cd A v_rel^2 plus
+    // 3 pi viscosity wide v_rel, with relative speed at most the wave orbital speed
+    // amplitude omega plus the buoy speed g quarter, and A the 0.2 m square face. Including
+    // that drag acceleration, the rise from rest is bounded by 0.5 (g + drag) quarter^2,
+    // which is g T^2 / 32 (T = 4 quarter) when drag is absent. The 0.005 m threshold is five
+    // staged 0.001 m distance tolerances, so the swell must move the cube measurably.
+    const vRel = amplitude * omega + 9.81 * quarter;
+    const wide = 2 * Math.sqrt((3 * half.x) / (3 * Math.PI));
+    const dragAccel = (0.5 * density * 2 * (2 * half.x) * (2 * half.y) * vRel * vRel
+      + 3 * Math.PI * 0.001 * wide * vRel) / mass;
+    const riseBound = 0.5 * (9.81 + dragAccel) * quarter * quarter;
     assert.ok(movingAt.y > level + 0.005, `the swell lifts the buoy: ${movingAt.y}`);
     assert.ok(movingAt.y <= level + 0.5 * 9.81 * quarter * quarter,
-      `the buoy rise stays within the g T^2 / 8 bound: ${movingAt.y}`);
+      `the buoy rise stays within the g T^2 / 32 bound: ${movingAt.y}`);
+    assert.ok(movingAt.y <= level + riseBound,
+      `the buoy rise ${movingAt.y} stays within the drag-inclusive bound ${level + riseBound}`);
     assert.ok(distanceOf(movingAt, stillAt) > 0.005, `moving water differs from still water: ${distanceOf(movingAt, stillAt)}`);
   });
 

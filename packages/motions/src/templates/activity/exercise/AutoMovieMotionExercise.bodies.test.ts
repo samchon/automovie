@@ -58,19 +58,23 @@ describe("Exercises of a person", (): void => {
     assertNear(played.second("set/back1"), 3.5, "back1");
     assertNear(played.second("set/effort2"), 4.8, "effort2");
     assertNear(played.second("set/back2"), 6.2, "back2");
-    // The played event order of the two-repetition curl follows the independently authored
-    // seconds from the declaration, with no extra direct instant events.
-    const authored = secondsOf(AutoMovieMotionExercise.exercise(act));
-    const names = [
-      "begin", "still", "ready",
-      "effort1", "held1", "back1", "rest1",
-      "effort2", "held2", "back2", "rest2",
-      "stood", "end",
-    ];
-    const ordered = [...names.slice(1)].sort((a, b) => authored(a) - authored(b) || (a < b ? -1 : a > b ? 1 : 0));
-    const order = ["set/begin", ...ordered.map((name) => `set/${name}`)];
+    // Independent schedule of the two-repetition curl from the authored constants:
+    // still 0.3, entry 0.8, two repetitions of 1, 0.2, 1.2, 0.3, and the return 0.8.
+    const schedule = [
+      ["begin", 0], ["still", 0.3], ["ready", 1.1],
+      ["effort1", 2.1], ["held1", 2.3], ["back1", 3.5], ["rest1", 3.8],
+      ["effort2", 4.8], ["held2", 5], ["back2", 6.2], ["rest2", 6.5],
+      ["stood", 7.3], ["end", 7.3],
+    ] as const;
+    const ordered = [...schedule].sort(([a, at], [b, bt]) => at - bt || (a < b ? -1 : a > b ? 1 : 0));
+    const order = ordered.map(([name]) => `set/${name}`);
     assertEventOrder(played, order);
-    for (const name of order) assertNear(played.second(name), name === "set/begin" ? 0 : authored(name.slice(4)), `${name} at its authored second`, 0.001);
+    const authored = secondsOf(AutoMovieMotionExercise.exercise(act));
+    const names = schedule.slice(1).map(([name]) => name);
+    names.sort((a, b) => authored(a) - authored(b) || (a < b ? -1 : a > b ? 1 : 0));
+    assert.deepEqual(["set/begin", ...names.map((name) => `set/${name}`)], order);
+    for (const name of names) assertNear(played.second(`set/${name}`), authored(name), `set/${name} at its declared second`, 0.001);
+    for (const [name, second] of schedule) assertNear(played.second(`set/${name}`), second, `set/${name} at its authored second`, 0.001);
     assert.deepEqual(played.motion.events
       .filter(({ kind, statement }) => kind === "instant" && statement.path[0] === "set" && statement.path.length === 2)
       .map(({ statement }) => statement.path.join("/")), order, "no extra direct action instant events");
