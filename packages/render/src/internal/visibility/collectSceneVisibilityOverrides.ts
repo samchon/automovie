@@ -219,20 +219,22 @@ export function collectSceneVisibilityOverrides(
   const plan: IConservativeVisibilityPlan = planConservativeVisibility(
     camera,
     pass,
-    candidates.map(
-      (
-        candidate: IConservativeVisibilityPlan.ICandidate,
-      ): IConservativeVisibilityPlan.ICandidate =>
-        candidate.object !== undefined && hidden.has(candidate.object)
-          ? {
-              ...candidate,
-              opaqueOcclusion: {
-                completeCoverage: true,
-                conservativeDepth: true,
-              },
-            }
-          : candidate,
-    ),
+    hidden.size === 0
+      ? candidates
+      : candidates.map(
+          (
+            candidate: IConservativeVisibilityPlan.ICandidate,
+          ): IConservativeVisibilityPlan.ICandidate =>
+            candidate.object !== undefined && hidden.has(candidate.object)
+              ? {
+                  ...candidate,
+                  opaqueOcclusion: {
+                    completeCoverage: true,
+                    conservativeDepth: true,
+                  },
+                }
+              : candidate,
+        ),
   );
   const overrides: {
     readonly object: THREE.Object3D;
