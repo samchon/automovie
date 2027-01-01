@@ -775,39 +775,47 @@ export function createDatabase(
 
   function finish(request: IRequest): void {
     request.names = undefined;
+    let trimFailure: { error: unknown } | undefined;
     try {
-      if (closed) return;
-      for (const base of request.bases) {
-        if (!base.overlays.size) continue;
-        const owners = dropOverlays(base, request.number);
-        replaceOwners(store, overlayOwners.get(base) ?? NO_OWNERS, owners);
-        overlayOwners.delete(base);
-        if (owners.size) overlayOwners.set(base, owners);
-      }
-      // A cached overlay is only a shortcut for the next inline admission.
-      // Give up the oldest ones before evicting an answer or its undo hint.
-      if (store.bytes > store.capacity) forgetOwners(store);
-      if (store.bytes > store.capacity)
-        for (const [base, owners] of overlayOwners) {
-          releaseOverlays(base, owners);
-          if (store.bytes <= store.capacity) break;
-        }
-      trim(request, ownerForests(entries, snapshots.size ? pinnedForests() : pins));
-    } finally {
-      active = undefined;
-      if (store.ordinarySlots) delete store.ordinarySlots;
-      const trial = store.activeTrial;
-      const copies = store.trialCopies;
-      delete store.trialCopies;
-      if (trial) store.activeTrial = undefined;
-      let failure: { error: unknown } | undefined;
-      if (copies) for (const release of copies.pending) {
-        try { release(); } catch (error) { failure ??= { error }; }
-      }
-      if (closed) clearStore();
-      if (trial) sampleSession(trial, store, memory, true);
-      if (failure) throw failure.error;
+      if (!closed) trimRequest(request);
+    } catch (error) {
+      trimFailure = { error };
     }
+    // Detach before callbacks. A close or sample failure takes precedence
+    // over the first failed release, which in turn precedes a trim failure.
+    active = undefined;
+    if (store.ordinarySlots) delete store.ordinarySlots;
+    const trial = store.activeTrial;
+    const copies = store.trialCopies;
+    delete store.trialCopies;
+    if (trial) store.activeTrial = undefined;
+    let failure: { error: unknown } | undefined;
+    if (copies) for (const release of copies.pending) {
+      try { release(); } catch (error) { failure ??= { error }; }
+    }
+    if (closed) clearStore();
+    if (trial) sampleSession(trial, store, memory, true);
+    if (failure) throw failure.error;
+    if (trimFailure) throw trimFailure.error;
+  }
+
+  function trimRequest(request: IRequest): void {
+    for (const base of request.bases) {
+      if (!base.overlays.size) continue;
+      const owners = dropOverlays(base, request.number);
+      replaceOwners(store, overlayOwners.get(base) ?? NO_OWNERS, owners);
+      overlayOwners.delete(base);
+      if (owners.size) overlayOwners.set(base, owners);
+    }
+    // A cached overlay is only a shortcut for the next inline admission.
+    // Give up the oldest ones before evicting an answer or its undo hint.
+    if (store.bytes > store.capacity) forgetOwners(store);
+    if (store.bytes > store.capacity)
+      for (const [base, owners] of overlayOwners) {
+        releaseOverlays(base, owners);
+        if (store.bytes <= store.capacity) break;
+      }
+    trim(request, ownerForests(entries, snapshots.size ? pinnedForests() : pins));
   }
 
   function clearStore(): void {
