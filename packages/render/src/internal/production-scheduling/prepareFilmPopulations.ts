@@ -101,6 +101,7 @@ export function prepareFilmPopulations(props: {
   }
 
   function retire(kept: number): void {
+    if (built.size <= kept) return;
     for (const [crowd, object] of [...built]) {
       if (built.size <= kept) return;
       built.delete(crowd);

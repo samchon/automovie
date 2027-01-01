@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IConservativeVisibilityPlan } from "./IConservativeVisibilityPlan";
+import { classifyFrustumSphere } from "./classifyFrustumSphere";
 
 /**
  * Plan conservative visibility for one camera view or precomputed frustum and
@@ -94,8 +95,8 @@ export function planConservativeVisibility(
 
     let inView: boolean;
     if (candidate.bounds instanceof THREE.Sphere) {
-      const { center, radius } = candidate.bounds;
-      if (!hasBoundedSphere(center, radius)) {
+      const visible = classifyFrustumSphere(frustum!, candidate.bounds, scratchSphere, padding);
+      if (visible === null) {
         decisions.push({
           ...base,
           beauty: true,
@@ -105,9 +106,7 @@ export function planConservativeVisibility(
         ++beautyVisible;
         continue;
       }
-      scratchSphere.center.copy(center);
-      scratchSphere.radius = radius + padding;
-      inView = frustum!.intersectsSphere(scratchSphere);
+      inView = visible;
     } else {
       const { min, max } = candidate.bounds;
       if (!hasBoundedBox(min, max)) {
@@ -178,17 +177,6 @@ export function planConservativeVisibility(
     shadowOnly,
     culled,
   };
-}
-
-// Treat infinite sphere bounds as unbounded before plane-distance subtraction can meet opposite infinities.
-function hasBoundedSphere(center: THREE.Vector3, radius: number): boolean {
-  return (
-    radius >= 0 &&
-    radius < Infinity &&
-    Math.abs(center.x) < Infinity &&
-    Math.abs(center.y) < Infinity &&
-    Math.abs(center.z) < Infinity
-  );
 }
 
 // Treat infinite box bounds as unbounded before plane-distance subtraction can meet opposite infinities.
