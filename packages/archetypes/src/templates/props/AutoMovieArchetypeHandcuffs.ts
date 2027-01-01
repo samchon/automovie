@@ -7,7 +7,7 @@ import { HANDCUFFS_BANDS } from "../../internal/templates/handcuffs/wearable-geo
 import { HANDCUFFS_BUILD } from "../../internal/templates/handcuffs/wearable-geometry/HANDCUFFS_BUILD";
 import { HANDCUFFS_COLORS } from "../../internal/templates/handcuffs/wearable-geometry/HANDCUFFS_COLORS";
 import { HANDCUFFS_MODELS } from "../../internal/templates/handcuffs/wearable-geometry/HANDCUFFS_MODELS";
-import { HANDCUFFS_REFERENCE } from "../../internal/templates/handcuffs/wearable-geometry/HANDCUFFS_REFERENCE";
+import { HANDCUFFS_REFERENCE } from "../../internal/templates/handcuffs/hand-prop-parts/HANDCUFFS_REFERENCE";
 import { HANDCUFFS_UNITS } from "../../internal/templates/handcuffs/wearable-geometry/HANDCUFFS_UNITS";
 
 export namespace AutoMovieArchetypeHandcuffs {

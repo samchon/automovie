@@ -20,7 +20,7 @@ import type { AutoMovieArchetypeDrinkware } from "../../../../templates/props/Au
  * @reference [O-I Beer and Cider Bottle Selection 2017](https://brewersguild.org.nz/wp-content/uploads/2024/04/2017-O-I-Glass-Guide-Beer-Cider-Bottle-Selection.pdf):
  *   26 mm crown finish bottle dimensions.
  */
-export const DRINKWARE_REFERENCE = {
+export const VESSEL_DIMENSIONS = {
   mug: {
     height: 3.88 * AutoMovieArchetypeUnits.INCH,
     diameter: 3.5 * AutoMovieArchetypeUnits.INCH,

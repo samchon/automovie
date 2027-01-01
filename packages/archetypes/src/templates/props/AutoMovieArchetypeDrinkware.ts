@@ -6,7 +6,7 @@ import { declareDrinkwarePart } from "../../internal/templates/drinkware/declare
 import { DRINKWARE_BREAKING } from "../../internal/templates/drinkware/tableware-geometry/DRINKWARE_BREAKING";
 import { DRINKWARE_FORMS } from "../../internal/templates/drinkware/tableware-geometry/DRINKWARE_FORMS";
 import { DRINKWARE_MODELS } from "../../internal/templates/drinkware/tableware-geometry/DRINKWARE_MODELS";
-import { DRINKWARE_REFERENCE } from "../../internal/templates/drinkware/tableware-geometry/DRINKWARE_REFERENCE";
+import { DRINKWARE_REFERENCE } from "../../internal/templates/drinkware/DRINKWARE_REFERENCE";
 import { DRINKWARE_UNITS } from "../../internal/templates/drinkware/tableware-geometry/DRINKWARE_UNITS";
 import type { IDetailOptions } from "../../internal/templates/drinkware/IDetailOptions";
 

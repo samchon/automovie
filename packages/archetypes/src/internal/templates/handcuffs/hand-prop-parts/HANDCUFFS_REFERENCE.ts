@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeHandcuffs } from "../../../../templates/props/AutoMovieArchetypeHandcuffs";
-import { HANDCUFFS_REFERENCE } from "../wearable-geometry/HANDCUFFS_REFERENCE";
+import { CUFF_DIMENSIONS } from "../wearable-geometry/CUFF_DIMENSIONS";
 
 export const HANDCUFFS_REFERENCE: Readonly<{
   "700C": Readonly<
@@ -8,7 +8,7 @@ export const HANDCUFFS_REFERENCE: Readonly<{
   "700C-6X": Readonly<Record<AutoMovieArchetypeHandcuffs.HardwareDimension | keyof AutoMovieArchetypeHandcuffs.IReference, number>>;
 }> = {
   "700C": {
-    ...HANDCUFFS_REFERENCE,
+    ...CUFF_DIMENSIONS,
     strand: 0.0035,
     link: 0.003,
     boxLength: 0.0145,
@@ -17,7 +17,7 @@ export const HANDCUFFS_REFERENCE: Readonly<{
     chain: 0.048,
   },
   "700C-6X": {
-    ...HANDCUFFS_REFERENCE,
+    ...CUFF_DIMENSIONS,
     strand: 0.0035,
     link: 0.003,
     boxLength: 0.0145,
