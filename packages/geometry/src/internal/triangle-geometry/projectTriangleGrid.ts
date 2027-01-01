@@ -11,16 +11,18 @@ export function projectTriangleGrid(grid: readonly bigint[]): IExactTriangleWitn
   let divisor: bigint = uu * vv - uv * uv;
   let s: bigint = vv * pu - uv * pv;
   let t: bigint = uu * pv - uv * pu;
-  let residual: bigint = pp * divisor - pu * s - pv * t;
+  let residual: bigint;
   if (divisor === 0n || s < 0n || t < 0n || s + t > divisor) {
     divisor = 1n;
     s = 0n;
     t = 0n;
     residual = pp;
-    edge(0, uu, pu, pp);
-    edge(1, vv, pv, pp);
+    // A is already a candidate. Changing getters can make vv negative
+    // and reverse the comparison against an improvement on edge 0.
+    if (pu > 0n) edge(0, uu, pu, pp);
+    if (pv > 0n || vv < 0n) edge(1, vv, pv, pp);
     edge(2, uu - 2n * uv + vv, uu - uv + pv - pu, pp + uu - 2n * pu);
-  }
+  } else residual = pp * divisor - pu * s - pv * t;
   const units: bigint = grid[9]!;
   return { s, t, divisor, residual, denominator: divisor * units * units };
 
