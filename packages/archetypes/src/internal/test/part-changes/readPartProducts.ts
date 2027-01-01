@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { showExact } from "./exactValue";
 import type { IPartProducts } from "./IPartProducts";
 import { listPublicNames } from "./listPublicNames";
 import { listStatedLimits } from "./listStatedLimits";
@@ -34,12 +35,13 @@ export function readPartProducts(
 ): IPartProducts {
   const errors: IPartProducts.IFinding[] = [];
   const warnings: IPartProducts.IFinding[] = [];
+  const unavailable: IPartProducts.Unavailable[] = [];
   const told: Set<string> = new Set();
   const tell = (found: readonly IAutoMovieErrorBase[], list: IPartProducts.IFinding[]): void => {
     const fresh = found
       .map(({ kind, path, value, reason, severity }) => ({
         finding: { kind, path, value, reason },
-        key: JSON.stringify([severity, kind, path, value, reason]),
+        key: showExact([severity, kind, path, value, reason]),
       }))
       .filter(({ key }) => !told.has(key));
     for (const { finding, key } of fresh) {
@@ -73,54 +75,43 @@ export function readPartProducts(
   const extent = take(compiler.model.product(source, { type: "restExtent" }));
   const statedRig = take(compiler.model.product(source, { type: "statedRig" }));
   const { couplings, symmetries, relations, ...rig } = statedRig ?? {};
-  const fits = model === null ? take(compiler.model.product(partSource, { type: "fits" })) : null;
+  const fits = model === null
+    ? take(compiler.model.product(partSource, { type: "fits" }))
+    : (unavailable.push("fits"), null);
   const boundRelations = model === null
     ? take(compiler.model.product(partSource, { type: "relations" }))
-    : null;
+    : (unavailable.push("boundRelations"), null);
   const contacts = take(compiler.model.product(source, { type: "contacts" }));
   const scene = take(compiler.model.product(source, { type: "scene" }));
   const materials = new Map(scene?.materials.map((material) => [material.id, material]));
 
-  /** The public frames and values, without the names that the part does not have as it stands. */
+  /**
+   * Read the published frames and control values once, with every name the declaration
+   * publishes. A declaration kind without public ports/controls leaves them unavailable;
+   * a failed preparation is reported as such and never retried with names removed.
+   */
   const pose = (): Pick<IPartProducts, "ports" | "controls"> => {
-    if (use === null || use.part.type === "reference")
-      return {
-        ports: {},
-        controls: Object.fromEntries(
-          (joints ?? []).map(({ id, axes }) => [id, axes[0]?.home ?? 0]),
-        ),
-      };
-    let ports = [...new Set([
-      ...listPublicNames(use.part, "ports"),
-      ...(places ?? []).map(({ id }) => id),
-    ])];
-    let controls = [...listPublicNames(use.part, "controls")];
-    for (let pass = 0; pass < 2; ++pass) {
-      const prepared = compiler.parts.prepare(ID, { ports, controls });
-      const missing = { ports: new Set<unknown>(), controls: new Set<unknown>() };
-      if (!prepared.success)
-        for (const error of prepared.errors)
-          if (error.domain === "compiler" && error.kind === "reference") {
-            const [list, index] = error.segments.slice(-2);
-            if ((list === "ports" || list === "controls") && typeof index === "number")
-              missing[list].add((list === "ports" ? ports : controls)[index]);
-          }
-      if (missing.ports.size + missing.controls.size > 0) {
-        prepared.value?.close();
-        ports = ports.filter((name) => !missing.ports.has(name));
-        controls = controls.filter((name) => !missing.controls.has(name));
-        continue;
-      }
-      const reader = take(prepared);
-      if (reader === null) break;
-      try {
-        const posed = take(reader.pose(state));
-        return { ports: posed?.ports ?? null, controls: posed?.values ?? null };
-      } finally {
-        reader.close();
-      }
+    if (use === null || use.part.type === "reference") {
+      unavailable.push("ports", "controls");
+      return { ports: null, controls: null };
     }
-    return { ports: null, controls: null };
+    const ports = [...new Set(listPublicNames(use.part, "ports"))];
+    const controls = [...listPublicNames(use.part, "controls")];
+    const reader = take(compiler.parts.prepare(ID, { ports, controls }));
+    if (reader === null) {
+      unavailable.push("ports", "controls");
+      return { ports: null, controls: null };
+    }
+    try {
+      const posed = take(reader.pose(state));
+      if (posed === null) {
+        unavailable.push("ports", "controls");
+        return { ports: null, controls: null };
+      }
+      return { ports: posed.ports ?? null, controls: posed.values ?? null };
+    } finally {
+      reader.close();
+    }
   };
 
   return {
@@ -169,5 +160,6 @@ export function readPartProducts(
     dimensions: take(compiler.model.product(source, { type: "dimensions" })),
     errors,
     warnings,
+    unavailable: [...new Set(unavailable)],
   };
 }

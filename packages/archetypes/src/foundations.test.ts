@@ -18,6 +18,7 @@ import {
 const SRC_ROOT = __dirname;
 const PRIMITIVES_ROOT = path.join(SRC_ROOT, "primitives");
 const TEMPLATES_ROOT = path.join(SRC_ROOT, "templates");
+const PRIMITIVE_DOMAINS = new Set(Object.keys(PRIMITIVE_DOMAIN_COUNTS));
 
 function publicFiles(base: string): string[] {
   const found: string[] = [];
@@ -46,6 +47,44 @@ function functionsOfFile(file: string): string[] {
     source.matchAll(/export\s+function\s+([A-Za-z0-9_]+)/g),
     (match) => match[1]!,
   ))];
+}
+
+function actualByDomain(): ReadonlyMap<string, readonly { readonly name: string; readonly module: string }[]> {
+  const groups = new Map<string, { name: string; module: string }[]>();
+  for (const base of [PRIMITIVES_ROOT, TEMPLATES_ROOT]) {
+    for (const file of publicFiles(base)) {
+      const module = path.relative(base, file).replaceAll("\\", "/");
+      const domain = module.split("/")[0]!;
+      const group = groups.get(domain) ?? [];
+      for (const name of namesOfFile(file)) group.push({ name, module });
+      groups.set(domain, group);
+    }
+  }
+  return groups;
+}
+
+function checkDomainGroups(
+  identities: readonly IRootIdentity[],
+  actual: ReadonlyMap<string, readonly { readonly name: string; readonly module: string }[]>,
+): string[] {
+  const errors: string[] = [];
+  const domains = new Set([...identities.map(({ domain }) => domain), ...actual.keys()]);
+  for (const domain of [...domains].sort()) {
+    const expected = identities.filter((entry) => entry.domain === domain);
+    const found = actual.get(domain) ?? [];
+    const expectedNames = expected.map(({ name }) => name).sort();
+    const actualNames = found.map(({ name }) => name).sort();
+    if (expectedNames.length !== actualNames.length)
+      errors.push(`${domain}: count ${actualNames.length} != ${expectedNames.length}`);
+    for (const name of expectedNames) if (!actualNames.includes(name)) errors.push(`${domain}: missing ${name}`);
+    for (const name of actualNames) if (!expectedNames.includes(name)) errors.push(`${domain}: unexpected ${name}`);
+    for (const entry of expected) {
+      const module = found.find(({ name }) => name === entry.name)?.module;
+      if (module !== undefined && module !== entry.module)
+        errors.push(`${domain}: ${entry.name} module ${module} != ${entry.module}`);
+    }
+  }
+  return errors.sort();
 }
 
 function checkRootIdentities(
@@ -84,6 +123,30 @@ test("catalog counts match the reviewed 44/23/489 split", () => {
   assert.equal(TYPE_ONLY_IDENTITIES.length, 3);
 });
 
+test("public exports grouped by domain equal the pinned manifest without substitution or swap", () => {
+  const actual = actualByDomain();
+  assert.deepEqual(checkDomainGroups(ROOT_IDENTITIES, actual), []);
+  const groups = [...actual.entries()].map(([domain, rows]) => [domain, rows.length] as const).sort();
+  assert.equal(groups.reduce((sum, [, count]) => sum + count, 0), 558);
+
+  // Same-count rename inside one domain fails.
+  const first = ROOT_IDENTITIES.find(({ kind, domain }) => kind === "namespace" && domain === "props")!;
+  const renamed = ROOT_IDENTITIES.map((entry) =>
+    entry === first ? { ...entry, name: "AutoMovieArchetypeSameCountSubstitute" } : entry,
+  );
+  assert.ok(checkDomainGroups(renamed, actual).some((error) => error.includes("AutoMovieArchetypeSameCountSubstitute")));
+
+  // Moving one builder to another domain while keeping counts fails.
+  const other = ROOT_IDENTITIES.find(({ kind, domain, name }) =>
+    kind === "namespace" && domain === "architecture" && name !== first.name)!;
+  const swapped = ROOT_IDENTITIES.map((entry) =>
+    entry === first ? { ...entry, domain: other.domain, module: other.module }
+      : entry === other ? { ...entry, domain: first.domain, module: first.module }
+      : entry,
+  );
+  assert.ok(checkDomainGroups(swapped, actual).length > 0);
+});
+
 test("root runtime identities equal the pinned 555 identities without substitution", () => {
   const runtime = Object.keys(root);
   assert.deepEqual(checkRootIdentities(ROOT_IDENTITIES, runtime), []);
@@ -112,8 +175,12 @@ test("every builder module exports functions and the non-builder set is explicit
   }
   assert.equal(functionNames, BUILDER_FUNCTION_NAME_COUNT);
   for (const file of NON_BUILDER_MODULES) {
+    const domain = file.split("/")[1]!;
+    const base = PRIMITIVE_DOMAINS.has(domain) ? PRIMITIVES_ROOT : TEMPLATES_ROOT;
+    const module = path.relative(base, path.join(SRC_ROOT, file)).replaceAll("\\", "/");
     assert.ok(fs.existsSync(path.join(SRC_ROOT, file)), `missing non-builder module ${file}`);
     assert.deepEqual(functionsOfFile(path.join(SRC_ROOT, file)), [], `${file} declares a builder function`);
+    assert.ok(ROOT_IDENTITIES.some(({ module: pinned }) => pinned === module), `${file} not in manifest`);
   }
   for (const file of files) {
     const names = namesOfFile(file);

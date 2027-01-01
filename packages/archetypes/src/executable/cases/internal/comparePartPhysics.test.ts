@@ -60,6 +60,17 @@ test("reports a small change of mass or site", () => {
   }), ["sites-mismatch"]);
 });
 
+test("compares finding values structurally with signed zero and missing keys", () => {
+  const finding = (value: unknown) =>
+    ({ severity: "warning" as const, kind: "range", path: "$.root", value, reason: "reason" });
+  const compare = (low: unknown, high: unknown) =>
+    comparePartPhysics({ ...empty, lowFindings: [finding(low)], highFindings: [finding(high)] }).map(({ kind }) => kind);
+  assert.deepEqual(compare({ x: 0, y: [1, 2] }, { x: 0, y: [1, 2] }), []);
+  assert.deepEqual(compare({ x: 0 }, { x: -0 }), ["findings-mismatch"]);
+  assert.deepEqual(compare({ x: undefined }, {}), ["findings-mismatch"]);
+  assert.deepEqual(compare([0, { a: -0 }], [0, { a: 0 }]), ["findings-mismatch"]);
+});
+
 test("reports findings that one detail lacks or tells in another order", () => {
   const [loose, thin] = ["loose", "thin"].map((reason) =>
     ({ severity: "warning", kind: "range", path: "$.root", value: 1, reason }) as const);

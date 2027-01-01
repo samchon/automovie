@@ -14,7 +14,7 @@ const FIELDS: Readonly<Record<Field, true>> = {
   couplings: true, symmetries: true, relations: true, fits: true, boundRelations: true,
   contacts: true, rig: true, weight: true, masses: true,
   looks: true, yields: true, lines: true, drag: true, restitution: true, outcome: true,
-  fractures: true, limits: true, dimensions: true, errors: true, warnings: true,
+  fractures: true, limits: true, dimensions: true, errors: true, warnings: true, unavailable: true,
 };
 
 /** The members of each spatial product that are frames and sizes; all of them for `true`. */
@@ -85,8 +85,14 @@ export function comparePartProducts(
         if (expectedName !== right) out.push({ at, expected: left, actual: right });
         return;
       }
-      for (const name of new Set([...Object.keys(a), ...Object.keys(b)]))
-        walk(a[name], b[name], at === field ? name : `${at}.${name}`, name, extent);
+      for (const name of new Set([...Object.keys(a), ...Object.keys(b)])) {
+        const childAt = at === field ? name : `${at}.${name}`;
+        if (Object.hasOwn(a, name) !== Object.hasOwn(b, name)) {
+          out.push({ at: childAt, expected: a[name], actual: b[name] });
+          continue;
+        }
+        walk(a[name], b[name], childAt, name, extent);
+      }
     };
 
     const [left, right] = [expected[field], actual[field]];

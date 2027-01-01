@@ -3,7 +3,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "vitest";
 
-import { REPLACEMENT_FIXTURES } from "./replacement/ledger";
+import { NON_BUILDER_MODULES } from "../../../internal/test/foundations/ROOT_IDENTITIES";
+import { GARMENT_MODULES, REPLACEMENT_FIXTURES } from "./replacement/ledger";
 
 interface ICall {
   readonly module: string;
@@ -20,11 +21,20 @@ interface IEntry extends ICall {
 const records = __dirname;
 const inventory = JSON.parse(fs.readFileSync(path.join(records, "archetypeInventory.json"), "utf8")) as IEntry[];
 const baseline = JSON.parse(fs.readFileSync(path.join(records, "archetypeBaseline.json"), "utf8")) as {
+  readonly commit: string;
   readonly calls: readonly ICall[];
 };
 
-test("accounts for the migration records and validates the implemented replacement ledger", () => {
+function near(actual: number, expected: number, what: string): void {
+  assert.ok(
+    Math.abs(actual - expected) <= 8 * Number.EPSILON * Math.max(1, Math.abs(expected)),
+    `${what}: ${actual} != ${expected}`,
+  );
+}
+
+test("accounts for the migration records, garment history and every implemented executable fixture", () => {
   assert.equal(baseline.calls.length, 518);
+  assert.equal(inventory.length, 1623);
   const archetypeRows = inventory.filter((row) =>
     row.package === "archetypes" && row.classification !== "retired" && row.target !== null);
   assert.equal(archetypeRows.length, 1127);
@@ -35,30 +45,72 @@ test("accounts for the migration records and validates the implemented replaceme
   const currentRows = archetypeRows.filter((row) => !row.module.startsWith("models/"));
   const variants = (rows: readonly IEntry[]) => new Set(rows.flatMap((row) =>
     row.variants.map((variant) => `${row.target}#${variant}`)));
-  assert.equal(variants(originalRows).size, 1329);
-  assert.equal(variants(currentRows).size, 1958);
+  const originalVariants = variants(originalRows);
+  const currentVariants = variants(currentRows);
+  assert.equal(originalVariants.size, 1329);
+  assert.equal(currentVariants.size, 1958);
   assert.equal(originalRows.reduce((sum, row) => sum + row.variants.length, 0), 1335);
+  const originalOnly = [...originalVariants].filter((pair) => !currentVariants.has(pair));
+  const currentOnly = [...currentVariants].filter((pair) => !originalVariants.has(pair));
+  const shared = [...originalVariants].filter((pair) => currentVariants.has(pair));
+  assert.equal(originalOnly.length, 211, "211 original-only target/variant pairs must be accounted for");
+  assert.equal(currentOnly.length, 840);
+  assert.equal(shared.length, 1118);
 
+  // Garment history was excluded from the migration records: list and count every public module.
+  assert.equal(GARMENT_MODULES.length, 19);
+  assert.equal(GARMENT_MODULES.filter((module) => module.startsWith("primitives/garment/")).length, 8);
+  assert.equal(GARMENT_MODULES.filter((module) => module.startsWith("templates/garments/")).length, 11);
+  for (const module of GARMENT_MODULES) {
+    assert.ok(fs.existsSync(path.resolve(__dirname, "../../..", module)), `missing garment module ${module}`);
+    assert.equal(inventory.some((row) => row.module === module), false, `garment module in inventory: ${module}`);
+  }
+
+  // Every public builder module is either inventoried or explicitly listed as absent.
+  const publicModules: string[] = [];
+  for (const root of ["primitives", "templates"]) {
+    const walk = (dir: string): void => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.isFile() && entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts") && entry.name !== "index.ts")
+          publicModules.push(path.relative(path.resolve(__dirname, "../../.."), full).replaceAll("\\", "/"));
+      }
+    };
+    walk(path.resolve(__dirname, "../../..", root));
+  }
+  const builderModules = publicModules.filter((module) => !(NON_BUILDER_MODULES as readonly string[]).includes(module));
+  assert.equal(publicModules.length, 558);
+  assert.equal(builderModules.length, 552);
+  const absent = builderModules.filter((module) => !inventory.some((row) => row.module === module));
+  assert.equal(absent.length, 41);
+
+  assert.ok(REPLACEMENT_FIXTURES.length > 0, "the replacement ledger must not be empty");
   const ids = new Set<string>();
+  const executionIds = new Set<string>();
+  const coveredTargets = new Set<string>();
   for (const fixture of REPLACEMENT_FIXTURES) {
     assert.equal(ids.has(fixture.id), false, `duplicate fixture ${fixture.id}`);
     ids.add(fixture.id);
-    assert.equal(fixture.valid, true);
     assert.ok(fixture.criteria.length > 0, fixture.id);
+    if (fixture.seed !== null) assert.ok(Number.isFinite(fixture.seed), fixture.id);
     const current = inventory.find((row) =>
       row.module === fixture.currentCall.module &&
       row.exportName === fixture.currentCall.exportName &&
       row.method === fixture.currentCall.method);
     if (fixture.target === null) {
       assert.equal(current, undefined, `${fixture.id}: unexpected inventory call`);
+      assert.equal(fixture.variant, null, fixture.id);
       const source = path.resolve(__dirname, "../../..", fixture.currentCall.module);
       assert.ok(fs.existsSync(source), `${fixture.id}: missing public module`);
       assert.ok(fs.readFileSync(source, "utf8").includes(`export function ${fixture.currentCall.method}`), fixture.id);
     } else {
       assert.ok(current, `${fixture.id}: missing current call`);
-    }
-    if (fixture.target !== null) {
-      assert.ok(archetypeRows.some((row) => row.target === fixture.target), `${fixture.id}: missing target`);
+      assert.notEqual(current.classification, "retired", `${fixture.id}: current call is retired`);
+      assert.equal(current.target, fixture.target, `${fixture.id}: current target`);
+      assert.ok(fixture.variant !== null && current.variants.includes(fixture.variant),
+        `${fixture.id}: current variant ${fixture.variant}`);
+      coveredTargets.add(fixture.target);
     }
     if (fixture.originalCall !== null) {
       const original = inventory.find((row) =>
@@ -67,7 +119,53 @@ test("accounts for the migration records and validates the implemented replaceme
         row.method === fixture.originalCall!.method);
       assert.ok(original, `${fixture.id}: missing original call`);
       assert.equal(original.target, fixture.target);
-      assert.equal(original.classification === "retired", false);
+      assert.notEqual(original.classification, "retired");
+      assert.ok(fixture.originalVariant !== null && original.variants.includes(fixture.originalVariant),
+        `${fixture.id}: original variant ${fixture.originalVariant}`);
+      const baselineCall = baseline.calls.find((call) =>
+        call.module === fixture.originalCall!.module &&
+        call.exportName === fixture.originalCall!.exportName &&
+        call.method === fixture.originalCall!.method);
+      assert.ok(baselineCall, `${fixture.id}: original call not in baseline`);
+      assert.ok(baselineCall.variants.includes(fixture.originalVariant!));
+    } else {
+      assert.equal(fixture.originalVariant, null, fixture.id);
+    }
+
+    const valid = fixture.run(false);
+    assert.equal(valid.executionId, `${fixture.id}:valid`);
+    assert.equal(executionIds.has(valid.executionId), false, `duplicate execution ${valid.executionId}`);
+    executionIds.add(valid.executionId);
+    assert.deepEqual(valid.errors, [], `${fixture.id} valid errors`);
+    assert.ok(valid.solids >= (fixture.valid.expected.minSolids ?? 1), `${fixture.id} valid solids`);
+    if (fixture.valid.expected.mass !== undefined)
+      near(valid.mass ?? Number.NaN, fixture.valid.expected.mass, `${fixture.id} valid mass`);
+    if (fixture.valid.expected.width !== undefined)
+      near(valid.size?.x ?? Number.NaN, fixture.valid.expected.width, `${fixture.id} valid width`);
+    if (fixture.valid.expected.height !== undefined)
+      near(valid.size?.y ?? Number.NaN, fixture.valid.expected.height, `${fixture.id} valid height`);
+    if (fixture.valid.expected.depth !== undefined)
+      near(valid.size?.z ?? Number.NaN, fixture.valid.expected.depth, `${fixture.id} valid depth`);
+
+    if (fixture.faulty !== undefined) {
+      const faulty = fixture.run(true);
+      assert.equal(faulty.executionId, `${fixture.id}:faulty`);
+      assert.equal(executionIds.has(faulty.executionId), false, `duplicate execution ${faulty.executionId}`);
+      executionIds.add(faulty.executionId);
+      assert.ok(faulty.errors.length > 0, `${fixture.id}: faulty case must report a finding`);
+      const expected = fixture.faulty.expectedFinding;
+      assert.ok(faulty.errors.some((finding) =>
+        finding.kind === expected.kind &&
+        (expected.pathIncludes === undefined || finding.path.includes(expected.pathIncludes)) &&
+        (expected.value === undefined || Object.is(finding.value, expected.value))),
+      `${fixture.id}: expected ${JSON.stringify(expected)} in ${JSON.stringify(faulty.errors)}`);
     }
   }
+
+  // Fail on omissions: every non-retired target must have an executable fixture.
+  assert.deepEqual(
+    [...new Set(archetypeRows.map((row) => row.target!))].filter((target) => !coveredTargets.has(target)).length,
+    0,
+    "uncovered non-retired targets remain",
+  );
 });
