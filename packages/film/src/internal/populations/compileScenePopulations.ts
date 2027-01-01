@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryPlainContentOperations,
   AutoMovieGeometryPopulationFormation,
   AutoMovieGeometryPopulationRuntime,
+  AutoMovieGeometryWorld,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledPopulation,
@@ -68,6 +69,12 @@ export function compileScenePopulations(
   const place: readPopulationPlace.IPlace | null = environment &&
     readPopulationPlace(request, environment.compiled, (cause) =>
       pass([], environment.id, cause));
+  // Every seated design in this request uses the same ordered ground patches.
+  let groundSample: ReturnType<typeof AutoMovieGeometryWorld.prepareGroundSample> | undefined;
+  const prepareGround: typeof AutoMovieGeometryWorld.prepareGroundSample = (surfaces) => {
+    groundSample ??= AutoMovieGeometryWorld.prepareGroundSample(surfaces);
+    return groundSample;
+  };
   const models: Map<string, IAutoMovieModel> = new Map();
   const modelDigests: Map<string, string> = new Map();
   const projectionRadii: Map<string, number> = new Map();
@@ -133,7 +140,7 @@ export function compileScenePopulations(
         `The scene stands in "${environment.id}". The crowd is placed there.`,
         "Name the environment of the scene.");
     const seated = place && seatScenePopulation(design, place, (reason) =>
-      tell(at, design.id, reason, "Name enough free anchors, or ask for fewer members."));
+      tell(at, design.id, reason, "Name enough free anchors, or ask for fewer members."), prepareGround);
     const stands: boolean = standsOnGround(design);
     if (place && stands)
       for (const id of place.ground().pierced)
