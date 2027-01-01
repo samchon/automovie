@@ -21,8 +21,8 @@ import { readRigidFrame } from "./readRigidFrame";
 
 type Move = AutoMoviePhysicsInfluencePreparing.IMove;
 
-/** Four levels, as for the event splits. No trial changes the integrated state. */
-const LEVELS: number = 4;
+/** Same probe budget as a full binary tree through four subdivisions. */
+const PROBES: number = 31;
 
 /**
  * Prove a listed pair clear when the full travel from the start would reach it.
@@ -57,6 +57,7 @@ export function proveRigidGap(
   const width: number = size + 2 * STATE + 15 + 9 + 2 + 28 * moving;
   const release = one.work?.reserve(width * Float64Array.BYTES_PER_ELEMENT);
   let separated: boolean = order === "apart";
+  let remaining = PROBES;
   let poses: Float64Array;
   let state: Float64Array, root: Float64Array, mass: Float64Array, rotation: Float64Array;
   let times: Float64Array, pieces: Float64Array, rows: Float64Array;
@@ -80,14 +81,15 @@ export function proveRigidGap(
     pieces = scratch.subarray(at + 26);
     left = surface(meet.a);
     right = surface(meet.b);
-    return !!left && !!right && clear(start, end, LEVELS);
+    return !!left && !!right && clear(start, end, 0);
   } finally {
     release?.();
   }
 
-  function clear(from: number, to: number, levels: number): boolean {
+  function clear(from: number, to: number, pending: number): boolean {
     const middle: number = from + (to - from) / 2;
-    if (middle <= from || middle >= to) return false;
+    if (middle <= from || middle >= to || remaining === 0) return false;
+    --remaining;
     // Same work charge as a listed rigid pair in stepLoose.
     if (budget) {
       if (budget.left < 4000) return false;
@@ -105,10 +107,12 @@ export function proveRigidGap(
       separated = true;
       return true;
     }
-    if (levels === 0 || (separated && gap.reading.near < -depth)) return false;
+    // Each pending sibling still needs at least one probe. Spend unused
+    // probes from clear branches where the separation is least certain.
+    if (remaining < pending + 2 || (separated && gap.reading.near < -depth)) return false;
     return order === "backward"
-      ? clear(middle, to, levels - 1) && clear(from, middle, levels - 1)
-      : clear(from, middle, levels - 1) && clear(middle, to, levels - 1);
+      ? clear(middle, to, pending + 1) && clear(from, middle, pending)
+      : clear(from, middle, pending + 1) && clear(middle, to, pending);
   }
 
   // Remove a common rigid motion. In a frame centred on A and turning

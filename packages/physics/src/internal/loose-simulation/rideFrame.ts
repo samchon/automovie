@@ -233,18 +233,24 @@ export function rideFrame(
   }
   budget.left -= cost;
 
+  // On fixed supports the force balances gravity throughout the piece.
+  // Transport that constant load with trapezoidal position weights. Any
+  // incoming velocity left by the preceding solve still counts as drift.
+  const stationary = laid.every(({ mover }) => still[mover]);
   const steps: readonly ILooseStep[] = pieces.map((
     borne,
     piece,
   ): ILooseStep => {
     const second: number = marks[piece + 1];
+    const length = second - marks[piece];
     const now: Float64Array = new Float64Array(from.rigids.length);
     for (const [rigid, { state }] of borne.entries())
       now.set(state, STATE * rigid);
     const momenta: Float64Array = readMomenta(rigids, now, second);
     return {
       second,
-      length: second - marks[piece],
+      length,
+      ...(stationary ? { balance: { far: 0, reach: length / 2, rate: length } } : {}),
       state: {
         ...from,
         rigids: now,
