@@ -165,16 +165,27 @@ export function leanMass(
   let shift: ReturnType<typeof prepareShiftLoads> | undefined;
   // The contact geometry can stay fixed while pressure and torque change.
   // Compare after rotation and ray expansion, including all force limits.
-  let lastRound: {
+  type Round = {
     readonly contacts: IBearingQuestion["contacts"];
+    readonly tolerance: number;
     readonly read: ReturnType<typeof prepareRoundSupport.sides>;
-  } | undefined;
+  };
+  let lastRound: Round | undefined;
+  let displaced: Round | undefined;
   const round: measureMassSupport.IRoundSides = {
     read(question: IBearingQuestion) {
       const { contacts } = question;
-      if (!lastRound || !sameSupportContacts(lastRound.contacts, contacts))
-        lastRound = { contacts, read: prepareRoundSupport.sides(contacts, world.tolerance) };
-      return lastRound.read(question);
+      if (lastRound && sameSupportContacts(lastRound.contacts, contacts))
+        return lastRound.read(question);
+      // The preferred footprint can alternate with the whole support.
+      const tolerance = world.tolerance;
+      const next: Round = displaced && typeof tolerance === "number" &&
+        Object.is(displaced.tolerance, tolerance) && sameSupportContacts(displaced.contacts, contacts)
+        ? displaced
+        : { contacts, tolerance, read: prepareRoundSupport.sides(contacts, tolerance) };
+      displaced = lastRound;
+      lastRound = next;
+      return next.read(question);
     },
   };
   // A new pressure partition changes neither the vertical track nor the
