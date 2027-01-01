@@ -4,13 +4,7 @@
   "description": "Declarations of places, such as rooms, openings, ground and routes, which the AutoMovie compiler builds around the things that a caller supplies",
   "main": "src/index.ts",
   "exports": {
-    ".": {
-      "automovie-build": "./lib/index.d.ts",
-      "default": "./src/index.ts"
-    },
-    "./package.json": "./package.json",
-    "./AGENTS.md": "./AGENTS.md",
-    "./.agents/skills/*.md": "./.agents/skills/*.md"
+    ".": "./src/index.ts"
   },
   "files": [
     "AGENTS.md",
@@ -36,19 +30,16 @@
       ".": {
         "types": "./lib/index.d.ts",
         "default": "./lib/index.mjs"
-      },
-      "./package.json": "./package.json",
-      "./AGENTS.md": "./AGENTS.md",
-      "./.agents/skills/*.md": "./.agents/skills/*.md"
+      }
     }
   },
   "scripts": {
     "test": "vitest run",
-    "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c",
+    "build": "rimraf lib && ttsc && rolldown -c",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence check",
-    "inspect": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts",
-    "capture": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts"
+    "inspect": "ttsx scripts/source.ts inspect --module src/executable/subjects.ts",
+    "capture": "ttsx scripts/source.ts capture --module src/executable/subjects.ts"
   },
   "keywords": [],
   "author": "Samchon",

@@ -649,7 +649,7 @@ test("every generated scaffold import names a published export without an alias"
           "src/control.ts: unknown-pkg is not a declared package",
         ]);
         assert.deepEqual(check('import "react";\n'), []);
-        assert.deepEqual(check('import { run } from "@automovie/host/executable";\n'), []);
+        assert.deepEqual(check('import { run } from "@automovie/host";\n'), []);
         assert.deepEqual(check('import { run } from "@automovie/host/not-exported";\n'), [
           "src/control.ts: @automovie/host/not-exported is not a published package entry",
         ]);
@@ -677,8 +677,8 @@ test("every generated scaffold import names a published export without an alias"
         assert.deepEqual(check('import { useState } from "react";\n'), [
           "src/control.ts: react is not a declared package",
         ]);
-        assert.deepEqual(check('import { run } from "@automovie/host/executable";\n'), [
-          "src/control.ts: @automovie/host/executable is not declared in this scaffold",
+        assert.deepEqual(check('import { run } from "@automovie/host";\n'), [
+          "src/control.ts: @automovie/host is not declared in this scaffold",
         ]);
         assert.deepEqual(check('import * as unknown from "unknown-pkg";\n'), [
           "src/control.ts: unknown-pkg is not a declared package",

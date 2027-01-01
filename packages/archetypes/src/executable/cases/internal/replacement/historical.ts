@@ -1,6 +1,6 @@
+import { buildSync } from "esbuild";
 import { execFileSync, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
-import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 
@@ -12,15 +12,6 @@ export const DIAGNOSTIC_REVISION = "0cb59d355c";
 export interface IHistoricalModules {
   readonly [name: string]: unknown;
 }
-
-type Esbuild = {
-  buildSync(options: Readonly<Record<string, unknown>>): { outputFiles?: readonly { readonly text: string }[] };
-};
-
-const requireFromTest = createRequire(__filename);
-const esbuild: Esbuild = requireFromTest(
-  requireFromTest.resolve("esbuild", { paths: [requireFromTest.resolve("vite/package.json")] }),
-) as Esbuild;
 
 function repoRoot(): string {
   let current = __dirname;
@@ -72,7 +63,7 @@ export function loadPinnedExports<Name extends string>(
     });
     const entry = path.join(temporary, "entry.ts");
     fs.writeFileSync(entry, lines.join("\n"), "utf8");
-    const built = esbuild.buildSync({
+    const built = buildSync({
       entryPoints: [entry],
       bundle: true,
       format: "cjs",
@@ -82,7 +73,7 @@ export function loadPinnedExports<Name extends string>(
       external: ["@automovie/*"],
       logLevel: "silent",
     });
-    const code = built.outputFiles?.[0]?.text;
+    const code = built.outputFiles[0]?.text;
     if (code === undefined) throw new Error(`esbuild produced no bundle for ${revision}`);
     const holder: { exports: Record<string, unknown> } = { exports: {} };
     const loader = new Function("module", "exports", "require", code) as (

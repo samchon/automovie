@@ -1,3 +1,4 @@
+import * as esbuild from "esbuild";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -5,7 +6,6 @@ import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "vitest";
 
-import { loadEsbuild } from "../internal/bundle/loadEsbuild.ts";
 import { locateSources } from "./locateSources.ts";
 
 test("a source bundled into another folder reads its own location and keeps its texts", async (): Promise<void> => {
@@ -22,7 +22,7 @@ test("a source bundled into another folder reads its own location and keeps its 
       'export const data: { ok: boolean } = require("./data.json");',
     ].join("\n"));
     const outfile: string = path.join(root, "away", "where.mjs");
-    await loadEsbuild(process.cwd()).build({
+    await esbuild.build({
       entryPoints: [file],
       outfile,
       bundle: true,
@@ -49,7 +49,7 @@ test("a local require keeps its parameter and introduces no module loader", asyn
       "export function wrap(require: (name: string) => string): string { return require('ok'); }",
     ].join("\n"));
     const shadowOut: string = path.join(root, "away", "shadow.mjs");
-    await loadEsbuild(process.cwd()).build({
+    await esbuild.build({
       entryPoints: [shadow],
       outfile: shadowOut,
       bundle: true,

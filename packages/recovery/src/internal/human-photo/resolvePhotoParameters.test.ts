@@ -12,8 +12,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieRecoveryHumanPhoto } from "../../index";
-import * as photo from "../../photo/index";
+import { AutoMovieRecoveryHumanPhoto, AutoMovieRecoveryPhoto as photo } from "../../index";
 import type * as autoMovieRecoveryHumanPhoto from "../../photo/AutoMovieRecoveryHumanPhoto";
 import { createPhotoHead } from "../test/createPhotoHead";
 import { RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS } from "./RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS";

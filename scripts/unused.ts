@@ -1,3 +1,3 @@
-import { findUnusedFiles } from "@automovie/config/unused";
+import { findUnusedFiles } from "@automovie/config";
 
 findUnusedFiles(process.argv.slice(2));

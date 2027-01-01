@@ -5,7 +5,7 @@
   "main": "src/index.ts",
   "scripts": {
     "test": "vitest run",
-    "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c && pnpm run models --package",
+    "build": "rimraf lib && ttsc && rolldown -c && pnpm run models --package",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "check:face": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts scripts/checkFaceAsset.ts",
     "models": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts scripts/preparePhotoAssets.ts"
@@ -37,18 +37,6 @@
       ".": {
         "types": "./lib/index.d.ts",
         "default": "./lib/index.mjs"
-      },
-      "./package.json": "./package.json",
-      "./photo": {
-        "types": "./lib/photo/index.d.ts",
-        "default": "./lib/photo/index.mjs"
-      }
-    },
-    "typesVersions": {
-      "*": {
-        "photo": [
-          "lib/photo/index.d.ts"
-        ]
       }
     }
   },
@@ -79,21 +67,6 @@
     "node": ">=22.23.2"
   },
   "exports": {
-    ".": {
-      "automovie-build": "./lib/index.d.ts",
-      "default": "./src/index.ts"
-    },
-    "./photo": {
-      "automovie-build": "./lib/photo/index.d.ts",
-      "default": "./src/photo/index.ts"
-    },
-    "./package.json": "./package.json"
-  },
-  "typesVersions": {
-    "*": {
-      "photo": [
-        "src/photo/index.ts"
-      ]
-    }
+    ".": "./src/index.ts"
   }
 }

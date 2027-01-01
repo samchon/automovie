@@ -1,4 +1,4 @@
-import * as testInputs from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config";
 import type { IAutoMovieInstantReference, IAutoMovieStagingGoal } from "@automovie/interface";
 
 /** The wish that a coordinate lies within a spread of a value at one moment. */

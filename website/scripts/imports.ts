@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { workspaceModules } from "@automovie/config/workspace-modules";
+import { workspaceModules } from "@automovie/config";
 
 import { websiteImportViolations } from "../src/workspace/importViolations";
 
@@ -21,11 +21,8 @@ const PUBLISHED: ReadonlySet<string> = new Set(
       publishConfig?: { exports?: Record<string, unknown> };
     })
     .filter((manifest) => manifest.private !== true)
-    .flatMap((manifest) =>
-      Object.keys(manifest.publishConfig?.exports ?? {}).map((entry) =>
-        entry === "." ? manifest.name : `${manifest.name}/${entry.slice(2)}`,
-      ),
-    ),
+    .filter((manifest) => manifest.publishConfig?.exports?.["."] !== undefined)
+    .map((manifest) => manifest.name),
 );
 
 /** Private workspace tooling, allowed only to scripts, tests and build helpers. */

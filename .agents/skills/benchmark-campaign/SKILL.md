@@ -17,7 +17,7 @@ During verification, run only the applicable setup steps covered by the commissi
 
 1. On a fresh checkout or after scaffold changes, run `pnpm --filter automovie prepare` to rebuild the generated inputs. Run `pnpm automovie create examples --workspace --name automovie-examples --force` only when authorized to [reinstall](../../../packages/cli/.agents/skills/scaffold/installation.md#reinstall) the workspace, including replacements or removals.
 2. From `examples/`, add missing scaffold files to selected members with this checkout's CLI to complete the selected member trees. Never use the examples wrapper.
-3. For an authorized installation, run `pnpm install` in `examples/` and verify in each selected member that `node -p "require.resolve('@automovie/host/executable')"` resolves to this checkout. Check the installed trees under the [installation checks](../../../packages/cli/.agents/skills/scaffold/verification.md).
+3. For an authorized installation, run `pnpm install` in `examples/`. In each selected member, verify that `node -p "require.resolve('@automovie/host')"` resolves to this checkout. Check the installed trees under the [installation checks](../../../packages/cli/.agents/skills/scaffold/verification.md).
 
 ## Runs
 

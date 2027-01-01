@@ -1,5 +1,12 @@
-import { HUMAN_PHOTO_SUBJECT, listPhotoSites } from "@automovie/recovery/photo";
-import type { IEdges, IMarks, IPhotoFace, IPhotoSilhouette, Orientation } from "@automovie/recovery/photo";
+import {
+  HUMAN_PHOTO_SUBJECT,
+  listPhotoSites,
+  type IEdges,
+  type IMarks,
+  type IPhotoFace,
+  type IPhotoSilhouette,
+  type Orientation,
+} from "@automovie/recovery";
 
 export type { IEdges, IMarks, Orientation };
 

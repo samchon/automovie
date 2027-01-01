@@ -1,4 +1,4 @@
-import { locateSources } from "@automovie/config/locate-sources";
+import { locateSources } from "@automovie/config";
 import type { Plugin, PluginBuild } from "esbuild";
 import { pathToFileURL } from "node:url";
 

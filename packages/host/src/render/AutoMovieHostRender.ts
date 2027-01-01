@@ -35,9 +35,6 @@ import type { AutoMovieHostCaptureBackend } from "../capture/AutoMovieHostCaptur
 import type { IAutoMovieHostCaptureSessionInput } from "../capture/IAutoMovieHostCaptureSessionInput";
 import type { AutoMovieHostFfmpeg } from "../ffmpeg/AutoMovieHostFfmpeg";
 import type { DeliveryLoudnessMeter } from "../internal/delivery/DeliveryLoudnessMeter";
-import { renderProduction } from "../internal/render/renderProduction";
-import { renderPlateVideo } from "../internal/render/renderPlateVideo";
-import { renderVideoImplementation } from "../internal/render/renderVideoImplementation";
 
 /** Public operations for the `automovie render` command. */
 export namespace AutoMovieHostRender {
@@ -537,7 +534,7 @@ export namespace AutoMovieHostRender {
    * The default is the film, with optional guide passes in `controls/`. A
    * transparent render writes a silent straight-alpha layer in its own folder.
    */
-  export function renderVideo(
+  export async function renderVideo(
     props: AutoMovieHostRender.IRenderVideoInput | AutoMovieHostRender.IPlateVideoInput,
     run: AutoMovieHostFfmpeg.IRun | undefined = undefined,
   ): Promise<
@@ -547,9 +544,16 @@ export namespace AutoMovieHostRender {
       IRenderFailureOutput | null
     >
   > {
-    return "host" in props
-      ? renderVideoImplementation(props, run)
-      : renderPlateVideo(props, run);
+    if ("host" in props) {
+      const { renderVideoImplementation } = await import(
+        "../internal/render/renderVideoImplementation"
+      );
+      return renderVideoImplementation(props, run);
+    }
+    const { renderPlateVideo } = await import(
+      "../internal/render/renderPlateVideo"
+    );
+    return renderPlateVideo(props, run);
   }
 
   /** A bounded preview that has not been published. */
@@ -592,6 +596,9 @@ export namespace AutoMovieHostRender {
   export async function render(
     props: AutoMovieHostRender.IRenderProps,
   ): Promise<IRenderResult> {
+    const { renderProduction } = await import(
+      "../internal/render/renderProduction"
+    );
     return renderProduction(props);
   }
 }

@@ -14,27 +14,13 @@
     "@ttsc/lint": "catalog:samchon",
     "@types/node": "catalog:utils",
     "@wrtnlabs/evidence": "catalog:samchon",
+    "esbuild": "catalog:vite",
     "minimatch": "catalog:utils",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
     "vitest": "catalog:vite"
   },
   "exports": {
-    ".": "./src/index.ts",
-    "./assertion-numbers": "./src/assertions/assertionNumbers.ts",
-    "./findings": "./src/findings.ts",
-    "./locate-sources": "./src/bundle/locateSources.ts",
-    "./node-target": "./src/bundle/nodeTarget.ts",
-    "./packed-entry-errors": "./src/bundle/packedEntryErrors.ts",
-    "./published-browser-modules": "./src/bundle/publishedBrowserModules.ts",
-    "./rolldown": "./src/bundle/createRolldownConfig.ts",
-    "./sdk": "./src/sdk/checkSdk.ts",
-    "./sdk-archive": "./src/sdk/sdkArchiveErrors.ts",
-    "./sdk-consumer": "./src/sdk/installedConsumerErrors.ts",
-    "./source": "./src/vitest/runProgram.ts",
-    "./test-inputs": "./src/test-inputs/index.ts",
-    "./unused": "./src/unused/findUnusedFiles.ts",
-    "./unused-names": "./src/unused/findUnusedNames.ts",
-    "./workspace-modules": "./src/bundle/workspaceModules.ts"
+    ".": "./src/index.ts"
   }
 }

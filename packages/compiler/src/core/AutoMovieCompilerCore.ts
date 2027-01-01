@@ -7,9 +7,8 @@ import type { IAutoMovieCompilerFamilies } from "../session";
 /**
  * Open the standard session with only general model providers and caller generators.
  *
- * Select the `automovie-core` package export condition to omit the figure
- * implementation from the module graph. The default entry also exports this
- * class alongside the compiler with built-in figure support.
+ * Import `AutoMovieCompilerCore` from `@automovie/compiler`. Use
+ * `AutoMovieCompiler` when the session needs built-in figure support.
  */
 export class AutoMovieCompilerCore extends AutoMovieCompilerModule {
   public constructor(props: Omit<AutoMovieCompiler.IProps, "modelFactories"> = {}) {

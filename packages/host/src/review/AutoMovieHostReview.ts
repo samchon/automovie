@@ -1,8 +1,6 @@
 import type { IAutoMoviePlayback } from "@automovie/interface";
 
 import { readReviewObservation } from "../internal/review/readReviewObservation";
-import { recordReviewPlayback } from "../internal/review/recordReviewPlayback";
-import { reviewPublishedFile } from "../internal/review/reviewPublishedFile";
 import type { IAutoMovieHostReviewObservation } from "./IAutoMovieHostReviewObservation";
 
 /** Public operations for inspector playback and file-bound review receipts. */
@@ -275,6 +273,9 @@ export namespace AutoMovieHostReview {
   export async function reviewFile(
     props: AutoMovieHostReview.IReviewFileProps,
   ): Promise<IAutoMovieHostReviewObservation> {
+    const { reviewPublishedFile } = await import(
+      "../internal/review/reviewPublishedFile"
+    );
     return reviewPublishedFile(props);
   }
 
@@ -282,6 +283,9 @@ export namespace AutoMovieHostReview {
   export async function recordPlayback(
     props: AutoMovieHostReview.IPlaybackProps,
   ): Promise<AutoMovieHostReview.IPlaybackRecord> {
+    const { recordReviewPlayback } = await import(
+      "../internal/review/recordReviewPlayback"
+    );
     return recordReviewPlayback(props);
   }
 

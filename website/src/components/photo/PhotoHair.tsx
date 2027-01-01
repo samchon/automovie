@@ -3,8 +3,12 @@ import type { IAutoMovieHumanScalpHair } from "@automovie/interface";
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent, ReactElement } from "react";
 
-import { PhotoDetector, projectedHairSpan, type IPhotoHairReading } from "@automovie/recovery/photo";
-import type { IHairMatch } from "@automovie/recovery/photo";
+import {
+  PhotoDetector,
+  projectedHairSpan,
+  type IHairMatch,
+  type IPhotoHairReading,
+} from "@automovie/recovery";
 import { column } from "./photoMarks";
 import { NumberField } from "./PhotoEditor";
 

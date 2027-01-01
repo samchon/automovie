@@ -19,7 +19,6 @@ import type {
 import type { IOpenedCaptureHost } from "../internal/capture/IOpenedCaptureHost";
 import { capturePreparedSession } from "../internal/capture/capturePreparedSession";
 import { closeCaptureHost } from "../internal/capture/closeCaptureHost";
-import { openCaptureHost } from "../internal/capture/openCaptureHost";
 import { openCaptureSession } from "../internal/capture/openCaptureSession";
 import type { AutoMovieHostCaptureBackend } from "./AutoMovieHostCaptureBackend";
 import type { IAutoMovieHostCaptureInput } from "./IAutoMovieHostCaptureInput";
@@ -51,6 +50,9 @@ export class AutoMovieHostCaptureSession {
   public static async open(
     props: AutoMovieHostCaptureSession.IOpenProps,
   ): Promise<AutoMovieHostCaptureSession> {
+    const { openCaptureHost } = await import(
+      "../internal/capture/openCaptureHost"
+    );
     return new AutoMovieHostCaptureSession(await openCaptureHost(props));
   }
 

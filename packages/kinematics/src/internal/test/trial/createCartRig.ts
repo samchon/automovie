@@ -1,4 +1,4 @@
-import * as testInputs from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config";
 import type { IAutoMovieRig, IAutoMovieVector3 } from "@automovie/interface";
 
 /** A wheel of 0.25 m. Its axle is the joint `<id>Hub` along `X`, and its tread is the site `<id>Tread`. */

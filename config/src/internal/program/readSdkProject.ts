@@ -1,6 +1,6 @@
+import fs from "node:fs";
 import path from "node:path";
-import { createFileSystemLayer } from "typescript/fs";
-import { API, type Project, type Snapshot } from "typescript/sync";
+import { API, JsxEmit, ModuleKind, type Project, type Snapshot } from "typescript/sync";
 
 /**
  * Read the TypeScript program of the SDK packages and close it afterwards.
@@ -15,32 +15,34 @@ export function readSdkProject<T>(
   built: boolean,
   inspect: (project: Project) => T,
 ): T {
-  // Keep inspection independent of a package's emit exclusions. Only the
-  // project definition lives in memory, so imports follow real workspace links.
-  const file: string = path.join(root, "tsconfig.json");
-  const config: string = JSON.stringify({
-    compilerOptions: {
-      noEmit: true,
-      noResolve: true,
-      noLib: true,
-      types: ["*"],
-      jsx: "react-jsx",
-      module: "preserve",
-      customConditions: built ? ["automovie-build"] : [],
-    },
-    include: built
-      ? ["packages/*/lib/**/*.d.ts", "packages/*/lib/**/*.d.mts", "packages/*/lib/**/*.d.cts"]
-      : ["packages/*/src", "test/src", "website/src"],
-  });
+  // Workspace imports resolve to source. The installed consumer separately
+  // checks the packed declarations through the published exports.
+  const rootFiles: string[] = fs.globSync(
+    built
+      ? "packages/*/lib/**/*.d.{ts,mts,cts}"
+      : ["packages/*/src", "test/src", "website/src"].map(
+          (folder: string): string => `${folder}/**/*.{ts,tsx,mts,cts}`,
+        ),
+    { cwd: root, exclude: ["**/node_modules/**"] },
+  ).map((file: string): string => path.resolve(root, file));
   const api: API = new API({ cwd: root });
   try {
     const snapshot: Snapshot = api.createSnapshot({
-      openProjects: [file],
-      fileSystem: createFileSystemLayer([[file, config]]),
+      createPrograms: [{
+        rootFiles,
+        compilerOptions: {
+          noEmit: true,
+          noResolve: !built,
+          noLib: true,
+          types: ["*"],
+          jsx: JsxEmit.ReactJSX,
+          module: ModuleKind.Preserve,
+        },
+      }],
     });
     try {
-      const project: Project | undefined = snapshot.getConfiguredProject(file);
-      if (project === undefined) throw new Error(`Could not open ${file}`);
+      const project: Project | undefined = snapshot.getProjects()[0];
+      if (project === undefined) throw new Error("Could not open the SDK program");
       return inspect(project);
     } finally {
       snapshot.dispose();

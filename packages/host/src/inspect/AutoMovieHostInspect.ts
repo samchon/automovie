@@ -1,7 +1,6 @@
 import type { IAutoMovieCompilerJobRequest } from "@automovie/compiler";
 
 import { formatInspectorUrl } from "../internal/inspect/formatInspectorUrl";
-import { serveInspectorPage } from "../internal/inspect/serveInspectorPage";
 
 /** Public operations for the `automovie inspect` command and inspector page. */
 export namespace AutoMovieHostInspect {
@@ -62,6 +61,9 @@ export namespace AutoMovieHostInspect {
   export async function servePage(
     props: AutoMovieHostInspect.IServePageProps,
   ): Promise<AutoMovieHostInspect.IServedPage> {
+    const { serveInspectorPage } = await import(
+      "../internal/inspect/serveInspectorPage"
+    );
     return serveInspectorPage(props);
   }
 }

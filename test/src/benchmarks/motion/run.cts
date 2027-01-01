@@ -8,8 +8,8 @@ const fs: typeof import("node:fs") = require("node:fs");
 const os: typeof import("node:os") = require("node:os");
 const path: typeof import("node:path") = require("node:path");
 const { parseArgs }: typeof import("node:util") = require("node:util");
-const { nodeTarget }: typeof import("@automovie/config/node-target") = require(
-  "@automovie/config/node-target",
+const { nodeTarget }: typeof import("@automovie/config") = require(
+  "@automovie/config",
 );
 
 const { loadSources }: {

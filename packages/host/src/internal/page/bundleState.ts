@@ -2,6 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { hashText } from "../file/hashText";
+import { compareCodeUnits } from "../text/compareCodeUnits";
 import type { IBundleState } from "./IBundleState";
 import type { IKeptBundleRecord } from "./IKeptBundleRecord";
 import { readBundleInputs } from "./readBundleInputs";
@@ -47,9 +48,7 @@ function readBundleFolders(
   }
   return Object.fromEntries(
     [...folders]
-      .sort((left: string, right: string): number =>
-        left < right ? -1 : left > right ? 1 : 0,
-      )
+      .sort(compareCodeUnits)
       .map((folder: string): [string, string] => [
         folder,
         listNames(folder),
@@ -63,7 +62,7 @@ function listNames(folder: string): string {
     ? hashText(
         fs
           .readdirSync(folder)
-          .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0))
+          .sort(compareCodeUnits)
           .join("\0"),
       )
     : "";

@@ -1,4 +1,4 @@
-import * as testInputs from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config";
 import type { IAutoMovieStagingAddition, IAutoMovieStagingAdditionLaw, IAutoMovieStagingInterval } from "@automovie/interface";
 
 /** An addition on the coordinate `turn` of one hinge, as many degrees as its law says. */

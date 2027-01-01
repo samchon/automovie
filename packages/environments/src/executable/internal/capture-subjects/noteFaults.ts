@@ -1,4 +1,4 @@
-import { appendFindings } from "@automovie/config/findings";
+import { appendFindings } from "@automovie/config";
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IEnvironmentCaptureFault } from "./IEnvironmentCaptureFault";

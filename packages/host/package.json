@@ -5,7 +5,7 @@
   "main": "src/index.ts",
   "scripts": {
     "test": "vitest run",
-    "build": "rimraf lib && ttsc -p tsconfig.build.json",
+    "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts"
   },
   "keywords": [
@@ -42,11 +42,6 @@
       ".": {
         "types": "./lib/index.d.ts",
         "default": "./lib/index.js"
-      },
-      "./package.json": "./package.json",
-      "./executable": {
-        "types": "./lib/commandLine/run.d.ts",
-        "default": "./lib/commandLine/run.js"
       }
     }
   },
@@ -96,15 +91,7 @@
     "vitest": "catalog:vite"
   },
   "exports": {
-    ".": {
-      "automovie-build": "./lib/index.d.ts",
-      "default": "./src/index.ts"
-    },
-    "./package.json": "./package.json",
-    "./executable": {
-      "automovie-build": "./lib/commandLine/run.d.ts",
-      "default": "./src/commandLine/run.ts"
-    }
+    ".": "./src/index.ts"
   },
   "dependencies": {
     "@automovie/compiler": "workspace:^",

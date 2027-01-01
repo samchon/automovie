@@ -1,4 +1,3 @@
-import { runProductionTests } from "../internal/testing/runProductionTests";
 /** Run selected production tests without a terminal. */
 export namespace AutoMovieHostTest {
   export interface IOptions {
@@ -18,6 +17,9 @@ export namespace AutoMovieHostTest {
     elapsed: number;
   }
   export async function run(root: string, options: IOptions): Promise<IReport> {
+    const { runProductionTests } = await import(
+      "../internal/testing/runProductionTests"
+    );
     return runProductionTests(root, options);
   }
 }

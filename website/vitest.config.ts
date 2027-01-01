@@ -1,1 +1,3 @@
-export { default } from "../config/vitest.config";
+import { createVitestConfig } from "@automovie/config";
+
+export default createVitestConfig();

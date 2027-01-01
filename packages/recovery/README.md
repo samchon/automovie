@@ -4,7 +4,7 @@ Recover editable measurements, curves and surfaces from photographs or registere
 
 ## Choose a way
 
-The [package root](src/index.ts) exports the reconstruction, fitting and observation APIs. In the table, `Observation` means `AutoMovieRecoveryObservation`, `Reconstruction` means `AutoMovieRecoveryReconstruction` and `Fitting` means `AutoMovieRecoveryFitting`. Import the photo functions from [`@automovie/recovery/photo`](src/photo/index.ts) or access them through `AutoMovieRecoveryPhoto` at the package root.
+The [package root](src/index.ts) exports the reconstruction, fitting and observation APIs. In the table, `Observation` means `AutoMovieRecoveryObservation`, `Reconstruction` means `AutoMovieRecoveryReconstruction` and `Fitting` means `AutoMovieRecoveryFitting`. Import photo functions by name or through `AutoMovieRecoveryPhoto` from `@automovie/recovery`.
 
 | Input | Operation | Result |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ Serve `public/models/photo/` with its source and license notices. Allow same-ori
 Start with front and side views of the same upright person and a level camera. Supply a baseline head for dimensions the photographs cannot establish. The confirmation callback receives the detection and the image index. Return only marks you can verify, in oriented image pixels measured from the top left.
 
 ```ts
-import { recover, type IPhotoRequest } from "@automovie/recovery/photo";
+import { recover, type IPhotoRequest } from "@automovie/recovery";
 
 export function measurePerson(
   front: Blob,

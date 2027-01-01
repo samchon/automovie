@@ -9,11 +9,14 @@ import type { ChangeEvent, ReactElement } from "react";
 
 import { LABELS } from "./photoMarks";
 import type { IPhotoSheet } from "./photoMarks";
-import { fitPhotoFace } from "@automovie/recovery/photo";
-import type { IFaceModel, IPhotoPartOptions } from "@automovie/recovery/photo";
-import { AutoMovieRecoveryHumanPhoto } from "@automovie/recovery";
-import { loadFaceFit } from "@automovie/recovery/photo";
-import { photoFaceScale } from "@automovie/recovery/photo";
+import {
+  AutoMovieRecoveryHumanPhoto,
+  fitPhotoFace,
+  loadFaceFit,
+  photoFaceScale,
+  type IFaceModel,
+  type IPhotoPartOptions,
+} from "@automovie/recovery";
 import { PhotoHair } from "./PhotoHair";
 import { PhotoComparison } from "./PhotoComparison";
 import { NumberField } from "./PhotoEditor";

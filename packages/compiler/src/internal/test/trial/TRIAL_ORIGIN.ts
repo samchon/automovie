@@ -1,4 +1,4 @@
-import { origin } from "@automovie/config/test-inputs";
+import { origin } from "@automovie/config";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 /** No shift and no turn. */

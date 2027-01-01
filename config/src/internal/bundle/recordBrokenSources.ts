@@ -1,6 +1,5 @@
+import type { Message } from "esbuild";
 import * as path from "node:path";
-
-import type { EsbuildMessage } from "./EsbuildMessage";
 
 /**
  * Record the sources a failed build names.
@@ -8,7 +7,7 @@ import type { EsbuildMessage } from "./EsbuildMessage";
  * @returns Whether the build named a source it had not named before.
  */
 export function recordBrokenSources(
-  errors: readonly EsbuildMessage[],
+  errors: readonly Message[],
   root: string,
   broken: Map<string, string[]>,
 ): boolean {

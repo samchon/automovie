@@ -82,7 +82,7 @@ describe("SDK boundaries", () => {
     assert.deepEqual(installedConsumerErrors(members, evidence), []);
     const [cli, host, compiler, , render] = members;
     delete cli!.resolved["bin"];
-    delete host!.resolved["@automovie/host/executable"];
+    delete host!.resolved["@automovie/host"];
     delete compiler!.resolved["@automovie/compiler#types"];
     render!.dependencies.push("@automovie/host");
     compiler!.dependencies.push("@automovie/render");

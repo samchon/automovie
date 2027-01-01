@@ -34,6 +34,6 @@ Use `--name` with `create` or `add` to set the package name. Use `--force` to in
 
 ## Command dispatch
 
-`pnpm exec automovie --version` prints the launcher's version. Help combines launcher options with the commands of the [host](https://github.com/samchon/automovie/blob/master/packages/host/README.md) installed in the current production. The launcher resolves `@automovie/host/executable` there and forwards the original arguments.
+`pnpm exec automovie --version` prints the launcher's version. Help combines launcher options with the commands of the [host](https://github.com/samchon/automovie/blob/master/packages/host/README.md) installed in the current production. The launcher resolves `@automovie/host` there and passes the original arguments to its `run` function.
 
 From TypeScript, import `AutoMovieCliCommand` to parse or run a command, `AutoMovieCliScaffold` to assemble files in memory, or `AutoMovieCliLint.PRESET` for the lint configuration. See the [public exports](src/index.ts).

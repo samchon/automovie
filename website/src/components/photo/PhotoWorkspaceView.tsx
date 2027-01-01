@@ -3,7 +3,7 @@
 import {
   AutoMovieRecoveryPhotoSession,
   type IPhotoSilhouette,
-} from "@automovie/recovery/photo";
+} from "@automovie/recovery";
 import {
   type ChangeEvent,
   type ReactElement,

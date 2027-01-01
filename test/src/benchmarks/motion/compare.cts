@@ -19,8 +19,8 @@ const { createInterface }: typeof import("node:readline") = require(
   "node:readline",
 );
 const { isDeepStrictEqual, parseArgs }: typeof import("node:util") = require("node:util");
-const { nodeTarget }: typeof import("@automovie/config/node-target") = require(
-  "@automovie/config/node-target",
+const { nodeTarget }: typeof import("@automovie/config") = require(
+  "@automovie/config",
 );
 const { loadSources }: {
   loadSources(

@@ -1,3 +1,3 @@
-import { createRolldownConfig } from "@automovie/config/rolldown";
+import { createRolldownConfig } from "@automovie/config";
 
 export default createRolldownConfig();

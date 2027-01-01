@@ -4,13 +4,7 @@
   "description": "Declarations of motion outcomes and the actions composed from them, for people, animals, props and other entities, which the AutoMovie compiler solves",
   "main": "src/index.ts",
   "exports": {
-    ".": {
-      "automovie-build": "./lib/index.d.ts",
-      "default": "./src/index.ts"
-    },
-    "./package.json": "./package.json",
-    "./AGENTS.md": "./AGENTS.md",
-    "./.agents/skills/*.md": "./.agents/skills/*.md"
+    ".": "./src/index.ts"
   },
   "files": [
     "AGENTS.md",
@@ -36,15 +30,12 @@
       ".": {
         "types": "./lib/index.d.ts",
         "default": "./lib/index.mjs"
-      },
-      "./package.json": "./package.json",
-      "./AGENTS.md": "./AGENTS.md",
-      "./.agents/skills/*.md": "./.agents/skills/*.md"
+      }
     }
   },
   "scripts": {
     "test": "vitest run",
-    "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c",
+    "build": "rimraf lib && ttsc && rolldown -c",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence check"
   },

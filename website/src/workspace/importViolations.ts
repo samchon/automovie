@@ -7,14 +7,13 @@ const IMPORT: RegExp =
 const SKIPPED: ReadonlySet<string> = new Set([
   "node_modules",
   ".next",
-  ".next-workspace",
   "out",
   ".shots",
 ]);
 
 /** Tooling files may use private workspace packages; site pages may not. */
 function isToolingFile(consumer: string): boolean {
-  return /^(?:scripts\/|lint\.config\.|src\/workspace\/|.*\.test\.(?:ts|tsx)$)/u.test(consumer);
+  return /^(?:scripts\/|lint\.config\.|vitest\.config\.ts$|src\/workspace\/|.*\.test\.(?:ts|tsx)$)/u.test(consumer);
 }
 
 /**

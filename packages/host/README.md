@@ -2,7 +2,7 @@
 
 This package runs production commands in Node. It serves pages, controls browser and encoder processes, and writes files. The [compiler](https://github.com/samchon/automovie/blob/master/packages/compiler/README.md) decides which results to reuse and whether a delivery meets its requirements. [Render](https://github.com/samchon/automovie/blob/master/packages/render/README.md) draws the frames.
 
-The [launcher](https://github.com/samchon/automovie/blob/master/packages/cli/README.md) resolves `@automovie/host/executable` from the production directory. Run `pnpm exec automovie --help` there for the options supported by the installed host.
+The [launcher](https://github.com/samchon/automovie/blob/master/packages/cli/README.md) resolves `@automovie/host` from the production directory and calls its `run` export. Run `pnpm exec automovie --help` there for the options supported by the installed host.
 
 ## Production commands
 

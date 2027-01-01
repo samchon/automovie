@@ -4,16 +4,12 @@
   "description": "Run-time collision, continuous clearance, contact and simulation services for compiled shapes",
   "main": "src/index.ts",
   "exports": {
-    ".": {
-      "automovie-build": "./lib/index.d.ts",
-      "default": "./src/index.ts"
-    },
-    "./package.json": "./package.json"
+    ".": "./src/index.ts"
   },
   "sideEffects": false,
   "scripts": {
     "test": "vitest run",
-    "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c",
+    "build": "rimraf lib && ttsc && rolldown -c",
     "evidence": "evidence check",
     "prepack": "node ../../scripts/copy-package-files.ts"
   },
@@ -45,8 +41,7 @@
         "types": "./lib/index.d.ts",
         "import": "./lib/index.mjs",
         "default": "./lib/index.mjs"
-      },
-      "./package.json": "./package.json"
+      }
     }
   },
   "dependencies": {

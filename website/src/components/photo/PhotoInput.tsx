@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
-import type { IPhotoDetection } from "@automovie/recovery/photo";
-import type { IPhotoDetectorResult } from "@automovie/recovery/photo";
-import type { IPhotoRegion } from "@automovie/recovery/photo";
-import type { IPhotoSilhouette } from "@automovie/recovery/photo";
+import type {
+  AutoMovieRecoveryPhotoSession,
+  IPhotoDetection,
+  IPhotoDetectorResult,
+  IPhotoRegion,
+  IPhotoSilhouette,
+} from "@automovie/recovery";
 import { PhotoEditor } from "./PhotoEditor";
 import type { IMarks, IPhotoSheet } from "./photoMarks";
-import type { AutoMovieRecoveryPhotoSession } from "@automovie/recovery/photo";
 
 interface IProps {
   active: boolean;

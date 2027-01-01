@@ -1,9 +1,8 @@
-import { AutoMovieGeometryText } from "@automovie/geometry";
-
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import type { IProductionPackage } from "../production/imports/IProductionPackage";
 import { createPackageLocator } from "../production/imports/createPackageLocator";
 import { listProductionPackages } from "../production/imports/listProductionPackages";
+import { compareCodeUnits } from "../text/compareCodeUnits";
 
 /**
  * Load one copy of each library that a package expects its host to share.
@@ -32,6 +31,6 @@ export function planPageResolveOptions(
   return {
     dedupe: [...shared]
       .filter((name: string): boolean => find(name) !== null)
-      .sort(AutoMovieGeometryText.compareCodeUnits),
+      .sort(compareCodeUnits),
   };
 }

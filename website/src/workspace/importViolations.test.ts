@@ -1,4 +1,4 @@
-import { workspaceModules } from "@automovie/config/workspace-modules";
+import { workspaceModules } from "@automovie/config";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";

@@ -1,4 +1,4 @@
-import { findingLines } from "@automovie/config/findings";
+import { findingLines } from "@automovie/config";
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
 import type { IArchetypeCaptureFault } from "./IArchetypeCaptureFault";

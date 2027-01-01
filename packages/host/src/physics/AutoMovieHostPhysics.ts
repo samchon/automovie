@@ -7,7 +7,6 @@ import type {
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
 
-import { runProductionPhysics } from "../internal/physics/runProductionPhysics";
 
 /** Node host for precomputing physical playback for a production. */
 export namespace AutoMovieHostPhysics {
@@ -60,6 +59,9 @@ export namespace AutoMovieHostPhysics {
     root: string,
     options: IInput,
   ): Promise<IResult> {
+    const { runProductionPhysics } = await import(
+      "../internal/physics/runProductionPhysics"
+    );
     return runProductionPhysics(root, options);
   }
 }

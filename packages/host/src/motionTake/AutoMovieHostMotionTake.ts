@@ -9,7 +9,6 @@ import type {
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
 
-import { openMotionTake } from "../internal/motionTake/openMotionTake";
 
 /** Save, reopen and branch reproducible motion takes in a production. */
 export namespace AutoMovieHostMotionTake {
@@ -115,6 +114,9 @@ export namespace AutoMovieHostMotionTake {
       IOpenFallback | null
     >
   > {
+    const { openMotionTake } = await import(
+      "../internal/motionTake/openMotionTake"
+    );
     return openMotionTake(props);
   }
 }

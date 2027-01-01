@@ -7,7 +7,7 @@ import {
   AutoMovieRecoveryPhotoCoefficients,
   estimatePhotoControls,
   loadPhotoControlLayout,
-} from "../../../photo/index";
+} from "../../../index";
 import { BODY_FIT_PIN } from "./BODY_FIT_PIN";
 import { photoCoefficientReader } from "./photoCoefficientReader";
 import { selectPhotoErrors } from "./selectPhotoErrors";
@@ -538,7 +538,7 @@ it("reuses one loaded model from public layout read into control estimation and 
   }
 });
 
-it("rejects finite coefficients overflowing float32 weights and NaN widths through @automovie/recovery/photo", async () => {
+it("rejects finite coefficients overflowing float32 weights and NaN widths through @automovie/recovery", async () => {
   const makeFile = (name: string, crossValue: number) => {
     const bytes: Uint8Array = new Uint8Array(
       gzipSync(

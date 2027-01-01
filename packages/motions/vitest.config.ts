@@ -1,6 +1,7 @@
+import { createVitestConfig } from "@automovie/config";
 import { defineConfig, mergeConfig } from "vitest/config";
 
-import base from "../../config/vitest.config";
+const base = createVitestConfig();
 
 // Preserve the console report and capture each test's timing in the same run.
 const profile: string | undefined = process.env.MOTION_TEST_PROFILE;

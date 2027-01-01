@@ -1,3 +1,3 @@
-import base from "../../config/vitest.config";
+import { createVitestConfig } from "@automovie/config";
 
-export default base;
+export default createVitestConfig();

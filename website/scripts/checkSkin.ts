@@ -1,4 +1,4 @@
-import { publishedBrowserModules } from "@automovie/config/published-browser-modules";
+import { publishedBrowserModules } from "@automovie/config";
 import { build } from "esbuild";
 import path from "node:path";
 

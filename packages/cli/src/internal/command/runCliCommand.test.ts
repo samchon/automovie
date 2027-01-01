@@ -62,7 +62,7 @@ describe("runCliCommand", () => {
       fs.mkdirSync(host, { recursive: true });
       fs.writeFileSync(
         path.join(host, "package.json"),
-        JSON.stringify({ name: "@automovie/host", exports: { "./executable": "./run.cjs" } }),
+        JSON.stringify({ name: "@automovie/host", exports: { ".": "./run.cjs" } }),
       );
       fs.writeFileSync(
         path.join(host, "run.cjs"),

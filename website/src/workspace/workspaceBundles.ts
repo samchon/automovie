@@ -1,8 +1,8 @@
-import { workspaceModules } from "@automovie/config/workspace-modules";
+import { workspaceModules } from "@automovie/config";
 
-/** One published module of the workspace, bundled into a file of its own. */
+/** A workspace package and the sources that identify it in a route's chunks. */
 export interface IWorkspaceBundle {
-  /** The name the site imports, such as `@automovie/recovery/photo`. */
+  /** The name the site imports, such as `@automovie/recovery`. */
   specifier: string;
 
   /** The package that publishes it. */
@@ -14,7 +14,7 @@ export interface IWorkspaceBundle {
   /** The source the name loads, absolute. */
   source: string;
 
-  /** The name of the bundled file. */
+  /** The filename in older chunk reports that used prebundled packages. */
   file: string;
 }
 
@@ -31,7 +31,7 @@ export function workspaceBundles(site: string): IWorkspaceBundle[] {
       name,
       folder,
       source,
-      file: `${specifier.slice(specifier.indexOf("/") + 1).replaceAll("/", "-")}.mjs`,
+      file: `${name.slice(name.indexOf("/") + 1)}.mjs`,
     }),
   );
 }

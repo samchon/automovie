@@ -15,7 +15,7 @@ test("Compiler and Kinematics load one copy of shared trial inputs only for test
     const tools = workspacePackages(root, "own");
     const config = tools.find(({ manifest }) => manifest.name === "@automovie/config");
     assert.ok(config);
-    const entry = exportedSources(config.manifest).get("./test-inputs");
+    const entry = exportedSources(config.manifest).get(".");
     assert.ok(entry);
     const file = fs.realpathSync(path.join(config.folder, entry));
     assert.ok(workspaceEntries(root).includes(file));

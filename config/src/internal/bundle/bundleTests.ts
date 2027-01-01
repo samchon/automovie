@@ -1,14 +1,11 @@
+import { type BuildOptions, type Message, build } from "esbuild";
 import * as path from "node:path";
 
 import { nodeTarget } from "../../bundle/nodeTarget.ts";
-import type { Esbuild } from "./Esbuild";
-import type { EsbuildMessage } from "./EsbuildMessage";
-import type { EsbuildOptions } from "./EsbuildOptions";
 import type { ILocationMarker } from "./ILocationMarker";
 import { brokenSources } from "./brokenSources.ts";
 import { defineLocations } from "./defineLocations.ts";
 import { installedPackages } from "./installedPackages.ts";
-import { loadEsbuild } from "./loadEsbuild.ts";
 import { recordBrokenSources } from "./recordBrokenSources.ts";
 import { writeLocations } from "./writeLocations.ts";
 
@@ -36,9 +33,8 @@ export async function bundleTests(
   outdir: string,
   tell: (line: string) => void = (): void => {},
 ): Promise<Map<string, string>> {
-  const { build }: Esbuild = loadEsbuild(root);
   const broken: Map<string, string[]> = new Map();
-  const options: EsbuildOptions = {
+  const options: BuildOptions = {
     absWorkingDir: root,
     entryPoints: files.map((
       file: string,
@@ -74,7 +70,7 @@ export async function bundleTests(
       tell(passed());
     } catch (error) {
       if (
-        !recordBrokenSources((error as { errors?: EsbuildMessage[] }).errors ?? [], root, broken)
+        !recordBrokenSources((error as { errors?: Message[] }).errors ?? [], root, broken)
       )
         throw error;
       tell(

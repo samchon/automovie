@@ -1,3 +1,5 @@
-import { runProgram } from "@automovie/config/source";
+import { AutoMovieCliCommand } from "automovie";
 
-void runProgram();
+void AutoMovieCliCommand.run(process.argv).then((code: number): void => {
+  process.exitCode = code;
+});

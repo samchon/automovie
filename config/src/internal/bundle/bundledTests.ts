@@ -1,13 +1,12 @@
+import * as esbuild from "esbuild";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Vite, Vitest, VitestPluginContext } from "vitest/node";
 
 import { classifySource } from "../workspace/classifySource.ts";
-import type { Esbuild } from "./Esbuild";
 import type { IBundledTests } from "./IBundledTests";
 import { bundleTests } from "./bundleTests.ts";
 import { isLoaderBound } from "./isLoaderBound.ts";
-import { loadEsbuild } from "./loadEsbuild.ts";
 import { removeAbandonedRuns } from "./removeAbandonedRuns.ts";
 import { removeRunFolder } from "./removeRunFolder.ts";
 
@@ -30,7 +29,6 @@ export function bundledTests(): Vite.Plugin<IBundledTests> {
 
   async function bundle(files: readonly string[]): Promise<void> {
     if (vitest === undefined) return;
-    const esbuild: Esbuild = loadEsbuild(root);
     const added: string[] = [];
     for (
       const file of

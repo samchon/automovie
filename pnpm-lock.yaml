@@ -354,6 +354,9 @@ importers:
       '@wrtnlabs/evidence':
         specifier: catalog:samchon
         version: 0.14.0(ttsc@0.41.3(typescript@7.1.2))
+      esbuild:
+        specifier: catalog:vite
+        version: 0.21.5
       minimatch:
         specifier: catalog:utils
         version: 10.2.5
@@ -406,6 +409,9 @@ importers:
       automovie:
         specifier: workspace:^
         version: link:../cli
+      esbuild:
+        specifier: catalog:vite
+        version: 0.21.5
       playwright-core:
         specifier: catalog:media
         version: 1.62.0
