@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeGarmentPiece } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMovieGarmentSolid } from "@automovie/interface";
-import { HUEY_HOOD } from "../../internal/templates/garments/AutoMovieArchetypeHoodie/garment-hoodie/HUEY_HOOD";
-import { declareHoodieBlock } from "../../internal/templates/garments/AutoMovieArchetypeHoodie/garment-hoodie/declareHoodieBlock";
-import { declareHoodieDraft } from "../../internal/templates/garments/AutoMovieArchetypeHoodie/garment-hoodie/declareHoodieDraft";
+import { HUEY_HOOD } from "../../internal/templates/garment-compositions/AutoMovieArchetypeHoodie/garment-hoodie/HUEY_HOOD";
+import { declareHoodieBlock } from "../../internal/templates/garment-compositions/AutoMovieArchetypeHoodie/garment-hoodie/declareHoodieBlock";
+import { declareHoodieDraft } from "../../internal/templates/garment-compositions/AutoMovieArchetypeHoodie/garment-hoodie/declareHoodieDraft";
 import { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
 /**

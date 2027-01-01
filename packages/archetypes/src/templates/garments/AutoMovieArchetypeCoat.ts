@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeGarmentPiece } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMovieGarmentSolid } from "@automovie/interface";
-import { declareCoatBlock } from "../../internal/templates/garments/AutoMovieArchetypeCoat/garment-coat/declareCoatBlock";
-import { declareCoatDraft } from "../../internal/templates/garments/AutoMovieArchetypeCoat/garment-coat/declareCoatDraft";
+import { declareCoatBlock } from "../../internal/templates/garment-compositions/AutoMovieArchetypeCoat/garment-coat/declareCoatBlock";
+import { declareCoatDraft } from "../../internal/templates/garment-compositions/AutoMovieArchetypeCoat/garment-coat/declareCoatDraft";
 import { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
 /**
