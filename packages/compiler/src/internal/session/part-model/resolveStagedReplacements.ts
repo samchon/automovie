@@ -165,8 +165,9 @@ export function resolveStagedReplacements(
       };
       continue;
     }
+    if (!found || owner === undefined) continue;
     claimed.set(key, body.id);
-    accepted.push({ body: body.id, ground: owner!, path: found.path, iterations: found.iterations });
+    accepted.push({ body: body.id, ground: owner, path: found.path, iterations: found.iterations });
     if (body.start && !expanded) continue;
     (bodies ??= [...staging.bodies])[index] = {
       ...body,

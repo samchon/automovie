@@ -1599,7 +1599,7 @@ describe("environment catalog", (): void => {
         sights: /privacy.*share/,
       };
       const before = entry.stand(entry.base, key) as readonly {
-        findings: readonly { kind: string; severity?: string; segments: readonly (string | number)[]; value: unknown; reason: string }[];
+        findings: readonly { producer?: string; kind: string; severity?: string; segments: readonly (string | number)[]; value: unknown; reason: string }[];
         placements: readonly { id: string; path: readonly string[] }[];
         routes: { links: readonly unknown[] | null; findings: readonly { kind: string; reason?: string }[] };
         draws: { placements: readonly string[] | null; findings: readonly { kind: string; reason?: string }[] };

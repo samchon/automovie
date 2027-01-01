@@ -652,7 +652,7 @@ export function registerStaging(
             currentStaging = nextStaging;
             if (replay.value === null) {
               finalValue = null;
-              resultErrors = replay.errors;
+              resultErrors = replay.success ? [] : replay.errors;
               resultWarnings = replay.warnings ?? [];
               currentAxes = undefined;
               axisFindings = [];
