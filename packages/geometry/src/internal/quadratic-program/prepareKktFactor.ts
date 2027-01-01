@@ -1457,9 +1457,31 @@ function refactorNumeric(
       const end: number = updateSlots[entry]!;
       if (value !== 0) {
         const lStart: number = lp[row]!;
-        for (let at: number = lStart; at < end; at++) {
-          const targetRow: number = li[at]!;
-          y[targetRow] = y[targetRow]! - lx[at]! * value;
+        const len: number = end - lStart;
+        if (len >= 4) {
+          const first: number = li[lStart]!;
+          const last: number = end - 1;
+          const lastRow: number = li[last]!;
+          y[first] = y[first]! - lx[lStart]! * value;
+          // Rows increase strictly, so the minimum span proves every gap is one.
+          if (lastRow - first === len - 1) {
+            let target: number = first + 1;
+            for (let at: number = lStart + 1; at < last; at++) {
+              y[target] = y[target]! - lx[at]! * value;
+              target++;
+            }
+          } else {
+            for (let at: number = lStart + 1; at < last; at++) {
+              const targetRow: number = li[at]!;
+              y[targetRow] = y[targetRow]! - lx[at]! * value;
+            }
+          }
+          y[lastRow] = y[lastRow]! - lx[last]! * value;
+        } else {
+          for (let at: number = lStart; at < end; at++) {
+            const targetRow: number = li[at]!;
+            y[targetRow] = y[targetRow]! - lx[at]! * value;
+          }
         }
         const factorValue: number = value / pivots[row]!;
         pivot -= value * factorValue;
