@@ -67,7 +67,8 @@ export function evaluateGroups(
       pass = passes > 1
         ? AutoMovieGeometryCubicPieceOperations.locateCurvePass(times, second, side, passes)
         : 0;
-      const shift: number = pass * passLength;
+      // Individual pieces can have finite durations even when their sum overflows.
+      const shift: number = pass === 0 ? 0 : pass * passLength;
       // Reject distant hints using the index before reading any cursor knots.
       let low: number = 0;
       let high: number = last;
