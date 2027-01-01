@@ -118,12 +118,22 @@ test("raises the nut with the string clearance and keeps the board gap on both s
       const nut = archetypeExtent(reader, "y", ids("nut"));
       const string = archetypeExtent(reader, "y", ids("string1"));
       const board = archetypeExtent(reader, "y", ids("fingerboard"));
+      const nutX = archetypeExtent(reader, "x", ids("nut"));
+      const stringX = archetypeExtent(reader, "x", ids("string1"));
+      const neckX = fingerboard === 0.0245 ? 0.138 : 0.114;
+      const scaleX = fingerboard === 0.0245 ? 0.327 : 0.287;
+      const bridgeSpacingX = fingerboard === 0.0245 ? 0.034 : 0.028;
+      const strRX = (0.07 * bridgeSpacingX) / 6;
+      const endReach = strRX * Math.abs(-scaleX / Math.hypot(scaleX, 0.05 * bridgeHeight));
+      assert.ok(Math.abs(nutX.low - neckX) < 1e-9, `nut starts at neck ${nutX.low} vs ${neckX}`);
+      assert.ok(stringX.high >= nutX.low - 1e-9 && stringX.high - nutX.low <= endReach + 1e-9,
+        `string end ${stringX.high} vs nut ${nutX.low} (reach ${endReach})`);
       const bodyTop = rib / (1 - 2 * 0.105);
       const boardT = 0.29 * fingerboard;
       const nutTop = bodyTop + boardT + 0.05 * bridgeHeight;
       assert.ok(Math.abs(nut.high - nutTop) < 1e-9, `${JSON.stringify(params)} nut top ${nut.high} vs ${nutTop}`);
       assert.ok(Math.abs(string.low - nut.high) < 2e-6, `${JSON.stringify(params)} string underside ${string.low} vs nut ${nut.high}`);
-      assert.ok(string.low - board.high >= 0.0005 - 1e-12, `${JSON.stringify(params)} board gap ${string.low - board.high}`);
+      assert.ok(string.low - board.high >= 0.0005, `${JSON.stringify(params)} board gap ${string.low - board.high}`);
     }
   } finally {
     compiler.close();
