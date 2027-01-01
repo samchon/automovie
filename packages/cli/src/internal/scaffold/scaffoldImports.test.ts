@@ -19,6 +19,7 @@ interface IPackages {
   readonly entries: ReadonlySet<string>;
   readonly exports: ReadonlyMap<string, ExportMap>;
   readonly declared: ReadonlySet<string>;
+  readonly unresolved: ReadonlySet<string>;
 }
 
 const CLI_ROOT: string = path.resolve(__dirname, "../../..");
