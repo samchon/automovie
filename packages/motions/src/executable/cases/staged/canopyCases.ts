@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeLocalFrame, AutoMovieArchetypePart } from "@automovie/archetypes";
+import { type AutoMovieArchetypeContact, AutoMovieArchetypeLocalFrame, AutoMovieArchetypePart } from "@automovie/archetypes";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieBodySide,
@@ -6,7 +6,6 @@ import type {
   IAutoMoviePartLeaf,
   IAutoMoviePartModel,
   IAutoMoviePartPort,
-  IAutoMoviePartSurface,
   IAutoMoviePartUse,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -123,20 +122,21 @@ function canopy(): IAutoMoviePartModel {
     const up: IAutoMovieVector3 = { x: rim.x - low.x, y: rim.y + middle, z: rim.z };
     return { ...line, low, rim, up, length: AutoMovieGeometryMath.hypot(up.x, up.y, up.z) };
   });
-  const at = (point: IAutoMovieVector3): IAutoMoviePartSurface["frame"] =>
-    AutoMovieArchetypeLocalFrame.turns([point.x, point.y, point.z], []);
-  const site = (frame: IAutoMoviePartSurface["frame"]): IAutoMoviePartSurface => ({
+  const xyz = ({ x, y, z }: IAutoMovieVector3): AutoMovieArchetypeLocalFrame.Point => [x, y, z];
+  const at = (point: IAutoMovieVector3): AutoMovieArchetypeContact.Site["frame"] =>
+    AutoMovieArchetypeLocalFrame.turns(xyz(point), []);
+  const site = (frame: AutoMovieArchetypeContact.Site["frame"]): AutoMovieArchetypeContact.Site => ({
     frame,
     surface: { type: "point" },
   });
   const rootPorts: Record<string, IAutoMoviePartPort> = {
-    sink: { frame: AutoMovieArchetypeLocalFrame.facing([0, middle, 0], AXES.down, AXES.ahead), accepts: "support" },
+    sink: { frame: AutoMovieArchetypeLocalFrame.facing([0, middle, 0], xyz(AXES.down), xyz(AXES.ahead)), accepts: "support" },
     ...Object.fromEntries(lines.map(({ id, low }) => [
       `line-${id}-low`,
       { frame: at(low), accepts: "both" as const },
     ])),
   };
-  const rootSites: Record<string, IAutoMoviePartSurface> = {
+  const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
     harness: site(at({ x: 0, y: 0, z: 0 })),
     ...Object.fromEntries(lines.map(({ id, low, up }) => [
       `${id} held`,
@@ -144,13 +144,13 @@ function canopy(): IAutoMoviePartModel {
     ])),
   };
   const domePorts: Record<string, IAutoMoviePartPort> = {
-    sink: { frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], AXES.down, AXES.ahead), accepts: "base" },
+    sink: { frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], xyz(AXES.down), xyz(AXES.ahead)), accepts: "base" },
     ...Object.fromEntries(lines.map(({ id, rim }) => [
       `line-${id}-rim`,
       { frame: at(rim), accepts: "both" as const },
     ])),
   };
-  const domeSites: Record<string, IAutoMoviePartSurface> = {
+  const domeSites: Record<string, AutoMovieArchetypeContact.Site> = {
     middle: site(at({ x: 0, y: ROUND, z: 0 })),
   };
   const uses: Record<string, IAutoMoviePartUse> = {

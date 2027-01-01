@@ -1,10 +1,9 @@
-import { AutoMovieArchetypeLocalFrame, AutoMovieArchetypePart } from "@automovie/archetypes";
+import { type AutoMovieArchetypeContact, AutoMovieArchetypeLocalFrame, AutoMovieArchetypePart } from "@automovie/archetypes";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMoviePartFixed,
   IAutoMoviePartModel,
   IAutoMoviePartPort,
-  IAutoMoviePartSurface,
   IAutoMoviePartUse,
   IAutoMovieStagingLayer,
 } from "@automovie/interface";
@@ -34,14 +33,14 @@ export function diggable({ at, half, depth, by, heap, fills = [] }: diggable.IPl
     box("left", [half.x, REACH], [-REACH, REACH], 0), box("right", [-REACH, -half.x], [-REACH, REACH], 0),
     box("far", [-half.x, half.x], [half.z, REACH], 0), box("near", [-half.x, half.x], [-REACH, -half.z], 0),
   ];
-  const identity = (x: number, y: number, z: number): IAutoMoviePartSurface["frame"] =>
+  const identity = (x: number, y: number, z: number): AutoMovieArchetypeContact.Site["frame"] =>
     AutoMovieArchetypeLocalFrame.turns([x, y, z], []);
   const surface = { type: "rectangle", width: 2 * half.x, depth: 2 * half.z } as const;
   const rootPorts: Record<string, IAutoMoviePartPort> = Object.fromEntries(boxes.map((b) => [
     b.id,
     { frame: identity(b.center.x, b.center.y, b.center.z), accepts: "support" as const },
   ]));
-  const rootSites: Record<string, IAutoMoviePartSurface> = {
+  const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
     hole: { frame: identity(0, -depth, 0), surface },
     level: { frame: identity(0, 0, 0), surface },
   };

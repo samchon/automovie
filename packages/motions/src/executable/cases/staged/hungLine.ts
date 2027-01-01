@@ -1,10 +1,9 @@
-import { AutoMovieArchetypeLocalFrame, AutoMovieArchetypePart } from "@automovie/archetypes";
+import { type AutoMovieArchetypeContact, AutoMovieArchetypeLocalFrame, AutoMovieArchetypePart } from "@automovie/archetypes";
 import type {
   IAutoMoviePartAxis,
   IAutoMoviePartLeaf,
   IAutoMoviePartModel,
   IAutoMoviePartPort,
-  IAutoMoviePartSurface,
   IAutoMoviePartUse,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -30,10 +29,11 @@ export function hungLine({ id, matter, begins, stretches }: hungLine.ILine): IPl
   const { radius }: softMatter.ICord = softMatter.CORDS[matter];
   const stops: readonly string[] = [begins, ...stretches.map(({ to }) => to)];
   const knot = (stop: string): string => `${stop} knot`;
-  const at = (point: IAutoMovieVector3): IAutoMoviePartSurface["frame"] =>
-    AutoMovieArchetypeLocalFrame.turns([point.x, point.y, point.z], []);
+  const xyz = ({ x, y, z }: IAutoMovieVector3): AutoMovieArchetypeLocalFrame.Point => [x, y, z];
+  const at = (point: IAutoMovieVector3): AutoMovieArchetypeContact.Site["frame"] =>
+    AutoMovieArchetypeLocalFrame.turns(xyz(point), []);
   const origin = at({ x: 0, y: 0, z: 0 });
-  const site = (frame: IAutoMoviePartSurface["frame"]): IAutoMoviePartSurface => ({
+  const site = (frame: AutoMovieArchetypeContact.Site["frame"]): AutoMovieArchetypeContact.Site => ({
     frame,
     surface: { type: "point" },
   });
@@ -42,7 +42,7 @@ export function hungLine({ id, matter, begins, stretches }: hungLine.ILine): IPl
   const controls: Record<string, { readonly joint: string }> = {};
   const sites: Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>> = {};
   const rootPorts: Record<string, IAutoMoviePartPort> = {};
-  const axes = [["x", AXES.left, AXES.up], ["y", AXES.up, AXES.ahead], ["z", AXES.ahead, AXES.up]] as const;
+  const axes = [["x", xyz(AXES.left), xyz(AXES.up)], ["y", xyz(AXES.up), xyz(AXES.ahead)], ["z", xyz(AXES.ahead), xyz(AXES.up)]] as const;
   for (const [index, stop] of stops.entries()) {
     const xKey = `${stop} x`;
     const yKey = `${stop} y`;
