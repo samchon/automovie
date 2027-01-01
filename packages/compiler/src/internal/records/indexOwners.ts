@@ -33,18 +33,18 @@ export function indexOwners(
   } | undefined>)[Symbol.for("automovie.compiler.trial.cleanup")];
   const build = (): void => {
     const raw = trial;
-    const checked = raw?.checkpoint ? new Proxy(raw, {
-      get(target, property, receiver): unknown {
+    const checked = raw?.checkpoint ? new Proxy({}, {
+      get(_target, property): unknown {
         if (property === "debit")
-          return (resource: Parameters<typeof target.debit>[0], count?: number): boolean => {
-            const ok = target.debit(resource, count);
-            if (!ok) target.checkpoint!("rebuilding the owner index");
+          return (resource: Parameters<typeof raw.debit>[0], count?: number): boolean => {
+            const ok = raw.debit(resource, count);
+            if (!ok) raw.checkpoint!("rebuilding the owner index");
             return ok;
           };
-        const value: unknown = Reflect.get(target, property, receiver);
-        return typeof value === "function" ? value.bind(target) : value;
+        const value: unknown = Reflect.get(raw, property, raw);
+        return typeof value === "function" ? value.bind(raw) : value;
       },
-    }) : raw;
+    }) as NonNullable<typeof raw> : raw;
     const savedTrial = store.activeTrial;
     if (checked && checked !== savedTrial) store.activeTrial = checked;
     let releases: (() => void)[] | undefined;
