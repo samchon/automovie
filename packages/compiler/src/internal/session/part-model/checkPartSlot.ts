@@ -37,6 +37,8 @@ export function checkPartSlot(
   const target = mount !== undefined && ports && Object.hasOwn(ports, mount) ? ports[mount] : mount;
   const mountPort = target !== undefined && Object.hasOwn(compiled.ports, target)
     ? compiled.ports[target] : undefined;
+  // Prior bounds use the same receiving frame. An empty filling measures null.
+  let spans: ReturnType<typeof AutoMovieGeometryModel.slotSpans> | null | undefined;
   for (const [index, constraint] of (slot.prior ?? []).entries())
     check(constraint, [...at, "slot", "prior", index]);
   check(slot, [...at, "slot"]);
@@ -209,15 +211,17 @@ export function checkPartSlot(
         },
       );
       if (axes.length > 0) {
-        const relativeRotation: IAutoMovieQuaternion = mountPort
-          ? AutoMovieGeometryQuaternion.multiply(
-              localRotation,
-              AutoMovieGeometryQuaternion.inverse(mountPort.restFrame.rotation),
-            )
-          : localRotation;
-        const extent = measureExtent(compiled, relativeRotation);
-        if (extent !== null) {
-          const spans = AutoMovieGeometryModel.slotSpans(extent);
+        if (spans === undefined) {
+          const relativeRotation: IAutoMovieQuaternion = mountPort
+            ? AutoMovieGeometryQuaternion.multiply(
+                localRotation,
+                AutoMovieGeometryQuaternion.inverse(mountPort.restFrame.rotation),
+              )
+            : localRotation;
+          const extent = measureExtent(compiled, relativeRotation);
+          spans = extent === null ? null : AutoMovieGeometryModel.slotSpans(extent);
+        }
+        if (spans !== null) {
           for (const [axis, bound] of axes) {
             const measured: number = spans[axis];
             if (measured > bound) {
