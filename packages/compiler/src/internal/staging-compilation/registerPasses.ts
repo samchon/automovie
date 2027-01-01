@@ -309,6 +309,10 @@ export function registerPasses(
     let active = false;
     let solve: typeof AutoMovieKinematicsPoseSolve.solve | undefined;
     const prepare = surfaces(loans.read);
+    // Narrowed questions regularly replace the staging wrapper while keeping
+    // the admitted rig. Only the settled snapshot can supply a stable index.
+    // Keep at most one per play and still compare every caller-owned branch.
+    let shared: { readonly root: object; members?: WeakSet<object> } | undefined;
     return (unit, props) => {
       const { boundReach, ...input } = props;
       if (
@@ -324,17 +328,24 @@ export function registerPasses(
           solving = cold;
           active = true;
           const last = previous;
+          const index = shared;
           previous = undefined;
+          shared = undefined;
           try {
             const prepared = last && last.original === props.staging &&
-                equalValues(last.owned, owned.staging, true, debit)
+                equalValues(last.owned, owned.staging, true, debit, index)
               ? last.prepared
               : current.service("stagingCompilation.poseSurfaces", prepare, owned.staging);
             const answer = loans.during(current, () =>
               (solve ??= measured(AutoMovieKinematicsPoseSolve.bind({ kept: true })))({ ...owned, staging: prepared }),
             );
-            if (answer.success)
+            if (answer.success) {
+              debit?.("operations", 3);
+              debit?.("traversed", 24);
+              const rig = owned.staging.bodies[0]?.rig;
+              shared = index?.root === rig ? index : rig && { root: rig };
               previous = { original: props.staging, owned: owned.staging, prepared };
+            }
             return answer;
           } finally {
             active = false;
@@ -342,7 +353,7 @@ export function registerPasses(
         };
         // Compare the detached snapshot, even for the same source object. A
         // caller can change a typed array between two questions in one play.
-        input.staging = previous && equalValues(previous.owned, input.staging, true, debit)
+        input.staging = previous && equalValues(previous.owned, input.staging, true, debit, shared)
           ? previous.owned
           : poseScope(context, input.staging).value;
         return solvePose(context, { unit, props: input });

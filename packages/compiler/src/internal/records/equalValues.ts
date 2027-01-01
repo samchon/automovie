@@ -18,8 +18,16 @@ function chargePair(debit: Debit | undefined): void {
  * one that is undefined. Frozen exports also preserve repeated references.
  *
  * @param aliases Require the same objects to repeat at the same paths.
+ * @param shared Optional index for a settled subtree of the detached answer.
+ *   Its edges must remain fixed for the lifetime of the index.
  */
-export function equalValues(before: unknown, after: unknown, aliases?: boolean, debit?: Debit): boolean {
+export function equalValues(
+  before: unknown,
+  after: unknown,
+  aliases?: boolean,
+  debit?: Debit,
+  shared?: { readonly root: object; members?: WeakSet<object> },
+): boolean {
   debit?.("operations");
   if (Object.is(before, after)) return true;
   const matched: ReturnType<typeof comparePairs> | undefined = aliases ? undefined : comparePairs();
@@ -32,9 +40,23 @@ export function equalValues(before: unknown, after: unknown, aliases?: boolean, 
   // Compare the contents of a common object only if the answer could
   // actually be kept. A different scalar often follows a large list.
   // A new outer wrapper alone cannot also be one of its own children.
-  if (common && replacements > 1)
-    for (const item of common)
-      if (!compare(item, item, same, debit)) return false;
+  if (common && replacements > 1) {
+    let fixed: WeakSet<object> | undefined;
+    for (const item of common) {
+      if (item === shared?.root) {
+        fixed = shared.members ??= descendants(item, debit);
+      } else if (!compare(item, item, same, debit)) return false;
+    }
+    // Every path inside an identical subtree pairs an object with itself.
+    // An outside path that splits or joins such an alias conflicts in either
+    // direction. Check after visiting all the other common branches.
+    if (fixed)
+      for (const [left, right] of forward!) {
+        debit?.("operations");
+        debit?.("traversed", 16);
+        if (left !== right && (fixed.has(left) || fixed.has(right))) return false;
+      }
+  }
   return true;
 
   function same(left: unknown, right: unknown): boolean {
@@ -64,6 +86,24 @@ export function equalValues(before: unknown, after: unknown, aliases?: boolean, 
     }
     return matched!(left, right, () => compare(left, right, same, debit));
   }
+}
+
+/** Follow exactly the edges used in alias comparison. Publish only a complete walk. */
+function descendants(root: object, debit: Debit | undefined): WeakSet<object> {
+  const members = new WeakSet<object>([root]);
+  const pending = [root];
+  const visit = (value: unknown): boolean => {
+    if (value !== null && typeof value === "object" && !members.has(value)) {
+      members.add(value);
+      if (!ArrayBuffer.isView(value) && !(value instanceof ArrayBuffer)) pending.push(value);
+    }
+    return true;
+  };
+  while (pending.length) {
+    const item = pending.pop()!;
+    compare(item, item, visit, debit);
+  }
+  return members;
 }
 
 function compare(
