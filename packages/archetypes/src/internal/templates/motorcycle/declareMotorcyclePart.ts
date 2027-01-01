@@ -19,6 +19,8 @@ import type { AnyMotorcyclePartInput } from "./AnyMotorcyclePartInput";
 import type { E } from "./E";
 import { MOTORCYCLE_BUILD } from "./MOTORCYCLE_BUILD";
 import { MOTORCYCLE_COLORS } from "./MOTORCYCLE_COLORS";
+import { MOTORCYCLE_LEAN } from "./MOTORCYCLE_LEAN";
+import { MOTORCYCLE_UNITS } from "./MOTORCYCLE_UNITS";
 import { MOTORCYCLE_MODELS } from "./MOTORCYCLE_MODELS";
 import type { MotorcycleColored } from "./MotorcycleColored";
 import type { MotorcycleDimension } from "./MotorcycleDimension";
@@ -371,7 +373,23 @@ export function declareMotorcyclePart(params: AnyMotorcyclePartInput = { kind: "
     uses[owner] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(ports, frameSites[owner]));
   }
   const channels: IAutoMovieRigChannel[] = [];
+  // Publish the same fork and axle measures on either chassis. The board's
+  // shield law belongs to its own nested draw and keeps its occurrence path.
+  const chassis = {
+    draw: AutoMovieArchetypeDraw.draw({
+      family: kind,
+      units: {
+        wheelbase: MOTORCYCLE_UNITS.wheelbase,
+        frontWheelDiameter: MOTORCYCLE_UNITS.frontWheelDiameter,
+        wheelDiameter: MOTORCYCLE_UNITS.wheelDiameter,
+        rake: MOTORCYCLE_UNITS.rake,
+        lean: MOTORCYCLE_UNITS.lean,
+      },
+    }),
+    bindings: { wheelbase, frontWheelDiameter, wheelDiameter, rake, lean: MOTORCYCLE_LEAN },
+  };
   const assembly = AutoMovieArchetypePart.assemble({
+    ...(!board ? chassis : {}),
     base: "body",
     uses,
     joins,
@@ -399,8 +417,8 @@ export function declareMotorcyclePart(params: AnyMotorcyclePartInput = { kind: "
   });
 
   if (!board) return assembly;
-  // Note: uses.drawn is retained because IAutoMoviePartAssembly has no assembly-level `bindings` field.
   return AutoMovieArchetypePart.assemble({
+    ...chassis,
     base: "drawn",
     uses: {
       drawn: AutoMovieArchetypePart.use(assembly, {

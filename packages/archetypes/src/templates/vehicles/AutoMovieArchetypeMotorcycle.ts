@@ -6,6 +6,7 @@ import type { IMotorcyclePartInput } from "../../internal/templates/motorcycle/I
 import type { IScooterPartInput } from "../../internal/templates/motorcycle/IScooterPartInput";
 import { MOTORCYCLE_BUILD } from "../../internal/templates/motorcycle/MOTORCYCLE_BUILD";
 import { MOTORCYCLE_COLORS } from "../../internal/templates/motorcycle/MOTORCYCLE_COLORS";
+import { MOTORCYCLE_LEAN } from "../../internal/templates/motorcycle/MOTORCYCLE_LEAN";
 import { MOTORCYCLE_MODELS } from "../../internal/templates/motorcycle/MOTORCYCLE_MODELS";
 import { MOTORCYCLE_UNITS } from "../../internal/templates/motorcycle/MOTORCYCLE_UNITS";
 import type { MotorcycleAffordance } from "../../internal/templates/motorcycle/MotorcycleAffordance";
@@ -31,7 +32,7 @@ export namespace AutoMovieArchetypeMotorcycle {
 
   export const KINDS: readonly Kind[] = ["motorcycle", "scooter"];
   export const CHOICES = { kind: KINDS, feet: ["pegs", "board"] as const } as const;
-  export const LEAN = 50;
+  export const LEAN = MOTORCYCLE_LEAN;
   export const MODELS = MOTORCYCLE_MODELS;
   export const BUILD: Readonly<IBuild> = MOTORCYCLE_BUILD;
   export const COLORS: Readonly<Record<Colored, string>> = MOTORCYCLE_COLORS;

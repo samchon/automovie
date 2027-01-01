@@ -19,6 +19,7 @@ import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieAr
 import { BICYCLE_BUILD } from "./BICYCLE_BUILD";
 import { BICYCLE_COLORS } from "./BICYCLE_COLORS";
 import { BICYCLE_REFERENCE } from "./BICYCLE_REFERENCE";
+import { BICYCLE_UNITS } from "./BICYCLE_UNITS";
 import type { BicycleColored } from "./BicycleColored";
 import type { BicycleDimension } from "./BicycleDimension";
 import type { IBicycleBuild } from "./IBicycleBuild";
@@ -492,6 +493,15 @@ export function declareBicyclePart(params: IBicyclePartInput = {}): IAutoMoviePa
   const ctrlKeys = Object.keys(inner.controls ?? {});
   const bandKeys = Object.keys(inner.bands ?? {});
   return AutoMovieArchetypePart.assemble({
+    draw: AutoMovieArchetypeDraw.draw({
+      family: "bicycle",
+      units: {
+        headAngle: BICYCLE_UNITS.headAngle,
+        wheelDiameter: BICYCLE_UNITS.wheelDiameter,
+        lean: BICYCLE_UNITS.lean,
+      },
+    }),
+    bindings: { headAngle, wheelDiameter, lean: s("lean") },
     base: "drawn",
     uses: { drawn: AutoMovieArchetypePart.use(inner, { draw, bindings }) },
     joins: {},
