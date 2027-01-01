@@ -117,7 +117,7 @@ export function sweepFrames(
   const rigCoords = rig.coordinates;
 
   const turn: Float64Array = new Float64Array(4);
-  const matrix: Float64Array = new Float64Array(9);
+  let matrix: Float64Array | undefined;
   let slideCols: Float64Array | null = null;
 
   for (let link: number = 1; link < linkCount; ++link) {
@@ -390,6 +390,7 @@ export function sweepFrames(
         let v1y: number = cry;
         let v1z: number = crz;
         if (hasSwing) {
+          matrix ??= new Float64Array(9);
           leftJacobianOfTurn(swx, swy, swz, turn, 0, matrix, 0);
           if (needColumns || br0 !== 0) {
             v0x = matrix[0]! * sx + matrix[1]! * sy + matrix[2]! * sz;

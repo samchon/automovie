@@ -341,8 +341,11 @@ export function fitContactWay(
       // No joint combination may sweep more than a quarter turn between
       // samples before the midpoint test can declare the frame settled.
       const resolved: boolean = speed * span <= 180;
+      // The error bound and the sampled check use this same polynomial
+      // until a child replaces it in the shared coefficient buffer.
+      let isSafe: boolean | undefined;
       const safe = (): boolean =>
-        !turns || boundAttitude(piece, 12, span, checkAttitude.MIDDLE) === "safe";
+        isSafe ??= !turns || boundAttitude(piece, 12, span, checkAttitude.MIDDLE) === "safe";
       // For each scalar projection the two repeated Hermite nodes give
       // |error| <= max |f''''| h^4 / 384, and Birkhoff & Priver (1967) give
       // h |rate error| <= sqrt(3) / 216 * max |f''''| h^4. Before using the
@@ -356,6 +359,8 @@ export function fitContactWay(
         }
         return ratesCached;
       };
+      let placeRounding: number | undefined;
+      let turnRounding: number | undefined;
       const within = (
         distance: number,
         chord: number,
@@ -368,9 +373,9 @@ export function fitContactWay(
         const turnError = turns ? rates.turn[4]! * factor : 0;
         // Normalizing can add at most the raw error again. The translation
         // also subtracts the rotated world origin of the anchor frame.
-        const turn = turns ? 2 * (turnError + rounding(3, 7)) : 0;
+        const turn = turns ? 2 * (turnError + (turnRounding ??= rounding(3, 7))) : 0;
         return turn <= chord &&
-          rates.place[4]! * factor + originArm * turnError + rounding(0, 3) +
+          rates.place[4]! * factor + originArm * turnError + (placeRounding ??= rounding(0, 3)) +
             2 * reach * turn <= distance;
       };
       // Coefficients may round when the span is very short. The two end
