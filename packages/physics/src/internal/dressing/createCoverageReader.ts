@@ -329,8 +329,8 @@ export function createCoverageReader(
       if (refusal) return refuse(refusal);
       if (!eligible.length)
         return refuse("No layer covers the requested region.");
-      // Regions under the same layers rest on the same skin.
-      const worn: string = eligible.join();
+      let roots: IAutoMovieMeshQueryHierarchy<IClothFace>[] | undefined;
+      let depth: ReturnType<typeof prepareHollowDepth> | undefined;
       let required: number = 0;
       let uncovered: number = 0;
       let unresolved: number = 0;
@@ -427,16 +427,14 @@ export function createCoverageReader(
           }
           continue;
         } else {
-          const roots: IAutoMovieMeshQueryHierarchy<IClothFace>[] = [];
-          for (const layer of eligible) {
-            const root = panel(layer);
-            if (!root) return refuse("Nonfinite garment triangle.");
-            roots.push(root);
+          // The direct pass validated every eligible panel for this draw.
+          // Its prepared roots stay fixed, but each face has its own depth.
+          roots ??= eligible.map((layer) => prepared.get(layer)!);
+          if (!depth) {
+            const worn = eligible.join();
+            depth = depths.get(worn);
+            if (!depth) depths.set(worn, depth = hollow(roots));
           }
-          let depth: ReturnType<typeof prepareHollowDepth> | undefined = depths.get(
-            worn,
-          );
-          if (!depth) depths.set(worn, depth = hollow(roots));
           extra = depth(face);
           if (extra > 0) {
             const range: IAutoMovieGarmentCoverage["standoff"] = {
