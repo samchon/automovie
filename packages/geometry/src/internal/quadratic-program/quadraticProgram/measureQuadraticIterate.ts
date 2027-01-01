@@ -21,6 +21,7 @@ export function measureQuadraticIterate(
   sum: Float64Array = new Float64Array(2),
   pair: Float64Array = new Float64Array(2),
   tails: Float64Array = new Float64Array(data.n + data.m),
+  dualTails?: Float64Array,
 ): IAutoMovieMeasureQuadraticState.IResult {
   const n: number = data.n;
   const m: number = data.m;
@@ -51,6 +52,7 @@ export function measureQuadraticIterate(
       const row: number = rows[at]!;
       const weight: number = values[at]!;
       addCompensatedProduct(sum, 0, -weight, stateZ[row]!);
+      if (dualTails !== undefined) sum[1] -= weight * dualTails[row]!;
       pair[0] = rz[row]!;
       pair[1] = tails[n + row]!;
       addCompensatedProduct(pair, 0, weight, x);
@@ -109,6 +111,7 @@ export function measureQuadraticIterate(
   for (let row: number = 0; row < m; row++) {
     const z: number = stateZ[row]!;
     addCompensatedProduct(sum, 0, dataB[row]!, z);
+    if (dualTails !== undefined) sum[1] += dataB[row]! * dualTails[row]!;
     sz += stateS[row]! * z;
   }
 
