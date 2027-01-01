@@ -356,7 +356,9 @@ export function reconcileEvidence(
 
   const hasActiveClaims: boolean = config.claims.some((claim) =>
     (claim as { disabled?: boolean }).disabled !== true);
-  const negativePatterns: string[] = config.claims.flatMap((claim) =>
+  const activeClaims = config.claims.filter((claim) =>
+    (claim as { disabled?: boolean }).disabled !== true);
+  const negativePatterns: string[] = activeClaims.flatMap((claim) =>
     (claim.files ?? []).filter((pattern) => pattern.startsWith("!")).map((pattern) => pattern.slice(1)));
   if (hasActiveClaims) {
     for (const owner of publicEntry.operations) {

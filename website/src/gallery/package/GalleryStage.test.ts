@@ -91,6 +91,10 @@ test("the stage places the camera on all six views and orbits about an off-origi
       near(new THREE.Vector3(0, 1, 0), "top axis");
       stage.view("front");
       frame(0);
+      assert.ok(camera.up.distanceTo(new THREE.Vector3(0, 1, 0)) <= LIMIT, "front restores +Y up");
+      const screenUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+      assert.ok(screenUp.distanceTo(new THREE.Vector3(0, 1, 0)) <= LIMIT, "front screen up is +Y");
+      near(new THREE.Vector3(0, 0, 1), "front after top");
       stage.orbit(90, 10, 1);
       frame(0);
       near(expectedDirection(90, 10), "orbit");
