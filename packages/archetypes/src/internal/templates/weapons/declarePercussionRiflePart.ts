@@ -56,6 +56,9 @@ export function declarePercussionRiflePart(input: {
   const cockRange = lock.cock ?? 50;
   const nippleRadius = lock.nipple ?? 0.003;
   const capRadius = lock.cap ?? 0.001;
+  const capOuter = mul(capRadius, 1.5);
+  const contactRadius = input.cap === true ? capOuter : nippleRadius;
+  const hammerWidth = AutoMovieArchetypeMeasure.product([2, AutoMovieArchetypeMeasure.difference(0.04, contactRadius)]);
   const rodRadius = lock.rod ?? 0.004;
   const changed =
     input.length !== undefined || input.barrel !== undefined || input.depth !== undefined ||
@@ -104,7 +107,7 @@ export function declarePercussionRiflePart(input: {
       },
     },
     hammer: {
-      shape: { type: "box", width: 0.074, height: 0.004, depth: 0.112 },
+      shape: { type: "box", width: hammerWidth, height: 0.004, depth: 0.112 },
       frame: AutoMovieArchetypeLocalFrame.facing([-0.014, -0.012, sub(breech, 0.03)], [-1, 0, 0], [0, 0, 1]),
       material: "steel", color: lockColor, weight: weigh(STEEL),
       motion: { type: "hinge", range: [0, cockRange], control: "cock" },
@@ -131,7 +134,7 @@ export function declarePercussionRiflePart(input: {
   };
   if (input.cap === true) {
     parts.cap = {
-      shape: { type: "tube", stations: [{ y: 0, outer: mul(capRadius, 1.5) }, { y: 0.004, outer: mul(capRadius, 1.5) }] },
+      shape: { type: "tube", stations: [{ y: 0, outer: capOuter }, { y: 0.004, outer: capOuter }] },
       at: [-0.012, 0.016, AutoMovieArchetypeMeasure.sum([breech, 0.01])],
       material: "brass", color: input.colors?.cap ?? "#b87333", weight: { type: "drawing" },
     };
