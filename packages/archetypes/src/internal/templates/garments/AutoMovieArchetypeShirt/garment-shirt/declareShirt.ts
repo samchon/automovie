@@ -63,9 +63,10 @@ export function declareShirt(
     ...(neck ? [neck] : []),
     ...(style.parts ?? []),
   ];
+  const block = shirtBlock(params);
   const torso: AutoMovieArchetypeGarmentPiece.IPart = {
     figures: [
-      ...figures(params, sleeveless, hemDepth),
+      ...figures(params, block, sleeveless, hemDepth),
       ...(neckline === undefined || typeof neckline === "number"
         ? []
         : [{ id: "frontDrop.neckline", value: neckline }]),
@@ -227,52 +228,44 @@ export function declareShirt(
         ...(arm.passageFit && { fit: arm.passageFit }),
       };
     }),
-    limits: limits(params, style),
+    limits: limits(params, style, block),
   };
-  const shift = params.anchorDrop === undefined ? undefined : (
-    part: AutoMovieArchetypeGarmentPiece.IPart,
-  ): AutoMovieArchetypeGarmentPiece.IPart => ({
-    ...part,
-    pieces: part.pieces?.map((piece) =>
-      piece.placement === undefined
-        ? piece
-        : {
-            ...piece,
-            placement: {
-              ...piece.placement,
-              translation: {
-                ...piece.placement.translation,
-                y: typeof piece.placement.translation.y === "number"
-                  ? { at: piece.placement.translation.y, plus: { "anchor.drop": -1 } }
-                  : {
-                      ...piece.placement.translation.y,
-                      plus: {
-                        ...piece.placement.translation.y.plus,
-                        "anchor.drop": -1,
-                      },
-                    },
-              },
-            },
-          }),
-  });
-  const body = shift ? shift(torso) : torso;
-  const sidePanels = SIDES.flatMap((side) => pieces(params, side, style)).map((piece) =>
-    AutoMovieArchetypeGarmentPiece.panel(shift ? shift({ pieces: [piece] }).pieces![0]! : piece));
-  const extraParts = parts.map(({ seams: _seams, ...part }) => shift ? shift(part) : part);
+  const shift = params.anchorDrop !== undefined;
+  const contributions: AutoMovieArchetypeGarmentPiece.IPart[] = [torso];
+  for (const side of SIDES)
+    for (const piece of pieces(params, side, style, block))
+      contributions.push(AutoMovieArchetypeGarmentPiece.panel(shift ? dropPiece(piece) : piece));
+  // The front, trim seams and body seams keep their sewing order above.
+  for (const { seams: _seams, ...part } of parts)
+    contributions.push(shift ? { ...part, pieces: part.pieces?.map(dropPiece) } : part);
   return AutoMovieArchetypeGarmentDraft.draft(location, {
     id: name,
     density: params.density,
     fabric: params.fabric,
     spacing: params.spacing,
-    parts: [
-      body,
-      ...sidePanels,
-      // The front, trim seams and body seams keep their sewing order above.
-      ...extraParts,
-    ],
+    parts: contributions,
     passages: params.passages,
     limits: style.limits,
   });
+}
+
+/** Apply the anchor drop once to each placed panel, retaining other offsets. */
+function dropPiece(piece: IAutoMovieGarmentDeclaration.IPiece): IAutoMovieGarmentDeclaration.IPiece {
+  if (piece.placement === undefined) return piece;
+  const { translation } = piece.placement;
+  const { y } = translation;
+  return {
+    ...piece,
+    placement: {
+      ...piece.placement,
+      translation: {
+        ...translation,
+        y: typeof y === "number"
+          ? { at: y, plus: { "anchor.drop": -1 } }
+          : { ...y, plus: { ...y.plus, "anchor.drop": -1 } },
+      },
+    },
+  };
 }
 
 /** One figure as a coordinate. */
@@ -302,11 +295,11 @@ function valueAmount(
  */
 function figures(
   params: AutoMovieArchetypeShirt.IDraft<IAutoMovieGarmentDeclaration.Formula>,
+  block: AutoMovieArchetypeShirt.IBlock,
   sleeveless: boolean,
   hemDepth: number,
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { torso, depth, frontDrop, backDrop } = params;
-  const block: AutoMovieArchetypeShirt.IBlock = shirtBlock(params);
   const below = (
     length: IAutoMovieGarmentDeclaration.Formula,
     share: number,
@@ -480,6 +473,7 @@ function pieces(
   params: AutoMovieArchetypeShirt.IDraft<IAutoMovieGarmentDeclaration.Formula>,
   side: Side,
   style: AutoMovieArchetypeShirt.IStyle,
+  block: AutoMovieArchetypeShirt.IBlock,
 ): IAutoMovieGarmentDeclaration.IPiece[] {
   const { depth, placket, segments } = params;
   const sleeveless: boolean = params.sleeveless === true;
@@ -628,7 +622,7 @@ function pieces(
       const mirror: boolean = isFront !== (side === "left");
       const centre: number = isFront ? placket : 0;
       const collar = isFront ? front : shirtNeck(params, shoulder, face, 0, false, side);
-      const cap = sleeveless ? undefined : shirtCap(shirtBlock(params).cap, `${side}.girth`, `${side}.cap`, face);
+      const cap = sleeveless ? undefined : shirtCap(block.cap, `${side}.girth`, `${side}.cap`, face);
       const hips = figure(`${side}.hem.${face}`);
       return [
         {
@@ -801,6 +795,7 @@ function pieces(
 function limits(
   params: AutoMovieArchetypeShirt.IDraft<IAutoMovieGarmentDeclaration.Formula>,
   style: AutoMovieArchetypeShirt.IStyle,
+  block: AutoMovieArchetypeShirt.IBlock,
 ): IAutoMovieGarmentLimit[] {
   const { torso, depth, halfNeck, placket, frontDrop, backDrop } = params;
   const sleeveless: boolean = params.sleeveless === true;
@@ -851,7 +846,7 @@ function limits(
     reason: "a cut line lies outside its stitch line",
   };
   return [
-    ...shirtBlockLimits(shirtBlock(params), sleeveless),
+    ...shirtBlockLimits(block, sleeveless),
     ...garmentLimits("", params, ["torso", "halfNeck", "density"], {
       above: 0,
       reason: "a measure is positive",
