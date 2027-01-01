@@ -11,7 +11,7 @@ import { PASSAGE } from "../statement/PASSAGE";
 import { approached } from "../statement/approached";
 import { stanceOf } from "../whole-body/stanceOf";
 import { standsOn } from "../whole-body/standsOn";
-import { timed } from "../whole-body/timed";
+import type { timed } from "../whole-body/timed";
 import { EXERCISE } from "./EXERCISE";
 import type { IExerciseCourse } from "./IExerciseCourse";
 import type { armsOf } from "./armsOf";
@@ -29,22 +29,17 @@ export function exerciseSet(
 ): exerciseSet.ICycle {
   const [body, ...weights] = bodies;
   const standing = standsOn(who);
-  const all: readonly IStep[] = turns.flatMap(({ positions }, turn) => {
-    // The plain name times a beat in every repetition. A numbered one times a single beat, which only
-    // a pass that comes once has.
-    const own = timed(
-      timed(positions, seconds).map(({ name, as = (n) => `${name}${n}`, arrives }) => ({ name: as(turn + 1), arrives })),
-      count === 1 ? seconds : undefined,
-    );
-    return positions.map(
-      (position, index): IStep => ({
-        position,
-        turn,
-        seconds: own[index]!.arrives,
-        id: `${position.name}${turn + 1}x`,
-      }),
-    );
-  });
+  const all: readonly IStep[] = turns.flatMap(({ positions }, turn) =>
+    positions.map((position): IStep => {
+      const { name, arrives, as } = position;
+      // Only a single pass can override a plain duration for one numbered visit.
+      const duration = seconds?.[name] ?? arrives;
+      const visit = count === 1 && seconds !== undefined
+        ? seconds[as === undefined ? `${name}${turn + 1}` : as(turn + 1)]
+        : undefined;
+      return { position, turn, seconds: visit ?? duration, id: `${name}${turn + 1}x` };
+    }),
+  );
   const last: number = all.length - 1;
   const terms: readonly IAutoMovieNumberSum.ITerm<IAutoMovieStagingNumber>[] = all.map(
     ({ seconds }) => ({ value: seconds }),
