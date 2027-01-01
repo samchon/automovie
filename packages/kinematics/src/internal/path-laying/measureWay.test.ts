@@ -87,6 +87,8 @@ describe("measureWay", () => {
     assert.ok(difference <= tolerance, `the bound ${difference} m exceeds ${tolerance} m`);
     const upper: number = (Math.sqrt(2) + 1.25) * s;
     assert.ok(metres[1]! <= upper + tolerance, `${metres[1]!} exceeds ${upper}`);
+    const lower: number = AutoMovieGeometryMath.hypot(2 * s, 1.75 * s);
+    assert.ok(metres[1]! >= lower - tolerance, `${metres[1]!} is below chord ${lower}`);
   });
 
   test("sums a speed that is exactly a square without quadrature", () => {
