@@ -132,6 +132,11 @@ function silent(
     if ((knots[afterKnot(knots, from)] ?? Infinity) < to) return false;
   const still = state.slice();
   still.fill(0, 7);
+  // A nonzero load at the start already rules out silence. Leave the
+  // interval projection to the moving trajectory in that case.
+  const load = new Float64Array(6);
+  outside.read(from, still, load);
+  if (load.some((value) => value !== 0)) return false;
   const { force, moment } = changes.read(from, to, still, still, { place: [0], turn: [0] });
   if (force.terms[0] !== 0 || force.rest !== 0 || moment.terms[0] !== 0 || moment.rest !== 0) return false;
   const gap = varies.read(from, to, still,
