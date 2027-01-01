@@ -1,12 +1,12 @@
+import { COIN_REFERENCE } from "../../internal/templates/coin/table-prop-parts/COIN_REFERENCE";
+import { COIN_STANDARDS } from "../../internal/templates/coin/table-prop-parts/COIN_STANDARDS";
+import { selectCoinPart } from "../../internal/templates/coin/table-prop-parts/selectCoinPart";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { COIN_BUILD } from "../../internal/templates/coin/coin/COIN_BUILD";
 import { COIN_COLORS } from "../../internal/templates/coin/coin/COIN_COLORS";
 
 import { COIN_UNITS } from "../../internal/templates/coin/coin/COIN_UNITS";
-
-import { declareCoinPart } from "../../internal/templates/coin/table-prop-parts/declareCoinPart";
-
 
 export namespace AutoMovieArchetypeCoin {
   /** Detail level shared by this template's authored parameter records. */
@@ -20,12 +20,8 @@ export namespace AutoMovieArchetypeCoin {
    * coin of a stack. An issued coin's mass holds for its own sizes, and any other coin weighs
    * as brass unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCoinPart(
-      params,
-      params.model === undefined ? REFERENCE : STANDARDS[params.model],
-      { ...BUILD, ...params.build },
-    );
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return selectCoinPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -114,11 +110,7 @@ export namespace AutoMovieArchetypeCoin {
   > = {};
 
   /** One coin in metres and kilograms; its sizes are estimates. */
-  export const REFERENCE = {
-    diameter: 0.024,
-    thickness: 0.002,
-    mass: 0.0057,
-  } as const satisfies Readonly<Record<Dimension, number>>;
+  export const REFERENCE = COIN_REFERENCE;
 
   /**
    * Issued coins by the sizes their issuers state: the quarter dollar of the
@@ -127,11 +119,5 @@ export namespace AutoMovieArchetypeCoin {
    * and the one and two euro coins of the European Central Bank
    * (https://www.ecb.europa.eu/euro/coins/common).
    */
-  export const STANDARDS = {
-    quarterDollar: { diameter: 0.02426, thickness: 0.00175, mass: 0.00567 },
-    oneEuro: { diameter: 0.02325, thickness: 0.00233, mass: 0.0075 },
-    twoEuro: { diameter: 0.02575, thickness: 0.0022, mass: 0.0085 },
-  } as const satisfies Readonly<
-    Record<string, Readonly<Record<Dimension, number>>>
-  >;
+  export const STANDARDS = COIN_STANDARDS;
 }

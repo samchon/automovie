@@ -1,10 +1,11 @@
+import { selectMoldedCratePart } from "../../internal/templates/molded-crate/container-parts/selectMoldedCratePart";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
 import type { IScenicContainerInputs } from "../../internal/templates/molded-crate/container-geometry/IScenicContainerInputs";
 import { MOLDED_CRATE_BUILD } from "../../internal/templates/molded-crate/container-geometry/MOLDED_CRATE_BUILD";
 import { MOLDED_CRATE_COLORS } from "../../internal/templates/molded-crate/container-geometry/MOLDED_CRATE_COLORS";
 import { SCENIC_CONTAINER_BANDS } from "../../internal/templates/molded-crate/container-geometry/SCENIC_CONTAINER_BANDS";
 import { SCENIC_CONTAINER_UNITS } from "../../internal/templates/molded-crate/container-geometry/SCENIC_CONTAINER_UNITS";
-import { declareMoldedCratePart } from "../../internal/templates/molded-crate/container-parts/declareMoldedCratePart";
+
 import type { IDetailOptions } from "../../internal/templates/molded-crate/IDetailOptions";
 
 /**
@@ -146,13 +147,7 @@ export namespace AutoMovieArchetypeMoldedCrate {
    *
    * @param params What differs from the published crate.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    const { width, height, depth, mass } = SCENIC_CONTAINER_BANDS.moldedCrate;
-    return declareMoldedCratePart(params, {
-      width: width.value,
-      height: height.value,
-      depth: depth.value,
-      mass: mass.value,
-    });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return selectMoldedCratePart(params);
   }
 }

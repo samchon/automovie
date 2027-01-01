@@ -1,6 +1,8 @@
+import { DESKTOP_KEYBOARD_CHOICES } from "../../internal/templates/desktop-keyboard/device-forms/DESKTOP_KEYBOARD_CHOICES";
+import { DESKTOP_KEYBOARD_REFERENCE } from "../../internal/templates/desktop-keyboard/device-forms/DESKTOP_KEYBOARD_REFERENCE";
+import { selectDesktopKeyboardPart } from "../../internal/templates/desktop-keyboard/device-forms/selectDesktopKeyboardPart";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/desktop-keyboard/authored-measures/kindsOf";
-import { declareDesktopKeyboardPart } from "../../internal/templates/desktop-keyboard/device-forms/declareDesktopKeyboardPart";
+
 import { DESKTOP_KEYBOARD_BUILD } from "../../internal/templates/desktop-keyboard/handheld-electronics/DESKTOP_KEYBOARD_BUILD";
 import { DESKTOP_KEYBOARD_COLORS } from "../../internal/templates/desktop-keyboard/handheld-electronics/DESKTOP_KEYBOARD_COLORS";
 import { DESKTOP_KEYBOARD_MODELS } from "../../internal/templates/desktop-keyboard/handheld-electronics/DESKTOP_KEYBOARD_MODELS";
@@ -21,12 +23,8 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
    * with it. A keyboard of the author's own sizes weighs by its matter unless `kg` states its
    * mass.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareDesktopKeyboardPart(
-      { ...params, margin: params.margin ?? REFERENCE.margin, blocks: params.blocks ?? BLOCKS.main },
-      MODELS,
-      { ...BUILD, ...params.build },
-    );
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return selectDesktopKeyboardPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -377,13 +375,11 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {};
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
+  export const CHOICES = DESKTOP_KEYBOARD_CHOICES;
 
   /**
    * Reference key-field margin in metres, for display and for callers without
    * a measured keyboard margin.
    */
-  export const REFERENCE: Readonly<Pick<ICommonParams, "margin">> = {
-    margin: 0.01,
-  };
+  export const REFERENCE: Readonly<Pick<ICommonParams, "margin">> = DESKTOP_KEYBOARD_REFERENCE;
 }

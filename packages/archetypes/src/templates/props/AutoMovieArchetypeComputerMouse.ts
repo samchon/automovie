@@ -1,10 +1,12 @@
+import { COMPUTER_MOUSE_CHOICES } from "../../internal/templates/computer-mouse/device-forms/COMPUTER_MOUSE_CHOICES";
+import { COMPUTER_MOUSE_REFERENCE } from "../../internal/templates/computer-mouse/device-forms/COMPUTER_MOUSE_REFERENCE";
+import { selectComputerMousePart } from "../../internal/templates/computer-mouse/device-forms/selectComputerMousePart";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/computer-mouse/authored-measures/kindsOf";
+
 import { MOUSE_BUILD } from "../../internal/templates/computer-mouse/computer-mouse/MOUSE_BUILD";
 import { MOUSE_COLORS } from "../../internal/templates/computer-mouse/computer-mouse/MOUSE_COLORS";
 import { MOUSE_UNITS } from "../../internal/templates/computer-mouse/computer-mouse/MOUSE_UNITS";
-import { declareMousePart } from "../../internal/templates/computer-mouse/device-forms/declareMousePart";
-import { declareMousepadPart } from "../../internal/templates/computer-mouse/device-forms/declareMousepadPart";
+
 import type { IDetailOptions } from "../../internal/templates/computer-mouse/IDetailOptions";
 
 /** Declares a desktop mouse, or the mousepad it slides on. */
@@ -19,11 +21,8 @@ export namespace AutoMovieArchetypeComputerMouse {
    * {@link Affordance}, and each moves by itself. A reference mass holds for the reference
    * sizes, and any other thing weighs by its matter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    const build: IBuild = { ...BUILD, ...params.build };
-    return params.kind === "mousepad"
-      ? declareMousepadPart(params, REFERENCE.mousepad, build)
-      : declareMousePart(params, REFERENCE.mouse, build);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return selectComputerMousePart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -211,31 +210,8 @@ export namespace AutoMovieArchetypeComputerMouse {
   > = { mouse: {}, mousepad: {} };
 
   /** One layout of each kind, in metres and kilograms; its sizes are estimates. */
-  export const REFERENCE = {
-    mouse: {
-      width: 0.064,
-      length: 0.11,
-      height: 0.036,
-      wheelRadius: 0.012,
-      wheelWidth: 0.007,
-      clickTravel: 0.001,
-      mass: 0.09,
-    },
-    mousepad: {
-      padWidth: 0.25,
-      padDepth: 0.21,
-      padThickness: 0.004,
-      mass: 0.12,
-    },
-  } as const satisfies Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  >;
+  export const REFERENCE = COMPUTER_MOUSE_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      mouse: true,
-      mousepad: true,
-    }),
-  } as const;
+  export const CHOICES = COMPUTER_MOUSE_CHOICES;
 }

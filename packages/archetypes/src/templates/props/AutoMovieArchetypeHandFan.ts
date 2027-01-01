@@ -1,15 +1,12 @@
+import { HAND_FAN_CHOICES } from "../../internal/templates/hand-fan/hand-prop-parts/HAND_FAN_CHOICES";
+import { HAND_FAN_REFERENCE } from "../../internal/templates/hand-fan/hand-prop-parts/HAND_FAN_REFERENCE";
+import { selectHandFanPart } from "../../internal/templates/hand-fan/hand-prop-parts/selectHandFanPart";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-
-import { kindsOf } from "../../internal/templates/hand-fan/authored-measures/kindsOf";
 
 import { HAND_FAN_BUILDS } from "../../internal/templates/hand-fan/hand-fan/HAND_FAN_BUILDS";
 import { HAND_FAN_COLORS } from "../../internal/templates/hand-fan/hand-fan/HAND_FAN_COLORS";
 
 import { HAND_FAN_UNITS } from "../../internal/templates/hand-fan/hand-fan/HAND_FAN_UNITS";
-
-import { declareFoldingFanPart } from "../../internal/templates/hand-fan/hand-prop-parts/declareFoldingFanPart";
-import { declarePaddleFanPart } from "../../internal/templates/hand-fan/hand-prop-parts/declarePaddleFanPart";
-
 
 export namespace AutoMovieArchetypeHandFan {
   /** Detail level shared by this template's authored parameter records. */
@@ -24,10 +21,8 @@ export namespace AutoMovieArchetypeHandFan {
    * mass holds for the reference sizes, and any other fan weighs by its matter unless `kg`
    * states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return params.kind === "paddle"
-      ? declarePaddleFanPart(params, REFERENCE.paddle)
-      : declareFoldingFanPart(params, REFERENCE.folding);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return selectHandFanPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -245,30 +240,8 @@ export namespace AutoMovieArchetypeHandFan {
   export const REFERENCE: {
     readonly folding: Omit<IFoldingParams, "kind" | "location" | "id">;
     readonly paddle: Omit<IPaddleParams, "kind" | "location" | "id">;
-  } = {
-    folding: {
-      ribs: 21,
-      radius: 0.23,
-      ribWidth: 0.014,
-      leafWidth: 0.036,
-      thickness: 0.001,
-      openAngle: 150,
-      mass: 0.05,
-    },
-    paddle: {
-      handleLength: 0.12,
-      handleDiameter: 0.018,
-      bladeRadius: 0.11,
-      thickness: 0.003,
-      mass: 0.06,
-    },
-  };
+  } = HAND_FAN_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      folding: true,
-      paddle: true,
-    }),
-  } as const;
+  export const CHOICES = HAND_FAN_CHOICES;
 }

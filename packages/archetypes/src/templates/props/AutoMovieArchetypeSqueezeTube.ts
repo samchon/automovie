@@ -1,6 +1,9 @@
+import { SQUEEZE_TUBE_CHOICES } from "../../internal/templates/squeeze-tube/container-parts/SQUEEZE_TUBE_CHOICES";
+import { SQUEEZE_TUBE_REFERENCE } from "../../internal/templates/squeeze-tube/container-parts/SQUEEZE_TUBE_REFERENCE";
+import { SQUEEZE_TUBE_MODELS } from "../../internal/templates/squeeze-tube/container-parts/SQUEEZE_TUBE_MODELS";
+import { selectSqueezeTubePart } from "../../internal/templates/squeeze-tube/container-parts/selectSqueezeTubePart";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelYieldSqueeze, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/squeeze-tube/authored-measures/kindsOf";
-import { declareSqueezeTubePart } from "../../internal/templates/squeeze-tube/container-parts/declareSqueezeTubePart";
+
 import { GROOMING_PROP_DRAW_MODELS } from "../../internal/templates/squeeze-tube/handheld-accessories/GROOMING_PROP_DRAW_MODELS";
 import { GROOMING_PROP_DRAW_TUBE_LENGTHS } from "../../internal/templates/squeeze-tube/handheld-accessories/GROOMING_PROP_DRAW_TUBE_LENGTHS";
 import { GROOMING_PROP_DRAW_UNITS } from "../../internal/templates/squeeze-tube/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
@@ -57,9 +60,7 @@ export namespace AutoMovieArchetypeSqueezeTube {
    * The names a caller may choose from, by the parameter that takes them. A `specimen`,
    * of which the author states the sizes, is not among them.
    */
-  export const CHOICES = {
-    model: kindsOf(GROOMING_PROP_DRAW_MODELS.tube),
-  } as const;
+  export const CHOICES = SQUEEZE_TUBE_CHOICES;
 
   /** Metres for lengths, kilograms for the mass and degrees for a turn. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
@@ -68,7 +69,7 @@ export namespace AutoMovieArchetypeSqueezeTube {
   /** Alltub's tubes by their diameter. */
   export const MODELS: Readonly<
     Record<keyof typeof GROOMING_PROP_DRAW_MODELS.tube, GroomingPropDrawFigures>
-  > = GROOMING_PROP_DRAW_MODELS.tube;
+  > = SQUEEZE_TUBE_MODELS;
 
   /** The lengths each of them is made in, metres. */
   export const LENGTHS: Readonly<
@@ -83,12 +84,7 @@ export namespace AutoMovieArchetypeSqueezeTube {
    */
   export const REFERENCE: Readonly<
     Pick<IParams, "mass" | "capLength" | "capDiameter" | "capTravel">
-  > = {
-    mass: 0.068,
-    capLength: 0.015,
-    capDiameter: 0.012,
-    capTravel: 720,
-  };
+  > = SQUEEZE_TUBE_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -132,7 +128,7 @@ export namespace AutoMovieArchetypeSqueezeTube {
    *
    * @param params What differs from the default tube.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareSqueezeTubePart(params, { REFERENCE, MODELS, LENGTHS });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return selectSqueezeTubePart(params);
   }
 }

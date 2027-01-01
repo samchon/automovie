@@ -1,6 +1,7 @@
+import { HANDGUN_AMMUNITION } from "../../internal/templates/weapons/HANDGUN_AMMUNITION";
+import { HANDGUN_BUILD } from "../../internal/templates/weapons/HANDGUN_BUILD";
+import { selectHandgunPart } from "../../internal/templates/weapons/selectHandgunPart";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-
-import { declareHandgunPart } from "../../internal/templates/weapons/declareHandgunPart";
 
 /** A pistol, revolver or flintlock handgun with frame-specific places and controls. */
 export namespace AutoMovieArchetypeHandgun {
@@ -9,27 +10,11 @@ export namespace AutoMovieArchetypeHandgun {
   export const NAMES: Readonly<Record<Frame, string>> = {
     fullSize: "full-size handgun", compact: "compact handgun", revolver: "revolver", flintlock: "flintlock pistol",
   };
-  export const AMMUNITION: Readonly<Record<Frame, number>> = {
-    fullSize: 0.237, compact: 0.185, revolver: 0.1479845107125, flintlock: 0.01945,
-  };
+  export const AMMUNITION: Readonly<Record<Frame, number>> = HANDGUN_AMMUNITION;
   export const LOAD_MASSES = {
     fullSize: { fullSize: 0.237, compact: 0.185, revolver: 0.1479845107125, flintlock: 0.01945 },
   } as const;
-  export const BUILD = {
-    triggerTravel: 0.0125,
-    magazineDrop: 0.111,
-    slide: { rack: 0.04, behind: 0.02 },
-    bore: 0.015,
-    calibre: 0.009,
-    release: 0.5,
-    revolverBore: 0.0115,
-    chambers: 0.012,
-    chamber: 0.0136,
-    cylinder: 0.04,
-    windage: 0.0006,
-    wall: 0.004,
-    barrel: 0.0075,
-  } as const;
+  export const BUILD = HANDGUN_BUILD;
   export type Affordance =
     | "chamber" | "chamber1" | "chamber2" | "chamber3" | "chamber4" | "chamber5" | "chamber6"
     | "cock" | "cylinder" | "ejection" | "frizzen" | "frontSight" | "gate" | "grip" | "hammer"
@@ -92,10 +77,6 @@ export namespace AutoMovieArchetypeHandgun {
 
   /** Declare a handgun with its frame parts, sites and controls. */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return declareHandgunPart({
-      ...params,
-      ...(params?.loaded ? { load: params.load ?? AMMUNITION[params.frame ?? "fullSize"] } : {}),
-      build: { ...BUILD, ...params?.build },
-    });
+    return selectHandgunPart(params);
   }
 }

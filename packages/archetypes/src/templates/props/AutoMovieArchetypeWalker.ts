@@ -1,7 +1,9 @@
+import { WALKER_CHOICES } from "../../internal/templates/props-equipment/aid-parts/WALKER_CHOICES";
+import { WALKER_ROLLATOR_REFERENCE } from "../../internal/templates/props-equipment/aid-parts/WALKER_ROLLATOR_REFERENCE";
+import { WALKER_REFERENCE } from "../../internal/templates/props-equipment/aid-parts/WALKER_REFERENCE";
+import { selectWalkerPart } from "../../internal/templates/props-equipment/aid-parts/selectWalkerPart";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
-import { declareRollatorPart } from "../../internal/templates/props-equipment/aid-parts/declareRollatorPart";
-import { declareWalkingFramePart } from "../../internal/templates/props-equipment/aid-parts/declareWalkingFramePart";
-import { kindsOf } from "../../internal/templates/props-equipment/authored-measures/kindsOf";
+
 import type { IMobilityAidInputs } from "../../internal/templates/props-equipment/mobility-aid-geometry/IMobilityAidInputs";
 import { MOBILITY_AID_MODELS } from "../../internal/templates/props-equipment/mobility-aid-geometry/MOBILITY_AID_MODELS";
 import { MOBILITY_AID_UNITS } from "../../internal/templates/props-equipment/mobility-aid-geometry/MOBILITY_AID_UNITS";
@@ -25,10 +27,8 @@ export namespace AutoMovieArchetypeWalker {
    * A reference mass holds for the reference sizes, and any other walker weighs by its matter
    * unless `kg` states it.
    */
-  export function part(params: IFramePartParams | IRollatorPartParams = {}): IAutoMoviePartAssembly {
-    return params.variant === "rollator"
-      ? declareRollatorPart(params, ROLLATOR_REFERENCE)
-      : declareWalkingFramePart(params, REFERENCE.standard);
+  export function part(params?: IFramePartParams | IRollatorPartParams): IAutoMoviePartAssembly {
+    return selectWalkerPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -322,28 +322,10 @@ export namespace AutoMovieArchetypeWalker {
   export const ROLLATOR_BUILD: Readonly<IRollatorBuild> = rollatorbuild.ROLLATOR_BUILD;
 
   /** One rollator, in metres and kilograms. Its sizes are estimates. */
-  export const ROLLATOR_REFERENCE = {
-    height: 0.9,
-    width: 0.6,
-    depth: 0.68,
-    diameter: 0.025,
-    wheelDiameter: 0.2,
-    wheelWidth: 0.035,
-    seatHeight: 0.56,
-    seatDepth: 0.22,
-    gripLength: 0.13,
-    brakeTravel: 10,
-    seatFoldTravel: 80,
-    mass: 7,
-  } as const satisfies Readonly<Record<RollatorDimension, number>>;
+  export const ROLLATOR_REFERENCE = WALKER_ROLLATOR_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    variant: kindsOf<NonNullable<(IParams | IRollatorParams)["variant"]>>({
-      standard: true,
-      rollator: true,
-    }),
-  } as const;
+  export const CHOICES = WALKER_CHOICES;
 
   /**
    * Reference specimen measurements for each variant, for display and for
@@ -352,10 +334,7 @@ export namespace AutoMovieArchetypeWalker {
   export const REFERENCE: Readonly<{
     standard: Readonly<Pick<IFrameParams, "diameter" | "depth" | "wheelWidth">>;
     rollator: Readonly<Record<RollatorDimension, number>>;
-  }> = {
-    standard: { diameter: 0.027, depth: 0.4572, wheelWidth: 0.024 },
-    rollator: ROLLATOR_REFERENCE,
-  };
+  }> = WALKER_REFERENCE;
 
   /**
    * The frames read: Drive Medical's deluxe two-button folding walker, `adult`
