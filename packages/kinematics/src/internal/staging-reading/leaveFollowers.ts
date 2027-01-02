@@ -35,9 +35,11 @@ export function leaveFollowers(
         ? []
         : [value],
   );
+  const names: Set<string> = textsOf(uses);
+  for (const id of keep) names.add(id);
   const gone: AutoMovieGeometryRigPoseOperations.IRigFollowers = AutoMovieGeometryRigPoseOperations.listPureFollowers(
     given,
-    new Set([...textsOf(uses), ...keep]),
+    names,
   );
   if (gone.links.length === 0) return given;
   const ids: ReadonlySet<string> = new Set(
