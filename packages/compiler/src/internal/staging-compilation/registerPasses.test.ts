@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
+  IAutoMovieCompilerStaging,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
@@ -22,6 +23,7 @@ import {
   AutoMovieKinematicsReach,
   AutoMovieKinematicsRigAdmission,
   AutoMovieKinematicsStagingOpening,
+  AutoMovieKinematicsStagingPlaying,
   AutoMovieKinematicsSurfacePreparing,
 } from "@automovie/kinematics";
 import {
@@ -34,8 +36,9 @@ import {
   type AutoMoviePhysicsInfluencePreparing,
 } from "@automovie/physics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
+import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createJobTrial } from "../job/createJobTrial";
 import { TrialExhausted } from "../job/TrialExhausted";
@@ -237,6 +240,46 @@ const openStaging = (session: ReturnType<typeof open>, angle: number) => {
 };
 
 describe("The recorded passes of a compilation", (): void => {
+  test("only installed admission of entirely uncoupled inline rigs omits the staging name scan", () => {
+    const stage: IAutoMovieStaging = hingedStaging(30);
+    const arm: IAutoMovieStaging["bodies"][number] = stage.bodies[0]!;
+    using names = vi.spyOn(AutoMovieKinematicsRigAdmission, "named");
+    type Motion = ReturnType<IAutoMovieCompilerStaging["motion"]>;
+    const run = (input: IAutoMovieStaging, expected: number): Motion => {
+      using compiler = new AutoMovieCompiler();
+      names.mockClear();
+      const result: Motion = compiler.staging.motion({ staging: input });
+      assert.equal(names.mock.calls.length, expected);
+      return result;
+    };
+    const plain: Motion = run(stage, 0);
+    assert.ok(plain.success);
+    const mixed: IAutoMovieStaging = {
+      ...stage, bodies: [arm, { ...arm, id: "other", rig: rigAt(1) }],
+    };
+    const missing: IAutoMovieStaging = {
+      ...stage, bodies: [arm, { ...arm, id: "other", rig: { type: "reference", target: "rig", id: "absent" } }],
+    };
+    const coupled: Motion = run(mixed, 1);
+    const refused: Motion = run(missing, 1);
+    assert.ok(!refused.success && refused.errors.length);
+    const play: typeof AutoMovieKinematicsStagingPlaying.play = AutoMovieKinematicsStagingPlaying.play;
+    const kept: (readonly string[] | undefined)[] = [];
+    using replaced = vi.spyOn(AutoMovieKinematicsStagingPlaying, "play").mockImplementation((input) =>
+      play({ ...input, passes: {
+        ...input.passes,
+        admitRig(unit, props) {
+          kept.push(props.keep);
+          return input.passes.admitRig(unit, props);
+        },
+      } }));
+    assert.deepEqual(run(stage, 1), plain);
+    assert.deepEqual(kept, [["hinge"]]);
+    assert.deepEqual(run(mixed, 1), coupled);
+    assert.deepEqual(run(missing, 1), refused);
+    assert.equal(replaced.mock.calls.length, 3);
+  });
+
   test("a recorded flight charges only the active request on a fresh arc", () => {
     const first = createJobTrial({ attempts: 1 });
     const next = createJobTrial();

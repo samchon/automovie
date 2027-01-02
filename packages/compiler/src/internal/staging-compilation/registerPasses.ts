@@ -478,16 +478,24 @@ export function registerPasses(
    * corrections, but omit target and mass inputs when nothing can request them.
    * The player checks the current leg and clock before using this plan.
    */
-  function canPlayBase(stage: IAutoMovieResolvedStaging): boolean {
+  function canPlayBase(stage: IAutoMovieResolvedStaging, ownCheck: boolean): boolean {
+    // An initial frame on a stationary body fixes the origin once. It cannot
+    // carry the actor later if only the actor has a base and its own root keys.
+    const actor: number = stage.bodies.findIndex(({ fixed }) => !fixed);
     return stage.staging.clearance === null && !stage.leftOut?.length &&
       stage.choices.length === 0 && stage.cycles.length === 0 &&
-      stage.bodies.every((body) =>
-        body.fixed && body.from === 0 && body.to === 1 && body.pickup === undefined &&
+      stage.bodies.every((body, index) =>
+        body.from === 0 && body.to === 1 && body.pickup === undefined &&
         !body.simulates?.length && !body.fittings?.length && !body.layers?.length && !body.settles &&
-        body.start?.in.type === "fixed" && body.start.in.body === -1) &&
-      stage.statements.every(({ statement }) =>
+        body.start?.in.type === "fixed" &&
+        (index === actor
+          ? ownCheck && stage.bodies[body.start.in.body]?.fixed === true
+          : body.fixed && body.start.in.body === -1 &&
+            (actor < 0 || (body.rig.coordinates.length === 0 && !body.rig.rig.relations?.length)))) &&
+      stage.statements.every(({ statement, bodies }) =>
         statement.type === "instant" ||
         (statement.type === "base" && statement.pace.type === "keyed" &&
+          (actor < 0 || (bodies[0] === actor && statement.root !== undefined)) &&
           (statement.root?.in === undefined || statement.root.in.type === "world"))) &&
       stage.durations.every(({ prefers }) => prefers === null || typeof prefers === "number");
   }
@@ -523,10 +531,13 @@ export function registerPasses(
     // further attempt or draft begins. Observation leaves the play as it is.
     const work = boundTrial(trial, "a staging play");
     const debit = work?.debit;
+    const checkBase: AutoMovieKinematicsStepPlaying.IPasses["checkBase"] = checkFor(context, wrapStage);
     return {
       ...(work && { debit: work.debit, reserve: work.reserve }),
       ...(trial && { onFallback: () => trial.dispatch("fallbacks") }),
-      ...(!pairs?.length && { canPlayBase }),
+      ...(!pairs?.length && {
+        canPlayBase: (stage, check) => canPlayBase(stage, check === checkBase),
+      }),
       admitRig: (_unit, props) => {
         const stripped: IAutoMovieRig = stripLocation(props.rig);
         const canonical = admitCanonical(context, stripped);
@@ -611,7 +622,7 @@ export function registerPasses(
       // Ephemeral per-round diff helpers run unrecorded to avoid record thrashing. Observers still see each run.
       measureClearances: (_unit, props) =>
         context.service("stagingCompilation.clearances", measureClearances, props),
-      checkBase: checkFor(context, wrapStage),
+      checkBase,
       writeMotion: writeMotion(context),
       reportStaging: (unit, props) => {
         const { onCorrections, ...plainProps } = props;

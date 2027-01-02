@@ -9,6 +9,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieSkinRig,
+  IAutoMovieStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import type {
@@ -57,7 +58,7 @@ import type { weighLinks } from "../tree-sweep/weighLinks";
  */
 export interface IPasses {
   /** Whether the declaration prescribes independent bases with no other motion to solve. */
-  readonly canPlayBase?: (staging: IAutoMovieResolvedStaging) => boolean;
+  readonly canPlayBase?: (staging: IAutoMovieResolvedStaging, check?: IPasses["checkBase"]) => boolean;
 
   /**
    * Staging second of a point request. Every fit of the played movement reads its law there on both sides,
@@ -83,6 +84,8 @@ export interface IPasses {
   readonly onFallback?: () => void;
 
   readonly admitRig: IPasses.IRecorded<typeof AutoMovieKinematicsRigAdmission.admit>;
+  /** Whether this admission ignores the named follower list for every rig in this declaration. */
+  readonly canOmitRigNames?: (admit: IPasses["admitRig"], staging: IAutoMovieStaging) => boolean;
   readonly readStaging: IPasses.IRecorded<typeof AutoMovieKinematicsStagingReading.read>;
   readonly findReads: IPasses.IRecorded<typeof AutoMovieKinematicsStatementReads.find>;
   readonly layWay: IPasses.IRecorded<typeof AutoMovieKinematicsPathLaying.lay>;

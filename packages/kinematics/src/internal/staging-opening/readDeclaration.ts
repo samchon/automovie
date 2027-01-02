@@ -34,7 +34,7 @@ import { goingOn } from "./goingOn";
  * All places in the findings are those of the declaration.
  */
 export function readDeclaration(props: {
-  readonly passes: Pick<IPasses, "admitRig" | "readStaging" | "findReads">;
+  readonly passes: Pick<IPasses, "admitRig" | "canOmitRigNames" | "readStaging" | "findReads">;
   readonly staging: IAutoMovieStaging;
 
   /** The state from which it goes on. Absent or `null`, nothing went before. */
@@ -65,9 +65,10 @@ export function readDeclaration(props: {
       masses.set(key, masses.has(key) ? null : mass);
     }
   }
-  const named: ReturnType<typeof AutoMovieKinematicsRigAdmission.named> = AutoMovieKinematicsRigAdmission.named(
-    props.staging,
-  );
+  const named: ReturnType<typeof AutoMovieKinematicsRigAdmission.named> | undefined =
+    passes.canOmitRigNames?.(passes.admitRig, props.staging) === true
+      ? undefined
+      : AutoMovieKinematicsRigAdmission.named(props.staging);
   props.staging.bodies.forEach((
     body: IAutoMovieStagingBody,
     index: number,
@@ -108,7 +109,7 @@ export function readDeclaration(props: {
       }
     }
     const unit: string = `${props.staging.id}/${body.id}`;
-    const keep = named(rig);
+    const keep: readonly string[] = named?.(rig) ?? [];
     const admitted = body.rig.type === "reference" && body.rig.target !== "rig"
       ? admitMeasuredRig(passes.admitRig, unit, rig, keep)
       : passes.admitRig(unit, { rig, keep });

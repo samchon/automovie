@@ -2371,8 +2371,7 @@ describe("What a staging wants to have reported", (): void => {
 
     test("timed admission reuses legacy names across clock edits and keys each naming input", () => {
       const make = AutoMovieKinematicsRigMaking.environment;
-      // Model older rigs from three editions of the lamp. Change one naming
-      // input at a time while keeping the selected bench and its relation.
+      // Model older rigs with different links, point membership and anchor names.
       using legacy = vi.spyOn(AutoMovieKinematicsRigMaking, "environment").mockImplementation((...args) => {
         const { publishedPoints: _names, ...rig } = make(...args);
         const x = args[2].find(({ path }) => path[0] === "lamp")?.frame.position.x;
@@ -2384,17 +2383,25 @@ describe("What a staging wants to have reported", (): void => {
           sites: rig.sites!.filter(({ id }) => x !== 7 || id !== "lamp").map((site) => ({
             ...site,
             id: site.id === "lantern" ? "lamp" : site.id,
+            surface: x === 8 && site.id === "bench" ? {
+              type: "line" as const, closed: false, radius: 0,
+              points: [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }],
+            } : site.surface,
             on: { ...site.on, id: root },
           })),
         };
       });
       using rebuild = vi.spyOn(AutoMovieKinematicsRigMaking, "siteNames");
       const names: string[] = [];
+      const allocations: string[] = [];
+      const compareFresh: (() => void)[] = [];
       let plays = 0;
       using compiler = new AutoMovieCompiler({
         observe({ name, type }) {
           if (name === "stagingCompilation.legacyPoints" && (type === "execute" || type === "reuse"))
             names.push(type);
+          if (name === "stagingCompilation.legacyPointAllocation" && (type === "execute" || type === "reuse"))
+            allocations.push(type);
           if (name === "stagingCompilation.played" && type === "execute") ++plays;
         },
       });
@@ -2421,10 +2428,16 @@ describe("What a staging wants to have reported", (): void => {
         }]);
         assert.ok(compiler.replace([stage, environment, ball]).success);
         const result = compiler.staging.motion({ staging: stage.id });
-        assert.ok(!result.success);
-        assert.deepEqual(result.errors.filter(({ producer, kind }) =>
+        compareFresh.push(() => {
+          using fresh = new AutoMovieCompiler();
+          assert.ok(fresh.replace([stage, environment, ball]).success);
+          assert.deepEqual(result, fresh.staging.motion({ staging: stage.id }));
+        });
+        if (x === 8) assert.ok(result.value);
+        else assert.ok(!result.success);
+        assert.deepEqual((result.success ? [] : result.errors).filter(({ producer, kind }) =>
           producer === "staging.environmentAxes" && kind === "reference"
-        ).map(({ segments, value, reason }) => [segments, value, reason]), [
+        ).map(({ segments, value, reason }) => [segments, value, reason]), x === 8 ? [] : [
           [["statements", 4, "b", "frame"], "bench",
             `Relation "attached" refers to frame "bench" absent from "market" at ${second} s.`],
         ]);
@@ -2441,20 +2454,26 @@ describe("What a staging wants to have reported", (): void => {
       assert.deepEqual(names, ["execute", "reuse"]);
       assert.deepEqual(ask(1, 5), first);
       assert.equal(rebuild.mock.calls.length, 1);
+      assert.deepEqual(allocations, ["execute"]);
+      // The bench still resolves as a frame, but only a point tracks its anchor across the cut.
+      ask(2, 8);
+      assert.deepEqual(ask(1, 5), first);
+      assert.deepEqual(allocations, ["execute", "reuse"]);
+      assert.equal(rebuild.mock.calls.length, 1);
       names.length = 0;
       ask(3, 6); // Link only.
       ask(4, 7); // Point set differs from the original.
       ask(5, 5, true); // Published anchor differs from the original.
       ask(6, 5); // Force another play with the original naming inputs.
       assert.deepEqual(names, ["execute", "execute", "execute", "reuse"]);
-      assert.equal(rebuild.mock.calls.length, 4);
+      assert.deepEqual(allocations, ["execute", "reuse", "execute", "reuse", "execute"]);
+      assert.equal(rebuild.mock.calls.length, 3);
       const inputs = rebuild.mock.calls.map(([links, published]) => [[...links], [...published]]);
       const original = inputs[0]![1]!;
       assert.ok(original.includes("lamp"));
       assert.deepEqual(inputs, [
         [["ground"], original],
         [["foundation"], original],
-        [["ground"], original],
         [["ground"], original.map((id) => id === "lamp" ? "lantern" : id)],
       ]);
       assert.ok(legacy.mock.calls.length >= 4);
@@ -2463,10 +2482,13 @@ describe("What a staging wants to have reported", (): void => {
       names.length = 0;
       for (const second of [1, 2, 3, 4]) ask(second, 5, false, "other");
       assert.deepEqual(names, ["execute", "reuse", "reuse", "reuse"]);
-      assert.equal(rebuild.mock.calls.length, 4);
+      assert.equal(rebuild.mock.calls.length, 3);
       ask(5, 6, false, "other");
-      assert.equal(rebuild.mock.calls.length, 5);
-      assert.deepEqual(rebuild.mock.calls[4], rebuild.mock.calls[1]);
+      assert.equal(rebuild.mock.calls.length, 4);
+      assert.deepEqual(rebuild.mock.calls[3], rebuild.mock.calls[1]);
+      assert.deepEqual(allocations.slice(5), ["reuse", "execute"]);
+      // Fresh sessions also invoke the shared spy, so compare after counting retained work.
+      for (const compare of compareFresh) compare();
     });
 
     test("checks a selected relation's frame against the layout on the right of the cut", () => {

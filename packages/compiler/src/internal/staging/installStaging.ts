@@ -72,16 +72,15 @@ export function installStaging(
   const installLegacyPoints = () => {
     const name = "stagingCompilation.legacyPoints";
     const allocate = records.record<
-      Parameters<LegacyPoints>[0], ReturnType<LegacyPoints>, never, never
+      Pick<Parameters<LegacyPoints>[0], "links" | "published">, ReturnType<LegacyPoints>, never, never
     >({
       name: "stagingCompilation.legacyPointAllocation",
       frozen: true,
       settled: true,
-      compute: (_context, { links, published, points }) => {
+      compute: (_context, { links, published }) => {
         const ids = AutoMovieKinematicsRigMaking.siteNames(links, published);
-        const allowed = new Set(points);
         const names: Record<string, string> = Object.create(null);
-        for (const [raw, id] of ids) if (allowed.has(id)) names[id] = raw;
+        for (const [raw, id] of ids) names[id] = raw;
         return { success: true, value: names };
       },
     });
@@ -95,7 +94,13 @@ export function installStaging(
       name,
       frozen: true,
       settled: true,
-      compute: (context, { input }) => allocate(context, input),
+      compute: (context, { input: { links, published, points } }) => {
+        // All literals reserve names, even when the rig exposes only some as points.
+        const allocated = allocate(context, { links, published }).value;
+        const names: Record<string, string> = Object.create(null);
+        for (const id of points) if (Object.hasOwn(allocated, id)) names[id] = allocated[id]!;
+        return { success: true, value: names };
+      },
     });
     const query = database.store.queries.get(name);
     if (query) query.historyOwner = (input) => (input as IUse).owner;
@@ -137,7 +142,18 @@ export function installStaging(
           isWornBy(context, bindings.relations),
         ),
     },
-    passes,
+    (context, pairs) => {
+      const services: ReturnType<typeof passes> = passes(context, pairs);
+      const admitRig: typeof services.admitRig = services.admitRig;
+      // These detached inline rigs cannot gain couplings during admission.
+      // Only the installed reader ignores the keep list in that case.
+      return {
+        ...services,
+        canOmitRigNames: (admit, staging) => admit === admitRig &&
+          staging.bodies.every(({ rig }) => rig.type === "rig" &&
+            (rig.couplings === undefined || (Array.isArray(rig.couplings) && rig.couplings.length === 0))),
+      };
+    },
     (context, staging, scope, replacements) => {
       const standing = replacements === undefined ? staging : resolveStagedReplacements(
         context, staging, scope, placements, replacements,
