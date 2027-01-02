@@ -6,7 +6,12 @@ export default {
       name: "public geometry functions",
       type: "typescript",
       root: "src",
-      files: ["**/*.ts", "!internal/**", "!**/*.test.ts"],
+      files: [
+        "**/*.ts",
+        "!internal/**",
+        "internal/mesh-follow/operations/boxMeshFace.ts",
+        "!**/*.test.ts",
+      ],
       symbol: "function",
       evidenceFiles: ["predicate/**/*.md"],
       reference: {

@@ -1,5 +1,5 @@
+import { boxMeshFace } from "../../internal/mesh-follow/operations/boxMeshFace";
 import { boxMeshSheet } from "../../internal/mesh-follow/operations/boxMeshSheet";
-import { boxMeshFace } from "../boxMeshFace";
 
 /** Index the retained faces by their neutral axis-aligned bounds. */
 export function box(...args: Parameters<typeof boxMeshSheet>): ReturnType<typeof boxMeshSheet> {

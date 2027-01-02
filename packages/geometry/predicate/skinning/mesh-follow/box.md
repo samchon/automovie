@@ -9,7 +9,7 @@
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
 - Requested properties: Applied. F retained faces produce F entries with no normals, skin weights or mass.
-- Shape construction: Applied. `boxMeshFace` reads nine coordinate components per triangle. Separate minimum and maximum scans would need 18F reads instead of 9F.
+- Shape construction: Applied. `boxMeshSheet` calls `boundMeshFace` in `src/internal/mesh-follow/operations/boundMeshFace.ts` directly for each ordinal. Holding the nine coordinates for both extrema takes 9F coordinate reads. Two independent scans of the same corners would take 18F.
 - Spatial queries: Applied. `src/internal/mesh-query-hierarchy/buildMeshQueryHierarchy.ts` takes componentwise extrema over entries and child bounds. A descendant corner lies inside every ancestor. Partition order does not renumber faces.
 - Coupling: Applied. Bounds depend only on the three vertices of each face. No joint or pose solve is needed.
 - Numerical decisions: Applied. Each entry copies its extrema and calls `src/internal/scalar-arithmetic/scalarArithmetic/midpoint.ts` on three pairs. If their sum overflows, both operands have magnitude large enough for exact halving. This keeps partition centres finite without changing any bound. The hierarchy uses no exact projection predicates at construction.

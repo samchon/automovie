@@ -92,14 +92,16 @@ test("independent public operations, entry graph, mirrors and clauses reconcile 
           assert.deepEqual([...exposure.operations].sort(), addresses.sort(), symbol);
           methods.push(...addresses);
         }
-        const face = "src/skinning/boxMeshFace.ts#boxMeshFace";
+        const face = "src/internal/mesh-follow/operations/boxMeshFace.ts#boxMeshFace";
         const mesh = requireBranch("AutoMovieGeometryMeshFollow", [
           ...["box", "find", "frame", "local", "measure", "prepare", "prepareSheet", "spread"]
             .map((method) => `src/skinning/mesh-follow/${method}.ts#${method}`),
           face,
         ]);
         assert.equal(mesh.aliases?.get("box.face"), face);
-        assert.ok(!entry.exposures.some((item) => item.name === "boxMeshFace"));
+        assert.deepEqual(mesh.operations.filter((owner) => owner.endsWith("#boxMeshFace")), [face]);
+        assert.ok(!entry.exposures.some((item) =>
+          item.name === "boxMeshFace" || item.name === "boundMeshFace" || item.name === "face"));
         requireBranch("AutoMovieGeometryEnvironment", [
           ...["portalId", "isAmbiguousPortalId", "graphAt", "at", "routeAt"]
             .map((method) => "IPreparedJoinedEnvironmentLinks." + method),
