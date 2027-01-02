@@ -2369,6 +2369,29 @@ describe("What a staging wants to have reported", (): void => {
       assert.ok(legacy.mock.calls.length > 0);
     });
 
+    test("timed admission shares ordered anchor names and reads the current frame at a cut", () => {
+      const index = evaluateEnvironmentAxisChanges.indexAnchors;
+      const anchor = (x: number, ...path: [string, ...string[]]) => ({
+        path, frame: { position: { x, y: 0, z: 0 }, rotation: still },
+      });
+      const first = index([anchor(0, "a/b%"), anchor(1, "a", "b%"), anchor(2, "a/b%")]);
+      const moved = [anchor(3, "a/b%"), anchor(4, "a", "b%"), anchor(5, "a/b%")];
+      const current = index(moved, first);
+      assert.equal(current.indices, first.indices);
+      assert.deepEqual([...current.indices], [["a%2Fb%25", 2], ["a/b%25", 1]]);
+      assert.equal(current.sites[current.indices.get("a%2Fb%25")!]!.frame.position.x, 5);
+      assert.equal(first.sites[first.indices.get("a%2Fb%25")!]!.frame.position.x, 2);
+      for (const changed of [
+        moved.slice(1),
+        [moved[1]!, moved[0]!, moved[2]!],
+        [moved[0]!, moved[1]!, anchor(5, "a%2Fb%")],
+      ]) {
+        const next = index(changed, first);
+        assert.notEqual(next.indices, first.indices);
+        assert.deepEqual(next, index(changed));
+      }
+    });
+
     test("timed admission reuses legacy names across clock edits and keys each naming input", () => {
       const make = AutoMovieKinematicsRigMaking.environment;
       // Model older rigs with different links, point membership and anchor names.

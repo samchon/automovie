@@ -782,22 +782,25 @@ export function evaluateEnvironmentAxisChanges(
 
   // Use the same anchors as readEnvironmentRig. A built entry can publish a
   // site at its own path while all its solids belong to deeper placements.
-  const frames = new Map<IAutoMovieCompiledEnvironment, Map<string, IAutoMovieEnvironmentAnchor> | null>();
-  const anchors = (layout: IAutoMovieCompiledEnvironment) => {
-    let names = frames.get(layout);
+  type Anchors = ReturnType<typeof evaluateEnvironmentAxisChanges.indexAnchors>;
+  const frames = new Map<IAutoMovieCompiledEnvironment, Anchors | null>();
+  const anchors = (layout: IAutoMovieCompiledEnvironment, body?: string) => {
+    const names = frames.get(layout);
     if (names !== undefined) return names ?? undefined;
     const sites = props.anchors(layout);
     if (sites === null) {
       frames.set(layout, null);
       return undefined;
     }
-    names = new Map();
-    for (const site of sites) {
-      const name = site.path.map((part) => part.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
-      names.set(name, site);
-    }
-    frames.set(layout, names);
-    return names;
+    const base = body === undefined ? undefined : baseLayouts.get(body);
+    const indexed = evaluateEnvironmentAxisChanges.indexAnchors(sites, base ? frames.get(base) : undefined);
+    frames.set(layout, indexed);
+    return indexed;
+  };
+  const anchorAt = (layout: IAutoMovieCompiledEnvironment, body: string, site: string) => {
+    const indexed = anchors(layout, body);
+    const index = indexed?.indices.get(site);
+    return index === undefined ? undefined : indexed!.sites[index];
   };
 
   // A relation may begin after the cut that removed its frame. Check each
@@ -830,7 +833,7 @@ export function evaluateEnvironmentAxisChanges(
           if (!published) continue;
           names = props.legacyPoints({
             links: rig.links.map(({ id }) => id),
-            published: [...published.keys()],
+            published: [...published.indices.keys()],
             points: rig.sites?.filter(({ surface }) => surface.type === "point").map(({ id }) => id) ?? [],
           }, frame.body, source.id, source.scope);
         }
@@ -853,9 +856,9 @@ export function evaluateEnvironmentAxisChanges(
       for (const use of row) {
         const { statement, address, start, end } = use.relation;
         if (start >= until || end <= state.from) continue;
-        const names = anchors(layout);
+        const names = anchors(layout, bodyId);
         if (!names) continue;
-        if (names.has(use.site)) {
+        if (names.indices.has(use.site)) {
           use.missing = false;
           continue;
         }
@@ -899,8 +902,8 @@ export function evaluateEnvironmentAxisChanges(
       if (removed.length === 0) continue;
       for (const { relation, name, site } of uses.get(bodyId) ?? []) {
         if (Math.abs(relation.start - tr.second) > timeTol || relation.end <= tr.second) continue;
-        const prior = anchors(prevLayout)?.get(site);
-        const active = anchors(nextLayout)?.get(site);
+        const prior = anchorAt(prevLayout, bodyId, site);
+        const active = anchorAt(nextLayout, bodyId, site);
         if (!active || (prior && !samePlainValue(prior.frame, active.frame, undefined, work))) changedFrames.add(name);
       }
 
@@ -1299,6 +1302,28 @@ function prepareStateReader(
 }
 
 export namespace evaluateEnvironmentAxisChanges {
+  /** Reuse only the ordered name index. The same path can move at a cut. */
+  export function indexAnchors(
+    sites: readonly IAutoMovieEnvironmentAnchor[],
+    base?: IAnchorIndex | null,
+  ): IAnchorIndex {
+    if (base && base.sites.length === sites.length && sites.every(({ path }, i) => {
+      const before = base.sites[i]!.path;
+      return before === path || (before.length === path.length && path.every((part, j) => part === before[j]));
+    })) return { sites, indices: base.indices };
+    const indices = new Map<string, number>();
+    for (const [i, { path }] of sites.entries()) {
+      const name = path.map((part) => part.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
+      indices.set(name, i);
+    }
+    return { sites, indices };
+  }
+
+  interface IAnchorIndex {
+    readonly sites: readonly IAutoMovieEnvironmentAnchor[];
+    readonly indices: ReadonlyMap<string, number>;
+  }
+
   export interface IRouteCheck {
     readonly id: string;
     readonly occKey: string;
