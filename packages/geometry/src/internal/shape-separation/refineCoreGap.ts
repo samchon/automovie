@@ -45,8 +45,34 @@ export function refineCoreGap(
     const low = lowest(negate(point)), high = highest(point);
     const next = subtract(low, high);
     // A supporting plane through the projection proves optimality.
-    if (dot(next, point) >= residual)
+    const height = dot(next, point);
+    if (height >= residual)
       return gap(residual * divisor, divisor, false, point, false, high, low);
+    // A face can leave a single vertex scaled by its Gram determinant.
+    // Only an unscaled vertex shares the products of the support test.
+    if (simplex.length === 1 && divisor === 1n) {
+      const square = dot(next, next);
+      const previousWeight = square - height;
+      if (previousWeight <= 0n) {
+        // The new endpoint wins even on a tie with the edge projection.
+        simplex = [next];
+        point = next;
+        residual = square;
+      } else {
+        // Both weights are positive. Their sum is the squared edge
+        // length, preserving the triangle projection's exact divisor.
+        const nextWeight = residual - height;
+        divisor = previousWeight + nextWeight;
+        residual = square * divisor - previousWeight * previousWeight;
+        simplex = [next, point];
+        point = [
+          nextWeight * next[0] + previousWeight * point[0],
+          nextWeight * next[1] + previousWeight * point[1],
+          nextWeight * next[2] + previousWeight * point[2],
+        ];
+      }
+      continue;
+    }
     let closest = residual;
     let denominator = divisor;
     let projected = point;
