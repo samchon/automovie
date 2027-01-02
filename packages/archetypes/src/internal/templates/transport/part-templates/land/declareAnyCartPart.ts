@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareHandCart } from "./declareHandCart";
+import { declareHandCart } from "../../../declareHandCart";
 import type { AutoMovieArchetypeCart } from "../../support/AutoMovieArchetypeCart";
 import { declareCartPart } from "./declareCartPart";
 

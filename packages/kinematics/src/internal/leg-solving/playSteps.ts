@@ -241,15 +241,7 @@ export function playSteps(
       stretches.every(({ from, to }) => from === 0 && to === 1));
   const fixed: boolean = keyed && timed.staging.bodies.every((body) => body.fixed);
   const joinFixed: boolean = fixed && timed.steps.length > 1;
-  const bases = keyed && laid.success && timed.requests.length === 0 &&
-    timed.open.length === 0 && !timed.touches?.length && !timed.struck?.size &&
-    timed.ways.length === 0 && timed.rates.length === 0 && timed.tracks.length === 0 &&
-    timed.curved.length === 0 && state.wanted.length === 0 &&
-    timed.passes.canPlayBase?.(timed.staging, declared.passes.checkBase) === true && strikesAt(timed).size === 0
-    ? baseSteps(timed, fixed)
-    : null;
-  const baseOnly: boolean = bases?.complete === true;
-  const purePhasePose: boolean =
+  const canPlayBase: boolean =
     keyed &&
     laid.success &&
     timed.requests.length === 0 &&
@@ -262,16 +254,22 @@ export function playSteps(
     timed.curved.length === 0 &&
     state.wanted.length === 0 &&
     strikesAt(timed).size === 0 &&
-    timed.passes.canPlayBase?.(timed.staging, declared.passes.checkBase) === true &&
-    !needsSolids(timed.staging, "measure") &&
+    timed.passes.canPlayBase?.(timed.staging, declared.passes.checkBase) === true;
+  const bases = canPlayBase ? baseSteps(timed, fixed) : null;
+  const baseOnly: boolean = bases?.complete === true;
+  const purePhasePose: boolean =
+    canPlayBase &&
+    timed.staging.staging.clearance === null &&
     timed.staging.statements.some(({ statement }) => statement.type === "base" && statement.phasePose !== undefined) &&
-    timed.staging.statements.every(({ statement }) =>
-      statement.type === "instant" ||
-      (statement.type === "base" &&
-        statement.phasePose !== undefined &&
-        statement.keys.length === 0 &&
-        statement.root === undefined &&
-        (statement.phasePose.support === undefined || statement.phasePose.support.type === "world")),
+    timed.staging.statements.every(({ statement, sets }) =>
+      sets.length === 0 && (
+        statement.type === "instant" ||
+        (statement.type === "base" &&
+          statement.phasePose !== undefined &&
+          statement.keys.length === 0 &&
+          statement.root === undefined &&
+          (statement.phasePose.support === undefined || statement.phasePose.support.type === "world"))
+      ),
     ) &&
     timed.staging.bodies.every((body) =>
       body.from === 0 &&
@@ -281,8 +279,7 @@ export function playSteps(
       !body.fittings?.length &&
       !body.layers?.length &&
       !body.settles &&
-      body.start?.in.type === "fixed" &&
-      (body.rig.rig.relations === undefined || body.rig.rig.relations.length === 0),
+      body.start?.in.type === "fixed",
     );
   // Independent movers can share the laid curves but each keeps its own
   // correction rounds and duration key. Only inert neighbours join a mover.
@@ -306,7 +303,7 @@ export function playSteps(
   );
   // Animator path: no weight-based contact sinking into deformable surfaces.
   const sunk: ReadonlyMap<string, number> = leg?.finished?.sunk ?? new Map();
-  if (needsSolids(timed.staging))
+  if (!purePhasePose && needsSolids(timed.staging))
     prepareSolids(timed).findings.forEach((finding) =>
       timed.passes.tell(finding),
     );

@@ -11,7 +11,7 @@ export function statesOutcome(statements: readonly IAutoMovieStagingStatement[])
     switch (one.type) {
       case "goal": case "path": case "meeting": case "base": case "addition": case "keys": case "relation": return true;
       case "condition": return one.required === true;
-      case "group": return one.run !== undefined || statesOutcome(one.statements);
+      case "group": return one.run !== undefined || one.phasePose !== undefined || statesOutcome(one.statements);
       case "cycle": return one.members.some((member) => statesOutcome(member.statements));
       case "choice": return one.groups.every((group) => statesOutcome(group.statements));
       default: return false;

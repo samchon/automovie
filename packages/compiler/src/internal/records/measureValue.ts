@@ -222,14 +222,13 @@ export function measureValue(
     --depth;
     const size: number = bytes - before;
     // A small part that another answer takes over costs less to copy again than to remember.
-    const pureTree: boolean = elsewhere === outside && mutable === changing;
     const flat: boolean = large === inner && elsewhere === outside;
     if (snapshot && (size > SMALL_PART || elsewhere !== outside)) {
       // What lies in a part that the store verified was noted with it. A promise was not noted yet.
-      const noted: number = flat || (pureTree && spine !== undefined) ? size : 0;
-      if ((flat || (pureTree && spine !== undefined) || !verified || settled) && measured !== noted)
+      const noted: number = flat ? size : 0;
+      if ((flat || !verified || settled) && measured !== noted)
         store.verifiedPlain.set(own as object, noted);
-      if (pureTree && spine !== undefined) store.immutable.add(own as object);
+      if (flat && spine && mutable === changing) store.immutable.add(own as object);
       ++large;
     }
     // A corner that two faces hold stays one in a copy, however small it is.

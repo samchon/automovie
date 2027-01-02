@@ -3,6 +3,11 @@ import { SHA256_ROUND_CONSTANTS } from "./SHA256_ROUND_CONSTANTS";
 
 /** The round constants as signed words, which an engine adds without a conversion. */
 const ROUNDS: Int32Array = new Int32Array(SHA256_ROUND_CONSTANTS);
+const INITIAL: Int32Array = new Int32Array(SHA256_INITIAL_STATE);
+const SCRATCH_STATE: Int32Array = new Int32Array(8);
+const SCRATCH_WORDS: Int32Array = new Int32Array(64);
+const HEX: readonly string[] = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
+let scratchInUse: boolean = false;
 
 /**
  * SHA-256 (FIPS 180-4) of a byte sequence, as `sha256:` and lowercase
@@ -13,36 +18,46 @@ const ROUNDS: Int32Array = new Int32Array(SHA256_ROUND_CONSTANTS);
  */
 export function digestSha256Bytes(bytes: ArrayLike<number>): string {
   const { length } = bytes;
-  const state: Int32Array = new Int32Array(SHA256_INITIAL_STATE);
-  const words: Int32Array = new Int32Array(64);
-  const whole: number = Math.floor(length / 64);
-  for (let block: number = 0; block < whole; ++block) {
-    let at: number = block * 64;
-    for (let i: number = 0; i < 16; ++i, at += 4)
-      words[i] =
-        (bytes[at]! << 24) | (bytes[at + 1]! << 16) | (bytes[at + 2]! << 8) | bytes[at + 3]!;
-    compress(state, words);
-  }
+  const reentrant: boolean = scratchInUse;
+  scratchInUse = true;
+  const state: Int32Array = reentrant ? new Int32Array(INITIAL) : SCRATCH_STATE;
+  const words: Int32Array = reentrant ? new Int32Array(64) : SCRATCH_WORDS;
+  if (!reentrant) state.set(INITIAL);
+  try {
+    const whole: number = Math.floor(length / 64);
+    for (let block: number = 0; block < whole; ++block) {
+      let at: number = block * 64;
+      for (let i: number = 0; i < 16; ++i, at += 4)
+        words[i] =
+          (bytes[at]! << 24) | (bytes[at + 1]! << 16) | (bytes[at + 2]! << 8) | bytes[at + 3]!;
+      compress(state, words);
+    }
 
-  // Padding: the 0x80 terminator, zeroes, and the 64-bit big-endian bit
-  // length, in one block when the tail leaves room for nine bytes, else two.
-  const start: number = whole * 64;
-  const tail: number = length - start;
-  words.fill(0, 0, 16);
-  for (let i: number = 0; i < tail; ++i)
-    words[i >> 2]! |= bytes[start + i]! << (24 - 8 * (i & 3));
-  words[tail >> 2]! |= 0x80 << (24 - 8 * (tail & 3));
-  if (tail + 9 > 64) {
-    compress(state, words);
+    // Padding: the 0x80 terminator, zeroes, and the 64-bit big-endian bit
+    // length, in one block when the tail leaves room for nine bytes, else two.
+    const start: number = whole * 64;
+    const tail: number = length - start;
     words.fill(0, 0, 16);
-  }
-  words[14] = Math.floor(length / 0x20000000);
-  words[15] = length << 3;
-  compress(state, words);
+    for (let i: number = 0; i < tail; ++i)
+      words[i >> 2]! |= bytes[start + i]! << (24 - 8 * (i & 3));
+    words[tail >> 2]! |= 0x80 << (24 - 8 * (tail & 3));
+    if (tail + 9 > 64) {
+      compress(state, words);
+      words.fill(0, 0, 16);
+    }
+    words[14] = Math.floor(length / 0x20000000);
+    words[15] = length << 3;
+    compress(state, words);
 
-  let text: string = "sha256:";
-  for (const word of state) text += (word >>> 0).toString(16).padStart(8, "0");
-  return text;
+    let text: string = "sha256:";
+    for (let i: number = 0; i < 8; ++i) {
+      const w: number = state[i]! >>> 0;
+      text += HEX[w >>> 24]! + HEX[(w >>> 16) & 0xff]! + HEX[(w >>> 8) & 0xff]! + HEX[w & 0xff]!;
+    }
+    return text;
+  } finally {
+    if (!reentrant) scratchInUse = false;
+  }
 }
 
 /**

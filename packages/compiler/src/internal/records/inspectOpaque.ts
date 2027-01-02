@@ -134,6 +134,10 @@ export function inspectOpaque(
         }
         continue;
       } else if (Object.getPrototypeOf(obj) === Object.prototype || Object.getPrototypeOf(obj) === null) {
+        if (store.brands !== undefined) {
+          work?.debit("operations");
+          store.brands.isMap(obj);
+        }
         const record = obj as Readonly<Record<string, unknown>>;
         for (const name in record)
           if (Object.hasOwn(record, name)) {
@@ -181,6 +185,10 @@ export function inspectOpaque(
       }
       const proto: unknown = Object.getPrototypeOf(obj);
       if (proto === Object.prototype || proto === null) {
+        if (store.brands !== undefined) {
+          work?.debit("operations");
+          store.brands.isMap(obj);
+        }
         const record = obj as Readonly<Record<string, unknown>>;
         for (const name in record)
           if (Object.hasOwn(record, name)) {
@@ -205,6 +213,10 @@ export function inspectOpaque(
         (proto === Object.prototype || proto === null) &&
         !ArrayBuffer.isView(obj)
       ) {
+        if (store.brands !== undefined) {
+          work?.debit("operations");
+          store.brands.isMap(obj);
+        }
         const record = obj as Readonly<Record<string, unknown>>;
         for (const name in record)
           if (Object.hasOwn(record, name)) {
