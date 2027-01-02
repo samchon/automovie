@@ -53,7 +53,8 @@ test("a torn fatal report cannot hide later workers or the unfinished package re
   });
   for (const size of [8, 16]) {
     files.clear();
-    reads.length = written.length = 0;
+    reads.length = 0;
+    written.length = 0;
     const order = size === 8
       ? [0, 1, 2, 3, 4, 5, 6, 7]
       : [0, 1, 10, 11, 12, 13, 14, 15, 2, 3, 4, 5, 6, 7, 8, 9];

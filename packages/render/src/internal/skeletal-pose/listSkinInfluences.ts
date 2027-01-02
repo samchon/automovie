@@ -35,7 +35,8 @@ export function listSkinInfluences(
   return {
     ...list,
     weights: Float64Array.from(weights),
-    pairs: listBlendedJoints(list),
+    // An empty list proves no blends. Omitting it would test every joint pair.
+    pairs: widest < 2 ? new Int32Array(0) : listBlendedJoints(list),
     widest,
   };
 }

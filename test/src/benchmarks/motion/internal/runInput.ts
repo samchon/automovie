@@ -16,6 +16,7 @@ export async function runInput<Source>(
   publish: (row: IMotionRow) => void,
   fault: (error: Error, label?: string) => void,
   progress?: IMotionWorkload.ITrial["progress"],
+  reportModes?: (modes: Readonly<Record<string, string>>) => void,
 ): Promise<Readonly<Record<string, number>> | undefined> {
   const counter = counts && countWork();
   const reportedCases = new Set<string | undefined>();
@@ -89,9 +90,11 @@ export async function runInput<Source>(
     if (Array.isArray(row.parity))
       for (const mismatch of row.parity) fault(new Error(String(mismatch)), row.case);
     for (const name of counts ?? [])
-      if (!row.work || !Object.hasOwn(row.work, name) ||
-          !Number.isSafeInteger(row.work[name]) || row.work[name]! <= 0)
+      if (!row.work || !Object.hasOwn(row.work, name))
         fault(new Error(`The count ${name} never fired`), row.case);
+      else if (!Number.isSafeInteger(row.work[name]) || row.work[name]! <= 0)
+        fault(new Error(`The count ${name} reported ${row.work[name]}, expected a positive integer`), row.case);
   }
+  if (counter) reportModes?.(counter.modes());
   return counter?.read();
 }

@@ -1,9 +1,9 @@
+import { FIRE_TORCH_REFERENCE } from "../../internal/templates/fire-torch/hand-prop-parts/FIRE_TORCH_REFERENCE";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareFireTorchPart } from "../../internal/templates/fire-torch/hand-prop-parts/declareFireTorchPart";
 
 import { LIGHT_COLORS } from "../../internal/templates/fire-torch/practical-lighting/LIGHT_COLORS";
-
 
 export namespace AutoMovieArchetypeFireTorch {
   /** Detail level shared by this template's authored parameter records. */
@@ -62,12 +62,7 @@ export namespace AutoMovieArchetypeFireTorch {
    */
   export const REFERENCE: Readonly<
     Pick<IParams, "length" | "diameter" | "headDiameter" | "mass">
-  > = {
-    length: 0.508,
-    diameter: 0.035,
-    headDiameter: 0.065,
-    mass: 0.235,
-  };
+  > = FIRE_TORCH_REFERENCE;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -91,7 +86,7 @@ export namespace AutoMovieArchetypeFireTorch {
    *
    * @param params What differs from {@link REFERENCE}.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareFireTorchPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFireTorchPart(params);
   }
 }

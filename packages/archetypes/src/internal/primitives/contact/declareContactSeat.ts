@@ -1,10 +1,10 @@
 import type { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { contactInput } from "./contactInput";
-import { declareContactOf } from "./declareContactOf";
+import { AutoMovieArchetypeContactSurface } from "../../../primitives/physics/AutoMovieArchetypeContactSurface";
 
 /** A seat rectangle starting at its front edge and reaching toward -Z. */
 export function declareContactSeat(input: AutoMovieArchetypeContact.ISeatInput): AutoMovieArchetypeContact.Site {
-  return declareContactOf(contactInput(input, {
+  return AutoMovieArchetypeContactSurface.of(contactInput(input, {
     type: "seat",
     width: input.width,
     depth: input.depth,

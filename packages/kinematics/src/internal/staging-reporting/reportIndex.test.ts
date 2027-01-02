@@ -36,6 +36,30 @@ function prepare(count: number) {
   return { context, reads, bodies, numberOf: played.numberOf };
 }
 
+test("both opposing place shifts survive cancellation in declaration order", () => {
+  const during = spanOf(atMoment("start"), atMoment("last"));
+  const played = playStated({
+    end: 1, bodies: [{ id: "arm", rig: createReachRig("arm", ["y"], 1, 0), fixed: true }],
+    statements: [
+      { type: "base", id: "reach", body: "arm", pace: { type: "keyed" }, during,
+        keys: [{ at: atMoment("start"), values: [{ of: "h0", axis: "turn", value: 0 }] }] },
+      ...[0.01, 0, -0.01].map((x, i): IAutoMovieStagingStatement => ({
+        type: "manner", id: "offset" + i, during, body: "arm", shift: { place: { x } },
+        ...(i === 2 && { of: ["reach"] }),
+      })),
+    ],
+  });
+  const context = createContext(played, null);
+  const [answer] = reportHeld({ context, held: [] }, played.numberOf("reach"), [], [{
+    part: null, interval: { start: 0, end: 1 }, worst: 0.55,
+    outcome: { type: "nearest", remains: { value: 0.01, unit: "m" }, against: [] },
+  }]);
+  assert.ok(answer?.outcome.type === "nearest");
+  assert.deepEqual(answer.outcome.against, ["offset0", "offset2"].map((name) => ({
+    type: "statement", statement: context.staging.statements[played.numberOf(name)]!.address,
+  })));
+});
+
 test.each([4, 8])("one load reader serves %i requests and a supplied reader skips preparation", (count) => {
   const { context } = prepare(count);
   let gravity = 0;

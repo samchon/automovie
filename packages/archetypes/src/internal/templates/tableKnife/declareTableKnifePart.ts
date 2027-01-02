@@ -1,3 +1,7 @@
+import { TABLE_KNIFE_MODELS } from "./TABLE_KNIFE_MODELS";
+import { TABLE_KNIFE_REFERENCE } from "./TABLE_KNIFE_REFERENCE";
+import { TABLE_KNIFE_COLORS } from "./TABLE_KNIFE_COLORS";
+import { TABLE_KNIFE_UNITS } from "./TABLE_KNIFE_UNITS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartPort, IAutoMoviePartUse } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
@@ -11,12 +15,12 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A table knife standing on its butt with a precision grip and food-side edge. */
 export function declareTableKnifePart(
-  params: AutoMovieArchetypeTableKnife.IPartParams,
-  models: typeof AutoMovieArchetypeTableKnife.MODELS,
-  reference: typeof AutoMovieArchetypeTableKnife.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeTableKnife.COLORS,
-  units: typeof AutoMovieArchetypeTableKnife.UNITS,
+  params: AutoMovieArchetypeTableKnife.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const models: typeof AutoMovieArchetypeTableKnife.MODELS = TABLE_KNIFE_MODELS;
+  const reference: typeof AutoMovieArchetypeTableKnife.REFERENCE = TABLE_KNIFE_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeTableKnife.COLORS = TABLE_KNIFE_COLORS;
+  const units: typeof AutoMovieArchetypeTableKnife.UNITS = TABLE_KNIFE_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const model = params.model ?? "eichenlaub";
   const row = models[model];
@@ -50,8 +54,8 @@ export function declareTableKnifePart(
   });
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    handleMount: { frame: identity, accepts: "base" },
-    bladeMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([gripLength, AutoMovieArchetypeMeasure.product([0.5, blade])]), 0], []), accepts: "base" },
+    handleMount: { frame: identity, accepts: "support" },
+    bladeMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([gripLength, AutoMovieArchetypeMeasure.product([0.5, blade])]), 0], []), accepts: "support" },
   };
   const suppliedHandle = params.handle !== undefined;
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
@@ -82,7 +86,7 @@ export function declareTableKnifePart(
     const demand = { mount: "base", sites: { grip: { surface: "point" as const } } };
     if (!("part" in part)) return AutoMovieArchetypePart.use(part, { slot: { demand } });
     const { part: inner, ...rest } = part;
-    return AutoMovieArchetypePart.use(inner, { ...rest, slot: { ...(rest.slot ?? {}), demand } });
+    return AutoMovieArchetypePart.use(inner, { ...rest, slot: AutoMovieArchetypePart.slot(rest.slot, demand) });
   };
   return AutoMovieArchetypePart.assemble({
     base: "root",

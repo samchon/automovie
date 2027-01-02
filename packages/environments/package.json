@@ -3,6 +3,9 @@
   "version": "0.5.1",
   "description": "Declarations of places, such as rooms, openings, ground and routes, which the AutoMovie compiler builds around the things that a caller supplies",
   "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "files": [
     "AGENTS.md",
     ".agents/skills/**/*.md",
@@ -27,19 +30,16 @@
       ".": {
         "types": "./lib/index.d.ts",
         "default": "./lib/index.mjs"
-      },
-      "./package.json": "./package.json",
-      "./AGENTS.md": "./AGENTS.md",
-      "./.agents/skills/*.md": "./.agents/skills/*.md"
+      }
     }
   },
   "scripts": {
     "test": "vitest run",
-    "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c",
+    "build": "rimraf lib && ttsc && rolldown -c",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence check",
-    "inspect": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts",
-    "capture": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts"
+    "inspect": "ttsx scripts/source.ts inspect --module src/executable/subjects.ts",
+    "capture": "ttsx scripts/source.ts capture --module src/executable/subjects.ts"
   },
   "keywords": [],
   "author": "Samchon",
@@ -58,16 +58,22 @@
     "@automovie/compiler": "workspace:^",
     "@automovie/config": "workspace:^",
     "@automovie/geometry": "workspace:^",
+    "@automovie/host": "workspace:^",
     "@automovie/render": "workspace:^",
+    "@automovie/viewer": "workspace:^",
     "@ttsc/lint": "catalog:samchon",
     "@types/node": "catalog:utils",
     "@types/three": "catalog:three",
     "automovie": "workspace:^",
+    "playwright-core": "catalog:media",
+    "react": "catalog:react",
+    "react-dom": "catalog:react",
     "rimraf": "catalog:utils",
     "rolldown": "catalog:rolldown",
     "three": "catalog:three",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
+    "vite": "catalog:vite",
     "vitest": "catalog:vite"
   }
 }

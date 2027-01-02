@@ -44,6 +44,7 @@ export type * from "./IAutoMovieRecoveryOpenArcIncidence";
 export type * from "./IAutoMovieRecoveryOpenContinuation";
 export type * from "./IAutoMovieRecoveryOpenContinuationInterval";
 export type * from "./IAutoMovieRecoveryOpenContinuationRow";
+export type * from "./IAutoMovieRecoveryOpenContinuationStation";
 export type * from "./IAutoMovieRecoveryOpenPairAddress";
 export type * from "./IAutoMovieRecoveryOpenReconstruction";
 export type * from "./IAutoMovieRecoveryOpenRunDescription";

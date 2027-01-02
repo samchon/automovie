@@ -1,4 +1,7 @@
+import { isDeepStrictEqual } from "node:util";
+
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
+import { comparedFields } from "./comparedFields.ts";
 import { compareFormationControl } from "./compareFormationControl.ts";
 import { compareRows } from "./compareRows.ts";
 import { compareSessionControl } from "./compareSessionControl.ts";
@@ -13,7 +16,7 @@ import { summarizeTrials } from "./summarizeTrials.ts";
  * before publishing any ratios.
  */
 export function compareTrials(
-  workload: Pick<IMotionWorkload, "required" | "compare" | "exact">,
+  workload: Pick<IMotionWorkload, "required" | "compare" | "exact" | "comparesByEquality">,
   cases: readonly groupCases.ICase[],
   controls: readonly groupCases.ICase[] | undefined,
   failed: boolean,
@@ -69,7 +72,8 @@ export function compareTrials(
   if (controls)
     for (const [index, found] of cases.entries()) {
       const formation = found.workload === "formations";
-      const label = formation ? "formation" : "session";
+      const session = found.workload === "sessions";
+      const label = formation ? "formation" : session ? "session" : found.workload;
       const compare = formation ? compareFormationControl : compareSessionControl;
       const reference = controls[index];
       const faults = issues[index]!;
@@ -86,12 +90,18 @@ export function compareTrials(
           faults.push(side + " requires one clean " + label + " control");
           continue;
         }
-        if (!formation) {
+        if (session) {
           measurements ??= sessionMeasurements();
           for (const problem of measurements(clean))
             faults.push(side + " clean control: " + problem);
         }
         for (const [i, row] of found[side].entries()) {
+          if (!formation && !session) {
+            for (const field of comparedFields(clean, row))
+              if (!isDeepStrictEqual(clean[field], row[field]))
+                faults.push(side + ", trial " + found.repeats[side][i] + " against clean: " + field + " differs");
+            continue;
+          }
           if (row.outcome !== "measured" && !formation) continue;
           const at = `${side}, trial ${found.repeats[side][i]} against clean`;
           try {

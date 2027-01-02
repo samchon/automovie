@@ -1,3 +1,4 @@
+import { INFANT_REFERENCE } from "./INFANT_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInfant } from "../../../../templates/props/AutoMovieArchetypeInfant";
@@ -21,9 +22,9 @@ const NECK_DEFAULT: number = 45;
 
 /** A swaddled infant standing on its seat at the origin along `+Y`, face toward `+Z`. */
 export function declareInfantPart(
-  params: AutoMovieArchetypeInfant.IPartParams,
-  reference: typeof AutoMovieArchetypeInfant.REFERENCE,
+  params: AutoMovieArchetypeInfant.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeInfant.REFERENCE = INFANT_REFERENCE;
   const { size, kg } = ownSizes(
     { ...reference, back: BACK_DEFAULT, neck: NECK_DEFAULT },
     params,

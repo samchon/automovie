@@ -1,4 +1,4 @@
-import * as testInputs from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config";
 import type { AutoMovieResolvedNumbers, IAutoMovieInstantNamed } from "@automovie/interface";
 
 /** A declared moment, or some seconds after it. */

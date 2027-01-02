@@ -250,13 +250,21 @@ function pinched(side: AutoMovieBodySide, on: IAutoMovieFrameReference): IAutoMo
   return propAct.worked(gripOf({ side, on, out: AXES.ahead, fingers: AXES.down }));
 }
 
-function pressed(id: string, from: IAutoMovieInstantReference, button: string, end: string, arrives: number, values: propAct.IDrives["values"]): IAutoMovieStagingGroup {
+function pressed(id: string, from: IAutoMovieInstantReference, button: "startButton" | "hornPad", end: string, arrives: number, values: propAct.IDrives["values"]): IAutoMovieStagingGroup {
   return propAct.drives({ id, from, joint: ["car", button], arrives, values, lasts: 0, join: { a: worked(button), b: facing(onPart("a", end)), hold: propAct.nearly(40) } });
 }
 
 /** The place on a control, whose own name is that of the part that moves. */
-function worked(control: string): IAutoMovieFrameReference {
-  return onPart("car", `${control}#contact`);
+const CONTACTS = {
+  driverSeatbeltRelease: "driverSeatbeltRelease",
+  brakePedal: "brakePedalFace",
+  ignition: "ignitionGrip",
+  startButton: "startButtonFace",
+  hornPad: "hornFace",
+} as const;
+
+function worked(control: keyof typeof CONTACTS): IAutoMovieFrameReference {
+  return onPart("car", CONTACTS[control]);
 }
 
 /** The tongue of the belt. What holds it places it. */

@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryMatrix3,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -68,6 +69,7 @@ function measure(
   camera: IPhotoSubjectView.ICamera,
   plane: IPhotoMaskPlane,
 ): IPhotoMaskExtent | null {
+  const { cross, dot } = AutoMovieGeometrySolidVector;
   const right: AutoMovieVector3Tuple = unit(plane.right);
   const along: number = dot(plane.up, right);
   const up: AutoMovieVector3Tuple = unit([
@@ -148,24 +150,7 @@ function see(
   ]);
 }
 
-function dot(
-  a: Readonly<AutoMovieVector3Tuple>,
-  b: Readonly<AutoMovieVector3Tuple>,
-): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-function cross(
-  a: Readonly<AutoMovieVector3Tuple>,
-  b: Readonly<AutoMovieVector3Tuple>,
-): AutoMovieVector3Tuple {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
-}
-
+/** Divide by the original norm so overflow and subnormal rounding reach the plane checks unchanged. */
 function unit(vector: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple {
   const length: number = AutoMovieGeometryMath.norm(vector);
   return [vector[0] / length, vector[1] / length, vector[2] / length];

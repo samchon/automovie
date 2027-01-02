@@ -1,3 +1,4 @@
+import { CANE_REFERENCE } from "./CANE_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCane } from "../../../../templates/props/AutoMovieArchetypeCane";
@@ -26,9 +27,9 @@ const WALL: number = 0.0023;
 
 /** An offset walking cane that stands on its rubber foot, its handle toward `+Z`. */
 export function declareCanePart(
-  params: AutoMovieArchetypeCane.IPartParams,
-  reference: typeof AutoMovieArchetypeCane.REFERENCE,
+  params: AutoMovieArchetypeCane.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeCane.REFERENCE = CANE_REFERENCE;
   const { size, kg } = ownSizes(
     {
       ...reference,

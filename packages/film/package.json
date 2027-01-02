@@ -3,9 +3,12 @@
   "version": "0.5.1",
   "description": "Film queries, rational frame timing, camera placement and take admission",
   "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "test": "vitest run",
-    "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c",
+    "build": "rimraf lib && ttsc && rolldown -c",
     "prepack": "node ../../scripts/copy-package-files.ts"
   },
   "keywords": [],
@@ -36,8 +39,7 @@
         "types": "./lib/index.d.ts",
         "import": "./lib/index.mjs",
         "default": "./lib/index.mjs"
-      },
-      "./package.json": "./package.json"
+      }
     }
   },
   "dependencies": {

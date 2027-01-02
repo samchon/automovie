@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";
 import type { IActParts } from "./IActParts";
@@ -29,22 +29,24 @@ export function act<Props extends IAutoMovieMotionStart>(
   const { moments, lasting = [], way, bindings }: ReturnType<typeof write> = write(
     given,
   );
-  return stated({
+  const statements: IAutoMovieStagingStatement[] = located(location, [
+    after("begin", props.from, 0),
+    ...moments,
+    ...lasting,
+  ]);
+  const actions = located(location, way);
+  const until = props.until;
+  const source = location === undefined ? {} : { location };
+  statements.push({
     type: "group",
-    id,
-    location,
-    label,
-    statements: [
-      ...located(location, [after("begin", props.from, 0), ...moments, ...lasting]),
-      stated({
-        type: "group" as const,
-        id: "way",
-        location,
-        label: wayLabel,
-        statements: located(location, way),
-        bindings,
-        until: props.until,
-      }),
-    ],
+    id: "way",
+    ...source,
+    label: wayLabel,
+    statements: actions,
+    ...(bindings === undefined ? {} : { bindings }),
+    ...(until === undefined ? {} : { until }),
   });
+  const group: IAutoMovieStagingGroup = { type: "group", id, ...source, label, statements };
+  // An untyped caller can omit the id. Keep it absent for validation.
+  return id === undefined ? stated(group) : group;
 }

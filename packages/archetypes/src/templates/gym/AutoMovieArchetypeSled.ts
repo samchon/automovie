@@ -1,3 +1,4 @@
+import { SLED_CHOICES } from "../../internal/templates/gym/gym-parts/SLED_CHOICES";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -5,7 +6,6 @@ import type {
 } from "@automovie/interface";
 
 import type { PartMeasure } from "../../internal/templates/gym/animal-parts/PartMeasure";
-import { kindsOf } from "../../internal/templates/gym/authored-measures/kindsOf";
 
 import { declareSledPart } from "../../internal/templates/gym/gym-parts/declareSledPart";
 import { SLED_MODELS } from "../../internal/templates/gym/training-apparatus/SLED_MODELS";
@@ -103,9 +103,7 @@ export namespace AutoMovieArchetypeSled {
    * The names a caller may choose from, by the parameter that takes them. A `specimen`,
    * of which the author states the sizes, is not among them.
    */
-  export const CHOICES = {
-    model: kindsOf<Model>(SLED_MODELS),
-  } as const;
+  export const CHOICES = SLED_CHOICES;
 
   /** Reference measurements in metres and kilograms. */
   export const REFERENCE = {

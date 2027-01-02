@@ -1,0 +1,1 @@
+export const DISCUS_SOURCE = { type: "web" as const, title: "World Athletics Competition and Technical Rules, 2020 edition", address: "https://athletics.lv/file/download/61151", reads: "Technical Rule 34.1 and 34.2, the discus" } as const;

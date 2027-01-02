@@ -1,5 +1,6 @@
+import { BOWL_CHOICES } from "../../internal/templates/bowl/container-parts/BOWL_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/bowl/authored-measures/kindsOf";
+
 import type { IVesselInputs } from "../../internal/templates/bowl/container-geometry/IVesselInputs";
 import { VESSEL_BUILDS } from "../../internal/templates/bowl/container-geometry/VESSEL_BUILDS";
 import { VESSEL_COLORS } from "../../internal/templates/bowl/container-geometry/VESSEL_COLORS";
@@ -34,9 +35,7 @@ export namespace AutoMovieArchetypeBowl {
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    model: kindsOf<Model>(VESSEL_MODELS.bowl),
-  } as const;
+  export const CHOICES = BOWL_CHOICES;
 
   /** What a bowl is made to, metres unless stated. */
   export type IBuild = IVesselInputs.IDishBuild;
@@ -96,7 +95,7 @@ export namespace AutoMovieArchetypeBowl {
    *
    * @param params What differs from the recorded bowl.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBowlPart(params);
   }
 }

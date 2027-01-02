@@ -527,6 +527,91 @@ test("the copy of a declaration goes with its edition, and nothing holds it long
   assert.ok(!held().has(before) && !held().has(still));
 });
 
+test.each([0, 64])("undo history follows a particular borrower with %i independent owners", (count) => {
+  const db = createDatabase();
+  const { store } = db;
+  const allocations: string[] = [];
+  const allocate = query(db, "allocate", (_context, key) => {
+    allocations.push(key);
+    return key;
+  });
+  const use = query(db, "use", (context, key) => allocate(context, key.slice(1)));
+  store.queries.get("use")!.historyOwner = (key) => (key as string).slice(0, 1);
+  const play = query(db, "play", (context, id) => use(context, id + nameLength(context, id)));
+  const other = query(db, "other", nameLength);
+  const padding = Array.from({ length: count }, (_, i) => sequence("other" + i, "x"));
+  const keys = (name: string) => [...store.records.values()]
+    .filter((row) => row.query.name === name).map((row) => row.key.input).sort();
+  let clock = 0;
+  const advance = () => {
+    assert.ok(db.submit("", { update: [sequence("clock", String(++clock))] }).success);
+    assert.equal(read(db, (context) => play(context, "b")), "2");
+    auditStore(store);
+  };
+  try {
+    assert.ok(db.submit("", [sequence("a", "x"), sequence("b", "x"), sequence("clock"), ...padding]).success);
+    read(db, (context) => {
+      for (const { id } of padding) assert.equal(other(context, id), 1);
+      assert.deepEqual([play(context, "a"), play(context, "b")], ["1", "1"]);
+    });
+    assert.deepEqual(allocations, ["1"]);
+    const pin = db.pin("");
+    assert.ok(db.submit("", { update: [sequence("b", "xx")] }).success);
+    assert.equal(read(db, (context) => play(context, "b")), "2");
+    assert.ok(db.submit("", { remove: [sequence("a")] }).success);
+    for (let i = 0; i < 4; ++i) advance();
+    assert.deepEqual(keys("use"), ["a1", "b1", "b2"]);
+    assert.equal(db.bind(pin, [])({}, (context) => ({ success: true, value: play(context, "a") })).value, "1");
+    pin.release();
+    for (let i = 0; i < 4; ++i) advance();
+    assert.deepEqual(keys("use"), ["b1", "b2"]);
+    assert.deepEqual(keys("allocate"), ["1", "2"]);
+    const index = store.ownerIndex;
+    if (count) {
+      assert.ok(index);
+      const pending = [...index.pending].filter((row) => row.query.name === "use");
+      assert.deepEqual(pending.map((row) => [row.key.input, index.slots.get(row)!.incoming]), [["b1", 0], ["b2", 1]]);
+      assert.ok([...index.slots.keys()].some((row) => row.query.name === "play" && !index.pending.has(row)));
+    } else assert.equal(index, undefined);
+    const bytes = store.bytes;
+    for (let i = 0; i < 32; ++i) advance();
+    assert.equal(store.bytes, bytes);
+    assert.deepEqual(allocations, ["1", "2"]);
+    assert.ok(db.submit("", { update: [sequence("b", "x")] }).success);
+    assert.equal(read(db, (context) => play(context, "b")), "1");
+    assert.deepEqual(allocations, ["1", "2"]);
+    assert.ok(db.submit("", { remove: [sequence("b")] }).success);
+    for (let i = 0; i < 4; ++i) {
+      assert.ok(db.submit("", { update: [sequence("clock", String(++clock))] }).success);
+      read(db, () => 0);
+    }
+    assert.deepEqual(keys("use"), []);
+    assert.deepEqual(keys("allocate"), []);
+    auditStore(store);
+  } finally {
+    db.close();
+  }
+});
+
+test.each([0, 8192])("history never overrides a %i byte capacity under long edits", (capacity) => {
+  const db = createDatabase({ capacity });
+  try {
+    const allocate = query(db, "allocate", (_context, key) => bufferOf(Number(key), 1024));
+    const use = query(db, "use", (context, key) => allocate(context, key)[0]!);
+    db.store.queries.get("use")!.historyOwner = () => "same";
+    const play = query(db, "play", (context, id) => use(context, String(nameLength(context, id))));
+    assert.ok(db.submit("", [sequence("x")]).success);
+    for (let i = 1; i <= 64; ++i) {
+      assert.ok(db.submit("", { update: [sequence("x", "x".repeat(i))] }).success);
+      assert.equal(read(db, (context) => play(context, "x")), i);
+      assert.ok(db.store.bytes <= capacity);
+      auditStore(db.store);
+    }
+  } finally {
+    db.close();
+  }
+});
+
 test("what a pin holds stays right until it is released", (): void => {
   const db: IDatabase = createDatabase();
   const calls: string[] = [];

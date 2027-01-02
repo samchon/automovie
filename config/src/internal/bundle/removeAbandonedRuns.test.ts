@@ -27,7 +27,8 @@ test("only an abandoned run directory with a complete owner name can be removed"
   });
   try {
     for (const size of [8, 16]) {
-      entries.length = removed.length = 0;
+      entries.length = 0;
+      removed.length = 0;
       probe.mockClear();
       const abandoned: string[] = [];
       for (let i = 0; i < size; ++i) {

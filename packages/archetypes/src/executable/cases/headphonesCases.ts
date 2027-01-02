@@ -74,10 +74,7 @@ export const headphonesCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "headphones-stretched": {
     create: () => headphones("overEar"),
-    state: ({ affordances }) => ({
-      headbandStretch: affordances.find(({ id }) => id === "headbandStretch")!
-        .travel!,
-    }),
+    state: travelEndState("headbandStretch"),
     promises: [
       travelPromise("headbandStretch"),
       {

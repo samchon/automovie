@@ -1,3 +1,3 @@
-import { checkSdk } from "@automovie/config/sdk";
+import { checkSdk } from "@automovie/config";
 
 checkSdk(process.argv.slice(2));

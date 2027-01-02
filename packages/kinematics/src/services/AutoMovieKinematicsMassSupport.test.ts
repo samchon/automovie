@@ -27,6 +27,22 @@ const reachAlong = (edges: AutoMovieKinematicsMassSupport.ISupport["edges"], way
 };
 
 describe("What contacts can bear", (): void => {
+  test("opposite load transfers balance both vertical force and moment in either order", () => {
+    for (const share of [0.15, 0.85, 0.15]) {
+      const contacts = [0, 1].map((relation) => pad(relation, relation, {
+        share: relation === 0 ? 1 - share : share,
+        corners: [{ x: relation, y: 0, z: 0 }],
+      }));
+      for (const pair of [contacts, [...contacts].reverse()]) {
+        const { loads } = acceptStaged(measure(pair, { centre: { x: share, y: 1, z: 0 } }));
+        assert.ok(loads && loads.length === 2);
+        const reactions = loads.map(({ force }) => force.y);
+        assert.ok(Math.abs(reactions[0]! + reactions[1]! - 100) <= 1e-6);
+        assert.ok(Math.abs(reactions[pair.findIndex(({ relation }) => relation === 1)]! - 100 * share) <= 1e-6);
+      }
+    }
+  });
+
   test("four separated pads report signed reserve on both sides of their rear edge", () => {
     const scale = 1629.4 / 1695;
     const centre = { x: 0.01419943653, y: 0.71728529288 + 0.2 * scale, z: -0.05354832228 };

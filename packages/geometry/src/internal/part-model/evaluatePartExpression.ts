@@ -14,16 +14,32 @@ export function evaluatePartExpression(
   units: Readonly<Record<string, string>>,
   expectedUnit?: string,
   measures?: Map<object, IModelMeasure>,
+  fallback?: ((name: string) => { readonly value: number; readonly unit?: string } | undefined) | {
+    readonly values: Readonly<Record<string, number>>;
+    readonly units: Readonly<Record<string, string>>;
+  },
 ): number {
   if (typeof expression === "number") return expression;
   const measure: IModelMeasure = modelArithmetic(
     expression,
     (quantity): IModelMeasure => {
-      if (!Object.hasOwn(values, quantity.dimension))
+      const { dimension } = quantity;
+      let source = values;
+      let labels = units;
+      if (fallback && !Object.hasOwn(values, dimension) && !Object.hasOwn(units, dimension)) {
+        if (typeof fallback === "function") {
+          const bound = fallback(dimension);
+          if (bound !== undefined) return bound;
+        } else {
+          source = fallback.values;
+          labels = fallback.units;
+        }
+      }
+      if (!Object.hasOwn(source, dimension))
         throw new RangeError(`Missing bound quantity "${quantity.dimension}".`);
-      const value: number = values[quantity.dimension]!;
-      const unit: string | undefined = Object.hasOwn(units, quantity.dimension)
-        ? units[quantity.dimension]
+      const value: number = source[dimension]!;
+      const unit: string | undefined = Object.hasOwn(labels, dimension)
+        ? labels[dimension]
         : undefined;
       return unit === undefined ? { value } : { value, unit };
     },

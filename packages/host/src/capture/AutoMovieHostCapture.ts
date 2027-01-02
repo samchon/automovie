@@ -11,7 +11,6 @@ import type {
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
-import { captureProduction } from "../internal/capture/captureProduction";
 import { launchCaptureChromium } from "../internal/capture/launchCaptureChromium";
 import { planCaptureChromiumLaunch } from "../internal/capture/planCaptureChromiumLaunch";
 import { readCaptureRetainedFrames } from "../internal/capture/readCaptureRetainedFrames";
@@ -274,6 +273,9 @@ export namespace AutoMovieHostCapture {
       IOutput | null
     >
   > {
+    const { captureProduction } = await import(
+      "../internal/capture/captureProduction"
+    );
     return captureProduction(props);
   }
 

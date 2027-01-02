@@ -33,9 +33,20 @@ export interface IAutoMoviePartAssembly extends IAutoMoviePartLaws {
   /**
    * Sizes and choices of this assembly, resolved once per active occurrence
    * before selecting variants or binding children. An occurrence draw replaces
-   * this one. Without either draw, bindings use the enclosing scope.
+   * this draw and its bindings together. Without either draw, children read
+   * the enclosing scope.
    */
   readonly draw?: IAutoMovieModelDraw;
+
+  /**
+   * Bind named quantities of this assembly's draw from the enclosing draw.
+   * Evaluate each expression in the target quantity's declared unit, after
+   * fixed inputs and before occurrence bindings and explicit values. Report
+   * missing targets at their binding keys. Every key is a literal dimension
+   * name, including `__proto__`. Omission or an empty map leaves the draw's
+   * inputs unchanged.
+   */
+  readonly bindings?: Readonly<Record<string, IAutoMovieModelDeclaration.IExpression<string>>>;
 
   /**
    * Relative path of the mesh carrying the cloth. Omission combines the
@@ -157,8 +168,9 @@ export interface IAutoMoviePartAssembly extends IAutoMoviePartLaws {
   /**
    * Mass of the whole assembly in kilograms, stated at most once across this assembly
    * and its active groups. It may name a drawn quantity in kilograms. What its measured
-   * and dense parts leave goes to the `allocated` ones by their shares. Absent, the
-   * parts alone give the mass, and an `allocated` part has nothing to take from.
+   * and dense parts leave, after charging uses with {@link IAutoMoviePartUse.densityFrom},
+   * goes to the remaining `allocated` parts by their shares. Absent, the parts
+   * alone give the mass and there is no residual to divide.
    *
    * @exclusiveMinimum 0
    */

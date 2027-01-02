@@ -56,6 +56,7 @@ export function createPartPlay(
   interface IRide {
     readonly place: ICreatePartPlayProps.IRidingPlace;
     chain?: readonly ICreatePartPlayProps.IRidingPlace[];
+    stationary?: IAutoMovieRigidTransform;
   }
 
   // Index each place once. Copying every ancestor path here costs quadratic
@@ -87,6 +88,14 @@ export function createPartPlay(
     readonly motion: IAutoMovieStagedMotion;
     readonly targetCompiled: IAutoMovieGeometryPartCompiled;
     pose?: ReturnType<typeof bindPose>;
+    world?: {
+      readonly body: number;
+      readonly second: number;
+      readonly side: AutoMovieCompilerSide;
+      readonly frames: Float64Array;
+      readonly velocities: Float64Array | null;
+      readonly relations: Int32Array;
+    };
     readonly checkClearance: ICreatePartPlayProps["checkClearance"];
   }
 
@@ -111,6 +120,27 @@ export function createPartPlay(
   }
 
   const { revision, duration, targetBody } = props;
+
+  // A deck and each of its riding places ask for the same carrier at a
+  // displayed instant. Keep one private rated reading, dropping loose meshes,
+  // coordinate arrays and unrelated body slots before the next request.
+  function worldAt(
+    state: IActiveState,
+    body: number,
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IActiveState["world"] {
+    const last = state.world;
+    if (last && last.body === body && Object.is(last.second, second) && last.side === side)
+      return last;
+    const sample = readerFor(state, body).read({ second, side, rates: true });
+    const current = sample.bodies[body];
+    if (current?.type !== "present") return undefined;
+    const { frames, velocities } = current;
+    const reading = { body, second, side, frames, velocities, relations: sample.relations };
+    state.world = reading;
+    return reading;
+  }
 
   // A world or clearance reader never asks for this projection. Bind once
   // on the first present sample and release it together with the motion.
@@ -363,7 +393,7 @@ export function createPartPlay(
         // Compose each riding link exactly once via Geometry's single-pass `poseRidingPlaces`
         // callback: static carriers return parent-relative rest frames, while dynamic carriers
         // return `{ frame, absolute: true }` so Geometry multiplies `carrierWorld * restOffset` once.
-        const worldMap = AutoMovieGeometryEnvironment.poseRidingPlaces(
+        const resolved = ride.stationary ?? AutoMovieGeometryEnvironment.poseRidingPlaces(
           ridingChain(rides, ride),
           (node): AutoMovieGeometryEnvironment.RidingPlaceCarrierFrame => {
             const meta = rides.get(node.id)!.place;
@@ -375,12 +405,8 @@ export function createPartPlay(
               missingCarrier = meta.carrierBody;
               return meta.staticCarrierFrame;
             }
-            const cSample = readerFor(active!, cIdx).read({
-              second: seconds,
-              side: resolvedSide,
-              rates: true,
-            }).bodies[cIdx];
-            if (cSample === undefined || cSample.type !== "present") {
+            const cSample = worldAt(active!, cIdx, seconds, resolvedSide);
+            if (cSample === undefined) {
               missingCarrier = meta.carrierBody;
               return meta.staticCarrierFrame;
             }
@@ -408,7 +434,7 @@ export function createPartPlay(
             }
             return { frame: carrierWorld, absolute: true };
           },
-        );
+        ).get(body)!;
         if (missingCarrier !== undefined) {
           return {
             success: false,
@@ -426,7 +452,12 @@ export function createPartPlay(
             ],
           };
         }
-        const resolved = worldMap.get(body)!;
+        // Only a chain with no moving ancestor has one frame for both sides
+        // of every seek. Keep the composed frame private to this playback.
+        if (support === undefined && ride.stationary === undefined) {
+          ride.stationary = resolved;
+          delete ride.chain;
+        }
         let metresPerSecond: readonly [number, number, number] = carrierLinear;
         if (carrierOrigin !== undefined) {
           const rx = resolved.position.x - carrierOrigin.x;
@@ -458,13 +489,8 @@ export function createPartPlay(
         };
       }
 
-      const raw: IAutoMovieStagedSample = readerFor(active, bodyIdx!).read({
-        second: seconds,
-        side: resolvedSide,
-        rates: true,
-      });
-      const state = raw.bodies[bodyIdx!];
-      if (state === undefined || state.type !== "present") {
+      const state = worldAt(active, bodyIdx!, seconds, resolvedSide);
+      if (state === undefined) {
         return {
           success: false,
           value: null,
@@ -501,7 +527,7 @@ export function createPartPlay(
 
       let support: string | undefined;
       if (attachmentMetadata?.size)
-        for (const index of raw.relations) {
+        for (const index of state.relations) {
           const { path } = active.motion.relations[index]!.statement;
           if (path.length !== 1) continue;
           const meta = attachmentMetadata.get(path[0]!);

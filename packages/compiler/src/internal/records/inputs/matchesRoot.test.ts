@@ -153,18 +153,29 @@ describe("matchesRoot fast-path, lazy field digests, and inputHolds leaf isolati
     for (const depth of [4, 8, 12]) {
       let reads: number = 0;
       let shared: object = { get x() { ++reads; return 0; } };
+      let comparisons = 0;
+      let data: object = new Proxy({ x: 0 }, {
+        ownKeys(target) {
+          ++comparisons;
+          return Reflect.ownKeys(target);
+        },
+      });
       const leaf = { x: 0 };
       let a: object = { x: 0 };
       let b: object = leaf;
       for (let i = 0; i < depth; ++i) {
         shared = { left: shared, right: shared };
+        data = { left: data, right: data };
         [a, b] = [{ left: a, right: b }, { left: a, right: b }];
       }
-      const declare = (data: object): IAutoMovieSequence => ({ ...seq("s1", "alpha", 1), data } as IAutoMovieSequence);
+      const declare = (payload: object): IAutoMovieSequence => ({ ...seq("s1", "alpha", 1), data: payload } as IAutoMovieSequence);
       const staged = stage(emptyForest(DECLARATION_KINDS, 1), [declare(a)], 2);
       assert.ok(staged.success);
-      assert.ok(matchesRoot([...staged.value.roots.values()][0]!, declare(shared)));
-      assert.equal(reads, 2);
+      const root = [...staged.value.roots.values()][0]!;
+      assert.ok(matchesRoot(root, declare(data)));
+      assert.equal(comparisons, 2);
+      assert.ok(!matchesRoot(root, declare(shared)));
+      assert.equal(reads, 0);
       reads = 0;
       assert.ok(samePlainValue(shared, a));
       assert.equal(reads, 2);
@@ -183,21 +194,33 @@ describe("matchesRoot fast-path, lazy field digests, and inputHolds leaf isolati
       },
     });
     // Ten levels that each hold the next one twice name the innermost object 1,024 times.
-    for (let level: number = 0; level < 10; ++level) shared = { left: shared, right: shared };
+    let comparisons = 0;
+    let data: object = new Proxy({ leaf: 1 }, {
+      ownKeys(target) {
+        ++comparisons;
+        return Reflect.ownKeys(target);
+      },
+    });
+    for (let level: number = 0; level < 10; ++level) {
+      shared = { left: shared, right: shared };
+      data = { left: data, right: data };
+    }
     const declare = (first: unknown, second: unknown) =>
       ({ ...seq("s1", "alpha", 1), first, second }) as unknown as IAutoMovieSequence;
     const staged = stage(emptyForest(DECLARATION_KINDS, 1), [declare(shared, shared)], 2);
     assert.ok(staged.success);
     const root = [...staged.value.roots.values()][0]!;
     reads = 0;
-    assert.equal(matchesRoot(root, declare(shared, shared)), true);
-    assert.equal(reads, 1);
+    assert.equal(matchesRoot(root, declare(data, data)), true);
+    assert.equal(comparisons, 1);
+    assert.equal(matchesRoot(root, declare(shared, shared)), false);
+    assert.equal(reads, 0);
     const { first } = root.node.data as unknown as { readonly first: unknown };
     reads = 0;
     assert.equal(samePlainValue(shared, first), true);
     assert.equal(reads, 1);
 
-    const loop: Record<string, unknown> = { left: shared };
+    const loop: Record<string, unknown> = { left: data };
     loop.right = loop;
     assert.equal(matchesRoot(root, declare(loop, shared)), false);
   });

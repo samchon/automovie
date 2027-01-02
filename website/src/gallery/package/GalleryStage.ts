@@ -370,6 +370,8 @@ export namespace GalleryStage {
     if (prepared.success) built = prepared.value;
     else if (prepared.value !== null) built = prepared.value;
     else return { ...prepared, value: null };
+    // Each request supplies its own pose. Only its scene data goes on stage.
+    built.archetype.reader.close?.();
     const model: IAutoMovieRenderModelObject =
       AutoMovieRenderSceneLayout.buildModel(built.archetype);
     model.object.name = "subject";

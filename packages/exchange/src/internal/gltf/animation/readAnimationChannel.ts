@@ -11,7 +11,6 @@ import { motionInterpolation } from "../scene/motionInterpolation";
 import { ANIMATION_OUTPUTS } from "./ANIMATION_OUTPUTS";
 import type { IReadAnimationChannelProps } from "./IReadAnimationChannelProps";
 import { countMorphTargets } from "./countMorphTargets";
-import { readAnimationTimes } from "./readAnimationTimes";
 import { readAnimationValues } from "./readAnimationValues";
 
 /**
@@ -27,7 +26,7 @@ export function readAnimationChannel({
   path,
   samplers,
   samplerPath: samplersPath,
-  clocks,
+  clock,
   moved,
   findings,
 }: IReadAnimationChannelProps): IAutoMovieTrack {
@@ -69,22 +68,7 @@ export function readAnimationChannel({
     `${samplerPath}.interpolation`,
     findings,
   );
-  const cachedClock: number[] | string | undefined = clocks.get(sampler.input);
-  if (typeof cachedClock === "string")
-    throw new ImportFault(`${samplerPath}.input`, cachedClock);
-  let times: number[];
-  if (cachedClock !== undefined) {
-    times = cachedClock;
-  } else {
-    try {
-      times = readAnimationTimes(source, sampler.input, `${samplerPath}.input`);
-      clocks.set(sampler.input, times);
-    } catch (error) {
-      if (error instanceof ImportFault)
-        clocks.set(sampler.input, error.reason);
-      throw error;
-    }
-  }
+  const times: number[] = clock(sampler.input, `${samplerPath}.input`);
   const node: Record<string, unknown> = object(
     nodes[nodeIndex],
     `nodes[${nodeIndex}]`,

@@ -21,7 +21,11 @@ import { declareContactTop } from "../../internal/primitives/contact/declareCont
 import { declareContactWay } from "../../internal/primitives/contact/declareContactWay";
 import { declareContactWear } from "../../internal/primitives/contact/declareContactWear";
 
-/** Contacts in the local frame of a part, with `+Y` outward and `+X` along a held edge. */
+/**
+ * Contacts in the local frame of a part, with `+Y` outward and `+X` along a held edge.
+ *
+ * Site role surfaces and `+Y` axes follow the role table on `IAutoMoviePartSurface`.
+ */
 export namespace AutoMovieArchetypeContact {
   type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 

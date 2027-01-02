@@ -6,6 +6,7 @@ import type { IInspectorDiagnosticEpisode } from "./IInspectorDiagnosticEpisode"
 import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
 import type { IInspectorPlayhead } from "./IInspectorPlayhead";
 import { completeInspectorDiagnosticEpisode } from "./completeInspectorDiagnosticEpisode";
+import { shareInspectorIncidentIdentity } from "./shareInspectorIncidentIdentity";
 import { linkInspectorDiagnosticSample } from "./linkInspectorDiagnosticSample";
 import { rememberInspectorFinding } from "./rememberInspectorFinding";
 import { tellHeldInspectorEpisodes } from "./tellHeldInspectorEpisodes";
@@ -53,6 +54,8 @@ export function observeInspectorDiagnostics(
         ]),
       ),
       told: new Set(),
+      openings: new Map(),
+      observed: new Set(),
     };
   }
   const base: IInspectorDiagnosticLog.IBase = log.base!;
@@ -106,14 +109,20 @@ export function observeInspectorDiagnostics(
       time,
       old === undefined || link === undefined ? undefined : base.previous?.time,
     );
-    // What an earlier packet of this instant saw first is still first seen here.
-    const fresh: boolean =
-      memory !== "known" || (revision && log.active.get(key)?.fresh === true);
+    // Replacing a hit with a clean packet and then restoring it does not
+    // erase the evidence first observed at this instant.
+    if (memory !== "known") base.observed.add(key);
+    const fresh: boolean = base.observed.has(key);
     const episode: IAutoMovieInspectionDiagnostics.IEpisode = open.found[index]!;
     if (old?.episode === episode) {
       old.fresh ||= fresh;
       next.set(key, old);
     } else {
+      // Only new openings belong to this instant. A revision that changes
+      // playback mode must never reassign an earlier span's identity.
+      const opening = base.openings.get(key);
+      if (opening === undefined) base.openings.set(key, episode.first);
+      else shareInspectorIncidentIdentity(opening, episode.first);
       if (old !== undefined) end(old);
       if (
         memory === "new" &&
@@ -126,7 +135,7 @@ export function observeInspectorDiagnostics(
       next.set(key, {
         episode,
         basis: playhead.playing ? "playback" : "frames",
-        firstSample: time,
+        firstSample: opening?.time ?? time,
         fresh,
       });
     }
@@ -134,7 +143,6 @@ export function observeInspectorDiagnostics(
   for (const [key, { run }] of base.active) if (!next.has(key)) end(run);
   log.active = next;
   log.open = open;
-  if (revision) return;
   log.previous = {
     scope,
     time,
@@ -142,7 +150,8 @@ export function observeInspectorDiagnostics(
       link === undefined
         ? time
         : (base.previous?.shotClock ?? base.previous?.time ?? time),
-    ...playhead,
+    playing: playhead.playing,
+    jump: playhead.jump,
   };
 }
 

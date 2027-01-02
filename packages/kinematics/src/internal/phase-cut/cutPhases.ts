@@ -24,12 +24,10 @@ import { nearestCut } from "./nearestCut";
  * The phases stand beside all that is told. What has no length is in none of them, and
  * bodies, loads and holders are read without it, so no finding repeats another.
  */
-export function cutPhases({
-  staging,
-  seconds,
-  missed,
-  onBoundary,
-}: AutoMovieKinematicsPhaseCut.IProps): IAutoMovieStagingResult<IAutoMovieResolvedSchedule, IAutoMovieResolvedSchedule> {
+export function cutPhases(
+  { staging, seconds, missed, onBoundary }: AutoMovieKinematicsPhaseCut.IProps,
+  attachments?: ReadonlyMap<string, AutoMovieKinematicsPhaseCut.IAttachmentPair | undefined>,
+): IAutoMovieStagingResult<IAutoMovieResolvedSchedule, IAutoMovieResolvedSchedule> {
   const nearest: number = nearestCut(staging.staging.tolerance.time);
   const groups: IMomentGroups = groupMoments(seconds, nearest, staging.statements, staging.bodies, onBoundary);
   const joined: Float64Array = seconds.map(
@@ -70,7 +68,7 @@ export function cutPhases({
       frameNeedsByStatement,
     ),
     checkLoads(staging, phases, joined),
-    checkHolders(staging, groups, holdingStatementSpans, frameNeedsByStatement),
+    checkHolders(staging, groups, holdingStatementSpans, frameNeedsByStatement, attachments),
   ];
   return groupsOfErrors.every((group) => group.length === 0)
     ? { success: true, value }

@@ -12,6 +12,7 @@ import {
   type AutoMovieKinematicsStagingPlaying,
 } from "@automovie/kinematics";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "vitest";
 
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
@@ -24,14 +25,19 @@ import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { createLimbWalker } from "../test/trial/createLimbWalker";
 import { createReachRig } from "../test/trial/createReachRig";
 import { createRowRig } from "../test/trial/createRowRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
+import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
+import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import { stageLimbWalk } from "../test/trial/stageLimbWalk";
 import { timeStaging } from "../test/trial/timeStaging";
@@ -355,6 +361,163 @@ test("both fresh and continued runs agree across compile, motion, report and loa
     } finally {
       compiler.close();
     }
+  }
+});
+
+test("two walkers reach the same final distance after a local edit and a fresh compilation", () => {
+  const people = ["person-0", "person-1"];
+  const rig = createLimbWalker("flat");
+  const mass = createBlockRig({
+    id: "weight", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 1, sites: [],
+  }).links[0]!.mass;
+  const body = { ...rig, links: rig.links.map((link) => ({ ...link, mass })) };
+  const place = (x: number, y: number, z: number) => ({ ...TRIAL_ORIGIN, position: { x, y, z } });
+  function pair(distance: number): IAutoMovieStaging {
+    const statements: IAutoMovieStagingStatement[] = [momentAt("last", 2.85)];
+    for (const [i, id] of people.entries()) {
+      const x = i * 1.5;
+      const step = (i ? distance : 1.25) / 3;
+      const z = (n: number) => Math.max(0, Math.min(3, n)) * step;
+      const foot = (n: number) => n % 2 ? "left" : "right";
+      const lateral = (n: number) => x + (n % 2 ? 0.1 : -0.1);
+      const beats: IAutoMovieStagingStatement[] = [momentAt("begin", 0), momentAt("stands", 2.729)];
+      const level = (at: string, n: number) => {
+        const half = (z(n) - z(n - 1)) / 2;
+        return { at: atMoment(at), place: place(x, Math.sqrt(0.8 ** 2 - half ** 2) - 0.8, z(n) - half) };
+      };
+      const keys = [level("begin", 0)];
+      for (let n = 1; n <= 4; ++n) {
+        const off = 0.35 + (n - 1) * 0.55;
+        beats.push(momentAt("off" + n, off), momentAt("high" + n, off + 0.2145),
+          momentAt("land" + n, off + 0.429),
+          goalOnPlace("swing" + n, atMoment("high" + n), onBody(id, foot(n) + "Foot"),
+            { x: lateral(n), y: 0.17, z: (z(n - 2) + z(n)) / 2 }));
+        keys.push(level("off" + n, n - 1), level("land" + n, n));
+      }
+      keys.push(level("stands", 4));
+      beats.push(baseOf("travel", id, spanOf(atMoment("begin"), atMoment("stands")), [], {
+        root: { in: TRIAL_WORLD, keys },
+      }));
+      let touch = 0;
+      // The flat test rig's ball and sole have the same origin.
+      for (let n = -1; n <= 4; ++n) {
+        const start = n <= 0 ? "begin" : "land" + n;
+        const contact = (from: string, to: string | null, site: string) => beats.push({
+          ...meetAt("touch" + touch++, spanOf(atMoment(from), to ? atMoment(to) : null),
+            offsetFrom(onBody("ground", "floor"), { x: lateral(n), y: 0, z: z(n) }),
+            onBody(id, foot(n) + site)),
+          friction: 0.8,
+        });
+        if (n >= 0 && n <= 2) {
+          const transfer = "high" + (n + 1);
+          contact(start, transfer, "Sole");
+          contact(transfer, "off" + (n + 2), "Ball");
+        } else contact(start, n < 0 ? "off1" : null, "Sole");
+      }
+      for (const [from, to] of [["begin", "off1"], ["stands", null]] as const)
+        beats.push({
+          type: "goal", id: "support" + from, when: spanOf(atMoment(from), to ? atMoment(to) : null),
+          aim: { type: "measure", measure: { type: "support", bodies: [id] }, within: { least: 0 } },
+        });
+      statements.push({ type: "group", id: id + "Walks", statements: beats });
+    }
+    return {
+      ...TRIAL_SETTING, id: "pair", end: atMoment("last"), statements,
+      tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+      bodies: [placeGround(), ...people.map((id, i) => placeBody(id, body, { place: place(1.5 * i, 0, 0) }))],
+    };
+  }
+  const times = Array.from({ length: 172 }, (_, i) => i / 60);
+  const seeks = times.map((second, i) => ({ second, key: createHash("sha256").update("307:" + i).digest("hex") }))
+    .sort((a, b) => a.key < b.key ? -1 : 1);
+  function open() {
+    const work: string[] = [];
+    let group = "";
+    const session = watchStaging({
+      asked(name, unit) {
+        work.push([name, "ask", group, unit].join("/"));
+      },
+      observe({ name, type }) {
+        if (name.startsWith("stagingCompilation.")) work.push([name, type, group].join("/"));
+      },
+      watch: (passes) => ({
+        solvePose(unit, props) {
+          const before = group;
+          group = props.part.unknowns.map(({ body }) => props.staging.bodies[body]!.id).join(",");
+          try {
+            return passes.solvePose(unit, props);
+          } finally {
+            group = before;
+          }
+        },
+        moveMass(unit, props) {
+          const before = group;
+          group = props.groups.map((part) => Array.from(part.bodies, (b) => b ? people[b - 1] : "ground").join(",")).join("+");
+          try {
+            return passes.moveMass(unit, props);
+          } finally {
+            group = before;
+          }
+        },
+      }),
+    });
+    const { database } = session;
+    return {
+      close: () => database.close(),
+      capture(stage: IAutoMovieStaging) {
+        work.length = 0;
+        assert.ok(database.submit("", [stage]).success);
+        const answer = read(database, (context) => session.compile(context, { id: stage.id, scope: [], continues: null }));
+        assert.ok(answer.value, JSON.stringify(answer.success ? [] : answer.errors));
+        const { motion } = answer.value;
+        const playback = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+        assert.ok(playback.success);
+        for (const id of people)
+          assert.equal(motion.relations.filter((row) => row.statement.path[0] === id + "Walks").length, 9);
+        const samples = seeks.map(({ second }) => (["left", "right"] as const).map((side) =>
+          structuredClone(playback.value.read({ second, side, rates: true }))));
+        const counts = new Map<string, number>();
+        for (const event of work) {
+          const [name, type, actor] = event.split("/");
+          if (name !== "stagingCompilation.pose" && name !== "stagingCompilation.mass") continue;
+          const key = [name, type, actor].join("/");
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+        return { answer, samples, work: work.slice(), counts: Object.fromEntries(counts) };
+      },
+    };
+  }
+  const live = open();
+  const fresh = open();
+  try {
+    const first = live.capture(pair(1.25));
+    const edited = live.capture(pair(1.3));
+    const expected = fresh.capture(pair(1.3));
+    const undo = live.capture(pair(1.25));
+    const compare = (actual: typeof edited, reference: typeof expected) => {
+      let index = 0;
+      while (index < reference.work.length && actual.work[index] === reference.work[index]) ++index;
+      const diagnostic = JSON.stringify({
+        index, actual: actual.work.slice(Math.max(0, index - 1), index + 2),
+        reference: reference.work.slice(Math.max(0, index - 1), index + 2),
+        counts: [actual.counts, reference.counts],
+      });
+      assert.deepEqual(actual.answer, reference.answer, diagnostic);
+      assert.deepEqual(actual.samples, reference.samples, diagnostic);
+    };
+    compare(edited, expected);
+    compare(undo, first);
+    for (const [i, id] of people.entries()) {
+      const pose = (rows: string[]) => rows.filter((row) => row === "stagingCompilation.pose/execute/" + id).length;
+      assert.ok(pose(expected.work) > 0, id);
+      assert.ok(pose(edited.work) <= pose(expected.work), id);
+      const end = edited.samples[seeks.findIndex(({ second }) => second === 2.85)]![0]!.bodies[i + 1];
+      assert.ok(end?.type === "present");
+      near(end.frames[2]!, i ? 1.3 : 1.25, 0.005, id + " finish");
+    }
+  } finally {
+    live.close();
+    fresh.close();
   }
 });
 

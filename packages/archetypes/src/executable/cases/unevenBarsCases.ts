@@ -11,12 +11,9 @@ import type { IArchetypePromise } from "./IArchetypePromise";
  */
 const DIAMETER: number = 0.04;
 
-/** The links and the ends beyond the posts that a rail which can sag is made of. */
+/** The moving span between the posts and the fixed overhang at each end. */
 const railOf = (bar: "lowBar" | "highBar"): readonly string[] =>
-  ["Left", "Right"].flatMap((hand) => [
-    `frame/${bar}${hand}End`,
-    ...[1, 2, 3, 4].map((k) => `${bar}${hand}${k}/${bar}${hand}${k}`),
-  ]);
+  [`frame/${bar}LeftEnd`, `${bar}Middle/${bar}`, `frame/${bar}RightEnd`];
 
 /** A bar's top stands this high above the floor. */
 function top(bar: "lowBar" | "highBar", equals: number): IArchetypePromise {

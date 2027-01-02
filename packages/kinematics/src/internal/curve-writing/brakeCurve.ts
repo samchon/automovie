@@ -2,6 +2,7 @@ import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { lengthOf } from "../least-work/lengthOf";
+import { adjacentSecond } from "./adjacentSecond";
 
 /**
  * Let what a curve moves come to rest behind a second, from the value and the rate that it has there.
@@ -55,14 +56,28 @@ export function brakeCurve(props: {
     room,
     sharpest > 0 ? speed / sharpest : props.soon - second,
   );
-  if (second + lasting <= second) return null;
+  let end = Math.min(until, second + lasting);
+  // Rounding the stop to a clock tick can shorten a saturated brake.
+  // Use the next representable second only when both the range and clock allow it.
+  if (end - second > room) end = adjacentSecond(end, false);
+  if (sharpest > 0 && speed / (end - second) > sharpest && end < until && end - second < room) {
+    const tick = adjacentSecond(end, true);
+    if (tick <= until && tick - second <= room) end = tick;
+  }
+  if (end <= second) return null;
+  // Constant deceleration is quadratic. Reconstructing a cubic from a rounded
+  // destination amplifies the position error by the inverse squared duration.
+  const span = end - second;
   const coefficients: Float64Array = new Float64Array(4 * width);
-  for (let c: number = 0; c < width; ++c)
-    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(coefficients, 4 * c, lasting, from[c]!, rates[c]!, from[c]! + (rates[c]! * lasting) / 2, 0);
+  for (let c: number = 0; c < width; ++c) {
+    coefficients[4 * c] = from[c]!;
+    coefficients[4 * c + 1] = rates[c]!;
+    coefficients[4 * c + 2] = -(rates[c]! / span) / 2;
+  }
   return {
     kind,
     width,
-    times: Float64Array.of(second, second + lasting),
+    times: Float64Array.of(second, end),
     coefficients,
   };
 }

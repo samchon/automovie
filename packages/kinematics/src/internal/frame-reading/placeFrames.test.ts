@@ -86,6 +86,27 @@ const KINDS: Readonly<Record<string, IAutoMovieResolvedFrame>> = {
 };
 
 describe("Frames of every kind", (): void => {
+  test("a fixed frame without speeds keeps the rated placement and the derivative route", () => {
+    const links = sweepAt(0);
+    const without = links.map((one) => ({ ...one, velocities: null }));
+    const props = { bodies, relations: [], loose: [], links: without, bases: null, kept: [], tolerance: 1e-3 };
+    const frame = fixed(0, 4, { x: -0, y: 1, z: -2 }, { x: 0, y: -0, z: 0, w: -1 });
+    const rated = acceptStaged(place([frame], { links }))[0]!;
+    assert.ok(rated.velocity);
+    assert.deepEqual(place([frame], { links: without }), {
+      success: true, value: [{ at: rated.at, velocity: null }],
+    });
+    const matrix = acceptStaged(placeFrame(props, frame));
+    assert.equal(matrix.sources.length, 1);
+    assert.deepEqual(acceptStaged(placeFrame(props, frame, true)), {
+      at: matrix.at, given: null, sources: [],
+    });
+    without[0]!.frames[7 * 4] = without[0]!.frames[7 * 4]! + 1;
+    const changed = acceptStaged(place([frame], { links: without }))[0]!;
+    assert.notEqual(changed.at.position.x, rated.at.position.x);
+    assert.deepEqual(changed.at, acceptStaged(place([frame], { links }))[0]!.at);
+  });
+
   test("a velocity is the change over time", (): void => {
     const step: number = 1e-5;
     for (const [name, frame] of Object.entries(KINDS)) {

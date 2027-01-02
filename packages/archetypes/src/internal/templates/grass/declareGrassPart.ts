@@ -1,3 +1,6 @@
+import { GRASS_FORM } from "./GRASS_FORM";
+import { GRASS_COLORS } from "./GRASS_COLORS";
+import { GRASS_UNITS } from "./GRASS_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -18,12 +21,12 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A bunchgrass clump with hinged flat leaf blades and hinged flowering culms carrying racemes. */
 export function declareGrassPart(
-  params: AutoMovieArchetypeGrass.IPartParams,
-  reference: { readonly mass: number },
-  defaultForm: typeof AutoMovieArchetypeGrass.FORM,
-  defaultColors: typeof AutoMovieArchetypeGrass.COLORS,
-  units: typeof AutoMovieArchetypeGrass.UNITS,
+  params: AutoMovieArchetypeGrass.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: { readonly mass: number } = { mass: 0.02 };
+  const defaultForm: typeof AutoMovieArchetypeGrass.FORM = GRASS_FORM;
+  const defaultColors: typeof AutoMovieArchetypeGrass.COLORS = GRASS_COLORS;
+  const units: typeof AutoMovieArchetypeGrass.UNITS = GRASS_UNITS;
   const form = { ...defaultForm, ...params.form };
   const colors = { ...defaultColors, ...params.colors };
   const height: M = params.height ?? 0.8;
@@ -73,7 +76,7 @@ export function declareGrassPart(
         { axis: "y", degrees: angle },
         { axis: "x", degrees: form.bladeLean },
       ]),
-      accepts: "base",
+      accepts: "support",
     };
     uses[id] = AutoMovieArchetypePart.use(bladeLeaf);
     joins[id] = AutoMovieArchetypePart.hinge(
@@ -109,7 +112,7 @@ export function declareGrassPart(
     });
     ports[`${id}Mount`] = {
       frame: AutoMovieArchetypeLocalFrame.turns([x, 0, z], [{ axis: "y", degrees: angle }]),
-      accepts: "base",
+      accepts: "support",
     };
     ports[`${id}Tip`] = {
       frame: AutoMovieArchetypeLocalFrame.turns([x, height, z], []),

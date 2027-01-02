@@ -46,11 +46,13 @@ import { stretchTimes } from "../schedule-setting/stretchTimes";
 import { bindOrder } from "../solve-order/bindOrder";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { nameSwings } from "../span-correcting/nameSwings";
+import { strikesAt } from "../strike-resolving/strikesAt";
 import { bindPoses } from "../target-solving/bindPoses";
 import { leadTargets } from "../target-solving/leadTargets";
 import { prepareTargetBodies } from "../target-solving/prepareTargetBodies";
 import { prepareTargetTimes } from "../target-solving/prepareTargetTimes";
 import { recallPoses } from "../target-solving/recallPoses";
+import { carryBaseWays } from "../way-playing/carryBaseWays";
 import type { ICorrected } from "./ICorrected";
 import type { ILegAsked } from "./ILegAsked";
 import type { ILook } from "./ILook";
@@ -174,6 +176,10 @@ export function playSteps(
   // All steps speak of one staging at one set of seconds, so what hangs on these alone is prepared once.
   let timed: ITimed = {
     ...declared,
+    // Rebuild local root motion for this edition and its own seconds.
+    ...(declared.ways.some((way) => way.carried) && {
+      ways: declared.ways.map(({ carried: _carried, ...way }) => way),
+    }),
     targetBodies: prepareTargetBodies(),
     passes: {
       ...declared.passes,
@@ -188,10 +194,14 @@ export function playSteps(
     },
   };
   timed = { ...timed, tracks: groundTracks(timed) };
-  let begun: ITimed = timed;
   const laid: ReturnType<typeof layBase> = layBase(timed);
   if (!laid.success) laid.errors.forEach(tellAt(timed.passes, []));
   const base = laid.success ? laid.value : standBase(timed);
+  if (laid.success) {
+    const carried = carryBaseWays(timed, laid.value.stated);
+    if (carried.ways !== declared.ways) timed = prepareRoots(carried);
+  }
+  let begun: ITimed = timed;
   let movement: IMovement = {
     ...base,
     led: [],
@@ -232,18 +242,30 @@ export function playSteps(
     // a replay. The raw base used to order requests still has two places.
     movement = valueOrBefore(timed.passes, [], playMovement(timed, movement), movement);
   }
-  // Independent keyed bases already have their curves on the common clock.
-  // Check their full movement once. A demand or a resumed leg can select
-  // only some stretches, so it keeps their separate steps. The joined step
-  // stays in here. A later leg reads from the steps which bodies depend on
-  // each other, and these do not.
-  const isJoined: boolean = timed.steps.length > 1 && !isResumed && timed.demand === undefined &&
-    timed.begin === 0 && timed.cut === null && timed.staging.staging.clearance === null &&
-    timed.staging.bodies.every(({ fixed }) => fixed) &&
+  // Group only complete independent stretches. A resumed or partial play
+  // needs the original plan to select which stretches to visit.
+  const keyed: boolean = !isResumed && timed.demand === undefined && timed.begin === 0 &&
+    timed.cut === null && timed.staging.staging.clearance === null &&
     timed.staging.statements.every(({ statement }) =>
       statement.type === "instant" || (statement.type === "base" && statement.pace.type === "keyed")) &&
     timed.steps.every(({ after, runs, stretches }) => after.length === 0 && runs.length === 0 &&
       stretches.every(({ from, to }) => from === 0 && to === 1));
+  const fixed: boolean = keyed && timed.staging.bodies.every((body) => body.fixed);
+  const joinFixed: boolean = fixed && timed.steps.length > 1;
+  const bases = keyed && laid.success && timed.requests.length === 0 &&
+    timed.open.length === 0 && !timed.touches?.length && !timed.struck?.size &&
+    timed.ways.length === 0 && timed.rates.length === 0 && timed.tracks.length === 0 &&
+    timed.curved.length === 0 && state.wanted.length === 0 &&
+    timed.passes.canPlayBase?.(timed.staging, declared.passes.checkBase) === true && strikesAt(timed).size === 0
+    ? baseSteps(timed, fixed)
+    : null;
+  const baseOnly: boolean = bases?.complete === true;
+  // Independent movers can share the laid curves but each keeps its own
+  // correction rounds and duration key. Only inert neighbours join a mover.
+  const actorStep: number = baseOnly && !bases?.distances && bases?.owners.size === 1 && timed.steps.length > 1
+    ? bases.owners.values().next().value!
+    : -1;
+  const isJoined: boolean = joinFixed || actorStep >= 0;
   if (isJoined)
     timed = { ...timed, steps: [{
       stretches: timed.steps.flatMap((step) => step.stretches),
@@ -481,6 +503,20 @@ export function playSteps(
         answer,
         before,
       );
+    const avoid = (step: number, lifted: IMovement): ILedAround =>
+      madeOr<ILedAround>(
+        step,
+        leadAround(
+          timed,
+          lifted,
+          step,
+          [],
+          looked?.look.staging === timed.staging
+            ? looked.look.distances
+            : null,
+        ),
+        { movement: lifted, distances: null },
+      );
     for (let { step } = from; step < timed.steps.length; ++step) {
       if (done.has(step) || !readNeeded().has(step)) continue;
       if (timed.steps[step]!.stretches.length === 0) {
@@ -493,7 +529,7 @@ export function playSteps(
           told: told.length, knots: knots.length, held: held.length, rounds: rounds.length, assumed: assumed.length,
         });
       replay?.enter(step);
-      enter(`${pass}/${step}`);
+      enter(`${pass}/${actorStep < 0 ? step : actorStep}`);
       const kept = pass === "second" && replay?.independent(step)
         ? independent.get(step)
         : undefined;
@@ -518,137 +554,150 @@ export function playSteps(
           continue;
         }
       }
-      plan ??= prepareStepInputs.forPlay(timed);
-      const input = plan.inputs[step]!;
-      const changed = madeOr(step, beginChanged(timed, movement, step, leg, input), {
-        timed,
-        movement,
-        starts: new Map(),
-      });
-      ({ timed, movement } = changed);
-      begun = startBodies(begun, changed.starts);
-      if (solve !== null) {
-        const meeting: ReturnType<typeof meetContacts> = meetContacts(
+      let way: ILedStep | IRetimed;
+      if (baseOnly || bases?.owners.has(step)) {
+        // Only a nonfixed rest can open a root for mass. All roots in a
+        // distance plan are prescribed or fixed and no target can hear a mass.
+        const near = bases?.distances ? avoid(step, movement) : null;
+        const around = near?.movement ?? movement;
+        way = {
+          type: "led",
+          led: { timed, movement, targets: [], plans: [], assumed: [] },
+          settled: { next: null, rounds: [] },
+          lifted: movement,
+          around,
+          distances: near?.distances ?? null,
+          moved: around.corrections !== movement.corrections
+            ? moveRound(timed, movement, around, step, [], "/0")
+            : {
+              ...holdFindings(timed),
+              movement,
+              held: [],
+              outside: movement.outside,
+              isMoved: false,
+            },
+        };
+      } else {
+        plan ??= prepareStepInputs.forPlay(timed);
+        const input = plan.inputs[step]!;
+        const changed = madeOr(step, beginChanged(timed, movement, step, leg, input), {
           timed,
-          state,
-          step,
           movement,
-          solve,
-        );
-        if (meeting.next !== null) return again(meeting.next);
-        rounds.push(...meeting.rounds);
-      }
-      movement = madeOr(step, firstWay(timed, movement, step, input), movement);
-      let rested: ITimed = madeOr(
-        step,
-        placeRests(timed, movement, step, input, plan.neighbours),
-        timed,
-      );
-      // A held thing hangs on the numbers that were chosen just now.
-      if (rested !== timed) {
-        // Share the new root givers with playback. The step order, frames
-        // and clock still own exactly the same lists of declarations.
-        rested = prepareRoots(rested, timed.roots?.staging === timed.staging ? input.relations : undefined);
-        movement = madeOr(step, playMovement(rested, movement), movement);
-        plan.renew(rested, step);
-      }
-      timed = rested;
-
-      const stood: ITimed = timed;
-      const toldBefore: number = told.length;
-      /** Flights that were timed before, those of all legs or else those of the leads of this step. */
-      const flown: IKeptFlight[] = stood.passes.flights?.timed ?? [];
-      /** Lead the step through its targets and move its masses over that way. */
-      const lead = (
-        part: string,
-        heard?: Parameters<typeof leadTargets>[4],
-      ): ILedStep | IRetimed => {
-        told.length = toldBefore;
-        const led: ReturnType<typeof leadTargets> = leadTargets(
-          stood,
-          movement,
-          step,
-          knots,
-          heard,
-          targetTimes ??= prepareTargetTimes(stood),
-        );
-        const { targets, plans } = led;
-        ({ timed } = led);
-        tellUnplaced(timed, step, targets, input);
-        const bounds: readonly IAskedDuration[] = madeOr(
-          step,
-          boundApproaches(timed, led.movement, targets, plans),
-          [],
-        );
-        // Time flights immediately once target poses exist, before liftOverEdges/leadAround, so retiming never wastes edge passes.
-        const flights: ReturnType<typeof timeFlights> = solve === null
-          ? { success: true, value: [] }
-          : timeFlights(timed, led.movement.pieces, step, flown);
-        findingsOf(flights).forEach((finding) => timed.passes.tell(finding));
-        const settled: IRetiming = madeOr(
-          step,
-          settleSeconds(
+          starts: new Map(),
+        });
+        ({ timed, movement } = changed);
+        begun = startBodies(begun, changed.starts);
+        if (solve !== null) {
+          const meeting: ReturnType<typeof meetContacts> = meetContacts(
             timed,
             state,
             step,
-            led.movement.pieces,
-            [...bounds, ...flights.value],
+            movement,
             solve,
-            input,
-          ),
-          { next: null, rounds: [] },
-        );
-        if (settled.next !== null) return again(settled.next);
-        const lifts: ReturnType<typeof liftOverEdges> = liftOverEdges(
+          );
+          if (meeting.next !== null) return again(meeting.next);
+          rounds.push(...meeting.rounds);
+        }
+        movement = madeOr(step, firstWay(timed, movement, step, input), movement);
+        let rested: ITimed = madeOr(
+          step,
+          placeRests(timed, movement, step, input, plan.neighbours),
           timed,
-          led.movement,
-          step,
         );
-        findingsOf(lifts).forEach((finding) => timed.passes.tell(finding));
-        const lifted: IMovement =
-          lifts.value.length === 0
-            ? led.movement
-            : madeOr(
-                step,
-                playMovement(timed, {
-                  ...led.movement,
-                  corrections: [...led.movement.corrections, ...lifts.value],
-                }),
-                led.movement,
-              );
-        const { movement: around, distances }: ILedAround = madeOr<ILedAround>(
-          step,
-          leadAround(
-            timed,
-            lifted,
+        // A held thing hangs on the numbers that were chosen just now.
+        if (rested !== timed) {
+          // Share the new root givers with playback. The step order, frames
+          // and clock still own exactly the same lists of declarations.
+          rested = prepareRoots(rested, timed.roots?.staging === timed.staging ? input.relations : undefined);
+          movement = madeOr(step, playMovement(rested, movement), movement);
+          plan.renew(rested, step);
+        }
+        timed = rested;
+
+        const stood: ITimed = timed;
+        const toldBefore: number = told.length;
+        /** Flights that were timed before, those of all legs or else those of the leads of this step. */
+        const flown: IKeptFlight[] = stood.passes.flights?.timed ?? [];
+        /** Lead the step through its targets and move its masses over that way. */
+        const lead = (
+          part: string,
+          heard?: Parameters<typeof leadTargets>[4],
+        ): ILedStep | IRetimed => {
+          told.length = toldBefore;
+          const led: ReturnType<typeof leadTargets> = leadTargets(
+            stood,
+            movement,
             step,
+            knots,
+            heard,
+            targetTimes ??= prepareTargetTimes(stood),
+          );
+          const { targets, plans } = led;
+          ({ timed } = led);
+          tellUnplaced(timed, step, targets, input);
+          const bounds: readonly IAskedDuration[] = madeOr(
+            step,
+            boundApproaches(timed, led.movement, targets, plans),
             [],
-            looked?.look.staging === timed.staging
-              ? looked.look.distances
-              : null,
-          ),
-          { movement: lifted, distances: null },
-        );
-        return {
-          type: "led",
-          led,
-          settled,
-          lifted,
-          around,
-          distances,
-          moved: moveRound(timed, lifted, around, step, targets, part),
+          );
+          // Time flights immediately once target poses exist, before liftOverEdges/leadAround, so retiming never wastes edge passes.
+          const flights: ReturnType<typeof timeFlights> = solve === null
+            ? { success: true, value: [] }
+            : timeFlights(timed, led.movement.pieces, step, flown);
+          findingsOf(flights).forEach((finding) => timed.passes.tell(finding));
+          const settled: IRetiming = madeOr(
+            step,
+            settleSeconds(
+              timed,
+              state,
+              step,
+              led.movement.pieces,
+              [...bounds, ...flights.value],
+              solve,
+              input,
+            ),
+            { next: null, rounds: [] },
+          );
+          if (settled.next !== null) return again(settled.next);
+          const lifts: ReturnType<typeof liftOverEdges> = liftOverEdges(
+            timed,
+            led.movement,
+            step,
+          );
+          findingsOf(lifts).forEach((finding) => timed.passes.tell(finding));
+          const lifted: IMovement =
+            lifts.value.length === 0
+              ? led.movement
+              : madeOr(
+                  step,
+                  playMovement(timed, {
+                    ...led.movement,
+                    corrections: [...led.movement.corrections, ...lifts.value],
+                  }),
+                  led.movement,
+                );
+          const { movement: around, distances }: ILedAround = avoid(step, lifted);
+          return {
+            type: "led",
+            led,
+            settled,
+            lifted,
+            around,
+            distances,
+            moved: moveRound(timed, lifted, around, step, targets, part),
+          };
         };
-      };
-      let way: ILedStep | IRetimed = lead("/0");
-      if (way.type === "again") return way;
-      // Its masses are moved now, so a pose whose root they miss is asked once more under them.
-      const heard: Parameters<typeof leadTargets>[4] = madeOr(
-        step,
-        hearMasses(timed, way.moved.movement, way.moved.held, way.led.targets),
-        new Map(),
-      );
-      if (heard.size > 0) way = lead("/heard", heard);
-      if (way.type === "again") return way;
+        way = lead("/0");
+        if (way.type === "again") return way;
+        // Its masses are moved now, so a pose whose root they miss is asked once more under them.
+        const heard: Parameters<typeof leadTargets>[4] = madeOr(
+          step,
+          hearMasses(timed, way.moved.movement, way.moved.held, way.led.targets),
+          new Map(),
+        );
+        if (heard.size > 0) way = lead("/heard", heard);
+        if (way.type === "again") return way;
+      }
       const { led, settled, lifted, around, distances: near, moved } = way;
       const { targets } = led;
       // Without its corrections a step plays the ways through its targets.
@@ -661,7 +710,7 @@ export function playSteps(
           step,
           targets,
           (violations, when) =>
-            stretchTimes(timed, state, step, violations, solve, when),
+            stretchTimes(actorStep < 0 ? timed : begun, state, actorStep < 0 ? step : actorStep, violations, solve, when),
           looked,
           near,
           moved,
@@ -706,16 +755,19 @@ export function playSteps(
       finish(step);
     }
     // No step has measured what pushes the bodies that none has moved.
-    const unmeasured: readonly number[] = [...timed.staging.bodies.keys()].filter(
-      (body) =>
-        (demandedBodies === null || demandedBodies.has(body)) &&
-        !movement.outside.bodies.includes(body),
-    );
-    movement =
-      { ...movement, outside: measureOutside(holdFindings(timed).timed, movement, unmeasured, movement.outside) };
+    if (!baseOnly) {
+      const unmeasured: readonly number[] = [...timed.staging.bodies.keys()].filter(
+        (body) =>
+          (demandedBodies === null || demandedBodies.has(body)) &&
+          !movement.outside.bodies.includes(body),
+      );
+      movement =
+        { ...movement, outside: measureOutside(holdFindings(timed).timed, movement, unmeasured, movement.outside) };
+    } else movement = { ...movement };
     // Each step looks only at its own pairs and at the frames that its own additions move.
-    const isWhole = ({ pieces, outside, wanted: known }: ILook): boolean =>
+    const isWhole = ({ pieces, outside, wanted: known, distances }: ILook): boolean =>
       pieces === movement.pieces && outside === movement.outside &&
+      (!isJoined || joinFixed || !distances.findings?.length) &&
       (demandedSteps === null ? timed.steps.length : demandedSteps.size) <= 1 &&
       movement.moved.every(({ wanted }) =>
         wanted.every((one) => known.includes(one)),
@@ -811,6 +863,62 @@ export function playSteps(
       },
     };
   }
+}
+
+/**
+ * Original steps with complete keyed roots. Only a complete plan can combine steps.
+ * @reference [MovieSceneCompiledDataManager](https://github.com/EpicGames/UnrealEngine/blob/5.8/Engine/Source/Runtime/MovieScene/Private/Compilation/MovieSceneCompiledDataManager.cpp)
+ *   Keep ordered evaluation groups separate where work must finish before the next group.
+ */
+function baseSteps(timed: ITimed, fixed: boolean): { complete: boolean; owners: Set<number>; distances: boolean } | null {
+  const { staging: { bodies, statements }, steps, schedule: { seconds } } = timed;
+  for (const body of bodies) {
+    if (body.from !== 0 || body.to !== 1 || body.pickup !== undefined || body.simulates?.length ||
+        body.fittings?.length || body.layers?.length || body.settles || body.start?.in.type !== "fixed") return null;
+    const origin = body.start.in.body;
+    if (origin !== -1 && (body.fixed || !bodies[origin]?.fixed)) return null;
+    if (!fixed && body.fixed && (body.rig.coordinates.length || body.rig.rig.relations?.length)) return null;
+  }
+  const roots = new Map<number, "keyed" | "covered" | "partial">();
+  for (const { statement, bodies: members, from, to, moments } of statements) {
+    if (statement.type !== "base") continue;
+    const { root } = statement;
+    if (root?.in && root.in.type !== "world") return null;
+    if (fixed) continue;
+    const body = members[0]!;
+    if (bodies[body]!.fixed) return null;
+    // A phase midpoint alone cannot prove coverage of offset keys.
+    const first = 2 + statement.keys.length;
+    roots.set(body, !roots.has(body) && root !== undefined &&
+      seconds[from] === seconds[0] && seconds[to] === seconds[1] &&
+      seconds[moments[first]!] === seconds[0] &&
+      seconds[moments[first + root.keys.length - 1]!] === seconds[1] ? "keyed" : "partial");
+  }
+  const owners = new Set<number>();
+  if (fixed) return { complete: true, owners, distances: false };
+  // A rig's own distance rules need the original step order for avoidance
+  // and timing checks, even when keys cover the entire movement.
+  if (steps.length !== bodies.length) return null;
+  const distances = needsSolids(timed.staging, "measure");
+  if (distances && (timed.passes.debit || timed.passes.reserve ||
+      timed.rolling.layers.length || timed.rolling.led.length ||
+      statements.some(({ sets }) => sets.length > 0))) return null;
+  for (const { body, holder, depth, interval, by } of rootSections(timed, true)) {
+    if (holder !== -1 || depth !== 0) return null;
+    if (bodies[body]!.fixed) {
+      if (by !== "rest" || interval.start !== seconds[0] || interval.end !== seconds[1]) return null;
+    } else roots.set(body, roots.get(body) === "keyed" && by === "base" &&
+      interval.start === seconds[0] && interval.end === seconds[1] ? "covered" : "partial");
+  }
+  let complete = true;
+  for (const [step, { stretches }] of steps.entries()) {
+    if (stretches.length !== 1) return null;
+    const { body } = stretches[0]!;
+    if (bodies[body]!.fixed) continue;
+    if (roots.get(body) === "covered") owners.add(step);
+    else complete = false;
+  }
+  return owners.size && (complete || !distances) ? { complete, owners, distances } : null;
 }
 
 /** From where steps are played, with what those before have made. */

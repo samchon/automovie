@@ -36,6 +36,7 @@ export function expandPartGroups(
   assembly: IAutoMoviePartAssembly,
   tell: (finding: Finding) => void,
   expandChild: (child: IAutoMoviePartAssembly) => IAutoMoviePartAssembly | undefined,
+  debit?: (count: number) => void,
 ): IAutoMoviePartAssembly {
   const { groups, childDrawings, forwardGroups, ...base } = assembly;
   const producer = "partModel.bind";
@@ -131,7 +132,7 @@ export function expandPartGroups(
         }
       }
   }, (group: IAutoMoviePartAssembly.IGroup, path, condition) =>
-    holdsGroupCondition(condition(group.enabled), producer, path, tell));
+    holdsGroupCondition(condition(group.enabled), producer, path, tell), undefined, debit);
   // A target may be declared after its first contribution. Clone its list
   // once, in declaration order, keeping the authored prefix intact.
   const coverParts = new Map<string, string[]>();

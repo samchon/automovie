@@ -1,3 +1,7 @@
+import { BAR_HOSPITALITY_REFERENCE } from "./BAR_HOSPITALITY_REFERENCE";
+import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
+import { BAR_HOSPITALITY_COLORS } from "./BAR_HOSPITALITY_COLORS";
+import { BAR_HOSPITALITY_SHAKER_COLOR } from "./BAR_HOSPITALITY_SHAKER_COLOR";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -136,12 +140,12 @@ function buildTamperLeaves(
 
 /** Declare a cocktail shaker, its cap, an espresso machine or a tamper on the origin. */
 export function declareBarHospitalityPart(
-  params: AutoMovieArchetypeBarHospitality.IPartParams,
-  reference: typeof AutoMovieArchetypeBarHospitality.REFERENCE,
-  builds: typeof AutoMovieArchetypeBarHospitality.BUILD,
-  defaultColors: typeof AutoMovieArchetypeBarHospitality.COLORS,
-  shakerColor: string,
+  params: AutoMovieArchetypeBarHospitality.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeBarHospitality.REFERENCE = BAR_HOSPITALITY_REFERENCE;
+  const builds: typeof AutoMovieArchetypeBarHospitality.BUILD = BAR_HOSPITALITY_BUILD;
+  const defaultColors: typeof AutoMovieArchetypeBarHospitality.COLORS = BAR_HOSPITALITY_COLORS;
+  const shakerColor: string = BAR_HOSPITALITY_SHAKER_COLOR;
   if (params.kind === "shakerCap") {
     const ref = reference.shakerCap;
     const build = { ...builds.shakerCap, ...params.build };

@@ -44,12 +44,15 @@ export function settleRigValues(
     ({ rest }) => rest,
   );
   const stated: Set<number> = new Set();
+  let requestedTwists: Map<number, number> | undefined;
   let index = 0;
   for (const { coordinate, value } of pose.values) {
     const number: number = numberOf(coordinate);
     record?.(number, index++);
     if (number < 0) continue;
     values[number] = value;
+    if (coordinates[number]?.motion === "twist")
+      (requestedTwists ??= new Map()).set(number, value);
     stated.add(number);
   }
   const { followers, order, cyclic }: IFollowerOrder = orderOf(stated);
@@ -59,10 +62,16 @@ export function settleRigValues(
     for (const number of stated) changed = cut(number) || changed;
     if (!changed) break;
   }
-  hold(stated);
-  follow(new Set());
+  if (stated.size > 0) hold(stated);
+  if (order.length > 0) follow(null);
+  if (couplings.length === 0) return values;
+  // Shared ranges may deliberately give back some of a requested twist.
+  requestedTwists = undefined;
   const gave: ReadonlySet<number> = giveSumsBack(rig, values);
-  if (gave.size > 0) follow(gave);
+  if (gave.size > 0) {
+    hold(gave);
+    if (order.length > 0) follow(gave);
+  }
   return values;
 
   function cut(number: number): boolean {
@@ -81,10 +90,15 @@ export function settleRigValues(
         x: roomOf(rig, x, values),
         y: roomOf(rig, x + 1, values),
       };
-      values.set(
-        holdSwing(ballOf(rig, x), bounds, values[x]!, values[x + 1]!),
-        x,
-      );
+      const ball = ballOf(rig, x);
+      values.set(holdSwing(ball, bounds, values[x]!, values[x + 1]!), x);
+      // The feasible twist belongs to the projected swing, including follower swings.
+      if (ball.twistBySwing?.length && coordinates[x + 2]?.motion === "twist") {
+        // Projection may also widen the range. A provisional cut must not
+        // discard a requested twist admitted at the final swing.
+        values[x + 2] = requestedTwists?.get(x + 2) ?? values[x + 2]!;
+        cut(x + 2);
+      }
     });
   }
 
@@ -92,13 +106,13 @@ export function settleRigValues(
    * In their order the first pass gives every follower its value. Only where a ball takes some of
    * it back, or couplings read each other, does a later one change anything.
    */
-  function follow(kept: ReadonlySet<number>): void {
+  function follow(kept: ReadonlySet<number> | null): void {
     for (let pass: number = 0; pass <= couplings.length; ++pass) {
       let changed: boolean = false;
-      const swings: Set<number> = new Set();
+      let swings: Set<number> | undefined;
       for (const index of order) {
         const follower: number = followers[index]!;
-        if (kept.has(follower)) continue;
+        if (kept?.has(follower)) continue;
         const before: number = values[follower]!;
         values[follower] =
           followerOf(rig, couplings[index]!, follower, values)!.value;
@@ -106,12 +120,13 @@ export function settleRigValues(
         if (values[follower] === before) continue;
         changed = true;
         const { motion } = coordinates[follower]!;
-        if (motion === "swing-x" || motion === "swing-y") swings.add(follower);
+        if (motion === "swing-x" || motion === "swing-y")
+          (swings ??= new Set()).add(follower);
       }
       if (!changed) return;
       // An ordered pass already propagated every change except a joint swing
       // brought back after its two coordinates were read, or a cyclic dependency.
-      if (swings.size > 0) hold(swings);
+      if (swings) hold(swings);
       else if (!cyclic) return;
     }
   }

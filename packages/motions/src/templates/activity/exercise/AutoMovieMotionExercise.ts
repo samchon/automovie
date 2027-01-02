@@ -140,7 +140,7 @@ export namespace AutoMovieMotionExercise {
         body, stood, ground, act: at("goes").id, side, count, alternates, expanded, order, on: { site },
       }));
       const who = { body, stood };
-      const weights: readonly string[] = [...new Set(SIDES.flatMap((hand) => hands[hand] ?? []))];
+      const weights: readonly string[] = loads === undefined ? [] : [...new Set(SIDES.flatMap((hand) => hands[hand] ?? []))];
       const bodies: readonly [string, ...string[]] = [bodyOf.id(body), ...weights];
       const repeated = set?.turns.flatMap((
         { positions },
@@ -152,9 +152,9 @@ export namespace AutoMovieMotionExercise {
       const out = timed(closes?.positions ?? [], seconds);
       const [leaves, ...follow] = beatsOf(who, out, "begin", weights);
       // A compact pass has a single timing per position. Its numbered visits are read-only.
-      const timingNames: readonly string[] = Object.keys(seconds ?? {});
-      const timings: Map<string, IAutoMovieInstantReference> = new Map();
-      if (timingNames.length) {
+      const timingNames: readonly string[] = seconds === undefined ? [] : Object.keys(seconds);
+      const timings: Map<string, IAutoMovieInstantReference> | undefined = timingNames.length ? new Map() : undefined;
+      if (timings) {
         for (const { name } of into) timings.set(name, at(`way/goes/${name}`));
         if (cycle !== null)
           for (const [index, { name }] of repeated.entries()) {
@@ -199,7 +199,7 @@ export namespace AutoMovieMotionExercise {
           ) => after(name, at(`way/closes/${name}`), 0)),
           after("end", at(`way/${leaves !== undefined ? "closes" : cycle === null ? "goes" : "reps"}/end`), 0),
           // Every supplied name has to bind in this scope, even if a public beat has the same name.
-          ...(timingNames.length ? [{
+          ...(timings ? [{
             type: "group" as const, id: "seconds",
             statements: located(location, Array.from(timings, ([name, target]) => after(name, target, 0))),
           }, ...timingNames.map((name, index) => after(`timing${index}`, at(`seconds/${name}`), 0))] : []),

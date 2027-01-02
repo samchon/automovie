@@ -1,3 +1,5 @@
+import { PENDANT_LAMP_SIZES } from "../../internal/templates/pendantlamp/PENDANT_LAMP_SIZES";
+import { PENDANT_LAMP_COLORS } from "../../internal/templates/pendantlamp/PENDANT_LAMP_COLORS";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
@@ -30,20 +32,13 @@ export namespace AutoMovieArchetypePendantLamp {
   /** Coloured parts. */
   export type Colored = "cord" | "shade";
   /** Authored default colours. */
-  export const COLORS: Readonly<Record<Colored, string>> = { cord: "#2c2f33", shade: "#d9d4c7" };
+  export const COLORS: Readonly<Record<Colored, string>> = PENDANT_LAMP_COLORS;
   /** Reference mass in kilograms. */
   export const REFERENCE: Readonly<{ mass: number }> = { mass: 1.36 };
   /** The sizes of a pendant lamp as a part. */
   export type PartDimension = "height" | "shade" | "cord" | "wire" | "wall";
   /** One pendant lamp, metres and kilograms. */
-  export const SIZES: Readonly<Record<PartDimension | "mass", number>> = {
-    height: 11 * 0.0254,
-    shade: 15 * 0.0254,
-    cord: 4 * 0.3048 + 11 * 0.0254,
-    wire: 0.006,
-    wall: 0.001,
-    mass: 1.36,
-  };
+  export const SIZES: Readonly<Record<PartDimension | "mass", number>> = PENDANT_LAMP_SIZES;
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
   /** Sizes and mass of a pendant lamp. */
@@ -53,7 +48,7 @@ export namespace AutoMovieArchetypePendantLamp {
     readonly kg?: number;
   }
   /** Declare a lamp that hangs along -Y from its ceiling hook at the origin. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declarePendantLampPart(params, SIZES, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePendantLampPart(params);
   }
 }

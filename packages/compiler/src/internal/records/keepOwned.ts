@@ -13,7 +13,8 @@ import { recordHolds } from "./recordHolds";
  * An answer belongs to the declarations that it was made from, and one that read none belongs to the answers
  * that asked for it. Behind an edit a caller often goes back to the edition before it. So an answer stays that
  * was asked for in one of these two, or that is still right for declarations that are there. Whatever it was
- * made from stays with it, and everything else goes. While every answer was asked for in these two, none can go
+ * made from stays with it. Within budget a borrowed occurrence also owns its earlier allocations.
+ * Everything else goes. While every answer was asked for in these two, none can go
  * and none is visited.
  *
  * @param forestsOf The declarations of an entry that can still be asked.

@@ -1,7 +1,10 @@
+import { TREE_BANDS } from "../../internal/templates/tree/TREE_BANDS";
+import { TREE_FORMS } from "../../internal/templates/tree/TREE_FORMS";
+import { TREE_JENKINS } from "../../internal/templates/tree/TREE_JENKINS";
+import { TREE_BREAST_HEIGHT } from "../../internal/templates/tree/TREE_BREAST_HEIGHT";
+import { TREE_UNITS } from "../../internal/templates/tree/TREE_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelShapePattern, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { TREE_FIR_WOOD } from "../../internal/templates/tree/TREE_FIR_WOOD";
-import { TREE_OAK_WOOD } from "../../internal/templates/tree/TREE_OAK_WOOD";
 import { declareTreePart } from "../../internal/templates/tree/declareTreePart";
 
 /** A standing tree with a crown of drawn leaves, on request with branches to climb. */
@@ -21,13 +24,10 @@ export namespace AutoMovieArchetypeTree {
   }
 
   /** Jenkins et al. 2003 biomass equations. */
-  export const JENKINS: Readonly<Record<Kind, IEquation>> = {
-    whiteOak: { b0: -2.0127, b1: 2.4342, stemWood: [0.64, 0], stemBark: [0.05, 0] },
-    douglasFir: { b0: -2.2304, b1: 2.4435, stemWood: [0.73, 0], stemBark: [0.05, 0] },
-  };
+  export const JENKINS: Readonly<Record<Kind, IEquation>> = TREE_JENKINS;
 
   /** Breast height, metres. */
-  export const BREAST_HEIGHT: number = 1.3716;
+  export const BREAST_HEIGHT: number = TREE_BREAST_HEIGHT;
 
   /** The affordance ids. */
   export type Affordance = "trunk" | "bole" | `branch${number}` | `seat${number}`;
@@ -42,10 +42,7 @@ export namespace AutoMovieArchetypeTree {
   export type Dimension = TreeDimension | BranchDimension | "branches" | "dryMass" | "dryStem";
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    height: "m", dbh: "m", crownBase: "", moisture: "", branchHeight: "m", branchGap: "m",
-    branchDiameter: "m", branchLength: "m", branches: "", dryMass: "kg", dryStem: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = TREE_UNITS;
 
   /** Where the tree's own dimensions come from. */
   export type Source = "published" | "specimen";
@@ -87,36 +84,10 @@ export namespace AutoMovieArchetypeTree {
   }
 
   /** How each kind is drawn. */
-  export const FORMS: Readonly<Record<Kind, IForm>> = {
-    whiteOak: {
-      root: { spread: 1.386 },
-      wood: TREE_OAK_WOOD,
-      leaf: { seed: 1, length: 0.12, width: 0.06, widest: 0.42, count: 12, start: 0.3, pitch: 35, scaled: true, vary: 0.2 },
-      colors: { bark: "#6b4a2b", leaf: "#4f6b3a" },
-    },
-    douglasFir: {
-      root: { spread: 1.244 },
-      wood: TREE_FIR_WOOD,
-      leaf: { seed: 2, length: 0.08, width: 0.02, widest: 0.42, count: 16, start: 0.25, pitch: 40, scaled: true, vary: 0.2 },
-      colors: { bark: "#6b4a2b", leaf: "#35503a" },
-    },
-  };
+  export const FORMS: Readonly<Record<Kind, IForm>> = TREE_FORMS;
 
-  /** The band of each free dimension, by kind. */
-  export const BANDS: Readonly<Record<Kind, Readonly<Record<TreeDimension, IAutoMovieModelBand>>>> = {
-    whiteOak: {
-      height: { minimum: 15, maximum: 30, unit: "m", source: { type: "estimate", reason: "Mature white oak height." } },
-      dbh: { minimum: 0.4, maximum: 1.0, unit: "m", source: { type: "estimate", reason: "Mature white oak diameter." } },
-      crownBase: { minimum: 0.3, maximum: 0.6, unit: "", source: { type: "estimate", reason: "Oak crown base share." } },
-      moisture: { minimum: 0.5, maximum: 0.9, unit: "", source: { type: "estimate", reason: "Green wood moisture share." } },
-    },
-    douglasFir: {
-      height: { minimum: 25, maximum: 55, unit: "m", source: { type: "estimate", reason: "Mature Douglas-fir height." } },
-      dbh: { minimum: 0.6, maximum: 1.4, unit: "m", source: { type: "estimate", reason: "Mature Douglas-fir diameter." } },
-      crownBase: { minimum: 0.25, maximum: 0.55, unit: "", source: { type: "estimate", reason: "Fir crown base share." } },
-      moisture: { minimum: 0.5, maximum: 0.9, unit: "", source: { type: "estimate", reason: "Green wood moisture share." } },
-    },
-  };
+  /** Published bands for mature trees, with crown base measured from the ground. */
+  export const BANDS: Readonly<Record<Kind, Readonly<Record<TreeDimension, IAutoMovieModelBand>>>> = TREE_BANDS;
 
   /** The names a caller may choose from. */
   export const CHOICES = { kind: KINDS } as const;
@@ -172,7 +143,7 @@ export namespace AutoMovieArchetypeTree {
    *
    * @param params The kind, the branches and the sizes.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareTreePart(params, FORMS, JENKINS, BREAST_HEIGHT, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTreePart(params);
   }
 }

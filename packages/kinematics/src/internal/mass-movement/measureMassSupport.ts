@@ -11,6 +11,7 @@ import type { IContactWrench } from "./IContactWrench";
 import type { ILevelPoint } from "./ILevelPoint";
 import type { ILoadRegion } from "./ILoadRegion";
 import type { IRegionReserve } from "./IRegionReserve";
+import type { ISupportQuestion } from "./ISupportQuestion";
 import { isLimitedContact } from "./isLimitedContact";
 import { listRayContacts } from "./listRayContacts";
 import { measureBoundedSupport } from "./measureBoundedSupport";
@@ -19,6 +20,7 @@ import { measureFlatSupport } from "./measureFlatSupport";
 import { measureMassLoads } from "./measureMassLoads";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { measureSupportRegion } from "./measureSupportRegion";
+import { prepareRoundSupport } from "./prepareRoundSupport";
 import { prepareSupportFrame } from "./prepareSupportFrame";
 import { readContactWrench } from "./readContactWrench";
 import { refuseMass } from "./refuseMass";
@@ -42,6 +44,92 @@ export function measureMassSupport(
   witnesses: boolean = true,
   round?: (question: IBearingQuestion) => ILoadRegion,
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> {
+  const solved = solve<ILoadRegion>(props, prepareSearch, witnesses, round);
+  if ("success" in solved) return solved;
+  const { region, asked, flat, bearers, tolerance } = solved;
+  const { frame, line, question: { near } } = asked;
+  const reserve: IRegionReserve = measureRegionReserve(region, line, near);
+  const origin = frame.enter(asked.origin);
+  const loads: ReturnType<typeof measureContactLoads> | null = props.loads && reserve.reserve >= 0
+    ? measureContactLoads(asked, SERVICE, reserve.reserve, flat !== undefined)
+    : null;
+  if (loads && !loads.success) return loads;
+  const binding = new Set<number>();
+  if (witnesses) {
+    const slack = Math.max(near, flat ? 0 : tolerance);
+    for (const corner of region.corners)
+      if (touches(region, reserve.side, corner, slack))
+        for (const index of corner.bearers) binding.add(index);
+  }
+  return {
+    success: true,
+    value: {
+      reserve: reserve.reserve,
+      toward: frame.leave({ x: reserve.x, y: 0, z: reserve.z }),
+      edges: projectEdges(region, asked, origin),
+      loads: loads && loads.value,
+      binding: witnesses ? listRelations(bearers.filter((_, index) => binding.has(index))) : new Int32Array(),
+    },
+  };
+}
+
+type Borders = Pick<ILoadRegion, "bears" | "sides">;
+type Defer<Later> = (
+  read: () => AutoMovieKinematicsMassSupport.ISupport["edges"],
+  origin: IAutoMovieVector3,
+) => Later | undefined;
+
+export namespace measureMassSupport {
+  export interface IRoundSides {
+    readonly read: (question: IBearingQuestion) => Borders;
+  }
+
+  /** A pressure outline consumes only the borders, even for a line outside them. */
+  export function edges<Later extends () => unknown = never>(
+    props: AutoMovieKinematicsMassSupport.IProps & { readonly loads: false },
+    prepareSearch?: IBoundedSupportSolver["search"],
+    round?: IRoundSides,
+    defer?: Defer<Later>,
+  ): IAutoMovieStagingResult<Pick<AutoMovieKinematicsMassSupport.ISupport, "edges">> | Later {
+    const solved: ReturnType<typeof solve<Borders, Later>> = solve<Borders, Later>(
+      props, prepareSearch, false,
+      round?.read ?? ((question) => prepareRoundSupport.sides(question.contacts, props.tolerance)(question)),
+      defer,
+    );
+    if (typeof solved === "function") return solved;
+    if ("success" in solved) return solved;
+    const { region, asked } = solved;
+    const origin = asked.frame.enter(asked.origin);
+    return { success: true, value: { edges: projectEdges(region, asked, origin) } };
+  }
+}
+
+function projectEdges(
+  region: Borders,
+  { frame, asked: { shift } }: ISupportQuestion,
+  origin: IAutoMovieVector3,
+): readonly AutoMovieKinematicsMassSupport.IEdge[] {
+  return region.sides.map(({ x, z, most }) => ({
+    normal: frame.leave({ x, y: 0, z }),
+    most: most + x * (origin.x - shift.x) + z * (origin.z - shift.z),
+  }));
+}
+
+interface ISolved<Region extends Borders> {
+  readonly region: Region | ILoadRegion;
+  readonly asked: ISupportQuestion;
+  readonly flat: ILoadRegion | undefined;
+  readonly bearers: IBearingQuestion["contacts"];
+  readonly tolerance: number;
+}
+
+function solve<Region extends Borders, Later extends () => unknown = never>(
+  props: AutoMovieKinematicsMassSupport.IProps,
+  prepareSearch: IBoundedSupportSolver["search"] | undefined,
+  witnesses: boolean,
+  round: ((question: IBearingQuestion) => Region) | undefined,
+  defer?: Defer<Later>,
+): IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> | ISolved<Region> | Later {
   const { contacts, tolerance } = props;
   if (!contacts.length)
     return refuseMass(SERVICE, "missing", null, "At least one contact", "Nothing bears the bodies, so nothing can be said about a support.", "Ask about a support only while a contact bears the bodies.");
@@ -93,16 +181,24 @@ export function measureMassSupport(
     return refuseMass(SERVICE, "undecided", null, "A representable line of action",
       "The line of action cannot be expressed relative to the support.",
       "Check the centre, contact coordinates and applied moment.");
-  const { force, near } = question;
-  const shift: IAutoMovieVector3 = asked.asked.shift;
+  const { force } = question;
   const flat: ILoadRegion | undefined = measureFlatSupport(question);
   const bearers: IBearingQuestion["contacts"] = flat
     ? question.contacts
     : listRayContacts(question.contacts);
   const pressed: IBearingQuestion = { ...question, contacts: bearers };
+  const limited: boolean = !flat && bearers.some(isLimitedContact);
+  // Projection rereads the origin on success. Only its owner can defer that read.
+  if (defer && !flat && !limited && !witnesses && round) {
+    const pending: Later | undefined = defer(() => {
+      const borders: Borders = round(pressed);
+      return borders.bears ? projectEdges(borders, asked, frame.enter(asked.origin)) : [];
+    }, asked.origin);
+    if (pending) return pending;
+  }
   let unresolved: string | undefined;
-  const region: ILoadRegion | undefined = flat ??
-    (bearers.some(isLimitedContact)
+  const region: Region | ILoadRegion | undefined = flat ??
+    (limited
       ? measureBoundedSupport(pressed, tolerance, witnesses, prepareSearch, (reason) => { unresolved = reason; })
       : !witnesses && round
         ? round(pressed)
@@ -125,32 +221,7 @@ export function measureMassSupport(
       },
     };
   }
-  const reserve: IRegionReserve = measureRegionReserve(region, line, near);
-  const origin = frame.enter(asked.origin);
-  const loads: ReturnType<typeof measureContactLoads> | null = props.loads && reserve.reserve >= 0
-    ? measureContactLoads(asked, SERVICE, reserve.reserve, flat !== undefined)
-    : null;
-  if (loads && !loads.success) return loads;
-  const binding = new Set<number>();
-  if (witnesses) {
-    const slack = Math.max(near, flat ? 0 : tolerance);
-    for (const corner of region.corners)
-      if (touches(region, reserve.side, corner, slack))
-        for (const index of corner.bearers) binding.add(index);
-  }
-  return {
-    success: true,
-    value: {
-      reserve: reserve.reserve,
-      toward: frame.leave({ x: reserve.x, y: 0, z: reserve.z }),
-      edges: region.sides.map(({ x, z, most }) => ({
-        normal: frame.leave({ x, y: 0, z }),
-        most: most + x * (origin.x - shift.x) + z * (origin.z - shift.z),
-      })),
-      loads: loads && loads.value,
-      binding: witnesses ? listRelations(bearers.filter((_, index) => binding.has(index))) : new Int32Array(),
-    },
-  };
+  return { region, asked, flat, bearers, tolerance };
 }
 
 const SERVICE: string = "AutoMovieKinematicsMassSupport.measure";

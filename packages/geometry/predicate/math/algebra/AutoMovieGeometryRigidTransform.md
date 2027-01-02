@@ -1,3 +1,28 @@
+# src/math/algebra/AutoMovieGeometryRigidTransform.ts#AutoMovieGeometryRigidTransform.identity
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Geometry owns the neutral rigid frame (no shift and the unit quaternion) in `src/math/algebra/AutoMovieGeometryRigidTransform.ts#AutoMovieGeometryRigidTransform.identity` as the identity element of `prepareCompose`, `inverse` and `prepareRelative` and as a neutral start frame for static queries and headless records. It returns only the position and rotation that `IAutoMovieRigidTransform` states, with no caller-, model- or part-specific rule; the zero shift and unit quaternion follow from the rigid-frame definition, and no motion compilation, clearance or simulation is performed here.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Reviewed and applied; returns only the requested position and rotation of the identity frame in one object literal, with no shape build, mass aggregation or query.
+- Shape construction: Reviewed and inapplicable; the operation builds no shape or face.
+- Spatial queries: Reviewed and inapplicable; the operation runs no spatial query or index.
+- Coupling: Reviewed and inapplicable; the identity frame is a closed-form constant with no unknowns or solve.
+- Numerical decisions: Reviewed; the result holds exact binary64 zeros and the exact unit quaternion `{ x: 0, y: 0, z: 0, w: 1 }`, with no arithmetic and no rounding decision.
+- Approximation: Reviewed and inapplicable; the identity frame is exact.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Stateless across calls with zero global, `WeakMap`, input-attached, or argument-passed caches; direct evaluation returns a fresh frame record per call, so no caller can mutate shared state, and builds no spatial, loft, winding or skin index. Preparing anything for two constant numbers would cost more than the direct evaluation and is skipped.
+
+- satisfied: true
+
 # src/math/algebra/AutoMovieGeometryRigidTransform.ts#AutoMovieGeometryRigidTransform.turnPlaced
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand

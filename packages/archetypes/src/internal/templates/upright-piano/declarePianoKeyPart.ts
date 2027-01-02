@@ -81,13 +81,7 @@ export function declarePianoKeyPart(
         weight: { type: "allocated", density: 1200 },
       },
       ports: {
-        mount: AutoMovieArchetypeLocalFrame.port(
-          AutoMovieArchetypeLocalFrame.quaternion(
-            [AutoMovieArchetypeMeasure.product([-1, x]), half(AutoMovieArchetypeMeasure.product([-1, height])), AutoMovieArchetypeMeasure.product([-1, centreZ])],
-            [0, 0, 0, 1],
-          ),
-          "base",
-        ),
+        mount: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base"),
       },
     }));
     pressPorts[`piece:${name}`] = AutoMovieArchetypeLocalFrame.port(

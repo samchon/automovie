@@ -110,56 +110,23 @@ export function placeContacts(
     settle(row, placeContact(props, span, beside, findings, row.sides));
     told.push(...findings.map((one) => [span.statement, one] as const));
   } else if (open.length > 1) {
-    // A relation may rest either of its frames on the next row's ground.
-    // Use local ids so the space for unrelated grounds stays additive.
-    type Bucket = {
-      readonly endpoints: number[];
-      readonly standing: IStandingContact[];
-      index?: ReturnType<typeof indexContacts>;
-    };
-    const buckets = new Map<string, Bucket>();
-    const groundOf = ({ sides }: IOpenRow): string | undefined => {
-      const frame = sides.success ? sides.value.ground : null;
-      return frame?.type === "fixed" ? `${frame.body}/${frame.link}` : undefined;
-    };
-    for (const row of open) {
-      const ground = groundOf(row);
-      if (ground === undefined) continue;
-      let bucket = buckets.get(ground);
-      if (!bucket) buckets.set(ground, bucket = { endpoints: [], standing: [] });
-      bucket.endpoints.push(row.from, row.to);
-    }
-    const visit = (statement: number, use: (bucket: Bucket) => void): void => {
-      const [a, b] = statements[statement]!.frames;
-      if (a?.type !== "fixed" || b?.type !== "fixed") return;
-      if (a.body === b.body && a.link === b.link) return;
-      for (const frame of [a, b]) {
-        const bucket = buckets.get(`${frame.body}/${frame.link}`);
-        if (bucket) use(bucket);
-      }
-    };
-    for (const { span, standing } of held)
-      visit(standing.statement, ({ endpoints }) => endpoints.push(span.from, span.to));
-    for (const row of open)
-      visit(row.spans[0]!.statement, ({ endpoints }) => endpoints.push(row.from, row.to));
-    for (const bucket of buckets.values())
-      bucket.index = indexContacts(bucket.endpoints, bucket.endpoints.length / 2);
-    const insert = ({ span, standing }: IHeld): void => {
-      visit(standing.statement, (bucket) => {
-        bucket.index!.insert(bucket.standing.length, span.from, span.to);
-        bucket.standing.push(standing);
-      });
-    };
-    for (const one of held) insert(one);
-    for (const row of open) {
+    const endpoints: number[] = [];
+    for (const one of held) endpoints.push(one.span.from, one.span.to);
+    for (const row of open) endpoints.push(row.from, row.to);
+    const index = indexContacts(endpoints, held.length + open.length);
+    for (let i = 0; i < held.length; ++i)
+      index.insert(i, held[i]!.span.from, held[i]!.span.to);
+    for (let rowIndex = 0; rowIndex < open.length; ++rowIndex) {
+      const row = open[rowIndex]!;
       const findings: StagedFinding[] = [];
       const span = row.spans[0]!;
-      const ground = groundOf(row);
-      const bucket = ground === undefined ? undefined : buckets.get(ground);
-      const beside = bucket?.index!.query(row.from, row.to).map((id) => bucket.standing[id]!) ?? [];
+      // Two that only follow each other share one second and no time.
+      const hits: readonly number[] = index.query(row.from, row.to);
+      const beside: readonly IStandingContact[] = hits.map((id) => held[id]!.standing);
       const beforeCount = held.length;
       settle(row, placeContact(props, span, beside, findings, row.sides));
-      if (held.length > beforeCount) insert(held[beforeCount]!);
+      if (rowIndex + 1 < open.length && held.length > beforeCount)
+        index.insert(beforeCount, held[beforeCount]!.span.from, held[beforeCount]!.span.to);
       told.push(...findings.map((one) => [span.statement, one] as const));
     }
   }

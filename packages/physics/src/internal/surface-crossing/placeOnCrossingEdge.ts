@@ -8,8 +8,10 @@ export function placeOnCrossingEdge(
 ): [number, number, number] {
   const from: number = 3 * edges[2 * edge]!;
   const to: number = 3 * edges[2 * edge + 1]!;
-  return [0, 1, 2].map(
-    (axis: number): number =>
-      positions[from + axis]! * (1 - share) + positions[to + axis]! * share,
-  ) as [number, number, number];
+  const rest = 1 - share;
+  return [
+    positions[from]! * rest + positions[to]! * share,
+    positions[from + 1]! * rest + positions[to + 1]! * share,
+    positions[from + 2]! * rest + positions[to + 2]! * share,
+  ];
 }

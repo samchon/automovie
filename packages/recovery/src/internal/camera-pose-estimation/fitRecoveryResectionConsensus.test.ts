@@ -137,6 +137,22 @@ describe("fitRecoveryResectionConsensus", (): void => {
     assert.ok(checkpoints >= result.trials, "at least one checkpoint per trial");
   });
 
+  test("distinguishes equal-size support replacements by ordered indices", (): void => {
+    const base: [number, number][] = fixture.pixels[2];
+    const first: [number, number][] = base.map((pixel, at): [number, number] =>
+      at === 3 ? [pixel[0] + 40, pixel[1]] : pixel);
+    const second: [number, number][] = base.map((pixel, at): [number, number] =>
+      at === 7 ? [pixel[0] + 40, pixel[1]] : pixel);
+    const one = fit(first);
+    const two = fit(second);
+    assert.ok(near(one.pose) && near(two.pose));
+    assert.equal(one.indices.length, base.length - 1);
+    assert.equal(two.indices.length, one.indices.length);
+    assert.ok(!one.indices.includes(3) && one.indices.includes(7));
+    assert.ok(!two.indices.includes(7) && two.indices.includes(3));
+    assert.notDeepEqual(one.indices, two.indices);
+  });
+
   test("refuses an unpaired population", (): void => {
     assert.throws(() => fit(fixture.pixels[2].slice(1)), /paired resection population/u);
   });

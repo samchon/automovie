@@ -3,9 +3,26 @@ import { test } from "vitest";
 
 import { declareArchetype } from "./declareArchetype.ts";
 
-test("uses the two-layer part API when available, ignoring legacy create", (): void => {
-  const created: unknown[] = [];
+test("the benchmark uses the two-layer part API from the package root with composed mug measurements", async () => {
+  // Load inside the case so a broken barrel has its own verdict.
+  const archetypes = await import("@automovie/archetypes");
+  for (const kg of [undefined, 0.33, undefined]) {
+    const model = declareArchetype(archetypes, "Drinkware", "mug", {
+      part: kg === undefined ? { kind: "mug" } : { kind: "mug", kg },
+      seed: 113,
+    });
+    assert.equal(model.type, "part-model");
+    assert.equal(model.id, "mug");
+    assert.equal(model.root.seed, 113);
+    const part = model.root.part;
+    assert.ok(part.type === "assembly");
+    assert.equal(part.totalKg, kg ?? 0.31);
+  }
+});
+
+test("uses the two-layer part API", (): void => {
   const parted: unknown[] = [];
+  const created: unknown[] = [];
   const fake = {
     AutoMovieArchetypePart: {
       use: (part: unknown, options?: { readonly seed: number }) => ({
@@ -15,18 +32,17 @@ test("uses the two-layer part API when available, ignoring legacy create", (): v
       model: (id: string, root: unknown) => ({ type: "part-model", id, root }),
     },
     AutoMovieArchetypeBox: {
+      create: (...args: unknown[]) => {
+        created.push(args);
+        return { type: "model", id: "legacy" };
+      },
       part: (params: Readonly<Record<string, unknown>>) => {
         parted.push(params);
         return { type: "assembly", params };
       },
-      create: (params: Readonly<Record<string, unknown>>, seed?: number) => {
-        created.push({ params, seed });
-        return { type: "model", id: "legacy" };
-      },
     },
   };
   const declared = declareArchetype(fake, "Box", "carton", {
-    create: { id: "carton", width: 0.4 },
     part: { width: 0.5 },
     seed: 7,
   });
@@ -39,40 +55,26 @@ test("uses the two-layer part API when available, ignoring legacy create", (): v
   assert.deepEqual(created, []);
 });
 
-test("falls back to legacy create for historically pinned revisions without part API", (): void => {
-  const calls: { params: Readonly<Record<string, unknown>>; seed: number | undefined }[] = [];
+test("rejects a revision without the two-layer part API", (): void => {
+  let created = 0;
   const legacy = {
     AutoMovieArchetypeBall: {
-      create: (params: Readonly<Record<string, unknown>>, seed?: number) => {
-        calls.push({ params, seed });
-        return { type: "model", id: String(params["id"] ?? "ball") };
+      create: () => {
+        ++created;
+        return { type: "model", id: "ball" };
       },
     },
   };
-  assert.deepEqual(
-    declareArchetype(legacy, "Ball", "ball", {
-      create: { id: "ball", diameter: 0.22 },
-      part: { diameter: 0.22 },
-    }),
-    { type: "model", id: "ball" },
+  assert.throws(
+    () => declareArchetype(legacy, "Ball", "ball", { part: { diameter: 0.22 } }),
+    /declares no Ball\./u,
   );
-  assert.deepEqual(
-    declareArchetype(legacy, "Ball", "ball", {
-      create: { id: "ball", diameter: 0.22 },
-      part: { diameter: 0.22 },
-      seed: 3,
-    }),
-    { type: "model", id: "ball" },
-  );
-  assert.deepEqual(calls, [
-    { params: { id: "ball", diameter: 0.22 }, seed: undefined },
-    { params: { id: "ball", diameter: 0.22 }, seed: 3 },
-  ]);
+  assert.equal(created, 0);
 });
 
-test("throws naming the missing family when neither part nor create exists", (): void => {
+test("throws naming the missing family when no part exists", (): void => {
   assert.throws(
-    () => declareArchetype({}, "Missing", "m", { create: {}, part: {} }),
+    () => declareArchetype({}, "Missing", "m", { part: {} }),
     /declares no Missing\./u,
   );
 });

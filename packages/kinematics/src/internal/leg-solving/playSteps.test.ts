@@ -1266,6 +1266,14 @@ test("the free hip between two jumps keeps the soles on their bearing patches", 
       report.at(whole(name), Math.max(first(name), between(name), second(name)), name + " union", 0);
     }
     report.check(!isContactMissed(read, side), side + " slips or lifts under a contact");
+    const landed = read.at(4.75, "right");
+    for (const time of [4.8, 4.875, 4.95, 5]) {
+      const sample = read.at(time, "left");
+      report.check(planted(read, side, time, true), side + " final hold " + time);
+      for (const name of ["Heel", "Sole", "Toe"])
+        report.point(sample(side + name).at.position, landed(side + name).at.position,
+          side + name + " final hold " + time, allowed);
+    }
     for (const time of [3.9, 4, 4.1, 4.25]) {
       const sample = read.at(time, "left");
       report.check(planted(read, side, time, true), side + " at " + time);

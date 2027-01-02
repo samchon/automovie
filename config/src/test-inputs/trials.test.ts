@@ -4,7 +4,7 @@ import { test } from "vitest";
 import {
   addOver, baseOf, createBlockRig, goalOnPlace, goalOnValue, momentAt,
   offsetFrom, onBody, placeBody, placeGround, placeStand, spanOf,
-} from "../../test-inputs.ts";
+} from "./index.ts";
 
 test("keeps the trial's stated times, optional fields and bounds", () => {
   const first = momentAt("open", 1);

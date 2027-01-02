@@ -65,8 +65,8 @@ export function declareGolfTeePart(input: {
   });
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    bodyMount: { frame: identity, accepts: "base" },
-    lipMount: { frame: lipAt, accepts: "base" },
+    bodyMount: { frame: identity, accepts: "support" },
+    lipMount: { frame: lipAt, accepts: "support" },
     seat: { frame: cup.frame, accepts: "support" },
     mount: { frame: cup.frame, accepts: "support" },
   };
@@ -88,7 +88,7 @@ export function declareGolfTeePart(input: {
       ],
     });
     const spikeAt = AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.difference(0, input.buried), 0], []);
-    ports.spikeMount = { frame: spikeAt, accepts: "base" };
+    ports.spikeMount = { frame: spikeAt, accepts: "support" };
     uses.frame = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(ports, { seat: cup, mount: cup }));
     uses.spike = AutoMovieArchetypePart.use(spike);
     joins.spike = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "spikeMount"), AutoMovieArchetypePart.ref("spike", "base"));

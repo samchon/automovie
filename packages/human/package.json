@@ -6,14 +6,17 @@
     "node": ">=22.23.2"
   },
   "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "sideEffects": false,
   "scripts": {
     "test": "vitest run",
-    "build": "rimraf lib && ttsc -p tsconfig.build.json",
+    "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
-    "capture": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts capture --module src/executable/subjects.ts",
-    "capture:shape": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts capture --module src/executable/shapeSubjects.ts",
-    "inspect": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts node_modules/automovie/src/bin.ts inspect --module src/executable/subjects.ts"
+    "capture": "ttsx scripts/source.ts capture --module src/executable/subjects.ts",
+    "capture:shape": "ttsx scripts/source.ts capture --module src/executable/shapeSubjects.ts",
+    "inspect": "ttsx scripts/source.ts inspect --module src/executable/subjects.ts"
   },
   "keywords": [],
   "author": "Samchon",
@@ -43,8 +46,7 @@
       ".": {
         "types": "./lib/index.d.ts",
         "default": "./lib/index.js"
-      },
-      "./package.json": "./package.json"
+      }
     }
   },
   "devDependencies": {

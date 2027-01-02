@@ -78,6 +78,11 @@ export function findMeeting(
   const pending: IFlightTouch[] = [];
   let minimum = to;
   if (leaves && last.gap >= 0) return last;
+  // A closing root at the left endpoint needs no later penetration.
+  // A retained contact must first separate, and a rebound is outgoing.
+  if (!leaves && given.ball !== null && held === null && from < to &&
+      last.lower === 0 && last.upper === 0 && closes(last))
+    return last;
   const isConvexSolid: boolean =
     other.solid.kind === "box" ||
     other.solid.kind === "sphere" ||
@@ -251,6 +256,14 @@ export function findMeeting(
       }
       continue;
     }
+    // A certified zero on a fixed solid is itself an admissible contact.
+    // Returning the preceding positive gap instead shifts the reflected
+    // trajectory even when the root is exactly representable. A tangency
+    // or an interval that merely straddles zero still needs refinement.
+    if (carrier === STILL && floor === 0 && next.lower === 0 && next.upper === 0) {
+      way.read(next.second, state);
+      if (closes(next)) return next;
+    }
     let inside: number = next.second;
     let fLow: number = room(last);
     let gLow: number = fLow;
@@ -284,6 +297,8 @@ export function findMeeting(
       }
       const now: IFlightTouch = sample(probe);
       const fNow: number = room(now);
+      if (carrier === STILL && floor === 0 && now.lower === 0 && now.upper === 0 && closes(now))
+        return now;
       if (fNow > 0) {
         last = now;
         fLow = fNow;

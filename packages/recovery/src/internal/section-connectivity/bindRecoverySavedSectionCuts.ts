@@ -37,6 +37,7 @@ export function bindRecoverySavedSectionCuts(
   for (const record of input.saved.sourceLineage) {
     if (
       record.coordinateMm !== input.saved.coordinateMm ||
+      !Number.isSafeInteger(record.contourIndex) ||
       record.contourIndex < 0 ||
       record.contourIndex >= input.contours.length ||
       records.has(record.contourIndex)
@@ -64,6 +65,7 @@ export function bindRecoverySavedSectionCuts(
       const population: Set<number> =
         publication.type === "closed" ? closed : open;
       if (
+        !Number.isSafeInteger(ordinal) ||
         ordinal < 0 ||
         population.has(ordinal) ||
         !publication.curveName.trim()
@@ -149,7 +151,7 @@ export function bindRecoverySavedSectionCuts(
 function validFaces(value: readonly number[], count: number): boolean {
   return (
     Array.from(value).every(
-      (face: number): boolean => face >= 0 && face < count,
+      (face: number): boolean => Number.isSafeInteger(face) && face >= 0 && face < count,
     ) && new Set(value).size === value.length
   );
 }

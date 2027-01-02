@@ -53,16 +53,43 @@ export function prepareLoftReach(tree: ILoftComposition, tolerance: number): {
   return {
     read,
     reach: (near, place, out) => {
-      const beside: number = near ? tell(near, place, limit) : Infinity;
+      const beside = near ? read(near, place, limit) : null;
       // Beyond the limit the shortened tree tells the side alone.
-      const here: number = Math.abs(beside) < limit ? beside : tell(tree, place, Infinity);
+      const here: number = beside && Math.abs(beside.distance) < limit ? beside.distance : tell(tree, place, Infinity);
       const distance: number = Math.abs(here);
       const inside: boolean = here < 0;
-      for (let step: number = Math.max(BEYOND * distance, LEAST * tolerance); step <= tolerance; step *= 2) {
-        const there: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(place, AutoMovieGeometrySolidVector.scale(out, inside ? step : -step));
-        if ((near !== null && tell(near, there, limit) < 0) !== inside) return { distance, within: step };
+      const first = Math.max(BEYOND * distance, LEAST * tolerance);
+      if (!near || !(tolerance > 0)) return { distance, within: Infinity };
+      const crosses = (direction: AutoMovieVector3Tuple, step: number): boolean => {
+        const there = AutoMovieGeometrySolidVector.add(place,
+          AutoMovieGeometrySolidVector.scale(direction, inside ? step : -step));
+        return (tell(near, there, limit) < 0) !== inside;
+      };
+      for (let step = first; step > 0 && step < tolerance; step *= 2)
+        if (crosses(out, step)) return { distance, within: step };
+      // Near a cap the averaged face normal can graze the solid. A closest
+      // surface normal gives another direction, still requiring opposite
+      // signs on the composition itself before certifying a distance.
+      let direction = out;
+      if (!crosses(out, tolerance)) {
+        if (beside?.parts.length !== 1) return { distance, within: Infinity };
+        const part = beside.parts[0]!;
+        const normal = AutoMovieGeometrySolidVector.unit(part.reading.normal);
+        if (!normal) return { distance, within: Infinity };
+        direction = part.weight < 0 ? AutoMovieGeometrySolidVector.scale(normal, -1) : normal;
+        if (!crosses(direction, tolerance)) return { distance, within: Infinity };
       }
-      return { distance, within: Infinity };
+      // A witness exactly at the limit leaves no room for a face radius.
+      // Keep the opposite-sign endpoint down to the ordinary probe spacing.
+      let lower = 0;
+      let upper = tolerance;
+      while (upper - lower > LEAST * tolerance) {
+        const middle = lower + (upper - lower) / 2;
+        if (middle === lower || middle === upper) break;
+        if (crosses(direction, middle)) upper = middle;
+        else lower = middle;
+      }
+      return { distance, within: upper };
     },
   };
 }

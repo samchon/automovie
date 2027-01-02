@@ -6,5 +6,5 @@ export interface IPageArchiveStore {
   readonly archives: readonly IStoredPageArchive[];
 
   /** Files, or folders with their bytes, that a stopped preparation left behind. */
-  readonly leftovers: readonly { readonly file: string; readonly bytes: number }[];
+  readonly leftovers: readonly { readonly file: string; readonly bytes: number; readonly identity: string; readonly object?: string }[];
 }

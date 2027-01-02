@@ -9,6 +9,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { IMadeRig } from "../rig-making/IMadeRig";
 import type { IFrameNames } from "./IFrameNames";
 import { findBody } from "./findBody";
 import { placeOnSurface } from "./placeOnSurface";
@@ -20,12 +21,16 @@ export function resolveBodyFrame(
   segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
   frame: IAutoMovieFrameBody,
 ): IAutoMovieResolvedFrame | null {
+  if (frame.surface !== undefined && frame.surface !== "ground" && frame.surface !== "patch") {
+    AutoMovieGeometryRigReadingOperations.refuseName(
+      report, [...segments, "surface"], frame.surface, "a place surface", ["ground", "patch"],
+    );
+    return null;
+  }
   // A surface location may give findings at the occurrence that asks for it.
   return frame.at !== undefined || !names.fixed
     ? read(names, report, segments, frame)
-    : names.fixed(frame.body, frame.frame, () =>
-        read(names, report, segments, frame),
-      );
+    : names.fixed(frame.body, frame.frame, () => read(names, report, segments, frame), frame.surface);
 }
 
 function read(
@@ -45,14 +50,20 @@ function read(
     ? null
     : names.layoutOf(body);
   if (layout === null) return null;
-  const found = frame.frame === undefined
+  const { surfaces } = layout.rig as IMadeRig;
+  const name = frame.surface === undefined
+    ? frame.frame
+    : frame.frame !== undefined && surfaces && Object.hasOwn(surfaces, frame.frame)
+      ? surfaces[frame.frame]![frame.surface]
+      : undefined;
+  const found = frame.frame === undefined && frame.surface === undefined
     ? { kind: "link" as const, index: layout.places.indexOf(0) }
-    : layout.names.frames.get(frame.frame);
+    : name === undefined ? undefined : layout.names.frames.get(name);
   if (found === undefined || found.kind === "loose") {
     AutoMovieGeometryRigReadingOperations.refuseName(
       report,
       [...segments, "frame"],
-      frame.frame!,
+      frame.frame ?? frame.surface!,
       `a link or a site of "${frame.body}"`,
       layout.names.frames.keys(),
     );

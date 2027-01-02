@@ -148,9 +148,9 @@ export function declarePoloMalletPart(input: {
   const slingMount = AutoMovieArchetypeLocalFrame.turns([0, top, behind], []);
   const ports: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    shaftMount: AutoMovieArchetypeLocalFrame.port(shaftMount, "base"),
-    gripMount: AutoMovieArchetypeLocalFrame.port(gripMount, "base"),
-    slingMount: AutoMovieArchetypeLocalFrame.port(slingMount, "base"),
+    shaftMount: AutoMovieArchetypeLocalFrame.port(shaftMount, "support"),
+    gripMount: AutoMovieArchetypeLocalFrame.port(gripMount, "support"),
+    slingMount: AutoMovieArchetypeLocalFrame.port(slingMount, "support"),
     grip: AutoMovieArchetypeLocalFrame.port(gripSite.frame, "support"),
     sling: AutoMovieArchetypeLocalFrame.port(slingSite.frame, "support"),
   };

@@ -145,3 +145,94 @@ test("a failed second mask preserves the independent pair and records the missin
   assert.match(result.missing[0]!, /new\/record\.json.*row 1.*draw failed/);
   assert.match(result.missing[1]!, /old\/record\.json.*row 1/);
 });
+
+test("round metadata can change while both clock coordinates and the camera remain exact", () => {
+  const original = { ...before, record: { ...earlier, request: [...earlier.request, ["round", "a"]] } };
+  const current = { ...after.record, request: [
+    ...earlier.request, ["round", "b"], ["compare", "a"], ["tolerance", "0.0005"],
+  ] };
+  const result = matchCaptures(original, { ...after, record: current });
+  assert.deepEqual(result.missing, []);
+  assert.deepEqual(result.pairs.map((pair) => [pair.before.record, pair.after.record]), [[before.path, after.path]]);
+  assert.deepEqual(result.pairs.map((pair) => [pair.before.round, pair.after.round]), [["a", "b"]]);
+  for (const time of [
+    { seconds: 0, frame: null }, { seconds: 0, frame: 1 }, { seconds: Number.MIN_VALUE, frame: 0 },
+  ]) {
+    const changed = matchCaptures(original, { ...after, record: { ...current, rows: [{ ...first, time }] } });
+    assert.deepEqual(changed.pairs, []);
+    assert.equal(changed.missing.length, 2);
+    assert.ok(changed.missing[0]!.startsWith(before.path));
+    assert.ok(changed.missing[1]!.startsWith(after.path));
+  }
+  unmatched({ ...earlier, files: [...earlier.files, first.file] }, /unique recorded PNG/u);
+  const turned = [...projectionIdentity.viewToClip];
+  turned[0] = 0.5000000000000001;
+  unmatched({ ...earlier, rows: [{ ...first, camera: JSON.stringify({
+    ...camera, projectionIdentity: { ...projectionIdentity, viewToClip: turned },
+  }) }] }, /earlier/u);
+});
+
+test("identical malformed projections cannot validate each other", () => {
+  for (const field of ["worldToView", "viewToClip"]) {
+    const invalid = JSON.stringify({ ...camera, projectionIdentity: { ...projectionIdentity, [field]: Array(16).fill(0) } });
+    const record = { ...earlier, rows: [{ ...first, camera: invalid }] };
+    const result = matchCaptures({ ...before, record }, { ...after, record });
+    assert.deepEqual(result.pairs, []);
+    assert.equal(result.missing.filter((message) => message.includes("projection")).length, 2);
+  }
+});
+
+test("simultaneous views preserve exact pose collisions and reordered selections", () => {
+  for (const count of [8, 16]) {
+    let reads = 0;
+    const rows = Array.from({ length: count }, (_, index) => ({
+      ...first, index, file: index + ".png", time: { get seconds() { ++reads; return 0; }, frame: 0 },
+      selection: { kind: "alone", unit: "unit" + index, parts: ["part"] },
+    }));
+    const files = rows.map((row) => row.file);
+    const reversed = rows.map((row) => ({ ...row, time: { ...row.time },
+      selection: { parts: ["part"], unit: row.selection.unit, kind: "alone" } })).reverse();
+    reads = 0;
+    const result = matchCaptures({ ...before, record: { ...earlier, files, rows } },
+      { ...after, record: { ...earlier, files, rows: reversed } });
+    assert.deepEqual(result.missing, []);
+    assert.deepEqual(result.pairs.map((pair) => pair.after.index), rows.map((row) => row.index));
+    assert.ok(reads <= 5 * count);
+  }
+  const rows = [first, { ...last, time: first.time }].map((row, pose) =>
+    ({ ...row, inspection: { scope: "scene", model: { pose } } }));
+  const result = matchCaptures({ ...before, record: { ...earlier, rows } },
+    { ...after, record: { ...earlier, rows: [...rows].reverse() } });
+  assert.deepEqual(result.missing, []);
+  assert.deepEqual(result.pairs.map((pair) => pair.after.index), [0, 1]);
+});
+
+test("matching distinct clocks visits only their own candidates and preserves simultaneous views", () => {
+  for (const count of [8, 16]) {
+    let reads = 0;
+    const rows = Array.from({ length: count }, (_, index) => ({
+      ...first, index, file: index + ".png",
+      time: { get seconds() { ++reads; return index / 24; }, frame: index },
+    }));
+    const files = rows.map(({ file }) => file);
+    const reversed = rows.map((row) => ({ ...row, time: { ...row.time } })).reverse();
+    reads = 0;
+    const left = { ...before, record: { ...earlier, files, rows } };
+    const right = { ...after, record: { ...after.record, files, rows: reversed } };
+    const result = matchCaptures(left, right);
+    assert.deepEqual(result.missing, []);
+    assert.deepEqual(result.pairs.map((pair) => pair.after.index), rows.map(({ index }) => index));
+    // Type, numeric range, stored clock and one exact comparison per row.
+    assert.ok(reads <= 5 * count);
+    reads = 0;
+    for (const row of rows)
+      assert.deepEqual(reversed.filter((candidate) => candidate.time.seconds === row.time.seconds)
+        .map(({ index }) => index), [row.index]);
+    assert.ok(reads > 5 * count);
+  }
+  const second = { ...last, time: first.time, selection: { kind: "alone", unit: "plate", parts: ["plate"] } };
+  const result = matchCaptures({ ...before, record: { ...earlier, rows: [first, second] } },
+    { ...after, record: { ...after.record, rows: [second, first] } });
+  assert.deepEqual(result.missing, []);
+  assert.deepEqual(result.pairs.map((pair) => pair.after.index), [0, 1]);
+});

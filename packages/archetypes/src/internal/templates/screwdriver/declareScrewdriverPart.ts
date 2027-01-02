@@ -1,3 +1,6 @@
+import { SCREWDRIVER_REFERENCE } from "./SCREWDRIVER_REFERENCE";
+import { SCREWDRIVER_COLORS } from "./SCREWDRIVER_COLORS";
+import { SCREWDRIVER_UNITS } from "./SCREWDRIVER_UNITS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartPort, IAutoMoviePartUse } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
@@ -12,11 +15,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** An axial screwdriver with a round grip, shank and working point. */
 export function declareScrewdriverPart(
-  params: AutoMovieArchetypeScrewdriver.IPartParams,
-  reference: typeof AutoMovieArchetypeScrewdriver.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeScrewdriver.COLORS,
-  units: typeof AutoMovieArchetypeScrewdriver.UNITS,
+  params: AutoMovieArchetypeScrewdriver.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeScrewdriver.REFERENCE = SCREWDRIVER_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeScrewdriver.COLORS = SCREWDRIVER_COLORS;
+  const units: typeof AutoMovieArchetypeScrewdriver.UNITS = SCREWDRIVER_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const keys = ["blade", "shankDiameter", "tipLength", "tipThickness", "tipWidth", "tipEdge", "gripDiameter", "gripLength", "length", "tip"];
   const same = keys.every((key) => (params as Readonly<Record<string, unknown>>)[key] === undefined) && params.handle === undefined;
@@ -53,8 +56,8 @@ export function declareScrewdriverPart(
   });
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    handleMount: { frame: identity, accepts: "base" },
-    shankMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, gripLength, 0], []), accepts: "base" },
+    handleMount: { frame: identity, accepts: "support" },
+    shankMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, gripLength, 0], []), accepts: "support" },
   };
   const suppliedHandle = params.handle !== undefined;
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
@@ -78,7 +81,7 @@ export function declareScrewdriverPart(
     const demand = { mount: "base", sites: { grip: { surface: "point" as const } } };
     if (!("part" in part)) return AutoMovieArchetypePart.use(part, { slot: { demand } });
     const { part: inner, ...rest } = part;
-    return AutoMovieArchetypePart.use(inner, { ...rest, slot: { ...(rest.slot ?? {}), demand } });
+    return AutoMovieArchetypePart.use(inner, { ...rest, slot: AutoMovieArchetypePart.slot(rest.slot, demand) });
   };
   return AutoMovieArchetypePart.assemble({
     base: "root",

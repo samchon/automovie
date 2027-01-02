@@ -131,8 +131,9 @@ export namespace AutoMovieMotionReaction {
             id: "goes", location, from: at("begin"), contacts: stands(who, null), balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
             beats: [beat("still", notices), ...beatsOf(who, [
               { name: "given", arrives: rises ?? times[0], hips: there, chest: null, feet: [leant] },
-              { name: "leaves", arrives: holds ?? times[1], hips: there, chest: null, feet: [leant] },
-              { name: "stands", arrives: back, hips: {}, chest: null, feet: [{ ...trunkAt(0), spread: leant.spread }] },
+              // Stop at the given pose and start the recovery only when the hold ends.
+              { name: "leaves", sets: "given", arrives: holds ?? times[1], hips: there, chest: null, feet: [leant] },
+              { name: "stands", sets: "leaves", arrives: back, hips: {}, chest: null, feet: [{ ...trunkAt(0), spread: leant.spread }] },
             ])],
           }),
           ...(Object.keys(shown).length === 0 ? [] : [AutoMovieMotionPosture.play({

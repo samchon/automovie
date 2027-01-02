@@ -1,3 +1,4 @@
+import { LANTERN_REFERENCE } from "./LANTERN_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeDraw } from "../../../../primitives/assembly/AutoMovieArchetypeDraw";
@@ -34,9 +35,9 @@ const TIN: number = 475;
  * with its cap, and the bail falls back about the fount's rim until it lies on the floor.
  */
 export function declareLanternPart(
-  params: AutoMovieArchetypeLantern.IPartParams,
-  reference: typeof AutoMovieArchetypeLantern.REFERENCE,
+  params: AutoMovieArchetypeLantern.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeLantern.REFERENCE = LANTERN_REFERENCE;
   const colors = { ...LIGHT_COLORS.lantern, ...params.colors };
   const lantern = LANTERN_BANDS;
   const { size, kg } = ownSizes(

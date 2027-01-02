@@ -41,6 +41,8 @@ export function assembleMovement(
   props: {
     readonly name: string | null;
     readonly loose: readonly Pick<ILooseRun, "loose" | "events" | "opened">[];
+    /** Draft-only link identities keyed by the event body array retained through sorting. */
+    readonly impactLinks?: Map<Int32Array, readonly [number | null, number | null]>;
     readonly end?: number;
     readonly point?: IAutoMovieStagingDemand.IPoint;
     readonly ties?: AutoMovieKinematicsMotionWriting.IProps["ties"];
@@ -92,7 +94,7 @@ export function assembleMovement(
     return attitude === entry.attitude ? entry : { ...entry, attitude };
   });
   const events = [
-    ...impactsOfRuns(staging, props.loose),
+    ...impactsOfRuns(staging, props.loose, props.impactLinks),
     ...(impacts?.(timed, whole, props.end ?? Infinity) ?? []),
   ];
   const cut = cutAtImpacts(whole, events);

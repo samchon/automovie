@@ -1,4 +1,6 @@
+import type { IExactTriangleWitness } from "../triangle-geometry/IExactTriangleWitness";
 import { projectTriangleGrid } from "../triangle-geometry/projectTriangleGrid";
+import { projectTriangleProducts } from "../triangle-geometry/projectTriangleProducts";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISphereSeparationGrid } from "./ISphereSeparationGrid";
 import { nearestSupportPlane } from "./nearestSupportPlane";
@@ -38,41 +40,84 @@ export function refineCoreGap(
   let point: Point = support([1n, 0n, 0n]);
   let simplex: Point[] = [point];
   let divisor = 1n;
-  let square = dot(point, point);
-  while (square !== 0n) {
-    const next = support(point);
+  // dot(point, point) = residual * divisor. Cancel the positive divisor
+  // in comparisons and restore it only for the final squared numerator.
+  let residual = dot(point, point);
+  while (residual !== 0n) {
+    const low = lowest(negate(point)), high = highest(point);
+    const next = subtract(low, high);
     // A supporting plane through the projection proves optimality.
-    if (dot(next, point) * divisor >= square) return gap(square, divisor, false, point);
-    let closest = square;
+    const height = dot(next, point);
+    if (height >= residual)
+      return gap(residual * divisor, divisor, false, point, false, high, low);
+    // A face can leave a single vertex scaled by its Gram determinant.
+    // Only an unscaled vertex shares the products of the support test.
+    if (simplex.length === 1 && divisor === 1n) {
+      const square = dot(next, next);
+      const previousWeight = square - height;
+      if (previousWeight <= 0n) {
+        // The new endpoint wins even on a tie with the edge projection.
+        simplex = [next];
+        point = next;
+        residual = square;
+      } else {
+        // Both weights are positive. Their sum is the squared edge
+        // length, preserving the triangle projection's exact divisor.
+        const nextWeight = residual - height;
+        divisor = previousWeight + nextWeight;
+        residual = square * divisor - previousWeight * previousWeight;
+        simplex = [next, point];
+        point = [
+          nextWeight * next[0] + previousWeight * point[0],
+          nextWeight * next[1] + previousWeight * point[1],
+          nextWeight * next[2] + previousWeight * point[2],
+        ];
+      }
+      continue;
+    }
+    let closest = residual;
     let denominator = divisor;
     let projected = point;
     let kept = simplex;
-    // A closer boundary feature must include the new support. The
-    // triangle projection also handles a single edge and its endpoints.
-    for (let i = 0; i < simplex.length; ++i)
-      for (let j = simplex.length === 1 ? i : i + 1; j < simplex.length; ++j) {
-        const u = subtract(simplex[i]!, next), v = subtract(simplex[j]!, next);
-        const q = projectTriangleGrid([-next[0], -next[1], -next[2], ...u, ...v, 1n]);
-        if (q.residual * denominator * denominator >= closest * q.divisor) continue;
-        denominator = q.divisor;
-        closest = q.residual * denominator;
-        projected = [component(0), component(1), component(2)];
-        kept = [];
-        if (q.s + q.t < denominator) kept.push(next);
-        if (q.s > 0n) kept.push(simplex[i]!);
-        if (q.t > 0n) kept.push(simplex[j]!);
+    // Every closer boundary feature includes the new support. The three
+    // faces share the query and each edge occurs twice. Preserve pair
+    // order because equal projections can have different divisors.
+    const u = subtract(simplex[0]!, next);
+    if (simplex.length === 3) {
+      const v = subtract(simplex[1]!, next), w = subtract(simplex[2]!, next);
+      const pp = dot(next, next);
+      const pu = -dot(next, u), pv = -dot(next, v), pw = -dot(next, w);
+      const uu = dot(u, u), vv = dot(v, v), ww = dot(w, w);
+      consider(0, 1, u, v, projectTriangleProducts(pp, pu, pv, uu, dot(u, v), vv));
+      consider(0, 2, u, w, projectTriangleProducts(pp, pu, pw, uu, dot(u, w), ww));
+      consider(1, 2, v, w, projectTriangleProducts(pp, pv, pw, vv, dot(v, w), ww));
+    } else {
+      const j = simplex.length - 1;
+      const v = subtract(simplex[j]!, next);
+      consider(0, j, u, v, projectTriangleGrid([-next[0], -next[1], -next[2], ...u, ...v, 1n]));
+    }
 
-        function component(k: number): bigint {
-          return next[k]! * denominator + u[k]! * q.s + v[k]! * q.t;
-        }
+    function consider(i: number, j: number, firstEdge: Point, secondEdge: Point, q: IExactTriangleWitness): void {
+      if (q.residual * denominator >= closest * q.divisor) return;
+      denominator = q.divisor;
+      closest = q.residual;
+      projected = [component(0), component(1), component(2)];
+      kept = [];
+      if (q.s + q.t < denominator) kept.push(next);
+      if (q.s > 0n) kept.push(simplex[i]!);
+      if (q.t > 0n) kept.push(simplex[j]!);
+
+      function component(k: number): bigint {
+        return next[k]! * denominator + firstEdge[k]! * q.s + secondEdge[k]! * q.t;
       }
+    }
     // With the origin inside a tetrahedron none of its boundary
     // triangles need improve the previous projection.
     if (kept === simplex) break;
     simplex = kept;
     point = projected;
     divisor = denominator;
-    square = closest;
+    residual = closest;
   }
 
   // Two intersecting segments need only part by their radii.
@@ -133,10 +178,14 @@ export function refineCoreGap(
     return subtract(lowest(negate(axis)), highest(axis));
   }
 
-  function gap(squared: bigint, denominator: bigint, interior: boolean, axis?: Point, tied: boolean = false): ISphereSeparationGrid {
+  function gap(
+    squared: bigint, denominator: bigint, interior: boolean, axis?: Point,
+    tied: boolean = false, high?: Point, low?: Point,
+  ): ISphereSeparationGrid {
     if (witnesses && axis) {
+      // The extrema give the plane heights. Tied features still need clipping.
       const contact = sharedGridWitness(
-        left, right, axis, dot(highest(axis), axis), dot(lowest(negate(axis)), axis),
+        left, right, axis, dot(high ?? highest(axis), axis), dot(low ?? lowest(negate(axis)), axis),
       );
       if (contact) {
         let x = denominator, y = contact.divisor;
@@ -162,16 +211,16 @@ export function refineCoreGap(
     // boundary even when the gap itself rounds to an exact power of two.
     const k = axis?.findIndex((v) => v !== 0n) ?? -1;
     const axial = axis && k >= 0 && axis.every((v, i) => i === k || v === 0n)
-      ? supports(axis, k) : undefined;
+      ? supports(axis, k, high ?? highest(axis), low ?? lowest(negate(axis))) : undefined;
     return { grid: [], squared, denominator, radius: radius * denominator, scale, interior,
       ...(axial && { axial }),
       ...(axis && { direction: [...axis] }) };
   }
 
-  function supports(axis: Point, k: number): NonNullable<ISphereSeparationGrid["axial"]> {
+  function supports(axis: Point, k: number, high: Point, low: Point): NonNullable<ISphereSeparationGrid["axial"]> {
     const sign = axis[k]! < 0n ? -1n : 1n;
-    const start = highest(axis)[k]! + radiusA * sign;
-    const end = lowest(negate(axis))[k]! - radiusB * sign;
+    const start = high[k]! + radiusA * sign;
+    const end = low[k]! - radiusB * sign;
     return {
       axis: k === 0 ? "x" : k === 1 ? "y" : "z",
       first: roundSeparationCoordinate(start, scale), second: roundSeparationCoordinate(end, scale), middle: roundSeparationCoordinate(start + end, scale - 1),

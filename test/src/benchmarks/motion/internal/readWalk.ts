@@ -90,7 +90,11 @@ export function readWalk(
       }
       return { observe, result, history };
     });
-    return [{ id, index, knees, goal, tracks, maxKneeRate: 0, rootJump: 0, finish: 0, poses: [] as string[] }];
+    return [{
+      id, index, knees, goal, tracks, maxKneeRate: 0, rootJump: 0, finish: 0, poses: [] as string[],
+      kneePeak: null as { second: number; side: IAutoMovieStagedSample["side"]; joint: string; rate: number } | null,
+      rootPeak: null as { second: number; left: number[]; right: number[] } | null,
+    }];
   });
   const answers: string[] = [];
   for (const second of times) {
@@ -99,19 +103,32 @@ export function readWalk(
     for (const actor of actors) {
       const a = left.bodies[actor.index], b = right.bodies[actor.index];
       assert(a?.type === "present" && b?.type === "present");
-      actor.rootJump = Math.max(actor.rootJump, Math.hypot(...[0, 1, 2].map((k) => a.frames[k]! - b.frames[k]!)));
+      // Keep the first witness of each maximum, including a nonfinite reading.
+      const jump = Math.max(actor.rootJump, Math.hypot(...[0, 1, 2].map((k) => a.frames[k]! - b.frames[k]!)));
+      if (!actor.rootPeak || !Object.is(jump, actor.rootJump))
+        actor.rootPeak = {
+          second, left: [a.frames[0]!, a.frames[1]!, a.frames[2]!],
+          right: [b.frames[0]!, b.frames[1]!, b.frames[2]!],
+        };
+      actor.rootJump = jump;
       if (second === end)
         actor.finish = Math.hypot(a.frames[0]! - Number(actor.id.slice(7)) * 1.5, a.frames[2]! - actor.goal);
       for (const [sample, side] of [[a, left], [b, right]] as const) {
         assert(sample.rates);
-        for (const i of actor.knees) actor.maxKneeRate = Math.max(actor.maxKneeRate, Math.abs(sample.rates[i]!));
+        for (const i of actor.knees) {
+          const rate = sample.rates[i]!;
+          const maximum = Math.max(actor.maxKneeRate, Math.abs(rate));
+          if (!actor.kneePeak || !Object.is(maximum, actor.maxKneeRate))
+            actor.kneePeak = { second, side: side.side, joint: motion.bodies[actor.index]!.rig.coordinates[i]!.of, rate };
+          actor.maxKneeRate = maximum;
+        }
         for (const track of actor.tracks) track.observe(side, sample.frames);
         if (sampled.has(second)) actor.poses.push(digest(sample));
       }
     }
     answers.push(digest([left, right]));
   }
-  const metrics = actors.map(({ id, knees, maxKneeRate, rootJump, finish, tracks, poses }) => {
+  const metrics = actors.map(({ id, knees, maxKneeRate, kneePeak, rootJump, rootPeak, finish, tracks, poses }) => {
     if (!knees.length || !Number.isFinite(maxKneeRate) || !(rootJump <= SDK_STAGE_TOLERANCE.distance) ||
       !(finish <= SDK_MISS)) misses.push(id + " knees, root or finish");
     for (const { result: r, history } of tracks) {
@@ -123,7 +140,7 @@ export function readWalk(
       if (r.part.endsWith("Sole") && !(Math.max(r.gap, r.penetration, r.slip) <= SDK_STAGE_TOLERANCE.distance))
         misses.push(id + " " + r.name + " patch");
     }
-    return { id, maxKneeRate, rootJump, finish, poses: digest(poses), contacts: tracks.map(({ result }) => result) };
+    return { id, maxKneeRate, kneePeak, rootJump, rootPeak, finish, poses: digest(poses), contacts: tracks.map(({ result }) => result) };
   });
   const seeks = verifySeekOrder((second) => digest((["left", "right"] as const)
     .map((side) => read({ second, side, rates: true }))), end, sorted, seed);

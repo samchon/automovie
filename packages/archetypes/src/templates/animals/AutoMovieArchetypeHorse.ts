@@ -1,14 +1,13 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
-import { HORSE_BODY } from "../../internal/templates/equid/quadruped-anatomy/HORSE_BODY";
 import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
-import { declareHorsePart } from "../../internal/templates/equid/animal-parts/declareHorsePart";
-import { HORSE_REFERENCE } from "../../internal/templates/equid/animal-parts/HORSE_REFERENCE";
+import { declareHorsePart } from "../../internal/templates/equid-breeds/declareHorsePart";
+import { HORSE_REFERENCE } from "../../internal/templates/equid-breeds/HORSE_REFERENCE";
 
 /** A horse of its author's measures, bare or under tack. */
 export namespace AutoMovieArchetypeHorse {
   export const ARCHETYPE = "horse";
   /** Coarse staging rig. Select it explicitly when individual anatomy is unnecessary. */
-  export const BODY: AutoMovieArchetypeEquid.IBody["body"] = HORSE_BODY;
+  export const BODY: AutoMovieArchetypeEquid.IBody["body"] = HORSE_REFERENCE.body;
 
   export type IParams = AutoMovieArchetypeEquid.IParams;
 

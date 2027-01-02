@@ -1,5 +1,4 @@
-import { compareMarks } from "@automovie/recovery/photo";
-import type { IPhotoComparison, IPhotoMarks } from "@automovie/recovery/photo";
+import { compareMarks, type IPhotoComparison, type IPhotoMarks } from "@automovie/recovery";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 

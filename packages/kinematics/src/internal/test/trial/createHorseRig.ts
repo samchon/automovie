@@ -72,10 +72,16 @@ function hang(length: number, lean: number): IAutoMovieVector3 {
  * of its limb.
  *
  * Lengths, stance and track of the bars match the `AutoMovieArchetypeHorse.BODY`
- * proportions in `@automovie/archetypes` as shares of the height. Ranges of the
- * hinges below the shoulder and the hip match the included angles of the equid
- * skeleton in `@automovie/archetypes`, counted from the square stance. This
- * trial fixture holds those figures as plain `IAutoMovieRig` data because
+ * proportions (`HORSE_LENGTHS`, `HORSE_STANCE` and the trunk width in
+ * `packages/archetypes/src/internal/templates/equid/quadruped-anatomy/HORSE_BODY.ts`)
+ * in `@automovie/archetypes` as shares of the height. The distal hinge ranges
+ * below the shoulder and the hip match `EQUID_JOINTS`, derived from
+ * `EQUID_JOINT_ANGLES` and the stance rest offsets in
+ * `packages/archetypes/src/internal/templates/equid/equid-body/`, counted from
+ * the square stance; the neck and head ranges match the `neck` and `head` rows
+ * of `DOG_JOINTS` in `packages/archetypes/src/internal/templates/equid/quadruped-anatomy/DOG_JOINTS.ts`.
+ * The shoulder and hip swing and spread are this coarse trial's own totals.
+ * This trial fixture holds those figures as plain `IAutoMovieRig` data because
  * `@automovie/kinematics` does not depend on `@automovie/archetypes`.
  *
  * @param withers Height at the withers, metres.

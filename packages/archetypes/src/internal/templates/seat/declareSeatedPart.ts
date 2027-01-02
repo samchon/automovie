@@ -12,6 +12,7 @@ import type {
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCourse } from "../../../templates/mechanisms/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import type { AutoMovieArchetypeSeat } from "../../../templates/furniture/AutoMovieArchetypeSeat";
@@ -282,8 +283,8 @@ function buildSeat(
       index: "foot",
       atFirst: {
         uses: {
-          "body-spoke": AutoMovieArchetypePart.course(
-            AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+          "body-spoke": AutoMovieArchetypePart.use(AutoMovieArchetypeCourse.part({
+            member: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
               element: {
                 ...AutoMovieArchetypeMatter.weighed("steel"),
                 shape: {
@@ -296,10 +297,10 @@ function buildSeat(
               },
               ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
             })),
-            { shape: { type: "circle" }, count: form.spokes, least: 0, first: 0 },
-          ),
-          "body-caster": AutoMovieArchetypePart.course(
-            AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+            course: { shape: { type: "circle" }, count: form.spokes, least: 0, first: 0 },
+          })),
+          "body-caster": AutoMovieArchetypePart.use(AutoMovieArchetypeCourse.part({
+            member: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
               element: {
                 ...AutoMovieArchetypeMatter.weighed("nylon"),
                 shape: {
@@ -312,8 +313,8 @@ function buildSeat(
               },
               ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
             })),
-            { shape: { type: "circle" }, count: form.spokes, least: 0, first: 0 },
-          ),
+            course: { shape: { type: "circle" }, count: form.spokes, least: 0, first: 0 },
+          })),
         },
         childPorts: {
           body: {
@@ -322,8 +323,8 @@ function buildSeat(
           },
         },
         joins: {
-          "body-spoke": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "solid-spoke"), AutoMovieArchetypePart.ref("body-spoke", "origin")),
-          "body-caster": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "solid-caster"), AutoMovieArchetypePart.ref("body-caster", "origin")),
+          "body-spoke": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "solid-spoke"), AutoMovieArchetypePart.ref("body-spoke", "base")),
+          "body-caster": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "solid-caster"), AutoMovieArchetypePart.ref("body-caster", "base")),
         },
       },
     });

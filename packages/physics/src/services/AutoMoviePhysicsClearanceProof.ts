@@ -99,6 +99,18 @@ export namespace AutoMoviePhysicsClearanceProof {
     readonly until: "first" | "whole" | "each";
 
     /**
+     * Physical gap in metres for a time proof with a padded pair threshold.
+     * Keep spans certified strictly below this gap separate from the rest.
+     */
+    readonly blockedGap?: number;
+
+    /**
+     * Keep certificates separate from unfinished spans and retain individual
+     * unfinished witnesses when several pairs have different physical gaps.
+     */
+    readonly preserveLeaves?: boolean;
+
+    /**
      * Greatest number of poses that are placed.
      *
      * @minimum 1
@@ -270,6 +282,15 @@ export namespace AutoMoviePhysicsClearanceProof {
 
   /** A part of the domain in which the gap is not proven. */
   export interface ISpan {
+    /** Every admitted pose in this span lies strictly below the proof threshold. */
+    readonly below?: boolean;
+
+    /** Upper bound in metres throughout a certified span, before rounding the requested gap. */
+    readonly ceiling?: number;
+
+    /** Every admitted clearance is strictly smaller than the rounded ceiling. */
+    readonly ceilingExclusive?: true;
+
     /** The least corner of it. */
     readonly from: Float64Array;
 
@@ -278,6 +299,9 @@ export namespace AutoMoviePhysicsClearanceProof {
 
     /** Proven least distance over this part, metres. Negative infinity if unknown. */
     readonly least: number;
+
+    /** Why this part stayed unproved: unavailable motion bound, finite refinement, or pose budget. */
+    readonly cause?: "unsupported" | "unresolved" | "budget";
 
     /**
      * The deepest breach that was read, or `null` when none was found. As far as the poses last
@@ -447,6 +471,9 @@ export namespace AutoMoviePhysicsClearanceProof {
 
   /** Ordered continuous opening clearance pieces before crossing-verdict reduction (#8813). */
   export interface IOpeningPieces {
+    /** Admitted point witnesses, start equal to end, excluding the domain's right endpoint. */
+    readonly points?: readonly IOpeningBlockedPiece[];
+
     /**
      * Proven least clearance in metres across all proven-clear spans. `Infinity` if there is
      * none, and `-Infinity` where the request, a slack or a budget was refused. It says

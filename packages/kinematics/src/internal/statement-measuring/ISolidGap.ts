@@ -20,6 +20,9 @@ export interface ISolidGap {
   /** Change with each unknown, then per second while none of them moves. */
   readonly change: Float64Array;
 
+  /** Columns projected for the pose solver, including drift when needed. */
+  readonly indices?: readonly number[];
+
   /** Whether the last entry of `change` is known. */
   readonly drifts: boolean;
 

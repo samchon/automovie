@@ -6,10 +6,12 @@ export type { IMeshSheetEntry as IEntry } from "../internal/mesh-follow/IMeshShe
 export type { IMeshSurface as ISurface } from "../internal/mesh-follow/IMeshSurface";
 export type { MeshFollow as Follow } from "../internal/mesh-follow/MeshFollow";
 export type { MeshFollowVector as Vector } from "../internal/mesh-follow/MeshFollowVector";
-export { boxMeshSheet as box } from "../internal/mesh-follow/boxMeshSheet";
-export { findMeshPlace as find } from "../internal/mesh-follow/findMeshPlace";
-export { frameMeshFace as frame } from "../internal/mesh-follow/frameMeshFace";
-export { measureMeshFace as measure } from "../internal/mesh-follow/measureMeshFace";
-export { prepareMeshFollow as prepare } from "../internal/mesh-follow/prepareMeshFollow";
-export { prepareMeshSheet as prepareSheet } from "../internal/mesh-follow/prepareMeshSheet";
-export { spreadMeshSheet as spread } from "../internal/mesh-follow/spreadMeshSheet";
+
+export { box } from "./mesh-follow/box";
+export { find } from "./mesh-follow/find";
+export { local } from "./mesh-follow/local";
+export { frame } from "./mesh-follow/frame";
+export { measure } from "./mesh-follow/measure";
+export { prepare } from "./mesh-follow/prepare";
+export { prepareSheet } from "./mesh-follow/prepareSheet";
+export { spread } from "./mesh-follow/spread";

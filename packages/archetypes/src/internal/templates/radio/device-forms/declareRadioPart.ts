@@ -1,3 +1,5 @@
+import { RADIO_MODELS } from "../handheld-electronics/RADIO_MODELS";
+import { RADIO_BUILD } from "../handheld-electronics/RADIO_BUILD";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRadio } from "../../../../templates/props/AutoMovieArchetypeRadio";
@@ -31,10 +33,10 @@ const RELIEF: number = 0.00005;
  * antenna and two knobs stand on top. The slots of the grille are drawn on the front.
  */
 export function declareRadioPart(
-  params: AutoMovieArchetypeRadio.IPartParams,
-  models: typeof AutoMovieArchetypeRadio.MODELS,
-  build: AutoMovieArchetypeRadio.IBuild,
+  params: AutoMovieArchetypeRadio.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const models: typeof AutoMovieArchetypeRadio.MODELS = RADIO_MODELS;
+  const build: AutoMovieArchetypeRadio.IBuild = { ...RADIO_BUILD, ...params.build };
   const { size, kg, sizing } = deviceCase("radio", params.model ?? "nimh1400", models, params);
   const { width, height, thickness } = size;
   const { antenna, grille, pointer, talk } = build;

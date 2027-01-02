@@ -12,7 +12,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieFilmOperations } from "../../operations/AutoMovieFilmOperations";
+import { AutoMovieFilmCamera } from "../../services/AutoMovieFilmCamera";
 import { frameInputs } from "../camera/frameInputs";
+import { preparePair } from "../camera/preparePair";
 import { prepareCameraPush } from "../reader/prepareCameraPush";
 import { pairMotion } from "../test/staged/pairMotion";
 import { postMotion } from "../test/staged/postMotion";
@@ -34,6 +36,7 @@ function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.
   board?: IAutoMovieEnvironmentCollisionShape, half: number = 1,
   frames: IAutoMovieShotRegion["frames"] = [{ type: "body", body: "post", frame: "base" }],
   optics: Partial<Pick<IAutoMovieFilmView, "camera" | "focus" | "pupilDiameter">> = {},
+  origin: "start" | "terminal" = "start",
 ): Pick<IAutoMovieCompilerFilm.ISample, "result" | "blocker" | "framed"> {
   const subjects: readonly IAutoMovieShotRegion[] = [{ id: "hero", hard: null, dead: null, frames }];
   const motion = pairMotion(postMotion({ x: 0, y: 0, z: -4 }, ORIGIN), postMotion(wall, ORIGIN), "wall");
@@ -50,7 +53,7 @@ function inspect(wall: IAutoMovieVector3, check: Partial<IAutoMovieCompilerFilm.
         staged: { motion, sample: staged.value.read(1) },
         focus: 4, lens: { focalLength: 50 }, settings: { circleOfConfusion: 0.03 }, pupilDiameter: 20, ...optics,
       } }) },
-    { filmSecond: 1, productionSecond: null, origin: { type: "start" } },
+    { filmSecond: 1, productionSecond: null, origin: { type: origin } },
   ] as unknown as Parameters<typeof inspectSample>));
   return { result, blocker, ...(framed === undefined ? {} : { framed }) };
 }
@@ -60,6 +63,7 @@ function inspectWithPushes(
   filmSecond: number,
   type: "terminal" | "start",
   sides: string[],
+  interleave = false,
 ): IAutoMovieCompilerFilm.ISample {
   const motion = postMotion({ x: 0, y: 0, z: -4 }, ORIGIN);
   const staged = prepareTestScene(motion, { subjects: [], radius: 0.1 });
@@ -69,9 +73,13 @@ function inspectWithPushes(
     binding: { shot: { subjects: [], clearance: { type: "refuse", radius: 0.1 } } },
     staged: staged.value,
     pushes,
-    pushAt,
-    read: (second: number, side: "left" | "right") => {
-      pushAt(second, side);
+    pushAt: interleave ? () => assert.fail("inspection repeated the placement lookup") : pushAt,
+    read: (second: number, side: "left" | "right", receipt: { push?: ReturnType<typeof pushAt> }) => {
+      const selected = pushAt(second, side);
+      if (interleave) {
+        receipt.push = selected;
+        pushAt(0, "right");
+      }
       sides.push(side);
       return { success: true, value: {
         camera: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } },
@@ -95,6 +103,37 @@ test("a body of a staging hides what stands behind it, unless the author allows 
   assert.deepEqual(inspect(between, { check: "visibility", occlusions }), { result: "excepted", blocker: "wall/post" });
   assert.deepEqual(inspect(between, { check: "visibility", occlusions: [{ ...occlusions[0]!, interval: [0, 1] }] }),
     { result: "violated", blocker: "wall/post" });
+});
+
+test("pair placement ignores an obstruction while visibility reports it separately", (): void => {
+  const projection: IAutoMovieFilmView.IProjection = { left: -1, right: 1, top: 1, bottom: -1, near: 1, far: 10 };
+  const base: IAutoMovieVector3 = { x: 0, y: -0.5, z: -4 };
+  const top: IAutoMovieVector3 = { x: 0, y: 0.5, z: -4 };
+  const gate = preparePair(projection, {
+    points: [{ x: 0.4, y: 0.5 }, { x: 0.6, y: 0.5 }],
+    theta: 1, phi: 0, up: { x: 0, y: 0, z: 1 },
+  });
+  assert.ok(gate);
+  const placement: Parameters<typeof AutoMovieFilmCamera.frame>[0] = {
+    type: "pair", gate, projection, points: [[base], [top]],
+  };
+  const camera = AutoMovieFilmCamera.frame(placement);
+  assert.ok(camera);
+  const between: IAutoMovieVector3 = {
+    x: (camera.position.x + base.x) / 2,
+    y: (camera.position.y + base.y) / 2,
+    z: (camera.position.z + base.z) / 2,
+  };
+  const obstructed = inspect(between, { check: "visibility" }, undefined, 1, undefined, { camera });
+  assert.deepEqual([obstructed.result, obstructed.blocker], ["violated", "wall/post"]);
+  const clear = inspect({ x: 3, y: 3, z: 3 }, { check: "visibility" }, undefined, 1, undefined, { camera });
+  assert.deepEqual([clear.result, clear.blocker], ["passed", null]);
+  const excepted = inspect(between, {
+    check: "visibility",
+    occlusions: [{ blocker: "wall/post", interval: [0, 2], reason: "It opens." }],
+  }, undefined, 1, undefined, { camera });
+  assert.deepEqual([excepted.result, excepted.blocker], ["excepted", "wall/post"]);
+  assert.deepEqual(AutoMovieFilmCamera.frame(placement), camera);
 });
 
 test("a thing of the environment hides by its own id, but not what stands on it", (): void => {
@@ -531,4 +570,23 @@ test("sees a face in a mirror through public film.inspect framing and visibility
   const behindVis = behind.film.inspect({ ...baseCheck, check: "visibility", mirror });
   assert.ok(behindVis.success);
   assert.equal(behindVis.value.samples[0]!.result, "violated");
+});
+
+test("physical sight includes a blocker before the raster near plane and honors the terminal side", () => {
+  const wall = { x: 0, y: -0.0625, z: -0.5 };
+  const sight: Partial<IAutoMovieCompilerFilm.ICheck> = { check: "visibility",
+    occlusions: [{ blocker: "wall/post", interval: [0, 1], reason: "door closes" }] };
+  assert.deepEqual(inspect(wall, sight), { result: "violated", blocker: "wall/post" });
+  assert.deepEqual(inspect(wall, sight, undefined, 1, undefined, {}, "terminal"),
+    { result: "excepted", blocker: "wall/post" });
+  assert.deepEqual(inspect({ ...wall, x: 2 }, sight), { result: "passed", blocker: null });
+});
+
+test("interleaved camera reads cannot change the push station selected by placement", () => {
+  const pushes = [0.25, 0.5, 0.75].map((second) => ({
+    second, position: null, sweep: { type: "clear" as const },
+  }));
+  assert.equal(inspectWithPushes(pushes, 0.5, "terminal", [], true).sweep, pushes[0]!.sweep);
+  assert.equal(inspectWithPushes(pushes, 0.5, "start", [], true).sweep, pushes[1]!.sweep);
+  assert.equal(inspectWithPushes(pushes, 0.25, "terminal", [], true).sweep?.type, "clear");
 });

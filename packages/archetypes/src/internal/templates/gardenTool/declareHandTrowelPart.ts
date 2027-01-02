@@ -86,9 +86,9 @@ export function declareHandTrowelPart(
 
   const rootPorts: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    neckMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
-    bladeMount: AutoMovieArchetypeLocalFrame.port(bladeFrame, "base"),
-    handleMount: AutoMovieArchetypeLocalFrame.port(params.handle === undefined ? forwardFrame : socketFrame, "base"),
+    neckMount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
+    bladeMount: AutoMovieArchetypeLocalFrame.port(bladeFrame, "support"),
+    handleMount: AutoMovieArchetypeLocalFrame.port(params.handle === undefined ? forwardFrame : socketFrame, "support"),
   };
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
     scoopBlade: AutoMovieArchetypeContact.top({
@@ -171,7 +171,7 @@ function asHandleUse(handle: IAutoMoviePart | IAutoMoviePartUse): IAutoMoviePart
   const { part, ...rest } = handle;
   return AutoMovieArchetypePart.use(part, {
     ...rest,
-    slot: { ...(rest.slot ?? {}), demand: { mount: "base" } },
+    slot: AutoMovieArchetypePart.slot(rest.slot, { mount: "base" }),
   });
 }
 

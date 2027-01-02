@@ -25,6 +25,16 @@ const NOTHING: IInstructionInstallation = {
 const PAGE: string = ".agents/skills/motion/SKILL.md";
 const DROPPED: string = ".agents/skills/dropped/SKILL.md";
 
+/** The text under one Markdown heading up to the next heading of the same or higher level. */
+function markdownSection(markdown: string, heading: string): string {
+  const start = markdown.indexOf(heading + "\n");
+  assert.ok(start >= 0, heading);
+  const level = heading.match(/^#+/u)![0]!.length;
+  const rest = markdown.slice(start + heading.length + 1);
+  const next = rest.search(new RegExp(`^#{1,${level}} `, "mu"));
+  return next < 0 ? rest : rest.slice(0, next);
+}
+
 /** The instructions of an earlier version and of the one that follows it. */
 const EARLIER: Readonly<Record<string, string>> = {
   "AGENTS.md": "# Rules\n\nFirst.\n",
@@ -43,14 +53,19 @@ describe("installInstructions", () => {
     }));
     const sources = pages[".agents/skills/3d-modeling/sources.md"]!;
     const conversion = pages[".agents/skills/3d-modeling/conditioning.md"]!;
-    assert.match(sources, /installed model/u);
-    assert.match(sources, /subset/u);
-    assert.match(sources, /missing GLB/u);
-    assert.match(sources, /recorded CodePawl revision/u);
-    assert.match(sources, /pinned command/u);
-    assert.match(sources, /file hashes/u);
+    assert.match(sources, /installed model/iu);
+    assert.match(sources, /subset/iu);
+    assert.match(sources, /missing GLB/iu);
+    const simready = markdownSection(sources, "### SimReady");
+    assert.match(simready, /\[SimReady subset\]\(https:\/\/huggingface\.co\/datasets\/codepawl\/simready-glb\)/u);
+    assert.match(simready, /\[SimReady Central\]\(https:\/\/huggingface\.co\/spaces\/nvidia\/simready-central\)/u);
+    assert.match(simready, /`com\.nvidia\.simready\.packaging\.json`/u);
+    assert.match(simready, /`engine\/<asset>\/<asset>\.glb`/u);
+    assert.match(simready, /`Download with hf`/u);
+    assert.match(simready, /`\.metadata\/com\.nvidia\.simready\.packaging\.bom\.json`/u);
+    const openusd = markdownSection(conversion, "### OpenUSD");
     for (const item of ["references", "payloads", "textures", "metersPerUnit", "upAxis", "transforms"])
-      assert.ok(conversion.includes(item), item);
+      assert.match(openusd, new RegExp(`\\b${item}\\b`, "u"), item);
   });
 
   test("Validate every reachable installed guide and public command", async () => {
@@ -260,7 +275,7 @@ describe("installInstructions", () => {
 
 /** Read Host's registry through the same help entry a production calls. */
 async function hostOptions(): Promise<Map<string, Set<string>>> {
-  const host: IProductionHost = require("@automovie/host/executable");
+  const host: IProductionHost = require("@automovie/host");
   let output = "";
   const write = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
     output += String(chunk);

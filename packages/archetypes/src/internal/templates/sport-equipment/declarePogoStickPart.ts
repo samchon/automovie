@@ -134,11 +134,11 @@ export function declarePogoStickPart(input: {
   const frame = AutoMovieArchetypePart.frame(
     {
       base: { frame: identity, accepts: "both" },
-      barrelMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, bottom, 0], []), accepts: "base" },
-      stemMount: { frame: identity, accepts: "base" },
-      handleMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, stemLength, 0], [{ axis: "z", degrees: -90 }]), accepts: "base" },
-      leftPedalMount: { frame: AutoMovieArchetypeLocalFrame.turns([pedalX, pedalMidY, 0], []), accepts: "base" },
-      rightPedalMount: { frame: AutoMovieArchetypeLocalFrame.turns([AutoMovieArchetypeMeasure.product([-1, pedalX]), pedalMidY, 0], []), accepts: "base" },
+      barrelMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, bottom, 0], []), accepts: "support" },
+      stemMount: { frame: identity, accepts: "support" },
+      handleMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, stemLength, 0], [{ axis: "z", degrees: -90 }]), accepts: "support" },
+      leftPedalMount: { frame: AutoMovieArchetypeLocalFrame.turns([pedalX, pedalMidY, 0], []), accepts: "support" },
+      rightPedalMount: { frame: AutoMovieArchetypeLocalFrame.turns([AutoMovieArchetypeMeasure.product([-1, pedalX]), pedalMidY, 0], []), accepts: "support" },
       tipSlide: { frame: slideFrame, accepts: "support" },
     },
     { leftGrip, rightGrip, leftPedal, rightPedal },
@@ -147,8 +147,8 @@ export function declarePogoStickPart(input: {
   const plungerFrame = AutoMovieArchetypePart.frame(
     {
       base: { frame: slideFrame, accepts: "base" },
-      shaftMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, shaftBottom, 0], []), accepts: "base" },
-      footMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, ground, 0], []), accepts: "base" },
+      shaftMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, shaftBottom, 0], []), accepts: "support" },
+      footMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, ground, 0], []), accepts: "support" },
     },
     { foot: footSite },
   );

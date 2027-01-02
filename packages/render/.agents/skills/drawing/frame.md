@@ -29,7 +29,7 @@ Move a staged fluid's surface only with the waves listed in its motion; add no s
 
 ## Passes and seeks
 
-Run only the [passes for the selected mode](../../../docs/capture-requests.md#passes) and their dependencies. Reuse prepared schedules and geometry.
+Run only the passes the selected mode allows and their dependencies, as listed in the [pass reference](../../../docs/capture-requests.md#passes). Reuse prepared schedules and geometry.
 
 After sampling shutter times or trails, place the drawn second again. Let a seek replace a placement while its pass is pending.
 

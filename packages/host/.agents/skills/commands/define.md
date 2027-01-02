@@ -4,7 +4,7 @@ Keep every command, flag and path general across productions. Never add one for 
 
 Declare each production command once in the [command table](../../../src/internal/command/HOST_COMMANDS.ts). Leave launch to the CLI and accept its original argument vector. Change host and launcher error formatters together.
 
-Update help, scaffold scripts and affected production callers with each command change, and check [installed guidance placement](../../../../cli/.agents/skills/guidance/placement.md) when instruction updates are authorized. [Verify the command](verify.md) across productions.
+Update help, scaffold scripts and affected production callers with each command change. Check [installed guidance placement](../../../../cli/.agents/skills/guidance/placement.md) when instruction updates are authorized. [Verify the command](verify.md) across productions.
 
 ## Inputs
 
@@ -20,4 +20,4 @@ Update help, scaffold scripts and affected production callers with each command 
 - Import the compiler SDK only from `@automovie/compiler`. Route film calculations through it without importing `@automovie/film` directly.
 - Leave verdicts, durations, staged sample decoding, frame-grid windows, world-frame conventions and cache key descriptions to their owners.
 
-Resolve missing calculations through the [SDK handoff](../../../../compiler/.agents/skills/mission/ownership.md#missing-capabilities), returning and verifying results and findings through each affected command.
+Resolve missing calculations through the [SDK handoff](../../../../compiler/.agents/skills/mission/ownership.md#missing-capabilities). Return and verify results and findings through each affected command.

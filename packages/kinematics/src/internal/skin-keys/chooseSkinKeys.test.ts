@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsSkinKeys } from "../../services/AutoMovieKinematicsSkinKeys";
+import { AutoMovieKinematicsTieCarrying } from "../../services/AutoMovieKinematicsTieCarrying";
 import { dressTube } from "../test/dressTube";
 import { foldTube } from "../test/foldTube";
 
@@ -45,7 +46,15 @@ function compare(
   },
 ) {
   let solves: number = 0;
-  const counted: Skin = { ...skin, solve: (posed) => (++solves, skin.solve(posed)) };
+  const bends: number[] = [];
+  const counted: Skin = {
+    ...skin,
+    solve: (posed) => {
+      ++solves;
+      bends.push(posed.values[0]!);
+      return skin.solve(posed);
+    },
+  };
   const answer = AutoMovieKinematicsSkinKeys.choose({
     motion, body: 0, model, prepared: { ...prepared, skins: [counted] }, interval: motion.interval,
   });
@@ -96,7 +105,10 @@ function compare(
     assert.equal(warnings[0]!.kind, "undecided");
     assert.deepEqual(warnings[0]!.segments, ["model", "parts", skin.part]);
   }
-  const result = { ...worst, between, control, solves, keys: keys.length, pictures: all.length };
+  const result = {
+    ...worst, between, control, solves, keys: keys.length, pictures: all.length,
+    fallback: warnings[0]?.value ?? 0, distinctBends: new Set(bends).size, bends,
+  };
   assert.ok(moved > limit, "the rest surface alone would fail");
   assert.ok(worst.miss <= 1 && between.miss <= 1, JSON.stringify(result));
   return result;
@@ -179,6 +191,69 @@ test("a smooth stop keeps the whole certified hold between two moving pieces", (
   assert.deepEqual(keys[first]!.surface, keys[first + 1]!.surface);
   assert.ok(keys.every(({ heldUntil }, i) => i === first || heldUntil === undefined));
   assert.ok(keys.every(({ second }, i) => !i || second > keys[i - 1]!.second));
+});
+
+test("a skin cut keeps the active cubic basis and both limits at the next knot", () => {
+  const { motion: source, model } = foldTube();
+  const angle = 179.9;
+  const { motion } = bend(source, [0, 1, 2, 3], [
+    0, 0, 0, 0, 0, 0, 3 * angle, -2 * angle, angle, 0, -3 * angle, 2 * angle,
+  ]);
+  const interval = { start: 1.99, end: 2 };
+  const props = { motion, body: 0, interval };
+  const cut = AutoMovieKinematicsSkinKeys.cut(props);
+  const { valuesAt } = AutoMovieKinematicsTieCarrying;
+  assert.deepEqual(cut.interval, interval);
+  assert.deepEqual(cut.curves[0]!.times, Float64Array.of(1, 2));
+  assert.deepEqual(cut.curves[0]!.coefficients, motion.curves[0]!.coefficients.slice(4, 8));
+  assert.deepEqual(AutoMovieKinematicsSkinKeys.cut({ ...props, motion: cut }), cut);
+  for (const second of [1.99, 1.995, 2])
+    for (const side of ["left", "right"] as const)
+      assert.deepEqual(valuesAt(cut, 0, second, side), valuesAt(motion, 0, second, side));
+  assert.equal(valuesAt(cut, 0, 2, "right")[0], angle);
+  const point = AutoMovieKinematicsSkinKeys.cut({ ...props, interval: { start: 2, end: 2 } });
+  assert.equal(valuesAt(point, 0, 2, "right")[0], angle);
+  const pictures = [1.99, 1.995, 2];
+  assert.deepEqual(AutoMovieKinematicsSkinKeys.choose({ ...props, model, motion: cut, pictures }),
+    AutoMovieKinematicsSkinKeys.choose({ ...props, model, pictures }));
+});
+
+test("a skin cut at a repeated jump keeps the rise and the final terminal on their own sides", () => {
+  const { motion: source } = foldTube();
+  const { motion } = bend(source, [0, 2], [0, 0, 0, 0]);
+  const [curve, ...rest] = motion.curves;
+  const repeated = {
+    ...curve!, times: Float64Array.of(0, 1), coefficients: Float64Array.of(8, 16, 0, 0),
+    repeats: { count: 2, rise: Float64Array.of(32) }, terminal: Float64Array.of(64),
+  };
+  const { valuesAt } = AutoMovieKinematicsTieCarrying;
+  for (const [end, incoming, outgoing] of [[1, 24, 40], [2, 56, 96]] as const) {
+    const cut = AutoMovieKinematicsSkinKeys.cut({
+      motion: { ...motion, curves: [repeated, ...rest] }, body: 0, interval: { start: end - 0.25, end },
+    });
+    assert.equal(valuesAt(cut, 0, end - 0.125, "right")[0], incoming - 2);
+    assert.equal(valuesAt(cut, 0, end, "left")[0], incoming);
+    assert.equal(valuesAt(cut, 0, end, "right")[0], outgoing);
+  }
+});
+
+test("a skin cut outside the coordinate pieces holds the nearest value", () => {
+  const { motion: source } = foldTube();
+  const { motion } = bend(source, [0, 2], [0, 0, 0, 0]);
+  const [curve, ...rest] = motion.curves;
+  const short = {
+    ...curve!, times: Float64Array.of(0.5, 1.5), coefficients: Float64Array.of(8, 16, 0, 0),
+    terminal: Float64Array.of(64),
+  };
+  for (const [start, end, value] of [[0, 0.25, 8], [1.75, 2, 64]] as const) {
+    const cut = AutoMovieKinematicsSkinKeys.cut({
+      motion: { ...motion, curves: [short, ...rest] }, body: 0, interval: { start, end },
+    });
+    assert.deepEqual(cut.curves[0]!.times, Float64Array.of(start, end));
+    for (const side of ["left", "right"] as const)
+      for (const at of [start, end])
+        assert.equal(AutoMovieKinematicsTieCarrying.valuesAt(cut, 0, at, side)[0], value);
+  }
 });
 
 test("a terminal jump between two held poses keeps both solved sides", () => {

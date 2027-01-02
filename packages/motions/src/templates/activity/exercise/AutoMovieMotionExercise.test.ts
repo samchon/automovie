@@ -413,6 +413,20 @@ describe("Exercises by their names", (): void => {
     assert.deepEqual(["still", "ready", "effort1", "back1", "effort2", "back2", "end"].map(sitesOf(varied)), [FEET, toes, toes, FEET, toes, FEET, FEET]);
   });
 
+  test("an unloaded curl keeps only its performer and an empty timing map adds no clock", () => {
+    const props = { ...AGAIN, kind: "curl", count: 2 } as const;
+    const plain = AutoMovieMotionExercise.exercise(props);
+    const changed = AutoMovieMotionExercise.exercise({ ...props, seconds: { effort: 2 } });
+    assert.equal(findStatement(changed, "seconds", "group").statements.some(({ id }) => id === "effort"), true);
+    assert.deepEqual(AutoMovieMotionExercise.exercise({ ...props, seconds: {} }), plain);
+    assert.equal(plain.statements.some(({ id }) => id === "seconds"), false);
+    const way = findStatement(plain, "way", "group");
+    assert.deepEqual(way.statements.filter(({ id }) => id.endsWith("Grips")), []);
+    const supports = findStatement(way, "goes/way", "group").statements.flatMap((one) =>
+      one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "support" ? [one.aim.measure.bodies] : []);
+    assert.deepEqual(supports, [["a"]]);
+  });
+
   test("a shared bar counts once for balance while each hand keeps its own contacts", () => {
     const arrives = { type: "drawn", law: "even", mean: 0.2, deviation: 0.01, per: "occurrence", key: "grip" } as const;
     const closes = { ...arrives };
@@ -518,29 +532,113 @@ describe("Exercises by their names", (): void => {
     assert.deepEqual(jack.errors, []);
   });
 
-  test("a compiled skip brings back the supporting heel after landing", (): void => {
-    const skip = relationIntervals({ ...AGAIN, kind: "skip", order: ["right"] }, "leftHeel");
+  test.each(SIDES)("a compiled %s-lead skip brings back the supporting heel and keeps its supporting edge on the ground", (lead): void => {
+    const support = otherOf(lead);
+    const heel = `${support}Heel`;
+    const toes = `${support}ToePads`;
+    const skip = relationIntervals({ ...AGAIN, kind: "skip", order: [lead] }, heel);
+    const played = skip.played;
+    const beat = (name: string) => played.second("set/" + name);
     assert.equal(skip.intervals.length, 2);
-    assertNear(skip.intervals[0]![1], skip.played.second("set/loaded1"), "skip heel leaves at loaded1", 1e-6);
-    assertNear(skip.intervals[1]![0], skip.played.second("set/absorbed1"), "skip heel returns at absorbed1", 1e-6);
-    const toes = intervalsOf(skip.played, "leftToePads");
-    assert.equal(toes.length, 2);
-    assertNear(toes[0]![1], skip.played.second("set/takeoff1"), "skip toes leave at takeoff1", 1e-6);
-    assertNear(toes[1]![0], skip.played.second("set/landed1"), "skip toes return at landed1", 1e-6);
-    const hipHeight = (name: string) => skip.played.frame("a", null, skip.played.second("set/" + name)).position.y;
+    assertNear(skip.intervals[0]![1], beat("loaded1"), "skip heel leaves at loaded1", 1e-6);
+    assertNear(skip.intervals[1]![0], beat("absorbed1"), "skip heel returns at absorbed1", 1e-6);
+    const toeIntervals = intervalsOf(played, toes);
+    assert.equal(toeIntervals.length, 2);
+    assertNear(toeIntervals[0]![1], beat("takeoff1"), "skip toes leave at takeoff1", 1e-6);
+    assertNear(toeIntervals[1]![0], beat("landed1"), "skip toes return at landed1", 1e-6);
+    const hipHeight = (name: string) => played.frame("a", null, beat(name)).position.y;
     assert.ok(hipHeight("takeoff1") > hipHeight("loaded1"), "push up from the loaded leg");
     assert.ok(hipHeight("landed1") > hipHeight("absorbed1"), "sink on the landing leg");
-    const edge = (["loaded1", "takeoff1", "landed1", "absorbed1"] as const).map((beat) => {
-      const side = beat === "takeoff1" || beat === "absorbed1" ? "left" : "right";
-      const { rotation } = skip.played.frame("a", "leftToePads", skip.played.second("set/" + beat), side);
+    // The supporting toe pad bears throughout support and releases on the flight side.
+    const contacts = played.motion.relations.flatMap(({ b }, index) =>
+      b.type === "fixed" && b.body >= 0 && b.site >= 0 && played.motion.bodies[b.body]?.rig.sites[b.site]?.id === toes ? [index] : []);
+    assert.equal(contacts.length, 2, `contacts of ${toes}`);
+    const active = (second: number, side: "left" | "right") => {
+      const relations = played.reader.read({ second, side }).relations;
+      return contacts.some((index) => relations.includes(index));
+    };
+    for (const name of ["still", "loaded1", "absorbed1", "end"] as const)
+      for (const side of ["left", "right"] as const)
+        assert.ok(active(beat(name), side), `${toes} bears at ${name} from the ${side}`);
+    assert.ok(active(beat("takeoff1"), "left"), `${toes} still bears just before takeoff`);
+    assert.equal(active(beat("takeoff1"), "right"), false, `${toes} released just after takeoff`);
+    assert.equal(active(beat("landed1"), "left"), false, `${toes} still free just before landing`);
+    assert.ok(active(beat("landed1"), "right"), `${toes} bears just after landing`);
+    for (const side of ["left", "right"] as const)
+      assert.equal(active(beat("apex1"), side), false, `${toes} is free in flight from the ${side}`);
+    // The pad width stays level within 0.5 degrees and both endpoints of its lowest
+    // supporting edge lie on the ground plane.
+    const toeRelation = played.motion.relations[contacts[0]!]!;
+    const relationB = toeRelation.b;
+    if (relationB === undefined || relationB.type !== "fixed" || relationB.body < 0 || relationB.site < 0) assert.fail(`${toes} relation is not a fixed site`);
+    const staged = played.motion.bodies[relationB.body];
+    if (staged === undefined) assert.fail(`${toes} body ${relationB.body} is absent`);
+    const declaredSites = staged.rig.rig.sites;
+    if (declaredSites === undefined) assert.fail(`${toes} body ${relationB.body} has no declared sites`);
+    const declared = declaredSites[relationB.site];
+    if (declared === undefined || declared.surface.type !== "patch") assert.fail(`${toes} has no patch`);
+    const outline = declared.surface.outline;
+    // Keep the original left absorbed1 sample and add the right one, the intervening
+    // support beats and interval interiors on both leads. The rectangular patch is
+    // paired by common local z and opposite x; both endpoints of the lowest bearing
+    // width edge are checked individually on the ground.
+    const samples: readonly (readonly [string, number, "left" | "right"])[] = [
+      ["still", beat("still"), "right"], ["loaded1", beat("loaded1"), "right"],
+      ["takeoff1", beat("takeoff1"), "left"], ["landed1", beat("landed1"), "right"],
+      ["absorbed1-left", beat("absorbed1"), "left"], ["absorbed1-right", beat("absorbed1"), "right"],
+      ["end", beat("end"), "right"],
+      ["still", beat("still"), "left"], ["loaded1", beat("loaded1"), "left"],
+      ["landed1", beat("landed1"), "left"], ["end", beat("end"), "left"],
+      ["takeoff1", beat("takeoff1"), "right"],
+      ...(["left", "right"] as const).flatMap((side) => [
+        ["still-loaded1", (beat("still") + beat("loaded1")) / 2, side],
+        ["loaded1-takeoff1", (beat("loaded1") + beat("takeoff1")) / 2, side],
+        ["landed1-absorbed1", (beat("landed1") + beat("absorbed1")) / 2, side],
+        ["absorbed1-end", (beat("absorbed1") + beat("end")) / 2, side],
+      ] as const),
+    ];
+    const edge = samples.map(([name, second, side]) => {
+      const bearing = !(name === "landed1" && side === "left" || name === "takeoff1" && side === "right");
+      assert.equal(active(second, side), bearing, `${lead} ${name} ${side}`);
+      const { position, rotation } = played.frame("a", toes, second, side);
       const width = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });
-      return { beat, slope: width.y };
+      const corners = outline.map(({ x, z }) => {
+        const offset = AutoMovieGeometryQuaternion.rotateVector(rotation, { x, y: 0, z });
+        return { x: position.x + offset.x, y: position.y + offset.y, z: position.z + offset.z, localX: x, localZ: z };
+      });
+      const pairs = [...new Set(outline.map(({ z }) => z))].map((localZ) => corners.filter((corner) => corner.localZ === localZ));
+      const lowPair = pairs.reduce((a, b) => (Math.min(...a.map(({ y }) => y)) <= Math.min(...b.map(({ y }) => y)) ? a : b));
+      return {
+        beat: name, side, second, slope: width.y,
+        pairs: pairs.map((pair) => pair.map(({ x, y, z, localX, localZ }) => ({ x, y, z, localX, localZ }))),
+        supporting: lowPair.map(({ x, y }) => ({ x, y })),
+        corners: corners.map(({ y }) => y),
+      };
     });
-    assert.deepEqual(skip.errors, [], skip.errors.length ? [
+    const failures: string[] = [];
+    const widthLimit = Math.sin(0.5 * Math.PI / 180);
+    for (const { beat: name, side, slope, pairs, supporting, corners } of edge) {
+      assert.equal(pairs.length, 2);
+      assert.ok(pairs.flat().every((corner) => Object.values(corner).every(Number.isFinite)), `${lead} ${name} ${side}`);
+      if (pairs.some((pair) => pair.length !== 2 || pair[0]!.localX * pair[1]!.localX >= 0)) failures.push(`${lead}-lead ${name} ${side} patch pairs do not have two opposite-x endpoints: ${JSON.stringify(pairs)}`);
+      if (supporting.length !== 2) failures.push(`${lead}-lead ${name} ${side} supporting edge has ${supporting.length} endpoints: ${JSON.stringify(supporting)}`);
+      const low = Math.min(...corners);
+      const label = `${lead}-lead ${name} ${side}`;
+      const requireEdge = (accepted: boolean, message: string): void => {
+        if (!accepted) failures.push(`${label} ${message}`);
+      };
+      requireEdge(Math.abs(low) <= 0.001, `lowest corner is ${low} m from the ground`);
+      requireEdge(corners.filter((y) => y <= low + 1e-6).length >= 2, "fewer than two corners at the lowest edge");
+      requireEdge(Math.abs(slope) <= widthLimit, `pad width slope ${slope} exceeds ${widthLimit}`);
+      for (const [index, { y }] of supporting.entries()) {
+        requireEdge(Math.abs(y) <= 0.001, `supporting edge endpoint ${index} is ${y} m from the ground`);
+      }
+      requireEdge(corners.every((y) => y >= -0.001 && y < Infinity), `invalid pad heights ${JSON.stringify(corners)}`);
+    }
+    const diagnostics = [
       "Toe edge " + JSON.stringify(edge),
-      traceLegLimit(skip.played, "a", "leftUpperLeg", ["leftHeel", "leftToePads"], ["leftLowerLeg", "leftToes"]),
-    ].join("\n") : undefined);
-    for (const { beat, slope } of edge)
-      assertNear(slope, 0, beat + " pad width", Math.sin(0.5 * Math.PI / 180));
+      traceLegLimit(played, "a", `${support}UpperLeg`, [heel, toes], [`${support}LowerLeg`, `${support}Toes`]),
+    ].join("\n");
+    assert.deepEqual([...failures, ...skip.errors.map((error) => `skip error: ${JSON.stringify(error)}`)], [], diagnostics);
   });
 });

@@ -12,7 +12,8 @@ export namespace AutoMovieIngestCamera {
    * container in source units (metres, radians, seconds).
    *
    * Malformed camera records or unsupported pointer targets are reported in
-   * `findings` while preserving all valid cameras and tracks.
+   * `findings`. Each node uses the first animation that moves its pose or lens.
+   * Later independent takes are reported and left out.
    *
    * @param bytes Complete glTF or GLB container, borrowed for the read.
    * @param options Access to external buffers.
@@ -29,6 +30,9 @@ export namespace AutoMovieIngestCamera {
    * the composed world-space pose, evaluated lens and Film-compatible
    * `IAutoMovieFilmView["lens"]` when sensor size, aspect and finite clip
    * planes are known (never guessing omitted sensor dimensions).
+   *
+   * @throws RangeError for a nonfinite time, a nonrigid view after removing
+   *   axis magnitudes, or a lens outside its projection domain.
    */
   export function sample(
     camera: IAutoMovieCameraImport.ICamera,

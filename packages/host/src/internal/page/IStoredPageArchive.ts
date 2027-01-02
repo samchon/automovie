@@ -11,4 +11,7 @@ export interface IStoredPageArchive {
 
   /** Last use, in milliseconds since 1970. */
   readonly usedAt: number;
+
+  /** The file generation observed when it was listed, when known. */
+  readonly identity?: string;
 }

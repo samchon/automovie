@@ -147,10 +147,10 @@ export function declareJavelinPart(input: {
   const frame = AutoMovieArchetypePart.frame(
     {
       base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-      headMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
-      shaftMount: AutoMovieArchetypeLocalFrame.port(shaftAt, "base"),
-      tailMount: AutoMovieArchetypeLocalFrame.port(tailAt, "base"),
-      cordMount: AutoMovieArchetypeLocalFrame.port(cordAt, "base"),
+      headMount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
+      shaftMount: AutoMovieArchetypeLocalFrame.port(shaftAt, "support"),
+      tailMount: AutoMovieArchetypeLocalFrame.port(tailAt, "support"),
+      cordMount: AutoMovieArchetypeLocalFrame.port(cordAt, "support"),
       balanceAxis: AutoMovieArchetypeLocalFrame.port(tailAt, "support"),
       grip: AutoMovieArchetypeLocalFrame.port(grip.frame, "support"),
       tip: AutoMovieArchetypeLocalFrame.port(tip.frame, "support"),

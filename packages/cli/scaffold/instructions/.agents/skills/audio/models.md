@@ -2,7 +2,7 @@
 
 Follow [model choice](../production/model-choice.md) and [check rights](acquisition.md#source-choice). Verify languages, inputs, controls, normalization, limits, formats and seeds in the exact checkpoint or endpoint guide.
 
-Choose by the required performance and the rights to use the voice, recording, code and weights.
+Choose by the required performance and the rights to use the voice, recording, code and weights. Version, license and feature claims in these lists are unverified until checked against the linked provider documentation.
 
 ## Speech
 
@@ -58,4 +58,4 @@ Choose by the required performance and the rights to use the voice, recording, c
 
 ## Combined audio
 
-Before selecting native audio in the Codex or ChatGPT UI, check availability and current limits for stereo effects, room tone, instrumental music, scripted narration, timeline cues and mix changes. Never use that route for voice cloning, singing, lyrics, artist imitation or uploading or editing existing audio. Follow [take adoption](acquisition.md#take-adoption) for exports.
+For native audio from a chat interface, check availability and current limits for stereo effects, room tone, instrumental music, scripted narration, timeline cues and mix changes. Never use that route for voice cloning, singing, lyrics, artist imitation or uploading or editing existing audio. Follow [take adoption](acquisition.md#take-adoption) for exports.

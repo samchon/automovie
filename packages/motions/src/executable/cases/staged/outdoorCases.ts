@@ -93,7 +93,7 @@ function digs(): IStagedCase {
   });
   return goesOn("outdoor-shovel-dig", shown, {
     seconds: 0, things: () => [laden(lying(partModel("shovel", AutoMovieArchetypeShovel.part({ width: 0.22, length: 1.12, crossbar: 0.11, shaftDiameter: 0.035, kg: 2.3 })), { at: stand }), {
-      site: "face", part: "head", loads: moments.map((index) => ({ during: during(at(`set/back${index}`), at(`set/pried${index}`)), radius: 0.1, volume: scooped, of: { body: "earth", layer: "loose" } })),
+      site: "face", part: "blade:blade", loads: moments.map((index) => ({ during: during(at(`set/back${index}`), at(`set/pried${index}`)), radius: 0.1, volume: scooped, of: { body: "earth", layer: "loose" } })),
     }), diggable({
       at: { x: -0.1, z: 0.57 }, half: { x: 0.25, z: 0.28 }, depth: 0.25, by: ["shovel"],
       heap: moments.map((index) => ({ during: during(at(`set/swung${index}`), at(`set/dumped${index}`)), at: onPart("shovel", "face"), radius: 0.15, volume: scooped, of: { body: "shovel", layer: "load" } })),
@@ -131,7 +131,7 @@ function plants(): IStagedCase {
     things: () => [
       // The trowel and the plug push more earth aside than the blade bears, so its load names no layer that it comes from.
       laden(lying(partModel("trowel", AutoMovieArchetypeGardenTool.part({ kind: "handTrowel" })), { at: { ...beside, y: 0 } }), {
-        site: "scoopBlade", part: "blade", loads: [{ during: during(at("digs/arrival1"), at("digs/arrival2")), radius: 0.04, volume: scooped }],
+        site: "scoopBlade", part: "blade:blade", loads: [{ during: during(at("digs/arrival1"), at("digs/arrival2")), radius: 0.04, volume: scooped }],
       }),
       lying(partModel("seedling", AutoMovieArchetypeGardenTool.part({ kind: "seedlingPlug" })), { at: { ...pot, y: 0 } }), diggable({
         at: { x: 0, z: bed + 0.02 }, half: { x: 0.14, z: 0.14 }, depth: 0.15, by: ["trowel", "seedling"], heap: [{ during: during(at("digs/arrival3", -0.1), at("digs/arrival3")), at: blade, radius: 0.04, volume: scooped, of: { body: "trowel", layer: "load" } }],

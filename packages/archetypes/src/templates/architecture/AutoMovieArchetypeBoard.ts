@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeBoard {
   export type IInput = IPartParams;
 
   /** Declare a wall-mounted board as a reusable part exposing `face` (and `top` when a tray is present). */
-  export function part(params: IPartParams = { kind: "whiteboard" }): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBoardPart(params);
   }
 }

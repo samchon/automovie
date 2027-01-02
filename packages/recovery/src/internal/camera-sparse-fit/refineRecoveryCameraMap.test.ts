@@ -8,10 +8,10 @@ import type {
   IAutoMovieRecoveryMapPose,
 } from "../contracts";
 
+import * as projection from "../camera-calibration/projectRecoveryMapPoint";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
-import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import { evaluateRecoveryScenePoint } from "../camera-scene/evaluateRecoveryScenePoint";
 import { prepareRecoveryMapEvaluation } from "./prepareRecoveryMapEvaluation";
 import { refineRecoveryCameraMap } from "./refineRecoveryCameraMap";
@@ -55,6 +55,40 @@ describe("refineRecoveryCameraMap", (): void => {
       assert.equal(evaluate(state, 0.01, 0, 0, () => false), null);
     }
     assert.deepEqual(rejected, [0, 0]);
+  });
+
+  test("pixel-only rejection leaves derivatives to accepted camera states", () => {
+    for (const count of [8, 16]) {
+      const state = { poses: fixture.poses, landmarks: landmarks(0.1, count) };
+      // Pixel projection and copying the chart read fx and cx equally.
+      // The two x-gradient terms each need fx once more, and neither uses cx.
+      let focal = 0;
+      let center = 0;
+      const observed = intrinsics.map((matrix) => new Proxy(matrix, {
+        get(target, key, receiver): unknown {
+          if (key === "0") ++focal;
+          if (key === "2") ++center;
+          return Reflect.get(target, key, receiver);
+        },
+      }));
+      const evaluate = prepareRecoveryMapEvaluation(observed, policy.lossScalePx);
+      assert.equal(evaluate(state, 0.01, 0, 0, () => true), null);
+      assert.deepEqual([focal, center], [1, 1]);
+      focal = center = 0;
+      for (const landmark of state.landmarks)
+        for (const { viewIndex } of landmark.observations)
+          assert.ok(projection.projectRecoveryMapPoint(state.poses[viewIndex]!, landmark.point, observed[viewIndex]!));
+      assert.deepEqual([focal, center], [9 * count, 3 * count]);
+      focal = center = 0;
+      const fit = requireRecoveryValue(refineRecoveryCameraMap(
+        fixture.poses, landmarks(0, count), observed, policy, budget, () => undefined,
+      ));
+      assert.equal(fit.report.termination, "gradient");
+      assert.equal(fit.report.observationCount, 3 * count);
+      assert.equal(focal - center, 2 * 3 * count);
+      for (const { id, point } of fit.landmarks)
+        assert.ok(near(point, fixture.points[id]!, 1e-4));
+    }
   });
 
   test("stops on the gradient at the exact state after one poll", (): void => {
@@ -177,7 +211,7 @@ describe("refineRecoveryCameraMap", (): void => {
     }));
     function errors(map: Pick<IAutoMovieRecoveryMapJointResult, "poses" | "landmarks">): number[] {
       return map.landmarks.flatMap(({ point, observations }): number[] => observations.map(({ viewIndex, pixel }): number => {
-        const [x, y] = projectRecoveryMapPoint(map.poses[viewIndex]!, point, intrinsics[viewIndex]!)!.pixel;
+        const [x, y] = projection.projectRecoveryMapPoint(map.poses[viewIndex]!, point, intrinsics[viewIndex]!)!.pixel;
         return Math.hypot(x - pixel[0], y - pixel[1]);
       }));
     }

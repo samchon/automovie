@@ -11,8 +11,9 @@ import { sampleWorking } from "./sampleWorking";
  * them until it is released.
  */
 export function indexParts(store: IStore, kept: IKept): void {
-  if (kept.parts !== undefined || kept.bytes === undefined) return;
+  if (kept.parts !== undefined) return;
   const { bytes, named } = kept;
+  if (!bytes && !named.length) return;
   const trial = store.activeTrial;
   const recorded: Set<object> = new Set();
   kept.parts = recorded;
@@ -34,12 +35,14 @@ export function indexParts(store: IStore, kept: IKept): void {
       }
     }
   }
+  let transferred = 0;
   for (const [i, { item, digest, start, end, first }] of named.entries()) {
     trial?.debit("dependencies");
+    if (!bytes && digest !== null) transferred += 6 * 8 + 2 * digest.length;
     if (recorded.has(item) || store.kept.has(item)) continue;
     const part: IIndexedPart | undefined = store.partDigests.get(item);
-    recorded.add(item);
     if (part !== undefined) {
+      recorded.add(item);
       refer(part);
       continue;
     }
@@ -56,15 +59,24 @@ export function indexParts(store: IStore, kept: IKept): void {
     }
     const indexed: IIndexedPart = {
       digest,
-      bytes: digest === null ? bytes.subarray(start, end) : undefined,
+      bytes: digest === null ? bytes?.subarray(start, end) : undefined,
       inner,
       references: 1,
     };
-    store.partDigests.set(item, indexed);
     if (indexed.bytes) chargeMetadata(store, indexed.bytes.buffer, indexed.bytes.buffer.byteLength);
-    chargeMetadata(store, indexed, 8 * (6 + inner.length) + 2 * (digest?.length ?? 0));
+    try {
+      chargeMetadata(store, indexed, 8 * (6 + inner.length) + 2 * (digest?.length ?? 0));
+    } catch (error) {
+      if (indexed.bytes) chargeMetadata(store, indexed.bytes.buffer);
+      throw error;
+    }
+    store.partDigests.set(item, indexed);
+    recorded.add(item);
   }
-  const slots: number = recorded.size * 8;
+  // Large roots only held these names until their first nested use. The
+  // index now owns each digest, including any shared with another root.
+  if (transferred) kept.prepared = { digest: kept.digest, bytes: undefined, named: [] };
+  const slots: number = recorded.size * 8 - transferred;
   kept.metadataBytes = (kept.metadataBytes ?? 0) + slots;
   store.bytes += slots;
   store.peak = Math.max(store.peak, store.bytes);

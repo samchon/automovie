@@ -265,6 +265,30 @@ describe("AutoMovieRenderSceneLayout.prepareEnvironmentDrawGroups (#8760)", (): 
       position: { x: 0, y: 0, z: -6 },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     };
+    const rideDelta: IAutoMovieRigidTransform = {
+      position: { x: 1, y: 2, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    const composePose = (
+      rest: IAutoMovieRigidTransform,
+      delta: IAutoMovieRigidTransform,
+    ): IAutoMovieRigidTransform => {
+      const deltaRotation = new THREE.Quaternion(
+        delta.rotation.x, delta.rotation.y, delta.rotation.z, delta.rotation.w,
+      );
+      const restRotation = new THREE.Quaternion(
+        rest.rotation.x, rest.rotation.y, rest.rotation.z, rest.rotation.w,
+      );
+      const position = new THREE.Vector3(rest.position.x, rest.position.y, rest.position.z)
+        .applyQuaternion(deltaRotation)
+        .add(new THREE.Vector3(delta.position.x, delta.position.y, delta.position.z));
+      const rotation = deltaRotation.multiply(restRotation);
+      return {
+        position: { x: position.x, y: position.y, z: position.z },
+        rotation: { x: rotation.x, y: rotation.y, z: rotation.z, w: rotation.w },
+      };
+    };
+    const posedA: IAutoMovieRigidTransform = composePose(restA, rideDelta);
 
     const baseProd = createTestProduction([{ shot: "ride", duration: 4 }]);
     const production: IAutoMovieProductionReader = Object.assign(
@@ -292,7 +316,7 @@ describe("AutoMovieRenderSceneLayout.prepareEnvironmentDrawGroups (#8760)", (): 
               entryId: "kit/a",
               path: ["kit", "a"],
               iterations: [],
-              frame: restA,
+              frame: riding ? posedA : restA,
               model: null,
               bounds: null,
               anchored: false,
@@ -316,12 +340,7 @@ describe("AutoMovieRenderSceneLayout.prepareEnvironmentDrawGroups (#8760)", (): 
             { placement: "kit/b", model: kitModel },
           ];
           const ridingPlacementDeltas: Readonly<Record<string, IAutoMovieRigidTransform>> = riding
-            ? {
-                "kit/a": {
-                  position: { x: 1, y: 2, z: 0 },
-                  rotation: { x: 0, y: 0, z: 0, w: 1 },
-                },
-              }
+            ? { "kit/a": rideDelta }
             : {};
           return {
             success: true as const,
@@ -339,7 +358,7 @@ describe("AutoMovieRenderSceneLayout.prepareEnvironmentDrawGroups (#8760)", (): 
                 },
                 draws,
                 instances: [],
-                ridingPlacementDeltas,
+                ...(productionSecond === 0.5 ? {} : { ridingPlacementDeltas }),
                 surfaceGraphics: [],
                 practicalSurfaces: [],
                 flames: [],
@@ -403,6 +422,10 @@ describe("AutoMovieRenderSceneLayout.prepareEnvironmentDrawGroups (#8760)", (): 
       camera.updateMatrixWorld(true);
       const hit = AutoMovieRenderInspection.pick({ scene, camera, point: { u: 0.5, v: 0.5 } });
       assert.equal(hit.hits[0]?.attributes.find((a) => a.id === "node")?.value, "kit/a");
+      await subject.seek(0.5);
+      assert.deepEqual(readWorld("kit/a").pos.toArray(), aRest.pos.toArray());
+      await subject.seek(1.0);
+      assert.deepEqual(readWorld("kit/a").pos.toArray(), aRide.pos.toArray());
 
       // 3. Insert earlier entry kit/lead at t = 1.5, remove at t = 2.0, then seek backward to t = 0.25 (reset):
       //    kit/a stays composed by occurrence identity and returns to exact restA; kit/b stays fixed.

@@ -1,6 +1,8 @@
 # Pose tolerances
 
-For distance, angle and time, use the statement's [tolerance](../../../../../.agents/skills/optimization/solving.md#tolerance) for each quantity it specifies and the staging's for the rest. Add no allowance.
+For distance, angle and time, use the statement's [tolerance](../../../../../.agents/skills/optimization/solving.md#tolerance) for each quantity it specifies and the staging's for the rest.
+
+Add no allowance.
 
 - Resolve body-relative distances at the declared scale.
 - Hold rig laws and stated couplings to one tenth of the applicable tolerance. Reserve the remainder for contacts.

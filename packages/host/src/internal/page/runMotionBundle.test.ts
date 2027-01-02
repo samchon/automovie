@@ -1,5 +1,6 @@
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
 import assert from "node:assert/strict";
+import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "vitest";
 
@@ -63,6 +64,45 @@ test("motion findings arrive on the caller's stack and stay local across async e
   assert.deepEqual(lines, [...first, ...first]);
   assert.deepEqual(await second, { staging: "other", declarations: [] });
   assert.equal(host.__automovieMotionProgress, previous);
+});
+
+test("reports external file reads and marks a non-path read as unknown", async (): Promise<void> => {
+  const file: string = path.resolve("package.json");
+  const reads: (string | null)[] = [];
+  const value: unknown = await runMotionBundle(
+    path.resolve("reader.ts"),
+    `const fs = require("node:fs");
+     try { fs.readFileSync(${JSON.stringify(file)}, "utf8"); } catch {}
+     try { fs.readFileSync(999999); } catch {}
+     exports.default = { read: true };`,
+    (line: string): never => assert.fail(line),
+    (read: string | null): void => { reads.push(read); },
+  );
+  assert.deepEqual(value, { read: true });
+  assert.deepEqual(reads, [file, null]);
+});
+
+test("preserves native methods and promise aliases but marks their reads unverified", async () => {
+  const file = path.resolve("package.json");
+  const reads: (string | null)[] = [];
+  const value = await runMotionBundle(
+    path.resolve("reader.ts"),
+    `const fs = require("fs");
+     const promises = require("node:fs/promises");
+     const file = ${JSON.stringify(file)};
+     exports.default = promises.readFile(file, "utf8").then(text => [
+       fs === require("node:fs"),
+       promises === fs.promises,
+       promises.readFile === fs.promises.readFile,
+       fs.realpathSync.native(file),
+       text,
+     ]);`,
+    (line): never => assert.fail(line),
+    (read) => { reads.push(read); },
+    (): never => assert.fail("no synchronous whole-file witness"),
+  );
+  assert.deepEqual(value, [true, true, true, fs.realpathSync.native(file), fs.readFileSync(file, "utf8")]);
+  assert.deepEqual(reads, [file, null, null]);
 });
 
 test("a bundle gives any default export, and a failed module fails", async (): Promise<void> => {

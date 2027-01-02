@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareCrossbarPart } from "../../../internal/templates/sport-equipment/declareCrossbarPart";
-import { declareHighJumpPart } from "../../../internal/templates/sport-equipment/declareHighJumpPart";
+import { declareHighJumpPart } from "../../../internal/templates/high-jump/declareHighJumpPart";
 
 /** The apparatus of the high jump or pole vault. */
 export namespace AutoMovieArchetypeHighJump {
@@ -26,5 +26,3 @@ export namespace AutoMovieArchetypeHighJump {
   export function part(params?: IPartParams): IAutoMoviePartAssembly { return declareHighJumpPart(params); }
   export function crossbarPart(params?: IBarParams): IAutoMoviePartAssembly { return declareCrossbarPart(params); }
 }
-
-

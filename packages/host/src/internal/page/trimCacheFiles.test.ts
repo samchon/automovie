@@ -10,6 +10,16 @@ const files = [
 ];
 
 describe("trimCacheFiles", (): void => {
+  test("only explicit false keeps a busy file in the byte count", async () => {
+    const visited: string[] = [];
+    const kept = await trimCacheFiles([...files], 10, async (file) => {
+      visited.push(file);
+      return file === "old" ? false : undefined;
+    });
+    assert.deepEqual(visited, ["old", "middle"]);
+    assert.equal(kept, 8);
+  });
+
   for (const code of ["EBUSY", "EPERM", "EACCES", "ENOENT"])
     test(`accounts for ${code} when the oldest file cannot be removed`, async () => {
       const visited: string[] = [];

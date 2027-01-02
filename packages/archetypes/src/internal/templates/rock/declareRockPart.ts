@@ -1,3 +1,6 @@
+import { ROCK_BANDS } from "./ROCK_BANDS";
+import { ROCK_COLOR } from "./ROCK_COLOR";
+import { ROCK_UNITS } from "./ROCK_UNITS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf, IAutoMoviePartPort } from "@automovie/interface";
 
 import { AutoMovieArchetypeBlock } from "../../../primitives/shapes/AutoMovieArchetypeBlock";
@@ -13,11 +16,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A loose stone standing on its base, weighed by its density. */
 export function declareRockPart(
-  input: AutoMovieArchetypeRock.IPartParams,
-  sizeBands: typeof AutoMovieArchetypeRock.BANDS,
-  defaultColor: typeof AutoMovieArchetypeRock.COLOR,
-  units: typeof AutoMovieArchetypeRock.UNITS,
+  input: AutoMovieArchetypeRock.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const sizeBands: typeof AutoMovieArchetypeRock.BANDS = ROCK_BANDS;
+  const defaultColor: typeof AutoMovieArchetypeRock.COLOR = ROCK_COLOR;
+  const units: typeof AutoMovieArchetypeRock.UNITS = ROCK_UNITS;
   const kind = input.kind ?? "cobble";
   const bands = sizeBands[kind];
   const ball = input.form === "ball";

@@ -91,7 +91,7 @@ export function declareStageWheelPart(input: {
                   { axis: "x", degrees: 90 },
                 ],
               ),
-              accepts: "base",
+              accepts: "support",
             },
           },
         },

@@ -94,14 +94,16 @@ export function findRequirements(
       name,
       one,
     );
-    const known: KeptPart = firstPart(sources.map(({ part }) => part));
+    const known: KeptPart | null = sources.length === 0
+      ? null
+      : firstPart(sources.map(({ part }) => part));
     const found = whole ?? tellFaults(one, window, test(window, work
       ? (part) => {
-          const stands = known(part);
+          const stands = known === null ? null : known(part);
           if (stands === null) work.debit("operations");
           return stands;
         }
-      : known));
+      : known ?? (() => null)));
     // A retained answer can have a new statement number, or lose its last
     // unproved part when the played window ends earlier.
     const statement = one.statement >= 0 && staging.statements[one.statement]!.statement.type === "relation" &&

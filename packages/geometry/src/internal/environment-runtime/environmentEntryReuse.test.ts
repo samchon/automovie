@@ -237,11 +237,21 @@ describe("entries retained beside relations", () => {
       const site = (height: number, linked: boolean): IEnvironmentInput => yard([
         ...blocks(count, (i) => i === 0 ? { height } : i === 2 ? { on: ["late"] } : i > 2 ? { on: ["nowhere"] } : {}),
         block("waiting", 0, { on: ["sunk"], z: 9 }),
+        block("before", -4, { on: ["sunk", "absent"], z: 9 }),
         block("sunk", 4, { height: -1, z: 9 }),
         block("late", 8, { on: ["sunk"], z: 9 }),
+        // The root is published during placement, before height fails.
+        // A missing subanchor must still fail on either side of its owner.
+        block("after", 12, { on: ["sunk", "absent"], z: 9 }),
       ], linked ? { spaceLinks: [WALK] } : {});
       const first = step(site(1.5, true));
-      assert.ok(first.cold.faults.length >= count - 3 + 3);
+      assert.ok(first.cold.faults.length >= count - 3 + 3, JSON.stringify({ count, faults: told(first.cold) }));
+      assert.deepEqual(first.cold.faults.map((fault) => fault.segments), [
+        ...Array.from({ length: count - 3 }, (_, i) => ["entries", "m" + (i + 3), "place", "on"]),
+        ["entries", "before", "place", "on"],
+        ["entries", "after", "place", "on"],
+        ["entries", "sunk", "content", "height"],
+      ]);
       assert.deepEqual(lowerings([site(1.5, true), site(2, true), site(2, false), site(1.5, false), site(1.5, true)]),
         [1, 0, 1, 0]);
     }
@@ -322,8 +332,17 @@ describe("entries retained beside relations", () => {
         }] },
       );
       const plain = step(site(1.5, "#112233", 1.5));
+      const beforePaint = structuredClone(plain.warm.state.drawings);
       const painted = step(site(1.5, "#ddccbb", 1.5), plain.warm);
+      assert.notDeepEqual(painted.cold.state.drawings, beforePaint);
       const outside = step(site(1.5, "#ddccbb", 2), painted.warm);
+      assert.deepEqual(plain.warm.state.drawings, beforePaint);
+      // Changing the gate forces a layout replay. Only the gate drawing
+      // can change, so the repainted child must stay visible throughout.
+      const child = (snapshot: Snapshot) => snapshot.state.drawings.filter(({ placement }) =>
+        snapshot.state.layout.placements.some((row) => row.id === placement && row.path[0] === "court"));
+      assert.equal(child(outside.warm).length, count);
+      assert.deepEqual(child(outside.warm), child(painted.warm));
       const inside = step(site(2, "#ddccbb", 2), outside.warm);
       const undone = step(site(1.5, "#112233", 1.5), inside.warm);
       assert.deepEqual(undone.warm.state, plain.warm.state);

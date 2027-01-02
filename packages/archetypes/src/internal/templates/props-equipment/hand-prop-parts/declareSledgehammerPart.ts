@@ -1,3 +1,4 @@
+import { SLEDGEHAMMER_REFERENCE } from "./SLEDGEHAMMER_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSledgehammer } from "../../../../templates/props/AutoMovieArchetypeSledgehammer";
@@ -37,9 +38,9 @@ const DEFAULTS = {
 
 /** A two-handed sledgehammer or pickaxe standing on its head at the origin, handle up `+Y`. */
 export function declareSledgehammerPart(
-  params: AutoMovieArchetypeSledgehammer.IPartParams,
-  reference: typeof AutoMovieArchetypeSledgehammer.REFERENCE,
+  params: AutoMovieArchetypeSledgehammer.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeSledgehammer.REFERENCE = SLEDGEHAMMER_REFERENCE;
   const kind: AutoMovieArchetypeSledgehammer.Kind = params.kind ?? "sledgehammer";
   const form = params.form ?? SLEDGEHAMMER_FORMS[kind];
   const pick: boolean = form.head === "pick";

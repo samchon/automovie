@@ -53,7 +53,7 @@ export function placeRoot(
   const linear: IAutoMovieVector3 | null = rates && vectorAt(rates, place);
   const angular: IAutoMovieVector3 | null = rates &&
     (valid
-      ? turningSpeed(rotation, quaternionAt(rates, attitude), length)
+      ? turningSpeed(raw, rotation, quaternionAt(rates, attitude), length)
       : { x: 0, y: 0, z: 0 });
   if (!holder)
     return { root: { position, rotation }, velocity: linear && angular && { linear, angular } };
@@ -86,10 +86,19 @@ export function placeRoot(
 
 /** Degrees per second, in the axes in which the attitude is stated. */
 function turningSpeed(
+  raw: IAutoMovieQuaternion,
   q: IAutoMovieQuaternion,
   rate: IAutoMovieQuaternion,
   length: number,
 ): IAutoMovieVector3 {
+  // At positive identity the final dot term and each spatial product
+  // contribute +0. A negative zero in the rate can change the result.
+  if (
+    raw.x === 0 && raw.y === 0 && raw.z === 0 && raw.w === 1 &&
+    Object.is(rate.x, 0) && Object.is(rate.y, 0) &&
+    Object.is(rate.z, 0) && Object.is(rate.w, 0)
+  )
+    return { x: 0, y: 0, z: 0 };
   const along: number = qDot(q, rate);
   const across: IAutoMovieQuaternion = {
     x: rate.x - q.x * along,

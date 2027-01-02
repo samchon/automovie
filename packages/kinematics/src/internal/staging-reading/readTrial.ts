@@ -39,7 +39,7 @@ export function readTrial(
     openSet: undefined,
     cycleMembers: undefined,
     resolvedEdges: undefined,
-    tableRows: undefined,
+    tableRows: reading.tableRows ??= new Map(),
     mannerTargets: undefined,
     pendingManners: new Map(),
     resolved: undefined,

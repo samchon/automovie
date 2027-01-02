@@ -38,6 +38,7 @@ import { timeStaging } from "../test/trial/timeStaging";
 import { withTimed } from "../test/trial/withTimed";
 import { endReleases } from "./endReleases";
 import { isRated } from "./isRated";
+import { jointRows } from "./jointRows";
 import { releaseLocks } from "./releaseLocks";
 import { releaseJoints } from "./releaseJoints";
 import { releasedMembers } from "./releasedMembers";
@@ -211,6 +212,45 @@ describe("Index release starts and active rates by body and coordinate", () => {
 });
 
 describe("A release", (): void => {
+  test("an attached phase still reads the release index but skips the joint list", (): void => {
+    const timed: ITimed = time([
+      release("first", "0", "1", { joints: ["h1"] }),
+      release("again", "3", "4", { joints: ["h1"] }),
+    ]);
+    const body: ITimed["staging"]["bodies"][number] = timed.staging.bodies[0]!;
+    let visits: number = 0;
+    const rig: IAutoMovieRig = {
+      ...body.rig.rig,
+      joints: body.rig.rig.joints!.map((joint) => ({
+        ...joint,
+        get id(): string {
+          ++visits;
+          return joint.id;
+        },
+      })),
+    };
+    const staging: ITimed["staging"] = {
+      ...timed.staging, bodies: [{ ...body, rig: { ...body.rig, rig } }],
+    };
+    const index: ReturnType<typeof jointRows.prepare> = jointRows.prepare();
+    const reads: number[] = [];
+    const members: readonly ILooseRequest.IMember[] = releasedMembers({
+      staging,
+      schedule: timed.schedule,
+      jointIndex: (statements) => {
+        reads.push(visits);
+        return index(statements);
+      },
+    });
+    assert.deepEqual(members.map((member) => secondsOf(timed, member)), [
+      [0, 1, ["h1"]], [3, 4, ["h1"]],
+    ]);
+    assert.deepEqual(reads, timed.schedule.phases
+      .filter(({ interval }) => interval.start < interval.end)
+      .map(({ interval }) => interval.start === 0 ? 0 : 2));
+    assert.equal(visits, 4);
+  });
+
   test("frees its joints for its time, in a loose part behind those of the rig", (): void => {
     const timed: ITimed = time([
       release("second", "1", "3", { joints: ["h1"] }),

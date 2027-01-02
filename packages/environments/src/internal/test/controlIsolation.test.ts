@@ -1,9 +1,12 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import type {
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieEnvironment,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentFurnishing,
+  IAutoMovieModelPlace,
   IAutoMoviePartOpening,
   IAutoMoviePartSpace,
 } from "@automovie/interface";
@@ -328,6 +331,88 @@ function bridges(): IAutoMovieEnvironmentDeclaration {
     openings: sides.map(([id]) => install(id, "ground", "door")),
   }));
 }
+
+test("a retained bridge reader selects one opening at the boundary and restores it on rewind", () => {
+  const west = ["west", "ground", "door"] as const;
+  const east = ["east", "ground", "door"] as const;
+  const prepared = (() => {
+    using owner = new AutoMovieCompiler();
+    const environment = pose(owner, bridges());
+    const paths: Path[] = [west];
+    const read = owner.environment.preparePose!(environment, paths);
+    paths[0] = east;
+    const changed = owner.environment.compile({ type: "environment", id: "town", entries: [] });
+    assert.ok(changed.success);
+    return { api: owner.environment, read };
+  })();
+  const states = [
+    { path: west, from: 1, state: { swing: [60] } },
+    { path: west, from: 1, state: { swing: [90] } },
+    { path: west, from: 2, state: { swing: [0] } },
+  ];
+  for (const [at, open] of [
+    [0, false], [1 - Number.EPSILON / 2, false], [1, true], [2 - Number.EPSILON, true], [2, false], [1, true], [0, false],
+  ] as const) {
+    using fresh = new AutoMovieCompiler();
+    const expected = pose(fresh, bridges(), open ? [[west, 90]] : []);
+    const result = prepared.read({ states, at });
+    assert.ok(result.success, JSON.stringify(!result.success && result.errors));
+    const graph = prepared.api.routeGraph(result.value);
+    assert.ok(graph.success);
+    assert.deepEqual(graph, fresh.environment.routeGraph(expected));
+    const display = prepared.api.display(result.value);
+    assert.deepEqual(display, fresh.environment.display(expected));
+    assert.ok(display.success);
+    for (const path of [west, east]) {
+      const placement: IAutoMovieEnvironment.IPlacement | undefined =
+        result.value.placements.find((row) => JSON.stringify(row.path) === JSON.stringify(path));
+      assert.ok(placement);
+      const sites: readonly IAutoMovieModelPlace[] | null | undefined =
+        display.value.find((row: IAutoMovieCompilerEnvironment.IDraw): boolean =>
+          row.placement === placement.id)?.model.affordances;
+      assert.ok(sites);
+      const hinge: IAutoMovieModelPlace | undefined = sites.find((site) => site.id === "swing");
+      assert.ok(hinge && "kind" in hinge && hinge.kind === "hinge");
+      assert.deepEqual(hinge.frame.translation, { x: -0.45, y: 1, z: 0 });
+      assert.equal(hinge.travel, 120);
+      const tip: IAutoMovieModelPlace | undefined = sites.find((site) => site.id === "tip");
+      assert.ok(tip);
+      const turned = path === west && open;
+      assert.ok(nclose(tip.frame.translation.x, turned ? -0.45 : 0.45, TOLERANCE));
+      assert.ok(nclose(tip.frame.translation.z, turned ? -0.9 : 0, TOLERANCE));
+    }
+    if (!open) {
+      const explicit = pose(fresh, bridges(), [[west, 0]]);
+      assert.deepEqual(fresh.environment.display(explicit), display);
+      assert.deepEqual(fresh.environment.routeGraph(explicit), graph);
+      assert.deepEqual(fresh.environment.collisionWorld(explicit), fresh.environment.collisionWorld(expected));
+    }
+    assert.deepEqual(prepared.api.collisionWorld(result.value), fresh.environment.collisionWorld(expected));
+    for (const [name, width] of [["west-span", open ? 0.6 : 0], ["east-span", 0]] as const) {
+      const links = graph.value.links.filter(({ connectorId }) => connectorId.split("/").includes(name));
+      assertWidths(links.map(({ sections }) => Math.min(...sections.map((section) => section.width))), [width, width]);
+    }
+  }
+  const invalid = {
+    at: 1, states: [...states, { path: east, state: { swing: [90] } }], released: ["unknown"],
+  };
+  const partial = prepared.read(invalid);
+  assert.ok(!partial.success && partial.value);
+  assert.deepEqual(partial.errors.map(({ segments }) => segments), [["states", 3, "path"], ["released", 0]]);
+  assert.deepEqual(partial.errors.map(({ producer, kind, value, reason }) => [producer, kind, value, reason]), [
+    ["environment.pose", "placement", null, "Select this placement before reading its pose."],
+    ["environment.pose", "placement", null, "No releasable placement unknown"],
+  ]);
+  assert.deepEqual(partial.warnings ?? [], []);
+  using clean = new AutoMovieCompiler();
+  const freshRead = clean.environment.preparePose!(pose(clean, bridges()), [west]);
+  assert.deepEqual(freshRead(invalid), partial);
+  const restored = prepared.read({ at: 1, states });
+  assert.ok(restored.success);
+  assert.deepEqual(restored.warnings ?? [], []);
+  assert.deepEqual(partial.value, restored.value);
+  assert.deepEqual(prepared.read(invalid), partial);
+});
 
 test("Feature.passage narrows a fitted end by the posed leaf", () => {
   using owner = new AutoMovieCompiler();

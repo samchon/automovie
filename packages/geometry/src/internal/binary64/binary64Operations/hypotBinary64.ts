@@ -27,7 +27,14 @@ export function hypotBinary64(
   z: number = 0,
   w: number = 0,
 ): number {
-  const a: number = Math.abs(x), b: number = Math.abs(y), c: number = Math.abs(z), d: number = Math.abs(w);
+  const a: number = Math.abs(x), b: number = Math.abs(y), c: number = Math.abs(z);
+  if (w === 0 && typeof z === "number") {
+    const largest: number = Math.max(a, b, c);
+    if (largest > LEAST && largest < MOST)
+      return Math.sqrt(x * x + y * y + z * z);
+    if (largest === 0) return 0;
+  }
+  const d: number = Math.abs(w);
   const greatest: number = Math.max(a, b, c, d);
   if (greatest > LEAST && greatest < MOST)
     return Math.sqrt(x * x + y * y + (z * z + w * w));

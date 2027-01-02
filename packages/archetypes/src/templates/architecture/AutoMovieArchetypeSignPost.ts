@@ -1,3 +1,4 @@
+import { SIGN_POST_CHOICES } from "../../internal/templates/sign-post/SIGN_POST_CHOICES";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -18,7 +19,7 @@ export namespace AutoMovieArchetypeSignPost {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = SIGN_POST_UNITS;
   export const MODELS = SIGN_POST_MODELS;
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> = SIGN_POST_BANDS;
-  export const CHOICES = { model: Object.keys(MODELS) as readonly Model[] } as const;
+  export const CHOICES = SIGN_POST_CHOICES;
   export const REFERENCE = SIGN_POST_REFERENCE;
   export interface IPartParams extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
     readonly model?: Model;

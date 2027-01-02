@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
@@ -39,6 +40,27 @@ test("Cart routes trolley and wheelbarrow kinds", () => {
   assert.ok(barrow.sites?.some((site) => site.id === "rightGrip"), "wheelbarrow rightGrip");
   assert.ok(barrow.sites?.some((site) => site.id === "load"), "wheelbarrow load");
   assert.ok(barrow.controls?.wheelSpin, "wheelbarrow wheelSpin");
+});
+
+test("Cart carries the stated mass and hand positions through both hand cart routes", () => {
+  const trolley = read(AutoMovieArchetypeCart.part({
+    kind: "trolley", handleHeight: 1.04, mass: 24, rearCastors: "fixed",
+  }));
+  const barrow = read(AutoMovieArchetypeCart.part({
+    kind: "wheelbarrow", handleHeight: 0.68, handleSpacing: 0.64, mass: 16,
+  }));
+  assert.ok(trolley.weight && barrow.weight);
+  assertNear(trolley.weight.mass, 24, "trolley mass");
+  assertNear(barrow.weight.mass, 16, "wheelbarrow mass");
+  const grip = trolley.sites?.find(({ id }) => id === "grip");
+  assert.ok(grip);
+  assertNear(grip.frame.translation.y, 1.04, "push bar height");
+  for (const [name, x] of [["leftGrip", 0.32], ["rightGrip", -0.32]] as const) {
+    const handle = barrow.sites?.find(({ id }) => id === name);
+    assert.ok(handle);
+    assertNear(handle.frame.translation.x, x, name);
+    assertNear(handle.frame.translation.y, 0.68, name);
+  }
 });
 
 test("Cart routes wagon, carriage, chariot, limber and rickshaw kinds", () => {

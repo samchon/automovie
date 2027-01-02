@@ -35,7 +35,11 @@ export interface IGarmentTouch {
     place: Float64Array,
   ) => number;
 
-  /** Read any part of the surface nearest to a point as `near` does, and `Infinity` beyond `reach` metres. */
+  /**
+   * Read the nearest support strictly inside the radius before rounding its
+   * signed distance. A result equal to the radius can therefore be inside.
+   * Return `Infinity` for no support, including exact equality at the limit.
+   */
   readonly any: (
     x: number,
     y: number,

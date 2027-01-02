@@ -12,14 +12,12 @@ export function projection(
   lens: IAutoMovieFilmView["lens"],
 ): IAutoMovieFilmView.IProjection | null {
   const { near, far, focalLength, sensorWidth, sensorHeight, shiftX, shiftY } = lens;
-  if (
-    near <= 0 ||
-    far <= near ||
-    focalLength <= 0 ||
-    sensorWidth <= 0 ||
-    sensorHeight <= 0
-  )
-    return null;
+  const orderedLens: boolean = near > 0 &&
+    far > near &&
+    focalLength > 0 &&
+    sensorWidth > 0 &&
+    sensorHeight > 0;
+  if (!orderedLens) return null;
   function edge(shift: number, size: number): number {
     const offset = shift + size / 2;
     // Detect addition overflow before the near-plane scale can cancel it.

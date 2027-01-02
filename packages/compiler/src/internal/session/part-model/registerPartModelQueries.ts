@@ -68,10 +68,18 @@ import { visitRestingSolids } from "./visitRestingSolids";
  * and the same seed. A seed counts only where the model draws from it.
  */
 export function registerPartModelQueries(
-  registry: IAutoMovieCompilerRegistry & Pick<IDatabase, "seen">,
+  registry: IAutoMovieCompilerRegistry & Pick<IDatabase, "seen"> & Partial<Pick<IDatabase, "store">>,
 ): IPartModelQueries {
   type Finding = IAutoMovieModelReader.Finding;
   type Relative = IAutoMovieCompilerRegistry.IRelative<Finding>;
+  function groupMeter(): ((count: number) => void) | undefined {
+    const trial = registry.store?.activeTrial;
+    if (!trial) return undefined;
+    return (count) => {
+      // An observing trial records excess without interrupting the expansion.
+      if (!trial.debit("occurrences", count)) trial.checkpoint?.("expanding part groups");
+    };
+  }
   const activeMounts = new Set<string>();
 
   const drawQuery = openPartQuery<
@@ -279,7 +287,7 @@ export function registerPartModelQueries(
         success: true,
         value: raw?.part === undefined || raw.part === null
           ? null
-          : projectPartStructure(raw, createPartGroupReader()),
+          : projectPartStructure(raw, createPartGroupReader(groupMeter())),
       };
     },
   });
@@ -359,17 +367,21 @@ export function registerPartModelQueries(
         errors: boundRes.success ? [] : boundRes.errors,
         warnings: boundRes.warnings ?? [],
       };
-      return joined(
-        AutoMovieGeometryModel.assemblePart({
-          id: input.id,
-          mass: "omit",
-          ...(input.reference && { reference: input.reference }),
-          root: record.root,
-          drawn: record.drawn,
-          ...readers,
-        }),
-        [boundTold, told],
+      const assemble = () => AutoMovieGeometryModel.assemblePart({
+        id: input.id,
+        mass: "omit",
+        ...(input.reference && { reference: input.reference }),
+        root: record.root,
+        drawn: record.drawn,
+        ...readers,
+      });
+      const made = context.observe ? context.observe("partModel.assemblePart", assemble) : assemble();
+      if (made.value === null || !record.root.slot) return joined(made, [boundTold, told]);
+      const outcome = checkPartSlot(
+        made.value, record.root.slot, { x: 0, y: 0, z: 0, w: 1 }, ["root"],
+        AutoMovieGeometryModel.prepareSlotExtent(),
       );
+      return joined(mount(made, outcome, ["root"]), [boundTold, told, { errors: outcome.errors, warnings: [] }]);
     },
   });
 
@@ -426,7 +438,7 @@ export function registerPartModelQueries(
       return {
         success: true,
         value: root?.part === undefined || root.part === null ? null : readPartFacts(root, (part) =>
-          JSON.stringify(selectPart(context, part.id, part.scope, enclosing))),
+          JSON.stringify(selectPart(context, part.id, part.scope, enclosing)), groupMeter()),
       };
     },
   });
@@ -580,13 +592,16 @@ export function registerPartModelQueries(
     name: "partModel.assembleUseStructure",
     frozen: true,
     settled: true,
-    execute: (context, { input }) => AutoMovieGeometryModel.assemblePart({
-      id: "root",
-      mass: "omit",
-      root: input.root,
-      drawn: input.drawn,
-      formsOf: (input) => formsQuery(context, { input }),
-    }),
+    execute: (context, { input }) => {
+      const assemble = () => AutoMovieGeometryModel.assemblePart({
+        id: "root",
+        mass: "omit",
+        root: input.root,
+        drawn: input.drawn,
+        formsOf: (input) => formsQuery(context, { input }),
+      });
+      return context.observe ? context.observe("partModel.assemblePart", assemble) : assemble();
+    },
   }));
 
   // A copy or a registered reference can depend on its occurrence. Only a fully
@@ -620,14 +635,44 @@ export function registerPartModelQueries(
     },
   }));
 
+  function mount(
+    made: ReturnType<typeof AutoMovieGeometryModel.assemblePart>,
+    outcome: ISlotCheckOutcome,
+    at: readonly string[],
+  ): ReturnType<typeof AutoMovieGeometryModel.assemblePart> {
+    try {
+      const value = outcome.mountPort
+        ? rebaseCompiledPart(outcome.compiled, outcome.mountPort)
+        : outcome.compiled;
+      return value === made.value ? made : { ...made, value };
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      // Geometry prefixes a space use with its occurrence on return.
+      const finding: Relative = {
+        domain: "compiler", producer: "partModel.slot", severity: "error", kind: "range",
+        path: "", segments: [...at, "slot", "demand", "mount"], sources: [], iterations: [],
+        value: null, expected: "Mass properties representable in the receiving frame",
+        reason: error.message, fix: "Reduce the mass or dimensions of the mounted part.",
+      };
+      return { ...made, success: false, value: null, errors: [...(made.success ? [] : made.errors), finding] };
+    }
+  }
+
   function placeLocal(
     context: IAutoMovieCompilerQueryContext,
     root: IAutoMoviePartUse,
     id: string,
     drawn?: IBoundPartTree["drawn"],
   ): ReturnType<typeof AutoMovieGeometryModel.scopePartResult> {
+    // The caller checks and mounts the receiver after scoping. Nested slots
+    // still constrain assembly and stay in the local geometry key.
+    let local = root;
+    if (root.slot !== undefined) {
+      const { slot: _slot, ...filling } = root;
+      local = filling;
+    }
     const placed = AutoMovieGeometryModel.scopePartResult(
-      assembleUse(context, { input: { root, drawn: drawn ?? emptyDraw } }), id,
+      assembleUse(context, { input: { root: local, drawn: drawn ?? emptyDraw } }), id,
     );
     // Qualification renames a root leaf from the physical part table. Its
     // material bindings must therefore be applied to the newly named parts.
@@ -698,13 +743,18 @@ export function registerPartModelQueries(
             return { success: false, value: null, errors: [] };
           const key = JSON.stringify(path);
           // A keyed placement supplies its own draw, scale and slot bindings.
-          const root = bound.copyAt([key]) ?? declared;
+          const binding = bound.useAt(key);
+          const tree = binding?.tree;
+          let root = declared;
+          if (binding)
+            root = binding.keyed ? binding.tree.root : binding.tree.copyAt([binding.root]) ?? declared;
           if (root.part === undefined || root.part === null)
             return { success: false, value: null, errors: [] };
           const slot = root.slot;
           const align = slot?.demand?.mount !== undefined || slot?.names !== undefined;
-          const placement = bound.placement(path);
-          const independent = !placement?.tree.mounted && bound.independent(path);
+          const placement = tree?.placement ? binding : undefined;
+          const independent = !placement?.tree.mounted && tree !== undefined &&
+            tree.copies.size === 0 && tree.references.size === 0;
           if (!placement && !independent && !align) return undefined;
           const id = path.join("/");
           const shared = independent ? placeLocal(context, root, id, placement?.tree.drawn) : undefined;
@@ -725,20 +775,19 @@ export function registerPartModelQueries(
           });
           if (made.value === null) return made;
           // The rotation relative to the receiver is known only after placement.
-          const { maxSize: _maxSize, ...requirements } = slot.demand ?? {};
+          // Map the receiver now. Validate all demands together once placement is known.
           const outcome = checkPartSlot(
-            made.value, { ...slot, demand: requirements }, { x: 0, y: 0, z: 0, w: 1 }, [], measureExtent,
+            made.value,
+            { ...slot, prior: [], demand: slot.demand?.mount === undefined ? {} : { mount: slot.demand.mount } },
+            { x: 0, y: 0, z: 0, w: 1 }, [], measureExtent,
           );
           mounts.set(key, outcome);
-          const value = outcome.mountPort
-            ? rebaseCompiledPart(outcome.compiled, outcome.mountPort)
-            : outcome.compiled;
-          return { ...made, value };
+          return mount(made, outcome, []);
         },
         scaleOf: (path) => bound.scaleAt(path),
         replacedPaths: replaced,
       });
-      if (resolved.value === null) return joined(resolved, [bound, told]);
+      if (resolved.value === null || !bound.mayHaveSlots) return joined(resolved, [bound, told]);
       const slotted = applySpaceSlots(bound.space, resolved.value, measureExtent, mounts, bound.copyAt);
       const nextResolved = slotted.compiled === resolved.value
         ? resolved
@@ -862,6 +911,7 @@ export function registerPartModelQueries(
     return {
       told: { errors, warnings },
       models: {
+        visitGroup: groupMeter(),
         draw: (...input) => drawQuery(context, { input }).value,
         measure: (mount, source, names) => carrier(mount, source, names)?.measured,
         select: (id, explicit) => selectPart(context, id, explicit, enclosing),
@@ -877,6 +927,10 @@ export function registerPartModelQueries(
           }
           return outline;
         },
+        drawn: (id, given, owners) =>
+          bindQuery(context, {
+            input: { ...partKey(id, owners), ...(given !== undefined && { given }) },
+          }).value?.drawn,
         dropped: (id, given, owners) =>
           bindQuery(context, {
             input: { ...partKey(id, owners), ...(given !== undefined && { given }) },
@@ -1316,14 +1370,7 @@ export function registerPartModelQueries(
         [],
         AutoMovieGeometryModel.prepareSlotExtent(),
       );
-      const mounted =
-        outcome.mountPort !== undefined
-          ? rebaseCompiledPart(outcome.compiled, outcome.mountPort)
-          : outcome.compiled;
-      const next = mounted === assembledWithLook.value
-        ? assembledWithLook
-        : { ...assembledWithLook, value: mounted };
-      return joined(next, [bound, told, { errors: outcome.errors, warnings: [] }]);
+      return joined(mount(assembledWithLook, outcome, []), [bound, told, { errors: outcome.errors, warnings: [] }]);
     },
   }));
 

@@ -1,3 +1,6 @@
+import type { IAutoMoviePartUse } from "@automovie/interface";
+
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeElevator } from "../../templates/architecture/AutoMovieArchetypeElevator";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { asPartCase } from "./internal/asPartCase";
@@ -207,7 +210,7 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
   "elevator-doors-at-both-ends": {
     create: () => AutoMovieArchetypeElevator.part({ ...HOME, rear: true }),
     promises: [
-      facingPromise("rearEntrance", "z", 180),
+      { name: "rearEntrance points 180 degrees from z through its sill", read: { type: "angle", from: { site: "rearEntrance", axis: "z" }, to: "z" }, equals: 180, within: 1e-6 },
       {
         name: "the rear door closes the car at its depth",
         read: { type: "distance", from: { parts: ["rearLeftDoor-leaf"], align: { z: "max" } }, to: { at: {} }, along: "z" },
@@ -247,8 +250,8 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
   "elevator-landing-doors-in-their-frame": {
     create: () => {
       const model = AutoMovieArchetypeElevator.lift({ ...HOME, frame: 0.07 }).entrances.front.doors.model;
-      if ("part" in model && "type" in model.part && model.part.type !== "reference") return model.part;
-      if ("type" in model && model.type === "model") return model;
+      if ("part" in model && "type" in model.part && model.part.type === "assembly")
+        return AutoMovieArchetypePart.model("landing-doors", model as IAutoMoviePartUse);
       throw new Error("Expected inline landing doors declaration.");
     },
     promises: [

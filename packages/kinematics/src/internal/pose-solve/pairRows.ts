@@ -34,7 +34,7 @@ import { weightOf } from "./weightOf";
  * the other side, and one of a meeting that changes neither is left out.
  */
 export function pairRows(
-  { props, ground, statements, bodies, freedoms, work }: IPoseProblem,
+  { props, ground, statements, bodies, freedoms, work, keptClearance }: IPoseProblem,
   scene: IMeasuringScene,
   findings: StagedFinding[],
   prunedOut?: IPoseState.IPrunedPair[],
@@ -598,6 +598,11 @@ export function pairRows(
     cutoff: number,
     reading: number,
   ): readonly ISolidGap[] {
+    const original = keptClearance && ground.clearance?.original;
+    const recent = keptClearance && !work && original && scene.clearance === ground.clearance &&
+      scene.clearance?.reader === original.reader && scene.clearance.owner === original.owner &&
+      !scene.selection && bounded.size === 0 && kept.length === pairs.length
+      ? keptClearance : undefined;
     const fresh = (
       numbers: readonly number[],
       skipped?: readonly number[],
@@ -611,6 +616,7 @@ export function pairRows(
         skipped,
         readMoves,
         reaches ? beyond : undefined,
+        recent,
       );
     if (boundedGaps === null || cutoff < 0) return fresh(query);
     // The bounded read had no cutoff. Only the kept gap limits reuse of

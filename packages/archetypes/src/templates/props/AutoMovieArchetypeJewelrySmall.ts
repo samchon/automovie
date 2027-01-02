@@ -1,13 +1,12 @@
+import { JEWELRY_SMALL_CHOICES } from "../../internal/templates/jewelry-small/jewelry-small/JEWELRY_SMALL_CHOICES";
+import { JEWELRY_SMALL_REFERENCE } from "../../internal/templates/jewelry-small/jewelry-small/JEWELRY_SMALL_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-
-import { kindsOf } from "../../internal/templates/jewelry-small/authored-measures/kindsOf";
 
 import { JEWELRY_COLORS } from "../../internal/templates/jewelry-small/jewelry-small/JEWELRY_COLORS";
 
 import { JEWELRY_UNITS } from "../../internal/templates/jewelry-small/jewelry-small/JEWELRY_UNITS";
 
 import { declareJewelrySmallPart } from "../../internal/templates/jewelry-small/jewelry-small/declareJewelrySmallPart";
-
 
 export namespace AutoMovieArchetypeJewelrySmall {
   /** Detail level shared by this template's authored parameter records. */
@@ -131,31 +130,10 @@ export namespace AutoMovieArchetypeJewelrySmall {
       IHairpinParams,
       "kind" | "location" | "id"
     >;
-  } = {
-    earring: {
-      hoopDiameter: 0.015,
-      dropLength: 0.02,
-      stoneDiameter: 0.008,
-      wire: 0.001,
-      mass: 0.003,
-    },
-    bracelet: { diameter: 0.07, wire: 0.004, mass: 0.02 },
-    decorativeHairpin: {
-      length: 0.09,
-      wire: 0.0015,
-      ornamentDiameter: 0.018,
-      mass: 0.008,
-    },
-  };
+  } = JEWELRY_SMALL_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      earring: true,
-      bracelet: true,
-      decorativeHairpin: true,
-    }),
-  } as const;
+  export const CHOICES = JEWELRY_SMALL_CHOICES;
 
   /** A size of a part in metres or degrees, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -181,7 +159,7 @@ export namespace AutoMovieArchetypeJewelrySmall {
       });
 
   /** Declare an earring, bracelet or decorative hairpin standing on `y = 0`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareJewelrySmallPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareJewelrySmallPart(params);
   }
 }

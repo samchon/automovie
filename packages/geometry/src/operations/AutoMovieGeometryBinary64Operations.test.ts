@@ -78,3 +78,13 @@ describe("AutoMovieGeometryBinary64Operations.writeSineCosine", (): void => {
     }
   });
 });
+
+test("upperDiv separates exact finite endpoints from overflowing quotients", () => {
+  const { upperDiv } = AutoMovieGeometryBinary64Operations;
+  const max = Number.MAX_VALUE;
+  assert.equal(upperDiv(max, 1), max);
+  assert.equal(upperDiv(max / 2, 0.5), max);
+  assert.equal(upperDiv(max, 1 - Number.EPSILON / 2), Infinity);
+  assert.equal(upperDiv(Number.MIN_VALUE, 2), Number.MIN_VALUE);
+  assert.equal(upperDiv(-0, 2), 0);
+});

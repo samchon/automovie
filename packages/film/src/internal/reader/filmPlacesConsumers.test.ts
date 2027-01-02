@@ -72,8 +72,8 @@ function wallEnvironment(): IAutoMovieCompilerEnvironment {
   })(request());
 }
 
-describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819, #8820, #8829, #8831)", (): void => {
-  test("prepareEnvironmentMedia resolves underwater water medium (#8829) and wall-bounded air & rain cover (#8831)", (): void => {
+describe("AutoMovieFilmPresentation place consumers", (): void => {
+  function prepareMedia() {
     const underwaterMedium = { scattering: 0.2, absorption: 0.35, anisotropy: 0.7 };
     const hallSmoke = { scattering: 0.08, absorption: 0.02, anisotropy: 0.4 };
     const decl = {
@@ -141,20 +141,23 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
         },
       ],
     } as unknown as IAutoMovieEnvironmentDeclaration;
-
     const handle = AutoMovieFilmPresentation.prepareEnvironmentMedia(decl);
     assert.ok(handle !== null);
+    return { handle, underwaterMedium, hallSmoke };
+  }
 
-    // #8829: Submerged camera below lagoon surface gets underwaterMedium; above crest gets [].
+  test("prepareEnvironmentMedia resolves the underwater water medium", (): void => {
+    const { handle, underwaterMedium } = prepareMedia();
     const submerged = handle.mediaAt({ x: 0, y: 0.5, z: 0 }, 0);
     assert.deepEqual(submerged, [underwaterMedium]);
     const aboveWater = handle.mediaAt({ x: 0, y: 4.0, z: 0 }, 0);
     assert.deepEqual(aboveWater, []);
     // The first height prepared the waves of the lagoon, and the second read them.
     assert.equal(handle.waterQuery?.wavesPreparedCount, 1);
+  });
 
-    // #8831: Inside hall gets hallSmoke; inside inner clear booth (medium: null) clears to [];
-    // outside walls gets []; rain under covered hall is null.
+  test("prepareEnvironmentMedia bounds air and rain cover by enclosing walls", (): void => {
+    const { handle, hallSmoke } = prepareMedia();
     const inHall = handle.mediaAt({ x: 21, y: 1.5, z: 0 }, 0);
     assert.equal(inHall.length, 1);
     assert.equal(inHall[0]!.scattering, hallSmoke.scattering);
@@ -165,32 +168,33 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     assert.equal(handle.precipitationAt({ x: 21, y: 1.5, z: 0 }), null);
   });
 
-  test("selectShotOccurrences culls distant placements conservatively across beauty vs shadow/panoramic passes (#8819)", (): void => {
-    const makeStage = (count: number) => {
-      const placements = Array.from({ length: count }, (_, i) => ({
-        id: `p-${i}`,
-        path: [`p-${i}`],
-        iterations: [],
-        frame: { position: { x: i * 10, y: 0, z: 0 }, rotation: IDENTITY_ROT },
-        bounds:
-          i === count - 1
-            ? null
-            : {
-                min: { x: i * 10 - 1, y: 0, z: -1 },
-                max: { x: i * 10 + 1, y: 2, z: 1 },
-              },
-      }));
-      const draws = placements.map((p) => ({
-        placement: p.id,
-        model: { id: p.id },
-      }));
-      return {
-        stage: { placements } as unknown as Pick<IAutoMovieCompiledEnvironment, "placements">,
-        draws: draws as unknown as readonly IAutoMovieCompilerEnvironment.IDraw[],
-      };
+  function makeStage(count: number) {
+    const placements = Array.from({ length: count }, (_, i) => ({
+      id: `p-${i}`,
+      path: [`p-${i}`],
+      iterations: [],
+      frame: { position: { x: i * 10, y: 0, z: 0 }, rotation: IDENTITY_ROT },
+      bounds:
+        i === count - 1
+          ? null
+          : {
+              min: { x: i * 10 - 1, y: 0, z: -1 },
+              max: { x: i * 10 + 1, y: 2, z: 1 },
+            },
+    }));
+    const draws = placements.map((p) => ({
+      placement: p.id,
+      model: { id: p.id },
+    }));
+    return {
+      stage: { placements } as unknown as Pick<IAutoMovieCompiledEnvironment, "placements">,
+      draws: draws as unknown as readonly IAutoMovieCompilerEnvironment.IDraw[],
     };
+  }
 
-    const nearBox = { min: { x: -2, y: -1, z: -2 }, max: { x: 12, y: 4, z: 2 } };
+  const NEAR_BOX = { min: { x: -2, y: -1, z: -2 }, max: { x: 12, y: 4, z: 2 } };
+
+  test("selectShotOccurrences culls distant placements with the same reads at N and 2N", (): void => {
     const { stage: sN, draws: dN } = makeStage(20);
     const { stage: s2N, draws: d2N } = makeStage(40);
     let readsN = 0;
@@ -198,7 +202,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     const beautyN = AutoMovieFilmPresentation.selectShotOccurrences({
       stage: sN,
       draws: dN,
-      passes: [{ kind: "beauty", volume: nearBox }],
+      passes: [{ kind: "beauty", volume: NEAR_BOX }],
       provenBeautyHidden: new Set(["p-1"]),
       onCandidateRead: () => {
         ++readsN;
@@ -207,7 +211,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     const beauty2N = AutoMovieFilmPresentation.selectShotOccurrences({
       stage: s2N,
       draws: d2N,
-      passes: [{ kind: "beauty", volume: nearBox }],
+      passes: [{ kind: "beauty", volume: NEAR_BOX }],
       provenBeautyHidden: new Set(["p-1"]),
       onCandidateRead: () => {
         ++reads2N;
@@ -220,20 +224,25 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     assert.equal(beautyN.keptIds.has("p-19"), true);
     assert.equal(beautyN.keptIds.has("p-10"), false);
     assert.equal(readsN, reads2N);
+  });
 
+  test("selectShotOccurrences keeps placements covered by a shadow pass", (): void => {
+    const { stage: sN, draws: dN } = makeStage(20);
     // Shadow pass overlapping p-1 MUST retain p-1 even though beauty-only cover hid it!
     const withShadow = AutoMovieFilmPresentation.selectShotOccurrences({
       stage: sN,
       draws: dN,
       passes: [
-        { kind: "beauty", volume: nearBox },
-        { kind: "shadow", volume: nearBox },
+        { kind: "beauty", volume: NEAR_BOX },
+        { kind: "shadow", volume: NEAR_BOX },
       ],
       provenBeautyHidden: new Set(["p-1"]),
     });
     assert.equal(withShadow.keptIds.has("p-1"), true);
+  });
 
-    // Unbounded panoramic pass retains every placement.
+  test("selectShotOccurrences keeps every placement for an unbounded panoramic pass", (): void => {
+    const { stage: sN, draws: dN } = makeStage(20);
     const panoramic = AutoMovieFilmPresentation.selectShotOccurrences({
       stage: sN,
       draws: dN,
@@ -242,7 +251,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     assert.equal(panoramic.placements.length, 20);
   });
 
-  test("prepareWallReleases evaluates timed wall handoff and refuses opening crossings without compiling sibling walls (#8818)", (): void => {
+  function prepareWall() {
     const compiledWalls: string[] = [];
     const decl: IAutoMovieEnvironmentDeclaration = {
       type: "environment",
@@ -316,15 +325,26 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
       onWallCompiled: (id) => compiledWalls.push(id),
     });
     assert.ok(handle !== null);
-    const expectedWallId = "wall-env/hall/ground/walls/2";
+    return { handle, compiledWalls, expectedWallId: "wall-env/hall/ground/walls/2" };
+  }
+
+  test("prepareWallReleases compiles only the wall with releases", (): void => {
+    const { compiledWalls, expectedWallId } = prepareWall();
     // Sibling wall without releases is never compiled.
     assert.deepEqual(compiledWalls, [expectedWallId]);
+  });
+
+  test("prepareWallReleases refuses a crossing release naming both ids", (): void => {
+    const { handle } = prepareWall();
     // Crossing release refused naming both ids.
     assert.ok(
       handle.faults.some((m) => m.includes("bad-cross") && m.includes("door-1")),
       `faults=${JSON.stringify(handle.faults)}`,
     );
+  });
 
+  test("prepareWallReleases hands a timed wall over at its release second", (): void => {
+    const { handle, expectedWallId } = prepareWall();
     const stagedBodyShape = { id: "body-panel-a" } as unknown as IAutoMovieEnvironmentCollisionShape;
     const replacements = new Map([["panel-a", { from: 2.0, bodyShape: stagedBodyShape }]]);
     const before = handle.atInstant(expectedWallId, 1.5, replacements)!;
@@ -339,7 +359,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     assert.equal(before.pieceMassKg, after.pieceMassKg);
   });
 
-  test("preparePlacePopulation binds seats/lanes/ground, clearAreas exclusions, stable per-key seeds, and timed hero handoff (#8817, #8820)", (): void => {
+  function preparePopulation(second: number) {
     const anchors = new Map<string, IAutoMovieRigidTransform>([
       ["auditorium/seat-0", { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY_ROT }],
       ["auditorium/seat-1", { position: { x: 2, y: 0, z: 0 }, rotation: IDENTITY_ROT }],
@@ -368,9 +388,9 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
       },
     } as unknown as IAutoMoviePopulationDesign;
 
-    const at0 = AutoMovieFilmPresentation.preparePlacePopulation({
+    return AutoMovieFilmPresentation.preparePlacePopulation({
       design,
-      second: 0.5,
+      second,
       resolveAnchor: (path) => anchors.get(path.join("/")) ?? null,
       sampleGround: (pt) => ({
         height: 1.25 + pt.x * 0.1,
@@ -379,6 +399,10 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
         spaceId: "auditorium",
       }),
     });
+  }
+
+  test("preparePlacePopulation binds seats and ground and excludes clear areas", (): void => {
+    const at0 = preparePopulation(0.5);
     // Before hero handoff: slots 0, 1, 2 placed on grounded seats; aisle excluded by clearAreas.
     assert.deepEqual(at0.members.map((m) => m.key), [
       "auditorium/seat-0",
@@ -387,29 +411,25 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     ]);
     assert.equal(at0.members[1]!.position.y, 1.45);
     assert.deepEqual(at0.excludedSites, ["auditorium/aisle"]);
+  });
 
-    // During hero handoff (t=2.0): slot 0 suppressed for hero "lead"; surviving seat-1 and seat-2 keep identical seeds (#8820).
-    const at2 = AutoMovieFilmPresentation.preparePlacePopulation({
-      design,
-      second: 2.0,
-      resolveAnchor: (path) => anchors.get(path.join("/")) ?? null,
-      sampleGround: (pt) => ({
-        height: 1.25 + pt.x * 0.1,
-        normal: { x: 0, y: 1, z: 0 },
-        material: null,
-        spaceId: "auditorium",
-      }),
-    });
+  test("preparePlacePopulation suppresses a hero slot during the handoff", (): void => {
+    const at2 = preparePopulation(2.0);
     assert.deepEqual(at2.members.map((m) => m.key), [
       "auditorium/seat-1",
       "auditorium/seat-2",
     ]);
-    assert.equal(at2.members[0]!.seed, at0.members[1]!.seed);
-    assert.equal(at2.members[1]!.seed, at0.members[2]!.seed);
     assert.deepEqual(at2.omittedHeroes, [{ slot: 0, actor: "lead" }]);
   });
 
-  test("public AutoMovieFilmPresentation.prepareCrossingRoute reaches joinEnvironmentLinks over half-open intervals (#8813)", (): void => {
+  test("preparePlacePopulation keeps per-key seeds across the handoff", (): void => {
+    const at0 = preparePopulation(0.5);
+    const at2 = preparePopulation(2.0);
+    assert.equal(at2.members[0]!.seed, at0.members[1]!.seed);
+    assert.equal(at2.members[1]!.seed, at0.members[2]!.seed);
+  });
+
+  test("public AutoMovieFilmPresentation.prepareCrossingRoute reaches joinEnvironmentLinks over half-open intervals", (): void => {
     const graphA: IAutoMovieEnvironmentRouteGraph = {
       portals: [
         { id: "in", spaceId: "a", kind: "opening", frame: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY_ROT }, width: 1.2, height: 2.1 },
@@ -1026,7 +1046,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     // 8 and 16 shots sharing one compiled stage with 8 and 16 distant houses:
     // Verify shared occurrence index cold-builds ONCE across all shots, skips distant draws,
     // skips display completely when 0 placements match, and admits a moved-in house as positive control!
-    const runProductionScale = (count: number, moveOneIn: boolean, panoramicShadow: boolean) => {
+    const runProductionScale = (count: number, moveOneIn: boolean, panoramicShadow: boolean, lightType = "directional") => {
       let displayCalls: number = 0;
       let compileCalls: number = 0;
       const placements = Array.from({ length: count }, (_, i) => {
@@ -1125,7 +1145,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
                     {
                       light: {
                         id: "sun",
-                        type: "directional",
+                        type: lightType,
                         color: { r: 1, g: 1, b: 1, a: 1, hex: null },
                         intensity: 1,
                         transform: { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY_ROT, scale: { x: 1, y: 1, z: 1 } },
@@ -1176,6 +1196,11 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
       const withShadow = runProductionScale(count, false, true);
       assert.equal(withShadow.displayCalls, 1);
       assert.equal(withShadow.drawnCount, count);
+      for (const type of ["point", "spot"]) {
+        const local = runProductionScale(count, false, true, type);
+        assert.equal(local.displayCalls, 1);
+        assert.deepEqual(local.drawnIds, Array.from({ length: count }, (_, i) => "house-" + i));
+      }
     }
   });
 
@@ -1240,7 +1265,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     assert.equal(resolveTimedSpanAt(tied, 2, "left")?.id, "a");
   });
 
-  test("aligns Film water media with registered occurrence yaw, displacement, nonzero levels and literal segments (#8930, #8931)", (): void => {
+  test("aligns Film water media with registered occurrence yaw, displacement, nonzero levels and literal segments", (): void => {
     const pondMedium = { scattering: 0.25, absorption: 0.4, anisotropy: 0.6 };
     const seaMedium = { scattering: 0.15, absorption: 0.5, anisotropy: 0.7 };
     const quarter = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
@@ -1699,7 +1724,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     assert.deepEqual(invalidWaveHandle.mediaAt({ x: 0, y: 12.2, z: 0 }, 0), []);
   });
 
-  test("applies shot set changes only to the selected staged environment body (#9042)", (): void => {
+  test("applies shot set changes only to the selected staged environment body", (): void => {
     const runGroundCase = (
       bodies: readonly object[],
       states: readonly { readonly from: number; readonly choices: Readonly<Record<string, Readonly<Record<string, string>>>> }[],
@@ -1853,7 +1878,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     assert.equal(twoGrounds.late, "room-day");
   });
 
-  test("retains posed snapshots, room faces, display draws, sights and acoustics across 0/60/90/0, reverse seeks and equal time matching fresh preparation (#8892, #8893, #8894)", (): void => {
+  test("retains posed snapshots, room faces, display draws, sights and acoustics across 0/60/90/0, reverse seeks and equal time matching fresh preparation", (): void => {
     const unturned: IAutoMovieRigidTransform = {
       position: { x: 0, y: 0, z: 0 },
       rotation: IDENTITY_ROT,
@@ -1931,6 +1956,17 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
 
     const postBase = postMotion({ x: -2, y: 1, z: 0 }, { x: 0, y: 0, z: 0 });
     const doorPath = ["r0", "wing", "ground", "saloon"] as const;
+    function doorSet(key: string, ids: string[]): IAutoMovieCompilerEnvironment.IInstances {
+      return {
+        path: ["r0", "wing", "ground"],
+        frame: unturned,
+        prototypes: [{ id: "panel", model: { key } as IAutoMovieCompilerEnvironment.IPrototype["model"] }],
+        transforms: ids.map((id) => ({
+          id, prototype: "panel", translation: { x: 0, y: 0, z: 0 },
+          rotation: IDENTITY_ROT, scale: { x: 1, y: 1, z: 1 },
+        })),
+      };
+    }
     const stepTimes = Float64Array.of(0, 1, 2, 3, 4);
     const leftCoeffs = Float64Array.of(
       0, 0, 0, 0,
@@ -2280,7 +2316,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
             };
           },
           instances: (env: IAutoMovieCompiledEnvironment) => ({
-            success: true as const, value: env === restEnv ? [] : [{ id: env.key }],
+            success: true as const, value: env === restEnv ? [] : [doorSet(env.key, ["saloon", "sign"])],
           }),
           roomFaces: ({
             environment: env,
@@ -2364,7 +2400,8 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
       assert.ok(r.success && r.value.picture.type === "play");
       const key = r.value.picture.view.environment!.key;
       assert.deepEqual(r.warnings?.map((row) => row.reason), ["posed " + key, "draw " + key]);
-      assert.deepEqual(r.value.picture.view.instances, [{ id: key }]);
+      // The poseable rig replaces the door, leaving the sign in this pose's set.
+      assert.deepEqual(r.value.picture.view.instances, [doorSet(key, ["sign"])]);
       return r.value.picture.view;
     });
     const [v0, v60, v90, v0Back, vRev90, vRev60, vRev0, vEq60] = views as [
@@ -2482,7 +2519,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     assert.equal(staticRun.counts.pose, 0);
   });
 
-  test("evaluates rotated enclosed rooms and transformed sites without AABB-corner inflation (#8892, #8893)", (): void => {
+  test("evaluates rotated enclosed rooms and transformed sites without AABB-corner inflation", (): void => {
     const rotY = (p: { readonly x: number; readonly y: number; readonly z: number }, deg: number) => {
       const r = (deg * Math.PI) / 180;
       const c = Math.cos(r);

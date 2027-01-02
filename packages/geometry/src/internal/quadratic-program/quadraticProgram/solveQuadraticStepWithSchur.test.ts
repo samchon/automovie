@@ -96,6 +96,26 @@ describe("solveQuadraticStepWithSchur", () => {
     assert.deepEqual(Array.from(direction.s), [4.5]);
   });
 
+  test("keeps the Schur numerator when a bound product rounds to its opposite", () => {
+    // With rt = kappa and q + 2Px/tau = -1, the numerator is
+    // -1 + (1 + h)(1 - h) = -h² even though the product rounds to one.
+    const h = 1 / 134217728;
+    const direction = solveQuadraticStepWithSchur(
+      { ...data, q: Float64Array.of(-9), b: Float64Array.of(1 + h) },
+      state,
+      { ...reading, rt: 3 },
+      () => Float64Array.of(1, 1 - h),
+      Float64Array.of(0, 0),
+      0,
+      0,
+      1,
+      schur,
+      workspace(),
+    );
+    assert.ok(direction !== undefined);
+    assert.equal(direction.tau, -h * h / 2);
+  });
+
   test("returns undefined when the KKT solve fails", () => {
     assert.equal(
       solveQuadraticStepWithSchur(

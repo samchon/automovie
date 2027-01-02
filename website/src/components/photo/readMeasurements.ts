@@ -14,7 +14,7 @@ export async function readMeasurements(
   photos: IPhotoSheet[],
   stature?: number,
 ): Promise<IMeasured> {
-  const { measureMarks } = await import("@automovie/recovery/photo");
+  const { measureMarks } = await import("@automovie/recovery");
   const result = measureMarks(photos, stature);
   const { text } = describeFindings(previewFindings(result).map((finding) => ({
     ...finding,

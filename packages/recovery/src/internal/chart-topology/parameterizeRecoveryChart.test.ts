@@ -175,3 +175,44 @@ test("keeps fixed and free UV ownership when incidence and anchor order change",
   assert.ok(permuted.parameters[4].every((value) => nclose(value, 2 / 5, 1e-12)));
   assert.ok(permuted.parameters[5].every((value) => nclose(value, 3 / 5, 1e-12)));
 });
+
+test("reports only the reflected component of a mixed chart and separates tiny area from zero", (): void => {
+  // Two disjoint squares with the same anchors; the second component is reflected.
+  const reflected = square.triangles.map(([a, b, c]): [number, number, number] => [a + 6, c + 6, b + 6]);
+  const mixed = parameterizeRecoveryChart({
+    ...square,
+    vertices: 12,
+    triangles: [...square.triangles, ...reflected],
+    fixed: [
+      ...square.fixed,
+      ...square.fixed.map((item) => ({ ...item, vertex: item.vertex + 6 })),
+    ],
+  });
+  assert.ok(!mixed.success && mixed.value !== null);
+  assert.deepEqual(mixed.value.failedTriangles, [6, 7, 8, 9, 10, 11]);
+  assert.equal(mixed.value.qualified, false);
+  assert.ok(mixed.value.residual <= square.tolerance);
+  // A fixed triangle with a tiny positive area passes; an exactly zero area fails.
+  for (const [height, qualified, failed] of [[1e-9, true, []], [0, false, [0]]] as const) {
+    const tiny = parameterizeRecoveryChart({
+      vertices: 3,
+      triangles: [[0, 1, 2]],
+      fixed: [
+        { vertex: 0, u: 0, v: 0 },
+        { vertex: 1, u: 1, v: 0 },
+        { vertex: 2, u: 0.5, v: height },
+      ],
+      tolerance: 1e-12,
+      maxIterations: 10,
+    });
+    if (qualified) {
+      assert.ok(tiny.success && tiny.value !== null);
+      assert.deepEqual(tiny.value.failedTriangles, failed);
+      assert.equal(tiny.value.qualified, qualified);
+    } else {
+      assert.ok(!tiny.success && tiny.value !== null);
+      assert.deepEqual(tiny.value.failedTriangles, failed);
+      assert.equal(tiny.value.qualified, qualified);
+    }
+  }
+});

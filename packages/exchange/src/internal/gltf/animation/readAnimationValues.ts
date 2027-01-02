@@ -4,6 +4,7 @@ import { accessorAt } from "../accessor/accessorAt";
 import { readAccessor } from "../accessor/readAccessor";
 import { QUATERNION_LENGTH_TOLERANCE } from "../scene/QUATERNION_LENGTH_TOLERANCE";
 import { quaternionLength } from "../scene/quaternionLength";
+import { admitAnimationValues } from "./admitAnimationValues";
 import { ANIMATION_OUTPUTS } from "./ANIMATION_OUTPUTS";
 import type { IAnimationOutput } from "./IAnimationOutput";
 import type { IReadAnimationValuesProps } from "./IReadAnimationValuesProps";
@@ -34,6 +35,7 @@ export function readAnimationValues(
   const component: number = accessor.componentType as number;
   if (
     accessor.type !== type ||
+    (component === 5126 && accessor.normalized === true) ||
     (component !== 5126 &&
       (!normalized || accessor.normalized !== true || component > 5123))
   )
@@ -57,6 +59,7 @@ export function readAnimationValues(
   const values: number[] = Array.from(
     readAccessor(source, props.accessor as number),
   );
+  admitAnimationValues(values, path);
   if (property !== "rotation") return values;
   const stride: number = cubic ? 12 : 4;
   let farthest: number = QUATERNION_LENGTH_TOLERANCE;

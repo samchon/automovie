@@ -36,11 +36,14 @@ async function run(
   entry: Entry,
   input: object,
   options?: Parameters<typeof runPageArchiveChild>[2],
+  observeChunks?: (chunks: Buffer[]) => void,
 ): Promise<void> {
   const bytes: Buffer = Buffer.from(JSON.stringify({ spec: null, output, ...input }));
+  const chunks = [...bytes].map((byte: number): Buffer => Buffer.of(byte));
+  observeChunks?.(chunks);
   vi.spyOn(process, "stdin", "get").mockReturnValue(
     // A pipe cuts its bytes anywhere, also inside a character.
-    Readable.from([...bytes].map((byte: number): Buffer => Buffer.of(byte))) as never,
+    Readable.from(chunks) as never,
   );
   const write = vi.spyOn(process.stdout, "write").mockImplementation(((text: string): boolean => {
     written += text;
@@ -54,6 +57,108 @@ async function run(
 }
 
 describe("runPageArchiveChild", (): void => {
+  test("reports the exact child input peak including shared chunk backings and UTF-16", async () => {
+    const parent = AutoMovieCompiler.createJobTrial();
+    const child = parent.beginChild();
+    const spec = { text: "東京 🎞", nested: [1, true, null] };
+    const request = { spec, limits: child.limits, mode: child.mode };
+    const wire = JSON.stringify({ spec, output, limits: child.limits, mode: child.mode });
+    const length = Buffer.byteLength(wire);
+    let chunkBytes = 0;
+    await run((input, host) => {
+      assert.deepEqual(input, spec);
+      const meter = host.beginTrial!(AutoMovieCompiler.createJobTrial);
+      assert.equal(meter.usage().live, length);
+      assert.equal(meter.usage().peak.live, chunkBytes + 2 * length + 2 * wire.length);
+      return { identity: "test", archive: Uint8Array.of(1, 2, 3) };
+    }, request, undefined, (chunks) => {
+      for (const backing of new Set(chunks.map((chunk) => chunk.buffer))) chunkBytes += backing.byteLength;
+    });
+    const usage = JSON.parse(written.slice("report: ".length)).usage;
+    assert.equal(usage.peak.live, chunkBytes + 2 * length + 2 * wire.length);
+    assert.deepEqual([usage.live, usage.reserved, usage.spent.traversed], [0, 0, 2 * length + 3]);
+    child.finish(usage);
+    assert.equal(parent.usage().peak.live, usage.peak.live);
+    assert.equal(parent.usage().incomplete, false);
+  });
+
+  test("an input checkpoint refusal releases every pipe hold before the spec", async () => {
+    const trial = AutoMovieCompiler.createJobTrial();
+    const refused = new Error("input refused");
+    const dropped = new Error("text release failed");
+    let holds = 0;
+    const released: number[] = [];
+    const work = run((_input, host) => {
+      host.beginTrial!(() => ({
+        ...trial,
+        hold(buffer) {
+          const release = trial.hold(buffer);
+          const id = ++holds;
+          return () => {
+            released.push(id);
+            release();
+          };
+        },
+        reserve(bytes, kind) {
+          const release = trial.reserve(bytes, kind);
+          const id = ++holds;
+          return () => {
+            released.push(id);
+            release();
+            if (id === holds - 1) throw dropped;
+          };
+        },
+        checkpoint() { throw refused; },
+      }));
+      assert.fail("the refused input reached the entry");
+    }, { spec: "payload", limits: trial.usage().limits });
+    await assert.rejects(work, (error: unknown) => {
+      assert.ok(error instanceof AggregateError);
+      assert.equal(error.cause, refused);
+      assert.deepEqual(error.errors, [refused, dropped]);
+      return true;
+    });
+    assert.ok(holds > 3);
+    assert.deepEqual(released, Array.from({ length: holds }, (_, index) => index + 1));
+    assert.equal(trial.usage().live, 0);
+    assert.equal(fs.existsSync(output), false);
+  });
+
+  test("reports the original child error before sampling and release failures", async () => {
+    const primary = new Error("entry refused");
+    const sample = new Error("sample refused");
+    const drop = new Error("spec release refused");
+    const trial = AutoMovieCompiler.createJobTrial();
+    let releases = 0;
+    const work = run((_input, host) => {
+      host.beginTrial!(() => ({
+        ...trial,
+        sample() { throw sample; },
+        reserve(bytes, kind) {
+          const release = trial.reserve(bytes, kind);
+          return () => {
+            release();
+            if (++releases === 2) throw drop;
+          };
+        },
+      }));
+      throw primary;
+    }, { spec: { value: "one" }, limits: trial.usage().limits });
+    await assert.rejects(work, (error: unknown) => {
+      assert.ok(error instanceof AggregateError);
+      assert.equal(error.cause, primary);
+      assert.equal(error.errors[0], primary);
+      assert.equal(error.errors.length, 2);
+      assert.ok(error.errors[1] instanceof AggregateError);
+      assert.equal(error.errors[1].cause, sample);
+      assert.deepEqual(error.errors[1].errors, [sample, drop]);
+      return true;
+    });
+    assert.equal(releases, 2);
+    assert.equal(trial.usage().live, 0);
+    assert.equal(fs.existsSync(output), false);
+  });
+
   test("accounts for divided work, cached stages and damaged entries in the same trial", async () => {
     const stages = path.join(folder, "charged");
     const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
@@ -300,4 +405,26 @@ describe("runPageArchiveChild", (): void => {
       Object.assign(workerThreads, { Worker });
     }
   });
+});
+
+test.each([0, 1])("bounded child permits exactly %i terminal writes and retains parsed input", async (operations) => {
+  const parent = AutoMovieCompiler.createJobTrial({ operations }, "bounded");
+  const child = parent.beginChild();
+  const spec = { message: "東京" };
+  let live = 0;
+  const work = run((input, host) => {
+    assert.deepEqual(input, spec);
+    const trial = host.beginTrial!(AutoMovieCompiler.createJobTrial);
+    live = trial.usage().live;
+    return { identity: "archive", archive: Uint8Array.of(8, 9) };
+  }, { spec, limits: child.limits, mode: child.mode });
+  if (operations === 0) await assert.rejects(work);
+  else await work;
+  assert.ok(live >= Buffer.byteLength(JSON.stringify(spec)));
+  assert.equal(fs.existsSync(output), operations === 1);
+  if (operations) assert.deepEqual([...fs.readFileSync(output)], [8, 9]);
+  child.finish(JSON.parse(written.slice("report: ".length)).usage);
+  const usage = parent.usage();
+  assert.equal(usage.exceeded, operations ? null : "operations");
+  assert.deepEqual([usage.live, usage.reserved], [0, 0]);
 });

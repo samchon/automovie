@@ -1,3 +1,0 @@
-{
-  "extends": ["./tsconfig.json", "../../config/tsconfig.package-build.json"]
-}

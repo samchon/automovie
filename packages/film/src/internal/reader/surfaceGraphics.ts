@@ -76,8 +76,8 @@ export function surfaceGraphics(
       return "Unknown placement or duplicate target.";
     const model: IAutoMovieModel = selected.model;
     const face = model.affordances && affordance(model.affordances, surface);
-    if (!face ||
-      face.width === undefined || face.depth === undefined || face.width <= 0 || face.depth <= 0)
+    if (!face || face.width === undefined || face.depth === undefined ||
+      !(face.width > 0 && face.width < Infinity && face.depth > 0 && face.depth < Infinity))
       return "The selected affordance has no unique positive surface.";
     if (face.rides === undefined) return null;
     const driver = affordance(model.affordances!, face.rides);
@@ -91,9 +91,9 @@ export function surfaceGraphics(
     layer: Pick<IAutoMovieSurfaceGraphicLayerShot, "trimStart" | "trimEnd" | "rate" | "afterEnd">,
   ): boolean {
     const start: number = layer.trimStart ?? 0;
-    if (start < 0) return true;
-    if (layer.trimEnd !== undefined && layer.trimEnd <= start) return true;
-    if (layer.rate !== undefined && layer.rate <= 0) return true;
+    if (!(start >= 0 && start < Infinity)) return true;
+    if (layer.trimEnd !== undefined && !(layer.trimEnd > start && layer.trimEnd < Infinity)) return true;
+    if (layer.rate !== undefined && !(layer.rate > 0 && layer.rate < Infinity)) return true;
     return (
       layer.afterEnd !== "hold" &&
       layer.afterEnd !== "loop" &&
@@ -105,18 +105,18 @@ export function surfaceGraphics(
     { time, graphic: { emission, layers } }: ITrack["keys"][number],
     previous: number,
   ): string | null {
-    if (time < 0 || time <= previous || time >= duration)
+    if (!(time >= 0 && time > previous && time < duration))
       return "Invalid shot-local key time.";
-    if (emission.kind === "emissive" && emission.luminance < 0)
+    if (emission.kind === "emissive" && !(emission.luminance >= 0 && emission.luminance < Infinity))
       return "Invalid emissive luminance.";
     for (const layer of layers) {
-      if (layer.x < 0 || layer.y < 0 || layer.width <= 0 || layer.height <= 0 ||
-        layer.x + layer.width > 1 || layer.y + layer.height > 1) return "Layer outside the face.";
-      if (layer.kind === "text" && (!layer.text || layer.size <= 0 ||
+      if (!(layer.x >= 0 && layer.y >= 0 && layer.width > 0 && layer.height > 0 &&
+        layer.x + layer.width <= 1 && layer.y + layer.height <= 1)) return "Layer outside the face.";
+      if (layer.kind === "text" && (!layer.text || !(layer.size > 0 && layer.size < Infinity) ||
         (layer.font !== undefined && !fonts.has(layer.font)) ||
         layer.fallbacks?.some((id: string): boolean => !fonts.has(id)) ||
         (layer.lineHeight !== undefined &&
-          layer.lineHeight <= 0))) return "Invalid text size, contents or font.";
+          !(layer.lineHeight > 0 && layer.lineHeight < Infinity)))) return "Invalid text size, contents or font.";
       if (layer.kind === "image" && !layer.asset.trim())
         return "Missing image asset.";
       if (
@@ -136,7 +136,7 @@ export function surfaceGraphics(
         return "Invalid shot screen layer.";
       if (
         layer.kind === "footage" &&
-        (layer.fps <= 0 ||
+        (!(layer.fps > 0 && layer.fps < Infinity) ||
           invalidPlaybackTiming(layer) ||
           (layer.source.type === "sequence"
             ? layer.source.frames.length === 0 ||

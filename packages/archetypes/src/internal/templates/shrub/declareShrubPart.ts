@@ -1,3 +1,6 @@
+import { SHRUB_FORM } from "./SHRUB_FORM";
+import { SHRUB_COLORS } from "./SHRUB_COLORS";
+import { SHRUB_UNITS } from "./SHRUB_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -17,12 +20,12 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A rounded shrub whose domed crown sits above hinged main stems. */
 export function declareShrubPart(
-  params: AutoMovieArchetypeShrub.IPartParams,
-  reference: { readonly mass: number },
-  defaultForm: typeof AutoMovieArchetypeShrub.FORM,
-  defaultColors: typeof AutoMovieArchetypeShrub.COLORS,
-  units: typeof AutoMovieArchetypeShrub.UNITS,
+  params: AutoMovieArchetypeShrub.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: { readonly mass: number } = { mass: 1 };
+  const defaultForm: typeof AutoMovieArchetypeShrub.FORM = SHRUB_FORM;
+  const defaultColors: typeof AutoMovieArchetypeShrub.COLORS = SHRUB_COLORS;
+  const units: typeof AutoMovieArchetypeShrub.UNITS = SHRUB_UNITS;
   const form = { ...defaultForm, ...params.form };
   const colors = { ...defaultColors, ...params.colors };
   const height: M = params.height ?? 1.5;
@@ -55,7 +58,7 @@ export function declareShrubPart(
 
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    crownMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, crownMidY, 0], []), accepts: "base" },
+    crownMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, crownMidY, 0], []), accepts: "support" },
   };
   const uses: Record<string, ReturnType<typeof AutoMovieArchetypePart.use>> = {
     crown: AutoMovieArchetypePart.use(crownLeaf),
@@ -86,7 +89,7 @@ export function declareShrubPart(
     const id = `stem${i}`;
     ports[`${id}Mount`] = {
       frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "y", degrees: angle }]),
-      accepts: "base",
+      accepts: "support",
     };
     ports[`${id}Heart`] = {
       frame: AutoMovieArchetypeLocalFrame.turns([x, height, z], []),

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeGarmentPiece } from "../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import { garmentLimits } from "./garmentLimits";
-import { declarePanel } from "./declarePanel";
+import { AutoMovieArchetypeGarmentChart } from "../../../primitives/garment/AutoMovieArchetypeGarmentChart";
 
 /**
  * Lower left at the chart origin.
@@ -35,7 +35,7 @@ export function declareStrip(
     ],
   };
   return {
-    ...declarePanel({
+    ...AutoMovieArchetypeGarmentChart.panel({
       ...piece,
       grain,
       runs: [

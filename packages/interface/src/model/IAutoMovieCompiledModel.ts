@@ -45,15 +45,19 @@ export interface IAutoMovieCompiledModel<
   /** The convex cells by part id; a primitive or a drawn part has none. */
   cells: ReadonlyMap<string, IAutoMovieCompiledModel.ICell>;
 
-  /** The joints, the nested models' joints and sites, then the sites, at rest. */
+  /**
+   * Places at rest. A part model lists sites, including generated contact
+   * sites. Read joint ids and coordinates from the prepared reader's `joints`.
+   * Other declarations list joints, nested models' joints and sites, then sites.
+   */
   affordances: (IAutoMovieModelPlace & { id: Id })[];
 
   /**
    * The links, masses and sites available to motion laws.
    *
-   * A declaration supplies them by the `root` of its rig or by ball
-   * joints. Without either, return `null`. Hinges and sliders
-   * alone still expose their affordances and sites.
+   * A part model returns `null` even when articulated. Other declarations
+   * supply them through the rig's `root` or ball joints. Without either,
+   * they return `null` and still expose hinge and slider affordances and sites.
    */
   entity: IAutoMovieEntity | null;
 
@@ -128,6 +132,8 @@ export interface IAutoMovieCompiledModel<
    * Resolved values in their declared units. A part model keeps root names
    * local and prefixes nested names with their occurrence path and `/`.
    * Only active occurrences contribute. Omit unresolved dimensions.
+   * A part model may supply its computed mass in kilograms when the root
+   * has no `mass` dimension.
    */
   dimensions: Readonly<Partial<Record<Dimension, number>>>;
 

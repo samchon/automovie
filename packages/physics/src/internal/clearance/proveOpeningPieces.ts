@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhysicsClearanceProof";
+import { deeperBreach } from "./deeperBreach";
 import { lowerSum } from "./lowerSum";
 import { upperSum } from "./upperSum";
 
@@ -39,7 +40,9 @@ export function proveOpeningPieces(
   }
 
   let minimumLowerBound: number = Infinity;
+  const points: AutoMoviePhysicsClearanceProof.IOpeningBlockedPiece[] = [];
   const blocked: AutoMoviePhysicsClearanceProof.IOpeningBlockedPiece[] = [];
+  let refinedInterior = false;
   const undecided: AutoMoviePhysicsClearanceProof.IOpeningUndecidedPiece[] = [];
 
   interface IIndexedPair {
@@ -152,6 +155,7 @@ export function proveOpeningPieces(
         slack,
         resolution: resolutionBuf,
         until: "each",
+        blockedGap: gap,
         most: budget,
         ...(shapes !== undefined && { shapes }),
       }).value;
@@ -165,7 +169,7 @@ export function proveOpeningPieces(
           minimumLowerBound = Math.min(minimumLowerBound, answer.least);
           continue;
         }
-        if (type === "untested") {
+        if (type === "untested" && spans.length === 0) {
           undecided.push({ start, end, pair: pair.index, reason: "unsupported" });
           continue;
         }
@@ -183,58 +187,56 @@ export function proveOpeningPieces(
         // complement. A later pass may resolve the entire interval itself.
         let cursor: number = start;
         for (let s: number = 0; s < spans.length; ++s) {
-          const { from: begin, to: finish, worst, least } = spans[s]!;
+          const span = spans[s]!;
+          const { from: begin, to: finish, worst, least } = span;
           const spanStart: number = begin[0]!;
           const spanEnd: number = finish[0]!;
           if (spanStart > cursor)
             minimumLowerBound = Math.min(minimumLowerBound, outside);
-          cursor = spanEnd;
-          // A witness alone answers the aggregate question. It cannot
-          // exclude any positive duration of a span left without a bound.
-          if (least === -Infinity) {
-            let through = spanEnd;
-            let previous = -Infinity;
-            // Keep the observed poses before combining adjacent unknown
-            // brackets. Two neighboring leaves share one endpoint.
-            for (;;) {
-              const leaf = spans[s]!;
-              for (const sample of [leaf.missed.from, leaf.worst, leaf.missed.to]) {
-                if (sample === null || !belowGap(sample)) continue;
-                const at = sample.at[0]!;
-                if (at === previous) continue;
-                blocked.push({
-                  start: at, end: at, pair: pair.index, worst: sample, gapUpperBound: sample.gapUpperBound,
-                });
-                previous = at;
-              }
-              const next = spans[s + 1];
-              if (next?.least !== -Infinity || next.from[0] !== through) break;
-              through = next.to[0]!;
-              ++s;
-            }
-            cursor = through;
-            undecided.push({
-              start: spanStart,
-              end: through,
-              pair: pair.index,
-              reason: isSpent ? "budget" : "unresolved",
+          cursor = Math.max(cursor, spanEnd);
+          const spanCause: AutoMoviePhysicsClearanceProof.OpeningUndecidedReason =
+            span.cause ?? (least === -Infinity
+              ? (type === "untested" ? "unsupported" : (isSpent ? "budget" : "unresolved"))
+              : "unresolved");
+          // A finite lower certificate covers the physical gap even if
+          // rounding the padded threshold put this leaf below that cut.
+          if (type !== "untested" && spanCause === "unresolved" && least >= gap &&
+              ![span.missed.from, worst, span.missed.to].some((sample) => sample && belowGap(sample))) {
+            minimumLowerBound = Math.min(minimumLowerBound, least);
+            continue;
+          }
+          // The proof threshold was rounded up. A certificate for that
+          // threshold covers the requested gap only with a strict upper bound.
+          if (span.below && span.ceiling !== undefined &&
+            (span.ceiling < gap || (span.ceiling === gap && span.ceilingExclusive)) &&
+            worst !== null && belowGap(worst)) {
+            if (turn > 0 || spanCause === "budget") refinedInterior = true;
+            blocked.push({
+              start: spanStart, end: spanEnd, pair: pair.index,
+              worst, gapUpperBound: worst.gapUpperBound,
             });
             continue;
           }
-          if (worst !== null && belowGap(worst)) {
-            blocked.push({
-              start: spanStart,
-              end: spanEnd,
-              pair: pair.index,
-              worst,
-              gapUpperBound: worst.gapUpperBound,
+          let witnessed = false;
+          for (const sample of [span.missed.from, worst, span.missed.to]) {
+            if (!sample || !belowGap(sample)) continue;
+            witnessed = true;
+            const at = sample.at[0]!;
+            points.push({
+              start: at, end: at, pair: pair.index,
+              worst: sample, gapUpperBound: sample.gapUpperBound,
             });
-          } else if (isLastTurn) {
+          }
+          // Once a witnessed boundary is within the requested time
+          // resolution, a finer distance slack is unnecessary to locate
+          // the interruption. Its duration still remains undecided.
+          const located = witnessed && upperSum(spanEnd, -spanStart) <= resolution;
+          if (spanCause === "unsupported" || spanCause === "budget" || isLastTurn || located) {
             undecided.push({
               start: spanStart,
               end: spanEnd,
               pair: pair.index,
-              reason: fallbackReason,
+              reason: span.cause ?? (spanCause === "unresolved" ? fallbackReason : spanCause),
             });
           } else {
             enqueue(pair, spanStart, spanEnd);
@@ -252,15 +254,57 @@ export function proveOpeningPieces(
   // The proof used a padded threshold. Compare the witness with the
   // original gap, including a strict cut that rounded up to that gap.
   function belowGap(worst: AutoMoviePhysicsClearanceProof.IWorst): boolean {
-    return worst.at[0]! < domain.to && (worst.gapUpperBound < gap ||
+    return worst.at[0]! >= domain.from && worst.at[0]! < domain.to && (worst.gapUpperBound < gap ||
       (worst.gapUpperBound === gap && worst.gapUpperBoundExclusive === true));
   }
 
+  // Each proof joins its own certified leaves. A finer pass can extend
+  // either end of an earlier interior. Join only at an exact shared cut,
+  // never across an unresolved edge, even one shorter than resolution.
+  if (refinedInterior && blocked.length > 1) {
+    blocked.sort((a, b) => a.pair - b.pair || a.start - b.start);
+    let size = 0;
+    for (const part of blocked) {
+      const prior = blocked[size - 1];
+      if (prior && prior.pair === part.pair && prior.end === part.start) {
+        const worst = deeperBreach(prior.worst, part.worst)!;
+        blocked[size - 1] = {
+          start: prior.start, end: part.end, pair: part.pair,
+          worst, gapUpperBound: worst.gapUpperBound,
+        };
+      } else blocked[size++] = part;
+    }
+    blocked.length = size;
+  }
   blocked.sort((a, b) => a.start - b.start || a.end - b.end || a.pair - b.pair);
+  // Refinement may leave several adjacent leaves of the same cause.
+  // Point evidence is carried independently of their union.
+  undecided.sort((a, b) => a.pair - b.pair || a.start - b.start || a.end - b.end);
+  let kept = 0;
+  for (const part of undecided) {
+    const prior = undecided[kept - 1];
+    if (prior && prior.pair === part.pair && prior.reason === part.reason &&
+        prior.end === part.start)
+      undecided[kept - 1] = { ...prior, end: part.end };
+    else undecided[kept++] = part;
+  }
+  undecided.length = kept;
   undecided.sort((a, b) => a.start - b.start || a.end - b.end || a.pair - b.pair);
 
+  points.sort((a, b) => a.start - b.start || a.pair - b.pair);
+  let count = 0;
+  for (const point of points) {
+    const prior = points[count - 1];
+    if (prior && prior.start === point.start && prior.pair === point.pair) {
+      if (deeperBreach(prior.worst, point.worst) === point.worst) points[count - 1] = point;
+      continue;
+    }
+    points[count++] = point;
+  }
+  points.length = count;
   return {
     minimumLowerBound,
+    ...(count && { points }),
     blocked,
     undecided,
   };

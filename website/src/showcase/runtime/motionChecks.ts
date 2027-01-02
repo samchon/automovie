@@ -17,11 +17,25 @@ function opponent(entry: IAutoMovieStagingOpponent): string {
 }
 
 /** Keep witnesses from the finished report. A compiler finding can cover many passes or omit an untested check. */
-export function motionChecks(report: Pick<IAutoMovieStagingReport, "statements" | "limits" | "pairs">): string[] {
+export function motionChecks(
+  report: Pick<IAutoMovieStagingReport, "statements" | "limits" | "pairs">,
+  counts?: { passed: number; failed: number; unverified: number },
+  clockOrigin?: string,
+): string[] {
   const checks: string[] = [];
   function record(source: string | IAutoMovieStagingAddress, answer: IAutoMovieStagingAnswer, wish = false): void {
     const state = AutoMovieKinematicsStagingPlaying.judge(answer, wish);
-    if (state === null || (state === "passed" && !answer.hidden?.length)) return;
+    if (state === null) return;
+    const show = state !== "passed" || !!answer.hidden?.length;
+    // The clock origin injected by declare() cannot by itself qualify an empty recipe for export.
+    if (counts !== undefined) {
+      if (state === "passed" && clockOrigin !== undefined && typeof source !== "string") {
+        const { path, passes } = source;
+        if (path.length !== 1 || path[0] !== clockOrigin || passes.length !== 0) ++counts.passed;
+        if (show) source = occurrence({ path, passes });
+      } else ++counts[state];
+    }
+    if (!show) return;
     const { interval, part, outcome, worst } = answer;
     const address = [
       typeof source === "string" ? source : occurrence(source),

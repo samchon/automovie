@@ -8,6 +8,7 @@ import type {
 
 import { holdOf } from "../contact-resting/holdOf";
 import { isRolled } from "../contact-resting/isRolled";
+import { isOneSecond } from "../curve-writing/isOneSecond";
 import { isEdge } from "../frame-moving/isEdge";
 import { readPose } from "../frame-moving/readPose";
 import type { ILocked } from "../joint-keeping/ILocked";
@@ -118,9 +119,15 @@ export function solveSpan(
     originalLocks ??= holdLocks(timed, below.pieces);
     return originalLocks;
   };
+  // A decision named by cutSpans can also be a former worst second
+  // after a union. Keep its chosen representative through both refits.
+  const decision = timed.cut === null ? undefined : schedule.seconds[timed.cut];
+  const handover = decision === undefined ? undefined
+    : work.span.seconds.find((second) => isOneSecond(second, decision));
   // Former worst seconds that nothing names get a pose only where the way through the others misses them.
   const spared: ReadonlySet<number> = work.spared?.length
     ? listSparedSeconds(work.span, work.spared, [
+      ...(handover === undefined ? [] : [handover]),
       ...targets.map(({ second }) => second),
       ...work.knots.filter(hasRates).map(({ second }) => second),
       ...Array.from(work.span.statements).flatMap((index) => {
@@ -352,9 +359,9 @@ export function solveSpan(
     };
     // Interior seconds come in order. Index the fixed neighbours once and take the last
     // newly solved knot when it lies nearer on the left.
-    const guide = firsts !== null && seconds.length > 1 && relevantUnder.length > 0 &&
+    const guide = firsts !== null &&
       span.statements.some((index) => staging.statements[index]!.statement.type === "relation")
-      ? guideContact(timed, span) : null;
+      ? guideContact(timed, span, seconds.length > 1 && relevantUnder.length > 0) : null;
     const fixed = firsts === null || (travel === null && !guide) ? [] : [
       ...firsts, ...seconds.flatMap((second) => knownBySecond.get(second) ?? []),
     ].sort((a, b) => a.second - b.second);
@@ -420,6 +427,7 @@ export function solveSpan(
       const target: IPosedTarget | undefined = targetAt.get(second);
       let near: IAutoMovieResolvedPose | null = null;
       let guess: IAutoMovieResolvedPose | undefined;
+      let isAnswer = false;
       // A different opening invalidates the old solution as a starting
       // guess. It could meet the endpoint without clearing the new path.
       // So does a start that the movement gave with the old opening.
@@ -464,8 +472,13 @@ export function solveSpan(
                 ),
               )),
         );
-        if (isSameOpening && hasIncomingRates(target.knot))
+        if (isSameOpening && hasIncomingRates(target.knot)) {
           guess = target.knot.pose;
+          // A target can omit a hold that the correction now has to meet.
+          // Its guess must then leave stated freedoms on the incoming path.
+          isAnswer = isAnswered && !target.reported &&
+            target.knot.parts.every(({ stopped }) => stopped === "settled");
+        }
         // The pose can seed another solve. Only a silent target can also
         // supply its completed answer without replaying the findings.
         const replay: IAutoMovieResolvedPose | null =
@@ -595,7 +608,7 @@ export function solveSpan(
           passes, staging, pieces, framePieces, bodies: participants ?? staging.bodies.keys(), second, side: "right",
         });
         if (!there.success) return there;
-        interiorNear = guide(prior, following, there.value);
+        interiorNear = guide(prior, following, there.value, second, openNow);
       }
       const recent = knots.at(-1);
       const left = recent && (!prior || recent.second > prior.second)
@@ -621,9 +634,7 @@ export function solveSpan(
         locks: movementLocks,
         ties,
         ...(near !== null
-          ? { ...(guess === undefined ? {} : { guess, isAnswer: !target!.reported && target!.knot.parts.every((
-            { stopped },
-          ) => stopped === "settled") }), near: nearAgain(origin!, near, openNow) }
+          ? { ...(guess === undefined ? {} : { guess, isAnswer }), near: nearAgain(origin!, near, openNow) }
           : interiorNear !== null
             ? { near: interiorNear }
             : {}),
@@ -754,6 +765,7 @@ export function solveSpan(
   function protectedPoints(knots: readonly ISolvedKnot[]) {
     if (boundaries?.knots !== knots) {
       const points: number[] = [];
+      if (handover !== undefined) points.push(handover);
       const goals: number[] = [];
       // Adjacent cubics need not evaluate a shared tangent identically.
       // If higher derivatives alone require the split and the rate alone

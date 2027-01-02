@@ -1,5 +1,7 @@
+import { DESK_MONITOR_CHOICES } from "../../internal/templates/desk-monitor/device-forms/DESK_MONITOR_CHOICES";
+import { DESK_MONITOR_REFERENCE } from "../../internal/templates/desk-monitor/device-forms/DESK_MONITOR_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/desk-monitor/authored-measures/kindsOf";
+
 import { MONITOR_BUILD } from "../../internal/templates/desk-monitor/desk-monitor/MONITOR_BUILD";
 import { MONITOR_COLORS } from "../../internal/templates/desk-monitor/desk-monitor/MONITOR_COLORS";
 import { MONITOR_UNITS } from "../../internal/templates/desk-monitor/desk-monitor/MONITOR_UNITS";
@@ -19,8 +21,8 @@ export namespace AutoMovieArchetypeDeskMonitor {
    * The reference mass holds for the reference monitor, and any other weighs by its matter
    * unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareDeskMonitorPart(params, REFERENCE, { ...BUILD, ...params.build });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareDeskMonitorPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -219,44 +221,9 @@ export namespace AutoMovieArchetypeDeskMonitor {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
   > = { single: {}, dualStand: {} };
 
-  const layout = {
-    panelWidth: 0.55,
-    panelHeight: 0.33,
-    panelThickness: 0.025,
-    bezel: 0.008,
-    standHeight: 0.28,
-    sleeveHeight: 0.16,
-    columnTravel: 0.1,
-    columnWidth: 0.05,
-    baseWidth: 0.24,
-    baseDepth: 0.2,
-    baseThickness: 0.012,
-    tiltBack: 20,
-    tiltForward: 5,
-    buttonDiameter: 0.012,
-    buttonTravel: 0.001,
-    mass: 5,
-  } as const;
-
   /** One layout of each kind; its sizes are estimates. */
-  export const REFERENCE = {
-    single: layout,
-    dualStand: {
-      ...layout,
-      baseWidth: 0.4,
-      baseDepth: 0.26,
-      screenGap: 0.02,
-      mass: 9,
-    },
-  } as const satisfies Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  >;
+  export const REFERENCE = DESK_MONITOR_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      single: true,
-      dualStand: true,
-    }),
-  } as const;
+  export const CHOICES = DESK_MONITOR_CHOICES;
 }

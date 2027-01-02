@@ -1,12 +1,12 @@
+import { FACE_MASK_CHOICES } from "../../internal/templates/face-mask/face-mask/FACE_MASK_CHOICES";
+import { FACE_MASK_REFERENCE } from "../../internal/templates/face-mask/face-mask/FACE_MASK_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelLine, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/face-mask/authored-measures/kindsOf";
 import { FACE_MASK_BUILD } from "../../internal/templates/face-mask/face-mask/FACE_MASK_BUILD";
 import { FACE_MASK_COLORS } from "../../internal/templates/face-mask/face-mask/FACE_MASK_COLORS";
 import { FACE_MASK_UNITS } from "../../internal/templates/face-mask/face-mask/FACE_MASK_UNITS";
 
 import { declareFaceMaskPart } from "../../internal/templates/face-mask/face-mask/declareFaceMaskPart";
-
 
 export namespace AutoMovieArchetypeFaceMask {
 /** The pleated surgical mask, the sewn cloth mask and the cupped respirator. */
@@ -184,41 +184,10 @@ export namespace AutoMovieArchetypeFaceMask {
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<AuthoredDimension, number>>>
-  > = {
-    pleatedSurgical: {
-      width: 0.175,
-      height: 0.095,
-      depth: 0.03,
-      thickness: 0.001,
-      loopReach: 0.06,
-      mass: 0.004,
-    },
-    cloth: {
-      width: 0.19,
-      height: 0.13,
-      depth: 0.05,
-      thickness: 0.002,
-      loopReach: 0.06,
-      mass: 0.012,
-    },
-    respirator: {
-      width: 0.13,
-      height: 0.14,
-      depth: 0.055,
-      thickness: 0.002,
-      loopReach: 0.08,
-      mass: 0.009,
-    },
-  };
+  > = FACE_MASK_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      pleatedSurgical: true,
-      cloth: true,
-      respirator: true,
-    }),
-  } as const;
+  export const CHOICES = FACE_MASK_CHOICES;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -249,7 +218,7 @@ export namespace AutoMovieArchetypeFaceMask {
   }
 
   /** Declare a surgical, cloth or respirator face mask with ear loops and handling sites. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareFaceMaskPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFaceMaskPart(params);
   }
 }

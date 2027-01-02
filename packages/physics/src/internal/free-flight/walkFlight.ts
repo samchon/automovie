@@ -252,10 +252,14 @@ function walk(
   /**
    * Let a ball go from a touch.
    *
-   * Outside of the solid and on its way off it is apart at once, so that the end of a low hop is found too.
+   * An outward rebound from a certified zero starts a new approach, just
+   * like a rebound from the positive side of a root bracket. Waiting for
+   * a gap of near would miss hops between distance and near and move
+   * their next impact to a penetration of near.
    */
   const leave = (touch: IFlightTouch): void => {
-    if (touch.gap > 0 && readLeave(touch, state) > still) held.delete(touch.solid);
+    const onSurface = touch.lower === 0 && touch.upper === 0;
+    if ((touch.gap > 0 || onSurface) && readLeave(touch, state) > still) held.delete(touch.solid);
     else held.set(touch.solid, 0);
   };
   /** Whether a ball that leaves a touch so slowly comes back before it is away by more than the error. */
@@ -263,9 +267,9 @@ function walk(
     touch: IFlightTouch,
     own: Float64Array,
     either: boolean,
+    leave: number = readLeave(touch, own),
   ): boolean => {
     const { second, normal: [nx, ny, nz] } = touch;
-    const leave: number = readLeave(touch, own);
     const { outside } = current;
     let ax = gravity.x, ay = gravity.y, az = gravity.z;
     if (outside) {
@@ -319,14 +323,19 @@ function walk(
       passed.add(solid);
       continue;
     }
+    // A resolved inward speed at an exact initial contact must reach
+    // the impact solve before support can remove its normal momentum.
+    const speed = ball !== null && keeps && response !== null && response !== "sticks" &&
+      read.lower === 0 && read.upper === 0 ? readLeave(read, state) : undefined;
+    if (speed !== undefined && speed < -still) continue;
     // A ball that lies still on a surface, or moves along it, is borne by it.
     if (
       ball !== null && support < 0 && keeps && response !== null && response !== "sticks"
       && (read.lower ?? read.gap) >= -distance && (read.upper ?? read.gap) <= distance
-      && settles(read, state, true)
+      && settles(read, state, true, speed)
     )
       [support, stood] = [solid, read];
-    else held.set(solid, read.gap);
+    else if (speed === undefined || speed <= still) held.set(solid, read.gap);
   }
 
   while (now < end) {

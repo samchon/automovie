@@ -323,6 +323,7 @@ export function playLeg(
     const rounds: number = state.counts.get(TOUCHES) ?? 0;
     const isEnded: boolean = rounds >=
       AutoMovieKinematicsTouchFinding.ROUNDS_OF_BODY * staging.bodies.length;
+    const impactLinks = new Map<Int32Array, readonly [number | null, number | null]>();
     const met: ReturnType<typeof AutoMovieKinematicsTouchFinding.find> = AutoMovieKinematicsTouchFinding.find(played.timed, {
       exhausted: isEnded,
       pieces: played.movement.pieces,
@@ -343,7 +344,8 @@ export function playLeg(
           (second) => Math.min(second, end),
         );
       },
-      write: () => AutoMovieKinematicsMovementWriting.write(played.timed, played.movement, { name: null, loose: runs }).value,
+      impactLinks,
+      write: () => AutoMovieKinematicsMovementWriting.write(played.timed, played.movement, { name: null, loose: runs, impactLinks }).value,
     });
     const cut: number | null = met.next === null
       ? null

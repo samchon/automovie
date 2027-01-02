@@ -1,7 +1,8 @@
+import { EARBUDS_CHOICES } from "../../internal/templates/earbuds/device-forms/EARBUDS_CHOICES";
+import { EARBUDS_REFERENCE } from "../../internal/templates/earbuds/device-forms/EARBUDS_REFERENCE";
+import { selectEarbudsPart } from "../../internal/templates/earbuds/device-forms/selectEarbudsPart";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/earbuds/authored-measures/kindsOf";
-import { declareEarbudCasePart } from "../../internal/templates/earbuds/device-forms/declareEarbudCasePart";
-import { declareEarbudPart } from "../../internal/templates/earbuds/device-forms/declareEarbudPart";
+
 import { EARBUDS_BUILDS } from "../../internal/templates/earbuds/earbuds/EARBUDS_BUILDS";
 import { EARBUDS_COLORS } from "../../internal/templates/earbuds/earbuds/EARBUDS_COLORS";
 import { EARBUDS_UNITS } from "../../internal/templates/earbuds/earbuds/EARBUDS_UNITS";
@@ -21,15 +22,7 @@ export namespace AutoMovieArchetypeEarbuds {
    * unless `kg` states it.
    */
   export function part(params: IPartParams): IAutoMoviePartAssembly {
-    return params.kind === "earbud"
-      ? declareEarbudPart(params, REFERENCE.earbud, {
-          ...BUILDS.earbud,
-          ...params.build,
-        })
-      : declareEarbudCasePart(params, REFERENCE.chargingCase, {
-          ...BUILDS.chargingCase,
-          ...params.build,
-        });
+    return selectEarbudsPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -249,30 +242,8 @@ export namespace AutoMovieArchetypeEarbuds {
       ICaseParams,
       "kind" | "location" | "id" | "build" | "colors"
     >;
-  } = {
-    earbud: {
-      headDiameter: 0.017,
-      tipDiameter: 0.01,
-      stemDiameter: 0.006,
-      stemLength: 0.022,
-      mass: 0.005,
-    },
-    chargingCase: {
-      caseWidth: 0.068,
-      caseHeight: 0.045,
-      caseDepth: 0.025,
-      lidHeight: 0.014,
-      slotDiameter: 0.018,
-      lidAngle: 105,
-      mass: 0.045,
-    },
-  };
+  } = EARBUDS_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      earbud: true,
-      chargingCase: true,
-    }),
-  } as const;
+  export const CHOICES = EARBUDS_CHOICES;
 }

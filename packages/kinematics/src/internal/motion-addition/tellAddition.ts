@@ -6,10 +6,10 @@ export function tellAddition(
   statement: number,
   finding: Parameters<typeof refuseWay>[1],
   severity: StagedFinding["severity"] = "error",
+  field?: string,
 ): StagedFinding {
-  const [told] = refuseWay("AutoMovieKinematicsMotionAddition.add", finding, [
-    "statements",
-    statement,
-  ]).errors;
+  const [told] = refuseWay("AutoMovieKinematicsMotionAddition.add", finding,
+    field === undefined ? ["statements", statement] : ["statements", statement, field],
+  ).errors;
   return { ...told!, severity };
 }

@@ -1,6 +1,7 @@
 import type { IAutoMovieExportError } from "@automovie/interface";
 
 import type { IDeliveryTrack } from "./IDeliveryTrack";
+import { deliveryIntervalError } from "./deliveryIntervalError";
 import { deliveryTrackError } from "./deliveryTrackError";
 import { refineDeliveryTrack } from "./refineDeliveryTrack";
 import { shareDeliveryRefinement } from "./shareDeliveryRefinement";
@@ -110,10 +111,9 @@ export function refineDelivery(
       splits,
       foreign ? cuts : [],
       (slot, interval): IAutoMovieExportError | null => {
-        changed.add(slot);
-        if (interval[3]) split(interval[0], interval[2], interval[1]);
         const track: IDeliveryTrack = adaptive[slot]!;
-        return refineDeliveryTrack(
+        const size: number = track.keys.size;
+        const failure: IAutoMovieExportError | null = refineDeliveryTrack(
           track,
           start,
           track.tolerance!,
@@ -123,8 +123,14 @@ export function refineDelivery(
           split,
           interval,
         );
+        if (!failure && track.keys.size > size) {
+          changed.add(slot);
+          if (interval[3]) split(interval[0], interval[2], interval[1]);
+        }
+        return failure;
       },
       dirty,
+      (track, time) => tell(deliveryIntervalError(name, track, time)),
     );
     if (error) return false;
     if (!changed.size) break;

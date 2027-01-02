@@ -560,13 +560,16 @@ export function installModel(
       properties === undefined
         ? (properties = resolveModelProperties(record))
         : properties;
+    // Both keys name the same scene. Snapshot the table references only on first demand.
+    let tables: IModelRecord | undefined;
+    const content = (): IModelRecord => (tables ??= { ...record });
     const structureOf = (): string =>
-      (structure ??= modelStructureKey(record, resolvedProperties()));
+      (structure ??= modelStructureKey(content(), resolvedProperties()));
     return {
       record,
       frozen: () => frozen,
       properties: resolvedProperties,
-      key: () => (key ??= modelKey(record, resolvedProperties(), structureOf())),
+      key: () => (key ??= modelKey(content(), resolvedProperties(), structureOf())),
       structure: structureOf,
     };
   }

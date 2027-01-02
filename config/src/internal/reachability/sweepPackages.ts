@@ -13,7 +13,7 @@ export function sweepPackages(args: readonly string[]): void {
     throw new Error("Name at least one package folder below packages/.");
   const codes: number[] = readSdkProject(
     root,
-    "tsconfig.sdk.json",
+    false,
     (project: Project): number[] =>
       names.map((name: string): number =>
         sweepPackage(project, root, name, args.includes("--apply")),

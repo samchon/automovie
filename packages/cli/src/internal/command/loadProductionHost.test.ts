@@ -39,7 +39,7 @@ test("reports a failure inside an installed host", async (): Promise<void> => {
 
 const HOST_MANIFEST: object = {
   name: "@automovie/host",
-  exports: { "./executable": "./run.cjs" },
+  exports: { ".": "./run.cjs" },
 };
 
 /** Install a host with this manifest and executable in a production. */

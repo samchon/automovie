@@ -9,4 +9,6 @@ Check the final composed pose on drawn frames and on both sides of every cut. Ve
 
 After changing a [balance correction](../solving/balance.md#correct-the-root), compare positions, rates, support residuals and ordered findings with an independent control. Include a flight between supports and a change in lift. Check inside each interval and on both sides of its boundaries.
 
-Reorder bodies and statements without changing precedence or dependencies. Require each moment to retain its time in seconds. For conflicting time shifts on a shared instant, reverse the competing statements. Check that the first selected statement determines the shift and the conflict remains visible.
+Reorder bodies and statements without changing precedence or dependencies. Require each moment to retain its time in seconds.
+
+For conflicting time shifts on a shared instant, reverse the competing statements. Check that the first selected statement determines the shift and the conflict remains visible.

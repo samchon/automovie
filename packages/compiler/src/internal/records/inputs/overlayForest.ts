@@ -2,6 +2,7 @@ import type { ICollection } from "./ICollection";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
+import { admissionBytes } from "./admissionBytes";
 import { advanceDurability } from "./advanceDurability";
 import { collectionKey } from "./collectionKey";
 import { orderedIndex } from "./orderedIndex";
@@ -13,6 +14,7 @@ export function overlayForest(
   base: IForest,
   root: IRoot,
   stamp: number,
+  meter?: Parameters<typeof admissionBytes>[1],
 ): IForest {
   const prior: IRoot | undefined = base.roots.get(root.key);
   const roots = overlayMap(base.roots, root.key, root);
@@ -21,7 +23,8 @@ export function overlayForest(
     ? replaceMember(base, root.node)
     : replaceTree(base, roots, root, prior);
   const findings = root.told?.length ? root.told : undefined;
-  const admissions = findings || base.admissions.has(root.key)
+  const previous = base.admissions.size ? base.admissions.get(root.key) : undefined;
+  const admissions = findings || previous
     ? overlayMap(base.admissions, root.key, findings)
     : base.admissions;
   return {
@@ -37,7 +40,8 @@ export function overlayForest(
     revision: base.revision,
     roots,
     collections,
-    bytes: base.bytes + root.bytes - (prior?.bytes ?? 0),
+    bytes: base.bytes + root.bytes - (prior?.bytes ?? 0) +
+      (findings ? admissionBytes(findings, meter) : 0) - (previous ? admissionBytes(previous, meter) : 0),
     admissions,
     overlayRoot: root,
     overlays: new Map(),

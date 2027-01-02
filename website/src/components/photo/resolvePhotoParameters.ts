@@ -1,6 +1,6 @@
 import type { AutoMovieHumanParameters } from "@automovie/human";
 import type { IAutoMovieHumanAppearance } from "@automovie/interface";
-import type { AutoMovieRecoveryHumanPhoto } from "@automovie/recovery/photo";
+import type { AutoMovieRecoveryHumanPhoto } from "@automovie/recovery";
 
 import { describeFindings, previewFindings } from "../../stage/previewFindings";
 
@@ -17,7 +17,7 @@ export interface IPreview extends AutoMovieRecoveryHumanPhoto.IPreview<AutoMovie
 
 /** The usable parameters, or what is wrong where nothing is usable. */
 export async function resolvePhotoParameters(data: IProposal | string, evidence?: string): Promise<IPreview | string> {
-  const { AutoMovieRecoveryHumanPhoto } = await import("@automovie/recovery/photo");
+  const { AutoMovieRecoveryHumanPhoto } = await import("@automovie/recovery");
   const human = await import("@automovie/human");
   const result = evidence !== undefined && typeof data === "string"
     ? human.AutoMovieHumanParameters.replay(data, evidence)

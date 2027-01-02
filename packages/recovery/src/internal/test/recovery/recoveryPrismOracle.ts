@@ -132,6 +132,8 @@ export namespace recoveryPrismOracle {
         exactCoordinateAliases: false,
         sourceOrientationSign: 1,
         cornerDegrees: 45,
+        sourceIdentity: "prism",
+        sourceSelectionIdentity: "prism-selection",
       },
       summary: {
         observations: unsupported ? 32 : 16,

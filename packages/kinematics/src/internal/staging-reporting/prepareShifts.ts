@@ -14,6 +14,19 @@ import { statementBodies } from "./statementBodies";
  * A statement is judged as it was declared, so what such a manner takes from it is a miss, and
  * the manner is its cause. One that names no statements bears on all that its body takes
  * part in.
+ *
+ * Shift-report rules for a `nearest` answer with a worst second before the report adds
+ * opponents: the report lists each manner meeting all three conditions —
+ * - its resolved selection includes the statement, or it omits `of` and the
+ *   statement names its body;
+ * - the resolved manner has a nonzero `shift.time` or a nonzero component of
+ *   `shift.place`;
+ * - its scheduled interval overlaps the answer interval, including a shared
+ *   endpoint.
+ *
+ * Each occurrence is checked separately. When another manner's table value shifts
+ * a touch while the first manner's resolved shift is zero, the report does not
+ * name the first manner solely because the time changed.
  */
 export function prepareShifts(
   { schedule, staging }: IMeasureContext,

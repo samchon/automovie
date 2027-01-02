@@ -601,6 +601,42 @@ test.each([0, 1])("evicting a label at capacity %i preserves the dependency that
   assert.deepEqual(inspect(createDatabase({ capacity }), true), retained);
 });
 
+test.each(["member", "query"] as const)("a later unrelated %s read cannot renew an edited input", (mode) => {
+  const db = createDatabase();
+  try {
+    const binding = db.bind("", []);
+    const label = query(db, "label", (context, id) => context.member("sequence", id)?.field("name")?.value);
+    const ask = (id: string) => read(db, (context) => mode === "query"
+      ? label(context, id) : context.member("sequence", id)?.field("name")?.value);
+    const change = (name: string) => assert.ok(db.submit("", [sequence("a", name), sequence("b", "B")]).success);
+    const incomplete = { complete: false, digest: null };
+    change("A");
+    const stale = binding.trace(() => {
+      assert.equal(ask("a"), "A");
+      change("Z");
+      return binding.trace(() => ask("b"));
+    });
+    assert.equal(stale.value.value, "B");
+    assert.ok(stale.value.dependency.complete);
+    assert.deepEqual(stale.dependency, incomplete);
+    const last = binding.trace(() => {
+      assert.equal(ask("a"), "Z");
+      change("A");
+    });
+    assert.deepEqual(last.dependency, incomplete);
+    const renewed = binding.trace(() => {
+      assert.equal(ask("a"), "A");
+      change("Z");
+      return binding.trace(() => ask("a"));
+    });
+    assert.equal(renewed.value.value, "Z");
+    assert.ok(renewed.dependency.complete && renewed.value.dependency.complete);
+    assert.notEqual(renewed.dependency.digest, renewed.value.dependency.digest);
+  } finally {
+    db.close();
+  }
+});
+
 test.each(["direct", "nested", "caught"])("a %s read before an edit cannot disappear from a complete trace", (mode) => {
   const db = createDatabase();
   try {
@@ -664,4 +700,42 @@ test.each([8, 16])("a parent with %i equal child values retains the names it rea
   assert.notEqual(kept[0], kept[1]);
   assert.equal(kept[0], kept[2]);
   assert.deepEqual(inspect(0), kept);
+});
+
+test.each([0, 1, Infinity])("a caught host identity failure invalidates nested traces and recovers at capacity %s", (capacity) => {
+  let unavailable = false;
+  const db = createDatabase({
+    capacity,
+    identity(entry) {
+      if (unavailable && entry === "missing") throw new Error("identity unavailable");
+      return {
+        compilerDigest: "compiler", productionDigest: entry, runtime: "node", platform: "test", architecture: "test",
+      };
+    },
+  });
+  try {
+    const names = labels(db);
+    names.submit("A");
+    const live = db.bind("", []);
+    const clean = live.trace(() => names.get());
+    assert.ok(clean.dependency.complete);
+    for (const first of [false, true]) {
+      const failed = live.trace(() => live.trace(() => {
+        if (!first) assert.equal(names.get(), "A");
+        unavailable = true;
+        try {
+          assert.throws(() => db.snapshot("missing"), /identity unavailable/);
+        } finally {
+          unavailable = false;
+        }
+        return names.get();
+      }));
+      assert.equal(failed.value.value, "A");
+      assert.deepEqual(failed.value.dependency, { complete: false, digest: null });
+      assert.deepEqual(failed.dependency, failed.value.dependency);
+      assert.deepEqual(live.trace(() => names.get()), clean);
+    }
+  } finally {
+    db.close();
+  }
 });

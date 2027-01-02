@@ -1,3 +1,33 @@
+# src/services/AutoMovieKinematicsRigMaking.ts#AutoMovieKinematicsRigMaking.siteNames
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+[AutoMovieKinematicsRigMaking.siteNames](../../src/services/AutoMovieKinematicsRigMaking.ts) delegates naming to [siteNames](../../src/internal/rig-making/siteNames.ts). [modelRig](../../src/internal/rig-making/modelRig.ts) passes frame keys and contact ids. [environmentRig](../../src/internal/rig-making/environmentRig.ts) passes ground and riding links with escaped anchor paths. Both reserve all literal names before moving any site whose id already names a link. A literal x#contact therefore retains its spelling even when x is both a link and a contact. [evaluateEnvironmentAxisChanges](../../../compiler/src/internal/staging-compilation/evaluateEnvironmentAxisChanges.ts) uses the same rule for direct point references and leaves explicit surface selectors to [resolveBodyFrame](../../src/internal/staging-reading/resolveBodyFrame.ts). No motion or rig type selects a naming exception.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: Reviewed and applied. [siteNames](../../src/internal/rig-making/siteNames.ts) reads each supplied iterable once. A noncolliding name requires zero suffix probes. [evaluateEnvironmentAxisChanges](../../../compiler/src/internal/staging-compilation/evaluateEnvironmentAxisChanges.ts) skips selectors and non-environment frames before asking for the map.
+- Direct calculation: Reviewed and applied. Membership in the reserved and published sets decides the first free spelling.
+- Solving: Reviewed and inapplicable. No geometry or motion unknowns enter a string lookup.
+- Decomposition: Reviewed and applied. Links and literal names constrain the whole rig. Other rigs share no reservations.
+- Bounds: Reviewed and applied. For L distinct links and P distinct published ids at most L + 2P names are reserved at any step. Each successive suffix is strictly longer, so at most L + 2P + 1 candidate probes per collision suffice. String construction cost also depends on the lengths of these candidates.
+- Simplification: Reviewed and applied. One map entry per distinct literal replaces separate collision searches by each contact consumer in [modelSites](../../src/internal/rig-making/modelSites.ts) and [modelSheets](../../src/internal/rig-making/modelSheets.ts).
+- Approximation: Reviewed and inapplicable. Map keys compare complete strings. No suffix parsing, rounding or fitting occurs.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+[modelRig](../../src/internal/rig-making/modelRig.ts) stores the mapping on its tree for [siteId](../../src/internal/rig-making/siteId.ts). [environmentRig](../../src/internal/rig-making/environmentRig.ts) allocates point ids from the ordered riding links and escaped anchor paths. It uses the same allocation to write point sites, reserve their names before allocating surfaces and publish the inverse site-to-path record in `publishedPoints`. A changed link or literal can displace another point, so each new rig resolves the complete set together. Undo with the original inputs restores the same spellings. [entryFrameNames](../../src/internal/staging-reading/entryFrameNames.ts) caches resolved frames by role within one reading. Playback reads resolved indices.
+
+[installStaging](../../../compiler/src/internal/staging/installStaging.ts) calls [evaluateEnvironmentAxisChanges](../../../compiler/src/internal/staging-compilation/evaluateEnvironmentAxisChanges.ts) during compilation. It reads the selected rig's record directly, including an empty record. Only an absent record triggers legacy allocation from links and base anchors, filtered to actual point sites. Both paths share the result by body for the invocation, skip explicit surface selectors and use own keys. The timeline checks the resulting raw path against each applicable layout.
+
+The invocation-local map alone cannot establish reuse for unchanged legacy bodies across recompilations. Whether an unrelated edit or undo reaches that fallback again remains unresolved. Compiler must trace the retained admission dependencies through the selected rig and base layout and reuse the allocation when both remain unchanged.
+
+- satisfied: false
+
 # src/services/AutoMovieKinematicsRigMaking.ts#AutoMovieKinematicsRigMaking.drawn
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand

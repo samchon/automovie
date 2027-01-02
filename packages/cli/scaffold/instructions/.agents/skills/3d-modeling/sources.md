@@ -2,7 +2,7 @@
 
 Prefer an installed model if its appearance and controls fit. Otherwise choose an asset under [conditioning](conditioning.md). First check its form, scale and controls against the intended use on the item's own page.
 
-Check the item's terms separately from the collection's for credit and permission to publish the file in a public repository.
+Check the item's terms separately from the collection's for credit and permission to publish the file in a public repository. License and channel claims in this page are unverified until checked against the linked terms.
 
 Choose a motion clip whose joints map to the target rig and whose rest pose, units and frame times are known. If none fits, declare the motion.
 
@@ -22,7 +22,7 @@ Choose a motion clip whose joints map to the target rig and whose rest pose, uni
 
 1. Search [SimReady Central](https://huggingface.co/spaces/nvidia/simready-central) by object or task. Confirm the item belongs to the public `nvidia/simready-assets` dataset.
 2. Compare the preview and dimensions with the shot.
-3. Search CodePawl by the same name. For a missing GLB in this subset, check the original USD package.
+3. Search [CodePawl](https://huggingface.co/datasets/codepawl/abo-glb) by the same name. The [SimReady subset](https://huggingface.co/datasets/codepawl/simready-glb) holds GLB repacks. For a missing GLB in this subset, check the original USD package.
 
 Check the revision's `com.nvidia.simready.packaging.json` and `.metadata/LICENSE.txt`. Verify permission for commercial use, adaptation and redistribution under the applicable terms.
 

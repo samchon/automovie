@@ -72,6 +72,11 @@ const EMPTY: ILayer = { parts: [], materials: [], losses: [], findings: [] };
  * skin again, and no answer keeps another copy of the body, its shapes or its
  * physical rows.
  *
+ * Built-in layer readers stay in the compiler session, keyed by immutable skin,
+ * pigmentation, finish, resolution and scalp-hair or attachment base. Custom
+ * attachment factories and the earlier layers they read are tracked separately,
+ * and callbacks stay out of layer results.
+ *
  * What cannot be drawn says so in a warning and changes nothing.
  */
 export function installHumanAppearance(

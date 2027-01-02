@@ -87,6 +87,17 @@ export function prepareLoadProof(
     ...bodies, ...carriers.flatMap((one) => (one.type === "link" ? [one.body] : [])),
   ]);
   let view: ReturnType<typeof viewMovement> = null;
+  // The admission above excludes vessels. Only the declarations are fixed.
+  // Link releases and the frames of each new interval still determine the load.
+  const declared = new Map<number, ReturnType<typeof declaredMasses>>();
+  const massesOf = (body: number): ReturnType<typeof declaredMasses> => {
+    let masses = declared.get(body);
+    if (masses === undefined) {
+      masses = declaredMasses(staging.bodies[body]!.rig);
+      declared.set(body, masses);
+    }
+    return masses;
+  };
 
   return (interval): boolean | null => {
     const { start, end }: IAutoMovieMotionInterval = interval;
@@ -109,16 +120,14 @@ export function prepareLoadProof(
     if (!first) return null;
     let sight: ISight = first;
     let frame: ICarried = REST;
-    const [lead] = carriers;
-    const goes: boolean = carriers.some((carrier) => {
-      const { shift, angle }: ICarried = frameOf(carrier, first, over);
-      return shift > 0 || angle > 0;
-    });
-    if (lead && goes) {
-      // Contacts that move against each other rest in no frame.
-      if (stands || carriers.length > 1) return false;
-      sight = steady(view.motion, frameOf(lead, first, over).velocity, over) ?? first;
-      frame = frameOf(lead, sight, over);
+    for (const carrier of carriers) {
+      const initial = frameOf(carrier, first, over);
+      if (initial.shift > 0 || initial.angle > 0) {
+        // Contacts that move against each other rest in no frame.
+        if (stands || carriers.length > 1) return false;
+        sight = steady(view.motion, initial.velocity, over) ?? first;
+        frame = sight === first ? initial : frameOf(carrier, sight, over);
+      }
     }
     const { load: { centre } }: ISight = sight;
 
@@ -141,7 +150,7 @@ export function prepareLoadProof(
   function see(motion: IMovementCurves, { interval, second }: ISpan, wayOf: ISight["wayOf"]): ISight | null {
     const moving: (body: number) => IMovedBody = moveBodies(motion, second, "right", interval);
     const load: IGroupLoad | string = weighGroup(bodies, (body) =>
-      weighBody(body, staging.bodies[body]!, moving(body), gravity));
+      weighBody(body, staging.bodies[body]!, moving(body), gravity, massesOf(body)));
     return typeof load === "string" ? null : { moving, load, wayOf };
   }
 
@@ -169,7 +178,7 @@ export function prepareLoadProof(
     let { force: pushOff, moment: turnOff }: IWrenchSpread = spread;
     let away: number | undefined;
     /** How far the common centre can be from its place in the middle. */
-    const centreOff = (): number => (away ??= boundCentre(staging, bodies, moving, mass));
+    const centreOff = (): number => (away ??= boundCentre(staging, bodies, moving, mass, massesOf));
     if (moved) {
       force = AutoMovieGeometryVector3.scale(gravity, -mass);
       moment = { x: 0, y: 0, z: 0 };
@@ -311,11 +320,12 @@ function boundCentre(
   bodies: Int32Array,
   moving: (body: number) => IMovedBody,
   mass: number,
+  massesOf: (body: number) => ReturnType<typeof declaredMasses>,
 ): number {
   let sum: number = 0;
   for (const body of bodies) {
     const { rig }: IAutoMovieResolvedBody = staging.bodies[body]!;
-    const masses: readonly IAutoMovieRigMass[] | string = declaredMasses(rig);
+    const masses: readonly IAutoMovieRigMass[] | string = massesOf(body);
     if (typeof masses === "string") return Infinity;
     const { links, parted }: IMovedBody = moving(body);
     const attached: Uint8Array | null = attachedLinks(rig, parted);

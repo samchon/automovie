@@ -150,13 +150,13 @@ function writeDirtyMatrices(
     }
     state.initialized = true;
     state.pendingFull = true;
-    state.dirty.fill(0);
     matrices.clearUpdateRanges();
     matrices.needsUpdate = true;
     return true;
   }
 
-  let changed: boolean = false;
+  let first: number = capacity;
+  let end: number = 0;
   for (let at: number = 0; at < count; ++at) {
     const world: THREE.Matrix4 = group[at]!.matrixWorld;
     const source: readonly number[] = mirrored
@@ -172,34 +172,31 @@ function writeDirtyMatrices(
     }
     if (slotChanged) {
       for (let i: number = 0; i < 16; ++i) array[base + i] = source[i]!;
-      state.dirty[at] = 1;
-      changed = true;
+      if (first === capacity) first = at;
+      end = at + 1;
+      if (!state.pendingFull) state.dirty[at] = 1;
     }
   }
 
-  if (!changed) return false;
+  if (end === 0) return false;
 
   if (state.pendingFull) {
     matrices.needsUpdate = true;
     return true;
   }
 
-  let dirtySlots: number = 0;
-  for (let at: number = 0; at < capacity; ++at)
-    if (state.dirty[at] !== 0) ++dirtySlots;
-
+  // A culled draw can leave ranges pending, even beyond the current group.
+  state.first = Math.min(state.first, first);
+  state.end = Math.max(state.end, end);
   matrices.clearUpdateRanges();
-  if (dirtySlots === capacity) {
-    state.pendingFull = true;
-  } else {
-    let runStart: number = -1;
-    for (let at: number = 0; at <= capacity; ++at) {
-      const isDirty: boolean = at < capacity && state.dirty[at] !== 0;
-      if (isDirty && runStart === -1) runStart = at;
-      else if (!isDirty && runStart !== -1) {
-        matrices.addUpdateRange(runStart * 16, (at - runStart) * 16);
-        runStart = -1;
-      }
+  let runStart: number = -1;
+  for (let at: number = state.first; at <= state.end; ++at) {
+    const isDirty: boolean = at < state.end && state.dirty[at] !== 0;
+    if (isDirty && runStart === -1) runStart = at;
+    else if (!isDirty && runStart !== -1) {
+      if (runStart === 0 && at === capacity) state.pendingFull = true;
+      else matrices.addUpdateRange(runStart * 16, (at - runStart) * 16);
+      runStart = -1;
     }
   }
   matrices.needsUpdate = true;
@@ -290,6 +287,8 @@ function lend(
   const state: IRepeatBatchState = {
     initialized: false,
     pendingFull: false,
+    first: count,
+    end: 0,
     geometry: null,
     count: 0,
     mirrored: false,
@@ -297,7 +296,11 @@ function lend(
   };
   batch.instanceMatrix.onUpload((): void => {
     state.pendingFull = false;
-    state.dirty.fill(0);
+    if (state.end !== 0) {
+      state.dirty.fill(0, state.first, state.end);
+      state.first = count;
+      state.end = 0;
+    }
     batch.instanceMatrix.clearUpdateRanges();
   });
   REPEAT_BATCHES.add(batch);

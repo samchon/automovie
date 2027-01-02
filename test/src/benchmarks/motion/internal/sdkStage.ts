@@ -3,7 +3,6 @@ import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automov
 import type {
   IAutoMovieHumanInput,
   IAutoMovieInstantReference,
-  IAutoMovieModelDeclaration,
   IAutoMoviePartModel,
   IAutoMovieRigidTransform,
   IAutoMovieStaging,
@@ -97,7 +96,7 @@ export declare namespace sdkStage {
   export interface IThing {
     /** Id of the body. That of the model when absent. */
     readonly id?: string;
-    readonly model: IAutoMovieModelDeclaration | IAutoMoviePartModel;
+    readonly model: IAutoMoviePartModel;
 
     /** `null`, a statement places it from the first moment on. */
     readonly at: (ISpot & { readonly y: number }) | null;

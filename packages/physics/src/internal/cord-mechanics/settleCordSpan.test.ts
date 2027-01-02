@@ -244,6 +244,48 @@ describe("A cord at rest under standing loads", (): void => {
     assert.deepEqual(moving.value, settled(props));
   });
 
+  test("a symmetric coarse taut cord agrees with independent sag and tension at two scales", (): void => {
+    for (const scale of [1, 1e-2]) {
+      const halfSpan = 0.3 * scale;
+      const piece = 0.5 * scale;
+      const sag = Math.sqrt(piece * piece - halfSpan * halfSpan);
+      const tension = (2 * GRAVITY * piece) / (2 * sag);
+      assert.ok(Math.abs(tension - (GRAVITY * piece) / sag) <= 1e-12);
+      const props: AutoMoviePhysicsCordMechanics.ISpanProps = {
+        from: { x: 0, y: 0, z: 0 }, to: { x: 2 * halfSpan, y: 0, z: 0 },
+        lengths: [piece, piece], density: 1e-9 * scale, stretch: null, bend: 0,
+        gravity: { x: 0, y: -GRAVITY, z: 0 },
+        loads: [{ mass: 2, at: piece, speed: 0 }],
+      };
+      const result = AutoMoviePhysicsCordMechanics.settleSpan(props);
+      assert.equal(result.success, true);
+      const { points, places, strays } = result.value;
+      assert.equal(strays, 0);
+      assert.equal(points.length, 3);
+      near(places, [{ x: halfSpan, y: -sag, z: 0 }], 1e-8 * scale);
+      near(points, [{ x: 0, y: 0, z: 0 }, { x: halfSpan, y: -sag, z: 0 }, { x: 2 * halfSpan, y: 0, z: 0 }], 1e-8 * scale);
+      // Independent force balance at the middle load: each half carries half the weight.
+      const weight = 2 * GRAVITY;
+      const vertical = tension * (sag / piece);
+      assert.ok(Math.abs(2 * vertical - weight) <= 1e-9 * weight);
+      const { plain, observed, after, charged, live, stops } = observeWork((work) =>
+        AutoMoviePhysicsCordMechanics.settleSpan(props, work));
+      assert.deepEqual(observed, plain);
+      assert.deepEqual(after, plain);
+      assert.equal(live, 0);
+      assert.ok(stops.every(([stopped, held]) => stopped && held === 0));
+      const passes = (charged["operations"]! - 2 - 1) / 2;
+      assert.ok(Number.isInteger(passes) && passes >= 2 && passes <= 32, `${passes} passes`);
+      // A moving load reports its input speed separately and leaves the standing rest available.
+      const moving = AutoMoviePhysicsCordMechanics.settleSpan({
+        ...props, loads: [{ mass: 2, at: piece, speed: -1.4 }],
+      });
+      assert.equal(moving.success, false);
+      assert.deepEqual(moving.errors.map(({ kind, severity, value }) => [kind, severity, value]), [["undecided", "error", -1.4]]);
+      assert.deepEqual(moving.value, result.value);
+    }
+  });
+
   test("charges its pieces, its loads and each pass over the pieces without changing the rest", (): void => {
     for (const count of [8, 16]) {
       const span: AutoMoviePhysicsCordMechanics.ISpanProps = {

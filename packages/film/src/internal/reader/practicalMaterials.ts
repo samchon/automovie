@@ -21,6 +21,8 @@ import { uniqueTargets } from "./uniqueTargets";
 export function practicalMaterials(
   shot: Pick<IBinding["shot"], "practicalSurfaces">,
   draws: readonly IAutoMovieCompilerEnvironment.IDraw[], duration: number,
+  activeKey?: (trackIndex: number, keyIndex: number) => boolean | "invalid",
+  checkOpening = true,
 ): IFilmResult<IReader, IReader> {
   type ITrack = NonNullable<typeof shot.practicalSurfaces>[number];
   const found: IFindings = { errors: [], warnings: [] };
@@ -38,7 +40,9 @@ export function practicalMaterials(
     const slots: Set<number | undefined> = parts.get(track.part) ?? new Set();
     const taken: boolean = slots.has(track.slot) || slots.has(undefined) ||
       (track.slot === undefined && slots.size !== 0);
-    if (!selected || taken || !part(selected.model.parts, track.part)) {
+    const model = selected && !taken && part(selected.model.parts, track.part)
+      ? selected.model : undefined;
+    if (!model) {
       found.errors.push(
         filmFinding(
           "film.material",
@@ -50,23 +54,46 @@ export function practicalMaterials(
           "Select a unique placement and part, and give tracks on one part different slots.",
         ),
       );
-      continue;
+    } else {
+      parts.set(track.part, slots.add(track.slot));
+      targets.set(track.node, parts);
     }
-    parts.set(track.part, slots.add(track.slot));
-    targets.set(track.node, parts);
-    let previous: number = -Infinity;
     const keys: ITrack["keys"][number][] = [];
-    for (const [j, key] of track.keys.entries())
-      if (key.time >= 0 && key.time > previous && key.time < duration &&
-        material(selected.model.materials, key.material)) {
-        previous = key.time;
+    const faults: number[] = [];
+    let invalid: Set<number> | undefined;
+    if (!activeKey) {
+      let previous = -Infinity;
+      for (const [j, { time }] of track.keys.entries()) {
+        if (time >= 0 && time > previous && time < duration) previous = time;
+        else (invalid ??= new Set()).add(j);
+      }
+    }
+    // Walk backwards so a rejected held key demands its predecessor, even
+    // across a trim or a layout change. Never promote a future key over it.
+    let predecessor = false;
+    for (let j = track.keys.length - 1; j >= 0; --j) {
+      const key = track.keys[j]!;
+      const active = activeKey ? activeKey(i, j) : invalid?.has(j) ? "invalid" : true;
+      if (active === "invalid") {
+        if (checkOpening) faults.push(j);
+        continue;
+      }
+      if (!model || !(active || predecessor)) continue;
+      if (material(model.materials, key.material)) {
         keys.push(key);
-      } else found.errors.push(filmFinding("film.material", "presentation", ["practicalSurfaces", i, "keys", j], key.material,
+        predecessor = false;
+      } else {
+        faults.push(j);
+        predecessor = true;
+      }
+    }
+    for (const j of faults.reverse())
+      found.errors.push(filmFinding("film.material", "presentation", ["practicalSurfaces", i, "keys", j], track.keys[j]!.material,
         "Ordered shot-local keys naming available materials", "Invalid key time or material. The key is left out.",
         "Use strictly increasing keys before the shot end and materials of the selected model."));
-    if (track.keys[0]?.time !== 0) found.errors.push(filmFinding("film.material", "presentation", ["practicalSurfaces", i, "keys"], track.node,
+    if (checkOpening && track.keys[0]?.time !== 0) found.errors.push(filmFinding("film.material", "presentation", ["practicalSurfaces", i, "keys"], track.node,
       "An opening material", "The first key must be at zero. The first key that counts holds from the opening.", "Add the opening key."));
-    if (keys.length) tracks.push({ ...track, keys });
+    if (keys.length) tracks.push({ ...track, keys: keys.reverse() });
   }
   return conclude<IReader>(
     (second, side) =>

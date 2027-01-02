@@ -4,7 +4,7 @@ Declare forms in the modeling SDK for the compiler to calculate. Report missing 
 
 ## Representation
 
-- Use the prescribed construction for the subject. Otherwise evaluate the surface directly where parameters determine shape and connectivity. [Loft](lofting.md) spans defined by successive profiles.
+- Use the construction method prescribed by the user or the subject's guide. Otherwise evaluate the surface directly where parameters determine shape and connectivity. [Loft](lofting.md) spans defined by successive profiles.
 - Use metaballs only for rounded masses that blend into one rigid part.
 - Approximate curves with the fewest segments that meet all limits. Keep deviation within 1 mm and turns between adjacent segments within 20°. Check the final form against the [spatial error limits](../../optimization/spatial-error.md), including between vertices.
 - Use one model for every shot. Specify a segment count to match real sides or target a side in an action. Otherwise omit the count if the default meets all limits, including those for views and contacts.
@@ -15,4 +15,4 @@ Declare forms in the modeling SDK for the compiler to calculate. Report missing 
 
 ## Tests
 
-Use a band only for a seeded dimension, never an explicit value. Test the midpoint and both ends of each band, one dimension at a time.
+Use a band (`IAutoMovieModelBand`, a published range that a seed draws from) only for a seeded dimension, never an explicit value. Test the midpoint and both ends of each band, one dimension at a time.

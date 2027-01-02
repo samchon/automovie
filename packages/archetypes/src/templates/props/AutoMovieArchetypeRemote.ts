@@ -1,5 +1,6 @@
+import { REMOTE_CHOICES } from "../../internal/templates/remote/device-forms/REMOTE_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/remote/authored-measures/kindsOf";
+
 import { declareRemotePart } from "../../internal/templates/remote/device-forms/declareRemotePart";
 import { HANDHELD_DEVICE_UNITS } from "../../internal/templates/remote/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import { REMOTE_BUILD } from "../../internal/templates/remote/handheld-electronics/REMOTE_BUILD";
@@ -20,8 +21,8 @@ export namespace AutoMovieArchetypeRemote {
    * stands out by its stroke and goes down flush. A remote of the author's own sizes weighs by
    * its matter unless `kg` states its mass.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareRemotePart(params, MODELS, { ...BUILD, ...params.build });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRemotePart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -155,5 +156,5 @@ export namespace AutoMovieArchetypeRemote {
   > = REMOTE_MODELS;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
+  export const CHOICES = REMOTE_CHOICES;
 }

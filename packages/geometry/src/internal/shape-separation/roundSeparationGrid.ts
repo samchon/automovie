@@ -81,11 +81,21 @@ export function roundSeparationGrid(
     bits: bigint,
   ): void {
     if (direction) {
-      // A zero displacement selects a supporting face or a segment
-      // perpendicular. Normalize that vector independently of the gap.
+      const norm: bigint = direction.reduce((sum, v) => sum + v * v, 0n);
+      const target: bigint = norm << 128n;
+      // Clipping can rescale the gap, and a coincident pair may use
+      // an independent normal. Only share a root of the same square.
+      if (norm === squared && bits >= 64n) length >>= bits - 64n;
+      else if (norm === squared && length >= 1n << 63n) {
+        // For r = floor(sqrt(square)), one Newton step at k more bits
+        // overshoots by 2^k (sqrt(square) - r)^2 / (2r) < 1.
+        // Flooring the step therefore needs at most one correction.
+        const k: bigint = 64n - bits;
+        const estimate: bigint = ((length << k) + (square << k) / length) >> 1n;
+        length = estimate * estimate > target ? estimate - 1n : estimate;
+      } else length = integerSqrt(target);
       bits = 64n;
-      square = direction.reduce((sum, v) => sum + v * v, 0n) << (2n * bits);
-      length = integerSqrt(square);
+      square = target;
     }
     // Coincident centres admit every normal. Use the same -x as on the axis path.
     const divisor: bigint = length === 0n ? 1n : length;

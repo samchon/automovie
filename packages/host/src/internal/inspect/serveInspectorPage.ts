@@ -60,7 +60,9 @@ export async function serveInspectorPage(
     const port: number = props.port ?? (await findAvailableLoopbackPort());
     const sdkIdentity = createProductionSdkReader(props.root, "process");
     const positions: ISourcePositions = createSourcePositions(props.root);
+    const beginTrial = props.beginArchiveTrial?.bind(props);
     const archives: IPageArchivePlugin = createPageArchivePlugin(props.root, port, {
+      ...(beginTrial && { beginTrial }),
       sdkIdentity,
       modulePath: path.resolve(props.root, props.module),
     });

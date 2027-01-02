@@ -47,7 +47,7 @@ const FOAM: IAutoMovieMaterial = {
 
 describe("the drawn matter over a link", (): void => {
   /** A blade rests 20 mm below the floor from half a second on. */
-  function floor(keeps: number = 1) {
+  function floor(keeps: number = 1, segments: number = 8) {
     const base = stageOne({
       links: ["floor", "pin"],
       joints: [{
@@ -89,7 +89,7 @@ describe("the drawn matter over a link", (): void => {
       ],
       layers: [{ ...layer, body: 1 }],
     };
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 8, 8).rotateX(-Math.PI / 2));
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, segments, segments).rotateX(-Math.PI / 2));
     const target = { object: new THREE.Group().add(mesh), parts: new Map([["plate", mesh]]) };
     const still = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
     return { current, layer, before, mesh, rig, target, still };
@@ -142,6 +142,34 @@ describe("the drawn matter over a link", (): void => {
       }
       assert.ok(visits.every((count) => count <= 1));
     }
+  });
+
+  test("retires successive bindings once without releasing the carrier", (): void => {
+    const { current, target, rig, still, mesh } = floor();
+    const owners: { dispose(): void }[] = [];
+    const released: string[] = [];
+    mesh.geometry.addEventListener("dispose", (): void => { released.push("carrier"); });
+    const bind = (id: string): THREE.Mesh => {
+      const place = prepareStagedLayers(target, rig, still, new Map(), (owner) => { owners.push(owner); });
+      const draw = place({
+        motion: current, body: 0, interval: current.interval, read: () => ({ type: "absent" }),
+      });
+      assert.ok(draw);
+      draw(0, still);
+      const layer = target.object.children.find((child) => child.userData[SURFACE_LAYER]);
+      assert.ok(layer instanceof THREE.Mesh);
+      layer.geometry.addEventListener("dispose", (): void => { released.push(id + " geometry"); });
+      layer.material.addEventListener("dispose", (): void => { released.push(id + " material"); });
+      return layer;
+    };
+    const first = bind("first");
+    const second = bind("second");
+    assert.equal(first.parent, null);
+    assert.equal(second.parent, target.object);
+    assert.deepEqual(released, ["first geometry", "first material"]);
+    for (const owner of owners) owner.dispose();
+    assert.equal(second.parent, null);
+    assert.deepEqual(released, ["first geometry", "first material", "second geometry", "second material"]);
   });
 
   test("reports an unavailable path only for a carried surface that keeps dents", (): void => {

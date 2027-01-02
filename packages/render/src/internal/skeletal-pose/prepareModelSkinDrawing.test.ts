@@ -20,12 +20,16 @@ import { test } from "vitest";
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
+import { AutoMovieRenderPreparedModel } from "../../scene/mesh/AutoMovieRenderPreparedModel";
+import { listDrawFaults } from "../draw-faults/listDrawFaults";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { buildSceneModel } from "../scene-assembly/buildSceneModel";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { createModel } from "../test/engine/createModel";
 import { bendTube } from "../test/render/bendTube";
 import { createMorphRegionTubeModel } from "../test/render/createMorphRegionTubeModel";
 import { createTubeRig } from "../test/render/createTubeRig";
+import { foldStagedTube } from "../test/render/foldStagedTube";
 import { resolveRigBones } from "../test/render/resolveRigBones";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { applyTargetWeights } from "./applyTargetWeights";
@@ -817,6 +821,69 @@ test("keeps a resting skin as it is, and solves it for a morph, strain, a moved 
       sibling.dispose();
       prepared.dispose(true);
     }
+  }
+});
+
+test("reports both contributing skin keys and clears a replaced or zero-weight miss", () => {
+  const { model, staged, motion } = foldStagedTube();
+  const prepared = AutoMovieRenderPreparedModel.prepare(model);
+  const surface: IAutoMovieSkinSurface = {
+    corrected: new Int16Array(0), unit: 0, shading: new Int16Array(0),
+    vertices: new Int32Array(0), shifts: new Float64Array(0),
+    shaded: new Int32Array(0), turns: new Float32Array(0),
+  };
+  const clear = { load: 0, stretched: false, leaned: false, flat: 0 };
+  const shift = { ...surface, missed: { ...clear, short: 0.002 } };
+  const normal = { ...surface, missed: { ...clear, dulled: 0.125 } };
+  try {
+    const player = prepared.instantiate().bindBody(staged).prepare(motion);
+    const take = (first: IAutoMovieSkinSurface, last: IAutoMovieSkinSurface) =>
+      player.take([{
+        part: "tube", reach: new Int32Array(0),
+        keys: [{ second: 0, surface: first }, { second: 2, surface: last }],
+      }], motion.interval);
+    const messages = (second: number, side: "left" | "right" = "right"): string[] => {
+      player.write(motion.read(second, side), second, side);
+      const found: string[] = [];
+      player.object.traverse((piece) => {
+        for (const fault of readDrawFaults(piece))
+          if (fault.code === "skin-unmet")
+            found.push(...(fault.message.match(/2 mm short|0\.125 short/gu) ?? [fault.message]));
+      });
+      return found;
+    };
+    take(shift, normal);
+    assert.deepEqual(messages(0), ["2 mm short"]);
+    // The second share underflows to zero when divided by the two-second span.
+    assert.deepEqual(messages(Number.MIN_VALUE), ["2 mm short"]);
+    assert.deepEqual(messages(2), ["0.125 short"]);
+    assert.deepEqual(messages(1), ["2 mm short", "0.125 short"]);
+    const diagnostics = () => listDrawFaults(player.object);
+    const pair = diagnostics();
+    const rows = pair.findings.filter(({ code }) => code === "skin-unmet");
+    assert.equal(rows.length, 1);
+    assert.match(rows[0]!.message, /2 mm short.*0\.125 short/u);
+    assert.equal(pair.coverage.filter(({ key }) => key === rows[0]!.key).length, 1);
+    assert.deepEqual(messages(1.75), ["2 mm short", "0.125 short"]);
+    assert.deepEqual(messages(0.25), ["2 mm short", "0.125 short"]);
+    take(normal, shift);
+    assert.deepEqual(messages(1), ["0.125 short", "2 mm short"]);
+    const reversed = diagnostics().findings.filter(({ code }) => code === "skin-unmet");
+    assert.deepEqual(reversed.map(({ key }) => key), [rows[0]!.key]);
+    assert.match(reversed[0]!.message, /0\.125 short.*2 mm short/u);
+    take(surface, surface);
+    assert.deepEqual(messages(1), []);
+    assert.equal(diagnostics().coverage.some(({ key }) => key === rows[0]!.key), false);
+    take(shift, normal);
+    assert.deepEqual(messages(1), ["2 mm short", "0.125 short"]);
+    assert.deepEqual(diagnostics(), pair);
+    player.take([{ part: "tube", reach: new Int32Array(0), keys: [{ second: 1, surface: normal }] }],
+      { start: 1, end: 1 }, "left");
+    assert.deepEqual(messages(1, "left"), ["0.125 short"]);
+    assert.deepEqual(messages(1, "right"), ["2 mm short", "0.125 short"]);
+    assert.deepEqual(messages(1, "left"), ["0.125 short"]);
+  } finally {
+    prepared.dispose(true);
   }
 });
 

@@ -59,6 +59,27 @@ describe("Crouching and kneeling of a person", (): void => {
     }
   });
 
+  test("the original ground control keeps the half crouch timing and support", () => {
+    const original = playActs({
+      seconds: 1.2, bodies: [GROUND, placeAthlete("rider", "f-average", "floor")],
+      statements: [
+        AutoMovieMotionTravel.go({
+          id: "lift", body: "ground", frame: onPart("ground"), from: STAGE_START, faces: "keyed", lasts: null,
+          marks: [{ at: 0 }, { at: 0.3 }, { at: 0.9, y: 0 }, { at: 1.2, y: 0 }],
+        }),
+        AutoMovieMotionKneel.crouch({
+          id: "dip", from: STAGE_START, body: "rider", ground: onPart("ground", "top"), still: 0.3, low: "half", braced: false,
+          seconds: { lowers: 0.6, holds: 0.3, rises: null },
+        }),
+      ],
+    });
+    for (const [name, second] of [["dip/still", 0.3], ["dip/lowest", 0.9], ["dip/kept", 1.2], ["dip/end", 1.2]] as const)
+      assertNear(original.second(name), second, `original ground ${name}`, 1e-9);
+    for (const second of [0.3, 0.6, 0.9, 1.1])
+      for (const site of ["leftHeel", "rightHeel", "leftToePads", "rightToePads"])
+        assertNear(original.frame("rider", site, second).position.y, 0, `${site} on the original ground at ${second}`, 0.001);
+  });
+
   test("a crouch ends low or rises again, and brings the palms to the thighs where it is braced", (): void => {
     const body = placeAthlete("a", "f-average", "floor");
     const stayDown = playActs({
@@ -90,6 +111,45 @@ describe("Crouching and kneeling of a person", (): void => {
     const unbracedThigh = unbraced.frame("a", "rightThighFront", 0.9).position;
     assert.ok(distanceOf(bracedPalm, bracedThigh) < distanceOf(unbracedPalm, unbracedThigh) + 0.05, "braced places palm closer to thigh than unbraced");
     assertNear(distanceOf(unbraced.frame("a", null, 0.9, "left").position, unbraced.frame("a", null, 0.9).position), 0, "it goes on where it is lowest", 0.005);
+  });
+
+  test("the same holds and recovery bring the braced palms to the thighs within the declared spread", (): void => {
+    const body = placeAthlete("a", "f-average", "floor");
+    // The same holds and recovery in both plays: the brace alone brings the palms to the thighs.
+    const matched = (braced: boolean) => playActs({
+      bodies: [GROUND, body],
+      statements: [AutoMovieMotionKneel.crouch({
+        id: "crouches", from: STAGE_START, body: "a", ground: onPart("ground", "top"), still: 0.3, low: "half", braced,
+        seconds: { lowers: 0.6, holds: 0.3, rises: 0.6 },
+      })],
+    });
+    const bracedMatch = matched(true);
+    const unbracedMatch = matched(false);
+    for (const side of ["left", "right"] as const) {
+      const palm = (play: typeof bracedMatch) => play.frame("a", `${side}Palm`, 0.9).position;
+      const thigh = (play: typeof bracedMatch) => play.frame("a", `${side}ThighFront`, 0.9).position;
+      const [bracedDistance, unbracedDistance] = [
+        distanceOf(palm(bracedMatch), thigh(bracedMatch)),
+        distanceOf(palm(unbracedMatch), thigh(unbracedMatch)),
+      ];
+      assert.ok(bracedDistance < unbracedDistance,
+        `${side} braced palm-to-thigh ${bracedDistance} m is not smaller than unbraced ${unbracedDistance} m`);
+      // The palm is laid on the front of the thigh: the constrained residual in the facing
+      // thigh frame, the x-y distance, stays within the declared 0.022 leg-length spread;
+      // the along-thigh coordinate is free.
+      const leg = distanceOf(bracedMatch.frame("a", null, 0).position, bracedMatch.frame("a", "leftSole", 0).position);
+      const spread = 0.022 * leg;
+      const { position, rotation } = bracedMatch.frame("a", `${side}ThighFront`, 0.9);
+      const facing = AutoMovieGeometryQuaternion.multiply(rotation, { x: 0, y: 0, z: 1, w: 0 });
+      const placed = palm(bracedMatch);
+      const local = AutoMovieGeometryQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.inverse(facing),
+        { x: placed.x - position.x, y: placed.y - position.y, z: placed.z - position.z },
+      );
+      const residual = Math.hypot(local.x, local.y);
+      assert.ok(residual <= spread,
+        `${side} braced palm constrained residual ${residual} m (x ${local.x}, y ${local.y}) beyond the ${spread} m spread`);
+    }
   });
 
   test("a person kneels on one knee and then the other, leans where it is asked to, and rises to its stand", (): void => {

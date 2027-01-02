@@ -8,6 +8,7 @@ import type { IMotionRow } from "../IMotionRow.ts";
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { InputFailure } from "./InputFailure.ts";
 import { compareRows } from "./compareRows.ts";
+import { countWork } from "./countWork.ts";
 import { expandOverlay } from "./expandOverlay.ts";
 import { groupCases } from "./groupCases.ts";
 import { markCast } from "./markCast.ts";
@@ -16,6 +17,7 @@ import { numbersOf } from "./numbersOf.ts";
 import { planInputs } from "./planInputs.ts";
 import { runInput } from "./runInput.ts";
 import { summarizeCpuProfile } from "./summarizeCpuProfile.ts";
+import { validWorkTotal } from "./validWorkTotal.ts";
 
 test("only counted garment fits, sessions and explicitly counted cast corrections mark their bundles", async () => {
   for (const name of ["cast", "garment-fit", "sessions"])
@@ -135,7 +137,11 @@ test("only direct cast corrections get counters and only a renewed course skips 
   const solves = root + "span-correcting/solveSpan.ts";
   const rounds = root + "leg-solving/runRounds.ts";
   const call = "const looked = checkMovement(timed);";
-  const pair = "const a = solveSecond(timed, first);\nconst b = solveSecond(timed, last);";
+  const pair = [
+    "const a = solveSecond(timed, first);",
+    "const b = solveSecond(timed, last);",
+    "const judged = solveSecond(timed, next);",
+  ].join("\n");
   for (const renewals of [false, true]) {
     const { instrument, finish } = markCast();
     assert.equal(instrument(root + "leg-solving/playSteps.ts", call), call);
@@ -147,7 +153,7 @@ test("only direct cast corrections get counters and only a renewed course skips 
     assert.ok(marked.startsWith("const looked = castCheck(checkMovement)(timed);"));
     assert.throws(() => instrument(check, marked));
     const knots = instrument(solves, pair);
-    assert.equal(knots.split("castKnot(solveSecond)").length, 3);
+    assert.equal(knots.split("castKnot(solveSecond)").length, 4);
     const counter = renewals ? "if (best.isRenewed !== true) ++rounds;" : "++rounds;";
     const counted = instrument(rounds, counter);
     if (renewals)
@@ -155,6 +161,20 @@ test("only direct cast corrections get counters and only a renewed course skips 
     else assert.equal(counted, counter);
     assert.deepEqual(finish(), { renewals });
   }
+  const landing = [
+    "if (landing && second === cut) {",
+    '  const rated = solveSecond(timed, { unit, second, pieces, plan, ...reading, near: entry.value, rated: "right", });',
+    "}",
+    pair,
+    "const target: IPosedTarget | undefined = targetAt.get(second);",
+  ].join("\n");
+  const { instrument, finish } = markCast();
+  assert.equal(instrument(root + "leg-solving/playSteps.ts", call), call);
+  const landingMarked = instrument(solves, landing);
+  assert.equal(landingMarked.split("castKnot(solveSecond)").length, 5);
+  instrument(check, call);
+  instrument(rounds, "++rounds;");
+  assert.deepEqual(finish(), { renewals: false });
 });
 
 test("correction samples distinguish the leg check and count a clearance under it in both paths", () => {
@@ -446,7 +466,7 @@ test("a missing counter fails its request and repeat even when hashes agree", ()
   );
   assert.deepEqual(
     groups.map(({ faults }) => faults),
-    [[], ["head, trial 2 has no positive count for pose.execute"]],
+    [[], ["head, trial 2 has no positive count for pose.execute (reported 0)"]],
   );
   for (const timing of [{}, { wallMs: 1 }, { wallMs: 1, cpuMs: -1 }]) {
     const failed = compareRows(
@@ -490,6 +510,21 @@ test("session accounting counts work, current retained bytes and a high-water ma
   const total = await runInput(workload, undefined, plan, 0, ["calls"],
     one => reports.push(one), error => assert.fail(error));
   assert.deepEqual(total, { calls: 5, peak: 8, held: 0 });
+  const modes = { calls: "add", peak: "peak", held: "set" };
+  assert.ok(validWorkTotal(reports, total, modes));
+  assert.ok(validWorkTotal(reports, { ...total, calls: 6 }, modes));
+  for (const invalid of [{}, { ...total, peak: 7 }, { ...total, calls: 4 }, { ...total, held: -1 }])
+    assert.equal(validWorkTotal(reports, invalid, modes), false);
+  assert.equal(validWorkTotal(reports, {}, {}), false);
+  assert.equal(validWorkTotal(reports, total, { ...modes, peak: "add" }), false);
+  const counter = countWork();
+  counter.add("held", 0, "set");
+  assert.deepEqual(counter.modes(), { held: "set" });
+  assert.throws(() => counter.add("held", 1), /changed aggregation/u);
+  const failures: string[] = [];
+  await runInput(workload, undefined, plan, 0, ["held"], () => {},
+    (error, label) => failures.push(label + " " + error.message));
+  assert.deepEqual(failures, ["repeat The count held reported 0, expected a positive integer"]);
   assert.deepEqual(reports.map(one => one.work), [
     { calls: 3, held: 3, peak: 8 }, { calls: 2, held: 0, peak: 2 },
   ]);

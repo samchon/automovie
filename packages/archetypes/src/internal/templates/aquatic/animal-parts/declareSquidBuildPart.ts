@@ -6,7 +6,6 @@ import type {
   IAutoMoviePartFixed,
   IAutoMoviePartLeaf,
   IAutoMoviePartUse,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSquid } from "../../../../templates/animals/AutoMovieArchetypeSquid";
@@ -26,16 +25,13 @@ const SIDES = [
   ["right", -1],
 ] as const;
 
-const scaled = (f: number, v: PartMeasure): PartMeasure =>
+const scaled = (f: PartMeasure, v: PartMeasure): PartMeasure =>
   f === 0 ? 0 : AutoMovieArchetypeMeasure.product([f, v]);
 const diff = (a: PartMeasure, b: PartMeasure): PartMeasure =>
   AutoMovieArchetypeMeasure.difference(a, b);
 const add = (a: PartMeasure, b: PartMeasure): PartMeasure =>
   AutoMovieArchetypeMeasure.sum([a, b]);
-const unit = (v: readonly [number, number, number]): IAutoMovieVector3 => {
-  const len = Math.hypot(v[0], v[1], v[2]);
-  return len === 0 ? { x: 0, y: 0, z: -1 } : { x: v[0] / len, y: v[1] / len, z: v[2] / len };
-};
+const neg = (v: PartMeasure): PartMeasure => AutoMovieArchetypeMeasure.product([-1, v]);
 
 /**
  * Pure two-layer builder preserving all authored `IBuild` squid geometry:
@@ -209,13 +205,16 @@ export function declareSquidBuildPart(
     tipOut: number,
     length: PartMeasure,
   ): void => {
-    const c = Math.cos((deg * Math.PI) / 180);
-    const s = Math.sin((deg * Math.PI) / 180);
-    const pt = (t: number): readonly [PartMeasure, PartMeasure, PartMeasure] => [
-      share(((1 - t) * rootOut + t * tipOut) * c),
-      share(((1 - t) * rootOut + t * tipOut) * s),
-      diff(mouthZ, scaled(t, length)),
-    ];
+    const c = AutoMovieArchetypeMeasure.cos(deg);
+    const s = AutoMovieArchetypeMeasure.sin(deg);
+    const pt = (t: number): readonly [PartMeasure, PartMeasure, PartMeasure] => {
+      const radial = share((1 - t) * rootOut + t * tipOut);
+      return [
+        AutoMovieArchetypeMeasure.product([radial, c]),
+        AutoMovieArchetypeMeasure.product([radial, s]),
+        diff(mouthZ, scaled(t, length)),
+      ];
+    };
     let parentUse = "root";
     let parentPos: readonly [PartMeasure, PartMeasure, PartMeasure] = [0, 0, 0];
     for (let k = 1; k <= links; k += 1) {
@@ -255,7 +254,7 @@ export function declareSquidBuildPart(
             },
             material,
             color: colors.limbs,
-            weight: { type: "allocated", share: 0.22 / Math.max(1, (made.arms + 2) * links) },
+            weight: { type: "allocated", share: 0.22 / ((made.arms + 2) * links) },
           },
           ports: {
             base: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], IDENTITY_Q), "base"),
@@ -267,7 +266,7 @@ export function declareSquidBuildPart(
         AutoMovieArchetypePart.ref(partKey, "base"),
         {
           axis: { x: 0, y: 0, z: -1 },
-          side: unit([-s, c, 0]),
+          side: { x: neg(s), y: c, z: 0 },
           x: { range: null, rest: 0 },
           y: { range: null, rest: 0 },
           twist: { range: null, rest: 0 },

@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryText,
   AutoMovieGeometryTextDigest,
-  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieModelMaterial,
@@ -19,9 +18,11 @@ import type {
 
 import { SPEED_OF_SOUND } from "../interior-acoustics/SPEED_OF_SOUND";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
+import { areaOfPolygon } from "./areaOfPolygon";
+import { boundsOfFaces } from "./boundsOfFaces";
 import { resolveConstructionLossDb } from "./resolveConstructionLossDb";
+import { unionWorldBounds } from "./unionWorldBounds";
 
-const { cross, length, subtract } = AutoMovieGeometryVector3;
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
 /**
@@ -122,7 +123,7 @@ export function preparePlaceAcoustics(
         const prev = coarseBounds.get(space.id);
         coarseBounds.set(
           space.id,
-          prev === undefined ? p.bounds : unionBounds(prev, p.bounds),
+          prev === undefined ? p.bounds : unionWorldBounds(prev, p.bounds),
         );
         break;
       }
@@ -888,24 +889,6 @@ function pointInBounds(
   );
 }
 
-function unionBounds(
-  a: IAutoMovieWorldBounds,
-  b: IAutoMovieWorldBounds,
-): IAutoMovieWorldBounds {
-  return {
-    min: {
-      x: Math.min(a.min.x, b.min.x),
-      y: Math.min(a.min.y, b.min.y),
-      z: Math.min(a.min.z, b.min.z),
-    },
-    max: {
-      x: Math.max(a.max.x, b.max.x),
-      y: Math.max(a.max.y, b.max.y),
-      z: Math.max(a.max.z, b.max.z),
-    },
-  };
-}
-
 function isInside(
   child: IPreparedPlaceRoom,
   ancestor: IPreparedPlaceRoom,
@@ -916,22 +899,6 @@ function isInside(
     if (child.inside[i] !== ancestor.path[i]) return false;
   }
   return true;
-}
-
-function areaOfPolygon(outline: readonly IAutoMovieVector3[]): number {
-  let x: number = 0;
-  let y: number = 0;
-  let z: number = 0;
-  for (let i: number = 2; i < outline.length; ++i) {
-    const turn: IAutoMovieVector3 = cross(
-      subtract(outline[i - 1]!, outline[0]!),
-      subtract(outline[i]!, outline[0]!),
-    );
-    x += turn.x;
-    y += turn.y;
-    z += turn.z;
-  }
-  return length({ x, y, z }) / 2;
 }
 
 function estimateMeanAbsorption(
@@ -959,34 +926,6 @@ function estimateMeanAbsorption(
     (solidArea * DEFAULT_SURFACE_ABSORPTION + boundedOpen) /
     totalSurfaceSquareMeters
   );
-}
-
-function boundsOfFaces(
-  faces: readonly IAutoMovieEnvironmentRoomFace[],
-): IAutoMovieWorldBounds {
-  let minX: number = Infinity;
-  let minY: number = Infinity;
-  let minZ: number = Infinity;
-  let maxX: number = -Infinity;
-  let maxY: number = -Infinity;
-  let maxZ: number = -Infinity;
-  for (const face of faces) {
-    for (const p of face.outline) {
-      if (p.x < minX) minX = p.x;
-      if (p.y < minY) minY = p.y;
-      if (p.z < minZ) minZ = p.z;
-      if (p.x > maxX) maxX = p.x;
-      if (p.y > maxY) maxY = p.y;
-      if (p.z > maxZ) maxZ = p.z;
-    }
-  }
-  if (minX === Infinity) {
-    return { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } };
-  }
-  return {
-    min: { x: minX, y: minY, z: minZ },
-    max: { x: maxX, y: maxY, z: maxZ },
-  };
 }
 
 export namespace preparePlaceAcoustics {

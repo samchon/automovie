@@ -1,7 +1,8 @@
+import { PAYMENT_HARDWARE_CHOICES } from "../../internal/templates/payment-hardware/device-forms/PAYMENT_HARDWARE_CHOICES";
+import { PAYMENT_HARDWARE_REFERENCE } from "../../internal/templates/payment-hardware/device-forms/PAYMENT_HARDWARE_REFERENCE";
+import { selectPaymentHardwarePart } from "../../internal/templates/payment-hardware/device-forms/selectPaymentHardwarePart";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/payment-hardware/authored-measures/kindsOf";
-import { declareCardTerminalPart } from "../../internal/templates/payment-hardware/device-forms/declareCardTerminalPart";
-import { declarePaymentCardPart } from "../../internal/templates/payment-hardware/device-forms/declarePaymentCardPart";
+
 import { PAYMENT_BUILD } from "../../internal/templates/payment-hardware/payment-hardware/PAYMENT_BUILD";
 import { PAYMENT_COLORS } from "../../internal/templates/payment-hardware/payment-hardware/PAYMENT_COLORS";
 import { PAYMENT_UNITS } from "../../internal/templates/payment-hardware/payment-hardware/PAYMENT_UNITS";
@@ -20,10 +21,7 @@ export namespace AutoMovieArchetypePaymentHardware {
    * weighs by its matter unless `kg` states it.
    */
   export function part(params: IPartParams): IAutoMoviePartAssembly {
-    const build: IBuild = { ...BUILD, ...params.build };
-    return params.kind === "paymentCard"
-      ? declarePaymentCardPart(params, REFERENCE.paymentCard, build)
-      : declareCardTerminalPart(params, REFERENCE.cardTerminal, build);
+    return selectPaymentHardwarePart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -227,32 +225,8 @@ export namespace AutoMovieArchetypePaymentHardware {
    * those ISO/IEC 7810 gives an ID-1 card
    * (https://www.iso.org/standard/31432.html); the rest is an estimate.
    */
-  export const REFERENCE = {
-    paymentCard: {
-      width: 0.0856,
-      height: 0.05398,
-      thickness: 0.00076,
-      mass: 0.005,
-    },
-    cardTerminal: {
-      width: 0.08,
-      depth: 0.18,
-      height: 0.035,
-      keySize: 0.014,
-      keyPitch: 0.019,
-      travel: 0.001,
-      slotWidth: 0.062,
-      mass: 0.35,
-    },
-  } as const satisfies Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  >;
+  export const REFERENCE = PAYMENT_HARDWARE_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      paymentCard: true,
-      cardTerminal: true,
-    }),
-  } as const;
+  export const CHOICES = PAYMENT_HARDWARE_CHOICES;
 }

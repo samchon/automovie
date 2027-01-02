@@ -17,6 +17,7 @@ export function foldRootSearch<Carried>(
   high: number,
   tolerance: number,
   limit: number,
+  acceptWidth: boolean = true,
 ): IFoldedRootSearch<Carried> {
   if (!(tolerance > 0))
     throw new Error("A bracketed root needs a positive tolerance");
@@ -86,7 +87,7 @@ export function foldRootSearch<Carried>(
   }
   return {
     search:
-      Math.abs(b - a) <= tolerance
+      acceptWidth && Math.abs(b - a) <= tolerance
         ? { success: true, value: x }
         : refuseRootSearch({
             type: "limit",

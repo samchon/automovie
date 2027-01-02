@@ -12,7 +12,10 @@ import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
+import { collectionKey } from "../../records/inputs/collectionKey";
 import { createBlockRig } from "../../test/trial/createBlockRig";
+import { createSession } from "../createSession";
+import { productionServices } from "../productionServices";
 import { bindRidingSupports } from "./bindRidingSupports";
 import { buildEnvironmentRidingPlaces } from "./buildEnvironmentRidingPlaces";
 import { hasSpaceRide } from "./hasSpaceRide";
@@ -261,6 +264,24 @@ describe("bindRidingSupports (#8811)", (): void => {
       ],
     );
 
+    const scope = [{ type: "production", id: "east/yard" }];
+    const seen: unknown[] = [];
+    const references = [undefined, scope, scope].map((owners, index): IAutoMovieStagingBody => ({
+      id: "yard" + index,
+      fixed: true,
+      rig: { type: "reference", target: "environment", id: "yard-env", ...(owners && { scope: owners }) },
+    }));
+    const repeated = resolveStagingRidingSupports({
+      staging: { ...directStaging, bodies: [...references, ...bodies] },
+      readEnvironment: (id, owners) => {
+        seen.push([id, owners]);
+        return owners === undefined ? undefined : { space };
+      },
+      resolveSpace: () => placed,
+    });
+    assert.deepEqual(seen, [["yard-env", undefined], ["yard-env", scope], ["yard-env", scope]]);
+    assert.deepEqual(repeated, directSupports);
+
     // Zero-work guard: space without `ride` never invokes `resolveSpace`.
     const staticSpace: IAutoMoviePartSpace = { type: "space", id: "flat", places: [] };
     assert.equal(hasSpaceRide(staticSpace), false);
@@ -452,6 +473,44 @@ describe("bindRidingSupports (#8811)", (): void => {
 
     const compiled = compiler.staging.compile({ staging: "harbor-crossing" });
     assert.ok(compiled.success, JSON.stringify(compiled.success ? null : compiled.errors));
+    // Count selections on the actual environment member, including absent fields.
+    // The limit pass still needs the complete declaration after riding support.
+    const full = [
+      "entries", "axes", "choices", "couplings", "lightSets", "seed", "frame",
+      "space", "controlLimits", "sights", "openings", "links",
+    ];
+    const checkReads = (props: AutoMovieCompiler.IProps, projected: boolean, trace = false): void => {
+      const session = createSession(props, productionServices);
+      const { database } = session;
+      try {
+        const view = session.open("");
+        assert.ok(database.submit("", [
+          envDecl, boxRig("ferry-rig", 1), boxRig("crate-rig", 0.2), makeStaging(0.3),
+        ]).success);
+        const harbor = database.snapshot("")!.collections.get(collectionKey("environment"))!.members.get("harbor")!;
+        using reads = vi.spyOn(harbor.fields, "get");
+        const compile = () => view.staging.compile({ staging: "harbor-crossing" });
+        const answer = trace ? view.trace!(compile).value : compile();
+        const fields = reads.mock.calls.map(([name]) => name);
+        const count = (sequence: readonly string[]): number =>
+          fields.filter((_, i) => sequence.every((name, j) => fields[i + j] === name)).length;
+        assert.deepEqual(answer, compiled);
+        assert.equal(count(["entries", "space"]), projected ? 1 : 0);
+        assert.equal(count(full), projected ? 1 : 2);
+        assert.equal(count(["controlLimits", "space", ...full]), 1);
+      } finally {
+        database.close();
+      }
+    };
+    checkReads({}, true);
+    checkReads({}, false, true);
+    const observed: string[] = [];
+    checkReads({ observe: ({ name }) => { observed.push(name); } }, false);
+    assert.ok(observed.includes("stagingCompilation.played"));
+    const trial = AutoMovieCompiler.createJobTrial();
+    checkReads({ trial: () => trial }, false);
+    assert.ok(trial.usage().spent.dependencies > 0);
+    assert.equal(trial.usage().exceeded, null);
     const prepared = AutoMovieKinematicsMotionPlaying.prepare({
       motion: compiled.value.motion,
     });

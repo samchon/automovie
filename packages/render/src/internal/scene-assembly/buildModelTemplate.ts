@@ -47,6 +47,7 @@ import { readModelFits } from "./readModelFits";
 import { readRigRest } from "./readRigRest";
 import { readSkinRest } from "./readSkinRest";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
+import { sameBand } from "./sameBand";
 import { splitMeshMorphRegions } from "./splitMeshMorphRegions";
 
 /**
@@ -345,15 +346,6 @@ export function buildModelTemplate(
       ? { drawingGroups: effectiveGroups }
       : {}),
   };
-}
-
-function sameBand(
-  a: readonly [number, number] | undefined,
-  b: readonly [number, number] | undefined,
-): boolean {
-  if (a === b) return true;
-  if (a === undefined || b === undefined) return false;
-  return a[0] === b[0] && a[1] === b[1];
 }
 
 /** Prepare the solving of the skins once, when a copy is first posed by itself. */

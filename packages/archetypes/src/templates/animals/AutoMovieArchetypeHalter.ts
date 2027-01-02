@@ -11,7 +11,7 @@ import type {
 import { HALTER_BUILD } from "../../internal/templates/equid/tack/HALTER_BUILD";
 import { HALTER_COLORS } from "../../internal/templates/equid/tack/HALTER_COLORS";
 import type { PartMeasure } from "../../internal/templates/equid/animal-parts/PartMeasure";
-import { attachHalter } from "../../internal/templates/equid/animal-parts/attachHalter";
+import { attachHalter } from "../../internal/templates/animal-mounts/attachHalter";
 import { declareHalterPart } from "../../internal/templates/equid/animal-parts/declareHalterPart";
 
 /** A halter fitted to one equid's head. */

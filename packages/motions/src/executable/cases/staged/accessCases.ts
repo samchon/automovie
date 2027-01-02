@@ -153,5 +153,5 @@ function points() {
 
 /** The place on a button, whose own name is that of the part that moves. */
 function worked(thing: string, button: string): IAutoMovieFrameReference {
-  return onPart(thing, `${button}#contact`);
+  return onPart(thing, `${button}Face`);
 }

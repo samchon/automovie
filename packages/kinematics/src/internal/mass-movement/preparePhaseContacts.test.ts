@@ -20,18 +20,21 @@ import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinemati
 import { AutoMovieKinematicsPhaseCut } from "../../services/AutoMovieKinematicsPhaseCut";
 import { standCurve } from "../curve-writing/standCurve";
 import type { IMovement } from "../leg-solving/IMovement";
+import { bindWeights } from "../leg-solving/bindWeights";
 import { supportAtRest } from "../mass-leading/supportAtRest";
 import { supportsAt } from "../mass-leading/supportsAt";
 import { bindPasses } from "../test/bindPasses";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { relateBodies } from "../test/relateBodies";
 import { atMoment } from "../test/trial/atMoment";
+import { watchHost } from "../test/watchHost";
 import { limitsOfLoad } from "./limitsOfLoad";
 import { placeContactAt } from "./placeContactAt";
 import { placeStretchContacts } from "./placeStretchContacts";
 import { preparePhaseContacts } from "./preparePhaseContacts";
 import { prepareReserveReader } from "./prepareReserveReader";
 import { readContactAt } from "./readContactAt";
+import { takeRelationSide } from "./takeRelationSide";
 
 const ORIGIN: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
@@ -390,6 +393,16 @@ test.each([[-1, false], [1, false], [-1, true], [1, true]] as const)(
     const reader = preparePhaseContacts(props);
     const read = AutoMovieKinematicsContactReading.prepare(props);
     const timed = { staging: props.staging, schedule, passes: bindPasses() };
+    let fullReads = 0;
+    const forward: typeof AutoMovieKinematicsContactReading.read = (request) => {
+      ++fullReads;
+      return timed.passes.readContacts(request);
+    };
+    const weighted = bindWeights({
+      sweepTree: timed.passes.sweepTree,
+      readContacts: Object.assign(forward, { prepareContactStage: timed.passes.prepareSurfaces }),
+    });
+    const direct = { ...timed, passes: { ...timed.passes, ...weighted } };
     const interval = schedule.phases[0]!.interval;
     const record: IMovement.IMass = {
       phase: 0, bodies: props.bodies, interval, mass: 2, centre: props.pieces[0]!.place!,
@@ -408,7 +421,19 @@ test.each([[-1, false], [1, false], [-1, true], [1, true]] as const)(
       assert.ok(rest.success);
       assert.equal(loaded.length, second === cut ? 0 : 1);
       assert.equal(rest.value === null, second === cut);
+      assert.deepStrictEqual(supportsAt(direct, { pieces: props.pieces, masses: [record] }, second), loaded);
+      assert.deepStrictEqual(supportAtRest(direct, props.pieces, phase, second), rest);
     }
+    assert.equal(fullReads, 0);
+    const metered = { ...direct, passes: { ...direct.passes, debit: (): void => undefined } };
+    assert.deepStrictEqual(
+      supportAtRest(metered, props.pieces, phase, cut),
+      supportAtRest(timed, props.pieces, phase, cut),
+    );
+    assert.equal(fullReads, 1);
+    const refusal = new Error("injected contact reader");
+    const injected = { ...direct, passes: { ...direct.passes, readContacts: (): never => { throw refusal; } } };
+    assert.throws(() => supportsAt(injected, { pieces: props.pieces, masses: [record] }, cut), refusal);
     for (const anchor of [0, 1]) {
       const full = read(anchor);
       assert.ok(full.success);
@@ -1745,6 +1770,68 @@ test("only an omitted friction lets the materials choose the sliding coefficient
     assert.equal(contact.value[0]!.friction, friction);
     assert.equal(contact.value[0]!.slides?.friction, sliding);
   }
+});
+
+test("unrelated fixed sides read both sites in order without building body sets", (): void => {
+  const reads: number[] = [];
+  let stop: number = -1;
+  const failure: Error = new Error("site unavailable");
+  const side = (body: number): IAutoMovieResolvedFrame => ({
+    type: "fixed", body, link: 0, transform: ORIGIN,
+    get site(): number {
+      reads.push(body);
+      if (body === stop) throw failure;
+      return 0;
+    },
+  });
+  const { staging, schedule } = relateBodies({
+    bodies: ["floor", "box"].map((id) => ({ rig: slab(id, square(1)) })),
+    relations: [{ id: "pair", a: side(0), b: side(1) }],
+    end: 1,
+  });
+  const prepare = (bodies: Int32Array): ReturnType<typeof preparePhaseContacts> =>
+    preparePhaseContacts({ staging, schedule, pieces: [], bodies, phase: 0 });
+  for (const bodies of [new Int32Array(), Int32Array.of(0, 1)]) {
+    reads.length = 0;
+    const watched: watchHost.IWatched<ReturnType<typeof preparePhaseContacts>> =
+      watchHost(Set.prototype, "add", () => prepare(bodies));
+    assert.deepEqual(watched.calls, Array.from(bodies, (body) => [body]));
+    assert.deepEqual(reads, [0, 1]);
+    assert.deepEqual(watched.value.readAt(0), { success: true, value: [] });
+    assert.deepEqual(watched.value.readInstant(1), { success: true, value: [] });
+  }
+  for (const failing of [0, 1]) {
+    stop = failing;
+    reads.length = 0;
+    assert.throws(() => prepare(new Int32Array()), (error: unknown) => error === failure);
+    assert.deepEqual(reads, stop === 0 ? [0] : [0, 1]);
+  }
+  for (const body of [-1, -0, 1]) {
+    const frame: IAutoMovieResolvedFrame = {
+      type: "fixed", body, link: body < 0 ? -1 : 0, site: -1, transform: ORIGIN,
+    };
+    const pending: takeRelationSide.Pending | null = takeRelationSide.prepare(staging, frame, []);
+    assert.ok(pending && "held" in pending);
+    assert.deepEqual(pending.bodies, body < 0 ? [] : [body === 0 ? 0 : body]);
+    const complete: ReturnType<typeof takeRelationSide> = takeRelationSide(staging, frame);
+    assert.ok(complete.success);
+    assert.deepEqual(takeRelationSide.complete(pending), complete.value);
+    assert.ok(Object.is(complete.value.body, body));
+  }
+  const offset: IAutoMovieResolvedFrame = {
+    type: "derived",
+    rule: { type: "offset", from: { type: "world" }, by: ORIGIN },
+    of: [SITE(1, 0)],
+    bodies: Int32Array.of(1, 0, 1),
+    statements: new Int32Array(),
+    moment: -1,
+  };
+  const pending: takeRelationSide.Pending | null = takeRelationSide.prepare(staging, offset, []);
+  assert.ok(pending);
+  assert.deepEqual(pending.bodies, [1, 0]);
+  const placed: ReturnType<typeof takeRelationSide> = takeRelationSide(staging, offset);
+  assert.ok(placed.success);
+  assert.deepEqual(takeRelationSide.complete(pending), placed.value);
 });
 
 test("unstated site materials contribute no friction and require no search", (): void => {

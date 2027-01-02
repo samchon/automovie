@@ -79,7 +79,9 @@ export namespace GalleryArchetype {
     // authored specimen mass therefore cannot override an equid's derived mass.
     const params: Record<string, unknown> = {
       ...referenceOf(producer, request.variant),
-      ...referenceOf(producer.producers[request.variant], request.variant),
+      ...(Object.hasOwn(producer.producers, request.variant)
+        ? referenceOf(producer.producers[request.variant], request.variant)
+        : {}),
       ...(key === "" ? {} : { [key]: request.variant }),
     };
     const prepared = ArchetypeRegistry.construct(producer, params, request.seed ?? undefined, session);
@@ -97,7 +99,9 @@ export namespace GalleryArchetype {
         )
         .map(({ id, axes }: IGalleryView.IJoint): [string, readonly number[]] => [
           id,
-          axes.map(({ key, home }: IGalleryView.IAxis): number => request.state[key] ?? home ?? 0),
+          axes.map(({ key, home }: IGalleryView.IAxis): number =>
+            Object.hasOwn(request.state, key) ? request.state[key]! : (home ?? 0),
+          ),
         ]),
     );
     const posed = Object.keys(state).length === 0 ? null : ArchetypeRegistry.pose(rest, state);

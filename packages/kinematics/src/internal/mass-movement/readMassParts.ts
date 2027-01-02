@@ -19,14 +19,18 @@ const RAD2DEG: number = AutoMovieGeometryRotationOperations.RAD2DEG;
  * with exact IEEE-754 operation order and zero per-part object allocations.
  *
  * @param placing Bodies that were prepared with their speeds.
+ * @param spare Storage from a retired step. Every component is written before success.
  */
 export function readMassParts(
   parts: readonly IMassPart[],
   placing: IBodyPlacing,
+  spare?: IMassReading,
 ): IAutoMovieStagingResult<IMassReading> {
   const count: number = parts.length;
-  const values: Float64Array = new Float64Array(12 * count);
-  const rates: Float64Array = new Float64Array(12 * count);
+  const reading = spare && spare.values.length === 12 * count
+    ? spare
+    : { values: new Float64Array(12 * count), rates: new Float64Array(12 * count) };
+  const { values, rates } = reading;
   let sweptByBody: Map<number, AutoMovieKinematicsTreeSweep.ISweep> | undefined;
   let lastBody: number = -1;
   let lastSweep: AutoMovieKinematicsTreeSweep.ISweep | undefined;
@@ -154,5 +158,5 @@ export function readMassParts(
     rates[outOff + 10] = tz * zdx - tx * zdz;
     rates[outOff + 11] = tx * zdy - ty * zdx;
   }
-  return { success: true, value: { values, rates } };
+  return { success: true, value: reading };
 }

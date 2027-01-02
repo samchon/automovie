@@ -1472,3 +1472,27 @@ describe("mixFilm", (): void => {
     assert.deepEqual(restored24.value.pcm, at24.value.pcm);
   });
 });
+
+test("clips NTSC speech at rounded boundary differences through all five phases", () => {
+  const frameRate = { numerator: 30000, denominator: 1001 };
+  const tick = (frame: number) => Number((BigInt(frame) * 48000n * 1001n + 15000n) / 30000n);
+  for (const start of [0, 1, 2, 3, 4, 2 ** 30]) {
+    const limit = tick(start + 1) - tick(start);
+    for (const delta of [-1, 0, 1]) {
+      const samples = Float32Array.from({ length: limit + delta }, (_, i) => i / 2048);
+      const receipt = createLineReceipt("l1", samples);
+      const placed = placeFilmDialogue({
+        sound: { lines: [line(start, "ann")], cues: [],
+          speakers: [{ speaker: "ann", actor: "a", startFrame: start, endFrame: start + 1 }] },
+        totalFrames: start + 1,
+      }, { fps: 30000 / 1001, frameRate, sampleRate: 48000 },
+      new Map([["l1", { success: true, value: { receipt, samples } }]]));
+      assert.equal(placed.success, delta <= 0);
+      if (!placed.success) assert.deepEqual(placed.errors.map((e) => e.path), ["$input.sound.lines[0].startFrame"]);
+      assert.equal(placed.warnings, undefined);
+      assert.equal(placed.value[0]!.receipt, receipt);
+      assert.equal(placed.value[0]!.line.endFrame, start + 1);
+      assert.deepEqual(placed.value[0]!.samples, samples.slice(0, limit));
+    }
+  }
+});

@@ -38,6 +38,8 @@ export namespace GalleryCard {
     if (prepared.success) built = prepared.value;
     else if (prepared.value !== null) built = prepared.value;
     else return { ...prepared, value: null };
+    // The card draws a fixed pose and never queries the preparation again.
+    built.archetype.reader.close?.();
     const model: IAutoMovieRenderModelObject =
       AutoMovieRenderSceneLayout.buildModel(built.archetype);
     const scene: THREE.Scene = new THREE.Scene();

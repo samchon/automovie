@@ -325,4 +325,40 @@ describe("prepareMorphTargetShape", (): void => {
     // 162 triangles * 1 sqrt + 100 vertices * 1 sqrt = 262 (old code called 2*162 + 100 = 424).
     assert.ok(sqrtCalls <= 280, `expected <= 280 Math.sqrt calls, got ${sqrtCalls}`);
   });
+
+  test("a tiny nonzero face keeps its independent unit normal and cancellation falls back to rest", (): void => {
+    // Two triangles share the edge from (0,0,0) to (1,0,0) and face nearly opposite ways.
+    const mesh: IMesh = {
+      positions: [0, 0, 0, 1, 0, 0, 0.5, 1, 0, 0.5, -1, 0],
+      normals: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      indices: [0, 1, 2, 0, 1, 3],
+    };
+    const shape = prepareMorphTargetShape(mesh);
+    for (const [delta, expected] of [[1e-12, [0, 0, 1]], [1e-16, [0, 0, 0]]] as const) {
+      const shift: Float64Array = new Float64Array(mesh.positions.length);
+      shift[3 * 3 + 1] = delta;
+      const target: IMorphTargetShape = shape(shift, [0, 1, 2, 3]);
+      const at: number = 3 * target.indices.indexOf(0);
+      for (let k: number = 0; k < 3; ++k)
+        assert.ok(Math.abs(target.normals[at + k]! - expected[k]!) < 1e-12,
+          `${delta}: ${k} is ${target.normals[at + k]}`);
+    }
+    // A tiny tilted sheet uses the independent unit normal of its incident faces.
+    const small: IMesh = {
+      positions: [0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1],
+      normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+      indices: [0, 2, 3, 0, 3, 1],
+    };
+    const h: number = 1e-8;
+    const length: number = Math.sqrt(4 + 2 * h * h);
+    const tilted: IMorphTargetShape = prepareMorphTargetShape(small)(
+      Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, h, 0),
+      [3],
+    );
+    const at: number = 3 * tilted.indices.indexOf(3);
+    const unit: readonly number[] = [-h / length, 2 / length, -h / length];
+    for (let k: number = 0; k < 3; ++k)
+      assert.ok(Math.abs(tilted.normals[at + k]! - (unit[k]! - (k === 1 ? 1 : 0))) < 1e-12,
+        `tiny ${k}: ${tilted.normals[at + k]} at ${at} of ${JSON.stringify(tilted.normals)}`);
+  });
 });

@@ -40,14 +40,21 @@ export function readFrameCurves(
     z: values[5]!,
     w: values[6]!,
   };
+  // Test the sided sample, including any terminal or repeat rise. At identity each
+  // angular component includes a positive zero from its rate times the inverse's w.
+  const stillIdentity: boolean = raw.w === 1 &&
+    Object.is(raw.x, 0) && Object.is(raw.y, 0) && Object.is(raw.z, 0) &&
+    Object.is(rates[3], 0) && Object.is(rates[4], 0) &&
+    Object.is(rates[5], 0) && Object.is(rates[6], 0);
+  const rotation: IAutoMovieQuaternion = stillIdentity ? raw : AutoMovieGeometryQuaternion.normalize(raw);
   return {
     at: {
       position: { x: values[0]!, y: values[1]!, z: values[2]! },
-      rotation: AutoMovieGeometryQuaternion.normalize(raw),
+      rotation,
     },
     velocity: {
       linear: { x: rates[0]!, y: rates[1]!, z: rates[2]! },
-      angular: turningOf(raw, {
+      angular: stillIdentity ? { x: 0, y: 0, z: 0 } : turningOf(raw, rotation, {
         x: rates[3]!,
         y: rates[4]!,
         z: rates[5]!,

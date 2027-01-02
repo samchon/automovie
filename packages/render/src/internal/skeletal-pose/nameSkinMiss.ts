@@ -7,12 +7,21 @@ import { setDrawFault } from "../draw-faults/setDrawFault";
 /** Say on a skin what its drawn shape does not meet of its strain and contacts. */
 export function nameSkinMiss(
   mesh: THREE.Object3D,
-  missed: AutoMovieGeometryImplicitSkinning.IDisplacement["missed"],
+  first: AutoMovieGeometryImplicitSkinning.IDisplacement["missed"],
+  following?: AutoMovieGeometryImplicitSkinning.IDisplacement["missed"],
 ): void {
-  if (missed === undefined) {
-    clearDrawFaults(mesh, "skin-unmet");
-    return;
-  }
+  // One finding per mesh and code. Keep each contributing key's own residual in order.
+  const left: string = first ? describeMiss(mesh, first) : "";
+  const right: string = following ? describeMiss(mesh, following) : "";
+  const message: string = left && right ? left + " " + right : left || right;
+  if (message) setDrawFault(mesh, { code: "skin-unmet", message });
+  else clearDrawFaults(mesh, "skin-unmet");
+}
+
+function describeMiss(
+  mesh: THREE.Object3D,
+  missed: NonNullable<AutoMovieGeometryImplicitSkinning.IDisplacement["missed"]>,
+): string {
   const { load, stretched, leaned, flat, short = 0, dulled = 0, faults = [] }: typeof missed = missed;
   const parts: string[] = [];
   if (load > 0)
@@ -28,7 +37,5 @@ export function nameSkinMiss(
     ...(parts.length ? [`The skin "${mesh.name}" is drawn as near as it could be solved: ${parts.join(", ")}.`] : []),
     ...(faults.length ? [`The garment "${mesh.name}" does not fit as it should:`, ...faults] : []),
   ];
-  if (sentences.length)
-    setDrawFault(mesh, { code: "skin-unmet", message: sentences.join(" ") });
-  else clearDrawFaults(mesh, "skin-unmet");
+  return sentences.join(" ");
 }

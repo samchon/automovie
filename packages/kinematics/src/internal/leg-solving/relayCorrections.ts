@@ -1,5 +1,6 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
+import { askLed } from "../mass-leading/askLed";
 import { lookUntil } from "../span-correcting/lookUntil";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import type { ICorrected } from "./ICorrected";
@@ -39,7 +40,7 @@ export function relayCorrections(
     step,
     look,
     [],
-    lookUntil(timed, targets),
+    lookUntil(timed, targets, timed.cut === null ? [] : askLed(timed, step)),
     distances,
   );
   if (!looked.success) return looked;

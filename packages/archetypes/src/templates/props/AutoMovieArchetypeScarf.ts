@@ -197,7 +197,7 @@ export namespace AutoMovieArchetypeScarf {
       });
 
   /** Declare a flat or worn woven scarf as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareScarfPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareScarfPart(params);
   }
 }

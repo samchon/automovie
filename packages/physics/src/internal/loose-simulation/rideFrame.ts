@@ -233,18 +233,24 @@ export function rideFrame(
   }
   budget.left -= cost;
 
+  // On fixed supports the force balances gravity throughout the piece.
+  // Transport that constant load with trapezoidal position weights. Any
+  // incoming velocity left by the preceding solve still counts as drift.
+  const stationary = laid.every(({ mover }) => still[mover]);
   const steps: readonly ILooseStep[] = pieces.map((
     borne,
     piece,
   ): ILooseStep => {
     const second: number = marks[piece + 1];
+    const length = second - marks[piece];
     const now: Float64Array = new Float64Array(from.rigids.length);
     for (const [rigid, { state }] of borne.entries())
       now.set(state, STATE * rigid);
     const momenta: Float64Array = readMomenta(rigids, now, second);
     return {
       second,
-      length: second - marks[piece],
+      length,
+      ...(stationary ? { balance: { far: 0, reach: length / 2, rate: length } } : {}),
       state: {
         ...from,
         rigids: now,
@@ -324,27 +330,21 @@ function keepPose(
   end: number,
 ): IFlightWay {
   const { move } = movers[mover];
-  const way: IFlightWay = rideSolid(move, own, start, end);
-  const turns: boolean = !standsWithin(move.attitude, start, end);
-  const goes: boolean = turns || !standsWithin(move.place, start, end);
-  // Request-local sample cache shared across cutWay and bearRide on certified C1-continuous spans.
-  const cached: Map<number, Float64Array> = new Map();
+  // The mover's curves are asked for once for the cuts, the bounds and the still checks.
+  const curves = { place: move.place, attitude: move.attitude };
+  const way: IFlightWay = rideSolid(curves, own, start, end);
+  const turns: boolean = !way.cubicCentre;
+  const goes: boolean = turns || !standsWithin(curves.place, start, end);
+  // cutWay requests sided samples. prepareRideReads shares the unsided
+  // samples between consecutive bearings, including the first piece.
   return {
     ...way,
     // Without a turn the pieces of the mover are cubics of the body as well.
     step: turns ? way.step : Infinity,
     read: (second, out, side): void => {
-      if (side === undefined) {
-        const hit: Float64Array | undefined = cached.get(second);
-        if (hit) {
-          out.set(hit);
-          return;
-        }
-      }
       way.read(second, out, side);
       if (!turns) out.set(own.subarray(3, 7), 3);
       if (!goes) out.set(own.subarray(0, 3), 0);
-      if (side === undefined) cached.set(second, out.slice());
     },
   };
 }
@@ -416,7 +416,7 @@ function bearRide(
     const rows: readonly (readonly number[])[] = [
       [start, first] as const, [middle, middleState] as const, [end, last] as const,
     ].map(([second, state]) => [
-      ...state.subarray(7, 10).map((value) => mass * value),
+      mass * state[7], mass * state[8], mass * state[9],
       ...readMomentum(rigids[rigid], state, second).values,
     ]);
     return [[-3, 4, -1], [1, -4, 3], [-1, 0, 1]].map((shares) => {
@@ -492,14 +492,19 @@ function bearRide(
       start === way.start && end === stop
         ? stopWrenches
         : askWithMid(start, end, startState, readMiddle(), state);
+    // The end and mean wrenches use the same carrier orientation.
+    const endTurn = AutoMovieGeometryQuaternion.multiply(
+      upright,
+      AutoMovieGeometryQuaternion.inverse(AutoMovieGeometryQuaternion.multiply(turnOf(state), back)),
+    );
     const [first, last, mean] = wrenches.map(
       ({ force, moment }, at): ILine => {
-        const turn: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+        const turn: IAutoMovieQuaternion = at === 0 ? AutoMovieGeometryQuaternion.multiply(
           upright,
           AutoMovieGeometryQuaternion.inverse(
-            AutoMovieGeometryQuaternion.multiply(turnOf(at === 0 ? startState : state), back),
+            AutoMovieGeometryQuaternion.multiply(turnOf(startState), back),
           ),
-        );
+        ) : endTurn;
         return lineOf(
           turn,
           AutoMovieGeometryQuaternion.rotateVector(turn, force),
@@ -547,12 +552,13 @@ function bearRide(
       twist / Math.sqrt(square),
     );
     const share: number = 1 / touches.length;
+    const toWorld = AutoMovieGeometryQuaternion.multiply(away, upright);
     return {
       state,
       // All pairs belong to the same two parts, for which only their sum counts.
       hits: touches.map(({ meet, contacts: [{ id, normal }] }): ILooseHit => {
         const { x, y, z } = AutoMovieGeometryQuaternion.rotateVector(
-          AutoMovieGeometryQuaternion.multiply(away, upright),
+          toWorld,
           { x: normal[0], y: normal[1], z: normal[2] },
         );
         return {

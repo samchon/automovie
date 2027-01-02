@@ -2,7 +2,7 @@
 
 Apply only the steps covered by the user's request and keep drafts private. When asked to open a pull request, commit and push its changes unless the user restricts those steps. Leave version bumps, tags and releases to the maintainer.
 
-When opening or updating a pull request or pushing a branch triggers checks, do so only when the [workflow](../development/workflow.md) permits verification or the user directs otherwise.
+When opening or updating a pull request or pushing a branch would trigger checks, trigger them only when the [workflow](../development/workflow.md) permits verification or the user directs otherwise.
 
 ## Opening
 
@@ -25,9 +25,13 @@ Apply these conditions to the range.
 - Require the latest applicable [shared watch pass](../development/testing/running.md#type-checking) to show no errors in the range's code, and check unimported package modules in the range.
 - Verify every commit in the range [resolves at HEAD](commits.md#check-before-committing).
 
-For an authorized Markdown-only range, skip the first two conditions and push as soon as the workflow permits it and every commit resolves. Keep all merge requirements.
+For an authorized Markdown-only range, skip the workflow and watch conditions and push as soon as the workflow permits it and every commit resolves. Keep all merge requirements.
 
-In the same command as `git push <remote> <sha>:refs/heads/<branch>`, confirm the remote topic head and its runs, or for a first push confirm the branch is still absent and the target SHA unchanged. For a Markdown-only range, also confirm that `git diff --name-only <base> <sha>` and each commit in the range show only Markdown changes. If the base or branch state changes, reassess the range before pushing.
+In the same command as `git push <remote> <sha>:refs/heads/<branch>`, confirm the remote topic head and its runs. For a first push, confirm the branch is still absent and the target SHA unchanged.
+
+For a Markdown-only range, also confirm that `git diff --name-only <base> <sha>` and each commit in the range show only Markdown changes.
+
+If the base or branch state changes, reassess the range before pushing.
 
 Report out-of-scope defects or optimizations to the user. When authorized, file follow-up issues with verified causes and measurements and reference them in the pull request.
 

@@ -76,7 +76,7 @@ export function separateCores(
   const mixed: boolean = !round && (a.count === 1 || b.count === 1);
   // Contact readers need both supports in the original world frame even
   // when the rounded displacement between the two frames overflows.
-  if (!round && out && (out.midpoint || (rank && within === Infinity))) {
+  if (!round && out && out.midpoint) {
     if (mixed && project()) return deliver();
     return contact(a, placedA, atA, b, placedB, atB);
   }
@@ -136,6 +136,7 @@ export function separateCores(
     out === null && !round && within === Infinity,
     margin,
     met,
+    error,
   );
   if (slack < 0) return false;
   const { found, shared, ways } = work;

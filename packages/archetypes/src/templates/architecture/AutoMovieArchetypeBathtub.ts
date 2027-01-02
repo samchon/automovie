@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeBathtub {
   export type IInput = IPartParams;
 
   /** Declare a bath as a part whose ports and sites carry the names of {@link Affordance}. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBathtubPart(params);
   }
 }

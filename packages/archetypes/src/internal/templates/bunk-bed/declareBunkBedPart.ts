@@ -9,6 +9,7 @@ import type {
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCourse } from "../../../templates/mechanisms/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import type { AutoMovieArchetypeBunkBed } from "../../../templates/furniture/AutoMovieArchetypeBunkBed";
@@ -192,38 +193,39 @@ export function declareBunkBedPart(
   addTube("ladder", AutoMovieArchetypeMeasure.product([0.5, build.rung]), guard, [ladderX, 0, stileZ], [0, 1, 0], 0.5);
 
   const rungRadius: Measure = AutoMovieArchetypeMeasure.product([0.5, build.rung]);
-  uses.rungs = AutoMovieArchetypePart.use(
-    AutoMovieArchetypePart.leaf({
+  const rungGrip = AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.product([0.5, step]), 0], [0, 0, 1], [0, 1, 0]);
+  uses.rungs = AutoMovieArchetypePart.use(AutoMovieArchetypeCourse.part({
+    member: AutoMovieArchetypePart.leaf({
       element: {
         ...pine,
         shape: { type: "tube", stations: [{ y: 0, outer: rungRadius, inner: 0 }, { y: step, outer: rungRadius, inner: 0 }] },
         weight: { type: "allocated", share: 0.15 },
       },
-      ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
+      ports: { grip: AutoMovieArchetypeLocalFrame.port(rungGrip, "support") },
       sites: {
         grip: AutoMovieArchetypeContact.grip({
-          frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.product([0.5, step]), 0], [1, 0, 0], [0, 0, 1]),
+          frame: rungGrip,
           length: step,
           radius: rungRadius,
         }),
       },
       ...(drawings?.["body-rung"] === undefined ? {} : { drawing: drawings["body-rung"] }),
     }),
-    {
+
       course: {
-        shape: { type: "line", along: "y", align: "min", length: upper, space: "around" },
+        shape: { type: "line", along: "x", align: "min", length: upper, space: "around" },
         count: rungs,
         first: 0,
       },
-    },
-  );
+    publish: { ports: { grip: "grip" }, sites: { grip: "grip" } },
+  }));
   bodyPorts.rungMount = AutoMovieArchetypeLocalFrame.port(
     AutoMovieArchetypeLocalFrame.facing([ladderX, 0, stileZ], [0, 0, 1], [0, 1, 0]),
     "support",
   );
   joins.rungs = AutoMovieArchetypePart.fixed(
     AutoMovieArchetypePart.ref("body", "rungMount"),
-    AutoMovieArchetypePart.ref("rungs", "origin"),
+    AutoMovieArchetypePart.ref("rungs", "base"),
   );
 
   const addSite = (key: string, site: Site): void => {

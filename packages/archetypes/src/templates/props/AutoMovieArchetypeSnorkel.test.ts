@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { SNORKEL_BUILD } from "../../internal/handheld-accessories/SNORKEL_BUILD";
+import { SNORKEL_BUILD } from "../../internal/templates/props-equipment/handheld-accessories/SNORKEL_BUILD";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";

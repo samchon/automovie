@@ -48,7 +48,7 @@ export function trim(
   function dropLast(oversized: boolean): void {
     if (store.bytes <= store.capacity) return;
     if (!recent) {
-      releaseRecent = trial?.reserve(8 * admitted.size);
+      releaseRecent = trial?.reserve(8 * admitted.size, "cleanup");
       trial?.debit("operations", admitted.size);
       trial?.debit("traversed", 8 * admitted.size);
       recent = [...admitted];
@@ -70,15 +70,15 @@ export function trim(
     }
     drop(recent);
     if (store.bytes > store.capacity) {
-      const older: IRecord[] = [];
-      for (const record of store.records.values()) {
-        trial?.debit("dependencies");
-        if (!admitted.has(record) && record.answer) older.push(record);
-      }
-      trial?.debit("operations", older.length);
-      trial?.debit("traversed", 8 * older.length);
-      const release = trial?.reserve(8 * older.length);
+      const release = trial?.reserve(8 * store.records.size, "cleanup");
       try {
+        const older: IRecord[] = [];
+        for (const record of store.records.values()) {
+          trial?.debit("dependencies");
+          if (!admitted.has(record) && record.answer) older.push(record);
+        }
+        trial?.debit("operations", older.length);
+        trial?.debit("traversed", 8 * older.length);
         drop(older);
       } finally {
         release?.();
@@ -93,7 +93,6 @@ export function trim(
   } finally {
     releaseRecent?.();
   }
-  // Everything is given up before an observer can end the request by throwing.
   for (const event of events) store.observe?.(event);
 }
 

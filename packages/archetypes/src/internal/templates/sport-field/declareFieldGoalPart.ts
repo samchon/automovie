@@ -61,7 +61,7 @@ const FRAME_SPECS: Readonly<
   },
 };
 
-function strutShape(from: Point, to: Point, radius: Measure): {
+function strutShape(from: Point, to: Point, radius: Measure, along: Point = [1, 0, 0]): {
   readonly shape: Bind<IAutoMoviePartLeaf.Shape>;
   readonly frame: Bind<import("@automovie/interface").IAutoMoviePartDeclaredFrame>;
 } {
@@ -77,7 +77,7 @@ function strutShape(from: Point, to: Point, radius: Measure): {
   );
   return {
     shape: { type: "tube", stations: [{ y: 0, outer: radius }, { y: len, outer: radius }] },
-    frame: AutoMovieArchetypeLocalFrame.facing(from, [dx, dy, dz]),
+    frame: AutoMovieArchetypeLocalFrame.facing(from, [dx, dy, dz], along),
   };
 }
 
@@ -153,7 +153,7 @@ export function declareFieldGoalPart(input: {
       drawing: SPORT_FIELD_DRAWINGS.roundGoalPost,
     },
     crossbar: {
-      ...strutShape([negPostX, crownY, 0], [postX, crownY, 0], halfBar),
+      ...strutShape([negPostX, crownY, 0], [postX, crownY, 0], halfBar, [0, 1, 0]),
       material: "steel",
       color: frameColor,
       weight: { type: "allocated" },
@@ -262,11 +262,11 @@ export function declareFieldGoalPart(input: {
       };
     }
     mutableParts.stayCrest = {
-      ...strutShape([negPostX, height, crestZ], [postX, height, crestZ], stay),
+      ...strutShape([negPostX, height, crestZ], [postX, height, crestZ], stay, [0, 1, 0]),
       material: "steel", color: stayColor, weight: { type: "allocated" },
     };
     mutableParts.stayFootRear = {
-      ...strutShape([negPostX, stay, floorZ], [postX, stay, floorZ], stay),
+      ...strutShape([negPostX, stay, floorZ], [postX, stay, floorZ], stay, [0, 1, 0]),
       material: "steel", color: stayColor, weight: { type: "allocated" },
     };
 

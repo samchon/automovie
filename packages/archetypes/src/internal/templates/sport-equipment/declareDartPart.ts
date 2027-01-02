@@ -71,13 +71,13 @@ export function declareDartPart(input: {
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const ports: Record<string, import("@automovie/interface").IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "base" },
-    mount: { frame: identity, accepts: "base" },
-    stemMount: { frame: identity, accepts: "base" },
-    barrelMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, rear, 0], []), accepts: "base" },
-    needleMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, front, 0], []), accepts: "base" },
+    mount: { frame: identity, accepts: "support" },
+    stemMount: { frame: identity, accepts: "support" },
+    barrelMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, rear, 0], []), accepts: "support" },
+    needleMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, front, 0], []), accepts: "support" },
   };
   for (let i = 0; i < 4; ++i)
-    ports[`vane${i}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "y", degrees: i * 90 }]), accepts: "base" };
+    ports[`vane${i}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "y", degrees: i * 90 }]), accepts: "support" };
   const grip = AutoMovieArchetypeContact.grip({
     frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.sum([rear, AutoMovieArchetypeMeasure.product([0.5, barrelLength])]), 0], [0, 0, -1], [0, 1, 0]),
     length: barrelLength,

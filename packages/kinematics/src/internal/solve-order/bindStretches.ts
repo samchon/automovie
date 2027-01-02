@@ -16,8 +16,9 @@ import { prepareSets } from "./prepareSets";
  * the times writes its staging anew, so what the statements say is compared and not the staging.
  */
 export function bindStretches(): typeof AutoMovieKinematicsStretchOrder.order {
-  const known: Map<IAutoMovieResolvedReads, IPrepared> = new Map();
+  let known: Map<IAutoMovieResolvedReads, IPrepared> | undefined;
   return (props) => {
+    known ??= new Map();
     const { staging, reads } = props;
     let prepared: IPrepared | undefined = known.get(reads);
     if (prepared === undefined || !isSame(prepared.staging, staging))

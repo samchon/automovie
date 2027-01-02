@@ -1,6 +1,8 @@
 # Field meanings
 
-State each field's unit, reference frame, sign convention and clock. Distinguish film seconds, local seconds, local phase and sample index.
+State each field's unit, reference frame, sign convention and clock.
+
+Distinguish film seconds, local seconds, local phase and sample index.
 
 - Name both clocks when a rate relates two timelines.
 - Name the source and destination frames of each rotation.

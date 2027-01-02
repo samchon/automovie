@@ -28,9 +28,14 @@ export function prepareSolidMembership(regions: readonly ISolidRegion[]): Test {
     if (end - start === 1) {
       const { min, max, contains } = regions[order[start]!]!;
       // The bounds enclose the region, so its exact test runs only within them.
-      return (point) => point[0] >= min[0] && point[0] <= max[0] &&
-        point[1] >= min[1] && point[1] <= max[1] &&
-        point[2] >= min[2] && point[2] <= max[2] && contains(point);
+      return (point) => {
+        const x = point[0]!;
+        if (!(x >= min[0] && x <= max[0])) return false;
+        const y = point[1]!;
+        if (!(y >= min[1] && y <= max[1])) return false;
+        const z = point[2]!;
+        return z >= min[2] && z <= max[2] && contains(point);
+      };
     }
     let axis = 0, widest = -1;
     for (let d = 0; d < 3; ++d) {

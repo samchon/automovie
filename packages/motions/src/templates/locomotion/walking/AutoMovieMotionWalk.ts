@@ -4,6 +4,7 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
   IAutoMovieNumberSum,
+  IAutoMovieRigidTransform,
   IAutoMovieStagingGroup,
   IAutoMovieStagingNumber,
 } from "@automovie/interface";
@@ -28,9 +29,11 @@ import { spreadsOf } from "../../../internal/whole-body/spreadsOf";
 import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
+import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import type { IAutoMovieMotionBody } from "../../IAutoMovieMotionBody";
 
 type IContact = AutoMovieMotionPassage.ICourse.IContact;
+type IBeat = AutoMovieMotionPassage.ICourse.IBeat;
 
 /**
  * A person who stands walks over stated footfalls, on a level floor, up a slope, round corners,
@@ -45,6 +48,105 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  * `leftUpperArm`, or says which of its own take their place.
  */
 export namespace AutoMovieMotionWalk {
+  /** An animated walk using the same leg poses on each stride. */
+  export interface IFlat extends IAutoMovieMotionStart {
+    /** A rig with a flexion axis at each upper leg, lower leg and foot. */
+    readonly body: IAutoMovieMotionBody;
+    /** Ordered swings, including the step that brings the feet together. */
+    readonly steps: readonly [IFlat.IStep, ...IFlat.IStep[]];
+    /** Time and local root placement at rest after the last landing. */
+    readonly settle: IKeyed["settle"];
+  }
+  export namespace IFlat {
+    /** Root placements relative to the starting frame at release, passing and landing. */
+    export interface IStep extends Omit<IKeyed.IStep, "swing"> {
+      /** Foot leaving the ground. */
+      readonly side: AutoMovieBodySide;
+      /** Seconds to release from the previous landing or start, then to passing, then to landing. */
+      readonly seconds: Readonly<Record<"off" | "mid" | "land", number>>;
+    }
+  }
+
+  /**
+   * Animate a flat walk from straight legs back to rest. The legs split by 30 degrees
+   * at each ordinary landing. The passing knee bends by 60 degrees with the foot level.
+   * These angles describe a pose, not a stride length. The author places the root.
+   *
+   * Uses the same moments as {@link keyed}. Use {@link walk} for planted contacts.
+   */
+  export function flat({ body, steps, ...start }: IFlat): IAutoMovieStagingGroup {
+    type Leg = readonly [hip: number, knee: number, ankle: number];
+    const straight: Leg = [0, 0, 0];
+    const forward: Leg = [15, 0, -15];
+    const back: Leg = [-15, 0, 15];
+    const raised: Leg = [30, 60, 30];
+    const pose = (left: Leg, right: Leg): IKeyed["standing"] => [
+      { of: bodyOf.part(body, "leftUpperLeg"), axis: "flexion", value: left[0] },
+      { of: bodyOf.part(body, "leftLowerLeg"), axis: "flexion", value: left[1] },
+      { of: bodyOf.part(body, "leftFoot"), axis: "flexion", value: left[2] },
+      { of: bodyOf.part(body, "rightUpperLeg"), axis: "flexion", value: right[0] },
+      { of: bodyOf.part(body, "rightLowerLeg"), axis: "flexion", value: right[1] },
+      { of: bodyOf.part(body, "rightFoot"), axis: "flexion", value: right[2] },
+    ];
+    const standing = pose(straight, straight);
+    const passing = { left: pose(raised, straight), right: pose(straight, raised) };
+    const landing = { left: pose(forward, back), right: pose(back, forward) };
+    const [first, ...rest] = steps.map(({ side, seconds, off, mid, land }, index): IKeyed.IStep => ({
+      off, mid, land,
+      swing: {
+        off: { seconds: seconds.off, values: index === 0 ? standing : landing[steps[index - 1]!.side] },
+        mid: { seconds: seconds.mid, values: passing[side] },
+        land: { seconds: seconds.land, values: index === steps.length - 1 ? standing : landing[side] },
+      },
+    }));
+    return keyed({ ...start, body: bodyOf.id(body), standing, steps: [first!, ...rest] });
+  }
+
+  /** A flat walk animated in the body's starting frame. */
+  export interface IKeyed extends IAutoMovieMotionStart {
+    readonly body: string;
+    /** Joint values at rest before departure and after settling. */
+    readonly standing: AutoMovieMotionPosture.IBase["initial"];
+    /** Reuse the same left and right swings at successive root placements. */
+    readonly steps: readonly [IKeyed.IStep, ...IKeyed.IStep[]];
+    /** Time from the closing landing to rest, and the final root. */
+    readonly settle: Pick<AutoMovieMotionPosture.IBase.IPose, "seconds" | "place">;
+  }
+  export namespace IKeyed {
+    /** Release, passing and landing. Each duration starts at the preceding key. */
+    export type ISwing = Readonly<Record<"off" | "mid" | "land",
+      Pick<AutoMovieMotionPosture.IBase.IPose, "seconds" | "values">>>;
+
+    /** Root placements from the beginning of the walk, in metres and unit rotations. */
+    export interface IStep {
+      readonly swing: ISwing;
+      readonly off: IAutoMovieRigidTransform;
+      readonly mid: IAutoMovieRigidTransform;
+      readonly land: IAutoMovieRigidTransform;
+    }
+  }
+
+  /**
+   * Play an authored walk as one continuous base. Both feet stand until each
+   * `off1`, `off2`, …, then the swinging leg passes at `mid1` and lands at
+   * `land1`, and likewise for later steps. The last landing leads to `settled`.
+   * These are animation cues. Use {@link walk} for required floor contacts.
+   */
+  export function keyed({ standing, steps, settle, ...start }: IKeyed): IAutoMovieStagingGroup {
+    return AutoMovieMotionPosture.base({
+      ...start,
+      initial: standing,
+      poses: [
+        ...steps.flatMap(({ swing, off, mid, land }, index) => [
+          { name: `off${index + 1}`, place: off, ...swing.off },
+          { name: `mid${index + 1}`, place: mid, ...swing.mid },
+          { name: `land${index + 1}`, place: land, ...swing.land },
+        ]),
+        { name: "settled", values: standing, ...settle },
+      ],
+    });
+  }
+
   /**
    * Where a person would stand over a foot: the middle below the hips, and degrees of the turn to the left.
    *
@@ -469,29 +571,34 @@ export namespace AutoMovieMotionWalk {
       value: seconds,
       factor: shared,
     });
+    const balanced: readonly AutoMovieMotionPassage.ICourse.IBalance[] = [
+      { bodies: [bodyOf.id(body)], from: "begin", to: strides[0]!.departure },
+      { bodies: [bodyOf.id(body)], from: strides.at(-1)!.landing, to: null },
+    ];
+    const beats: [IBeat, ...IBeat[]] = [
+      beat(strides[0]!.departure, strides[0]!.step.waits ?? loads, {
+        sets: "begin",
+        root: { frame: onPart(body), in: before(bearing, 0), tips: 0, spread: spreads.over },
+        named: [standsOn({ body, stood }).massOver({ [`${bearing}Sole`]: 1 })],
+      }),
+    ];
+    strides.forEach(({ side, departure, landing, step: { to, waits, lift, leans } }, index) => {
+      if (index !== 0) beats.push(beat(departure, waits ?? overlap));
+      beats.push(
+        beat(`mid${index + 1}`, swing, { sets: departure, named: [{ frame: soleOf(side), in: mixed(before(side, index), to, 0.5, 0.5), place: { x: 0, y: lift, z: 0 }, spread: spreads.sole }] }),
+        beat(landing, swing, {
+          root: {
+            frame: onPart(body),
+            in: mixed(before(otherOf(side), index), to, sum(1, { value: leans, factor: -1 }), leans),
+            place: { x: 0, z: 0 }, facing: 0, leans: 0, tips: 0, spread: spreads.over,
+          },
+        }),
+      );
+    });
     return AutoMovieMotionPassage.course({
       id, location, from, ...(until === undefined ? {} : { until }),
-      balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: strides[0]!.departure }, { bodies: [bodyOf.id(body)], from: strides.at(-1)!.landing, to: null }],
-      beats: [
-        beat(strides[0]!.departure, strides[0]!.step.waits ?? loads, {
-          sets: "begin",
-          root: { frame: onPart(body), in: before(bearing, 0), tips: 0, spread: spreads.over },
-          named: [standsOn({ body, stood }).massOver({ [`${bearing}Sole`]: 1 })],
-        }),
-        ...strides.flatMap(({ side, departure, landing, step: { to, waits, lift, leans } }, index) => {
-          return [
-            ...(index === 0 ? [] : [beat(departure, waits ?? overlap)]),
-            beat(`mid${index + 1}`, swing, { sets: departure, named: [{ frame: soleOf(side), in: mixed(before(side, index), to, 0.5, 0.5), place: { x: 0, y: lift, z: 0 }, spread: spreads.sole }] }),
-            beat(landing, swing, {
-              root: {
-                frame: onPart(body),
-                in: mixed(before(otherOf(side), index), to, sum(1, { value: leans, factor: -1 }), leans),
-                place: { x: 0, z: 0 }, facing: 0, leans: 0, tips: 0, spread: spreads.over,
-              },
-            }),
-          ];
-        }),
-      ],
+      balanced,
+      beats,
       contacts: feet.stands.map(({ side, step, from, to }): IContact => {
         const span = { from, to, sets: null };
         if (step !== null) return { a: step.to, b: soleOf(side), hold: foothold.HOLDS.Sole, ...span };

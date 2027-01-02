@@ -95,6 +95,8 @@ export function findTouches(timed: ITimed, props: {
   readonly begin: number;
   readonly ends: () => Float64Array;
   readonly write: () => IAutoMovieStagedMotion | null;
+  /** Loose link identities collected by the draft writer, when available. */
+  readonly impactLinks?: ReadonlyMap<Int32Array, readonly [number | null, number | null]>;
   readonly exhausted?: boolean;
 }): IFound {
   const { staging, schedule: { seconds } } = timed;
@@ -755,6 +757,7 @@ export function findTouches(timed: ITimed, props: {
         statement,
         event.second,
         side,
+        props.impactLinks?.get(event.bodies),
       );
       if (pair === null) continue;
       const [a, b] = pair;
@@ -798,6 +801,7 @@ export function findTouches(timed: ITimed, props: {
     statement: number,
     second: number,
     side: AutoMovieCompilerSide,
+    links?: readonly [number | null, number | null],
   ): readonly [IPart, IPart] | null {
     const linksA: number = staging.bodies[bodyA]!.rig.links.length;
     const linksB: number = staging.bodies[bodyB]!.rig.links.length;
@@ -807,11 +811,12 @@ export function findTouches(timed: ITimed, props: {
     let bestGap: number = Infinity;
     const at = meetings(second, statement);
     for (let linkA: number = 0; linkA < linksA; ++linkA) {
+      if (links && links[0] !== null && links[0] !== linkA) continue;
       const a: IPart = { body: bodyA, link: linkA };
       const [meeting] = at(a);
       if (meeting === undefined) continue;
       for (const b of meeting.others) {
-        if (b.body !== bodyB) continue;
+        if (b.body !== bodyB || (links && links[1] !== null && links[1] !== b.link)) continue;
         const measured: AutoMoviePhysicsClearanceReading.IReading | null = read(
           a,
           b,

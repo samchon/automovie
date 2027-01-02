@@ -1,3 +1,4 @@
+import { bitLength } from "../exact-polynomials/motionKeyFraction/bitLength";
 import { partitionMeshOrdinals } from "../spatial-search/partitionMeshOrdinals";
 
 type Point = readonly [bigint, bigint, bigint];
@@ -51,7 +52,29 @@ export function prepareGridSupport(points: readonly Point[]): (way: Point) => Po
       build(0, count);
     }
     if (right.length) visit(0, 0, count);
-    else for (let p = 0; p < count; ++p) consider(p);
+    else if (y === 0n && z === 0n && (x === 1n || x === -1n)) {
+      const positive = x === 1n;
+      for (let p = 0; p < count; ++p) {
+        const v = points[p]![0];
+        if (value === undefined || (positive ? v > value : v < value)) {
+          best = p;
+          value = v;
+        }
+      }
+    } else {
+      // Removing a common power of two preserves every dot product comparison.
+      if (count >= 8 && BigInt.asUintN(64, x) === 0n &&
+        BigInt.asUintN(64, y) === 0n && BigInt.asUintN(64, z) === 0n) {
+        const d = x | y | z;
+        if (d !== 0n) {
+          const shift = BigInt(bitLength(d & -d) - 1);
+          x >>= shift;
+          y >>= shift;
+          z >>= shift;
+        }
+      }
+      for (let p = 0; p < count; ++p) consider(p);
+    }
     return points[best]!;
 
     function consider(at: number): void {

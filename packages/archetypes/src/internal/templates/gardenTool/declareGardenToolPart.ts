@@ -1,3 +1,6 @@
+import { GARDEN_TOOL_REFERENCE } from "./GARDEN_TOOL_REFERENCE";
+import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
+import { GARDEN_TOOL_COLORS } from "./GARDEN_TOOL_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -21,11 +24,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** Declare the garden tool or plant of the requested kind. */
 export function declareGardenToolPart(
-  params: AutoMovieArchetypeGardenTool.IPartParams,
-  reference: typeof AutoMovieArchetypeGardenTool.REFERENCE,
-  forms: AutoMovieArchetypeGardenTool.IForms,
-  colors: AutoMovieArchetypeGardenTool.IColors,
+  params: AutoMovieArchetypeGardenTool.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeGardenTool.REFERENCE = GARDEN_TOOL_REFERENCE;
+  const forms: AutoMovieArchetypeGardenTool.IForms = GARDEN_TOOLS_FORMS;
+  const colors: AutoMovieArchetypeGardenTool.IColors = GARDEN_TOOL_COLORS;
   switch (params.kind) {
     case undefined:
     case "handTrowel":
@@ -64,8 +67,8 @@ function declareNurseryPot(
   const root = AutoMovieArchetypePart.frame(
     {
       base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-      potMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
-      rimMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, pot.bandY, 0], []), "base"),
+      potMount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
+      rimMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, pot.bandY, 0], []), "support"),
     },
     {
       pot: pot.potSite,
@@ -135,8 +138,8 @@ function declareSeedling(
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const rootPorts: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    potMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
-    rimMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, pot.bandY, 0], []), "base"),
+    potMount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
+    rimMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, pot.bandY, 0], []), "support"),
   };
   const uses: Record<string, IAutoMoviePartUse> = {
     pot: AutoMovieArchetypePart.use(pot.potLeaf),
@@ -147,7 +150,7 @@ function declareSeedling(
     rim: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", "rimMount"), AutoMovieArchetypePart.ref("rim", "base")),
   };
   for (const [name, entry] of Object.entries(shoot.leaves)) {
-    rootPorts[`${name}Mount`] = AutoMovieArchetypeLocalFrame.port(entry.mount, "base");
+    rootPorts[`${name}Mount`] = AutoMovieArchetypeLocalFrame.port(entry.mount, "support");
     uses[name] = AutoMovieArchetypePart.use(entry.leaf);
     joins[name] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", `${name}Mount`), AutoMovieArchetypePart.ref(name, "base"));
   }
@@ -209,7 +212,7 @@ function declareSeedlingPlug(
   const uses: Record<string, IAutoMoviePartUse> = {};
   const joins: Record<string, IAutoMoviePartFixed> = {};
   for (const [name, entry] of Object.entries(shoot.leaves)) {
-    rootPorts[`${name}Mount`] = AutoMovieArchetypeLocalFrame.port(entry.mount, "base");
+    rootPorts[`${name}Mount`] = AutoMovieArchetypeLocalFrame.port(entry.mount, "support");
     uses[name] = AutoMovieArchetypePart.use(entry.leaf);
     joins[name] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", `${name}Mount`), AutoMovieArchetypePart.ref(name, "base"));
   }

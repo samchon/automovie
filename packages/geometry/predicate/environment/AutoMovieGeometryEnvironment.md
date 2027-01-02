@@ -714,12 +714,12 @@ A value is read at most once within an instant, including an absent one, and nev
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Applied. A route reads the links of the instant and judges none again.
+- Requested properties: Applied. Both closures in `src/environment/AutoMovieGeometryEnvironment.ts` capture the evaluated graph. The single-instant adapter in `src/internal/environment-runtime/joinEnvironmentLinks.ts` calls the same prepared `at`. For R routes over L declared links this costs L link evaluations instead of R times L. No route rereads a frame or control.
 - Shape construction: Inapplicable. The answer names connectors.
-- Spatial queries: Applied. A heap ordered by cost and portal ordinal selects the next portal.
+- Spatial queries: Applied. In `src/internal/environment-runtime/routeJoinedSpaces.ts`, the heap orders by cost then insertion ordinal. Each settled portal before the destination contributes its base and dynamic adjacency once. A direct edge with D disconnected edges costs one edge read instead of D + 1 for a full scan.
 - Coupling: Applied. The links are judged before any route of the instant.
-- Numerical decisions: Applied. Equal costs fall to the lower ordinal.
-- Approximation: Inapplicable. The search is exhaustive over the graph.
+- Numerical decisions: Applied. For legs of three quarters and one half of the largest finite length, `visitEdges` records Infinity on first discovery. A finite alternative takes precedence. If none exists, the route appends one length finding after the instant's refusals without mutating them. A disconnected destination has no cost entry and adds no finding. Equal costs keep the earlier predecessor.
+- Approximation: Inapplicable. The search uses the supplied edge lengths at one instant without interpolation.
 
 - satisfied: true
 
@@ -758,18 +758,18 @@ Every instant reads the portals and links of the preparation. An instant keeps n
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`routeAt` answers one route at one instant and judges only the links that can connect its ends, unless the request asks for every refusal. `prepareCrossingRoute.ts` asks it for the instants of a crossing. It shares the judgment of `at`.
+`routeAt` answers one route at one instant and judges only the links that can connect its ends, unless the request asks for every refusal. Film uses graphAt for crossing samples. A scoped routeAt refuses an ambiguous legacy endpoint before reading state, while includeGlobalRefusals preserves all declarations in order.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Applied. Only the links of the group that the ends can reach are judged, so an unconnected link reads no port or control.
+- Requested properties: Applied. In `src/internal/environment-runtime/prepareJoinedEnvironmentLinks.ts`, `demandedEntriesFor` selects the union of the two endpoint components. After the first component index build, K selected declarations among L cost K evaluations instead of L, with no frame or control reads exclusive to the other L − K. Global refusals require all L. Scoped ambiguous endpoints and identical known base portals need zero evaluations.
 - Shape construction: Inapplicable. The answer names connectors.
 - Spatial queries: Applied. Connected groups of spaces select the links, and the heap of `routeJoinedSpaces.ts` the next portal.
-- Coupling: Applied. A link outside the group of both ends cannot change the route.
-- Numerical decisions: Applied. The limits are those of `at`.
-- Approximation: Inapplicable. The search is exhaustive within the group.
+- Coupling: Applied. Removing closed edges cannot connect separate components of the declaration graph. Merging the two selected lists by declaration ordinal preserves both ends' refusals. `evaluateEntries` retains the base index and adds dynamic adjacency. The search reads only edges leaving portals settled before the goal.
+- Numerical decisions: Applied. `routeAt` returns `routeJoinedSpaces` directly. A finite route beats any overflowing candidate. An overflow-only destination adds a length refusal after the selected link findings, whereas disconnection preserves them unchanged. Film's `src/internal/reader/prepareCrossingRoute.ts` retains that finding for a lost common route and reports the actual change instant if the selected legs overflow on replay.
+- Approximation: Inapplicable. This request evaluates a single state and makes no continuity inference.
 
 - satisfied: true
 
@@ -1028,5 +1028,105 @@ One preparation triangulates each face once and shares the flat triangles betwee
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
 Each owner lowers a coupling once and passes the rows on. A resolved coupling passes through without a copy. The function keeps no state, so an edited window and its undo each give fresh rows.
+
+- satisfied: true
+
+# src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.IPreparedJoinedEnvironmentLinks.graphAt
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+In `src/environment/AutoMovieGeometryEnvironment.ts`, `prepareJoinedEnvironmentLinks` exposes the indexed adjacency for one pair of qualified endpoints and one state. Film's `src/internal/reader/prepareCrossingRoute.ts` supplies riding frames and intersects available directed edges over time. Geometry decides only instantaneous reach, control and clearance. In `src/internal/environment-runtime/prepareJoinedEnvironmentLinks.ts`, `graphAt` asks for a portal list on identical endpoints because `routeJoinedSpaces` must distinguish an unknown portal from a zero-length route.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Applied. After component indexing, `demandedEntriesFor` returns one bucket or merges two by declaration ordinal. With D disconnected one-link pairs, a query inside one pair evaluates one declaration against D for a complete instant. Neither path builds shapes or mass.
+- Shape construction: Inapplicable. Port frames and body dimensions are supplied.
+- Spatial queries: Applied by connectivity. Any path leaving the selected components would require a joining edge that the component walk already includes. The two endpoint buckets retain refusals from both sides even when no route links them.
+- Coupling: Applied. `evaluateEntries` shares each named frame and control within the instant. `src/internal/environment-runtime/routeJoinedSpaces.ts` visits static then dynamic edges, preserving the first predecessor on equal lengths.
+- Numerical decisions: Applied. Control membership requires a finite reading inside both inclusive bounds. In `src/internal/environment-runtime/prepareJoinedEnvironmentLinks.ts`, `exceedsReach` allows sixteen relative epsilons plus sixteen minimum subnormals around the measured length for the three differences and up to two nested `hypotBinary64` evaluations, each within three units in the last place. Inside this interval it places the original endpoints and limit on one integer grid before subtracting. It compares squared lengths over all axes for reach, XZ for gap and Y for sill. Equality passes. Each link uses at most three grid comparisons, skipping absent limits and stopping at a reach refusal.
+- Approximation: Inapplicable to time. Film owns the intervals between supplied states.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`components` constructs the buckets once per preparation on first demand. Repeated instants reuse `baseOutgoing` and replace dynamic edges and refusals. Changing a control and restoring it rereads the same declarations against the new state without writing to previous results. A changed declaration requires fresh preparation. `graphAt` builds no mesh index and retains no time samples.
+
+- satisfied: true
+
+# src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.IPreparedJoinedEnvironmentLinks.portalId
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+src/internal/environment-runtime/prepareJoinedEnvironmentLinks.ts registers literal occurrence and portal pairs. Film forwards this lookup from src/internal/reader/prepareCrossingRoute.ts, allowing its caller to address a moving endpoint even when its link is closed.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Applied. Two nested map probes select one pair without evaluating frames, shapes or mass.
+- Shape construction: Inapplicable. The input consists of names.
+- Spatial queries: Inapplicable. No coordinates influence identity.
+- Coupling: Applied. register includes static portals and both ends of static and moving links before assigning any qualified key. Looking only at open links would rename a portal when a gate changes state.
+- Numerical decisions: Inapplicable. String equality is exact. Every ordinary spelling contains a slash. Escaping percent and slash makes colliding keys slash-free and prevents either component from containing the separator %00. No split or Unicode conversion changes a literal name.
+- Approximation: Inapplicable. A missing pair returns undefined.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+The closure keeps one entry per distinct pair. For P pairs and Q requests, a single registration pass and at most 2Q lookups replace Q scans of up to P pairs. Changes to declarations create a new preparation. Reads of a different state leave the registry untouched.
+
+- satisfied: true
+
+# src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.IPreparedJoinedEnvironmentLinks.isAmbiguousPortalId
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Film's prepareCrossingRoute checks the source then destination before asking for riding frames. Geometry's src/internal/environment-runtime/prepareJoinedEnvironmentLinks.ts records raw spellings shared by different pairs and uses that same set in graphAt and scoped routeAt.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Applied. A single membership lookup needs no link evaluation, geometry or physical properties.
+- Shape construction: Inapplicable. No shapes enter the predicate.
+- Spatial queries: Inapplicable. The predicate concerns identity alone.
+- Coupling: Applied. register skips repeated occurrences of an identical pair before testing the legacy spelling. A second distinct pair producing that spelling makes the result permanently true for this snapshot.
+- Numerical decisions: Inapplicable. Exact string membership distinguishes unknown and ambiguous names without parsing either.
+- Approximation: Inapplicable. Every endpoint participates regardless of visibility or state.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+The preparation stores at most one ambiguous spelling per two distinct pairs. Checking both ends takes two set probes instead of scanning all pairs per crossing. Rebuilding on declaration edits removes a collision when its last competing pair disappears.
+
+- satisfied: true
+
+# src/environment/AutoMovieGeometryEnvironment.ts#AutoMovieGeometryEnvironment.routeJoinedSpaces
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Film's src/internal/reader/prepareCrossingRoute.ts supplies an instantaneous graph to src/internal/environment-runtime/routeJoinedSpaces.ts. Geometry selects a route and retains ordered refusals. Film owns continuity between samples.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Applied. Identical endpoints require membership and zero edges. Otherwise only adjacency from settled nodes before the destination is read. No geometry builds or mass calculations occur.
+- Shape construction: Inapplicable. Link lengths come from the graph.
+- Spatial queries: Applied. The heap selects the cheapest unsettled portal. Nonnegative lengths prevent a later path from lowering a settled cost. For a single edge to the destination and D disconnected links, one edge read replaces a scan of D+1.
+- Coupling: Applied. In `src/internal/environment-runtime/routeJoinedSpaces.ts`, `visitEdges` reads base then dynamic adjacency. Each edge read can enqueue at most one improvement, so E reads give at most E + 1 heap insertions including the origin. Equal costs keep the first predecessor. An overflow in a dead end adds no refusal to the destination.
+- Numerical decisions: Applied. Binary64 addition of nonnegative lengths is monotone. The heap settles all cheaper finite candidates before Infinity, including a cost of Number.MAX_VALUE. A missing distance accepts even an overflowing first path. Strict improvements replace it, and an infinite prefix can reach further portals without becoming finite. An absent final cost means disconnection. An infinite final cost returns empty paths and zero length with one length refusal appended to a copy of the graph findings. Neither outcome changes the graph for later queries.
+- Approximation: Inapplicable to the graph traversal. No intermediate motion is inferred.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+The traversal builds no index. It reuses joined.outgoing and joined.dynamicOutgoing, creating distances, predecessors and the heap for this query only. Changing either endpoint or the supplied graph cannot inherit a settled vertex or a stale predecessor.
 
 - satisfied: true

@@ -1,4 +1,4 @@
-import { dialogueInput } from "@automovie/config/test-inputs";
+import { dialogueInput } from "@automovie/config";
 import { AutoMovieGeometryCanonicalJson } from "@automovie/geometry";
 import type {
   IAutoMovieProductionPhonemeChunk,

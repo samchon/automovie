@@ -1,3 +1,4 @@
+import { CYCLING_HELMET_REFERENCE } from "./CYCLING_HELMET_REFERENCE";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelRoundSection,
@@ -21,9 +22,9 @@ const { less, times } = MEASURE;
 
 /** A cycling helmet standing on its open rim at `y = 0`, front toward `+Z`. */
 export function declareCyclingHelmetPart(
-  params: AutoMovieArchetypeCyclingHelmet.IPartParams,
-  reference: typeof AutoMovieArchetypeCyclingHelmet.REFERENCE,
+  params: AutoMovieArchetypeCyclingHelmet.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeCyclingHelmet.REFERENCE = CYCLING_HELMET_REFERENCE;
   const { size, kg } = ownSizes(reference, params, [
     params.browHeight,
     params.domeHeight,

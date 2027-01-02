@@ -16,7 +16,7 @@ import { surfaceGraphicNodeName } from "../../internal/semantic-mask/surfaceGrap
 
 /** Names of what a render draws outside declared scene nodes, and what the semantic mask reads of them. */
 export namespace AutoMovieRenderNode {
-  /** Name of the viewer mesh drawing one flame cue (`flame:<node>/<cue id>`). */
+  /** `flame:<node>/<cue id>` with `%` and `/` in the cue id escaped as `%25` and `%2F`. */
   export function autoMovieFlameNodeName(node: string, cue: string): string {
     return flameNodeName(node, cue);
   }

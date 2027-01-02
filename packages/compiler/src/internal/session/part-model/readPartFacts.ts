@@ -8,8 +8,9 @@ import { partDraw } from "./partDraw";
 export function readPartFacts(
   root: IAutoMoviePartUse,
   identify?: (part: Extract<IAutoMoviePartUse["part"], { type: "reference" }>) => string,
+  visitGroup?: (count: number) => void,
 ): IPartFacts {
-  const expand = createPartGroupReader();
+  const expand = createPartGroupReader(visitGroup);
   let draws: boolean = false;
   const references: Map<string, boolean> = new Map();
   /** The uses that are left, with whether the seed of the root reaches them. */

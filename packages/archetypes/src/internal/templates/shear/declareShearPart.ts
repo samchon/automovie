@@ -58,9 +58,9 @@ export function declareShearPart(params: AutoMovieArchetypeShear.IParams): IAuto
   };
   const upperFrame = AutoMovieArchetypePart.frame({
     base: { frame: identity, accepts: "both" },
-    bladeMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, halfBlade], []), accepts: "base" },
-    ringMount: { frame: AutoMovieArchetypeLocalFrame.turns([AutoMovieArchetypeMeasure.product([-1, xRing]), 0, zRing], []), accepts: "base" },
-    shankMount: { frame: identity, accepts: "base" },
+    bladeMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, halfBlade], []), accepts: "support" },
+    ringMount: { frame: AutoMovieArchetypeLocalFrame.turns([AutoMovieArchetypeMeasure.product([-1, xRing]), 0, zRing], []), accepts: "support" },
+    shankMount: { frame: identity, accepts: "support" },
     thumbRing: { frame: AutoMovieArchetypeLocalFrame.turns([AutoMovieArchetypeMeasure.product([-1, xRing]), 0, zRing], []), accepts: "both" },
   }, {
     thumbRing: AutoMovieArchetypeContact.round({
@@ -87,10 +87,10 @@ export function declareShearPart(params: AutoMovieArchetypeShear.IParams): IAuto
   });
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    pivotMount: { frame: identity, accepts: "base" },
-    bladeMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, halfBlade], []), accepts: "base" },
-    ringMount: { frame: AutoMovieArchetypeLocalFrame.turns([xRing, 0, zRing], []), accepts: "base" },
-    shankMount: { frame: identity, accepts: "base" },
+    pivotMount: { frame: identity, accepts: "support" },
+    bladeMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, halfBlade], []), accepts: "support" },
+    ringMount: { frame: AutoMovieArchetypeLocalFrame.turns([xRing, 0, zRing], []), accepts: "support" },
+    shankMount: { frame: identity, accepts: "support" },
     fingerRing: { frame: AutoMovieArchetypeLocalFrame.turns([xRing, 0, zRing], []), accepts: "both" },
     cutEdge: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, halfBlade], []), accepts: "both" },
     tip: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, bladeLength], []), accepts: "both" },

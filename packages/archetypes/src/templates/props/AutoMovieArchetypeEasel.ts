@@ -1,8 +1,8 @@
+import { EASEL_REFERENCE } from "../../internal/templates/easel/hand-prop-parts/EASEL_REFERENCE";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import { declareEaselPart } from "../../internal/templates/easel/hand-prop-parts/declareEaselPart";
 import { EASEL_COLORS } from "../../internal/templates/easel/handheld-accessories/EASEL_COLORS";
-
 
 export namespace AutoMovieArchetypeEasel {
   /** Detail level shared by this template's authored parameter records. */
@@ -17,8 +17,8 @@ export namespace AutoMovieArchetypeEasel {
    * each foot: `leftFoot`, `rightFoot` and `backFoot`. The reference mass holds for the
    * reference sizes, and any other easel weighs by its matter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareEaselPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareEaselPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -121,10 +121,5 @@ export namespace AutoMovieArchetypeEasel {
    */
   export const REFERENCE: Readonly<
     Pick<ISize, "width" | "height" | "centre" | "mass">
-  > = {
-    width: 0.5,
-    height: 0.6,
-    centre: 1.35,
-    mass: 6,
-  };
+  > = EASEL_REFERENCE;
 }

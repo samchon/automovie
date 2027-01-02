@@ -32,6 +32,38 @@ describe("The place of a statement in the source", (): void => {
     asked: [], corrections: null, limits: [], pairs: [], comfort: null, rounds: [],
   });
 
+  test("only direct children of an accepted run inherit its scope and authored locations win", () => {
+    const location = { file: "turn.ts", line: 2, column: 1 };
+    const authored = { ...location, line: 4 };
+    const run = { begin: "begin", end: "end", id: "keys", body: "panel", of: "hinge", from: 0, to: 45, duration: 1 };
+    const paths = [["move", "keys"], ["move", "end"], ["move", "keys", "end"], ["other", "keys"], ["keys"]];
+    const before = { ...report([]), statements: paths.map((path) => ({
+      ...report(["old"]).statements[0]!, statement: { path, passes: [] },
+    })) };
+    const locate = (duration: number, id: string, shadow: boolean, share = 0.25) =>
+      AutoMovieKinematicsReportLocating.locate({ report: before, staging: {
+        ...staged, statements: [
+          { type: "group", id: "move", location,
+            ...(id && { run: { ...run, duration, id, ramp: { seconds: 0.1, share } } }), statements: [
+            { type: "instant", id: "begin" },
+            ...(shadow ? [{ type: "instant" as const, id: "end", location: authored }] : []),
+          ] },
+          { type: "group", id: "other", statements: [] },
+        ],
+      } });
+    const cold = locate(1, "keys", false);
+    assert.deepEqual(refuseStaged(cold).map(({ segments }) => segments[2]), [2, 3, 4]);
+    assert.deepEqual(cold.value.statements.map((row) => row.location?.line), [2, 2, 1, 1, 1]);
+    assert.deepEqual(refuseStaged(locate(1, "changed", false)).map(({ segments }) => segments[2]), [0, 2, 3, 4]);
+    assert.deepEqual(refuseStaged(locate(0, "keys", false)).map(({ segments }) => segments[2]), [0, 1, 2, 3, 4]);
+    for (const invalid of [locate(1, "", false), locate(1, "keys", false, 0.5)]) {
+      assert.deepEqual(refuseStaged(invalid).map(({ segments }) => segments[2]), [0, 1, 2, 3, 4]);
+      assert.equal(invalid.value, before);
+    }
+    assert.deepEqual(locate(1, "keys", true).value.statements[1]!.location, authored);
+    assert.deepEqual(locate(1, "keys", false), cold);
+  });
+
   test("coordinate tracks inherit their source only at the declared paths and ordinals", (): void => {
     const location: IAutoMovieCompilerLocation = { file: "series.ts", line: 21, column: 7 };
     let reads: number = 0;

@@ -107,6 +107,7 @@ function placeWay(
   played: IPlayedWay,
   statementsByBody: () => ReadonlyMap<number, readonly number[]>,
 ): IAutoMovieStagingResult<IPlaced> {
+  if (played.carried) return { success: true, value: played.carried };
   const { way, interval, place, attitude } = played;
   const within: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame(
     {

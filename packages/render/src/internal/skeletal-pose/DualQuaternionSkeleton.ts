@@ -170,7 +170,8 @@ export class DualQuaternionSkeleton extends THREE.Skeleton {
       const elements: readonly number[] = bone.matrixWorld.elements;
       for (let k: number = 0; k < 16; ++k, ++offset) {
         const value: number = elements[k]!;
-        if (unchanged && !Object.is(this.lastInputs[offset], value)) unchanged = false;
+        if (unchanged && Object.is(this.lastInputs[offset], value)) continue;
+        unchanged = false;
         this.lastInputs[offset] = value;
       }
     }
@@ -178,7 +179,8 @@ export class DualQuaternionSkeleton extends THREE.Skeleton {
       const elements: readonly number[] = this.boneInverses[j]!.elements;
       for (let k: number = 0; k < 16; ++k, ++offset) {
         const value: number = elements[k]!;
-        if (unchanged && !Object.is(this.lastInputs[offset], value)) unchanged = false;
+        if (unchanged && Object.is(this.lastInputs[offset], value)) continue;
+        unchanged = false;
         this.lastInputs[offset] = value;
       }
     }

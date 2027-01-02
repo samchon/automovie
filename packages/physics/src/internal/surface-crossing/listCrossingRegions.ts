@@ -15,6 +15,7 @@ export function listCrossingRegions(
   crossed: ReadonlyMap<number, ICrossedEdge>,
 ): readonly ArrayLike<number>[] {
   const { pieces, pieceOf, regionOf, edges, starts, neighbours, links }: ICrossingPart = part;
+  if (crossed.size === 0) return pieces;
   const parted: Set<number> = new Set();
   for (const [edge, { turns }] of crossed)
     if (turns !== 0) parted.add(pieceOf[edges[2 * edge]!]!);

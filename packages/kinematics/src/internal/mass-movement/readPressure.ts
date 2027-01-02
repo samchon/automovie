@@ -17,6 +17,7 @@ export function readPressure(
   centre: IAutoMovieVector3,
   burdens: readonly IMassBurden[],
   frame: ILevelFrame,
+  placed?: (face: AutoMovieKinematicsMassSupport.IContact) => void,
 ): IPressure {
   const own: IAutoMovieVector3 = frame.leave(centre);
   let fixed: number = 0;
@@ -32,7 +33,7 @@ export function readPressure(
     moment = AutoMovieGeometryVector3.add(moment, AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(frame.leave(burden.place), own), push));
     fixed -= burden.force.y;
   }
-  return { own, applied, force, moment, fixed, contacts: placeStretchContacts(stretch, second, side) };
+  return { own, applied, force, moment, fixed, contacts: placeStretchContacts(stretch, second, side, placed) };
 }
 
 interface IPressure extends IWrench {

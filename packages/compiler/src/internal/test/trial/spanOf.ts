@@ -1,4 +1,4 @@
-import * as testInputs from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config";
 import type { IAutoMovieInstantReference, IAutoMovieStagingInterval } from "@automovie/interface";
 
 /** From one moment to another, or to the end of the staging. */

@@ -1,3 +1,19 @@
+# src/templates/locomotion/walking/AutoMovieMotionWalk.ts#AutoMovieMotionWalk.flat
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The template names six flexion axes through `bodyOf.part`. Its straight, forward, trailing and raised leg poses are authored angles shared by every rig. A release repeats the preceding landing or the opening stand. The stated side selects the passing and landing poses, with both legs straight at the closing landing. The public `keyed` template receives each root placement and phase duration unchanged. No limb lengths, support decisions, joint solves or time calculations enter this selection.
+
+- satisfied: true
+
+# src/templates/locomotion/walking/AutoMovieMotionWalk.ts#AutoMovieMotionWalk.keyed
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+The template passes one sequence to the public `AutoMovieMotionPosture.base` primitive. It associates each authored release, passing pose and landing with its root transform and names the moments by step number. The initial and settled keys use the same authored standing values. Step numbering changes only names. The template computes no displacement, angle or duration and makes no support claim. The compiler owns the clock and the curves.
+
+- satisfied: true
+
 # src/templates/locomotion/walking/AutoMovieMotionWalk.ts#AutoMovieMotionWalk.walk
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation

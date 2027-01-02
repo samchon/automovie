@@ -165,13 +165,13 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       if (stopAtFirst(index, first)) continue;
       finding.admitted = true;
       finding.least = -Infinity;
-      finding.spans.push({
+      finding.spans.push(markCause({
         from: start.at,
         to: lastAt,
         least: -Infinity,
         worst: breach,
         missed: { from: breach, to: null },
-      });
+      }, "budget"));
     }
     return false;
   }
@@ -202,13 +202,18 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         if (initial && findings[index]!.done)
           return { index, first: initial, last: initial };
         const enough: number = travels.of(index);
-        // Only a censored lower bound may need a wider search after
-        // the travel is known. A measured value is never censored.
-        const first: IClearanceEnd = initial === undefined ||
-          (pair.type !== "measured" && initial.far === Infinity &&
-            initial.near >= 0 && initial.near < enough)
-          ? read(index, start, enough)
-          : initial;
+        // A cutoff at the origin gives only a lower bound. Read the
+        // other end before widening that search: together the two
+        // endpoint cones may already certify the entire span.
+        const censored = initial && pair.type !== "measured" && initial.far === Infinity &&
+          initial.near >= 0 && initial.near < enough;
+        if (censored && shapes === undefined && enough < Infinity) {
+          const last = read(index, end, enough);
+          const low = lowerSum(lowerSum(lowerHalf(initial.near), lowerHalf(last.near)), -upperHalf(enough));
+          if (last.near < Infinity && low >= 0) return { index, first: initial, last };
+          return { index, first: read(index, start, enough), last };
+        }
+        const first: IClearanceEnd = initial === undefined || censored ? read(index, start, enough) : initial;
         if (end === start || stopAtFirst(index, first)) return { index, first, last: first };
         if (enough === 0 && pair.type !== "measured") {
           const breach = first.breach;
@@ -286,6 +291,19 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       const span: ISpan = stack.pop()!;
       const one: number = span.from.at[0]!;
       const other: number = span.to.at[0]!;
+      if (shapes && span.pairs.some(({ index }) => found[index]!.fault !== null)) {
+        let active = 0;
+        for (const open of span.pairs) {
+          const finding = found[open.index]!;
+          if (finding.fault === null) span.pairs[active++] = open;
+          else leave(finding, span, {
+            ...open, worst: deeperBreach(open.first.breach, open.last.breach),
+          }, "unsupported");
+        }
+        span.pairs.length = active;
+        if (!active) continue;
+        delete span.waited;
+      }
       if (until === "first" && span.pairs.every(({ index }) => found[index]!.done))
         continue;
       if (empty !== undefined && (span.from !== start || span.to !== end) &&
@@ -311,8 +329,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
               worst: until === "first"
                 ? open.first.breach ?? open.last.breach
                 : deeperBreach(open.first.breach, open.last.breach),
-            });
-            finding.done = true;
+            }, "unsupported");
           }
           continue;
         }
@@ -349,20 +366,22 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       const laterPairs: IClearanceOpen[] = new Array(keptCount);
       for (let i: number = 0; i < keptCount; ++i) {
         const openItem: IClearanceOpen = spanPairs[i]!;
-        const reading: IClearanceEnd = read(
-          openItem.index,
-          between,
-          known === undefined ? travels.of(openItem.index) : known[i]!.travel,
-        );
+        const travel = known === undefined ? travels.of(openItem.index) : known[i]!.travel;
+        const reading: IClearanceEnd = read(openItem.index, between, travel);
+        const prior = fine && (props.preserveLeaves || props.blockedGap !== undefined) ? travel : undefined;
         spanPairs[i] = {
           index: openItem.index,
           first: openItem.first,
           last: reading,
+          previousTravel: prior,
+          obstruction: openItem.obstruction,
         };
         laterPairs[i] = {
           index: openItem.index,
           first: reading,
           last: openItem.last,
+          previousTravel: prior,
+          obstruction: openItem.obstruction,
         };
       }
       const earlier: ISpan = {
@@ -384,12 +403,18 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       const span: ISpan = stack.pop() ?? late.pop()!;
       for (const open of span.pairs) {
         const finding: IClearanceFinding = found[open.index]!;
+        if (finding.fault !== null) {
+          leave(finding, span, {
+            ...open, worst: deeperBreach(open.first.breach, open.last.breach),
+          }, "unsupported");
+          continue;
+        }
         if (finding.done) continue;
         if (stopAtFirst(open.index, open.first)) continue;
         leave(finding, span, {
           ...open,
           worst: until === "first" ? open.last.breach : deeperBreach(open.first.breach, open.last.breach),
-        });
+        }, "budget");
         if (until === "first" && open.last.breach !== null) finding.done = true;
       }
     }
@@ -400,17 +425,30 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   function leave(
     finding: IClearanceFinding,
     span: ISpan,
-    { first, last, worst }: IClearanceOpen & Pick<AutoMoviePhysicsClearanceProof.ISpan, "worst">,
+    { first, last, worst, obstruction }: IClearanceOpen & Pick<AutoMoviePhysicsClearanceProof.ISpan, "worst">,
+    cause: AutoMoviePhysicsClearanceProof.ISpan["cause"],
   ): void {
     finding.admitted = true;
     finding.least = -Infinity;
-    finding.spans.push({
+    finding.spans.push(markCause({
       from: span.from.at,
       to: span.to.at,
+      // Exhaustion limits the deepest search. A certificate inherited
+      // from a containing span still covers this entire subinterval.
+      ...(cause === "budget" && obstruction && { below: true, ...obstruction }),
       least: -Infinity,
       worst,
       missed: { from: first.breach, to: last.breach },
-    });
+    }, cause));
+  }
+
+  function markCause(
+    span: AutoMoviePhysicsClearanceProof.ISpan,
+    cause: AutoMoviePhysicsClearanceProof.ISpan["cause"],
+  ): AutoMoviePhysicsClearanceProof.ISpan {
+    if (cause !== undefined)
+      Object.defineProperty(span, "cause", { value: cause, enumerable: false, configurable: true });
+    return span;
   }
 
   /**
@@ -420,16 +458,15 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
    */
   function deepen(index: number): void {
     const { spans, unbound }: IClearanceFinding = findings[index]!;
-    if (unbound) {
+    if (unbound || findings[index]!.fault !== null) {
       for (const part of spans) stopped.delete(part);
       return;
     }
     const parts: readonly AutoMoviePhysicsClearanceProof.ISpan[] = [...spans].sort(
       (one, other) => one.from[0]! - other.from[0]!,
     );
-    const breaches: readonly AutoMoviePhysicsClearanceProof.ISpan[] = joinUnproven(
-      parts,
-    );
+    const separate = props.preserveLeaves || props.blockedGap !== undefined;
+    const breaches: readonly AutoMoviePhysicsClearanceProof.ISpan[] = joinUnproven(parts, separate);
     if (breaches.length < 2) {
       for (const part of parts) stopped.delete(part);
       return;
@@ -468,6 +505,12 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       const settled: boolean = walkOver(open);
       found[index] = findings[index]!;
       if (alone.fault !== null) {
+        spans.push(markCause({
+          ...breach,
+          below: false,
+          least: -Infinity,
+          worst: deeperBreach(worst, alone.observed ?? null),
+        }, "unsupported"), ...parts.slice(next));
         findings[index]!.fault = alone.fault;
         findings[index]!.done = true;
         return;
@@ -478,9 +521,9 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       ];
       if (!settled || known.length === 0) spans.push(breach);
       // Only what is deeper than the known place was looked for, so that place still counts.
-      else spans.push(...joinUnproven(known).map((span) =>
+      else spans.push(...joinUnproven(known, separate).map((span) =>
         span.from[0]! <= worst.at[0]! && worst.at[0]! <= span.to[0]!
-          ? { ...span, worst: deeperBreach(worst, span.worst) }
+          ? markCause({ ...span, worst: deeperBreach(worst, span.worst) }, span.cause)
           : span));
     }
   }
@@ -499,21 +542,31 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     const travel: number = travels.of(index);
     if (travel < 0) {
       finding.unbound = true;
-      finding.done = true;
+      leave(finding, span, {
+        ...open,
+        worst: until === "first"
+          ? open.first.breach ?? open.last.breach
+          : deeperBreach(open.first.breach, open.last.breach),
+      }, "unsupported");
       return true;
     }
     if (travel === Infinity) {
-      finding.unbound ||= fine;
-      finding.done = finding.unbound;
-      return fine;
+      if (!fine) return false;
+      finding.unbound = true;
+      leave(finding, span, {
+        ...open,
+        worst: until === "first"
+          ? open.first.breach ?? open.last.breach
+          : deeperBreach(open.first.breach, open.last.breach),
+      }, "unsupported");
+      return true;
     }
     // A distance can overflow, and an infinite one bounds nothing between the ends.
     if (
       AutoMovieGeometryMath.overflowsBinary64(first.near) ||
       AutoMovieGeometryMath.overflowsBinary64(second.near)
     ) {
-      leave(finding, span, { ...open, worst: deeperBreach(first.breach, second.breach) });
-      finding.done = true;
+      leave(finding, span, { ...open, worst: deeperBreach(first.breach, second.breach) }, "unresolved");
       return true;
     }
     // With no relative travel either endpoint bounds the whole span.
@@ -529,32 +582,77 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     const breached: boolean = first.breach !== null || second.breach !== null;
     // When the left endpoint is excluded, a whole span below the gap
     // still does not locate the earliest admitted pose.
-    const below: boolean = until !== "first" &&
-      upperSum(
-        upperSum(upperHalf(first.far), upperHalf(second.far)),
-        upperHalf(travel),
-      ) < -slack;
+    const ceiling: number = upperSum(
+      upperSum(upperHalf(first.far), upperHalf(second.far)),
+      upperHalf(travel),
+    );
+    // Zero relative travel carries the endpoint's exact comparison across
+    // the span even when the absolute upper bound rounds to the cutoff.
+    const stationary = travel === 0 ? first.breach ?? second.breach : null;
+    // A padded breach at the edge must not absorb a certified interior
+    // when adjacent leaves are joined. Refine that edge as unresolved.
+    const certified: boolean = until !== "first" && (stationary !== null || ceiling < -slack);
+    const bound: number = certified
+      ? stationary?.gapUpperBound ?? upperSum(ceiling, pairs[index]!.gap)
+      : Infinity;
+    const below: boolean = certified &&
+      (props.blockedGap === undefined || bound < props.blockedGap ||
+        (bound === props.blockedGap && stationary?.gapUpperBoundExclusive === true));
     // The deepest place is looked for only where it can be deeper by more than the slack.
     const deepestLimit: number = upperSum(finding.deepest, -slack);
     const deepest: boolean = until === "first" || low >= deepestLimit;
     // Where only the lower bound of a reading is short, a finer step helps no more.
-    const vague: boolean = fine &&
+    // A deeper breach elsewhere cannot settle the time of this edge.
+    // When both poses clear the cut, try reducing the travel term before
+    // renewing distance precision. Stop on flat readings or a stagnant bound.
+    const refineEdge = fine && props.blockedGap !== undefined && !breached &&
+      deepestLimit < upperSum(-slack, -gape) &&
+      first.near > -slack && second.near > -slack && first.near !== second.near &&
+      travel > 0 && travel < (open.previousTravel ?? Infinity);
+    // A measurement keeps its mixed crossing bracket. On either side,
+    // matching endpoint signs do not prove the intervening duration.
+    // Refine only while the travel term can still decide the sign.
+    if (fine && !last && until === "each" && props.preserveLeaves &&
+        props.blockedGap === undefined && !below && !open.obstruction &&
+        travel > 0 && travel < (open.previousTravel ?? Infinity) &&
+        ((!breached && first.near > -slack && second.near > -slack) ||
+          (first.breach && second.breach && first.far < -slack && second.far < -slack)))
+      return false;
+    const vague: boolean = fine && !refineEdge &&
       lowerSum(
         lowerSum(lowerHalf(first.far), lowerHalf(second.far)),
         -upperHalf(travel),
       ) >= Math.min(deepestLimit, upperSum(-slack, -gape));
-    if (!last && !vague && !(breached &&
+    // An opening does not own its right endpoint. Once an unresolved
+    // approach to that endpoint fits the time resolution, retain the
+    // bracket. Further bisection can sample a rounded copy of the excluded
+    // pose without proving where the physical crossing lies.
+    const terminal = fine && props.blockedGap !== undefined && !span.to.counts &&
+      span.from.counts && !breached && second.near < -slack;
+    if (!last && !terminal && !vague && !(breached &&
       deepest &&
       (fine ||
-      below)))
+      below))) {
+      if (below && (props.preserveLeaves || props.blockedGap !== undefined) &&
+          (!open.obstruction || bound < open.obstruction.ceiling))
+        open.obstruction = {
+          ceiling: bound,
+          ...(stationary?.gapUpperBoundExclusive && { ceilingExclusive: true as const }),
+        };
       return false;
-    const part: AutoMoviePhysicsClearanceProof.ISpan = {
+    }
+    const part: AutoMoviePhysicsClearanceProof.ISpan = markCause({
       from: span.from.at,
       to: span.to.at,
+      ...(below ? {
+        below: true,
+        ceiling: bound,
+        ...(stationary?.gapUpperBoundExclusive && { ceilingExclusive: true as const }),
+      } : open.obstruction && { below: true, ...open.obstruction }),
       least: lowerSum(low, pairs[index]!.gap),
       worst: deeperBreach(first.breach, second.breach),
       missed: { from: first.breach, to: second.breach },
-    };
+    }, "unresolved");
     finding.spans.push(part);
     // No breach is less deep than one of its places, so one known well enough here stays so.
     if (until === "each" && finding === findings[index] &&
@@ -745,8 +843,11 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       work,
       activePair === basePair ? excludes : undefined,
     );
-    if (reading.breach !== null)
+    if (reading.breach !== null) {
       finding.deepest = Math.min(finding.deepest, reading.far);
+      if (shapes !== undefined && finding !== findings[index])
+        finding.observed = deeperBreach(finding.observed ?? null, reading.breach)!;
+    }
     return reading;
   }
   /** Tell whether a span opens a closed distance, may keep all closed, or has one that nothing bounds. */

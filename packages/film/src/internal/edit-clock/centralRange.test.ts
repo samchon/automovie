@@ -203,6 +203,14 @@ test("edit-clock lookups bound reads logarithmically/linearly and preserve exact
     activeStart: exactSeconds(0),
     activeEnd: exactSeconds(4),
   } as unknown as Parameters<typeof pictureIdentity>[0][number];
+  for (const [span, id] of [[baseSpan, "base"], [gapSpan, null]] as const) {
+    const right = pictureIdentity([span], exactSeconds(1), false);
+    const left = pictureIdentity([span], exactSeconds(1), true);
+    assert.deepEqual(right, { live: id, shown: id, weights: [1], windows: [null], transition: null });
+    assert.deepEqual(left, right);
+    assert.notEqual(left.weights, right.weights);
+    assert.notEqual(left.windows, right.windows);
+  }
   const overGap = pictureIdentity([gapSpan], exactSeconds(1), false, [
     {
       entry: { entryId: "pip", play: { shotId: "s", transition: null } },

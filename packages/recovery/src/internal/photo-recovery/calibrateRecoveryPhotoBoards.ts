@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieResult,
 } from "@automovie/interface";
 import type {
@@ -39,6 +40,13 @@ const LOSS: IRecoverySettingRule = {
   least: AutoMovieGeometryMath.pow(2, -537),
   below: AutoMovieGeometryMath.pow(2, 512),
   assumed: 1,
+};
+
+/** Board consensus confidence includes both endpoints, unlike the open map and seed interval. */
+const CONFIDENCE: IRecoverySettingRule = {
+  least: 0,
+  most: 1,
+  assumed: 0.99,
 };
 
 /**
@@ -129,7 +137,7 @@ export function calibrateRecoveryPhotoBoards(
       "seed",
     ],
     errors,
-    { lossPx: LOSS },
+    { lossPx: LOSS, samplingConfidence: CONFIDENCE },
   );
   const model: IRecoveryPhotoLensModel = resolveRecoveryPhotoLensModel(
     policy.model,
@@ -219,14 +227,27 @@ export function calibrateRecoveryPhotoBoards(
         ),
       );
   if (bent === null) return { success: false, value: null, errors };
+  const anchorsByView: Map<number, readonly number[]> = new Map();
   const fits: Map<number, IRecoveryPhotoBoardFit> = new Map();
-  for (const { index, board } of usable) {
+  for (const { index, board, anchors } of usable) {
+    anchorsByView.set(index, anchors);
     const fit: IRecoveryPhotoBoardFit | null = attempt(
       `$input.boards[${index}]`,
       (): IRecoveryPhotoBoardFit =>
         fitRecoveryPhotoBoard(board.anchors, index, policy, budget, bent),
     );
-    if (fit !== null) fits.set(index, fit);
+    if (fit === null) continue;
+    fits.set(index, fit);
+    if (fit.exhausted) {
+      const { draws, usable, required } = fit.exhausted;
+      errors.push(...undecidedRecoveryFinding(
+        `$input.boards[${index}]`,
+        { termination: "exhausted" },
+        "Enough samples for the requested four-corner sampling confidence.",
+        `Of ${draws} random draws, ${usable} fixed a homography. The stopping count is ${required}.`,
+        "Increase the trial limit or revise the confidence target.",
+      ).errors);
+    }
   }
   const views: IRecoveryPhotoBoardFit[] = training.flatMap(
     ({ index }: IUsable): IRecoveryPhotoBoardFit[] => {
@@ -286,15 +307,25 @@ export function calibrateRecoveryPhotoBoards(
     if (checked !== null && !checked.success) errors.push(...checked.errors);
     const validation: IRecoveryPhotoBoardSolution | null = checked?.value ??
       null;
-    if (validation === null) continue;
+    if (validation === null) {
+      fits.delete(index);
+      continue;
+    }
     anchorErrorPx = Math.max(anchorErrorPx, validation.maximumErrorPx);
     radius = Math.max(radius, validation.radius);
     let worst: number = 0;
     for (const corner of heldOut) {
-      const [x, y, z] = transformRecoveryMapPoint(validation.poses[0]!, [
-        ...corner.site,
-        0,
-      ]).camera;
+      // Keep the caller's iterator outside the numerical refusal boundary.
+      const point: AutoMovieVector3Tuple = [...corner.site, 0];
+      let camera: AutoMovieVector3Tuple;
+      try {
+        camera = transformRecoveryMapPoint(validation.poses[0]!, point).camera;
+      } catch (error) {
+        if (readRecoverySolverRefusal(error)?.termination !== "nonfinite") throw error;
+        tell(path, "A validation corner is unrepresentable.");
+        continue;
+      }
+      const [x, y, z] = camera;
       // Detects overflow of this operation's own camera transform.
       if (z <= 0 || z === Infinity) {
         tell(path, "A validation corner has invalid depth.");
@@ -302,19 +333,23 @@ export function calibrateRecoveryPhotoBoards(
       }
       const u: number = x / z;
       const v: number = y / z;
+      const ray = AutoMovieGeometryMath.hypot(u, v);
+      // Reject overflow from translation, division or the ray norm.
+      if (ray === Infinity) {
+        tell(path, "A validation corner is unrepresentable.");
+        continue;
+      }
       const [px, py] = sampleRecoveryPhotoLens(u, v, fitted.lens).pixel;
       const error: number = AutoMovieGeometryMath.hypot(
         px - corner.pixel[0],
         py - corner.pixel[1],
       );
       // Detects overflow of this operation's own reprojection distance.
-      if (error === Infinity) {
-        tell(path, "A validation corner is unrepresentable.");
-        continue;
-      }
-      radius = Math.max(radius, AutoMovieGeometryMath.hypot(u, v));
-      worst = Math.max(worst, error);
-      heldOutErrorPx = Math.max(heldOutErrorPx ?? 0, error);
+      if (error >= 0 && error < Infinity) {
+        radius = Math.max(radius, ray);
+        worst = Math.max(worst, error);
+        heldOutErrorPx = Math.max(heldOutErrorPx ?? 0, error);
+      } else tell(path, "A validation corner is unrepresentable.");
     }
     if (worst > policy.tolerancePx)
       tell(path, `Held-out reprojection of ${worst} px exceeds the tolerance of ${policy.tolerancePx} px.`);
@@ -354,10 +389,11 @@ export function calibrateRecoveryPhotoBoards(
       index: number,
     ): number[] => {
       const fit: IRecoveryPhotoBoardFit | undefined = fits.get(index);
-      const anchors: readonly number[] = usable.find((item: IUsable): boolean => item.index === index)?.anchors ?? [];
+      const anchors: readonly number[] = anchorsByView.get(index) ?? [];
+      const rejected: Set<number> = new Set(fit?.rejected);
       const used: Set<number> = new Set(fit === undefined
         ? []
-        : anchors.filter((_: number, k: number): boolean => !fit.rejected.includes(k)));
+        : anchors.filter((_: number, k: number): boolean => !rejected.has(k)));
       return [...board.anchors.keys()].filter((k: number): boolean => !used.has(k));
     }),
   };

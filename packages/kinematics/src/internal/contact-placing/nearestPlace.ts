@@ -22,7 +22,15 @@ import { meetShapes } from "./meetShapes";
 export function nearestPlace(
   wanted: IPlanePoint, shapes: readonly IPlaceShape[], aside: IPlanePoint, taken: readonly (readonly IPlaceShape[])[] = [],
 ): INearestPlace | null {
-  const slack: number = ROUNDING * [...shapes, ...taken.flat()].reduce(
+  // Each shape is read once; what is read serves the limits, the tests and the meetings alike.
+  const plain: readonly IPlaceShape[] = shapes.map((shape) => ({
+    type: shape.type,
+    x: shape.x,
+    z: shape.z,
+    size: shape.size,
+    by: shape.by,
+  }));
+  const slack: number = ROUNDING * [...plain, ...taken.flat()].reduce(
     (most, { x, z, size }) => Math.max(most, Math.abs(x), Math.abs(z), Math.abs(size)),
     Math.max(Math.abs(wanted.x), Math.abs(wanted.z)),
   );
@@ -30,11 +38,11 @@ export function nearestPlace(
     const [dx, dz] = [wanted.x - x, wanted.z - z];
     return Math.sqrt(dx * dx + dz * dz);
   };
-  const limits: readonly IBroken[] = shapes.map((shape) => ({
+  const limits: readonly IBroken[] = plain.map((shape) => ({
     by: shape.by,
     excess: excessOver(shape, wanted),
   }));
-  const shapeMinDist: readonly number[] = shapes.map((shape, index) => {
+  const shapeMinDist: readonly number[] = plain.map((shape, index) => {
     if (shape.type === "edge") return Math.abs(limits[index]!.excess);
     return shape.size >= 0 ? Math.abs(fromWanted(shape) - shape.size) : Infinity;
   });
@@ -48,8 +56,8 @@ export function nearestPlace(
     return most;
   });
   const isAllowed = (place: IPlanePoint, moved: number): boolean => {
-    for (let i: number = 0; i < shapes.length; ++i)
-      if (excessOver(shapes[i]!, place) > slack) return false;
+    for (let i: number = 0; i < plain.length; ++i)
+      if (excessOver(plain[i]!, place) > slack) return false;
     for (let i: number = 0; i < taken.length; ++i) {
       // A convex taken area whose distance from `wanted` exceeds `moved + slack` cannot contain `place`.
       if (takenOutDist[i]! > moved + slack) continue;
@@ -71,7 +79,7 @@ export function nearestPlace(
       : one.by;
     found = { x: place.x, z: place.z, moved, by };
   };
-  shapes.forEach((shape, index) => {
+  plain.forEach((shape, index) => {
     if (found !== null && shapeMinDist[index]! > found.moved + slack) return;
     const { type, x, z, size } = shape;
     const own: IBroken = limits[index]!;
@@ -84,7 +92,7 @@ export function nearestPlace(
     }
     for (let before = 0; before < index; ++before) {
       if (found !== null && shapeMinDist[before]! > found.moved + slack) continue;
-      for (const place of meetShapes(shapes[before]!, shape, slack))
+      for (const place of meetShapes(plain[before]!, shape, slack))
         add(place, limits[before]!, own);
     }
   });
@@ -102,7 +110,7 @@ export function nearestPlace(
       const excess: number = excesses[at]!;
       if (found !== null && Math.abs(excess) > found.moved + slack) return;
       add({ x: wanted.x - excess * edge.x, z: wanted.z - excess * edge.z }, own);
-      for (const [i, shape] of shapes.entries()) {
+      for (const [i, shape] of plain.entries()) {
         if (found !== null && shapeMinDist[i]! > found.moved + slack) continue;
         for (const place of meetShapes(shape, edge, slack))
           add(place, limits[i]!, own);

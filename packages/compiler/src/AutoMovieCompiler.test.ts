@@ -612,6 +612,8 @@ test("a trace observes admission failures only for the declarations the request 
       ["unsupported", "$.update[0].extra"],
       ["dependency", "$.update[0].extra"],
     ]);
+    assert.deepEqual(inline.errors[1]!.causes, [inline.errors[0]]);
+    assert.equal(inline.errors[1]!.severity, inline.errors[0]!.severity);
     runs.length = 0;
     const nested = compiler.trace(scene);
     assert.deepEqual(nested.value.value, inline);

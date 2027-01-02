@@ -123,34 +123,63 @@ export function cutSections(
     let parted: (readonly IAutoMovieStagedParted[])[] | undefined;
     let partedLinks: (readonly number[])[] | undefined;
     let opened: (readonly number[])[] | undefined;
+    let orderChanged: boolean = batch.has(orders);
+    let orderBodies: Set<number> | undefined;
     for (const row of batch.keys()) {
       const placed = placedBy.get(row);
       if (placed !== undefined) {
         const index = row[0] ?? -1;
-        if (old.placements[placed] === index) continue;
-        (placements ??= old.placements.slice())[placed] = index;
-        const body = motion.bodies[placed]!;
-        const list = index < 0 ? EMPTY_PARTED : partedDuring(body, body.placements[index]!);
-        const prior = old.parted[placed]!;
-        if (prior.length === list.length && prior.every((item, i) => item === list[i])) continue;
-        (parted ??= old.parted.slice())[placed] = list.length ? list : EMPTY_PARTED;
-        (partedLinks ??= old.partedLinks.slice())[placed] = list.length
-          ? list.map(({ link }) => link) : EMPTY_NUMBERS;
+        const before: number = old.placements[placed]!;
+        if (before !== index) {
+          (placements ??= old.placements.slice())[placed] = index;
+          const body = motion.bodies[placed]!;
+          const list = index < 0 ? EMPTY_PARTED : partedDuring(body, body.placements[index]!);
+          const prior = old.parted[placed]!;
+          if (prior.length !== list.length || prior.some((item, i) => item !== list[i])) {
+            (parted ??= old.parted.slice())[placed] = list.length ? list : EMPTY_PARTED;
+            (partedLinks ??= old.partedLinks.slice())[placed] = list.length
+              ? list.map(({ link }) => link) : EMPTY_NUMBERS;
+          }
+          if (!orderChanged) {
+            orderBodies ??= new Set(motion.orders[orders[0] ?? -1]?.bodies ?? []);
+            if (orderBodies.has(placed)) {
+              if ((before < 0) !== (index < 0)) orderChanged = true;
+              else {
+                const oldPlacement = before >= 0 ? motion.bodies[placed]!.placements[before] : undefined;
+                const newPlacement = index >= 0 ? motion.bodies[placed]!.placements[index] : undefined;
+                const oldParent: number = oldPlacement?.type === "held" ? oldPlacement.body : -1;
+                const newParent: number = newPlacement?.type === "held" ? newPlacement.body : -1;
+                if (oldParent !== newParent) orderChanged = true;
+              }
+            }
+          }
+        }
       }
       const number = openedBy.get(row);
       if (number !== undefined)
         (opened ??= old.opened.slice())[number] = row.length
           ? row.map((index) => motion.bodies[number]!.opened![index]!.coupling) : EMPTY_NUMBERS;
     }
+    let order: Int32Array = old.order;
+    if (orderChanged) {
+      const next: Int32Array = selectedOrder(computed, placements ?? old.placements);
+      if (!sameOrder(order, next)) order = next;
+    }
     return {
       placements: placements ?? old.placements,
       parted: parted ?? old.parted,
       partedLinks: partedLinks ?? old.partedLinks,
       opened: opened ?? old.opened,
-      order: batch.has(orders) || (asked && placements)
-        ? selectedOrder(computed, placements ?? old.placements) : old.order,
+      order,
       relations: batch.has(relations) ? Int32Array.from(relations) : old.relations,
     };
+  }
+
+  function sameOrder(left: Int32Array, right: Int32Array): boolean {
+    if (left.length !== right.length) return false;
+    for (let index: number = 0; index < left.length; ++index)
+      if (left[index] !== right[index]) return false;
+    return true;
   }
 
   function selectedOrder(
@@ -164,11 +193,12 @@ export function cutSections(
       for (let index = order.bodies.length - 1; index >= 0; --index) {
         const body = order.bodies[index]!;
         if (!active[body]) continue;
-        const placement = motion.bodies[body]!.placements[placements[body]!];
+        const at: number = placements[body]!;
+        const placement = at >= 0 ? motion.bodies[body]!.placements[at] : undefined;
         if (placement?.type === "held") active[placement.body] = true;
       }
     const selected = active ?? included;
-    return order.bodies.filter((body) => selected[body]!);
+    return order.bodies.filter((body) => selected[body]! && placements[body]! >= 0);
   }
 
   function section(

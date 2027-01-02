@@ -15,6 +15,7 @@ import type { ILineDrive } from "./ILineDrive";
 export interface IModelRecord {
   readonly model: IAutoMovieCompiledModel;
   readonly scene: IAutoMovieModel;
+  readonly sceneJointIds?: Readonly<Record<string, string>>;
   /** Geometry used for alignment where a drawing replaces the form, keyed by part ordinal. */
   readonly layoutGeometry?: ReadonlyMap<number, IAutoMovieCompiledModel["parts"][number]["geometry"]>;
   readonly features: IAutoMovieModelProducts["features"];

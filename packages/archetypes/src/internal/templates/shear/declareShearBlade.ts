@@ -37,8 +37,8 @@ export function declareShearBlade(params: AutoMovieArchetypeShear.IBladeParams):
   );
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    bladeMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.5, params.bladeLength])], []), accepts: "base" },
-    shankMount: { frame: identity, accepts: "base" },
+    bladeMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.5, params.bladeLength])], []), accepts: "support" },
+    shankMount: { frame: identity, accepts: "support" },
     handleMount: { frame: endpoint, accepts: "both" },
   };
   const sites: Record<string, AutoMovieArchetypeContact.Site> = {

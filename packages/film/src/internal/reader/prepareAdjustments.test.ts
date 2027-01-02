@@ -2,6 +2,7 @@ import type { IAutoMovieTrack } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieFilmCamera } from "../../services/AutoMovieFilmCamera";
 import { prepareAdjustments } from "./prepareAdjustments";
 
 type Input = Parameters<typeof prepareAdjustments>[0];
@@ -39,6 +40,40 @@ test("a step is read before and after the instant at which it is made", (): void
   assert.deepEqual([read.value(1, "left"), read.value(1), read.value(1, "right")].map(({ exposure }) => exposure.iso), [100, 400, 400]);
 });
 
+test("a left limit reads the immediate predecessor and preserves zero and tiny instants", (): void => {
+  const predecessor: number = 1.5 - 2 ** -52;
+  const read = prepareAdjustments({ ...SHOT, adjustments: [
+    turn("/exposure/iso", [0, predecessor, 1.5], [100, 200, 400], "step"),
+  ] }, 2);
+  assert.ok(read.success);
+  assert.equal(read.value(1.5, "left").exposure.iso, 200);
+  assert.equal(read.value(1.5).exposure.iso, 400);
+  assert.equal(read.value(1.5, "right").exposure.iso, 400);
+  assert.equal(read.value(predecessor).exposure.iso, 200);
+  assert.equal(read.value(0, "left").exposure.iso, 100);
+  const tiny = prepareAdjustments({ ...SHOT, adjustments: [
+    turn("/exposure/iso", [0, Number.MIN_VALUE], [100, 400], "step"),
+  ] }, 1);
+  assert.ok(tiny.success);
+  assert.equal(tiny.value(Number.MIN_VALUE, "left").exposure.iso, 100);
+  assert.equal(tiny.value(Number.MIN_VALUE).exposure.iso, 400);
+});
+
+test("a lens step gives different projections on its two sides", (): void => {
+  const read = prepareAdjustments({ ...SHOT, adjustments: [
+    turn("/lens/focalLength", [0, 1.5], [50, 25], "step"),
+  ] }, 2);
+  assert.ok(read.success);
+  const left = read.value(1.5, "left").lens;
+  const right = read.value(1.5).lens;
+  assert.equal(left.focalLength, 50);
+  assert.equal(right.focalLength, 25);
+  const leftGate = AutoMovieFilmCamera.projection(left);
+  const rightGate = AutoMovieFilmCamera.projection(right);
+  assert.ok(leftGate && rightGate);
+  assert.notDeepEqual(leftGate, rightGate);
+});
+
 test("a track that turns nothing is told and left out, and the others stay", (): void => {
   const read = prepareAdjustments({ ...SHOT, adjustments: [
     turn("/lens/focalLength", [0, 2], [35, 85]),
@@ -58,4 +93,20 @@ test("a track that turns nothing is told and left out, and the others stay", ():
 
 test("a shot that turns nothing has nothing to read", (): void => {
   assert.equal(prepareAdjustments(SHOT, 2).value, null);
+});
+
+test("a continuous lens reaches the cut while ISO holds its preceding step", () => {
+  const before = 1.5 - 2 ** -52;
+  const read = prepareAdjustments({ ...SHOT, adjustments: [
+    turn("/lens/focalLength", [before, 1.5], [50, 25]),
+    turn("/exposure/iso", [before, 1.5], [100, 400], "step"),
+  ] }, 2);
+  assert.ok(read.success);
+  for (const [time, side, focal, iso] of [
+    [1.5, "right", 25, 400], [1.5, "left", 25, 100],
+    [before, "right", 50, 100], [1.5, "left", 25, 100],
+  ] as const) {
+    const value = read.value(time, side);
+    assert.deepEqual([value.lens.focalLength, value.exposure.iso], [focal, iso]);
+  }
 });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { FIELD_IMPLEMENTS_HANDSPIKE } from "../../internal/hand-tool-geometry/FIELD_IMPLEMENTS_HANDSPIKE";
+import { FIELD_IMPLEMENTS_HANDSPIKE } from "../../internal/templates/props-equipment/hand-tool-geometry/FIELD_IMPLEMENTS_HANDSPIKE";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";

@@ -35,6 +35,15 @@ export interface IPartProducts {
   /** Relations of the rig with their required gaps, or those of an older model declaration. */
   readonly relations: StatedRig["relations"] | IAutoMovieModelDeclaration["relations"] | null;
 
+  /** Resolved allowance fits with their overlap findings. */
+  readonly fits: Products["fits"] | null;
+
+  /** Bound relations with their sampled gaps and findings. */
+  readonly boundRelations: Products["relations"] | null;
+
+  /** Named contact points and unit outward normals at rest. */
+  readonly contacts: Products["contacts"] | null;
+
   /** What else is stated for the rig, such as its channels and coordinates. */
   readonly rig: Omit<StatedRig, "couplings" | "symmetries" | "relations"> | null;
 
@@ -64,6 +73,9 @@ export interface IPartProducts {
 
   readonly errors: readonly IPartProducts.IFinding[];
   readonly warnings: readonly IPartProducts.IFinding[];
+
+  /** Observations that this declaration cannot make through the public part API. */
+  readonly unavailable: readonly IPartProducts.Unavailable[];
 }
 
 export namespace IPartProducts {
@@ -80,4 +92,7 @@ export namespace IPartProducts {
 
   /** What makes two findings the same, beside their order. */
   export type IFinding = Pick<IAutoMovieErrorBase, "kind" | "path" | "value" | "reason">;
+
+  /** A product that a declaration kind does not expose, or that failed before it could be read. */
+  export type Unavailable = "ports" | "controls" | "fits" | "boundRelations";
 }

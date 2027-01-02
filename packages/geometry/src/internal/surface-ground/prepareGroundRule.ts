@@ -23,11 +23,12 @@ import { upwardNormal } from "./upwardNormal";
  */
 export function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
   if (rule.kind === "constant") {
-    const { value } = rule;
+    let snapshot: number | undefined;
+    const height = (): number => (snapshot ??= rule.value);
     return {
-      height: (): number => value,
+      height,
       sample: (): IAutoMovieWorldGroundSample => ({
-        height: value,
+        height: height(),
         normal: { x: 0, y: 1, z: 0 },
       }),
     };

@@ -6,7 +6,7 @@ Cover every exit path, including refusal, cleanup failure, cancellation after a 
 
 For concurrent publications, check that only the ticket owner can replace shared output. For exclusive creation, verify that a competing writer cannot overwrite the first result.
 
-After changing the executable entry or its `./executable` export, also run the CLI's [Host loading test](../../../../cli/src/internal/command/loadProductionHost.test.ts).
+After changing the command entry or how `@automovie/host` exports `run`, also run the CLI's [Host loading test](../../../../cli/src/internal/command/loadProductionHost.test.ts).
 
 ## Windows
 

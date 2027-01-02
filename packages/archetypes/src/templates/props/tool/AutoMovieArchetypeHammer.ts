@@ -1,3 +1,6 @@
+import { HAMMER_REFERENCE } from "../../../internal/templates/hammer/HAMMER_REFERENCE";
+import { HAMMER_COLORS } from "../../../internal/templates/hammer/HAMMER_COLORS";
+import { HAMMER_UNITS } from "../../../internal/templates/hammer/HAMMER_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import { declareHammerPart } from "../../../internal/templates/hammer/declareHammerPart";
@@ -13,24 +16,16 @@ export namespace AutoMovieArchetypeHammer {
     | "clawGap" | "clawThickness" | "clawDrop" | "gripDiameter" | "gripLength" | "length" | "mass";
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    headMass: "kg", headHeight: "m", headWidth: "m", headSpan: "m", peenLength: "m",
-    neckDiameter: "m", clawGap: "m", clawThickness: "m", clawDrop: "m", gripDiameter: "m",
-    gripLength: "m", length: "m", mass: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = HAMMER_UNITS;
 
   /** The parts that have a color of their own. */
   export type Colored = "head" | "handle";
 
   /** The authored colors of a hammer. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    head: "#55595f", handle: "#8a5a35",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = HAMMER_COLORS;
 
   /** Reference specimen measurements in metres and kilograms. */
-  export const REFERENCE: Readonly<Record<"length" | "gripDiameter" | "mass" | "headMass", number>> = {
-    length: 0.3302, gripDiameter: 0.035, mass: 0.675, headMass: 0.448,
-  };
+  export const REFERENCE: Readonly<Record<"length" | "gripDiameter" | "mass" | "headMass", number>> = HAMMER_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -50,7 +45,7 @@ export namespace AutoMovieArchetypeHammer {
    *
    * @param params What differs from the reference hammer.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareHammerPart(params, REFERENCE, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHammerPart(params);
   }
 }

@@ -38,7 +38,9 @@ test("projects a chunk centre once for all its batches instead of once per batch
   const frustum: THREE.Frustum = new THREE.Frustum().setFromProjectionMatrix(
     new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, originalInverse),
   );
-  const makeChunk = (x: number, batchCount: number): IPopulationChunk => ({
+  const full = { tier: "full", model: "box", modelDigest: "0", runtimeModel: "box", minimumPixels: 0, deadband: 0 };
+  const near = { ...full, tier: "near", minimumPixels: 8 };
+  const makeChunk = (x: number, batchCount: number, fixed: number = 0): IPopulationChunk => ({
     center: new THREE.Vector3(x, 0, -20),
     radius: 1,
     restRadius: 1,
@@ -53,13 +55,13 @@ test("projects a chunk centre once for all its batches instead of once per batch
       bounds: { min: { x: x - 1, y: -1, z: -21 }, max: { x: x + 1, y: 1, z: -19 } },
       centroid: { x, y: 0, z: -20 },
     },
-    batches: Array.from({ length: batchCount }, () => ({
+    batches: Array.from({ length: batchCount }, (_, index) => ({
       count: 1,
       removed: 0,
       ordered: false,
       mirrored: false,
       projectionRadius: 1,
-      lod: [{ tier: "full", model: "box", modelDigest: "0", runtimeModel: "box", minimumPixels: 0, deadband: 0 }],
+      lod: index < fixed ? [full] : [near, full],
       selected: null,
       tiers: new Map(),
       members: [],
@@ -69,7 +71,7 @@ test("projects a chunk centre once for all its batches instead of once per batch
   root.updateMatrixWorld(true);
   const view = preparePopulationView(camera, 100);
   const stats: IAutoMovieRenderPopulationStats = {
-    visible: { full: 0 },
+    visible: { full: 0, near: 0 },
     culled: 0,
     removed: 0,
     visibleHeroes: 0,
@@ -83,6 +85,39 @@ test("projects a chunk centre once for all its batches instead of once per batch
   inverseReads = 0;
   showPopulationChunks(root, [makeChunk(-1, 5), makeChunk(1, 5)], frustum, view, stats);
   assert.equal(inverseReads, 2);
+
+  inverseReads = 0;
+  showPopulationChunks(root, [makeChunk(0, 10, 10)], frustum, view, stats);
+  assert.equal(inverseReads, 0);
+  showPopulationChunks(root, [makeChunk(100, 10)], frustum, view, stats);
+  assert.equal(inverseReads, 0);
+  assert.equal(stats.culled, 10);
+
+  // The fixed batch comes first. At 19 m the two other diameters span
+  // about 5 and 10 pixels, on opposite sides of the 8-pixel threshold.
+  const chunk: IPopulationChunk = makeChunk(0, 3, 1);
+  const mixed: IPopulationChunk = {
+    ...chunk,
+    padding: 2,
+    batches: chunk.batches.map((batch, index) => index === 2 ? { ...batch, projectionRadius: 2 } : batch),
+  };
+  const geometry = new THREE.BoxGeometry();
+  geometry.computeBoundingSphere();
+  const material = new THREE.MeshBasicMaterial();
+  try {
+    for (const batch of mixed.batches)
+      for (const { tier } of batch.lod)
+        batch.tiers.set(tier, new THREE.InstancedMesh(geometry, material, 1));
+    showPopulationChunks(root, [mixed], frustum, view, stats);
+    assert.equal(inverseReads, 1);
+    assert.deepEqual(mixed.batches.map((batch) => batch.selected), ["full", "full", "near"]);
+    assert.deepEqual(stats.visible, { full: 2, near: 1 });
+  } finally {
+    for (const batch of mixed.batches)
+      for (const mesh of batch.tiers.values()) mesh.dispose();
+    geometry.dispose();
+    material.dispose();
+  }
 });
 
 test("honors live zoom on filmOffset perspective and native ortho while preserving custom perspective and ortho matrices without mutation", (): void => {

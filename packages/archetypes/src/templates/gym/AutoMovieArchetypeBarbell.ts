@@ -1,3 +1,4 @@
+import { BARBELL_CHOICES } from "../../internal/templates/gym-apparatus/gym-parts/BARBELL_CHOICES";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -5,13 +6,12 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { PartMeasure } from "../../internal/templates/gym/animal-parts/PartMeasure";
-import { kindsOf } from "../../internal/templates/gym/authored-measures/kindsOf";
+import type { PartMeasure } from "../../internal/templates/gym-apparatus/animal-parts/PartMeasure";
 
-import { declareBarbellPart } from "../../internal/templates/gym/gym-parts/declareBarbellPart";
-import { BARBELL_BANDS } from "../../internal/templates/gym/load-models/BARBELL_BANDS";
-import { BARBELL_UNITS } from "../../internal/templates/gym/load-models/BARBELL_UNITS";
-import { LOAD_COLORS } from "../../internal/templates/gym/load-models/LOAD_COLORS";
+import { declareBarbellPart } from "../../internal/templates/gym-apparatus/gym-parts/declareBarbellPart";
+import { BARBELL_BANDS } from "../../internal/templates/gym-apparatus/load-models/BARBELL_BANDS";
+import { BARBELL_UNITS } from "../../internal/templates/gym-apparatus/load-models/BARBELL_UNITS";
+import { BARBELL_COLORS } from "../../internal/templates/gym-apparatus/load-models/BARBELL_COLORS";
 
 import type { AutoMovieArchetypeSleeve } from "./AutoMovieArchetypeSleeve";
 
@@ -71,7 +71,7 @@ export namespace AutoMovieArchetypeBarbell {
   export type Colored = "shaft" | "sleeves" | "discs";
 
   /** The authored colors, which stand where an author states none. */
-  export const COLORS: Readonly<Record<Colored, string>> = LOAD_COLORS.barbell;
+  export const COLORS: Readonly<Record<Colored, string>> = BARBELL_COLORS;
 
   /**
    * The parameters. A bar of a `kind` takes its length, diameter and mass from the
@@ -108,12 +108,7 @@ export namespace AutoMovieArchetypeBarbell {
   > = BARBELL_BANDS;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      mens: true,
-      womens: true,
-    }),
-  } as const;
+  export const CHOICES = BARBELL_CHOICES;
 
   /** Reference grip spacing, hand width and load in metres and kilograms. */
   export const REFERENCE = { grip: 0.6, hand: 0.1, load: 0 } as const;

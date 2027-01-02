@@ -25,7 +25,7 @@ export function drawFlowVertices(
 ): void {
   const texels: number = surfaces.reduce(
     (most: number, { offset, vertices, copies }: IFlowSurface): number =>
-      Math.max(most, offset + vertices * copies),
+      offset < 0 ? most : Math.max(most, offset + vertices * copies),
     1,
   );
   // The picture only grows, so a crowd that comes and goes costs no new one.

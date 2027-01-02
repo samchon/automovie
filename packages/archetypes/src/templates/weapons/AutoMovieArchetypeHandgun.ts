@@ -1,6 +1,7 @@
+import { HANDGUN_AMMUNITION } from "../../internal/templates/weapons/HANDGUN_AMMUNITION";
+import { HANDGUN_BUILD } from "../../internal/templates/weapons/HANDGUN_BUILD";
+import { selectHandgunPart } from "../../internal/templates/weapons/selectHandgunPart";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-
-import { declareHandgunPart } from "../../internal/templates/weapons/declareHandgunPart";
 
 /** A pistol, revolver or flintlock handgun with frame-specific places and controls. */
 export namespace AutoMovieArchetypeHandgun {
@@ -9,13 +10,11 @@ export namespace AutoMovieArchetypeHandgun {
   export const NAMES: Readonly<Record<Frame, string>> = {
     fullSize: "full-size handgun", compact: "compact handgun", revolver: "revolver", flintlock: "flintlock pistol",
   };
-  export const AMMUNITION: Readonly<Record<Frame, number>> = {
-    fullSize: 0.237, compact: 0.237, revolver: 0, flintlock: 0,
-  };
+  export const AMMUNITION: Readonly<Record<Frame, number>> = HANDGUN_AMMUNITION;
   export const LOAD_MASSES = {
-    fullSize: { fullSize: 0.237, compact: 0.237, revolver: 0, flintlock: 0 },
+    fullSize: { fullSize: 0.237, compact: 0.185, revolver: 0.1479845107125, flintlock: 0.01945 },
   } as const;
-  export const BUILD = { triggerTravel: 0.012, magazineDrop: 0.111 } as const;
+  export const BUILD = HANDGUN_BUILD;
   export type Affordance =
     | "chamber" | "chamber1" | "chamber2" | "chamber3" | "chamber4" | "chamber5" | "chamber6"
     | "cock" | "cylinder" | "ejection" | "frizzen" | "frontSight" | "gate" | "grip" | "hammer"
@@ -43,7 +42,7 @@ export namespace AutoMovieArchetypeHandgun {
   export type Sights = "polymer" | "steel" | "gns";
   export const BANDS = { fullSize: {}, compact: {}, revolver: {}, flintlock: {} } as const;
   export const CHOICES = { frame: FRAMES } as const;
-  export const REFERENCE = { fullSize: { mass: 0.708 }, compact: { mass: 0.67 }, revolver: { mass: 1.15666 }, flintlock: { mass: 1.17945 } } as const;
+  export const REFERENCE = { fullSize: { mass: 0.708 }, compact: { mass: 0.67 }, revolver: { mass: 1.15666 }, flintlock: { mass: 1.16 } } as const;
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
   export interface IPartParams {
     readonly frame?: Frame;
@@ -53,16 +52,31 @@ export namespace AutoMovieArchetypeHandgun {
     readonly width?: PartMeasure;
     readonly height?: PartMeasure;
     readonly barrel?: PartMeasure;
+    readonly ball?: PartMeasure;
     readonly triggerTravel?: PartMeasure;
     readonly kg?: PartMeasure;
     readonly load?: PartMeasure;
-    readonly build?: Readonly<Record<string, unknown>>;
+    readonly build?: Readonly<{
+      readonly bore?: number;
+      readonly calibre?: number;
+      readonly release?: number;
+      readonly revolverBore?: number;
+      readonly chambers?: number;
+      readonly chamber?: number;
+      readonly cylinder?: number;
+      readonly windage?: number;
+      readonly wall?: number;
+      readonly barrel?: number;
+      readonly slide?: { readonly rack?: number; readonly behind?: number };
+      readonly trigger?: { readonly travel?: number };
+      readonly hammerTravel?: { readonly full?: number };
+    }>;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly [key: string]: unknown;
   }
 
   /** Declare a handgun with its frame parts, sites and controls. */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return declareHandgunPart(params);
+    return selectHandgunPart(params);
   }
 }

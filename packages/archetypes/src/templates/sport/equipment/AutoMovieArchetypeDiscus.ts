@@ -1,7 +1,7 @@
+import { DISCUS_BANDS } from "../../../internal/templates/sport-equipment/DISCUS_BANDS";
 import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { declareDiscusPart } from "../../../internal/templates/sport-equipment/declareDiscusPart";
-import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 
 /** Declares a discus for competition. */
 export namespace AutoMovieArchetypeDiscus {
@@ -18,15 +18,8 @@ export namespace AutoMovieArchetypeDiscus {
   export const UNITS: Readonly<Record<Dimension, "m" | "kg" | "">> = {
     diameter: "m", thickness: "m", flat: "m", rim: "m", hook: "m", rimDensity: "", mass: "kg",
   };
-  const source = { type: "web" as const, title: "World Athletics Competition and Technical Rules, 2020 edition", address: "https://athletics.lv/file/download/61151", reads: "Technical Rule 34.1 and 34.2, the discus" } as const;
-  const shared = {
-    flat: AutoMovieArchetypeDraw.band("m", 0.05, 0.057, source),
-    rim: AutoMovieArchetypeDraw.band("m", 0.012, 0.013, source),
-  };
-  export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>> = {
-    men: { ...shared, diameter: AutoMovieArchetypeDraw.band("m", 0.219, 0.221, source), thickness: AutoMovieArchetypeDraw.band("m", 0.044, 0.046, source) },
-    women: { ...shared, diameter: AutoMovieArchetypeDraw.band("m", 0.18, 0.182, source), thickness: AutoMovieArchetypeDraw.band("m", 0.037, 0.039, source) },
-  };
+
+  export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>> = DISCUS_BANDS;
   export interface IPartParams extends Readonly<Partial<Record<"diameter" | "thickness" | "flat" | "rim" | "hook" | "rimDensity" | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly kind?: Kind;
     readonly material?: string;
@@ -38,4 +31,3 @@ export namespace AutoMovieArchetypeDiscus {
   }
   export const CHOICES = { kind: ["men", "women"] as const } as const;
 }
-

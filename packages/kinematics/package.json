@@ -3,10 +3,13 @@
   "version": "0.5.1",
   "description": "Motion queries, movement laws, path timing and motion audits",
   "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "sideEffects": false,
   "scripts": {
     "test": "vitest run",
-    "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c",
+    "build": "rimraf lib && ttsc && rolldown -c",
     "evidence": "evidence check",
     "prepack": "node ../../scripts/copy-package-files.ts"
   },
@@ -38,8 +41,7 @@
         "types": "./lib/index.d.ts",
         "import": "./lib/index.mjs",
         "default": "./lib/index.mjs"
-      },
-      "./package.json": "./package.json"
+      }
     }
   },
   "dependencies": {

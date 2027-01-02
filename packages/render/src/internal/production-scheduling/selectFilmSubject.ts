@@ -124,6 +124,7 @@ export function selectFilmSubject(
             ) => ReturnType<IAutoMovieProductionReader["layer"]>)
           | undefined;
         let clearLayer: (() => void) | undefined;
+        let currentDiagnostics: ReturnType<typeof projectInspectionResult> | undefined;
         let hasLayer: ((entryId: string, seconds: number) => boolean) | undefined;
         let staged: ReturnType<typeof listStagedPlays> | undefined;
         if (reader !== undefined) {
@@ -136,7 +137,10 @@ export function selectFilmSubject(
             let lastResult:
               | ReturnType<IAutoMovieProductionReader["layer"]>
               | undefined;
-            clearLayer = () => { lastResult = undefined; };
+            clearLayer = () => {
+              lastResult = undefined;
+              currentDiagnostics = undefined;
+            };
             releases.push(clearLayer);
             hasLayer = (entryId, seconds) =>
               lastResult !== undefined && lastEntryId === entryId && Object.is(lastSeconds, seconds);
@@ -210,6 +214,16 @@ export function selectFilmSubject(
           );
           if (environmentDrawGroups) releases.push(() => environmentDrawGroups!.dispose());
           if (sharedReadLayer !== undefined) {
+            // A static environment can skip the read. If crowds or graphics
+            // then fetch the layer, their result supersedes cached findings.
+            const read = sharedReadLayer;
+            sharedReadLayer = (entryId, seconds) => {
+              const known: boolean = hasLayer!(entryId, seconds);
+              const result = read(entryId, seconds);
+              if (!known)
+                currentDiagnostics = projectInspectionResult("environment-draw-groups", result);
+              return result;
+            };
             const crowds: ReturnType<typeof prepareFilmPopulations> =
               prepareFilmPopulations({
                 scene: production.scene,
@@ -217,6 +231,7 @@ export function selectFilmSubject(
                 height: readFilmRaster(film).height,
                 playAt,
                 readLayer: sharedReadLayer,
+                ...(hasLayer === undefined ? {} : { hasLayer }),
                 production: reader,
               });
             populations = crowds;
@@ -464,11 +479,8 @@ export function selectFilmSubject(
             : [...automaticSteps, ...(wrappedProductionSteps ?? [])];
         /** What the place and its crowds could not show at the last placement. */
         function placedDiagnostics(): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
-          const told = [environmentDrawGroups?.diagnostics(), populations?.diagnostics()];
-          return {
-            findings: told.flatMap((rows) => rows?.findings ?? []),
-            coverage: told.flatMap((rows) => rows?.coverage ?? []),
-          };
+          return currentDiagnostics ?? environmentDrawGroups?.diagnostics() ??
+            { findings: [], coverage: [] };
         }
         const collisions: IFilmProductionCollisionCache =
           createFilmProductionCollisionCache();

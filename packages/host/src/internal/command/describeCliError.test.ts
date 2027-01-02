@@ -57,6 +57,28 @@ describe("describeCliError", () => {
     assert.equal(describeCliError(error), "top\n  error: shared\n");
   });
 
+  test("matches the CLI formatter's representative aggregate and cause chain", () => {
+    const error: AggregateError = new AggregateError(
+      [
+        new Error("draw failed", { cause: new Error("GPU lost") }),
+        new Error("report write failed"),
+      ],
+      "Render failed",
+      { cause: new Error("output folder locked") },
+    );
+    assert.equal(
+      describeCliError(error),
+      [
+        "Render failed",
+        "  error: draw failed",
+        "    caused by: GPU lost",
+        "  error: report write failed",
+        "  caused by: output folder locked",
+        "",
+      ].join("\n"),
+    );
+  });
+
   test("stringifies thrown non-Error values", () => {
     assert.equal(describeCliError(42), "42\n");
     assert.equal(describeCliError(null), "null\n");

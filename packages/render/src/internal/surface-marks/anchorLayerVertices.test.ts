@@ -67,3 +67,49 @@ test("resolves equal distances across cells in declaration order", (): void => {
   assert.equal(hits[0]!.triangle, triangles[0]);
   assert.deepEqual(hits[0]!.shares, [0.5, 0.25, 0.25]);
 });
+
+test("visits a later leaf whose nearer triangle improves the first leaf's farther result", (): void => {
+  const mesh: THREE.Mesh = new THREE.Mesh();
+  const toMesh: THREE.Matrix4 = new THREE.Matrix4();
+  // A known two-leaf hierarchy: the left leaf holds a far triangle whose box
+  // contains the target; the right leaf holds the triangle at the target.
+  const far = { mesh, corners: [0, 1, 2] as [number, number, number], toMesh };
+  const near = { mesh, corners: [3, 4, 5] as [number, number, number], toMesh };
+  const triangles: ILinkSurfaceTriangle[] = [far, near];
+  const tree = {
+    box: Float64Array.of(
+      0, 0, 0, 101, 101, 0,
+      0, 0, 0, 100, 100, 0,
+      100, 100, 0, 101, 101, 0,
+    ),
+    corner: Float64Array.of(
+      0, 0, 0, 100, 0, 0, 0, 100, 0,
+      100, 100, 0, 101, 100, 0, 100, 101, 0,
+    ),
+    order: Int32Array.of(0, 1),
+    leftChild: Int32Array.of(1, -1, -1),
+    rightChild: Int32Array.of(2, -1, -1),
+    first: Int32Array.of(0, 0, 1),
+    span: Int32Array.of(2, 1, 1),
+  };
+  assert.equal(tree.order[tree.first[tree.leftChild[0]!]!], 0);
+  assert.equal(tree.order[tree.first[tree.rightChild[0]!]!], 1);
+  const visited: number[] = [];
+  const order = new Proxy(tree.order, {
+    get: (target, property): unknown => {
+      const value: unknown = Reflect.get(target, property, target);
+      if (typeof property === "string" && /^\d+$/u.test(property))
+        visited.push(value as number);
+      return value;
+    },
+  });
+  const hits = anchorLayerVertices(
+    { ...tree, order },
+    triangles,
+    new Float64Array([100, 100, 0]),
+  );
+  assert.equal(hits[0]!.triangle, near);
+  assert.deepEqual(hits[0]!.shares, [1, 0, 0]);
+  // Both leaves are read in order, and the second leaf improves the first result.
+  assert.deepEqual(visited, [0, 1]);
+});

@@ -1,9 +1,13 @@
+import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerRegistry,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentFurnishing,
+  IAutoMovieModel,
+  IAutoMoviePartModel,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
 } from "@automovie/interface";
@@ -12,6 +16,7 @@ import { test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import type { IAutoMovieCompilerFamilies } from "../../../session";
+import { createStorage } from "../../test/createStorage";
 import { SALOON, cubeModel, saloonModel, saloonRooms } from "../../test/saloonRooms";
 import { createSession } from "../createSession";
 import { productionServices } from "../productionServices";
@@ -26,44 +31,59 @@ function products(compiler: Pick<IAutoMovieCompilerFamilies, "environment">, lay
   return { world, anchors };
 }
 
+function findingsOf(result: {
+  readonly success: boolean;
+  readonly errors?: readonly unknown[];
+  readonly warnings?: readonly unknown[];
+}): { readonly errors?: readonly unknown[]; readonly warnings?: readonly unknown[] } {
+  return {
+    ...(result.success ? {} : { errors: result.errors }),
+    ...(result.warnings !== undefined && { warnings: result.warnings }),
+  };
+}
+
 test.each(["b/c", "__proto__"])("checks each copy in the scaled template or the replacement selected by its literal key %s", (key) => {
   using compiler = new AutoMovieCompiler();
   const frame = (x: number) => ({ xyz: [x, 0, 0], xyzw: [0, 0, 0, 1] }) as const;
-  const bay = (limit: number): IAutoMoviePartSpace => ({
+  const bay = (limit: number, shadow: boolean): IAutoMoviePartSpace => ({
     type: "space", id: "bay", bindings: { clearance: { dimension: "width" } },
     places: [{
       name: "shelf", frame: frame(0), use: {
         ...cubeModel("box", 1).root,
-        slot: { demand: { maxSize: { x: { dimension: "clearance" }, y: 1 } } },
+        slot: { demand: { maxSize: shadow
+          ? { x: { dimension: "clearance" }, y: 1 }
+          : { x: { dimension: "copyWidth" }, y: { dimension: "clearance" } } } },
         copies: [
-          { key: "near", frame: frame(0) },
-          { key: "far/end", frame: frame(2), values: { clearance: limit } },
+          { key: "near", frame: frame(0), ...(!shadow && { values: { copyWidth: 1 } }) },
+          { key: "far/end", frame: frame(2), values: shadow ? { clearance: limit } : { copyWidth: limit } },
         ],
       },
     }],
   });
-  const hall = (limit: number): IAutoMovieEnvironmentDeclaration => ({
+  const hall = (limit: number, shadow: boolean): IAutoMovieEnvironmentDeclaration => ({
     type: "environment", id: "hall", entries: [],
     space: {
       type: "space", id: "aisle", places: [],
       draw: { family: "aisle", units: { width: "m" }, fixed: { width: 1 } },
       children: [{
-        name: "row", scale: 2, space: bay(1), repeat: {
+        name: "row", scale: 2, space: bay(1, shadow), repeat: {
           keys: ["a", key, "d"],
           relation: { type: "grid", columns: 3, stepX: 10, stepZ: 10 },
-          byKey: { [key]: { space: bay(limit) } },
+          byKey: { [key]: { space: bay(limit, shadow) } },
         },
       }],
     },
   });
-  for (const limit of [1, 0.75, 1]) {
-    const input = hall(limit);
+  // An enclosing binding wins over a same-name copy value. A separate
+  // dimension lets the copy constrain x while the enclosing scope supplies y.
+  for (const shadow of [true, false]) for (const limit of [1, 0.75, 1]) {
+    const input = hall(limit, shadow);
     using fresh = new AutoMovieCompiler();
     const result = compiler.environment.compile(input);
     assert.deepEqual(result, fresh.environment.compile(input));
     assert.ok(result.value);
     assert.equal(result.value.placements.length, 6);
-    assert.equal(result.success, limit === 1);
+    assert.equal(result.success, shadow || limit === 1);
     if (!result.success) {
       assert.deepEqual(result.errors.map(({ segments }) => segments), [
         ["space", "children", 0, "repeat", "byKey", key, "space", "places", 0,
@@ -358,6 +378,76 @@ test.each([4, 8])("projects %i repeated layouts from the original solid after ke
   }
 });
 
+test("shared layouts follow content changes and keep direct world layouts separate", () => {
+  const work = { lowers: 0, frames: 0 };
+  const session = measuredSession(work);
+  const compiler = session.open("");
+  const keys = ["A", "B"];
+  const bay = (width: number): IAutoMoviePartSpace => ({
+    type: "space", id: "bay", places: [],
+    layout: {
+      type: "environment", id: "room", entries: [{
+        type: "place", id: "case", place: { turn: { x: 0, y: 0.6, z: 0, w: 0.8 } },
+        content: {
+          type: "mass", height: 1,
+          outline: { type: "rectangle", x: 0, z: 0, width, depth: 0.5 },
+          finish: { color: "#805030", material: "wood" },
+        },
+      }],
+    },
+  });
+  const hall = (widths: readonly number[], tilted: boolean): IAutoMovieEnvironmentDeclaration => ({
+    type: "environment", id: "hall", entries: [],
+    space: {
+      type: "space", id: "hall", places: [], children: [{
+        name: "wing",
+        frame: tilted
+          ? { xyz: [0, 0, 0], xyzw: [0.6, 0, 0, 0.8] }
+          : { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        space: {
+          type: "space", id: "wing", places: [], children: [{
+            name: "row", space: bay(widths[0]!), repeat: {
+              keys, relation: { type: "grid", columns: 2, stepX: 5, stepZ: 5 },
+              byKey: { B: { space: bay(widths[1]!) } },
+            },
+          }],
+        },
+      }],
+    },
+  });
+  const read = (widths: readonly number[], tilted = false): IAutoMovieCompiledEnvironment => {
+    const input = hall(widths, tilted);
+    assert.ok(session.database.submit("", [input]).success);
+    using fresh = new AutoMovieCompiler();
+    assert.ok(fresh.replace([input]).success);
+    const result = compiler.environment.compile("hall");
+    const reference = fresh.environment.compile("hall");
+    assert.ok(result.success, JSON.stringify(result.success || result.errors));
+    assert.deepEqual(result, reference);
+    assert.ok(result.value && reference.value);
+    assert.deepEqual(products(compiler, result.value), products(fresh, reference.value));
+    assert.deepEqual(compiler.environment.display(result.value), fresh.environment.display(reference.value));
+    return result.value;
+  };
+  try {
+    const equal = read([2, 2]);
+    assert.equal(work.lowers, 1);
+    const changed = read([2, 3]);
+    assert.equal(work.lowers, 2);
+    const rowA = changed.placements.find(({ path }) => path[2] === "A")!;
+    const rowB = changed.placements.find(({ path }) => path[2] === "B")!;
+    assert.ok(rowA.bounds && rowB.bounds);
+    assert.ok(rowB.bounds.max.x - rowB.bounds.min.x > rowA.bounds.max.x - rowA.bounds.min.x);
+    const beforeDirect = work.lowers;
+    const direct = read([2, 2], true);
+    assert.equal(work.lowers, beforeDirect + 2);
+    assert.equal(direct.placements.length, 2);
+    assert.ok(equal.placements.length === 2);
+  } finally {
+    session.database.close();
+  }
+});
+
 type Fault = "relation" | "outline" | "model";
 
 function furnishedBay(fault?: Fault): IAutoMovieEnvironmentDeclaration {
@@ -467,6 +557,123 @@ test.each(["relation", "outline", "model"] as const)(
     assert.deepEqual(read(keys, false, 8), original);
     assert.deepEqual(products(compiler, original), before);
     assert.deepEqual(products(compiler, partial), surviving);
+  },
+);
+
+test.each(["relation", "outline", "model"] as const)(
+  "repeated layouts keep ordered %s findings through edit, recovery, undo and verified restore",
+  async (fault) => {
+    const target = "B/2";
+    const keys = ["A", target];
+    const location = (line: number) => ({ file: "market.ts", line, column: 4 });
+    const market = (bad: boolean, line: number): IAutoMovieEnvironmentDeclaration => {
+      const bay = (selected: boolean): IAutoMoviePartSpace => ({
+        type: "space", id: "stall", places: [], location: location(selected ? line : 2),
+        layout: furnishedBay(selected && bad ? fault : undefined),
+      });
+      return {
+        type: "environment", id: "market", entries: [],
+        space: {
+          type: "space", id: "market", places: [], children: [{
+            name: "row", space: bay(false), repeat: {
+              keys, relation: { type: "grid", columns: 2, stepX: 24, stepZ: 24 },
+              byKey: { [target]: { space: bay(true) } },
+            },
+          }],
+        },
+      };
+    };
+    const identity = () => ({
+      productionDigest: "market", compilerDigest: "bundle",
+      runtime: "node", platform: "win32", architecture: "x64",
+    });
+    const freshRead = (input: IAutoMovieEnvironmentDeclaration) => {
+      using fresh = new AutoMovieCompiler();
+      assert.ok(fresh.replace([input]).success);
+      const result = fresh.environment.compile("market");
+      assert.ok(result.value !== null);
+      const shown = fresh.environment.display(result.value);
+      assert.ok(shown.success);
+      return { result, shown, products: products(fresh, result.value) };
+    };
+    const storage = createStorage();
+    using compiler = new AutoMovieCompiler({ identity });
+    const malformedInput = market(true, 11);
+    assert.ok(compiler.replace([malformedInput]).success);
+    const malformed = compiler.environment.compile("market");
+    assert.ok(!malformed.success && malformed.errors.length > 0);
+    assert.ok(malformed.value !== null);
+    const freshMalformed = freshRead(malformedInput);
+    assert.deepEqual(malformed, freshMalformed.result);
+    assert.deepEqual(compiler.environment.display(malformed.value), freshMalformed.shown);
+    assert.deepEqual(products(compiler, malformed.value), freshMalformed.products);
+    const validInput = market(false, 8);
+    assert.ok(compiler.replace([validInput]).success);
+    const recovered = compiler.environment.compile("market");
+    assert.ok(recovered.success);
+    const freshRecovered = freshRead(validInput);
+    assert.deepEqual(recovered, freshRecovered.result);
+    assert.deepEqual(compiler.environment.display(recovered.value!), freshRecovered.shown);
+    assert.deepEqual(products(compiler, recovered.value!), freshRecovered.products);
+    assert.ok(compiler.replace([market(true, 11)]).success);
+    const undone = compiler.environment.compile("market");
+    assert.deepEqual(undone, malformed);
+    assert.deepEqual(compiler.environment.display(undone.value!), freshMalformed.shown);
+    assert.deepEqual(products(compiler, undone.value!), freshMalformed.products);
+
+    const restoredRead = async (
+      input: IAutoMovieEnvironmentDeclaration,
+      expected: ReturnType<AutoMovieCompiler["environment"]["compile"]>,
+      expectedFresh: ReturnType<typeof freshRead>,
+      key: string,
+    ) => {
+      const firstRuns: string[] = [];
+      using first = new AutoMovieCompiler({
+        identity,
+        observe({ type, name }) { if (type === "execute") firstRuns.push(name); },
+      });
+      assert.ok(first.replace([input]).success);
+      const firstCalls = storage.calls.length;
+      const stored = await first.keepResult({
+        key: ["environment", "market", key],
+        run: () => first.environment.compile("market"),
+      }, storage);
+      assert.ok(stored.value !== null);
+      assert.equal(stored.value.type, "rebuilt");
+      assert.equal(stored.success, expected.success);
+      assert.deepEqual(stored.value.value, expected.value);
+      assert.deepEqual(findingsOf(stored), findingsOf(expected));
+      assert.deepEqual(first.environment.display(stored.value.value), expectedFresh.shown);
+      assert.deepEqual(products(first, stored.value.value), expectedFresh.products);
+      assert.ok(storage.calls.slice(firstCalls).includes("store"));
+      assert.ok(firstRuns.length > 0);
+      const runs: string[] = [];
+      using restored = new AutoMovieCompiler({
+        identity,
+        observe({ type, name }) { if (type === "execute") runs.push(name); },
+      });
+      assert.ok(restored.replace([input]).success);
+      const restoreCalls = storage.calls.length;
+      const kept = await restored.keepResult({
+        key: ["environment", "market", key],
+        run: () => restored.environment.compile("market"),
+      }, storage);
+      assert.ok(kept.value !== null);
+      assert.equal(kept.value.type, "restored");
+      assert.equal(kept.success, expected.success);
+      assert.deepEqual(kept.value.value, expected.value);
+      assert.deepEqual(findingsOf(kept), findingsOf(expected));
+      assert.deepEqual(restored.environment.display(kept.value.value), expectedFresh.shown);
+      assert.deepEqual(products(restored, kept.value.value), expectedFresh.products);
+      const restoreTrace = storage.calls.slice(restoreCalls);
+      assert.ok(restoreTrace.includes("read"));
+      assert.ok(!restoreTrace.includes("store"));
+      const opaque = new Set(["environment.place", "environment.solids", "environment.elements"]);
+      assert.ok(runs.length > 0 && runs.every((name) => opaque.has(name)), JSON.stringify(runs));
+      assert.ok(runs.length < firstRuns.length, `${runs.length} vs ${firstRuns.length}`);
+    };
+    await restoredRead(market(true, 11), malformed, freshMalformed, "malformed");
+    await restoredRead(market(false, 8), recovered, freshRecovered, "valid");
   },
 );
 
@@ -654,7 +861,16 @@ test.each([8, 16])("assembles and draws a space of %i weighted models without we
       if (type === "execute") runs.push(name);
     },
   });
+  const countOf = (name: string): number => runs.filter((one) => one === name).length;
   const ids = Array.from({ length: count }, (_, i) => "block-" + i);
+  const weightedCube = (id: string, kg: number): IAutoMoviePartModel => {
+    const base: IAutoMoviePartModel = cubeModel(id, 1);
+    const leaf = base.root.part;
+    assert.ok(leaf?.type === "leaf");
+    return { ...base, root: { ...base.root, part: {
+      ...leaf, element: { ...leaf.element, weight: { type: "measured", kg } },
+    } } };
+  };
   const hall: IAutoMovieEnvironmentDeclaration = {
     type: "environment", id: "hall", entries: [], space: {
       type: "space", id: "hall",
@@ -664,17 +880,120 @@ test.each([8, 16])("assembles and draws a space of %i weighted models without we
       })),
     },
   };
-  assert.ok(compiler.replace([...ids.map((id) => cubeModel(id, 1)), hall]).success);
+  assert.ok(compiler.replace([...ids.map((id) => weightedCube(id, 2)), hall]).success);
   const result = compiler.environment.compile("hall");
   assert.ok(result.success, JSON.stringify(result.success || result.errors));
   assert.equal(result.value.placements.length, count);
   const display = compiler.environment.display(result.value);
   assert.ok(display.success);
   assert.equal(display.value.length, count);
+  const drawnExtent = (model: IAutoMovieModel): { min: [number, number, number]; max: [number, number, number] } => {
+    const min: [number, number, number] = [Infinity, Infinity, Infinity];
+    const max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+    const include = (x: number, y: number, z: number): void => {
+      min[0] = Math.min(min[0], x); min[1] = Math.min(min[1], y); min[2] = Math.min(min[2], z);
+      max[0] = Math.max(max[0], x); max[1] = Math.max(max[1], y); max[2] = Math.max(max[2], z);
+    };
+    for (const part of model.parts) {
+      const transform = part.transform;
+      assert.ok(transform === null ||
+        (transform.translation.x === 0 && transform.translation.y === 0 && transform.translation.z === 0 &&
+          transform.rotation.x === 0 && transform.rotation.y === 0 && transform.rotation.z === 0 &&
+          transform.rotation.w === 1 && transform.scale.x === 1 && transform.scale.y === 1 && transform.scale.z === 1));
+      const geometry = part.geometry;
+      if (geometry.type === "primitive" && geometry.shape.type === "box") {
+        const { width, height, depth } = geometry.shape;
+        include(-width / 2, -height / 2, -depth / 2);
+        include(width / 2, height / 2, depth / 2);
+      } else if (geometry.type === "mesh") {
+        const positions = geometry.mesh.positions;
+        assert.ok(positions.length > 0);
+        for (let i = 0; i < positions.length; i += 3)
+          include(positions[i]!, positions[i + 1]!, positions[i + 2]!);
+      } else {
+        assert.fail(`Unexpected drawn geometry ${geometry.type}`);
+      }
+    }
+    return { min, max };
+  };
+  for (const [index, placement] of result.value.placements.entries()) {
+    assert.deepEqual(placement.path, [ids[index]!]);
+    assert.equal(placement.id, "hall/" + ids[index]!);
+    assert.ok(nclose(placement.frame.position.x, 2 * index, 1e-12));
+    assert.ok(nclose(placement.frame.position.y, 0, 1e-12));
+    assert.ok(nclose(placement.frame.position.z, 0, 1e-12));
+    assert.ok(placement.bounds);
+    assert.ok(nclose(placement.bounds.min.x, 2 * index - 0.5, 1e-12));
+    assert.ok(nclose(placement.bounds.max.x, 2 * index + 0.5, 1e-12));
+    assert.ok(nclose(placement.bounds.min.y, -0.5, 1e-12));
+    assert.ok(nclose(placement.bounds.max.y, 0.5, 1e-12));
+    assert.ok(nclose(placement.bounds.min.z, -0.5, 1e-12));
+    assert.ok(nclose(placement.bounds.max.z, 0.5, 1e-12));
+    const drawn: IAutoMovieCompilerEnvironment.IDraw = display.value[index]!;
+    assert.equal(drawn.placement, placement.id);
+    assert.equal(drawn.model.id, ids[index]!);
+    assert.equal(drawn.model.name, ids[index]!);
+    assert.equal(drawn.model.parts.length, 1);
+    assert.equal(drawn.model.parts[0]!.material, drawn.model.materials[0]?.id);
+    assert.ok(drawn.model.parts[0]!.material !== null);
+    const extent = drawnExtent(drawn.model);
+    assert.deepEqual(extent.min.map((value) => nclose(value, -0.5, 1e-12)), [true, true, true]);
+    assert.deepEqual(extent.max.map((value) => nclose(value, 0.5, 1e-12)), [true, true, true]);
+  }
   const weighed = () => runs.filter((name) =>
     ["partModel.bodyMass", "partModel.finishMass", "partModel.mass"].includes(name));
   assert.deepEqual(weighed(), []);
-  // The same observer sees the weighing that a mass request asks for.
-  assert.ok(compiler.model.product({ target: "part-model", id: ids[0]! }, { type: "properties" }).success);
-  assert.ok(weighed().includes("partModel.mass"));
+  // The same observer sees the weighing that a mass request asks for, for one cube alone.
+  const beforeMass = runs.length;
+  const properties = compiler.model.product({ target: "part-model", id: ids[0]! }, { type: "properties" });
+  assert.ok(properties.success && properties.value !== null);
+  assert.ok(nclose(properties.value.mass, 2, 1e-12));
+  assert.deepEqual(
+    [properties.value.centerOfMass.x, properties.value.centerOfMass.y, properties.value.centerOfMass.z]
+      .map((value) => nclose(value, 0, 1e-12)),
+    [true, true, true],
+  );
+  const { xx, yy, zz, xy, xz, yz } = properties.value.inertia;
+  for (const diagonal of [xx, yy, zz]) assert.ok(nclose(diagonal, 1 / 3, 1e-12), String(diagonal));
+  for (const cross of [xy, xz, yz]) assert.ok(nclose(cross, 0, 1e-12), String(cross));
+  assert.equal(countOf("partModel.mass"), 1);
+  assert.equal(countOf("partModel.finishMass"), 1);
+  assert.equal(countOf("partModel.bodyMass"), 0);
+  assert.ok(runs.length > beforeMass);
+  const afterMass = runs.length;
+  const repeated = compiler.model.product({ target: "part-model", id: ids[0]! }, { type: "properties" });
+  assert.deepEqual(repeated, properties);
+  assert.equal(runs.length, afterMass);
+  assert.deepEqual(compiler.environment.display(result.value), display);
+  assert.deepEqual(compiler.environment.compile("hall"), result);
+
+  // A same-session mass-only edit reuses shapes, keeps drawing data and weighs nothing.
+  assert.ok(compiler.parts.replace(ids.map((id, index) => weightedCube(id, index === 0 ? 3 : 2))).success);
+  runs.length = 0;
+  const changedHall = compiler.environment.compile("hall");
+  assert.ok(changedHall.success, JSON.stringify(changedHall.success || changedHall.errors));
+  assert.deepEqual(findingsOf(changedHall), findingsOf(result));
+  const changedDisplay = compiler.environment.display(changedHall.value);
+  assert.ok(changedDisplay.success);
+  assert.deepEqual(findingsOf(changedDisplay), findingsOf(display));
+  const drawingData = (draws: typeof display.value) => draws.map(({ placement, model }) => ({
+    placement, id: model.id, name: model.name, materials: model.materials, parts: model.parts,
+  }));
+  assert.deepEqual(drawingData(changedDisplay.value), drawingData(display.value));
+  const placementData = (placements: typeof result.value.placements) => placements.map(({
+    id, path, frame, bounds, iterations,
+  }) => ({ id, path, frame, bounds, iterations }));
+  assert.deepEqual(placementData(changedHall.value.placements), placementData(result.value.placements));
+  assert.equal(countOf("partModel.forms"), 0);
+  assert.equal(countOf("partModel.drawing"), 0);
+  assert.deepEqual(weighed(), []);
+  runs.length = 0;
+  const changedProperties = compiler.model.product({ target: "part-model", id: ids[0]! }, { type: "properties" });
+  assert.ok(changedProperties.success && changedProperties.value !== null);
+  assert.ok(nclose(changedProperties.value.mass, 3, 1e-12));
+  assert.ok(nclose(changedProperties.value.inertia.xx, 1 / 2, 1e-12));
+  assert.deepEqual(findingsOf(changedProperties), findingsOf(properties));
+  assert.equal(countOf("partModel.mass"), 1);
+  assert.equal(countOf("partModel.finishMass"), 1);
+  assert.equal(countOf("partModel.bodyMass"), 0);
 });

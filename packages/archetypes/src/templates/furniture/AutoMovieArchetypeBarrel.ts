@@ -1,6 +1,7 @@
+import { BARREL_KINDS } from "../../internal/templates/barrel/part-templates/furniture/BARREL_KINDS";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 import type { MATERIAL_DENSITIES } from "../../internal/templates/barrel/authored-measures/MATERIAL_DENSITIES";
-import { kindsOf } from "../../internal/templates/barrel/authored-measures/kindsOf";
+
 import { BARREL_BANDS } from "../../internal/templates/barrel/furniture-geometry/BARREL_BANDS";
 import { BARREL_DRUMS } from "../../internal/templates/barrel/furniture-geometry/BARREL_DRUMS";
 import { BARREL_UNITS } from "../../internal/templates/barrel/furniture-geometry/BARREL_UNITS";
@@ -21,10 +22,7 @@ export namespace AutoMovieArchetypeBarrel {
   export type Kind = "steelDrum" | "keg";
 
   /** Barrel kinds accepted by `create`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    steelDrum: true,
-    keg: true,
-  });
+  export const KINDS: readonly Kind[] = BARREL_KINDS;
 
   /**
    * `leftGrip` and `rightGrip` lie on the top rim at `+X` and `-X` with outward grip

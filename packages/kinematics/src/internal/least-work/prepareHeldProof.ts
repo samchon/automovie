@@ -85,12 +85,12 @@ export function prepareHeldProof(
   };
   let stood: boolean | undefined;
   let ways: readonly ReturnType<typeof movingFrame>[] | undefined;
-  const readPair = (second: number) => {
+  const readPair = (second: number, side: "left" | "right" = "right") => {
     if (!ways) {
       const ground = { staging, schedule, pieces, tracks: tracks ?? [], indexMovement };
       ways = [axes, target].map((frame) => movingFrame(ground, frame));
     }
-    const [one, other] = ways.map((way): IPlaceState | string => way.read(second, "right"));
+    const [one, other] = ways.map((way): IPlaceState | string => way.read(second, side));
     return typeof one === "string" || typeof other === "string"
       ? null
       : [one!.at, other!.at] as const;
@@ -102,8 +102,8 @@ export function prepareHeldProof(
     return last.pair;
   };
   /** The short rotation vector at the start, with the same facing as relateHold. */
-  const turnAt = (second: number): Float64Array | null => {
-    const pair = pairAt(second);
+  const turnAt = (second: number, side: "left" | "right" = "right"): Float64Array | null => {
+    const pair = side === "right" ? pairAt(second) : readPair(second, side);
     if (!pair) return null;
     const [a, b] = pair;
     const facing = touches
@@ -314,7 +314,7 @@ function fitTurn(
   from: ISampled,
   to: ISampled,
   span: number,
-  turnAt: (second: number) => Float64Array | null,
+  turnAt: (second: number, side?: "left" | "right") => Float64Array | null,
 ): Fits | null {
   const first: readonly (ISampledRow | undefined)[] = TURN.map((name) => rowOf(from, name, "deg"));
   const last: readonly (ISampledRow | undefined)[] = TURN.map((name) => rowOf(to, name, "deg"));
@@ -369,7 +369,48 @@ function fitTurn(
     }
     if (tolerance === Infinity) return null;
     const worst = Math.sqrt(squared);
-    return (greatest) => worst + 180 * (chordRest(greatest, span) + BOUND_ROUNDING) / tolerance <= 1;
+    let finish: Float64Array | null | undefined;
+    return (greatest) => {
+      if (worst + 180 * (chordRest(greatest, span) + BOUND_ROUNDING) / tolerance <= 1) return true;
+      // The chord estimate can overstate even a constant component by pi/2.
+      // Bound the short vector from the first frame instead. Its length
+      // includes the free axes, so a turn through 180 cannot change branch.
+      const change = 180 * ((1 + BOUND_ROUNDING) * span * greatest[1]! + BOUND_ROUNDING);
+      const short = turnAt(from.second);
+      if (!short || !(Math.hypot(short[0]!, short[1]!, short[2]!) + change < 180)) return false;
+      let excess = 0;
+      for (const [axis, row] of last.entries()) {
+        if (!row) continue;
+        const value = short[axis]!;
+        const miss = missOf(row, value - change, value + change);
+        excess += miss * miss;
+      }
+      if (Math.sqrt(excess) <= tolerance) return true;
+      // On this short branch the rotation vector is f(w) times the vector
+      // part of q. For w >= 0, f(w) = 2 integral from 0 to infinity of
+      // 1/(cosh(t)+w) dt. Bounding its first two derivatives at w=0 gives
+      // |f| <= pi, |f'| <= 2, |f''| <= pi. Apply the product rule twice.
+      const angular = greatest[2]!;
+      const speed = greatest[1]!;
+      const acceleration = (Math.PI + 2) * angular + (Math.PI + 4) * (speed * speed);
+      const rest = degrees((1 + BOUND_ROUNDING) * acceleration * span * span / 8 + BOUND_ROUNDING);
+      if (rest <= tolerance) {
+        if (finish === undefined) finish = turnAt(to.second, "left");
+        if (!finish) return false;
+        // Distance to the fixed box is convex along the endpoint chord.
+        let startMiss = 0;
+        let endMiss = 0;
+        for (const [axis, row] of last.entries()) {
+          if (!row) continue;
+          const startError = missOf(row, short[axis]!, short[axis]!);
+          startMiss += startError * startError;
+          const endError = missOf(row, finish[axis]!, finish[axis]!);
+          endMiss += endError * endError;
+        }
+        return Math.sqrt(Math.max(startMiss, endMiss)) + rest <= tolerance;
+      }
+      return false;
+    };
   }
   const one: ITurn | null = halfTurn(first);
   const other: ITurn | null = halfTurn(last);

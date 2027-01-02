@@ -133,7 +133,7 @@ function buildCraft(
   const frames: Record<string, Record<string, IAutoMoviePartPort>> = {
     body: { base: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
     boardingHatch: { root: AutoMovieArchetypeLocalFrame.port(idFrame([neg(mouth), half(hatchHeight), stern]), "base") },
-    attitudePitch: { root: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([sum(station, prod(-0.5, controls.apart)), desk.height, sum(shoulder, diff(desk.ahead, controls.aft))], [1, 0, 0]), "base") },
+    attitudePitch: { root: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([sum(station, prod(-0.5, controls.apart)), desk.height, sum(shoulder, diff(desk.ahead, controls.aft))], [1, 0, 0], [0, 0, 1]), "base") },
     attitudeRoll: { root: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([sum(station, prod(-0.5, controls.apart)), desk.height, sum(shoulder, diff(desk.ahead, controls.aft))], [0, 0, -1]), "base") },
     thrust: { root: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([sum(station, half(controls.apart)), desk.height, sum(shoulder, diff(desk.ahead, controls.aft))], [0, 0, 1]), "base") },
   };
@@ -157,7 +157,7 @@ function buildCraft(
     frames[member]![id] = AutoMovieArchetypeLocalFrame.port(frame, "support");
     uses[id] = AutoMovieArchetypePart.use(
       AutoMovieArchetypePart.leaf({
-        element: { ...AutoMovieArchetypeMatter.shared(matter), color: paint(member, key), ...extra, shape },
+        element: { ...AutoMovieArchetypeMatter.weighed(matter), color: paint(member, key), ...extra, shape },
         ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
         ...(drawings?.[id] === undefined ? {} : { drawing: drawings[id] }),
       }),
@@ -238,7 +238,7 @@ function buildCraft(
   }
 
   frames.body!.hatchPivot = AutoMovieArchetypeLocalFrame.port(idFrame([neg(mouth), half(hatchHeight), stern]), "support");
-  frames.body!.pitchPivot = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing(stick, [1, 0, 0]), "support");
+  frames.body!.pitchPivot = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing(stick, [1, 0, 0], [0, 0, 1]), "support");
   frames.attitudePitch!.rollPivot = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing(stick, [0, 0, -1]), "support");
   frames.body!.thrustPivot = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing(lever, [0, 0, 1]), "support");
 

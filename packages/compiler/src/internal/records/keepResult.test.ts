@@ -841,3 +841,79 @@ test("a context is worth nothing after its request", (): void => {
   });
   assert.throws(() => db.seen(kept!), /expired/);
 });
+
+test.each(["edit", "conflict", "install"])("archive publication distinguishes a current veto from a generation conflict, %s", async (action) => {
+  const session = open(DECLARED);
+  try {
+    const decisions: boolean[] = [];
+    let writes = 0;
+    const result = await session.keep({
+      read: async () => null,
+      async store({ current, expected }) {
+        assert.equal(expected, null);
+        assert.ok(current);
+        decisions.push(current());
+        if (action === "edit")
+          assert.ok(session.db.submit("", { update: [sequence("a", "7")] }).success);
+        decisions.push(current(), current());
+        if (!current() || action === "conflict") return false;
+        ++writes;
+        return true;
+      },
+    });
+    assert.deepEqual(decisions, [true, action !== "edit", action !== "edit"]);
+    assert.equal(writes, Number(action === "install"));
+    assert.deepEqual(result.success ? [] : result.errors.map(({ kind }) => kind),
+      action === "edit" ? ["stale"] : []);
+    assert.deepEqual(result.warnings?.map(({ kind }) => kind) ?? [],
+      action === "conflict" ? ["storage"] : []);
+  } finally {
+    session.db.close();
+  }
+});
+
+test.each([8, 16])("archive conflicts charge the compared prefix of %i bytes including the mismatch", async (size) => {
+  const original = await made();
+  const [address, entry] = [...original.objects][0]!;
+  const [row] = readArchive(entry.bytes);
+  assert.ok(row);
+  async function conflict(at: number) {
+    const trial = AutoMovieCompiler.createJobTrial();
+    const scans: number[] = [];
+    const session = open(DECLARED, false, () => ({
+      ...trial,
+      dispatch(action) {
+        if (action === "fallbacks") scans.push(trial.usage().spent.traversed);
+        trial.dispatch(action);
+      },
+    }));
+    try {
+      const storage = createStorage();
+      const answer = new Uint8Array(size);
+      const other = answer.slice();
+      other[at] = 1;
+      const bytes = writeArchive([{ ...row, answer }, { ...row, answer: other }]);
+      storage.objects.set(address, { ...entry, bytes, size: bytes.length });
+      const result = await session.keep(storage);
+      assert.ok(result.success);
+      assert.equal(result.value.type, "rebuilt");
+      assert.equal(result.value.value, 105);
+      assert.deepEqual(result.warnings?.map(({ kind }) => kind), ["storage"]);
+      assert.equal(scans.length, 1);
+      assert.equal(trial.usage().live, 0);
+      const replay = open(DECLARED);
+      try {
+        accept(await replay.keep(storage), "restored", 105);
+        assert.deepEqual(replay.runs, []);
+      } finally {
+        replay.db.close();
+      }
+      return scans[0]!;
+    } finally {
+      session.db.close();
+    }
+  }
+  const first = await conflict(0);
+  assert.equal(await conflict(1) - first, 2);
+  assert.equal(await conflict(size - 1) - first, 2 * (size - 1));
+});

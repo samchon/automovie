@@ -29,13 +29,7 @@ To vary one moment independently, offset it from its planned instant and time la
 
 Never add goals through a manner. Preserve required events, contacts and goals for every draw and at every display level of detail.
 
-Compare each shifted wish with its original statement. For a `nearest` answer with a worst second before the report adds opponents, verify that the report lists each manner meeting all three conditions.
-
-- Its resolved selection includes the statement, or it omits `of` and the statement names its body.
-- The resolved manner has a nonzero `shift.time` or a nonzero component of `shift.place`.
-- Its scheduled interval overlaps the answer interval, including a shared endpoint.
-
-Check each occurrence separately. When another manner's table value shifts a touch while the first manner's resolved shift is zero, do not require the report to name the first manner solely because the time changed.
+Compare each shifted wish with its original statement. Verify each occurrence's opponents against the shift-report rules in the `prepareShifts` JSDoc in `@automovie/kinematics`.
 
 Trace indirect effects through declared dependencies without requiring an unselected dependent touch report to name the manner.
 

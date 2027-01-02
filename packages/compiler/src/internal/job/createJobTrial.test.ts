@@ -333,6 +333,9 @@ test("the same choice reads changed motion, while a pin and undo keep the earlie
   assert.ok(session.add(source(80)).success);
   assert.deepEqual(compile(session), clear);
   assert.equal(trial.usage().exceeded, "attempts");
+  assert.ok(trial.usage().spent.drafts > 0);
+  assert.ok(trial.usage().spent.attempts > 0);
+  assert.ok(trial.usage().spent.occurrences > 0);
   const pin = session.pin();
   try {
     assert.ok(session.update(source(30)).success);
@@ -370,6 +373,30 @@ test("a staging charges its clock and legs only when played and survives the tri
   assert.equal(after.spent.boundaries, before.spent.boundaries);
   assert.equal(after.spent.occurrences, before.spent.occurrences);
   assert.equal(after.spent.attempts, before.spent.attempts);
+});
+
+test("successive child groups keep separate live, retained and admission peaks", () => {
+  const parent = AutoMovieCompiler.createJobTrial();
+  function group(retained: number, live: number, admission: number): void {
+    const lease = parent.beginChild();
+    const child = AutoMovieCompiler.createJobTrial(lease.limits);
+    child.sample("retained", retained);
+    child.reserve(live)();
+    child.reserve(admission, "admission")();
+    lease.finish(child.usage());
+    lease.finish(undefined);
+  }
+  parent.sample("retained", 4);
+  const release = parent.reserve(3);
+  const leave = parent.reserve(6, "admission");
+  group(2, 1, 2);
+  release();
+  leave();
+  parent.sample("retained", 0);
+  group(5, 4, 7);
+  const usage = parent.usage();
+  assert.deepEqual([usage.peak.live, usage.peak.retained, usage.peakReserved], [10, 6, 8]);
+  assert.deepEqual([usage.live, usage.reserved, usage.allocated, usage.incomplete], [0, 0, 8, false]);
 });
 
 test("child work spends the remainder once and overlaps parent peaks until exit", () => {
@@ -784,12 +811,14 @@ test("edits charge visible bytes, equal comparisons and copies before refusal", 
   using compiler = new AutoMovieCompiler({ trial: () => trial });
   const storage = new ArrayBuffer(5);
   const declared = { ...box(), slice: new Uint8Array(storage, 1, 2), whole: storage };
+  const listBytes = 8 * declared.parts.length;
+  assert.equal(listBytes, 8);
   assert.ok(compiler.add(declared).success);
-  assert.equal(trial.usage().allocated, 7);
+  assert.equal(trial.usage().allocated - listBytes, 7);
   assert.equal(trial.usage().live, 0);
   assert.equal(compiler.update(declared).value, false);
   assert.equal(trial.usage().spent.traversed, 21);
-  assert.equal(trial.usage().allocated, 7);
+  assert.equal(trial.usage().allocated - listBytes, 7);
   assert.equal(trial.usage().exceeded, null);
   const bad = { ...declared, id: "bad", unsupported: () => 1 };
   const refused = compiler.add(bad);
@@ -799,7 +828,7 @@ test("edits charge visible bytes, equal comparisons and copies before refusal", 
   const slotsOf = (item: unknown): number => item !== null && typeof item === "object"
     ? Object.values(item).reduce((sum: number, one: unknown) => sum + 1 + slotsOf(one), 0)
     : 0;
-  assert.equal(trial.usage().allocated, 14 + 8 * slotsOf(refused.errors));
+  assert.equal(trial.usage().allocated - 2 * listBytes, 14 + 8 * slotsOf(refused.errors));
   assert.equal(trial.usage().live, 0);
 });
 
@@ -822,7 +851,10 @@ test("a dependency breach leaves compilation, edits and pinned answers intact", 
   assert.ok(before.spent.dependencies > 1);
   assert.ok(before.peak.retained > 0);
   const pin = measured.pin();
+  const pinned = first.usage();
   try {
+    assert.equal(pinned.live, before.live);
+    assert.equal(pinned.exceeded, before.exceeded);
     current = next;
     assert.ok(measured.update(box(4)).success);
     assert.ok(control.update(box(4)).success);
@@ -835,7 +867,7 @@ test("a dependency breach leaves compilation, edits and pinned answers intact", 
     assert.ok(next.usage().spent.dependencies > spent);
     assert.ok(next.usage().peak.retained > before.peak.retained);
     assert.equal(next.usage().exceeded, null);
-    assert.deepEqual(first.usage(), before);
+    assert.deepEqual(first.usage(), pinned);
   } finally {
     pin.release();
   }
@@ -1011,4 +1043,76 @@ test.each([2, 4])("one outer request owns %i nested rebuilds, including refused 
   assert.equal(spent.handouts, count + 2);
   assert.equal(peakReserved, 2);
   assert.deepEqual([live, reserved], [0, 0]);
+});
+
+test("a request trial samples retained bytes with pinned roots and keeps peaks monotone after unpin", () => {
+  const trial = AutoMovieCompiler.createJobTrial();
+  const samples: { readonly kind: "retained" | "rss"; readonly bytes: number; readonly owner: object | undefined }[] = [];
+  const forward: IAutoMovieCompilerJobRequest.ITrial = {
+    ...trial,
+    sample(kind, bytes, owner, peakBytes) {
+      samples.push({ kind, bytes, owner });
+      return trial.sample(kind, bytes, owner, peakBytes);
+    },
+  };
+  let active: typeof trial | undefined;
+  const db = createDatabase({ trial: () => active === undefined ? undefined : forward });
+  try {
+    assert.ok(db.submit("", [box()]).success);
+    const pin = db.pin("");
+    assert.ok(db.submit("", { update: [box(4)] }).success);
+    const extent = query(db, "extent", (context) => context.member("model", "box")?.field("id")?.value);
+    read(db, (context) => extent(context, ""));
+    active = trial;
+    read(db, (context) => extent(context, ""));
+    const memory = db.memory();
+    const expected = memory.inputs + memory.pinned + memory.retained;
+    assert.ok(memory.pinned > 0);
+    assert.equal(trial.usage().peak.retained, expected);
+    assert.equal(trial.usage().live, 0);
+    const ownerSamples = samples.filter(({ kind, bytes }) => kind === "retained" && bytes === expected);
+    assert.ok(ownerSamples.length > 0);
+    const before = trial.usage().peak.retained;
+    pin.release();
+    read(db, (context) => extent(context, ""));
+    assert.equal(trial.usage().peak.retained, before);
+    assert.equal(db.memory().pinned, 0);
+    const afterMemory = db.memory();
+    const afterExpected = afterMemory.inputs + afterMemory.pinned + afterMemory.retained;
+    assert.ok(samples.some(({ kind, bytes }) => kind === "retained" && bytes === afterExpected));
+    assert.equal(trial.usage().live, 0);
+  } finally {
+    db.close();
+  }
+  const retained = samples.filter(({ kind }) => kind === "retained");
+  assert.ok(retained.length > 0);
+  assert.equal(trial.usage().live, 0);
+  assert.equal(trial.usage().reserved, 0);
+});
+
+test("a bounded drafts ceiling stops before writing another staging draft", () => {
+  const trial = AutoMovieCompiler.createJobTrial({ drafts: 0 }, "bounded");
+  using session = new AutoMovieCompiler({ trial: () => trial });
+  const base = createBarrierStaging({ angle: 80, end: 5 });
+  const staging: IAutoMovieStaging = {
+    ...base,
+    statements: [...base.statements, {
+      type: "choice", id: "passage", at: atMoment("open"),
+      groups: [{
+        id: "clear",
+        when: {
+          type: "within",
+          measure: { type: "coordinate", coordinate: { body: "barrier", of: "hinge", axis: "lift" } },
+          within: { least: 60 },
+        },
+        statements: [momentAt("cross", 3)],
+      }, { id: "wait", statements: [momentAt("cross", 4)] }],
+    }],
+  };
+  assert.ok(session.add(staging).success);
+  assert.throws(() => session.staging.compile({ staging: "barrier" }), (error: unknown) =>
+    error instanceof Error && error.name === "TrialExhausted" &&
+    error.message.includes("stopped at drafts") && error.message.includes("a staging play"));
+  assert.equal(trial.usage().exceeded, "drafts");
+  assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
 });

@@ -40,6 +40,8 @@ export function prepareSheetRelaxing(
   const firm: Float64Array = new Float64Array(count);
   /** Minimum stiffness supplied by inertia or by a constrained direction. */
   let least: number = 0;
+  /** Inertia floor of the last unconstrained factor, even after a change of step duration. */
+  let factoredLeast = 0;
   /** How far each fold had opened at the last look, and how far a way opens it. */
   const [opened, angles]: [Float64Array, Float64Array] = [
     new Float64Array(folds.length),
@@ -234,7 +236,8 @@ export function prepareSheetRelaxing(
     least = tight;
     for (let node: number = 0; node < count; ++node) {
       firm[node] = masses[node]! / (seconds * seconds);
-      if (masses[node] !== 0) least = Math.min(least, firm[node]!);
+      // Overflow of even one inertial diagonal invalidates the energy bound.
+      if (masses[node] !== 0) least = firm[node]! < Infinity ? Math.min(least, firm[node]!) : 0;
     }
     for (let k: number = 0; k < size; ++k) {
       const node: number = (k / 3) | 0;
@@ -476,10 +479,16 @@ export function prepareSheetRelaxing(
     if (!first) {
       ask(step);
       work += product;
+      let square: number = 0;
       for (let k: number = 0; k < size; ++k) {
         left[k]! -= asks[k]!;
+        square += left[k]! * left[k]!;
         whole -= step[k]! * slope[k]!;
       }
+      // A changed contact can leave the previous step within the same energy
+      // bound. Test the new residual before either refactoring or substituting.
+      const floor = constrainedCount === 0 ? Math.min(least, factoredLeast) : 0;
+      if (withinEnergy(square, floor, whole)) return Math.ceil(work / fullSlots);
     }
     way.fill(0);
     // Each distance that changed asks for a turn of its own. So many of them are taken apart anew at once.
@@ -492,6 +501,7 @@ export function prepareSheetRelaxing(
         fresh = true;
         if (allDirty) {
           laid = factor.lay(joined, ties);
+          factoredLeast = constrainedCount === 0 ? least : 0;
           allDirty = false;
         } else {
           dirtyNodes.fill(0);
@@ -507,11 +517,9 @@ export function prepareSheetRelaxing(
               anyDirty = true;
             }
           }
-          for (let tie: number = 0; tie < ties.count; ++tie) {
-            dirtyNodes[ties.nodes[2 * tie]!] = 1;
-            dirtyNodes[ties.nodes[2 * tie + 1]!] = 1;
-            anyDirty = true;
-          }
+          // BESIDE blocks use the same gap endpoints marked above. Between
+          // packs only bearing changes and sliding change their stiffness.
+          // A different ordered list of endpoints forces a full lay in the factor.
           if (anyDirty) {
             const inc: number = factor.lay(joined, ties, dirtyNodes);
             work += inc;
@@ -554,11 +562,12 @@ export function prepareSheetRelaxing(
         square += left[k]! * left[k]!;
         whole -= step[k]! * slope[k]!;
       }
-      // For a fresh factor the quadratic form includes at least the inertia
-      // of every free direction and the holding stiffness of every other.
-      // Stretch, bending and contact add positive semidefinite terms. Thus
-      // r' A^-1 r <= |r|² / least. Otherwise keep the full energy check.
-      if (fresh && least > 0 && square / least <= SHARE * SHARE * whole) break;
+      // Stretch, bending and contact add positive semidefinite terms.
+      // Bound both the current inverse and the preconditioner by the
+      // smaller inertia floor. This can certify the next energy check
+      // without another substitution, even with an older factor.
+      const floor = fresh ? least : constrainedCount === 0 ? Math.min(least, factoredLeast) : 0;
+      if (withinEnergy(square, floor, whole)) break;
     }
     return Math.ceil(work / fullSlots);
   }
@@ -1288,6 +1297,14 @@ export function prepareSheetRelaxing(
       values[at + 2]! -= by * z;
     }
   }
+}
+
+/** A rounded-away residual or overflowing work cannot certify a substitution. */
+function withinEnergy(square: number, floor: number, whole: number): boolean {
+  const allowed: number = SHARE * SHARE * whole;
+  return floor > 0 && floor < Infinity && whole < Infinity &&
+    allowed >= Number.MIN_VALUE / Number.EPSILON &&
+    square >= Number.MIN_VALUE / Number.EPSILON && square / floor <= allowed;
 }
 
 function longOf(x: number, y: number, z: number): number {

@@ -8,6 +8,7 @@ import { decodedAudioAssets } from "./decodedAudioAssets";
 import { planAudioPlayback } from "./planAudioPlayback";
 import { playAudioCues } from "./playAudioCues";
 import { renderAudioLoop } from "./renderAudioLoop";
+import { snapshotAudioAssets } from "./snapshotAudioAssets";
 
 /**
  * Finite upper bound for open-ended `"once"` playback, chosen as half of
@@ -35,7 +36,7 @@ export function createAudioSource(
     ) => OfflineAudioContext;
   },
 ): Required<AutoMovieViewerTransport.IAudio> {
-  const { context, decoded, cues } = request;
+  const { context } = request;
   let generation: number = 0;
   let origin: number = 0;
   let started: boolean = false;
@@ -71,9 +72,7 @@ export function createAudioSource(
     centerPan: boolean,
   ): void {
     const source: AudioBufferSourceNode = context.createBufferSource();
-    const panner: StereoPannerNode | null = centerPan
-      ? context.createStereoPanner()
-      : null;
+    let panner: StereoPannerNode | null = null;
     let stopped: boolean = false;
     function cleanup(): void {
       if (stopped) return;
@@ -89,6 +88,7 @@ export function createAudioSource(
       ]);
     }
     try {
+      if (centerPan) panner = context.createStereoPanner();
       source.buffer = buffer;
       source.loop = true;
       source.loopStart = loopStart;
@@ -111,11 +111,27 @@ export function createAudioSource(
   async function play(
     seconds: number,
     rate: number,
-    loop?: AutoMovieViewerTransport.IRange,
+    range?: AutoMovieViewerTransport.IRange,
   ): Promise<void> {
     pause();
     if (disposed) return;
     const own: number = generation;
+    // Keep one revision across resume, offline mixing and delayed starts.
+    const loop = range && { start: range.start, end: range.end };
+    const { clock, lookahead, schedule } = request;
+    const cues = request.cues.map((cue): IAutoMovieViewerAudioCue => ({
+      id: cue.id,
+      asset: cue.asset,
+      digest: cue.digest,
+      clock: cue.clock,
+      start: cue.start,
+      duration: cue.duration,
+      offset: cue.offset,
+      rate: cue.rate,
+      gain: cue.gain,
+      pan: cue.pan,
+    }));
+    const decoded = snapshotAudioAssets({ cues, decoded: request.decoded });
     await context.resume();
     if (own !== generation || disposed) return;
     if (loop !== undefined) {
@@ -136,7 +152,7 @@ export function createAudioSource(
         seconds,
         rate,
         loop,
-        request.clock,
+        clock,
       );
       if (direct !== null) {
         startLoopSource(
@@ -148,12 +164,31 @@ export function createAudioSource(
         );
         return;
       }
+      const assets = Object.entries(decoded).map(([name, { buffer, digest }]) =>
+        [name, buffer, digest, buffer.duration] as const,
+      );
       const matches = (
-        item: AutoMovieViewerTransport.IRange & { readonly rate: number },
+        item: ICachedLoop<unknown>,
       ): boolean =>
         Object.is(item.start, loop.start) &&
         Object.is(item.end, loop.end) &&
-        Object.is(item.rate, rate);
+        Object.is(item.rate, rate) &&
+        item.clock === clock &&
+        item.cues.length === cues.length &&
+        item.cues.every((cue, index) => {
+          const next = cues[index]!;
+          return cue.id === next.id && cue.asset === next.asset &&
+            cue.clock === next.clock && cue.digest === next.digest &&
+            Object.is(cue.start, next.start) && Object.is(cue.duration, next.duration) &&
+            Object.is(cue.offset, next.offset) && Object.is(cue.rate, next.rate) &&
+            Object.is(cue.gain, next.gain) && Object.is(cue.pan, next.pan);
+        }) &&
+        item.assets.length === assets.length &&
+        item.assets.every(([name, buffer, digest, duration], index) => {
+          const next = assets[index]!;
+          return name === next[0] && buffer === next[1] &&
+            digest === next[2] && Object.is(duration, next[3]);
+        });
       let reading: ICachedLoop;
       if (cachedLoop && matches(cachedLoop)) reading = cachedLoop;
       else {
@@ -165,8 +200,11 @@ export function createAudioSource(
             end: loop.end,
             rate,
             findings,
+            cues,
+            clock,
+            assets,
             buffer: renderAudioLoop({
-              ...{ decoded, cues, rate, loop, clock: request.clock },
+              decoded, cues, rate, loop, clock,
               sampleRate: context.sampleRate,
               createOfflineContext: options?.createOfflineContext,
               report: (
@@ -183,6 +221,9 @@ export function createAudioSource(
           if (own !== generation || disposed) return;
           reading = { ...work, buffer };
           cachedLoop = reading;
+          } catch (error) {
+            if (own !== generation || disposed) return;
+            throw error;
         } finally {
           if (pending === work) pending = null;
         }
@@ -206,10 +247,10 @@ export function createAudioSource(
     const playing: ReturnType<typeof playAudioCues> = playAudioCues({
       ...{ context, decoded, cues },
       at: origin,
-      lookahead: request.lookahead,
-      schedule: request.schedule,
+      lookahead,
+      schedule,
       clock: {
-        clock: request.clock ?? cues[0]!.clock,
+        clock: clock ?? cues[0]!.clock,
         interval: [Math.min(0, seconds), OPEN_ONCE_END],
         second: seconds,
         grid: null,
@@ -248,6 +289,9 @@ interface ICachedLoop<BufferType = AudioBuffer> {
   readonly start: number;
   readonly end: number;
   readonly rate: number;
+  readonly cues: readonly IAutoMovieViewerAudioCue[];
+  readonly clock: IAutoMovieViewerAudioCue["clock"] | undefined;
+  readonly assets: readonly (readonly [string, AudioBuffer, string, number])[];
   readonly buffer: BufferType;
   readonly findings: readonly AutoMovieViewerAudio.IFinding[];
 }

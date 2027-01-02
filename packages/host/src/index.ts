@@ -1,6 +1,7 @@
 export * from "./build";
 export * from "./candidate";
 export * from "./capture";
+export { run } from "./commandLine/run";
 export * from "./delivery";
 export * from "./ffmpeg";
 export * from "./file";

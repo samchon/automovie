@@ -1,5 +1,6 @@
+import { BEVERAGE_SINGLE_USE_CHOICES } from "../../internal/templates/beverage-single-use/container-parts/BEVERAGE_SINGLE_USE_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/beverage-single-use/authored-measures/kindsOf";
+
 import { BEVERAGE_CAN_COLORS } from "../../internal/templates/beverage-single-use/beverage-single-use/BEVERAGE_CAN_COLORS";
 import { BEVERAGE_SINGLE_USE_BUILD } from "../../internal/templates/beverage-single-use/beverage-single-use/BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_REFERENCE } from "../../internal/templates/beverage-single-use/beverage-single-use/BEVERAGE_SINGLE_USE_REFERENCE";
@@ -356,13 +357,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      takeawayCup: true,
-      takeawayLid: true,
-      beverageCan: true,
-    }),
-  } as const;
+  export const CHOICES = BEVERAGE_SINGLE_USE_CHOICES;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -407,7 +402,7 @@ export namespace AutoMovieArchetypeBeverageSingleUse {
    *
    * @param params What differs from the reference container.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBeverageSingleUsePart(params);
   }
 }

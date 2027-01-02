@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IGltfNode } from "../gltf/IGltfNode";
+import type { IDelayedClock } from "./IDelayedClock";
 import { measureNodeReach } from "./measureNodeReach";
 import { measureTrack } from "./measureTrack";
 import { trackProblem } from "./trackProblem";
@@ -21,6 +22,7 @@ import { trackProblem } from "./trackProblem";
 export function measureTracks(
   takes: readonly IAutoMovieFilmDeliveryCapture.ITake[],
   nodes: (take: IAutoMovieFilmDeliveryCapture.ITake) => readonly IGltfNode[],
+  clock?: (take: IAutoMovieFilmDeliveryCapture.ITake, times: readonly number[]) => IDelayedClock,
 ): {
   readonly outcomes: readonly IAutoMovieExportOutcome[];
   readonly findings: readonly IAutoMovieExportError[];
@@ -33,6 +35,7 @@ export function measureTracks(
       const measured: ReturnType<typeof measureTrack> = measureTrack(
         take,
         slot,
+        take.snapshot ? undefined : clock?.(take, channels[0]!.times),
       );
       if (measured.finding) findings.push(measured.finding);
       for (const outcome of measured.outcomes) {

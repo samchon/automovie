@@ -1,3 +1,5 @@
+import { COMB_REFERENCE } from "./COMB_REFERENCE";
+import { COMB_COLORS } from "./COMB_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -24,10 +26,10 @@ const POLYPROPYLENE_KG_PER_M3: number = 900;
 
 /** A pocket comb along `+Z` on its teeth, its eased spine above them, with repeated tooth finish. */
 export function declareCombPart(
-  params: AutoMovieArchetypeComb.IPartParams,
-  reference: typeof AutoMovieArchetypeComb.REFERENCE,
-  colors: typeof AutoMovieArchetypeComb.COLORS,
+  params: AutoMovieArchetypeComb.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeComb.REFERENCE = COMB_REFERENCE;
+  const colors: typeof AutoMovieArchetypeComb.COLORS = COMB_COLORS;
   const length: Measure = params.length ?? reference.length;
   const width: Measure = params.width ?? reference.width;
   const thickness: Measure = params.thickness ?? reference.thickness;

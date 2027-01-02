@@ -12,7 +12,9 @@ Supply parameters, measurements, form, anatomical skeleton, joint limits, streng
 
 In shipped source, import workspace code only from the public roots of `@automovie/geometry` and `@automovie/interface`, and omit `three`.
 
-Leave these operations to their owners, requesting surface binding and motion rig assembly through Compiler. Report local substitutes to the owner and never depend on them. Request only laws or data applicable across bodies, never a rule specific to one human part.
+Leave these operations to their owners, requesting surface binding and motion rig assembly through Compiler. Report local substitutes to the owner and never depend on them.
+
+Request only laws or data applicable across bodies, never a rule specific to one human part.
 
 | Owner | Work |
 | --- | --- |

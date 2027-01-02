@@ -134,9 +134,20 @@ function layGroup(
     for (let component: number = 0; component < own.width; ++component)
       slots[column +
       component] = places[number]! + component;
-    if (numbers.length > 1)
-      for (let piece: number = 0; piece < times.length - 1; ++piece)
-        coefficients.set(own.coefficients.subarray(4 * own.width * piece, 4 * own.width * (piece + 1)), 4 * (width * piece + column));
+    if (numbers.length > 1) {
+      // Copy each cubic into the snapshot without a temporary view per piece.
+      const source = own.coefficients;
+      let from = 0;
+      for (let piece: number = 0; piece < times.length - 1; ++piece) {
+        let to = 4 * (width * piece + column);
+        for (let component: number = 0; component < own.width; ++component) {
+          coefficients[to++] = source[from++]!;
+          coefficients[to++] = source[from++]!;
+          coefficients[to++] = source[from++]!;
+          coefficients[to++] = source[from++]!;
+        }
+      }
+    }
     column += own.width;
   }
   const pieceCount: number = times.length - 1;

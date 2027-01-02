@@ -335,8 +335,9 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
       // with that measurement alone so any extra ordinary pair query is visible.
       const passage = findPassages(ctxPass, findMeetings(ctxPass));
       assert.equal(passage.length, 1);
-      // The centres start 1 m apart and separate at 1 m/s. Both half widths are 5 cm.
-      assert.equal(passage[0]!.least, 1 - 0.05 - 0.05);
+      // Both centres move at 0.5 m/s. Subtract both half widths in centimetres
+      // before converting once to metres to avoid rounding an intermediate gap.
+      assert.equal(passage[0]!.least, (100 - 5 - 5) / 100);
       assert.equal(passage[0]!.worst, 0);
       assert.deepEqual(passage[0]!.interval, { start: 0, end: 1 });
       assert.deepEqual(passage[0]!.outcome, {
@@ -480,7 +481,7 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
       [1, 2, { start: 0, end: 1 }, "met"],
     ]);
     assert.equal(passages[0]!.worst, 0);
-    assert.equal(passages[0]!.least, 1 - 0.05 - 0.05);
+    assert.equal(passages[0]!.least, (100 - 5 - 5) / 100);
     assert.ok(Math.abs(passages[1]!.least! + 0.0375) <= 1e-12);
     const missing = play(blank);
     const readings = findPassages(missing, findMeetings(missing));
@@ -488,6 +489,9 @@ describe("Rank #1 reportPairs interval-indexed complexity guards and exhaustive 
     assert.equal(readings[0]!.least, null);
     assert.equal(readings[0]!.worst, null);
     assert.deepEqual(readings[1], passages[1]);
+    const restored = play(box);
+    assert.deepEqual(findPassages(restored, findMeetings(restored)), passages);
+    assert.deepEqual(collectPairFindings(restored, false, []).passages, passages);
   });
 
   test("passages keep both sides of a position cut and the first overlap sample", (): void => {

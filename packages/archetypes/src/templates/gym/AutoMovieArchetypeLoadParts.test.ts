@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { quantity } from "../../internal/authored-measures/quantity";
+import { quantity } from "../../internal/templates/gym/authored-measures/quantity";
 import { assertDrawnExtent } from "../../internal/test/archetypes/assertDrawnExtent";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";

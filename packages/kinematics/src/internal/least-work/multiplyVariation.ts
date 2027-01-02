@@ -13,6 +13,14 @@ export function multiplyVariation(
   second: Float64Array,
 ): Float64Array {
   const product: Float64Array = new Float64Array(PRODUCT_WAYS.length);
+  if (first[0] === 1 && first[1] === 0 && first[2] === 0 && first[3] === 0 && first[4] === 0) {
+    // The sum starts at positive zero and skips a zero of either sign.
+    for (let order = 0; order < product.length; ++order) {
+      const value = second[order]!;
+      if (value !== 0) product[order] = value;
+    }
+    return product;
+  }
   for (let order: number = 0; order < PRODUCT_WAYS.length; ++order) {
     const ways: readonly number[] = PRODUCT_WAYS[order]!;
     let sum: number = 0;

@@ -27,6 +27,7 @@ import {
   AutoMovieKinematicsFindingPlacing,
   AutoMovieKinematicsMotionBounding,
   AutoMovieKinematicsMotionPlaying,
+  type AutoMovieKinematicsRigMaking,
   type AutoMovieKinematicsStepPlaying,
 } from "@automovie/kinematics";
 
@@ -54,6 +55,18 @@ export function evaluateEnvironmentAxisChanges(
   const { staging, motion, continues, readEnvironment, compileEnvironment } = props;
   const { schedule, staging: selected } = props.timed;
   type Selected = (typeof selected.statements)[number];
+  const baseLayouts = new Map<string, IAutoMovieCompiledEnvironment | null>();
+  const baseLayoutOf = (bodyId: string): IAutoMovieCompiledEnvironment | null => {
+    if (baseLayouts.has(bodyId)) return baseLayouts.get(bodyId)!;
+    const body = staging.bodies.find((candidate) => candidate.id === bodyId);
+    let layout: IAutoMovieCompiledEnvironment | null = null;
+    if (body?.rig.type === "reference" && body.rig.target === "environment") {
+      const declaration = readEnvironment(body.rig.id, body.rig.scope);
+      if (declaration) layout = compileEnvironment(declaration).value;
+    }
+    baseLayouts.set(bodyId, layout);
+    return layout;
+  };
   const relationInputs: Selected[] = [];
   const routeInputs: Selected[] = [];
   work?.debit("operations", selected.statements.length);
@@ -77,6 +90,8 @@ export function evaluateEnvironmentAxisChanges(
       layouts: new Map(),
       layoutCompiles: 0,
       sample: () => undefined,
+      layoutOf: () => null,
+      baseLayoutOf,
     };
   }
 
@@ -628,7 +643,8 @@ export function evaluateEnvironmentAxisChanges(
       if (other.type === "body") {
         const otherBody = bodyById.get(other.body);
         if (!otherBody || !bodyExistsAt(otherBody, second)) continue;
-        if (other.body === envBodyId && other.frame !== undefined && changedFrames.has(other.frame)) continue;
+        if (other.body === envBodyId && other.surface === undefined &&
+            other.frame !== undefined && changedFrames.has(other.frame)) continue;
         return true;
       }
     }
@@ -766,22 +782,25 @@ export function evaluateEnvironmentAxisChanges(
 
   // Use the same anchors as readEnvironmentRig. A built entry can publish a
   // site at its own path while all its solids belong to deeper placements.
-  const frames = new Map<IAutoMovieCompiledEnvironment, Map<string, IAutoMovieEnvironmentAnchor> | null>();
-  const anchors = (layout: IAutoMovieCompiledEnvironment) => {
-    let names = frames.get(layout);
+  type Anchors = ReturnType<typeof evaluateEnvironmentAxisChanges.indexAnchors>;
+  const frames = new Map<IAutoMovieCompiledEnvironment, Anchors | null>();
+  const anchors = (layout: IAutoMovieCompiledEnvironment, body?: string) => {
+    const names = frames.get(layout);
     if (names !== undefined) return names ?? undefined;
     const sites = props.anchors(layout);
     if (sites === null) {
       frames.set(layout, null);
       return undefined;
     }
-    names = new Map();
-    for (const site of sites) {
-      const name = site.path.map((part) => part.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
-      names.set(name, site);
-    }
-    frames.set(layout, names);
-    return names;
+    const base = body === undefined ? undefined : baseLayouts.get(body);
+    const indexed = evaluateEnvironmentAxisChanges.indexAnchors(sites, base ? frames.get(base) : undefined);
+    frames.set(layout, indexed);
+    return indexed;
+  };
+  const anchorAt = (layout: IAutoMovieCompiledEnvironment, body: string, site: string) => {
+    const indexed = anchors(layout, body);
+    const index = indexed?.indices.get(site);
+    return index === undefined ? undefined : indexed!.sites[index];
   };
 
   // A relation may begin after the cut that removed its frame. Check each
@@ -794,24 +813,33 @@ export function evaluateEnvironmentAxisChanges(
     readonly site: string;
     missing: boolean;
   }[]>();
-  const rigNames = new Map<string, Map<string, string>>();
+  const rigNames = new Map<string, Readonly<Record<string, string>>>();
   for (const relation of relations) {
     for (const { frame, path } of [relation.a, relation.b]) {
-      if (frame.type !== "body" || frame.frame === undefined || !envBodies.has(frame.body)) continue;
+      if (frame.type !== "body" || frame.surface !== undefined ||
+          frame.frame === undefined || !envBodies.has(frame.body)) continue;
       let names = rigNames.get(frame.body);
       if (!names) {
-        const rig = selected.bodies.find((body) => body.id === frame.body)?.rig.rig;
+        const rig: AutoMovieKinematicsRigMaking.IMade | undefined =
+          selected.bodies.find((body) => body.id === frame.body)?.rig.rig;
         if (!rig) continue;
-        const links = new Set(rig.links.map(({ id }) => id));
-        names = new Map();
-        for (const { id, surface } of rig.sites ?? []) {
-          if (surface.type !== "point") continue;
-          const raw = id.endsWith("#contact") ? id.slice(0, -8) : id;
-          names.set(id, links.has(raw) ? raw : id);
+        names = rig.publishedPoints;
+        // Only older rigs lack the allocation made when the anchors were published.
+        if (names === undefined) {
+          const source = bodyById.get(frame.body)?.rig;
+          if (source?.type !== "reference" || source.target !== "environment") continue;
+          const layout = baseLayoutOf(frame.body);
+          const published = layout && anchors(layout);
+          if (!published) continue;
+          names = props.legacyPoints({
+            links: rig.links.map(({ id }) => id),
+            published: [...published.indices.keys()],
+            points: rig.sites?.filter(({ surface }) => surface.type === "point").map(({ id }) => id) ?? [],
+          }, frame.body, source.id, source.scope);
         }
         rigNames.set(frame.body, names);
       }
-      const site = names.get(frame.frame);
+      const site = Object.hasOwn(names, frame.frame) ? names[frame.frame] : undefined;
       if (site === undefined) continue;
       let row = uses.get(frame.body);
       if (!row) uses.set(frame.body, (row = []));
@@ -828,9 +856,9 @@ export function evaluateEnvironmentAxisChanges(
       for (const use of row) {
         const { statement, address, start, end } = use.relation;
         if (start >= until || end <= state.from) continue;
-        const names = anchors(layout);
+        const names = anchors(layout, bodyId);
         if (!names) continue;
-        if (names.has(use.site)) {
+        if (names.indices.has(use.site)) {
           use.missing = false;
           continue;
         }
@@ -874,8 +902,8 @@ export function evaluateEnvironmentAxisChanges(
       if (removed.length === 0) continue;
       for (const { relation, name, site } of uses.get(bodyId) ?? []) {
         if (Math.abs(relation.start - tr.second) > timeTol || relation.end <= tr.second) continue;
-        const prior = anchors(prevLayout)?.get(site);
-        const active = anchors(nextLayout)?.get(site);
+        const prior = anchorAt(prevLayout, bodyId, site);
+        const active = anchorAt(nextLayout, bodyId, site);
         if (!active || (prior && !samePlainValue(prior.frame, active.frame, undefined, work))) changedFrames.add(name);
       }
 
@@ -1243,6 +1271,13 @@ export function evaluateEnvironmentAxisChanges(
     layouts: layoutCache,
     layoutCompiles,
     sample: prepareStateReader(timeline, bySnapshot, occurrences),
+    layoutOf: (bodyId: string, second: number, side?: AutoMovieCompilerSide) => {
+      if (!occurrences.has(bodyId)) return baseLayoutOf(bodyId);
+      const active = sampleEnvironmentState(timeline, second, side);
+      if (!active) return null;
+      return bySnapshot.get(active.choices)?.get(bodyId) ?? null;
+    },
+    baseLayoutOf,
   };
 }
 
@@ -1267,6 +1302,28 @@ function prepareStateReader(
 }
 
 export namespace evaluateEnvironmentAxisChanges {
+  /** Reuse only the ordered name index. The same path can move at a cut. */
+  export function indexAnchors(
+    sites: readonly IAutoMovieEnvironmentAnchor[],
+    base?: IAnchorIndex | null,
+  ): IAnchorIndex {
+    if (base && base.sites.length === sites.length && sites.every(({ path }, i) => {
+      const before = base.sites[i]!.path;
+      return before === path || (before.length === path.length && path.every((part, j) => part === before[j]));
+    })) return { sites, indices: base.indices };
+    const indices = new Map<string, number>();
+    for (const [i, { path }] of sites.entries()) {
+      const name = path.map((part) => part.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
+      indices.set(name, i);
+    }
+    return { sites, indices };
+  }
+
+  interface IAnchorIndex {
+    readonly sites: readonly IAutoMovieEnvironmentAnchor[];
+    readonly indices: ReadonlyMap<string, number>;
+  }
+
   export interface IRouteCheck {
     readonly id: string;
     readonly occKey: string;
@@ -1300,6 +1357,11 @@ export namespace evaluateEnvironmentAxisChanges {
     ) => IAutoMovieEnvironmentDeclaration | undefined;
     readonly compileEnvironment: (decl: IAutoMovieEnvironmentDeclaration) => CompiledOutcome;
     readonly anchors: (layout: IAutoMovieCompiledEnvironment) => readonly IAutoMovieEnvironmentAnchor[] | null;
+    readonly legacyPoints: (input: {
+      readonly links: readonly string[];
+      readonly published: readonly string[];
+      readonly points: readonly string[];
+    }, body: string, environment: string, scope?: readonly IAutoMovieCompilerOwner[]) => Readonly<Record<string, string>>;
     readonly collisionWorld: (layout: IAutoMovieCompiledEnvironment) => IAutoMovieEnvironmentCollisionWorld | null;
     readonly routes?: readonly IRouteCheck[];
   }
@@ -1317,6 +1379,12 @@ export namespace evaluateEnvironmentAxisChanges {
     readonly layouts: ReadonlyMap<string, IAutoMovieCompiledEnvironment>;
     readonly layoutCompiles: number;
     readonly sample: (second: number, side?: AutoMovieCompilerSide) => ISample | undefined;
+    readonly layoutOf: (
+      bodyId: string,
+      second: number,
+      side?: AutoMovieCompilerSide,
+    ) => IAutoMovieCompiledEnvironment | null;
+    readonly baseLayoutOf: (bodyId: string) => IAutoMovieCompiledEnvironment | null;
   }
 
   /**

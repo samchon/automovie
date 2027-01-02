@@ -166,12 +166,12 @@ export function declareIceSkatePart(input: {
   const frame = AutoMovieArchetypePart.frame(
     {
       base: { frame: identity, accepts: "both" },
-      runnerMount: { frame: identity, accepts: "base" },
-      holderFrontMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([steel, AutoMovieArchetypeMeasure.product([0.5, holder])]), AutoMovieArchetypeMeasure.product([0.5, holderSpacing])], []), accepts: "base" },
-      holderRearMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([steel, AutoMovieArchetypeMeasure.product([0.5, holder])]), AutoMovieArchetypeMeasure.product([-0.5, holderSpacing])], []), accepts: "base" },
-      bootMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([bootBottom, AutoMovieArchetypeMeasure.product([0.5, sole])]), 0], toZ.turns), accepts: "base" },
-      quarterMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([bootTop, AutoMovieArchetypeMeasure.product([0.5, quarter])]), 0], toZ.turns), accepts: "base" },
-      toeCapMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([quarterTop, AutoMovieArchetypeMeasure.product([0.5, wall])]), 0], toZ.turns), accepts: "base" },
+      runnerMount: { frame: identity, accepts: "support" },
+      holderFrontMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([steel, AutoMovieArchetypeMeasure.product([0.5, holder])]), AutoMovieArchetypeMeasure.product([0.5, holderSpacing])], []), accepts: "support" },
+      holderRearMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([steel, AutoMovieArchetypeMeasure.product([0.5, holder])]), AutoMovieArchetypeMeasure.product([-0.5, holderSpacing])], []), accepts: "support" },
+      bootMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([bootBottom, AutoMovieArchetypeMeasure.product([0.5, sole])]), 0], toZ.turns), accepts: "support" },
+      quarterMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([bootTop, AutoMovieArchetypeMeasure.product([0.5, quarter])]), 0], toZ.turns), accepts: "support" },
+      toeCapMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([quarterTop, AutoMovieArchetypeMeasure.product([0.5, wall])]), 0], toZ.turns), accepts: "support" },
       ankleHinge: { frame: hingeFrame, accepts: "support" },
     },
     { boot: bootSite, blade: bladeSite, leftEdge: leftEdgeSite, rightEdge: rightEdgeSite },
@@ -179,7 +179,7 @@ export function declareIceSkatePart(input: {
 
   const ankleFrame = AutoMovieArchetypePart.frame({
     base: { frame: hingeFrame, accepts: "base" },
-    shellMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([quarterTop, AutoMovieArchetypeMeasure.product([0.5, collar])]), 0], toZ.turns), accepts: "base" },
+    shellMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([quarterTop, AutoMovieArchetypeMeasure.product([0.5, collar])]), 0], toZ.turns), accepts: "support" },
   });
   const ankleAssembly = AutoMovieArchetypePart.assemble({
     base: "ankleFrame",

@@ -1,3 +1,6 @@
+import { SPINNING_ROD_REFERENCE } from "./SPINNING_ROD_REFERENCE";
+import { SPINNING_ROD_COLORS } from "./SPINNING_ROD_COLORS";
+import { SPINNING_ROD_UNITS } from "./SPINNING_ROD_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -20,11 +23,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A spinning rod with a hinged reel crank, coupled rotor, line guides and optional bending blank. */
 export function declareSpinningRodPart(
-  params: AutoMovieArchetypeSpinningRod.IPartParams,
-  reference: typeof AutoMovieArchetypeSpinningRod.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeSpinningRod.COLORS,
-  units: typeof AutoMovieArchetypeSpinningRod.UNITS,
+  params: AutoMovieArchetypeSpinningRod.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeSpinningRod.REFERENCE = SPINNING_ROD_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeSpinningRod.COLORS = SPINNING_ROD_COLORS;
+  const units: typeof AutoMovieArchetypeSpinningRod.UNITS = SPINNING_ROD_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const keys = [
     "length",
@@ -56,7 +59,8 @@ export function declareSpinningRodPart(
     params.guides === undefined &&
     params.handle === undefined;
   const kg = params.kg ?? (same ? reference.mass : undefined);
-  const length: M = params.length ?? reference.length;
+  const lengthInput = params.length ?? reference.length;
+  const length: M = typeof lengthInput === "number" ? lengthInput : { dimension: "length" };
   const gripDiameter: M = params.gripDiameter ?? reference.gripDiameter;
   const gripLength: M = params.gripLength ?? 0.18;
   const blankDiameter: M = params.blankDiameter ?? 0.012;
@@ -66,6 +70,10 @@ export function declareSpinningRodPart(
   const reelHeight: M = params.reelHeight ?? 0.055;
   const reelDepth: M = params.reelDepth ?? 0.04;
   const crank: M = params.crank ?? reference.crank;
+  const knobLength = params.knobLength ?? 0.025;
+  const knobRadius = AutoMovieArchetypeMeasure.product([0.5, params.knobDiameter ?? 0.016]);
+  const armX = AutoMovieArchetypeMeasure.difference(knobLength, params.handleReach ?? 0.055);
+  const halfCrank = AutoMovieArchetypeMeasure.product([0.5, crank]);
   const guideRadius: M = params.guide ?? 0.008;
   const guideWire: M = params.guideWire ?? 0.001;
   const allocated = kg !== undefined;
@@ -87,6 +95,10 @@ export function declareSpinningRodPart(
   });
   const rodLeaf = AutoMovieArchetypePart.leaf({
     ...blankRaw,
+    sites: {
+      ...blankRaw.sites,
+      tip: AutoMovieArchetypeContact.tip({ frame: AutoMovieArchetypeLocalFrame.turns([0, blankLength, 0], []) }),
+    },
     ports: {
       ...blankRaw.ports,
       base: AutoMovieArchetypeLocalFrame.port(
@@ -116,9 +128,32 @@ export function declareSpinningRodPart(
     },
     ports: {
       base: {
-        frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "z", degrees: 90 }]),
+        frame: AutoMovieArchetypeLocalFrame.turns([0, halfCrank, 0], [{ axis: "z", degrees: 90 }]),
         accepts: "both",
       },
+      knob: {
+        frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([-1, halfCrank]), 0], [{ axis: "z", degrees: 90 }]),
+        accepts: "support",
+      },
+    },
+  });
+  const knob = AutoMovieArchetypePart.leaf({
+    element: {
+      ...matter("rubber", colors.knob, 1100),
+      shape: { type: "cylinder", radius: knobRadius, height: knobLength },
+    },
+    ports: {
+      base: AutoMovieArchetypeLocalFrame.port(
+        AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([-0.5, knobLength]), 0], []),
+        "base",
+      ),
+    },
+    sites: {
+      crankGrip: AutoMovieArchetypeContact.grip({
+        frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 0, -1], [0, 1, 0]),
+        length: knobLength,
+        radius: knobRadius,
+      }),
     },
   });
   const rotorLeaf = AutoMovieArchetypeHoop.whole({
@@ -127,20 +162,20 @@ export function declareSpinningRodPart(
     tube: 0.003,
   });
 
-  const reelY = AutoMovieArchetypeMeasure.sum([gripLength, AutoMovieArchetypeMeasure.product([0.5, reelHeight])]);
+  const reelY = AutoMovieArchetypeMeasure.sum([gripLength, params.reelRise ?? 0.05]);
   const reelZ = AutoMovieArchetypeMeasure.product([-1, reelDrop]);
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    rodMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, gripLength, 0], [{ axis: "z", degrees: -90 }]), accepts: "base" },
-    gripMount: { frame: identity, accepts: "base" },
-    reelMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, reelY, reelZ], []), accepts: "base" },
+    rodMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, gripLength, 0], [{ axis: "z", degrees: -90 }]), accepts: "support" },
+    gripMount: { frame: identity, accepts: "support" },
+    reelMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, reelY, reelZ], []), accepts: "support" },
     crankMount: {
-      frame: AutoMovieArchetypeLocalFrame.turns([AutoMovieArchetypeMeasure.product([-0.5, reelWidth]), reelY, reelZ], [{ axis: "z", degrees: 90 }]),
-      accepts: "base",
+      frame: AutoMovieArchetypeLocalFrame.turns([armX, reelY, reelZ], [{ axis: "z", degrees: 90 }]),
+      accepts: "support",
     },
     rotorMount: {
       frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([reelY, AutoMovieArchetypeMeasure.product([0.5, reelHeight])]), reelZ], []),
-      accepts: "base",
+      accepts: "support",
     },
   };
 
@@ -151,16 +186,14 @@ export function declareSpinningRodPart(
       : ("part" in params.handle
           ? AutoMovieArchetypePart.use(params.handle.part, {
               ...params.handle,
-              slot: {
-                ...(params.handle.slot ?? {}),
-                demand: { mount: "base", sites: { grip: { surface: "point" } } },
-              },
+              slot: AutoMovieArchetypePart.slot(params.handle.slot, { mount: "base", sites: { grip: { surface: "point" } } }),
             })
           : AutoMovieArchetypePart.use(params.handle, {
               slot: { demand: { mount: "base", sites: { grip: { surface: "point" } } } },
             })),
     reel: AutoMovieArchetypePart.use(reelLeaf),
     crankArm: AutoMovieArchetypePart.use(crankArmLeaf),
+    knob: AutoMovieArchetypePart.use(knob),
     rotor: AutoMovieArchetypePart.use(rotorLeaf),
   };
 
@@ -177,6 +210,10 @@ export function declareSpinningRodPart(
       AutoMovieArchetypePart.ref("root", "crankMount"),
       AutoMovieArchetypePart.ref("crankArm", "base"),
       "endless",
+    ),
+    knob: AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("crankArm", "knob"),
+      AutoMovieArchetypePart.ref("knob", "base"),
     ),
     rotor: AutoMovieArchetypePart.hinge(
       AutoMovieArchetypePart.ref("root", "rotorMount"),
@@ -210,7 +247,7 @@ export function declareSpinningRodPart(
       const gy = AutoMovieArchetypeMeasure.sum([gripLength, AutoMovieArchetypeMeasure.product([share, blankLength])]);
       ports[`guide${i}Mount`] = {
         frame: AutoMovieArchetypeLocalFrame.turns([0, gy, AutoMovieArchetypeMeasure.product([-1, guideRadius])], []),
-        accepts: "base",
+        accepts: "support",
       };
       uses[`guide${i}`] = AutoMovieArchetypePart.use(guideLeaf);
       joins[`guide${i}`] = AutoMovieArchetypePart.fixed(
@@ -234,27 +271,17 @@ export function declareSpinningRodPart(
             radius: AutoMovieArchetypeMeasure.product([0.5, gripDiameter]),
           }),
         }),
-    tip: AutoMovieArchetypeContact.tip({
-      frame: AutoMovieArchetypeLocalFrame.turns([0, length, 0], []),
-    }),
-    crankGrip: AutoMovieArchetypeContact.grip({
-      frame: AutoMovieArchetypeLocalFrame.facing(
-        [
-          AutoMovieArchetypeMeasure.product([-1, crank]),
-          AutoMovieArchetypeMeasure.product([0.5, gripLength]),
-          AutoMovieArchetypeMeasure.sum([reelZ, AutoMovieArchetypeMeasure.product([-1, reelDrop])]),
-        ],
-        [0, 0, -1],
-        [0, 1, 0],
-      ),
-      length: 0.03,
-      radius: 0.01,
-    }),
   };
   const root = AutoMovieArchetypePart.frame(ports, rootSites);
   uses.root = AutoMovieArchetypePart.use(root);
   const couplings = [
-    AutoMovieArchetypeCoupling.follow({ id: "rotorFollows", leader: "crank", follower: "rotor" }),
+    AutoMovieArchetypeCoupling.follow(
+      { id: "rotorFollows", leader: "crank", follower: "rotor" },
+      AutoMovieArchetypeMeasure.ratio(
+        params.retrieve ?? reference.retrieve,
+        AutoMovieArchetypeMeasure.product([2 * Math.PI, params.spool ?? 0.04]),
+      ),
+    ),
   ];
   return AutoMovieArchetypePart.assemble({
     base: "root",
@@ -270,15 +297,16 @@ export function declareSpinningRodPart(
       grip: suppliedHandle
         ? AutoMovieArchetypePart.ref("grip", "grip")
         : AutoMovieArchetypePart.ref("root", "grip"),
-      tip: AutoMovieArchetypePart.ref("root", "tip"),
-      crankGrip: AutoMovieArchetypePart.ref("root", "crankGrip"),
+      tip: AutoMovieArchetypePart.ref("rod", "tip"),
+      crankGrip: AutoMovieArchetypePart.ref("knob", "crankGrip"),
     },
     rig: { couplings },
     ...(kg === undefined ? {} : { totalKg: kg }),
+    ...(typeof lengthInput === "number" ? {} : { bindings: { length: lengthInput } }),
     draw: AutoMovieArchetypeDraw.draw({
       family: "spinningRod",
       units: { ...units, guides: "" },
-      fixed: { guides: guideCount },
+      fixed: { guides: guideCount, ...(typeof lengthInput === "number" ? { length: lengthInput } : {}) },
       limits: {
         length: AutoMovieArchetypeDraw.limitPositive("m", "Rod length must be positive."),
         guides: AutoMovieArchetypeDraw.limitCount(0, "Guide count must be between 0 and 16.", 16),

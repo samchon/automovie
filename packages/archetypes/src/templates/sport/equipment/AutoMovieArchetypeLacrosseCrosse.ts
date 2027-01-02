@@ -1,7 +1,7 @@
+import { LACROSSE_CROSSE_BANDS } from "../../../internal/templates/sport-equipment/LACROSSE_CROSSE_BANDS";
 import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartYield } from "@automovie/interface";
 
 import { declareLacrosseCrossePart } from "../../../internal/templates/sport-equipment/declareLacrosseCrossePart";
-import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 
 /** A lacrosse stick or crosse with its netted head. */
 export namespace AutoMovieArchetypeLacrosseCrosse {
@@ -21,14 +21,7 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
     length: 1, head: 0.254, width: 0.15, depth: 0.025, rim: 0.007, string: 0.0015,
     pocketDepth: 0.045, ballDiameter: 0.0637, mass: 0.28, laces: 12,
   };
-  const source = {
-    type: "web" as const,
-    title: "World Lacrosse Sixes Rules 2026??8, 吏?.2.1",
-    address: "https://worldlacrosse.sport/wp-content/uploads/2026/05/26-28-Sixes-Rule-Book_v2_0526.pdf",
-  } as const;
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {
-    length: AutoMovieArchetypeDraw.band("m", 0.9, 1.1, source),
-  };
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = LACROSSE_CROSSE_BANDS;
   export interface IMesh {
     readonly fabric: Extract<IAutoMoviePartYield, { readonly type: "sheet" }>["fabric"];
     readonly source: Extract<IAutoMoviePartYield, { readonly type: "sheet" }>["source"];

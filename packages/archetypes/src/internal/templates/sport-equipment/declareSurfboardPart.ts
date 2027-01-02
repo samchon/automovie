@@ -223,7 +223,7 @@ export function declareSurfboardPart(input: {
     const fz = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.difference(end, inset), halfBase);
     tailPorts[id] = {
       frame: AutoMovieArchetypeLocalFrame.quaternion([x, neg(length), fz], SPORT_FRAMES.OUT_NEG_Y_ALONG_POS_Z),
-      accepts: "base",
+      accepts: "support",
       project: AutoMovieArchetypeLocalFrame.projectRay("enter", [0, 1, 0]),
     };
   }
@@ -244,7 +244,7 @@ export function declareSurfboardPart(input: {
 
   const frame = AutoMovieArchetypePart.frame({
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    mount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+    mount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
   });
   const uses: Record<string, ReturnType<typeof AutoMovieArchetypePart.use>> = {
     frame: AutoMovieArchetypePart.use(frame),

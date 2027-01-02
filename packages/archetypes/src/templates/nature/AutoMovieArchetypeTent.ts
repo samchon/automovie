@@ -1,3 +1,5 @@
+import { TENT_BUILD } from "../../internal/templates/tent/TENT_BUILD";
+import { TENT_COLORS } from "../../internal/templates/tent/TENT_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
@@ -95,25 +97,13 @@ export namespace AutoMovieArchetypeTent {
   }
 
   /** The build of a tent whose author states none. */
-  export const BUILD: Readonly<IBuild> = {
-    pole: 0.02,
-    line: 0.003,
-    reach: 1,
-    peg: { radius: 0.005, stands: 0.15 },
-  };
+  export const BUILD: Readonly<IBuild> = TENT_BUILD;
 
   /** The parts that have a color of their own. */
   export type Colored = "outer" | "inner" | "groundsheet" | "poles" | "lines" | "pegs";
 
   /** The authored colors of a tent. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    outer: "#c9c2a8",
-    inner: "#e6e1d2",
-    groundsheet: "#6d7468",
-    poles: "#9aa0a4",
-    lines: "#d9d5c6",
-    pegs: "#9aa0a4",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = TENT_COLORS;
 
   /** The band of each size that UNHCR's drawing states, by kind. */
   export const BANDS: Readonly<
@@ -149,7 +139,7 @@ export namespace AutoMovieArchetypeTent {
    *
    * @param params The kind, the build and the sizes.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareTentPart(params, BUILD, COLORS, BANDS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTentPart(params);
   }
 }

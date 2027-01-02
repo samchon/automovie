@@ -1,10 +1,10 @@
+import { DIE_REFERENCE } from "../../internal/templates/die/table-prop-parts/DIE_REFERENCE";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { DIE_COLORS } from "../../internal/templates/die/handheld-accessories/DIE_COLORS";
 import type { TabletopStackContact } from "../../internal/templates/die/handheld-accessories/TabletopStackContact";
 
 import { declareDiePart } from "../../internal/templates/die/table-prop-parts/declareDiePart";
-
 
 export namespace AutoMovieArchetypeDie {
   /** Detail level shared by this template's authored parameter records. */
@@ -18,8 +18,8 @@ export namespace AutoMovieArchetypeDie {
    * `top` carries another die. The bevel and the pips take their share of the side unless they
    * are stated, and only a stated mass holds for another side; the rest weigh as acrylic.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareDiePart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareDiePart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -83,7 +83,5 @@ export namespace AutoMovieArchetypeDie {
    * Reference die mass in kilograms, for display and for callers without a
    * weighed die.
    */
-  export const REFERENCE: Readonly<Pick<IParams, "mass">> = {
-    mass: 0.005,
-  };
+  export const REFERENCE: Readonly<Pick<IParams, "mass">> = DIE_REFERENCE;
 }

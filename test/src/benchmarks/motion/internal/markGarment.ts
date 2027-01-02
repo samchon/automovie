@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { markSites } from "./markSites.ts";
 import { GARMENT_CHANNEL } from "./GARMENT_CHANNEL.ts";
 import type { traceGarment } from "./traceGarment.ts";
 
@@ -8,14 +9,10 @@ export function markGarment() {
   const files = new Set<string>();
   const root = "packages/physics/src/internal/";
   function instrument(file: string, source: string): string {
-    let text = source;
+    if (!file.startsWith(root)) return source;
+    const code = markSites(source);
     const insert = (site: string, before: string, after = ""): void => {
-      assert.equal(
-        text.split(site).length,
-        2,
-        `Expected one ${site} in ${file}`,
-      );
-      text = text.replace(site, () => before + site + after);
+      code.replace(site, before + site + after, "Expected one " + site + " in " + file);
     };
     const mark = (fields: string): string => `garmentMarks.publish({ ${fields} });\n`;
     const begin = (phase: traceGarment.Phase): string => mark(
@@ -26,7 +23,7 @@ export function markGarment() {
     );
     switch (file) {
       case root + "garment-wear/wearGarment.ts": {
-        const chart = source.includes(
+        const chart = code.has(
           "const panels: ReturnType<typeof prepareGarmentPanels>",
         )
           ? "panels"
@@ -36,41 +33,47 @@ export function markGarment() {
           begin("sewing"),
         );
         insert(
-          "const widest = measureGarmentOpening(open.topology, open.stitches, drawn, thicknessAt);",
-          "",
-          end(
-            "sewing",
-            `, gap: widest?.gap ?? 0, extension: measureGarmentExtension(open.topology, ${chart}, drawn).extension`,
-          ),
+          "const widest = measureGarmentOpening(open.topology, open.stitches, drawn, thicknessAt,);",
+          "let observedExtension: number | undefined;\n",
         );
+        insert(
+          `const { place, yarns, extension } = measureGarmentExtension(open.topology, ${chart}, drawn,);`,
+          "", "observedExtension = extension;\n",
+        );
+        insert("return drawing;", end("sewing", ", gap: widest?.gap ?? 0, extension: observedExtension"));
         insert(
           "const settled: ReturnType<typeof settleGarment> = settleGarment(",
           begin("weight"),
         );
         insert(
-          `const { extension, place, yarns } = measureGarmentExtension(topology, ${chart}, positions);`,
+          `const { extension, place, yarns } = measureGarmentExtension(topology, ${chart}, positions,);`,
           "",
           end("weight", ", extension"),
         );
         break;
       }
       case root + "garment-carry/prepareGarmentCarrying.ts":
-        insert("carry(posed, places, unturned);", begin("carry"), end("carry"));
-        insert("settle(places, pierced);", begin("settle"), end("settle"));
+        code.replace("else carry(posed, places, unturned && ((face) => { (turns ??= []).push(face); }));",
+          "else { " + begin("carry") + "carry(posed, places, unturned && ((face) => { (turns ??= []).push(face); }));" +
+          end("carry") + " }", "Expected one non-neutral carry");
+        code.replace("const movement = settle(places, pierced && ((face, other) => { (pairs ??= []).push(face, other); }));",
+          begin("settle") + "const movement = settle(places, pierced && ((face, other) => { (pairs ??= []).push(face, other); }));" +
+          end("settle"), "Expected one carrying settlement");
         break;
-      case "packages/human/src/internal/model/bindDressingFit.ts":
+      case root + "dressing/createDressingFit.ts":
         insert("const limit = limits[index]!;", begin("check") + "try {\n");
-        insert("boxes.push(box);", "", "} finally { " + end("check") + " }");
+        insert("boxes.push(drawBox);", "", "} finally { " + end("check") + " }");
         break;
       case root + "garment-carry/prepareGarmentSettle.ts":
-        insert("const since: number = round % EVERY;", mark('kind: "round"'));
+        for (const declaration of ["let round: number", "let round"])
+          insert("for (" + declaration + " = 0; round < FINISH; ++round) {", "", mark('kind: "round"'));
         break;
       case root + "loose-simulation/solveSheetRest.ts":
-        insert(
-          "const way: number = look > 0 ? goneFrom(looked) : Infinity;",
-          "",
-          mark('kind: "look", movement: look === 0 ? null : way'),
-        );
+        insert("for (let look: number = 0; look < LOOKS && budget.left >= 0; ++look) {",
+          "let observedMovement: number | null = null;\n", mark('kind: "look", movement: observedMovement'));
+        code.replace("fastest = goneFrom(looked) / took;",
+          "observedMovement = goneFrom(looked); fastest = observedMovement / took;",
+          "Expected one accepted displacement");
         break;
       case root + "loose-simulation/sweepMeshes.ts":
         insert(
@@ -98,7 +101,7 @@ export function markGarment() {
     );
     files.add(file);
     return `import * as garmentChannel from "node:diagnostics_channel";
-const garmentMarks = garmentChannel.channel("${GARMENT_CHANNEL}");\n${text}`;
+const garmentMarks = garmentChannel.channel("${GARMENT_CHANNEL}");\n${code.finish()}`;
   }
   return {
     instrument,

@@ -1,16 +1,12 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieModelMaterial,
   IAutoMovieEnvironmentRoomFace,
   IAutoMovieSoundAbsorption,
   IAutoMovieSoundRoomFace,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-const { cross, length, subtract } = AutoMovieGeometryVector3;
+import { areaOfPolygon } from "../sound-rooms/areaOfPolygon";
 
 /** What an empty passage takes. */
 const OPEN: IAutoMovieSoundAbsorption = {
@@ -48,7 +44,7 @@ export function soundRoomFaces(
       0,
     );
     // Parts that stand before one another cover no more than the opening.
-    const whole: number = Math.max(areaOf(outline), covered);
+    const whole: number = Math.max(areaOfPolygon(outline), covered);
     const parts: ICovered[] = [];
     for (const { material, area } of fill) {
       const absorption: IAutoMovieSoundAbsorption | null = known(material);
@@ -74,23 +70,6 @@ export function soundRoomFaces(
 interface ICovered {
   readonly share: number;
   readonly absorption: IAutoMovieSoundAbsorption;
-}
-
-/** The area of a flat outline in square metres. */
-function areaOf(outline: readonly IAutoMovieVector3[]): number {
-  let x: number = 0;
-  let y: number = 0;
-  let z: number = 0;
-  for (let index: number = 2; index < outline.length; ++index) {
-    const turn: IAutoMovieVector3 = cross(
-      subtract(outline[index - 1]!, outline[0]!),
-      subtract(outline[index]!, outline[0]!),
-    );
-    x += turn.x;
-    y += turn.y;
-    z += turn.z;
-  }
-  return length({ x, y, z }) / 2;
 }
 
 /** The shares of several surfaces side by side, at every centre that one of them names. */

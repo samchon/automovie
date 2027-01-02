@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMath, AutoMovieGeometrySceneGraphOperations } from "@automovie/geometry";
 import type { IAutoMovieDrivenCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { expect, test, vi } from "vitest";
+import { test, vi } from "vitest";
 
 import { layHumanTurnCurves } from "./layHumanTurnCurves";
 
@@ -48,7 +48,7 @@ test.each([[[12, 24]], [[10, 20, 30]]])("shapes read at the angles %j hold a poi
   for (let angle: number = 0; angle <= angles.at(-1)!; angle += 0.25)
     for (const axis of [0, 1] as const) {
       const held: number = angles.reduce((sum, at, i): number => sum + weights[i]!(angle) * moved(at)[axis], 0);
-      expect(Math.abs(held - moved(angle)[axis]), `${angle} degrees`).toBeLessThan(4e-6);
+      assert.ok(Math.abs(held - moved(angle)[axis]) < 4e-6, `${angle} degrees`);
     }
 });
 

@@ -45,19 +45,25 @@ function rebuild(
       }
     }
     const next: unknown[] = [];
+    let changed: boolean = false;
     for (let index: number = 0; index <= last; ++index) {
       const own: readonly AutoMovieGeometryRigReadingOperations.IReadingRemedy[] | undefined = byIndex.get(index);
       if (own === undefined) {
         if (index < entries.length) next.push(entries[index]);
       } else if (isLeftOut(own, depth + 1) === false) {
-        next.push(change(entries[index], own, depth + 1));
-      }
+        const entry: unknown = change(entries[index], own, depth + 1);
+        if (!Object.is(entry, entries[index])) changed = true;
+        next.push(entry);
+      } else if (index < entries.length) changed = true;
     }
+    if (!changed && next.length === entries.length)
+      return value;
     return next;
   }
-  const fields: Record<string, unknown> = {
-    ...(value as Record<string, unknown>),
-  };
+  const original: Readonly<Record<string, unknown>> = value === undefined
+    ? {}
+    : value as Record<string, unknown>;
+  const fields: Record<string, unknown> = { ...original };
   const byName: Map<string, AutoMovieGeometryRigReadingOperations.IReadingRemedy[]> = new Map<string, AutoMovieGeometryRigReadingOperations.IReadingRemedy[]>();
   for (let i: number = 0; i < remedies.length; ++i) {
     const remedy: AutoMovieGeometryRigReadingOperations.IReadingRemedy = remedies[i]!;
@@ -70,11 +76,24 @@ function rebuild(
       group.push(remedy);
     }
   }
+  let changed: boolean = false;
   for (const [name, own] of byName) {
-    if (isLeftOut(own, depth + 1)) delete fields[name];
-    else fields[name] = change(fields[name], own, depth + 1);
+    if (isLeftOut(own, depth + 1)) {
+      if (Object.hasOwn(fields, name)) {
+        delete fields[name];
+        changed = true;
+      }
+    } else {
+      const present = Object.hasOwn(fields, name);
+      const previous: unknown = present ? fields[name] : undefined;
+      const next: unknown = change(previous, own, depth + 1);
+      if (!Object.is(next, previous) || (!present && own.some((one) => one.at.length === depth + 1 && "to" in one))) {
+        Object.defineProperty(fields, name, { value: next, enumerable: true, writable: true, configurable: true });
+        changed = true;
+      }
+    }
   }
-  return fields;
+  return changed ? fields : value;
 }
 
 function change(

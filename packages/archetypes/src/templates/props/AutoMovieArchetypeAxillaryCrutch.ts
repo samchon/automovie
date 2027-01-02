@@ -1,3 +1,4 @@
+import { AXILLARY_CRUTCH_REFERENCE } from "../../internal/templates/axillary-crutch/aid-parts/AXILLARY_CRUTCH_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareAxillaryCrutchPart } from "../../internal/templates/axillary-crutch/aid-parts/declareAxillaryCrutchPart";
@@ -6,7 +7,6 @@ import { AXILLARY_CRUTCH_BANDS } from "../../internal/templates/axillary-crutch/
 import { AXILLARY_CRUTCH_COLORS } from "../../internal/templates/axillary-crutch/handheld-accessories/AXILLARY_CRUTCH_COLORS";
 
 import { AXILLARY_CRUTCH_UNITS } from "../../internal/templates/axillary-crutch/handheld-accessories/AXILLARY_CRUTCH_UNITS";
-
 
 export namespace AutoMovieArchetypeAxillaryCrutch {
   /** Detail level shared by this template's authored parameter records. */
@@ -20,8 +20,8 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
    * It stands on its rubber foot at the origin with its stated places. The reference mass holds
    * for the reference sizes, and any other crutch weighs by its matter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareAxillaryCrutchPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareAxillaryCrutchPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -105,15 +105,5 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
       | "padHeight"
       | "padDepth"
     >
-  > = {
-    diameter: 0.022,
-    mass: 1,
-    gripLength: 0.115,
-    gripHeight: 0.81,
-    splitHeight: 0.42,
-    railHeight: 0.55,
-    padWidth: 0.18,
-    padDepth: 0.06,
-    padHeight: 0.04,
-  };
+  > = AXILLARY_CRUTCH_REFERENCE;
 }

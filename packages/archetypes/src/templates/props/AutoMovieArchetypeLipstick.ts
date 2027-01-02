@@ -1,3 +1,4 @@
+import { LIPSTICK_REFERENCE } from "../../internal/templates/props-equipment/table-prop-parts/LIPSTICK_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
 import { GROOMING_PROP_DRAW_BANDS } from "../../internal/templates/props-equipment/handheld-accessories/GROOMING_PROP_DRAW_BANDS";
 import { GROOMING_PROP_DRAW_UNITS } from "../../internal/templates/props-equipment/handheld-accessories/GROOMING_PROP_DRAW_UNITS";
@@ -14,8 +15,8 @@ export namespace AutoMovieArchetypeLipstick {
    * and has the same places and controls. `twistGrip` is the hold on its ring. Another one
    * weighs by plastic and wax unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareLipstickPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLipstickPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -116,9 +117,5 @@ export namespace AutoMovieArchetypeLipstick {
    */
   export const REFERENCE: Readonly<
     Pick<IParams, "exposure" | "tipDiameter" | "mass">
-  > = {
-    exposure: 0.015,
-    tipDiameter: 0.0126,
-    mass: 0.02,
-  };
+  > = LIPSTICK_REFERENCE;
 }

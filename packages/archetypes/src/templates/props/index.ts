@@ -142,3 +142,5 @@ export * from "./AutoMovieArchetypeWateringCan";
 export * from "./AutoMovieArchetypeZipperPouch";
 export * from "./household";
 export * from "./tool";
+export * from "./AutoMovieArchetypePotLid";
+export * from "./AutoMovieArchetypeTabletopCard";

@@ -3,7 +3,7 @@ import type { AutoMovieCompilerSide, IAutoMovieResolvedContact, IAutoMovieStaged
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
-import type { IMovingContact } from "../mass-movement/IMovingContact";
+import { readBearingAt } from "./readBearingAt";
 import { readMass } from "./readMass";
 import type { ISupportAt } from "./ISupportAt";
 
@@ -41,15 +41,11 @@ export function activeSupports(
     // Read geometry, centre and wrench on the same side of that cut.
     const side: AutoMovieCompilerSide = second === record.interval.end &&
       record.interval.start < second ? "left" : "right";
-    const contacts: ReturnType<typeof passes.readContacts> = passes.readContacts(
-      { staging, schedule, pieces, bodies, phase, second, side, slips: false },
-    );
     // Read the supports at their current places. A burden already acts on the group through
     // its applied force, so the contacts by which the group carries it cannot bear the group.
-    const bearing: readonly IAutoMovieResolvedContact[] = contacts.value
-      .filter(({ at, patches }: IMovingContact) =>
-        !patches?.separatedAtAnchor && record.bearing.includes(at.relation))
-      .map(({ at }) => at);
+    const bearing = readBearingAt(passes, {
+      staging, schedule, pieces, bodies, phase, second, side, slips: false,
+    })((relation) => record.bearing.includes(relation));
     const result = { side, bearing } as const;
     readings.set(record, result);
     return result;

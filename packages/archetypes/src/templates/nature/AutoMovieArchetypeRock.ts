@@ -1,3 +1,6 @@
+import { ROCK_BANDS } from "../../internal/templates/rock/ROCK_BANDS";
+import { ROCK_COLOR } from "../../internal/templates/rock/ROCK_COLOR";
+import { ROCK_UNITS } from "../../internal/templates/rock/ROCK_UNITS";
 import type { AutoMovieModelMaterial, AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { declareRockPart } from "../../internal/templates/rock/declareRockPart";
@@ -20,7 +23,7 @@ export namespace AutoMovieArchetypeRock {
   export type Source = "published" | "specimen";
 
   /** The color of a stone that names none. */
-  export const COLOR: string = "#5c5852";
+  export const COLOR: string = ROCK_COLOR;
 
   /** The parameters. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -44,21 +47,10 @@ export namespace AutoMovieArchetypeRock {
   export const FORMS: readonly Form[] = ["ball", "irregular"];
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    diameter: "m", gravity: "",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = ROCK_UNITS;
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: Readonly<Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>> = {
-    cobble: {
-      diameter: { minimum: 0.064, maximum: 0.256, unit: "m", source: { type: "estimate", reason: "Udden-Wentworth cobble size class." } },
-      gravity: { minimum: 2.6, maximum: 2.72, unit: "", source: { type: "estimate", reason: "Granite specific gravity." } },
-    },
-    boulder: {
-      diameter: { minimum: 0.256, maximum: 1.024, unit: "m", source: { type: "estimate", reason: "Udden-Wentworth boulder size class." } },
-      gravity: { minimum: 2.6, maximum: 2.72, unit: "", source: { type: "estimate", reason: "Granite specific gravity." } },
-    },
-  };
+  export const BANDS: Readonly<Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>> = ROCK_BANDS;
 
   /** The names a caller may choose from. */
   export const CHOICES = { kind: KINDS } as const;
@@ -89,7 +81,7 @@ export namespace AutoMovieArchetypeRock {
    *
    * @param params The kind, the form and the sizes.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareRockPart(params, BANDS, COLOR, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRockPart(params);
   }
 }

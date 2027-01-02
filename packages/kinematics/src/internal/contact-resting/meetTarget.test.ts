@@ -72,6 +72,101 @@ describe("A contact at a second that nobody states", (): void => {
     assert.deepEqual(ask([statements[0]!, keyed], (answer) => answer), constant);
   });
 
+  test("a moving keyed hold and a constant keyed miss keep their own branches and findings", () => {
+    const statements = chases(3);
+    const goal = statements[1]!;
+    assert.ok(goal.type === "goal" && goal.aim.type === "frame");
+    const moving = {
+      type: "held" as const,
+      value: { keys: [
+        { at: atMoment("begin"), value: 0, rate: 0.25 }, { at: atMoment("end"), value: 1, rate: 0.25 },
+      ] },
+    };
+    const movingAnswer = ask(
+      [statements[0]!, { ...goal, aim: { ...goal.aim, hold: { ...goal.aim.hold, x: moving } } }],
+      (answer, cartAt) => {
+        assert.ok(answer.success && answer.value !== null);
+        const least = answer.value.bound.least;
+        // Independent root: box speed 3 m/s covers the distance to the moving cart target.
+        let low = 0;
+        let high = 4;
+        for (let i = 0; i < 60; ++i) {
+          const mid = (low + high) / 2;
+          const offset = mid / 4;
+          if (3 * mid < AutoMovieGeometryMath.hypot(1 - offset, cartAt(mid))) low = mid;
+          else high = mid;
+        }
+        near(3 * least, AutoMovieGeometryMath.hypot(1 - least / 4, cartAt(least)), 0.01, "moving keyed way");
+        assert.ok(Math.abs(least - high) <= 1e-2, `least ${least} vs root ${high}`);
+        assert.ok(3 * (least - 0.05) < AutoMovieGeometryMath.hypot(1 - (least - 0.05) / 4, cartAt(least - 0.05)));
+        return answer;
+      },
+    );
+    assert.ok(movingAnswer.success && movingAnswer.value !== null);
+    const split = {
+      type: "held" as const,
+      value: { keys: [
+        { at: atMoment("begin"), value: 0, rate: 0.25 },
+        { at: atMoment("half"), value: 0.5, rate: 0.25 },
+        { at: atMoment("end"), value: 1, rate: 0.25 },
+      ] },
+    };
+    const splitAnswer = ask(
+      [statements[0]!, { ...goal, aim: { ...goal.aim, hold: { ...goal.aim.hold, x: split } } }],
+      (answer) => answer,
+    );
+    assert.ok(splitAnswer.success && splitAnswer.value !== null);
+    assert.ok(Math.abs(splitAnswer.value.bound.least - movingAnswer.value.bound.least) <= 1e-9);
+
+    // Without rates the endpoints stand still. A midpoint has the mean
+    // slope of the adjacent chords, so the first half is a different cubic.
+    for (const middle of [false, true]) {
+      const x = { type: "held" as const, value: { keys: [
+        { at: atMoment("begin"), value: 0 },
+        ...(middle ? [{ at: atMoment("half"), value: 0.5 }] : []),
+        { at: atMoment("end"), value: 1 },
+      ] } };
+      ask([statements[0]!, { ...goal, aim: { ...goal.aim, hold: { ...goal.aim.hold, x } } }], (answer, cartAt) => {
+        assert.ok(answer.success && answer.value !== null);
+        const distance = (second: number) => {
+          const u = second / (middle ? 2 : 4);
+          const offset = middle ? u * u * (1 - u / 2) : u * u * (3 - 2 * u);
+          return AutoMovieGeometryMath.hypot(1 - offset, cartAt(second));
+        };
+        let low = 0;
+        let high = 2;
+        assert.ok(3 * high >= distance(high));
+        for (let i = 0; i < 60; ++i) {
+          const mid = (low + high) / 2;
+          if (3 * mid < distance(mid)) low = mid;
+          else high = mid;
+        }
+        const least = answer.value.bound.least;
+        assert.ok(least > 0.05 && least <= 2);
+        near(3 * least, distance(least), 0.01, "moving keyed way with inferred rates");
+        assert.ok(Math.abs(least - high) <= 1e-2);
+        assert.ok(3 * (least - 0.05) < distance(least - 0.05));
+      });
+    }
+
+    const slow = chases(0.1);
+    const slowGoal = slow[1]!;
+    assert.ok(slowGoal.type === "goal" && slowGoal.aim.type === "frame");
+    const constant = {
+      type: "held" as const,
+      value: { keys: [
+        { at: atMoment("begin"), value: 0 }, { at: atMoment("end"), value: 0 },
+      ] },
+    };
+    const keyedMiss = ask([slow[0]!, { ...slowGoal, aim: { ...slowGoal.aim, hold: { ...slowGoal.aim.hold, x: constant } } }], (answer) => answer);
+    assert.ok(!keyedMiss.success);
+    assert.ok(keyedMiss.errors.some(({ kind }) => kind === "undecided"));
+    assert.ok(keyedMiss.value !== null);
+    const numericMiss = ask(chases(0.1), (answer) => answer);
+    assert.ok(!numericMiss.success);
+    assert.ok(numericMiss.errors.some(({ kind }) => kind === "missed"));
+  });
+
   test("it comes when the way in the wanted time is as long as the way to where the target is then", (): void => {
     ask(chases(3), (answer, cartAt) => {
       assert.ok(answer.success && answer.value !== null);
@@ -307,5 +402,7 @@ test("meetTarget certifies unreachable cubic moving targets in O(1) reads and re
     assert.equal(answer.success, false);
     assert.ok(answer.value !== null, "undecided moving target must retain fallback bound");
     assert.equal(answer.errors[0]?.kind, "undecided");
+    assert.ok(answer.errors.every(({ kind }) => kind !== "missed"));
+    assert.ok(answer.value.bound.least >= 0 && answer.value.bound.least <= 4);
   });
 });

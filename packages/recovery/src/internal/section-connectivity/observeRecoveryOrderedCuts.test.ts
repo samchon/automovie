@@ -186,6 +186,9 @@ describe("observeRecoveryOrderedCuts", (): void => {
     assert.match(refused.errors[0]?.reason ?? "", /saved and raw contour counts differ/u);
     const invalid: [string, number[]][] = [
       ["duplicate", [originalIds[1], ...originalIds.slice(1)]],
+      ["fractional", [0.5, ...originalIds.slice(1)]],
+      ["unsafe", [Number.MAX_SAFE_INTEGER + 1, ...originalIds.slice(1)]],
+      ["unordered", [Number.NaN, ...originalIds.slice(1)]],
       ["negative", [-1, ...originalIds.slice(1)]],
       ["short", originalIds.slice(1)],
     ];

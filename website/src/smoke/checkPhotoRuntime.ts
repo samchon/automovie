@@ -1,4 +1,4 @@
-import { loadFaceFit } from "@automovie/recovery/photo";
+import { loadFaceFit } from "@automovie/recovery";
 import assert from "node:assert/strict";
 import type { Locator, Page, Request } from "playwright-core";
 

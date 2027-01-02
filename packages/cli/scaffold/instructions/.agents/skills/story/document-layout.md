@@ -12,9 +12,12 @@ Create only locations you use.
 | `docs/body/treatments/NNN-event.md` | Events, causes, effects and reveals |
 | `docs/body/scripts/NNN-part/NNN-episode.md` | Draft scenes and dialogue grouped by release |
 | `docs/body/screenplay/<film>/NNN-<scene>.md` | Final text of one scene |
-| `docs/research/index.md`, `docs/research/<discipline>/<topic>.md` | Source index and studies |
-| `references/`, ignored `references/private/` | Retained originals, private where rights are unconfirmed |
-| `docs/acceptance/<output>.md`, `docs/acceptance/catalog.md` | Acceptance records |
+| `docs/research/index.md` | Source index |
+| `docs/research/<discipline>/<topic>.md` | Studies |
+| `references/` | Retained originals |
+| Ignored `references/private/` | Private originals where rights are unconfirmed |
+| `docs/acceptance/<output>.md` | Acceptance record for one output |
+| `docs/acceptance/catalog.md` | Acceptance catalog |
 | Ignored `docs/review/draft/<layer>/<relative-file>.md` | Unit reviews |
 | Ignored `docs/review/draft/<layer>/verdict/index.md` | Findings, decisions and verdict of a pass |
 

@@ -260,6 +260,17 @@ describe("ingestGltfDocument", (): void => {
         /target path "pointer"/u,
       ],
       ["without a sampler", ({ channel }: IAnimatedDocument): AnimationChannel => channel.setSampler(null), /has no sampler/u],
+      ["with a single VEC2 masquerading as two times", ({ time }) => time.setType("VEC2"), /float SCALAR/u],
+      ["with integral times", ({ time }) => time.setArray(new Uint16Array([0, 1])), /float SCALAR/u],
+      ["with six scalar translations", ({ values }) => values.setType("SCALAR"), /translation output/u],
+      ["with normalized integer translations", ({ values }) => values.setArray(new Int16Array(6)).setNormalized(true), /translation output/u],
+      ["with a nonfinite translation", ({ values }) => values.setArray(Float32Array.of(1, 2, 3, 4, Infinity, 6)), /component 4/u],
+      ["with a nonfinite cubic tangent", ({ sampler, values }) => {
+        sampler.setInterpolation("CUBICSPLINE");
+        const data: Float32Array = new Float32Array(18);
+        data[17] = NaN;
+        values.setArray(data);
+      }, /component 17/u],
       ["without a time accessor", ({ sampler }: IAnimatedDocument): AnimationSampler => sampler.setInput(null), /no key times/u],
       ["without a value accessor", ({ sampler }: IAnimatedDocument): AnimationSampler => sampler.setOutput(null), /no values/u],
       ["without time data", ({ time }: IAnimatedDocument): Accessor => time.setArray(null), /no key times/u],
@@ -349,3 +360,67 @@ function animatedDocument(): IAnimatedDocument {
   document.createAnimation().addSampler(sampler).addChannel(channel);
   return { document, time, values, sampler, channel };
 }
+
+test("a malformed target does not reserve the property but a retained target does", (): void => {
+  const { document, time, values }: IAnimatedDocument = animatedDocument();
+  const target: Node = document.getRoot().listNodes()[0]!;
+  const animation: Animation = document.getRoot().listAnimations()[0]!;
+  values.setType("SCALAR");
+  for (const x of [3, 7]) {
+    const output: Accessor = document.createAccessor().setType("VEC3").setArray(Float32Array.of(0, 0, 0, x, 0, 0));
+    const sampler: AnimationSampler = document.createAnimationSampler().setInput(time).setOutput(output);
+    animation.addSampler(sampler).addChannel(document.createAnimationChannel()
+      .setTargetNode(target).setTargetPath("translation").setSampler(sampler));
+  }
+  const result = AutoMovieIngestDocument.ingestDocument(document);
+  assert.deepEqual(result.findings?.map(({ path }) => path), ["animations[0].channels[0]", "animations[0].channels[2]"]);
+  assert.match(result.findings![1]!.reason, /already moves the translation/u);
+  assert.deepEqual(result.clips[0]!.tracks.map(({ values }) => values), [[0, 0, 0, 3, 0, 0]]);
+});
+
+test.each([8, 16])("one document clock read supplies %i independent takes and resets on edit", (count: number): void => {
+  const { document, time, values }: IAnimatedDocument = animatedDocument();
+  const target: Node = document.getRoot().listNodes()[0]!;
+  let reads: number = 0;
+  const input = Float32Array.of(0, 1);
+  time.setArray(new Proxy(input, {
+    get(array, property): unknown {
+      if (property === Symbol.iterator) {
+        ++reads;
+        return array[Symbol.iterator].bind(array);
+      }
+      return Reflect.get(array, property, array);
+    },
+  }));
+  for (let i: number = 1; i < count; ++i) {
+    const sampler = document.createAnimationSampler().setInput(time).setOutput(values);
+    document.createAnimation().addSampler(sampler).addChannel(document.createAnimationChannel()
+      .setTargetNode(target).setTargetPath("translation").setSampler(sampler));
+  }
+  for (const end of [1, 0, 2, 1]) {
+    input[1] = end;
+    reads = 0;
+    const result = AutoMovieIngestDocument.ingestDocument(document);
+    assert.equal(reads, 1);
+    assert.equal(result.clips.length, count);
+    if (end === 0) {
+      assert.deepEqual(result.findings?.map(({ path }) => path),
+        Array.from({ length: count }, (_, i: number) => `animations[${i}].channels[0]`));
+      assert.ok(result.clips.every(({ tracks }) => tracks.length === 0));
+    } else {
+      assert.equal(result.findings, undefined);
+      result.clips[0]!.tracks[0]!.times[1] = 99;
+      result.clips[0]!.tracks[0]!.values[0] = 88;
+      for (const clip of result.clips.slice(1)) {
+        assert.deepEqual(clip.tracks[0]!.times, [0, end]);
+        assert.equal(clip.tracks[0]!.values[0], 0);
+      }
+      assert.equal(input[1], end);
+    }
+    // Reopening the input separately for every take exceeds the import budget.
+    reads = 0;
+    for (let i: number = 0; i < count; ++i)
+      assert.deepEqual(Array.from(time.getArray()!), [0, end]);
+    assert.equal(reads, count);
+  }
+});

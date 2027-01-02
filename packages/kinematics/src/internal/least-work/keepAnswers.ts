@@ -25,6 +25,9 @@ import { looseCuts } from "./looseCuts";
 import { prepareWantedPlaces } from "./prepareWantedPlaces";
 import { readsMass } from "./readsMass";
 
+// Only the lookup result is shared. Each requirement still produces its own answer.
+const NO_PRIOR: IStanding = Object.freeze({ whole: null, sources: Object.freeze([]) });
+
 /**
  * Prepare to give the answers of earlier looks that still stand.
  *
@@ -45,6 +48,7 @@ export function keepAnswers(
   read: IRead,
 ) => IStanding {
   const { last, beside = [] } = props;
+  if (last === null && beside.length === 0) return () => NO_PRIOR;
   // A look that left the balance out answers everything else, and an earlier one the balance.
   const balanced: ILast | null = balancedLook(last);
   const looks: Readonly<Record<Exclude<keyof IAnswers, "clearances">, readonly ILast[]>> = {

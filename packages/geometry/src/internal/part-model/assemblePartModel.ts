@@ -126,6 +126,9 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { facing } from "../rigid-transforms/transform/facing";
 import { identity } from "../rigid-transforms/transform/identity";
+import { copyChildPartRows } from "./copyChildPartRows";
+import { preparePartRestById } from "./preparePartRestById";
+import { preparePartRows } from "./preparePartRows";
 import { of } from "../rigid-transforms/transform/of";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -176,6 +179,7 @@ import { compilePartLine } from "./compilePartLine";
 import { compilePartWeb } from "./compilePartWeb";
 import { prepareCage } from "../shape-term/prepareCage";
 import { divideAllocated } from "./divideAllocated";
+import { massAtMeasuredDensity } from "./massAtMeasuredDensity";
 import { evaluatePartExpression } from "./evaluatePartExpression";
 import { expandPartCourse } from "./expandPartCourse";
 import { createPartGroupReader } from "./createPartGroupReader";
@@ -242,6 +246,7 @@ export function assemblePartModel(
   const result = modelResult("model.assembly", (issues: ModelIssues): IAutoMovieGeometryPartCompiled => {
     const coats: Array<Parameters<typeof applyPartCoats>[0][number]> = [];
     const draws = collectPartDraws(input.drawn);
+    const partRows = preparePartRows();
     const expandPartGroups = createPartGroupReader();
     const activeRefs: Set<string> = new Set();
     const substances = new Map<string, IAutoMovieModelSubstance>();
@@ -302,6 +307,9 @@ export function assemblePartModel(
     };
     const baseValues: Readonly<Record<string, number>> = input.bindings ?? {};
     const baseUnits: Readonly<Record<string, string>> = input.units ?? {};
+    if (input.root.densityFrom !== undefined)
+      issues.tell("model.mass", "conflict", ["root", "densityFrom"],
+        "A density source requires an enclosing assembly.");
     const rootTree: ISubtree = buildUse(
       input.root,
       [input.id],
@@ -608,10 +616,12 @@ export function assemblePartModel(
 
     const compiledYields = assembleDeformables(rootTree.yields, holdRemap);
 
-    const partRestById: Map<string, IAutoMovieTransform> = new Map(
-      parts.map((part) => [part.id, part.transform ?? identity()]),
-    );
-    const spans: IAutoMovieCompiledModel.ILine[] = rootTree.lines.map(
+    const spans: IAutoMovieCompiledModel.ILine[] = rootTree.lines.length === 0 ? [] : (() => {
+      let index: Map<string, IAutoMovieTransform> | undefined;
+      const partRestById = {
+        get: (id: string) => (index ??= preparePartRestById(parts)).get(id),
+      };
+      return rootTree.lines.map(
       (lineSpec: IPartLineSpec): IAutoMovieCompiledModel.ILine =>
         finalizePartLine(
           lineSpec,
@@ -654,7 +664,8 @@ export function assemblePartModel(
             return finalId;
           },
         ),
-    );
+      );
+    })();
 
     const lights: IAutoMovieModel.ILight[] = rootTree.lights.map(
       (entry: ISubtreeLight): IAutoMovieModel.ILight => ({
@@ -694,6 +705,8 @@ export function assemblePartModel(
           const linkFrame: IAutoMovieTransform = linkFramesMap.get(occ.link) ?? identity();
           return {
             path: occ.path,
+            ...(occ.measured && { measured: occ.measured }),
+            ...(occ.continuation && { continuation: true as const }),
             link: occ.link,
             frameInLink: occ.frameInLink,
             restFrame: compose(linkFrame, occ.frameInLink),
@@ -780,6 +793,7 @@ export function assemblePartModel(
       ...draws.finish(properties?.mass),
     };
 
+    let sceneJointIds: Record<string, string> | undefined;
     const scene: IAutoMovieModel = {
       id: input.id,
       name: input.id,
@@ -797,7 +811,10 @@ export function assemblePartModel(
             ...(contact && { contact }),
           }
         : null,
-      affordances: scenePlaces(affordances, joints, linkFramesMap),
+      affordances: scenePlaces(affordances, joints, linkFramesMap, (name, joint) => {
+        sceneJointIds ??= {};
+        setOwnProperty(sceneJointIds, name, joint);
+      }),
       asset: null,
       ...(lights.length > 0 ? { lights } : {}),
       ...(rootTree.outputs.length > 0 ? { outputs: rootTree.outputs } : {}),
@@ -821,6 +838,7 @@ export function assemblePartModel(
       model: compiledModel,
       ...(rootTree.partLaws && { partLaws: rootTree.partLaws }),
       scene,
+      ...(sceneJointIds && { sceneJointIds }),
       fixedParts,
       features,
       contacts,
@@ -1004,10 +1022,11 @@ export function assemblePartModel(
               },
             },
             use.slot,
-            mergedValues,
-            mergedUnits,
-            sourcePath,
+            enclosingValues,
+            enclosingUnits,
+            authoredUsePath(sourcePath),
             issues,
+            { values: mergedValues, units: mergedUnits },
           );
           const mount = use.slot.demand?.mount;
           if (mount !== undefined && !result.ports.has(mount)) result.unmounted = true;
@@ -1706,6 +1725,7 @@ export function assemblePartModel(
         });
       }
 
+      let measured: ISubtreeOccurrence["measured"];
       if (boundElement && preparedElement) {
         const {
           elementPath,
@@ -1956,6 +1976,7 @@ export function assemblePartModel(
           if (weight.kg > 0 && weight.kg !== Infinity) {
             if (totalVolume > 0) {
               const firstItem = tree.massItems.length;
+              measured = { kg: weight.kg, volume: totalVolume };
               let assigned = 0;
               let largest = 0;
               let largestIndex = -1;
@@ -2174,6 +2195,7 @@ export function assemblePartModel(
             if (totalVolume > 0) {
               tree.pendingAllocated.push({
                 share: share ?? null,
+                ...(share === undefined && { plain: true as const }),
                 volume: totalVolume,
                 path: [...elementPath, "weight", ...(share === undefined ? [] : ["share"])],
                 cells: cellEntries.map((cell) => ({
@@ -2268,6 +2290,7 @@ export function assemblePartModel(
       }
       tree.occurrences.push({
         path: occPath,
+        ...(measured && { measured }),
         link: tree.rootLink,
         frameInLink: identity(),
         ...detail,
@@ -3139,7 +3162,11 @@ export function assemblePartModel(
       choices: Readonly<Record<string, string>>,
       enclosingSeed?: number,
     ): ISubtree {
-      const tree: ISubtree = emptySubtree();
+      let materialized = false;
+      const tree: ISubtree = emptySubtree((owner) => {
+        materialized = true;
+        return partRows.read(owner);
+      });
       const absentCourseUses: Set<string> = new Set();
       const absentJoins: Set<string> = new Set();
       const selected = input.drawn || (!declaration.variants && !Object.keys(choices).length)
@@ -5026,6 +5053,11 @@ export function assemblePartModel(
           compareCodeUnits(a.child.label, b.child.label),
       );
 
+      let charges: {
+        readonly source: readonly string[];
+        readonly path: readonly (string | number)[];
+        readonly target: IPendingAllocated;
+      }[] | undefined;
       for (const placedChild of orderedPlaced) {
         const sub: ISubtree = placedChild.child.subtree;
         if (sub.partLaws) for (const scope of sub.partLaws) (tree.partLaws ??= []).push(scope);
@@ -5077,9 +5109,10 @@ export function assemblePartModel(
             position: placedChild.rootToMount.translation,
             rotation: placedChild.rootToMount.rotation,
           }));
-        const partIdMap: Map<string, string> = new Map();
+        let partIdMap: Map<string, string>;
         const targeted: number[] = [];
         if (bent) {
+          partIdMap = new Map();
           const origPart = sub.parts[0]!;
           const mappedMaterial: string | null =
             origPart.material !== null
@@ -5121,38 +5154,21 @@ export function assemblePartModel(
             });
           }
         } else {
-          for (const p of sub.parts) {
-            const newId: string = allocateId(usedNames, `${placedChild.child.label}:${p.id}`);
-            partIdMap.set(p.id, newId);
-            const targetLink: string = mapLink(p.link);
-            const isRoot: boolean = p.link === sub.rootLink;
-            const newSolids: IAutoMoviePhysicalShape[] =
-              p.solids.length === 0
-                ? []
-                : isRoot
-                  ? p.solids.map((s) => ({
-                      ...s,
-                      id: p.solids.length === 1 ? newId : allocateId(usedNames, `${newId}#s`),
-                      transform: getRootMount()(s.transform),
-                    }))
-                  : p.solids.map((s) => ({
-                      ...s,
-                      id: p.solids.length === 1 ? newId : allocateId(usedNames, `${newId}#s`),
-                    }));
-            if (p.geometry.type === "mesh" && p.geometry.mesh.targets?.length)
-              targeted.push(tree.parts.length);
-            tree.parts.push({
-              ...p,
-              id: newId,
-              link: targetLink,
-              frameInLink: mapFrame(p.link, p.frameInLink),
-              material:
-                p.material !== null
-                  ? (materialIdMap?.get(p.material) ?? p.material)
-                  : null,
-              solids: newSolids,
-            });
-          }
+          const deferred = !materialized && orderedPlaced.length === 1 && !materialIdMap &&
+            mapLink(sub.rootLink) === tree.rootLink
+            ? partRows.defer(tree, sub, placedChild.child.label, placedChild.rootToMount, usedNames)
+            : undefined;
+          partIdMap = deferred ?? copyChildPartRows(sub.parts, {
+            label: placedChild.child.label,
+            rootLink: sub.rootLink,
+            usedNames,
+            materialIdMap,
+            targeted,
+            target: tree.parts,
+            mapLink,
+            mapFrame,
+            getRootMount,
+          });
         }
         childPartIds.set(placedChild.child, partIdMap);
         if (sub.absentCourse) tree.absentCourse = true;
@@ -5224,6 +5240,7 @@ export function assemblePartModel(
             position: placedChild.rootToMount.translation,
             rotation: placedChild.rootToMount.rotation,
           }));
+        const firstPending = tree.pendingAllocated.length;
         if (bent) {
           const segs = bent.lowered.segments;
           const segCount: number = segs.length;
@@ -5380,6 +5397,19 @@ export function assemblePartModel(
               });
             }
           }
+        }
+        const use = assembly.uses[placedChild.child.useName]!;
+        if (use.densityFrom !== undefined) {
+          const path = [...authoredUsePath(sourcePath), "part", "uses", placedChild.child.useName, "densityFrom"];
+          const target = tree.pendingAllocated[firstPending];
+          // A failed relation cannot silently become a share of the remainder.
+          tree.pendingAllocated.length = firstPending;
+          if (use.share !== undefined || sub.pendingAllocated.length !== 1 ||
+              !sub.pendingAllocated[0]!.plain || !target ||
+              sub.occurrences.length !== 1 || sub.occurrences[0]!.path.length !== occPath.length + 1)
+            issues.tell("model.mass", "conflict", path,
+              "A density reference requires a direct allocated leaf without a share or relative density.");
+          else (charges ??= []).push({ source: use.densityFrom, path, target });
         }
         if (sub.drawingGroups && sub.drawingGroups.length > 0) {
           tree.drawingGroups ??= [];
@@ -5674,9 +5704,10 @@ export function assemblePartModel(
 
         for (const occ of sub.occurrences) {
           if (bent && bent.lowered.segments.some((seg) => seg.drawingForm)) {
-            for (const seg of bent.lowered.segments)
+            for (const [index, seg] of bent.lowered.segments.entries())
               tree.occurrences.push({
                 ...occ,
+                ...(index > 0 && { continuation: true as const }),
                 link: seg.linkId,
                 frameInLink: seg.frameInLink,
                 partIds: [seg.partId],
@@ -5707,6 +5738,50 @@ export function assemblePartModel(
           );
         }
         for (const one of sub.images) tree.images.push(one);
+      }
+
+      if (charges) {
+        // Index the completed assembly once. A literal label can coincide with
+        // a generated copy label. Neither occurrence wins that ambiguity.
+        const sources = new Map<string, ISubtreeOccurrence | null>();
+        for (const occurrence of tree.occurrences) {
+          if (occurrence.continuation) continue;
+          const key = JSON.stringify(occurrence.path.slice(occPath.length));
+          sources.set(key, sources.has(key) ? null : occurrence);
+        }
+        for (const { source, path, target } of charges) {
+          const key = JSON.stringify(source);
+          const measured = sources.get(key)?.measured;
+          if (!measured) {
+            issues.tell("model.mass", sources.has(key) ? "conflict" : "reference", path,
+              "The density source must identify exactly one measured leaf.", key);
+            continue;
+          }
+          const { kg, volume } = measured;
+          // Cubic scaling may overflow or erase a measured input.
+          if (kg > 0 && kg < Infinity && volume > 0 && volume < Infinity &&
+              target.volume > 0 && target.volume < Infinity) {
+            const mass = massAtMeasuredDensity(kg, target.volume, volume);
+            if (mass > 0 && mass < Infinity &&
+                target.cells.every((cell) => mass * cell.volumeFraction > 0)) {
+              for (const cell of target.cells) {
+                const partMass = mass * cell.volumeFraction;
+                tree.massItems.push({
+                  partId: cell.partId,
+                  link: cell.link,
+                  mass: partMass,
+                  localCom: cell.localCom,
+                  inertia: scale(cell.unitInertia, partMass),
+                  localInertiaRotation: cell.localInertiaRotation,
+                  path,
+                });
+              }
+              continue;
+            }
+          }
+          issues.tell("model.mass", "range", path,
+            "The measured mass, both volumes and the resulting mass must be positive and representable.", key);
+        }
       }
 
       // Compile assembly lines routed between child occurrence ports (before totalKg so line shares/densities participate).
@@ -7942,6 +8017,8 @@ interface ISubtreeSeam {
 }
 
 interface ISubtreeOccurrence extends IDetail {
+  readonly continuation?: true;
+  readonly measured?: IAutoMovieGeometryPartCompiled.IOccurrence["measured"];
   readonly shape?: IAutoMovieGeometryPartCompiled.IOccurrence["shape"];
   readonly strutWall?: IModelForm["strutWall"];
   readonly path: readonly string[];
@@ -8378,17 +8455,32 @@ function alignFrameToOutwardNormal(
   return facing(frame.translation, n, cross(n, perpZ));
 }
 
+/** Address a finding on the authored use. The assembly traversal otherwise
+ * names children relative to the part, omitting its wrapper. Consume the
+ * literal use name with its field even when the name itself is "uses". */
+function authoredUsePath(path: readonly (string | number)[]): readonly (string | number)[] {
+  const result: (string | number)[] = [];
+  for (let i = 0; i < path.length; ++i) {
+    if (path[i] === "uses") result.push("part", "uses", path[++i]!);
+    else result.push(path[i]!);
+  }
+  return result;
+}
+
 /** Whether an occurrence is the model itself and no part of an assembly in it. */
 function isRootOccurrence(occPath: readonly string[]): boolean {
   return occPath.length === 1;
 }
 
-function emptySubtree(): ISubtree {
+function emptySubtree(read?: (owner: ISubtree) => ISubtreePart[]): ISubtree {
+  let parts: ISubtreePart[] | undefined;
   const rootLink: string = "root";
   return {
     rootLink,
     links: new Map([[rootLink, { parent: null, restInParent: identity() }]]),
-    parts: [],
+    get parts(): ISubtreePart[] {
+      return (parts ??= read?.(this) ?? []);
+    },
     massItems: [],
     pendingAllocated: [],
     ports: new Map(),
@@ -8850,6 +8942,8 @@ function subtreeFromCompiled(
   for (const occ of compiled.occurrences) {
     tree.occurrences.push({
       path: [...occPath, ...occ.path.slice(1)],
+      ...(occ.measured && { measured: occ.measured }),
+      ...(occ.continuation && { continuation: true as const }),
       link: occ.link,
       frameInLink: occ.frameInLink,
       ...drawnIn(occ),
@@ -9237,6 +9331,7 @@ function scenePlaces(
   sites: IAutoMovieModelPlace[],
   joints: readonly IAutoMovieModelProducts.IJoint[],
   frames: ReadonlyMap<string, IAutoMovieTransform>,
+  renamed: (name: string, joint: string) => void,
 ): IAutoMovieModelPlace[] {
   if (!joints.length) return sites;
   const names: Map<string, number> = reserveIds(sites.map(({ id }) => id));
@@ -9264,6 +9359,7 @@ function scenePlaces(
             ...(range[0] < home && { reverse: home - range[0] }),
           }),
     };
+    if (place.id !== id) renamed(place.id, id);
     carriers.set(id, place);
     places.push(place);
   }
@@ -10055,7 +10151,12 @@ function scaleSubtree(sub: ISubtree, factor: number, issues: ModelIssues): ISubt
     a: seam.a ? scaleDrawn(seam.a) : null,
     b: seam.b ? scaleDrawn(seam.b) : null,
   }));
-  const occurrences: ISubtreeOccurrence[] = sub.occurrences.map((occ) => scaleDrawn(occ));
+  const occurrences: ISubtreeOccurrence[] = sub.occurrences.map((occ) => ({
+    ...scaleDrawn(occ),
+    ...(occ.measured && {
+      measured: { kg: occ.measured.kg * s3, volume: occ.measured.volume * s3 },
+    }),
+  }));
 
   const couplings = sub.couplings.map((entry) => ({
     ...entry,

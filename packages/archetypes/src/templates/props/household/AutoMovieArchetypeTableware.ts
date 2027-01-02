@@ -1,3 +1,6 @@
+import { TABLEWARE_MODELS } from "../../../internal/templates/tableware/TABLEWARE_MODELS";
+import { TABLEWARE_REFERENCE } from "../../../internal/templates/tableware/TABLEWARE_REFERENCE";
+import { TABLEWARE_UNITS } from "../../../internal/templates/tableware/TABLEWARE_UNITS";
 import type {
   AutoMovieAcousticMaterial,
   AutoMovieModelMaterial,
@@ -63,18 +66,7 @@ export namespace AutoMovieArchetypeTableware {
     | "mass";
 
   /** Unit table shared by the catalogue figures and the reference. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    diameter: "m",
-    length: "m",
-    width: "m",
-    height: "m",
-    foot: "m",
-    footLength: "m",
-    footWidth: "m",
-    corner: "m",
-    thickness: "m",
-    mass: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = TABLEWARE_UNITS;
 
   /** Correlated dimensions and mass of one round plate or platter model. */
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;
@@ -89,26 +81,10 @@ export namespace AutoMovieArchetypeTableware {
   /** Whole round-plate and platter measurements. */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<Record<Exclude<IKindModels[K], "specimen">, Figures>>;
-  }> = {
-    plate: {
-      sidePlate: { diameter: 0.2, height: 0.02, mass: 0.41 },
-      dinnerPlate: { diameter: 0.27, height: 0.03, mass: 0.77 },
-      joyn27: { diameter: 0.27, height: 0.025, mass: 0.71 },
-      sunnyDay27: { diameter: 0.27, height: 0.028, mass: 0.59 },
-    },
-    platter: {
-      serving27: { length: 0.27, width: 0.15, height: 0.03, mass: 0.52 },
-      loft34: { length: 0.338, width: 0.24, height: 0.031, mass: 0.965 },
-      midas33: { length: 0.332, width: 0.212, height: 0.038, mass: 0.78 },
-    },
-  };
+  }> = TABLEWARE_MODELS;
 
   /** What each kind measures where neither its author nor its model says it. */
-  export const REFERENCE: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, number>>>>> = {
-    plate: { thickness: 0.004 },
-    platter: { thickness: 0.004, corner: 0.02 },
-    saucer: { diameter: 0.12, height: 0.014, mass: 0.106, thickness: 0.004 },
-  };
+  export const REFERENCE: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, number>>>>> = TABLEWARE_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
@@ -158,7 +134,7 @@ export namespace AutoMovieArchetypeTableware {
    *
    * @param params What differs from the recorded dinner plate.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareTablewarePart(params, MODELS, REFERENCE, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTablewarePart(params);
   }
 }

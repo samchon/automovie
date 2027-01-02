@@ -18,4 +18,10 @@ Test public data and callable fields through their consumers across unrelated ri
 - Check take reuse across edits and filter sharing within each mix.
 - Require no rebuild for unchanged inputs within the same plan or mix.
 - Compare results and findings after undo with those from a fresh compilation.
-- [Count](../../../../../.agents/skills/optimization/measurement.md#judge-the-change) shot evaluations, alternatives, interval evaluations, visibility checks, kernel preparations and take replays before and after a local edit.
+- [Count](../../../../../.agents/skills/optimization/measurement.md#judge-the-change) these quantities before and after a local edit:
+  - shot evaluations
+  - alternatives
+  - interval evaluations
+  - visibility checks
+  - kernel preparations
+  - take replays

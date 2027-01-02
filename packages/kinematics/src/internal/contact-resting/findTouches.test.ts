@@ -21,6 +21,7 @@ import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKi
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
+import { addressKey } from "../staging-reading/addressKey";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -680,6 +681,117 @@ describe("findTouches stick-impact guards", (): void => {
     );
     assert.equal(stickWrites, 1, "write() must be called at most once");
     assert.equal(stickRes.next, null, "unavailable gaps on all link pairs must not accept an Infinity gap");
+  });
+});
+
+describe("findTouches positive stick impacts", (): void => {
+  const rig: IAutoMovieRig = createBlockRig({ id: "b", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+  const life: IAutoMovieMotionInterval = { start: 0, end: 1 };
+  const pieces: readonly IAutoMovieResolvedPieces[] = [
+    {
+      body: 0, interval: life, holder: -1,
+      place: standCurve("place", [0, 0, 0], life),
+      attitude: standCurve("attitude", [0, 0, 0, 1], life), coordinates: [], still: new Float64Array(0),
+    },
+    {
+      body: 1, interval: life, holder: -1,
+      place: {
+        kind: "place", width: 3, times: Float64Array.of(0, 1),
+        coefficients: Float64Array.of(1.2, -2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+      },
+      attitude: standCurve("attitude", [0, 0, 0, 1], life), coordinates: [], still: new Float64Array(0),
+    },
+  ];
+  const observe = (options: {
+    readonly law?: "stick" | "solid" | "pass" | null;
+    readonly second?: number;
+    readonly bodies?: readonly number[];
+    readonly point?: { readonly x: number; readonly y: number; readonly z: number } | null;
+    readonly normal?: { readonly x: number; readonly y: number; readonly z: number } | null;
+    readonly requests?: boolean;
+    readonly touches?: readonly IFoundTouch[];
+  } = {}) => {
+    const {
+      law = "stick", second = 0.5, bodies = [0, 1],
+      point = { x: 0.1, y: 0, z: 0 }, normal = { x: 1, y: 0, z: 0 },
+      requests = true, touches = [],
+    } = options;
+    const timed: ITimed = timeStaging({
+      ...TRIAL_SETTING, id: "stick-hit", end: atMoment("end"),
+      bodies: [placeBody("a", rig, {}, true), placeBody("b", rig, { place: { position: { x: 0.2, y: 0, z: 0 }, rotation: TRIAL_ORIGIN.rotation } })],
+      statements: [
+        momentAt("begin", 0), momentAt("end", 1),
+        ...(law === null ? [] : [{
+          type: "meeting" as const, id: "meets", during: spanOf(atMoment("begin")),
+          a: { bodies: ["a"] }, b: { bodies: ["b"] }, law: { type: law },
+        }]),
+      ],
+    });
+    const motion: IAutoMovieStagedMotion = {
+      type: "staged-motion", staging: "stick-hit", digest: "d", interval: life,
+      curves: [], bodies: [], orders: [], relations: [], instants: [],
+      events: [{
+        second, statement: { path: ["meets"], passes: [] }, kind: "impact",
+        bodies: Int32Array.from(bodies), relation: -1, normal, point,
+        impulse: { x: 1, y: 0, z: 0 }, speed: 5,
+      }],
+    };
+    let writes: number = 0;
+    const result = findTouches(
+      requests ? { ...timed, requests: [{ members: [], leaders: new Int32Array(0), readers: new Int32Array(0), from: 0, to: 1 }] } : timed,
+      {
+        pieces, measured: [], touches, counts: new Map(), begin: 0,
+        ends: () => Float64Array.of(1, 1),
+        write: () => {
+          ++writes;
+          return motion;
+        },
+      },
+    );
+    return { writes, result };
+  };
+
+  test("a single-link stick impact makes one touch from the point velocity and carries it on", (): void => {
+    const { writes, result } = observe();
+    assert.equal(writes, 1);
+    assert.equal(result.fresh.length, 1);
+    const fresh = result.fresh[0]!;
+    assert.equal(fresh.touch.meeting, addressKey({ path: ["meets"], passes: [] }));
+    assert.equal(fresh.touch.second, 0.5);
+    assert.equal(fresh.remains.unit, "m/s");
+    assert.equal(fresh.remains.value, 2);
+    assert.notEqual(fresh.remains.value, 5, "the event speed is not the point velocity");
+    assert.equal(result.open.length, 0);
+    assert.ok(result.next !== null);
+    assert.equal(result.next.touches.length, 1);
+    assert.equal(result.next.touches[0]!.meeting, fresh.touch.meeting);
+    assert.equal(result.next.touches[0]!.second, fresh.touch.second);
+    assert.deepEqual(result.next.touches[0]!.a.body, fresh.touch.a.body);
+    assert.deepEqual(result.next.touches[0]!.b.body, fresh.touch.b.body);
+  });
+
+  test("negative controls reject ineligible stick impacts", (): void => {
+    const touch: IFoundTouch = {
+      meeting: addressKey({ path: ["meets"], passes: [] }), moment: null, second: 0.4, until: null,
+      a: { type: "fixed", body: 0, link: 0, site: -1, transform: TRIAL_ORIGIN },
+      b: { type: "fixed", body: 1, link: 0, site: -1, transform: TRIAL_ORIGIN },
+    };
+    const cases: readonly [string, Parameters<typeof observe>[0], number][] = [
+      ["impact at the leg begin", { second: 0 }, 1],
+      ["non-stick law", { law: "solid" }, 0],
+      ["no stick law", { law: null }, 0],
+      ["three bodies", { bodies: [0, 1, 0] }, 1],
+      ["null point", { point: null }, 1],
+      ["null normal", { normal: null }, 1],
+      ["already touching pair", { touches: [touch] }, 1],
+      ["no requests", { requests: false }, 0],
+    ];
+    for (const [name, options, writes] of cases) {
+      const seen = observe(options);
+      assert.equal(seen.writes, writes, `${name}: writes`);
+      assert.equal(seen.result.fresh.length, 0, `${name}: fresh`);
+      assert.equal(seen.result.next, null, `${name}: next`);
+    }
   });
 });
 

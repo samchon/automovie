@@ -52,6 +52,11 @@ function prepareCut(
   const square: bigint = dot(direction, direction);
   const lower: bigint = grid.values[9]! * grid.values[9]! * square;
   const upper: bigint = grid.values[10]! * grid.values[10]! * square;
+  // Adjacent panels often use the same grid. Keep only the last nonzero
+  // radicand and its bounds, so a zero cut leaves them available.
+  let lastSquare = 0n;
+  let lastFloor = 0n;
+  let lastCeil = 0n;
 
   return function project(cloth: Grid): IProjection | null {
     // Use precisely the common exponent of this pair. A finer global grid
@@ -74,19 +79,17 @@ function prepareCut(
       shift(point(cloth, 3), clothShift),
       shift(point(cloth, 6), clothShift),
     ];
-    const heights: bigint[] = [];
-    let below: number = 0;
-    let above: number = 0;
+    // The cyclic edge determinants have the same orientation. Their
+    // oriented weights at any point sum to the projected double area,
+    // so the third plane is an exact remainder on this integer grid.
+    const firstAxis = cross(normal, subtract(panel[1]!, panel[0]!));
+    const sign = dot(firstAxis, subtract(panel[2]!, panel[0]!));
+    if (sign === 0n) return null;
+    const sum = sign > 0n ? sign : -sign;
     const planes: Point[] = [];
-    for (let i: number = 0; i < 3; ++i) {
+    for (let i: number = 0; i < 2; ++i) {
       const p: Point = panel[i]!;
-      const distance: bigint = dot(normal, subtract(p, a));
-      heights.push(distance);
-      if (distance < 0n || distance * distance < low) ++below;
-      else if (distance * distance > high) ++above;
-      const inward: Point = cross(normal, subtract(panel[(i + 1) % 3]!, p));
-      const sign: bigint = dot(inward, subtract(panel[(i + 2) % 3]!, p));
-      if (sign === 0n) return null;
+      const inward: Point = i === 0 ? firstAxis : cross(normal, subtract(panel[2]!, p));
       const axis: Point = sign > 0n
         ? inward
         : [-inward[0], -inward[1], -inward[2]];
@@ -98,11 +101,31 @@ function prepareCut(
       if (plane.every((value: bigint): boolean => value <= 0n)) return null;
       planes.push(plane);
     }
+    const one = planes[0]!, two = planes[1]!;
+    const last: Point = [
+      sum - one[0] - two[0],
+      sum - one[1] - two[1],
+      sum - one[2] - two[2],
+    ];
+    if (last.every((value: bigint): boolean => value <= 0n)) return null;
+    planes.push(last);
+    const heights: bigint[] = [];
+    let below: number = 0;
+    let above: number = 0;
+    for (const p of panel) {
+      const distance: bigint = dot(normal, subtract(p, a));
+      heights.push(distance);
+      if (distance < 0n) ++below;
+      else {
+        const squared = distance * distance;
+        if (squared < low) ++below;
+        else if (squared > high) ++above;
+      }
+    }
     if (below === 3 || above === 3) return null;
     if (!below && !above) return { planes };
     // Each edge plane gives the unnormalized barycentric weight of the
     // opposite vertex. Interpolate signed height on that same denominator.
-    const sum = planes[0]![0] + planes[1]![0] + planes[2]![0];
     function height(k: number): bigint {
       return planes[0]![k]! * heights[2]! +
         planes[1]![k]! * heights[0]! +
@@ -112,8 +135,13 @@ function prepareCut(
     const possible = planes.slice();
     let uncertain = false;
     function clip(square: bigint, sign: bigint): void {
-      const floor = AutoMovieGeometryBinary64Operations.integerSqrt(square);
-      const ceil = floor * floor === square ? floor : floor + 1n;
+      if (square !== 0n && square !== lastSquare) {
+        lastFloor = AutoMovieGeometryBinary64Operations.integerSqrt(square);
+        lastCeil = lastFloor * lastFloor === square ? lastFloor : lastFloor + 1n;
+        lastSquare = square;
+      }
+      const floor = square === 0n ? 0n : lastFloor;
+      const ceil = square === 0n ? 0n : lastCeil;
       uncertain ||= floor !== ceil;
       function side(bound: bigint): Point {
         const base = bound * sum;
@@ -123,8 +151,11 @@ function prepareCut(
           sign * (distances[2] - base),
         ];
       }
-      planes.push(side(sign > 0n ? ceil : floor));
-      possible.push(side(sign > 0n ? floor : ceil));
+      const inner = side(sign > 0n ? ceil : floor);
+      planes.push(inner);
+      possible.push(floor === ceil
+        ? [inner[0], inner[1], inner[2]]
+        : side(sign > 0n ? floor : ceil));
     }
     if (below) clip(low, 1n);
     if (above) clip(high, -1n);

@@ -63,7 +63,8 @@ import { stepBeside } from "./stepBeside";
  * Something without a mass, and a contact without a friction, are `missing`.
  */
 export function prepareReserveReader(
-  { staging, schedule, pieces, bodies, phase, contacts: given, applied, tolerance, shift = 0, moved = false, carriers }: IProps,
+  { staging, schedule, pieces, bodies, phase, contacts: given, applied, tolerance, shift = 0, moved = false, carriers, keepOpening }: IProps,
+  indexPieces?: () => ReturnType<typeof findPieces.prepare>,
 ): IAutoMovieStagingResult<IReserveReader> {
   const { gravity } = staging.staging;
   const pull = AutoMovieGeometryVector3.length(gravity);
@@ -87,7 +88,7 @@ export function prepareReserveReader(
       { against },
     ) => against), passes?.along, passes?.least, passes?.most]),
   ];
-  const lookup = findPieces.prepare(pieces);
+  const lookup = indexPieces?.() ?? findPieces.prepare(pieces);
   const listedParts = listMovementParts(
     staging,
     pieces,
@@ -199,6 +200,22 @@ export function prepareReserveReader(
   // contributes at most two endpoints and one interior rate sample.
   let known: readonly ILooked[] = [];
   let previousStep: readonly ILooked[] = [];
+  // A step needs at most three new readings. Retire only buffers absent
+  // from both surviving steps, which can share either endpoint.
+  const spare: IMassReading[] = [];
+  const remember = (next: readonly ILooked[], reset = false): void => {
+    for (const one of previousStep) {
+      if (spare.length === 3) break;
+      if (one.found.success && !known.includes(one) && !next.includes(one))
+        spare.push(one.found.value);
+    }
+    if (reset) {
+      for (const one of known)
+        if (spare.length < 3 && one.found.success) spare.push(one.found.value);
+    }
+    previousStep = reset ? [] : known;
+    known = next;
+  };
   const look = (
     second: number,
     masses: readonly IMassPart[],
@@ -210,6 +227,7 @@ export function prepareReserveReader(
     const found: IAutoMovieStagingResult<IMassReading> = readMassParts(
       masses,
       phasePlacing(part, second, true, sideFor(second)),
+      spare.pop(),
     );
     return { second, masses, found };
   };
@@ -242,8 +260,7 @@ export function prepareReserveReader(
       }
       part = (found ?? parts.at(side === "right" ? -1 : 0))!;
       weigh = prepared.value(part.start);
-      known = [];
-      previousStep = [];
+      remember([], true);
     }
     const now: IAutoMovieStagingResult<readonly IMassPart[]> =
       part === parts[0] && second === part.start ? listed : weighAt(second);
@@ -266,12 +283,8 @@ export function prepareReserveReader(
       if (!inside.found.success) return inside.found;
       interior =
         { share: (middle - step.start) / seconds, rates: inside.found.value.rates };
-      previousStep = known;
-      known = [begin, inside, finish];
-    } else {
-      previousStep = known;
-      known = [begin, finish];
-    }
+      remember([begin, inside, finish]);
+    } else remember(begin === finish ? [begin] : [begin, finish]);
     const { centre, mass, ...own } = readMassLoad(
       masses,
       gravity,
@@ -409,8 +422,12 @@ export function prepareReserveReader(
   // Keep one placed question including its side. The distance and sign
   // answers can differ even when that question is unchanged.
   let previous: ISample | undefined;
+  // A tied miss names the opening load after the closing sample. Keep
+  // that witness for diagnostics alone, with the fixed bearing it used.
+  let opening: ISample["asked"] | undefined;
   const question = (second: number, side: AutoMovieCompilerSide): ISample => {
     if (previous && Object.is(previous.second, second) && previous.side === side) return previous;
+    if (opening && side === "right" && Object.is(second, phaseInterval.start)) opening = undefined;
     unavailable = false;
     let asked = askAt(second, side);
     if (unavailable && asked.success)
@@ -461,10 +478,15 @@ export function prepareReserveReader(
         const key = exact ? "distance" : "sign";
         const result = sample[key] ?? measure(sample, exact);
         sample[key] = result;
+        if (keepOpening && !exact && resting && part.still && side === "right" && Object.is(second, phaseInterval.start) &&
+            result.success && result.value < 0 && sample.asked.success && sample.asked.value)
+          opening = sample.asked;
         return result;
       },
       limits: (second, side, named) => {
-        const { asked } = question(second, side);
+        const asked = opening && side === "right" && Object.is(second, phaseInterval.start)
+          ? opening
+          : question(second, side).asked;
         return asked.success && asked.value !== null && !asked.value.separated
           ? limitsOfLoad(
               asked.value.load,
@@ -505,6 +527,9 @@ interface IAsked {
 
 /** What is asked, within one phase. */
 interface IProps {
+  /** Reuse the opening witness during one uninterrupted check with no intervening observer. */
+  readonly keepOpening?: boolean;
+
   readonly staging: IAutoMovieResolvedStaging;
   readonly schedule: IAutoMovieResolvedSchedule;
 

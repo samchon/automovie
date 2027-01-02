@@ -8,6 +8,7 @@ import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import type { IHumanMound } from "./IHumanMound";
 import type { IHumanStationSpan } from "./IHumanStationSpan";
+import { fastExpNeg } from "./fastExpNeg";
 import { lineHumanStations } from "./lineHumanStations";
 import { raiseHumanBust } from "./raiseHumanBust";
 import { roundHumanLess } from "./roundHumanLess";
@@ -26,17 +27,6 @@ const SPANS: number = 4;
 const SLOPE: number = 1e-4;
 /** A line without a corner has nothing over it. */
 const FLAT: readonly [median: number, beside: number] = [0, 0];
-/** Deterministic exp(-x) table on [0, 16] at 1/64 spacing (< 2e-9 relative error). */
-const EXP_SCALE: number = 64;
-const EXP_MAX: number = SPANS * SPANS;
-const EXP_NEG_TABLE: Float64Array = (() => {
-  const n: number = EXP_MAX * EXP_SCALE + 1;
-  const t: Float64Array = new Float64Array(n);
-  const step: number = AutoMovieGeometryMath.exp(-1 / EXP_SCALE);
-  t[0] = 1;
-  for (let i: number = 1; i < n; ++i) t[i] = t[i - 1]! * step;
-  return t;
-})();
 // Use the very same first-quadrant arguments for opposite radii,
 // whether a single point or the entire tape is requested.
 const COS_TABLE: Float64Array = Float64Array.from(HUMAN_TAPE_DIRECTIONS, (_, d) => {
@@ -49,15 +39,6 @@ const SIN_TABLE: Float64Array = Float64Array.from(HUMAN_TAPE_DIRECTIONS, (_, d) 
   return d > 180 ? -sin : sin;
 });
 const DEG_COUNT: number = HUMAN_TAPE_DIRECTIONS.length;
-
-function fastExpNeg(x: number): number {
-  if (x <= 0) return 1;
-  if (x >= EXP_MAX) return 0;
-  const s: number = x * EXP_SCALE;
-  const k: number = s | 0;
-  const r: number = (k - s) / EXP_SCALE;
-  return EXP_NEG_TABLE[k]! * (1 + r * (1 + r * (0.5 + r * (1 / 6))));
-}
 
 /** A zero at four spans belongs to the sum. Only -1 lies outside the support. */
 function angularBell(diff: number, inverse: number): number {

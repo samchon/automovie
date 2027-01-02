@@ -1,6 +1,5 @@
 import * as fs from "node:fs";
 
-import type { Esbuild } from "./Esbuild";
 import { replacesModules } from "./replacesModules.ts";
 
 /**
@@ -9,7 +8,7 @@ import { replacesModules } from "./replacesModules.ts";
  * A file that does not compile is bundled, where its errors are reported.
  */
 export async function isLoaderBound(
-  esbuild: Esbuild,
+  esbuild: typeof import("esbuild"),
   file: string,
 ): Promise<boolean> {
   const text: string = await fs.promises.readFile(file, "utf8");

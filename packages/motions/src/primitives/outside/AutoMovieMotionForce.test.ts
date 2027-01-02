@@ -42,6 +42,12 @@ describe("What acts on a body from outside", (): void => {
       seconds: 1, gravity: 0, bodies: [box(2)],
       statements: [AutoMovieMotionForce.jolt({ id: "hits", from: { ...STAGE_START, offset: 0.4 }, at: onPart("box", "middle"), in: world, impulse: { x: 0, y: 0, z: 3 } })],
     });
+    for (const [side, speed] of [["left", 0], ["right", 1.5]] as const) {
+      const sample = played.reader.read({ second: 0.4, side, rates: true }).bodies[0];
+      assert.ok(sample?.type === "present" && sample.velocities);
+      assertNear(sample.velocities[2]!, speed, "impulse " + side, 0.001);
+      assertNear(sample.velocities[2]! ** 2, side === "left" ? 0 : 2.25, "kinetic energy in joules", 0.001);
+    }
     assertNear(played.frame("box", null, 0.4).position.z, 0, "before");
     assertNear(played.frame("box", null, 1).position.z, 1.5 * 0.6, "after");
   });
@@ -122,6 +128,12 @@ describe("What acts on a body from outside", (): void => {
         AutoMovieMotionForce.jolt({ id: "kicks", from: { ...STAGE_START, offset: 0.2 }, at: onPart("rope", "tip"), in: world, impulse: { x: 0, y: 0, z: 0.5 } }),
       ],
     });
+    for (const [side, speed] of [["left", 0], ["right", 1]] as const) {
+      const body = played.reader.read({ second: 0.2, side, rates: true }).bodies[0];
+      assert.ok(body?.type === "present" && body.velocities);
+      assertNear(body.velocities[0]!, speed, "rotated impulse " + side, 0.001);
+      assertNear(body.velocities[2]!, 0, "no world Z impulse " + side, 0.001);
+    }
     assert.ok(played.frame("box", null, 0.8).position.x > 0.3, "body-frame impulse moved along world +X");
     assert.ok(Math.abs(played.frame("box", null, 0.8).rotation.y - rotatedBy("y", 90).y) > 0.05, "angular impulse spun box");
     const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: played.motion });
@@ -265,6 +277,95 @@ describe("What acts on a body from outside", (): void => {
       })],
     });
     assert.ok(Math.abs(wavesPlayed.frame("buoy", null, 0.6).position.y - 1) > 0.005 || Math.abs(wavesPlayed.frame("buoy", null, 0.6).position.z) > 0.005, "Gerstner wave moved floating buoy");
+  });
+
+  test("a 4 kg cube rests at half depth in still water and rises with the Gerstner swell at a quarter period", () => {
+    const half = { x: 0.1, y: 0.1, z: 0.1 };
+    const mass = 4;
+    const density = 1000;
+    const level = 1;
+    const amplitude = 0.15;
+    const length = 4;
+    // Deep-water dispersion: omega = sqrt(g k), k = 2 pi / length; quarter period T / 4.
+    const omega = Math.sqrt(9.81 * (2 * Math.PI) / length);
+    const quarter = Math.PI / (2 * omega);
+    // Equilibrium: the displaced volume equals mass / density (0.004 cubic metres).
+    const displaced = (mass / density);
+    const volume = 8 * half.x * half.y * half.z;
+    const equilibriumDepth = (displaced / volume) * 2 * half.y;
+    assertNear(equilibriumDepth, half.y, "half the cube is under water at equilibrium", 1e-12);
+    const buoy = () => placeBox({ id: "buoy", half, mass, at: { x: 0, y: level, z: 0 } });
+    const still = playActs({
+      seconds: 0.8,
+      bodies: [buoy()],
+      statements: [AutoMovieMotionForce.immerse({
+        id: "still", from: STAGE_START, lasts: null,
+        fluid: {
+          on: { bodies: ["buoy"] }, surface: worldAt({ x: 0, y: level, z: 0 }), bounded: true,
+          density, viscosity: 0.001, flow: ORIGIN,
+        },
+      })],
+    });
+    // A wave whose crest reaches the origin at the quarter period: phase 90 degrees at t = 0.
+    const swell = (body: ReturnType<typeof buoy>, viscosity: number) => playActs({
+      seconds: 0.8,
+      bodies: [body],
+      statements: [AutoMovieMotionForce.immerse({
+        id: "sea", from: STAGE_START, lasts: null,
+        fluid: {
+          on: { bodies: ["buoy"] }, surface: worldAt({ x: 0, y: level, z: 0 }), bounded: true,
+          waves: { type: "gerstner", level: 1, waves: [{ amplitude, length, direction: { x: 0, y: 0, z: 1 }, steepness: 0.3, phase: 90 }] },
+          density, viscosity, flow: ORIGIN,
+        },
+      })],
+    });
+    const moving = swell(buoy(), 0.001);
+    // With drag, viscosity and surface damping disabled, displacement alone
+    // produces at most twice the weight, so net vertical acceleration is bounded by g.
+    const free = buoy();
+    assert.ok(free.rig.type === "rig");
+    const undamped = swell({ ...free, rig: { ...free.rig,
+      links: free.rig.links.map((link) => ({ ...link, flow: { drag: 0, settles: 0 } })),
+    } }, 0);
+    const rise = undamped.frame("buoy", null, quarter).position.y - level;
+    assert.ok(rise > 0.005 && rise <= 0.5 * 9.81 * quarter ** 2, `undamped rise ${rise}`);
+    const stillAt = still.frame("buoy", null, quarter).position;
+    const movingAt = moving.frame("buoy", null, quarter).position;
+    assertNear(stillAt.x, 0, "still buoy keeps x", 0.001);
+    assertNear(stillAt.y, level, "still buoy keeps its half-depth equilibrium", 0.001);
+    assertNear(stillAt.z, 0, "still buoy keeps z", 0.001);
+    // At the quarter period the surface at the origin is at its crest level + amplitude, so
+    // buoyancy lifts the cube. Buoyancy is at most twice the weight of the fully submerged cube,
+    // so the buoyancy net acceleration is at most g upward and g downward. In moving fluid the
+    // drag of the flow adds force: the fluid law bounds it by 0.5 density Cd A v_rel^2 plus
+    // 3 pi viscosity wide v_rel, with relative speed at most the wave orbital speed
+    // amplitude omega plus the buoy speed g quarter, and A the 0.2 m square face. Including
+    // that drag acceleration, the rise from rest is bounded by 0.5 (g + drag) quarter^2,
+    // which is g T^2 / 32 (T = 4 quarter) when drag is absent. The 0.005 m threshold is five
+    // staged 0.001 m distance tolerances, so the swell must move the cube measurably.
+    for (const count of [8, 16]) {
+      for (let i = 0; i <= count; ++i) {
+        const second = quarter * i / count;
+        const sample = moving.reader.read({ second, rates: true }).bodies[0];
+        assert.ok(sample?.type === "present" && sample.velocities);
+        const velocity = sample.velocities;
+        assert.ok(Math.hypot(velocity[0]!, velocity[1]!, velocity[2]!) <= 9.81 * quarter,
+          `speed used for the drag estimate at ${second}`);
+        assertNear(still.frame("buoy", null, second).position.y, level, "still equilibrium", 0.001);
+      }
+    }
+    const vRel = amplitude * omega + 9.81 * quarter;
+    const face = 4 * half.x * half.y;
+    const wide = 2 * Math.sqrt(face / Math.PI);
+    const dragAccel = (0.5 * density * 2 * (2 * half.x) * (2 * half.y) * vRel * vRel
+      + 3 * Math.PI * 0.001 * wide * vRel) / mass;
+    const riseBound = 0.5 * (9.81 + dragAccel) * quarter * quarter;
+    assert.ok(movingAt.y > level + 0.005, `the swell lifts the buoy: ${movingAt.y}`);
+    assert.ok(movingAt.y <= level + 0.5 * 9.81 * quarter * quarter,
+      `the buoy rise stays within the g T^2 / 32 bound: ${movingAt.y}`);
+    assert.ok(movingAt.y <= level + riseBound,
+      `the buoy rise ${movingAt.y} stays within the drag-inclusive bound ${level + riseBound}`);
+    assert.ok(distanceOf(movingAt, stillAt) > 0.005, `moving water differs from still water: ${distanceOf(movingAt, stillAt)}`);
   });
 
   test("draw observes central pull, time-varying size, non-world axes, and finite lasts", (): void => {

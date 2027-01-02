@@ -1,12 +1,12 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartLeaf, IAutoMoviePartUse } from "@automovie/interface";
 
-import { declareCasterPart } from "../../internal/templates/transport/part-templates/declareCasterPart";
-import { declareHelmPart } from "../../internal/templates/transport/part-templates/declareHelmPart";
-import { runnerAxle } from "../../internal/templates/transport/part-templates/runnerAxle";
+import { declareCasterPart } from "../../internal/templates/wheel-carriers/declareCasterPart";
+import { declareHelmPart } from "../../internal/templates/wheel-carriers/declareHelmPart";
+import { runnerAxle } from "../../internal/templates/wheel-carriers/runnerAxle";
 import { declareSpokedRingPart } from "../../internal/templates/transport/part-templates/declareSpokedRingPart";
 import { declareTyrePart } from "../../internal/templates/transport/part-templates/declareTyrePart";
 import { declareWheelHubPart } from "../../internal/templates/transport/part-templates/declareWheelHubPart";
-import { declareWheelModulePart } from "../../internal/templates/transport/part-templates/declareWheelModulePart";
+import { declareWheelModulePart } from "../../internal/templates/wheel-assembly/declareWheelModulePart";
 
 /**
  * Reusable running-gear, hub, tyre, spoked ring, bounded steering helm,

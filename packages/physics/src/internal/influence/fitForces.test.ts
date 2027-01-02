@@ -29,6 +29,23 @@ const valueAt = ({ times, coefficients }: IForceFit, second: number): number => 
 };
 
 describe("fitForces", (): void => {
+  test("a certified constant takes four force readings and the checking path takes seven", () => {
+    for (const certified of [true, false, true]) {
+      const times: number[] = [];
+      const force = counted((second) => {
+        times.push(second);
+        return 2;
+      });
+      const fit = fitForces(force.read, 3, [0, 6], null, [1e-6],
+        certified ? () => ({ smooth: 0, rough: 0 }) : null);
+      assert.deepEqual(times.sort((a, b) => a - b), certified
+        ? [0, 2, 4, 6 - 4 * Number.EPSILON]
+        : [0, 1, 2, 3, 4, 5, 6 - 4 * Number.EPSILON]);
+      assert.deepEqual(fit.times, [0, 6]);
+      for (const second of [0, 0.5, 2.5, 5.5]) assert.equal(valueAt(fit, second), 2);
+    }
+  });
+
   test("a zero cubic still needs a bound over the whole of a possible touch", (): void => {
     const length: number = 1 / 4096;
     for (const peak of [0.25, 2]) {

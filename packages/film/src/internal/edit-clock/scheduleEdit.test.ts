@@ -218,11 +218,12 @@ test("Reduce plain edit work while keeping layer shares and matte keys exact", (
     assert.equal(rateReads, 2, `rateReads=${rateReads} for N=${frameCount}`);
     // Layers length checked once (1 read, vs >= N+1 if checked per frame).
     assert.equal(layerLengthReads, 1, `layerLengthReads=${layerLengthReads} for N=${frameCount}`);
-    // 1 setup read in spanAffines + 1 in close() + 2 in editMetadata + 1 per plain frame
-    // (vs >= 3*N + 4 if pictureIdentity + blend lists ran per frame).
-    assert.equal(playReads, 4 + frameCount, `playReads=${playReads} for N=${frameCount}`);
+    // Independent consumer bound: 1 setup read in spanAffines + 1 in close() + 2 in editMetadata + 1 per plain frame.
+    const optimizedBound: number = 4 + frameCount;
+    assert.equal(playReads, optimizedBound, `playReads=${playReads} for N=${frameCount}`);
 
-    // Failing control: calling reduced frameTime + pictureIdentity per frame reads rate 2*N times and play >= 3*N times.
+    // The old mixer resolved live and shown independently, even for a single span.
+    // Keep that reference independent of the single-span fast path.
     let oldRateReads: number = 0;
     let oldPlayReads: number = 0;
     const oldRate = {
@@ -244,16 +245,40 @@ test("Reduce plain edit work while keeping layer shares and matte keys exact", (
         },
       }),
     };
+    const oldName = (): string | null => oldSpan.entry.play ? oldSpan.entry.entryId : null;
+    let singleReads = 0;
+    const single = {
+      ...edit.spans[0]!,
+      entry: new Proxy(edit.spans[0]!.entry, {
+        get(target, prop, receiver) {
+          if (prop === "play") ++singleReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      }),
+    };
     for (let i: number = 0; i < frameCount; ++i) {
       const t = edit.boundaries.get(i) ?? frameTime(i, oldRate);
-      const id = pictureIdentity([oldSpan], t, false, []);
+      const id = pictureIdentity([single], t, false, []);
+      assert.deepEqual(id, {
+        live: oldName(), shown: oldName(), weights: [1], windows: [null], transition: null,
+      });
       assert.equal(scheduled.value.frames[i]!.live, id.live);
       assert.equal(scheduled.value.frames[i]!.shown, id.shown);
       assert.equal(scheduled.value.frames[i]!.transition, id.transition);
       assert.equal(scheduled.value.frames[i]!.entries.length, 1);
     }
     assert.ok(oldRateReads >= 2 * (frameCount - 1), `oldRateReads=${oldRateReads}`);
-    assert.ok(oldPlayReads >= 3 * frameCount, `oldPlayReads=${oldPlayReads}`);
+    assert.equal(oldPlayReads, 2 * frameCount);
+    assert.equal(singleReads, frameCount);
+    assert.ok(oldPlayReads > optimizedBound,
+      `oldPlayReads=${oldPlayReads} must exceed the optimized bound ${optimizedBound} for N=${frameCount}`);
+    // The previous ordinary frame path also had to publish its source.
+    for (const frame of scheduled.value.frames) {
+      const source = oldSpan.entry.play;
+      assert.ok(source);
+      assert.equal(frame.sources[0]!.shotId, source.shotId);
+    }
+    assert.ok(oldPlayReads >= 3 * frameCount);
   }
 
   // 2. 30000/1001 edit with an off-grid cut, a gap, and a crossDissolve transition preserves every frame bit-for-bit.

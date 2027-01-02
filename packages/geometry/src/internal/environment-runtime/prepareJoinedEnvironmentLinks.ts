@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { finiteBinary64Grid } from "../binary64/finiteBinary64Grid";
 import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import type { IEnvironmentLinkState } from "./IEnvironmentLinkState";
 import type { IEnvironmentSpaceGraph } from "./IEnvironmentSpaceGraph";
@@ -16,6 +17,26 @@ import { internalLinkRefusals } from "./internalLinkRefusals";
 import { reverseRouteSection } from "./reverseRouteSection";
 import { routeJoinedSpaces } from "./routeJoinedSpaces";
 import { routeSites } from "./routeSites";
+
+/** Resolve a rounded boundary using the original coordinates, before subtraction. */
+function exceedsReach(
+  a: IAutoMovieRigidTransform["position"], b: IAutoMovieRigidTransform["position"],
+  length: number, reach: number, axes: "all" | "horizontal" | "vertical" = "all",
+): boolean {
+  if (reach === Infinity) return false;
+  if (reach >= 0 && reach < Infinity) {
+    // Nested rounded norms can overflow near the largest finite limit.
+    // Only take the fast comparison outside their rounding interval.
+    if (length < Infinity &&
+        Math.abs(length - reach) > 16 * (Number.EPSILON * length + Number.MIN_VALUE))
+      return length > reach;
+  } else return true;
+  const grid = finiteBinary64Grid([a.x, a.y, a.z, b.x, b.y, b.z, reach]);
+  const dx = axes === "vertical" ? 0n : grid[0]! - grid[3]!;
+  const dy = axes === "horizontal" ? 0n : grid[1]! - grid[4]!;
+  const dz = axes === "vertical" ? 0n : grid[2]! - grid[5]!;
+  return dx * dx + dy * dy + dz * dz > grid[6]! * grid[6]!;
+}
 
 const DEFAULT_LINK_WIDTH: number = 1;
 const EMPTY_GRAPH: IAutoMovieEnvironmentRouteGraph = Object.freeze({
@@ -68,12 +89,54 @@ export function prepareJoinedEnvironmentLinks(props: {
   const qualify = (occurrenceId: string, id: string): string =>
     `${occurrenceId}/${id}`;
 
+  // Discover every spelling before assigning keys. A later moving endpoint
+  // can collide with a static portal even when the link is currently closed.
+  const pairs = new Map<string, Map<string, string>>();
+  const spellings = new Set<string>();
+  const ambiguous = new Set<string>();
+  function register(owner: string, id: string): void {
+    let row = pairs.get(owner);
+    if (!row) pairs.set(owner, row = new Map());
+    if (row.has(id)) return;
+    const raw = qualify(owner, id);
+    if (spellings.has(raw)) ambiguous.add(raw);
+    else spellings.add(raw);
+    row.set(id, raw);
+  }
+  const spaces = props.spaces.map(({ occurrenceId, frame, graph }) => {
+    const { portals, links } = graph;
+    for (const portal of portals) register(occurrenceId, portal.id);
+    for (const link of links) {
+      register(occurrenceId, link.from);
+      register(occurrenceId, link.to);
+    }
+    return { occurrenceId, frame, portals, links };
+  });
+  const declarations = props.links.map((spec) => {
+    const { fromOccurrence, fromPortal, toOccurrence, toPortal } = spec;
+    register(fromOccurrence, fromPortal);
+    register(toOccurrence, toPortal);
+    return { spec, fromOccurrence, fromPortal, toOccurrence, toPortal };
+  });
+  // Every legacy key contains a slash. Escape only in this disjoint
+  // namespace, including literal percent signs, with no Unicode conversion.
+  function escapePart(value: string): string {
+    return value.replaceAll("%", "%25").replaceAll("/", "%2F");
+  }
+  if (ambiguous.size)
+    for (const [owner, row] of pairs)
+      for (const [id, raw] of row)
+        if (ambiguous.has(raw)) row.set(id, escapePart(owner) + "%00" + escapePart(id));
+  function endpoint(owner: string, id: string): string {
+    return pairs.get(owner)!.get(id)!;
+  }
+
   // 1. Qualify and transform each space occurrence's portals and internal links ONCE.
-  for (const space of props.spaces) {
+  for (const space of spaces) {
     const composeFrame = space.frame ? prepareCompose(space.frame) : null;
     const mapPoint = space.frame ? preparePoint(space.frame) : null;
-    for (const portal of space.graph.portals) {
-      const qid: string = qualify(space.occurrenceId, portal.id);
+    for (const portal of space.portals) {
+      const qid: string = endpoint(space.occurrenceId, portal.id);
       const mapped: IAutoMovieEnvironmentRouteGraph.IPortal = {
         ...portal,
         id: qid,
@@ -83,9 +146,9 @@ export function prepareJoinedEnvironmentLinks(props: {
       basePortals.push(mapped);
       basePortalById.set(qid, mapped);
     }
-    for (const link of space.graph.links) {
-      const fromId: string = qualify(space.occurrenceId, link.from);
-      const toId: string = qualify(space.occurrenceId, link.to);
+    for (const link of space.links) {
+      const fromId: string = endpoint(space.occurrenceId, link.from);
+      const toId: string = endpoint(space.occurrenceId, link.to);
       const mapped: IAutoMovieEnvironmentRouteGraph.ILink = {
         ...link,
         connectorId: qualify(space.occurrenceId, link.connectorId),
@@ -123,9 +186,9 @@ export function prepareJoinedEnvironmentLinks(props: {
   }
 
   // 2. Pre-resolve declared inter-space link endpoints and static clearances ONCE in declaration order.
-  for (const spec of props.links) {
-    const fromId: string = qualify(spec.fromOccurrence, spec.fromPortal);
-    const toId: string = qualify(spec.toOccurrence, spec.toPortal);
+  for (const { spec, fromOccurrence, fromPortal: from, toOccurrence, toPortal: to } of declarations) {
+    const fromId: string = endpoint(fromOccurrence, from);
+    const toId: string = endpoint(toOccurrence, to);
     const fromPortal = basePortalById.get(fromId);
     const toPortal = basePortalById.get(toId);
     const portalWidth: number | undefined =
@@ -263,7 +326,7 @@ export function prepareJoinedEnvironmentLinks(props: {
       const sillStep: number = crossing ? Math.abs(dy) : 0;
 
       // Exact inclusive reach check (no blanket epsilon).
-      if (spec.reach !== undefined && dist3 > spec.reach) {
+      if (spec.reach !== undefined && exceedsReach(fromFrame.position, toFrame.position, dist3, spec.reach)) {
         refusals.push({
           linkId: spec.id,
           kind: "reach",
@@ -279,15 +342,14 @@ export function prepareJoinedEnvironmentLinks(props: {
         const { name } = spec.control;
         if (!controls.has(name)) controls.set(name, state.controlValue?.(name));
         const value: number | undefined = controls.get(name);
-        if (
-          value === undefined ||
-          value < spec.control.min ||
-          value > spec.control.max
-        ) {
+        const measured = value !== undefined && value > -Infinity && value < Infinity ? value : null;
+        if (measured !== null && measured >= spec.control.min && measured <= spec.control.max) {
+          // Both ends of the authored interval are included.
+        } else {
           refusals.push({
             linkId: spec.id,
             kind: "control",
-            measured: value ?? null,
+            measured,
             limit:
               value !== undefined && value < spec.control.min
                 ? spec.control.min
@@ -323,7 +385,7 @@ export function prepareJoinedEnvironmentLinks(props: {
         }
         if (
           body.maxStepHeight !== undefined &&
-          sillStep > body.maxStepHeight
+          crossing && exceedsReach(fromFrame.position, toFrame.position, sillStep, body.maxStepHeight, "vertical")
         ) {
           refusals.push({
             linkId: spec.id,
@@ -334,7 +396,8 @@ export function prepareJoinedEnvironmentLinks(props: {
           });
           blockedByBody = true;
         }
-        if (body.maxGap !== undefined && horizGap > body.maxGap) {
+        if (body.maxGap !== undefined && crossing &&
+            exceedsReach(fromFrame.position, toFrame.position, horizGap, body.maxGap, "horizontal")) {
           refusals.push({
             linkId: spec.id,
             kind: "gap",
@@ -451,15 +514,22 @@ export function prepareJoinedEnvironmentLinks(props: {
   }
 
   return {
+    portalId: (owner, id) => pairs.get(owner)?.get(id),
+    isAmbiguousPortalId: (id) => ambiguous.has(id),
     at(state: IEnvironmentLinkState): IJoinedRouteGraph {
       return evaluateEntries(preparedEntries, state, true);
     },
-    routeAt({
-      from,
-      to,
-      state,
-      includeGlobalRefusals = false,
-    }) {
+    graphAt(request) {
+      const { from, to } = request;
+      if (ambiguous.has(from) || ambiguous.has(to))
+        return { graph: EMPTY_GRAPH, outgoing: new Map(), dynamicOutgoing: new Map(), refusals: [] };
+      const { state } = request;
+      return evaluateEntries(demandedEntriesFor(from, to), state, from === to);
+    },
+    routeAt(request) {
+      const { from, to, includeGlobalRefusals = false } = request;
+      if (!includeGlobalRefusals && (ambiguous.has(from) || ambiguous.has(to)))
+        return { reachable: false, portals: [], connectors: [], length: 0, edgesRead: 0, refusals: [] };
       if (from === to && !includeGlobalRefusals && basePortalById.has(from)) {
         return {
           reachable: true,
@@ -473,7 +543,7 @@ export function prepareJoinedEnvironmentLinks(props: {
       const entries = includeGlobalRefusals
         ? preparedEntries
         : demandedEntriesFor(from, to);
-      const joined = evaluateEntries(entries, state, from === to);
+      const joined = evaluateEntries(entries, request.state, from === to);
       return routeJoinedSpaces({ joined, from, to });
     },
   };

@@ -385,6 +385,12 @@ describe("What is asked of a staging", (): void => {
       const live = compiler.staging.report({ staging: decl.id });
       assert.ok(live.success, JSON.stringify(live.success ? [] : live.errors));
       assert.equal(live.value.corrections?.length, bodyCount);
+      assert.deepEqual(live.value.corrections!.map(({ body }) => body),
+        Array.from({ length: bodyCount }, (_, i) => "arm" + i));
+      for (let i = 1; i < bodyCount; ++i) {
+        const peak = live.value.corrections![i]!.most;
+        assert.ok(peak && Math.abs(peak.value - (15 + i)) <= 0.2, JSON.stringify({ step, i, peak }));
+      }
 
       using fresh = new AutoMovieCompiler({ capacity: 0 });
       assert.ok(fresh.replace([decl]).success);

@@ -108,6 +108,7 @@ export function moveCommonMasses(
     const reported = new Set<number>();
     return {
       ...shared,
+      ownedFrame: shared.frame,
       near,
       fine: fall > 0 ? Math.max(near, size * Math.sqrt((12 * Number.EPSILON) / (tolerance * fall))) : near,
       unresolvedLift: (second) => {

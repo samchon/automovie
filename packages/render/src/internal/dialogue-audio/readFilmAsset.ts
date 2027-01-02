@@ -1,5 +1,5 @@
 import { AutoMovieIngestAudio } from "@automovie/exchange";
-import type { AutoMovieFilmSound } from "@automovie/film";
+import { AutoMovieFilmSound } from "@automovie/film";
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   IAutoMovieMixFilmSound,
@@ -7,7 +7,6 @@ import type {
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
-import { filmSoundFinding } from "./filmSoundFinding";
 import { readFilmSoundAsset } from "./readFilmSoundAsset";
 
 /**
@@ -43,7 +42,7 @@ export async function readFilmAsset(
       success: false,
       value: { digest, samples: null },
       errors: [
-        filmSoundFinding(
+        AutoMovieFilmSound.filmSoundFinding(
           path,
           cause,
           "A supported PCM or WAVE asset.",
@@ -59,7 +58,7 @@ export async function readFilmAsset(
   };
   const errors: IAutoMovieVideoEncodingError[] = (decoded.findings ?? []).map(
     (finding): IAutoMovieVideoEncodingError =>
-      filmSoundFinding(
+      AutoMovieFilmSound.filmSoundFinding(
         path,
         finding.path,
         "A sound file that agrees with itself.",

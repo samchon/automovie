@@ -4,7 +4,9 @@
 
 Judge pace, action and framing in a fast preview with normal playback timing. Export if playback drops frames.
 
-Preview intervals with `pnpm run render --draft --subject <name> --from <s> --to <s>`. Give each kept variant its own `--out`. To shorten render time, lower `--size` proportionally or reduce `--fps`. Keep normal-speed review open after slow-motion drafts.
+Preview intervals with `pnpm run render --draft --subject <name> --from <s> --to <s>`. Give each kept variant its own `--out`.
+
+To shorten render time, lower `--size` proportionally or reduce `--fps`. Keep normal-speed review open after slow-motion drafts.
 
 Expose hidden geometry with `--grid`, `--trail` or `--overlay`. Locate spatial defects on [frames](../../visual-debugging/capture.md#times) around decisive actions and joins.
 
@@ -21,10 +23,14 @@ Check time-dependent effects in consecutive frames and continuous playback.
 - focus, shadows and exposure stay consistent across cuts
 - actor and prop state hold across transitions and sampled tails
 
-Confirm exact camera occlusion coverage for transmissive glass, cutout foliage and two-sided cloth. Keep numeric limits open until a supported check measures them.
+Confirm exact camera occlusion coverage for transmissive glass, cutout foliage and two-sided cloth.
+
+Keep numeric limits open until a supported check measures them.
 
 ## Decoded picture
 
-Compare drawn and decoded frames at matched times and delivery size on the same display path. Account for color encoding. Check thin saturated edges, darks and small lettering.
+Compare drawn and decoded frames at matched times and delivery size on the same display path. Account for color encoding.
+
+Check thin saturated edges, darks and small lettering.
 
 Repair the export for decoding-only defects. Use external renderers only via verified exports preserving shots, controls and effects.

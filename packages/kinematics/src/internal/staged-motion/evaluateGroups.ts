@@ -67,12 +67,23 @@ export function evaluateGroups(
       pass = passes > 1
         ? AutoMovieGeometryCubicPieceOperations.locateCurvePass(times, second, side, passes)
         : 0;
-      const shift: number = pass * passLength;
-      // 1. Check call-local finger cursor first (O(1) on sequential/batch reads).
+      // Individual pieces can have finite durations even when their sum overflows.
+      const shift: number = pass === 0 ? 0 : pass * passLength;
+      // Reject distant hints using the index before reading any cursor knots.
+      let low: number = 0;
+      let high: number = last;
+      if (invBucketWidth > 0) {
+        const local: number = second - shift - t0;
+        let b: number = Math.floor(local * invBucketWidth);
+        if (b < 0) b = 0;
+        else if (b >= last) b = last - 1;
+        low = bucketStart[b]!;
+        high = Math.min(last, bucketStart[b + 1]! + 1);
+      }
       let found: number = -1;
       if (cursor !== undefined) {
         const c: number = cursor[clock]!;
-        if (c >= 0 && c < last) {
+        if (c >= low && c < high) {
           const cStart: number = times[c]! + shift;
           const cEnd: number = times[c + 1]! + shift;
           if (
@@ -94,16 +105,7 @@ export function evaluateGroups(
       if (found >= 0) {
         piece = found;
       } else {
-        // 2. Narrow bracket using O(1) uniform time-bucket index when available.
-        let low: number = 0;
-        let high: number = last;
         if (invBucketWidth > 0) {
-          const local: number = second - shift - t0;
-          let b: number = Math.floor(local * invBucketWidth);
-          if (b < 0) b = 0;
-          else if (b >= last) b = last - 1;
-          low = bucketStart[b]!;
-          high = Math.min(last, bucketStart[b + 1]! + 1);
           // Guard boundary rounding against shift/bucket edge.
           if (
             low > 0 &&
@@ -143,8 +145,18 @@ export function evaluateGroups(
         k0 + seconds * (k1 +
         seconds * (k2 +
         seconds * k3)) + pass * rises[component]!;
-      if (rates !== null)
-        rates[slot] = outside ? 0 : k1 + seconds * (2 * k2 + 3 * seconds * k3);
+      if (rates !== null) {
+        if (outside) {
+          rates[slot] = 0;
+          continue;
+        }
+        // A finite piece can outlast the range of 3 * seconds even for a tiny cubic term.
+        const triple: number = 3 * seconds;
+        const cubic: number = triple === Infinity && seconds < Infinity
+          ? 3 * k3 * seconds
+          : triple * k3;
+        rates[slot] = k1 + seconds * (2 * k2 + cubic);
+      }
     }
   }
 }

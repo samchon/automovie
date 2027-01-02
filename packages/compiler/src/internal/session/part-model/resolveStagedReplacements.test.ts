@@ -104,3 +104,33 @@ test("rejected ground addresses leave the stated bodies and only the accepted cl
     assert.deepEqual(result.value.bodies.map(({ id }) => id), bodies.map(({ id }) => id));
   }
 });
+
+test("two retained scoped pickups replay their own masks and positions after a ground edit", () => {
+  using compiler = new AutoMovieCompiler();
+  const shot = (id: string, x: number) => ({
+    type: "scene" as const, id, name: null, environment: yard(x),
+    staging: { ...base, bodies: [{ ...ball, replaces }, ground] },
+  });
+  const request = (id: string) => ({
+    staging: { target: "staging", id: base.id, scope: [{ type: "scene", id }] },
+  } as const);
+  const left = request("one/two");
+  const right = request("two");
+  assert.ok(compiler.replace([box(), yard(3), shot("one/two", 5), shot("two", 9)]).success);
+  const first = compiler.staging.motion(left);
+  const second = compiler.staging.motion(right);
+  assert.ok(first.success && second.success);
+  assert.ok(compiler.update(shot("one/two", 11)).success);
+  const edited = compiler.staging.motion(left);
+  assert.ok(edited.success);
+  assert.deepEqual(compiler.staging.motion(right), second);
+  const replay = compiler.staging.motion({ ...left, continues: { motion: first.value, second: 1 } });
+  assert.ok(replay.success);
+  compiler.close();
+  for (const [motion, x] of [
+    [second.value, 9], [first.value, 5], [edited.value, 11], [replay.value, 5], [second.value, 9],
+  ] as const) {
+    assert.deepEqual(motion.replacements, [accepted]);
+    assert.equal(position(motion), x);
+  }
+});

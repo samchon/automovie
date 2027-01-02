@@ -5,6 +5,7 @@ import {
 import * as THREE from "three";
 
 import type { IImageProxy } from "./IImageProxy";
+import { frameQuaternion } from "./frameQuaternion";
 
 const CANONICAL_MAX_ROTATION_DEGREES: number =
   AutoMovieGeometryTolerance.POLICY.maxRotationDegrees;
@@ -368,21 +369,6 @@ function projectRollUp(
     y: rawUp.y - dot * dir.y,
     z: rawUp.z - dot * dir.z,
   });
-}
-
-function frameQuaternion(
-  dir: { readonly x: number; readonly y: number; readonly z: number },
-  up: { readonly x: number; readonly y: number; readonly z: number },
-): THREE.Quaternion {
-  const zAxis: THREE.Vector3 = new THREE.Vector3(dir.x, dir.y, dir.z).normalize();
-  const yAxis: THREE.Vector3 = new THREE.Vector3(up.x, up.y, up.z).normalize();
-  const xAxis: THREE.Vector3 = new THREE.Vector3()
-    .crossVectors(yAxis, zAxis)
-    .normalize();
-  yAxis.crossVectors(zAxis, xAxis).normalize();
-  return new THREE.Quaternion().setFromRotationMatrix(
-    new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis),
-  );
 }
 
 function computeRadialParallaxRatio(

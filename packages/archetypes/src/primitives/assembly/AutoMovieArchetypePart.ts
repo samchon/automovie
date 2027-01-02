@@ -84,7 +84,27 @@ export namespace AutoMovieArchetypePart {
     return declarePartRepeat(use, copies);
   }
 
-  /** Repeat one use along a geometric course. */
+  /**
+   * Repeat one use along a geometric course.
+   *
+   * For end-to-end linked copies, set `sharedEnds: true` on an open path with turns enabled,
+   * give a positive `link` strictly shorter than the path, state `count` explicitly, omit
+   * `spacing` or set it equal to `link`, and leave travel open. Available travel in metres is
+   * the path length minus `(count - 1) * link` and must be nonnegative; zero permits no travel.
+   * Each link keeps its straight length through bends. To move links, drive the first rear pin
+   * within available travel: a finite nonzero `travels.step` advances one link per signed step,
+   * while `"distance"` advances one metre per coordinate unit. Verify pin alignment, neighbor
+   * clearance and attachment positions through bends, at both stops and on return.
+   *
+   * For independent travel, `"distance"` advances one metre per coordinate unit and requires
+   * nonzero chords, including straight returns. A finite nonzero `travels.step` advances one
+   * pitch on an oval or path, or one place on a line or circle; a negative step reverses travel,
+   * and a circle requires a numeric step. Use `count` alone or a `most`/`least` bound for even
+   * division on an oval or closed path, and numeric `spacing` for fixed pitch. With `closed: true`
+   * on a line or open path, skip any unused tail; the straight return takes one numeric step or
+   * its chord length under `"distance"`. Verify displacement after changing course length or
+   * count, the last copy across the wrap or straight return, and both signs of a numeric step.
+   */
   export function course(
     use: IAutoMoviePartUse,
     course: IAutoMoviePartUse["course"],
@@ -163,9 +183,9 @@ export namespace AutoMovieArchetypePart {
     return declarePartModel(id, root, location);
   }
 
-  /** State one slot capability demand and optional caller name map. */
-  export function slot(input?: IAutoMoviePartSlot): IAutoMoviePartSlot {
-    return declarePartSlot(input);
+  /** Add a receiver demand while preserving earlier constraints and their name maps. */
+  export function slot(input?: IAutoMoviePartSlot, receiver?: IAutoMoviePartSlot.IDemand): IAutoMoviePartSlot {
+    return declarePartSlot(input, receiver);
   }
 
   /** Normalize a colour swatch or partial appearance into one occurrence coat. */

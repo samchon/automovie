@@ -58,6 +58,7 @@ export function createJobQueue(
     request: IAutoMovieCompilerJobRequest,
     verify: IAutoMovieCompilerJobRequest["verify"],
     bytes: Uint8Array,
+    current: () => boolean,
     trial: IAutoMovieCompilerJobRequest.ITrial | undefined,
   ): Promise<string | null> {
     const size = bytes.length;
@@ -67,6 +68,7 @@ export function createJobQueue(
     const release = trial?.reserve(size);
     verifyingBytes += size;
     try {
+      if (!current()) return null;
       return await verify.call(request, new Uint8Array(bytes));
     } finally {
       verifyingBytes -= size;
@@ -131,13 +133,6 @@ export function createJobQueue(
     const {
       name,
       identity,
-      sdkIdentity,
-      storage,
-      maximumBytes,
-      replace,
-      run,
-      verify,
-      signal,
       trial = requestTrial(database.store),
     }: IAutoMovieCompilerJobRequest = request;
     trial?.debit("occurrences");
@@ -189,15 +184,22 @@ export function createJobQueue(
     // Observe the request for the current generation, including a failed
     // lookup. A host's private identity calculation is outside the queue.
     function generationOf(name: string): IForest | undefined {
-      trial?.debit("dependencies");
+      if (trial && !trial.debit("dependencies")) trial.checkpoint?.("reading a stored job");
       return database.snapshot(name);
     }
     function sessionClosed(): boolean {
-      return sessionSignal.aborted || !generationOf(entry);
+      return sessionSignal.aborted || (!!database.store.codeVersion && !generationOf(entry));
     }
 
-    const source: IForest | undefined = generationOf(entry);
+    let source: IForest | undefined;
+    try {
+      source = generationOf(entry);
+    } catch (error) {
+      if (error instanceof TrialExhausted) return failure("result", error.message);
+      throw error;
+    }
     if (!source || sessionSignal.aborted) return failure("stale", "The session is closed.");
+    const { sdkIdentity, storage, maximumBytes, replace, run, verify, signal } = request;
     if (signal?.aborted || viewSignal?.aborted) return failure("stale", "The request was aborted.");
     if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 0)
       return failure("result", "The byte limit must be a nonnegative integer.");
@@ -218,11 +220,16 @@ export function createJobQueue(
     const address: string = jobAddress(name, identity, sdkIdentity);
     let queue: Map<string, IPendingJob> | undefined = queues.get(storage);
     if (!queue) queues.set(storage, (queue = new Map()));
-    trial?.debit("dependencies");
+    try {
+      if (trial && !trial.debit("dependencies")) trial.checkpoint?.("looking up a queued job");
+    } catch (error) {
+      if (error instanceof TrialExhausted) return failure("result", error.message);
+      throw error;
+    }
     const prior: IPendingJob | undefined = queue.get(address);
     const share: IPendingJob | undefined =
       prior &&
-      prior.checkpoint === trial?.checkpoint &&
+      prior.budget === (trial?.checkpoint ? trial : undefined) &&
       !prior.cohort.controller.signal.aborted &&
       (!replace || prior.replace) &&
       prior.limit === maximumBytes
@@ -258,6 +265,9 @@ export function createJobQueue(
 
     function cohortStale(): boolean {
       if (sessionSignal.aborted || cohort.controller.signal.aborted) return true;
+      // Without a host identity callback, edits and closure synchronously
+      // abort the relevant caller signals. No entry scan can reveal more.
+      if (!database.store.codeVersion) return false;
       // A host identity read can disconnect an entry. Another entry may
       // still require these same bytes after the producer's caller left.
       for (const name of cohort.entries.keys())
@@ -274,8 +284,13 @@ export function createJobQueue(
     let callerDetached: boolean = false;
     function releaseIdle(): void {
       if (cohort.inFlightMembers || cohort.activeCallers || !cohort.releaseCandidates) return;
-      for (const release of cohort.releaseCandidates) release();
+      const drops = cohort.releaseCandidates;
       delete cohort.releaseCandidates;
+      let failure: { error: unknown } | undefined;
+      for (const release of drops) {
+        try { release(); } catch (error) { failure ??= { error }; }
+      }
+      if (failure) throw failure.error;
     }
     function detachCaller(): void {
       if (callerDetached) return;
@@ -288,9 +303,11 @@ export function createJobQueue(
         demand.disconnect?.();
       }
       --cohort.activeCallers;
-      releaseIdle();
-      if (cohort.activeCallers === 0 && !cohort.controller.signal.aborted) {
-        cohort.controller.abort();
+      try {
+        releaseIdle();
+      } finally {
+        if (cohort.activeCallers === 0 && !cohort.controller.signal.aborted)
+          cohort.controller.abort();
       }
     }
 
@@ -298,30 +315,52 @@ export function createJobQueue(
       sharedWork: ReturnType<AutoMovieCompiler["runJob"]>,
     ): ReturnType<AutoMovieCompiler["runJob"]> {
       if (callerSignal.aborted || sessionSignal.aborted) {
-        detachCaller();
-        // Prevent unhandled rejection if sharedWork later rejects without other callers.
+        // Observe shared rejections even if detaching this caller throws.
         void sharedWork.catch(() => undefined);
+        detachCaller();
         return failure("stale", "The request was aborted.");
       }
       return new Promise((resolve, reject) => {
         let settled: boolean = false;
-        const detach = (): void => {
-          callerSignal.removeEventListener("abort", onAbort);
-          cohort.controller.signal.removeEventListener("abort", onAbort);
-          detachCaller();
-        };
-        function onAbort(): void {
+        // Claim this caller before detaching. Removing a listener or releasing
+        // the last caller can synchronously abort the cohort again.
+        function settle(outcome:
+          | { answer: Awaited<typeof sharedWork>; refused?: true }
+          | { error: unknown },
+        ): void {
           if (settled) return;
           settled = true;
-          detach();
-          void sharedWork.catch(() => undefined);
-          resolve(failure("stale", sessionSignal.aborted ? "The session closed." :
-            generation.aborted ? "The entry changed while the job was running." : "The request was aborted."));
+          let cleanup: { error: unknown } | undefined;
+          for (const signal of [callerSignal, cohort.controller.signal]) {
+            try { signal.removeEventListener("abort", onAbort); }
+            catch (error) { cleanup ??= { error }; }
+          }
+          try {
+            detachCaller();
+          } catch (error) {
+            cleanup ??= { error };
+          }
+          // Preserve a failed operation, including a mapped budget refusal.
+          // Otherwise the first cleanup failure supersedes delivery or abort.
+          if ("error" in outcome) reject(outcome.error);
+          else if (cleanup && !outcome.refused) reject(cleanup.error);
+          else resolve(outcome.answer);
         }
-        callerSignal.addEventListener("abort", onAbort, { once: true });
-        // The cohort already forwards session closure. A new caller only
-        // subscribes to that fan-out and its own entry generation.
-        cohort.controller.signal.addEventListener("abort", onAbort, { once: true });
+        function onAbort(): void {
+          if (settled) return;
+          void sharedWork.catch(() => undefined);
+          settle({ answer: failure("stale", sessionSignal.aborted ? "The session closed." :
+            generation.aborted ? "The entry changed while the job was running." : "The request was aborted.") });
+        }
+        try {
+          callerSignal.addEventListener("abort", onAbort, { once: true });
+          if (settled) return;
+          cohort.controller.signal.addEventListener("abort", onAbort, { once: true });
+        } catch (error) {
+          void sharedWork.catch(() => undefined);
+          settle({ error });
+          return;
+        }
         void (async (): Promise<void> => {
           try {
             const result = await sharedWork;
@@ -331,15 +370,16 @@ export function createJobQueue(
               return;
             }
             const answer = handOut(result, trial);
-            settled = true;
-            detach();
-            resolve(answer);
+            if (settled) return;
+            if (sessionClosed() || callerSignal.aborted) {
+              onAbort();
+              return;
+            }
+            settle({ answer });
           } catch (error: unknown) {
             if (settled) return;
-            settled = true;
-            detach();
-            if (error instanceof TrialExhausted) resolve(failure("result", error.message));
-            else reject(error);
+            if (error instanceof TrialExhausted) settle({ answer: failure("result", error.message), refused: true });
+            else settle({ error });
           }
         })();
       });
@@ -351,13 +391,14 @@ export function createJobQueue(
     function compact(bytes: Uint8Array): Uint8Array {
       if (!trial) return new Uint8Array(bytes);
       const drop = trial.hold(bytes.buffer);
-      trial.debit("traversed", bytes.length);
-      const release = trial.reserve(bytes.length);
+      let release: (() => void) | undefined;
       try {
-        trial.checkpoint?.("compacting a job payload");
+        trial.debit("traversed", bytes.length);
+        trial.checkpoint?.("compacting a job payload", bytes.length);
+        release = trial.reserve(bytes.length);
         return new Uint8Array(bytes);
       } finally {
-        release();
+        release?.();
         drop();
       }
     }
@@ -379,14 +420,18 @@ export function createJobQueue(
       trial?.dispatch("reads");
       trial?.checkpoint?.("reading a stored job");
       try {
-        stored = storage.readBounded
-          ? await storage.readBounded(address, {
+        const bounded = storage.readBounded;
+        const read = bounded ? undefined : storage.read;
+        if (cohortStale()) return failure("stale", "The request expired before reading.");
+        stored = bounded
+          ? await bounded.call(storage, address, {
               maximumBytes,
               payload: !replace,
               signal: cohort.controller.signal,
             })
-          : await storage.read(address);
+          : await read!.call(storage, address);
       } catch (error) {
+        if (error instanceof TrialExhausted) throw error;
         return failure(cohortStale() ? "stale" : "storage", String(error));
       }
       if (cohortStale())
@@ -398,6 +443,7 @@ export function createJobQueue(
           if (typeof expected !== "string")
             return failure("storage", "Missing stored job generation.");
         } catch (error) {
+          if (error instanceof TrialExhausted) throw error;
           return failure("storage", String(error));
         }
       }
@@ -411,6 +457,7 @@ export function createJobQueue(
           size = stored.size;
           bytes = payload === null ? null : payloadView(payload);
         } catch (error) {
+          if (error instanceof TrialExhausted) throw error;
           warnStorage(`The stored result at ${address} has an unreadable payload: ${String(error)}; rebuilding.`);
           return build(expected, true);
         }
@@ -455,6 +502,7 @@ export function createJobQueue(
       trial?.dispatch("builds");
       trial?.checkpoint?.("building a job");
       try {
+        if (cohortStale()) return failure("stale", "The request expired before the job ran.");
         result = await run.call(request, cohort.controller.signal);
         trial?.checkpoint?.("accepting a job result");
       } catch (error) {
@@ -473,6 +521,7 @@ export function createJobQueue(
           return failure("result", `The job reported the identity ${reported}.`);
         view = payloadView(result.bytes);
       } catch (error) {
+        if (error instanceof TrialExhausted) throw error;
         return failure("result", `Unreadable job result: ${String(error)}.`);
       }
       if (view.byteLength > maximumBytes)
@@ -507,12 +556,12 @@ export function createJobQueue(
       // exhausted. A later verifier can still accept it.
       const dropCandidate = trial?.hold(product.bytes.buffer);
       if (dropCandidate) {
-        sampleSession(trial, database.store, database.memory);
         (cohort.releaseCandidates ??= new Set()).add(dropCandidate);
+        sampleSession(trial, database.store, database.memory);
       }
       if (product.bytes.length > maxBytes - verifyingBytes)
         return failure("result", `The ${product.bytes.length}-byte verification copy exceeds the remaining ${maxBytes - verifyingBytes}-byte verification budget.`);
-      const verdict = verifyCopy(request, verify, product.bytes, trial);
+      const verdict = verifyCopy(request, verify, product.bytes, () => !cohortStale() && demand.callers > 0, trial);
       let refused: string | null;
       try {
         refused = await new Promise<string | null>((resolve, reject) => {
@@ -555,16 +604,25 @@ export function createJobQueue(
       trial?.checkpoint?.("publishing a job", product.bytes.length);
       const release = trial?.reserve(product.bytes.length);
       try {
-        const accepted: boolean = await storage.store({
+        const write = storage.store;
+        let vetoed = false;
+        const current = (): boolean => {
+          if (!vetoed && (cohortStale() || !demand.callers)) vetoed = true;
+          return !vetoed;
+        };
+        if (!current()) return failure("stale", "The request expired before publication.");
+        const accepted: boolean = await write.call(storage, {
+          current,
           address,
           // The storage implementation owns the publication buffer.
           // Other verifiers and callers still need the accepted candidate.
           bytes: new Uint8Array(product.bytes),
           expected: candidate.generation,
         });
-        if (!accepted || cohortStale())
+        if (!accepted || !current())
           return failure("stale", "The session closed or another process stored a result.");
       } catch (error) {
+        if (error instanceof TrialExhausted) throw error;
         return failure(cohortStale() ? "stale" : "storage", String(error));
       } finally {
         release?.();
@@ -593,26 +651,45 @@ export function createJobQueue(
     const rawWork: ReturnType<AutoMovieCompiler["runJob"]> = share
       ? join(share)
       : (prior?.work.catch(() => undefined) ?? Promise.resolve()).then(produce);
-    const work: ReturnType<AutoMovieCompiler["runJob"]> = rawWork.finally(() => {
+    function finishMember(): void {
       --cohort.inFlightMembers;
-      if (trial) sampleSession(trial, database.store, database.memory);
-      releaseIdle();
+      let failure: { error: unknown } | undefined;
+      function clean(action: () => void): void {
+        try { action(); } catch (error) { failure ??= { error }; }
+      }
+      if (trial) clean(() => sampleSession(trial, database.store, database.memory));
+      clean(releaseIdle);
       if (cohort.inFlightMembers === 0) {
-        cohort.detachSessionAbort?.();
+        clean(() => cohort.detachSessionAbort?.());
         cohort.detachSessionAbort = undefined;
-        if (cohort.gateAcquired) {
-          cohort.gateAcquired = false;
-          cohort.releaseAdmission?.();
-          releaseGate(cohort.reserveBytes);
-        }
         if (queue!.get(address)?.cohort === cohort) queue!.delete(address);
         if (queue!.size === 0) queues.delete(storage);
+        if (cohort.gateAcquired) {
+          cohort.gateAcquired = false;
+          clean(() => cohort.releaseAdmission?.());
+          clean(() => releaseGate(cohort.reserveBytes));
+        }
       }
-    });
+      if (failure) throw failure.error;
+    }
+    async function completeMember(): ReturnType<AutoMovieCompiler["runJob"]> {
+      let answer: Awaited<typeof rawWork>;
+      try {
+        answer = await rawWork;
+      } catch (cause) {
+        try { finishMember(); } catch {
+          // The original rejection identifies the work that failed.
+        }
+        throw cause;
+      }
+      finishMember();
+      return answer;
+    }
+    const work = completeMember();
     cohort.verdicts.set(verify, { work, demand });
     queue.set(address, {
       work,
-      ...(trial?.checkpoint && { checkpoint: trial.checkpoint }),
+      ...(trial?.checkpoint && { budget: trial }),
       limit: maximumBytes,
       replace: share?.replace ?? !!replace,
       verify,

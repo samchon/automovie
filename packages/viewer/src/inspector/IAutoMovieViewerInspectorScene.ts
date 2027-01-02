@@ -443,7 +443,9 @@ export namespace IAutoMovieViewerInspectorScene {
 
     /**
      * Console evidence from the current mount's confirmed diagnostic
-     * observations.
+     * observations. This is a stream of reports. Revising the latest sample
+     * can close the same visit again with a corrected span. The diagnostics
+     * panel shows the latest span for that visit.
      */
     diagnosticIncident?(entry: IIncident): void;
 

@@ -34,6 +34,19 @@ describe("playAudioCues", (): void => {
     assert.deepEqual(device.panners.map(({ disconnected }): number => disconnected), [1, 1]);
   });
 
+  test("a refused ended-handler reset cannot block another stop or disconnect", () => {
+    const device = new AudioRecording.Context();
+    const { value: stop } = sound(device);
+    assert.ok(stop);
+    const fault = new Error("handler");
+    Object.defineProperty(device.sources[0]!, "onended", { set: () => { throw fault; } });
+    assert.throws(stop, (error) => error === fault);
+    stop();
+    assert.deepEqual(device.sources.map(({ stopped }) => stopped), [1, 1]);
+    for (const nodes of [device.sources, device.gains, device.panners])
+      assert.deepEqual(nodes.map(({ disconnected }) => disconnected), [1, 1]);
+  });
+
   test("names the refused start before a refused cleanup", (): void => {
     const [start, cleanup]: Error[] = ["no start", "no disconnection"].map((text) => new Error(text));
     const device: AudioRecording.Context = new AudioRecording.Context();
@@ -246,6 +259,113 @@ describe("playAudioCues", (): void => {
         rate: 1,
         pan: (i % 2 === 0 ? -0.25 : 0.25),
       }));
+    }
+
+    for (const count of [8, 16]) {
+      const device = new AudioRecording.Context();
+      const scheduler = createScheduler();
+      const { value: stop } = AutoMovieViewerAudio.playCues({
+        context: device.context, cues: buildCues(count).map((cue) => ({ ...cue, duration: 0.5 })),
+        decoded: { a: { buffer: AudioRecording.buffer(10), digest: "one" } },
+        clock: { clock: "film", interval: [0, 30], second: 0, rate: 1, grid: null, mode: "once", playing: true },
+        lookahead: 0.25, schedule: scheduler.schedule,
+      });
+      assert.ok(stop);
+      for (let i = 0; i < count; ++i) {
+        device.currentTime = i;
+        if (i > 0) scheduler.fireNext();
+        assert.equal(device.sources.length, i + 1);
+        assert.equal(device.sources.filter((source) => !source.disconnected).length, 1);
+        assert.equal(device.panners.filter((node) => !node.disconnected).length, 1);
+        const current = device.sources[i]!;
+        assert.deepEqual(current.start, [i, 0, 0.5]);
+        device.currentTime += 0.5;
+        const ended = current.onended;
+        assert.ok(ended);
+        ended();
+        ended();
+        assert.equal(current.onended, null);
+        assert.equal(current.disconnected, 1);
+        assert.equal(device.gains[i]!.disconnected, 1);
+        assert.equal(device.panners[i]!.disconnected, 1);
+      }
+      stop();
+      stop();
+      assert.equal(scheduler.active().length, 0);
+      assert.ok(device.sources.every((source) => source.stopped === 0 && source.disconnected === 1));
+    }
+
+    // A single future cue obeys the same horizon and keeps the admitted buffer.
+    for (const late of [0, 0.25, 1.5]) {
+      const device = new AudioRecording.Context();
+      const scheduler = createScheduler();
+      const original = AudioRecording.buffer(10);
+      const decoded = { a: { buffer: original, digest: "one" } };
+      const { value: stop } = AutoMovieViewerAudio.playCues({
+        context: device.context, decoded, cues: [buildCues(4)[3]!],
+        clock: { clock: "film", interval: [0, 30], second: 0, rate: 1, grid: null, mode: "once", playing: true },
+        lookahead: 1, schedule: scheduler.schedule,
+      });
+      assert.ok(stop);
+      assert.equal(device.sources.length, 0);
+      assert.deepEqual(scheduler.active().map(({ delayMs }) => delayMs), [2500]);
+      decoded.a.buffer = AudioRecording.buffer(10);
+      device.currentTime = 3 + late;
+      scheduler.fireNext();
+      assert.equal(scheduler.active().length, 0);
+      if (late === 1.5) assert.equal(device.sources.length, 0);
+      else {
+        assert.equal(device.sources[0]!.buffer, original);
+        assert.deepEqual(device.sources[0]!.start, [3 + late, late, 1.5 - late]);
+      }
+      stop();
+    }
+
+    for (const refusal of ["clear", "panner", "start"]) {
+      const device = new AudioRecording.Context();
+      const scheduler = createScheduler();
+      const fault = new Error(refusal);
+      const { value: stop } = AutoMovieViewerAudio.playCues({
+        context: device.context, cues: buildCues(3),
+        decoded: { a: { buffer: AudioRecording.buffer(10), digest: "one" } },
+        clock: { clock: "film", interval: [0, 30], second: 0, rate: 1, grid: null, mode: "once", playing: true },
+        lookahead: 1,
+        schedule: { ...scheduler.schedule, clear: (handle) => {
+          scheduler.schedule.clear(handle);
+          if (refusal === "clear") throw fault;
+        } },
+      });
+      assert.ok(stop);
+      assert.equal(device.sources.length, 2);
+      if (refusal === "clear") assert.throws(stop, (error) => error === fault);
+      else {
+        device.currentTime = 1.5;
+        if (refusal === "panner") device.createStereoPanner = () => { throw fault; };
+        else {
+          const create = device.createBufferSource.bind(device);
+          device.createBufferSource = () => Object.assign(create(), { start: () => { throw fault; } });
+        }
+        assert.throws(scheduler.fireNext, (error) => error === fault);
+        assert.equal(device.sources.length, 3);
+      }
+      stop();
+      assert.deepEqual(device.sources.slice(0, 2).map(({ stopped }) => stopped), [1, 1]);
+      assert.ok(device.sources.every(({ disconnected }) => disconnected === 1));
+      assert.deepEqual(device.panners.map(({ disconnected }) => disconnected), refusal === "start" ? [1, 1, 1] : [1, 1]);
+      assert.equal(scheduler.active().length, 0);
+    }
+
+    {
+      const device = new AudioRecording.Context();
+      const fault = new Error("scheduler refused");
+      assert.throws(() => AutoMovieViewerAudio.playCues({
+        context: device.context, cues: buildCues(3),
+        decoded: { a: { buffer: AudioRecording.buffer(10), digest: "one" } },
+        clock: { clock: "film", interval: [0, 30], second: 0, rate: 1, grid: null, mode: "once", playing: true },
+        lookahead: 1, schedule: { set: () => { throw fault; }, clear: () => assert.fail("no timer was acquired") },
+      }), (error) => error === fault);
+      assert.deepEqual(device.sources.map(({ stopped, disconnected }) => [stopped, disconnected]), [[1, 1], [1, 1]]);
+      assert.deepEqual(device.panners.map(({ disconnected }) => disconnected), [1, 1]);
     }
 
     const initialCounts: number[] = [];

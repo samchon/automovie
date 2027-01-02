@@ -11,11 +11,9 @@
 //   SDK package is the CLI's own version, read at creation.
 import { execFileSync } from "node:child_process";
 import {
-  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
-  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -48,10 +46,8 @@ for (const { source } of Object.values(layers).flat()) {
   if (!source.startsWith("generated/skills/")) continue;
   const destination: string = resolve(GENERATED, "..", source);
   mkdirSync(dirname(destination), { recursive: true });
-  copyFileSync(
-    resolve(SKILLS, source.slice("generated/skills/".length)),
-    destination,
-  );
+  const page: string = resolve(SKILLS, source.slice("generated/skills/".length));
+  writeFileSync(destination, readFileSync(page, "utf8").replace(/\r\n?/gu, "\n"));
 }
 writeFileSync(
   resolve(GENERATED, "scaffold.json"),
@@ -68,8 +64,8 @@ interface IManifest {
 }
 
 /** The files of a folder that Git tracks, relative to it, with `/`. */
-function listTracked(directory: string): string[] {
-  return execFileSync("git", ["ls-files", "-z"], {
+function listTracked(directory: string, ...paths: string[]): string[] {
+  return execFileSync("git", ["ls-files", "-z", "--", ...paths], {
     cwd: directory,
     encoding: "utf8",
   })
@@ -84,11 +80,9 @@ const workspace: {
   catalogs: Record<string, Record<string, string>>;
   allowBuilds: Record<string, boolean>;
 } = parse(readFileSync(resolve(ROOT, "pnpm-workspace.yaml"), "utf8"));
-const published: IManifest[] = readdirSync(resolve(ROOT, "packages"))
-  .map((folder: string): string =>
-    resolve(ROOT, "packages", folder, "package.json"),
-  )
-  .filter(existsSync)
+const packages: string = resolve(ROOT, "packages");
+const published: IManifest[] = listTracked(packages, ":(glob)*/package.json")
+  .map((file: string): string => resolve(packages, file))
   .map((file: string): IManifest => JSON.parse(readFileSync(file, "utf8")))
   .filter((manifest: IManifest): boolean => manifest.private !== true);
 const automovie: Set<string> = new Set(

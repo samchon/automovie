@@ -6,7 +6,9 @@ Record all [compiler findings](../development/sdk.md#compiler). On failure, insp
 
 Sample actors and props at the same displayed instant through the compiled timeline, including across cuts.
 
-Look up each cue by statement address in the compiled motion's `instants` or `events`. Use staging-clock seconds and measure only during that statement.
+Look up each cue by statement address in the compiled motion's `instants` or `events`.
+
+Use staging-clock seconds and measure only during that statement.
 
 Check the played outcome of each attempt. Look for events lost to truncation or editing.
 
@@ -28,7 +30,9 @@ Save an exact edit instant or branch a continuation with `pnpm run motion:take`.
 
 Watch the cut without overlays to confirm clear cause and reaction, and compare anticipation, effort and recovery with the studied performance. Include the lead-in and aftermath with the ensemble present.
 
-Finish the full round before [correcting defects by cause](../visual-debugging/correction-rounds.md). If blocking caused a missed reach, correct it with the other findings. Move a free mark within the reported range or add a step toward a fixed one. Recheck the passage and affected joins in the next full round.
+Finish the full round before [correcting defects by cause](../visual-debugging/correction-rounds.md). If blocking caused a missed reach, correct it with the other findings.
+
+Move a free mark within the reported range or add a step toward a fixed one. Recheck the passage and affected joins in the next full round.
 
 ## Separate cases
 

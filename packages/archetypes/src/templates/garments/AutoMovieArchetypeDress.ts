@@ -1,5 +1,5 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMovieGarmentFabric, IAutoMovieGarmentSolid } from "@automovie/interface";
-import { declareDress } from "../../internal/templates/garments/AutoMovieArchetypeDress/garment-dress/declareDress";
+import { declareDress } from "../../internal/templates/garment-compositions/AutoMovieArchetypeDress/garment-dress/declareDress";
 import type { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 import type { AutoMovieArchetypeSkirt } from "./AutoMovieArchetypeSkirt";
 import type { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";

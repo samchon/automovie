@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { acceptStaged } from "../test/acceptStaged";
+import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { relateBodies } from "../test/relateBodies";
 import { fitContactWay } from "./fitContactWay";
 import { prepareContactTransport } from "./prepareContactTransport";
@@ -56,6 +57,50 @@ test("a copied contact keeps its frame law without retaining the surface readers
       assert.equal(sample.linear.x, 2);
     }
   assert.equal(bodies[0]!.gaps, unused);
+});
+
+test("an unsafe contact cubic keeps a normalizable chord and reports the unresolved turn", () => {
+  const { staging, schedule } = relateBodies({ bodies: [{ rig: BLOCK }], relations: [], end: 1 });
+  // x + w = 1 + 8t(1 - t), so the original quaternion never vanishes.
+  // Normalization removes the radial rates at both ends. The remaining
+  // x'(0) = -4 and w'(1) = 4 make both Hermite components zero at 1/2.
+  const attitude = {
+    ...PIECES.attitude!,
+    coefficients: Float64Array.of(0, -4, 23, -18, 0, 0, 0, 0, 0, 0, 0, 0, 1, 12, -31, 18),
+  };
+  const fitted = fitContactWay("test", {
+    staging, schedule, phase: 0, pieces: [{ ...PIECES, attitude }],
+    tolerance: { ...staging.staging.tolerance, time: 1 },
+  }, SPAN, 0, acceptStaged(takeRelationSide(staging, LINKED)));
+  const motion = acceptStaged(fitted);
+  assert.ok(motion?.attitude);
+  assert.deepEqual(Array.from(motion.attitude.times), [0, 1]);
+  assert.deepEqual(evaluateStagedCurve(motion.attitude, 0.25), [0.25, 0, 0, 0.75]);
+  assert.deepEqual(evaluateStagedCurve(motion.attitude, 0.5), [0.5, 0, 0, 0.5]);
+  assert.deepEqual(fitted.warnings?.map(({ kind, value }) => [kind, value]), [["undecided", 0.5]]);
+});
+
+test("a fitted contact keeps both velocities at a reversal and follows an edited second piece", () => {
+  const { staging, schedule } = relateBodies({ bodies: [{ rig: BLOCK }], relations: [], end: 1 });
+  const target = acceptStaged(takeRelationSide(staging, LINKED));
+  for (const rate of [-2, 4, -2]) {
+    const place = {
+      ...PIECES.place!, times: Float64Array.of(0, 0.5, 1),
+      coefficients: Float64Array.of(...PIECES.place!.coefficients, 2, rate, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    };
+    const motion = acceptStaged(fitContactWay(
+      "test", { staging, schedule, pieces: [{ ...PIECES, place }], phase: 0 }, SPAN, 0, target,
+    ));
+    assert.ok(motion?.transport?.prepared);
+    assert.equal(evaluateStagedCurve(motion.place, 0.25, 1)[0], 2);
+    assert.equal(evaluateStagedCurve(motion.place, 0.5, 1)[0], rate);
+    assert.equal(evaluateStagedCurve(motion.place, 0.75)[0], 1 + rate / 4);
+    const read = motion.transport.prepared;
+    assert.equal(read(0.5, "left")!.linear.x, 2);
+    assert.equal(read(0.5, "right")!.linear.x, rate);
+    assert.equal(read(0.75, "right")!.at.position.x, 1 + rate / 4);
+    assert.equal(read(0.25, "left")!.at.position.x, 0.5);
+  }
 });
 
 test.each([["a link", LINKED, []], ["a rule", MASS, ["undecided"]]] as const)(

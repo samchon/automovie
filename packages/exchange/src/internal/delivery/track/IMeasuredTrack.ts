@@ -20,8 +20,8 @@ export interface IMeasuredTrack {
   readonly keys: readonly ArrayLike<number>[];
   /** Observed values by clip second, without the limits beside a jump. */
   readonly observed: ReadonlyMap<number, ArrayLike<number>>;
-  /** Encoded seconds of the keys, as a reader of the file decodes them. */
-  readonly times: Float32Array;
+  /** Decoded binary32 seconds relative to the shot, without rounding the difference again. */
+  readonly times: Float32Array | Float64Array;
   /** Decoded values, three tuples for each key of a cubic curve. */
   readonly data: Float32Array;
   /** Knots and rates of a cubic curve before they were rounded. */

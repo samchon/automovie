@@ -1,6 +1,5 @@
 import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelPublication,
+  IAutoMovieModelReader,
   IAutoMoviePart,
   IAutoMoviePartModel,
 } from "@automovie/interface";
@@ -20,14 +19,14 @@ export namespace IArchetypeCase {
   /** What both cases state. */
   export interface IBase {
     /** Calls the family's own producer with the inputs the facts are stated for. */
-    create: () => IAutoMovieModelDeclaration | IAutoMoviePartModel | IAutoMoviePart;
+    create: () => IAutoMoviePartModel | IAutoMoviePart;
 
     /**
      * Joint values the facts are read at, by joint id: degrees for a turn,
      * metres for a slide, and for a ball joint its flexion, abduction and twist.
      * At rest when absent.
      */
-    state?: Readonly<Record<string, number | readonly number[]>> | ((model: IAutoMovieModelPublication.IRest) => Readonly<Record<string, number>>);
+    state?: Readonly<Record<string, number | readonly number[]>> | ((reader: Pick<IAutoMovieModelReader, "joints">) => Readonly<Record<string, number>>);
   }
 
   /** A model that stands and keeps its promises. */

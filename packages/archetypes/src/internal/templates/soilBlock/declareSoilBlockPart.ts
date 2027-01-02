@@ -1,3 +1,6 @@
+import { SOIL_BLOCK_REFERENCE } from "./SOIL_BLOCK_REFERENCE";
+import { SOIL_BLOCK_COLOR } from "./SOIL_BLOCK_COLOR";
+import { SOIL_BLOCK_BUILD } from "./SOIL_BLOCK_BUILD";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeBlock } from "../../../primitives/shapes/AutoMovieArchetypeBlock";
@@ -9,11 +12,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** One block of loose soil on a massless foot, free to leave when the soil gives way. */
 export function declareSoilBlockPart(
-  input: AutoMovieArchetypeSoilBlock.IPartParams,
-  reference: typeof AutoMovieArchetypeSoilBlock.REFERENCE,
-  defaultColor: typeof AutoMovieArchetypeSoilBlock.COLOR,
-  build: typeof AutoMovieArchetypeSoilBlock.BUILD,
+  input: AutoMovieArchetypeSoilBlock.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeSoilBlock.REFERENCE = SOIL_BLOCK_REFERENCE;
+  const defaultColor: typeof AutoMovieArchetypeSoilBlock.COLOR = SOIL_BLOCK_COLOR;
+  const build: typeof AutoMovieArchetypeSoilBlock.BUILD = SOIL_BLOCK_BUILD;
   const width: M = input.width ?? reference.width;
   const height: M = input.height ?? reference.height;
   const depth: M = input.depth ?? reference.depth;

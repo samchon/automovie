@@ -93,6 +93,8 @@ export function meshForm(
     // rounding, including a subnormal distance.
     span = 4 * weldDistance(reach);
   }
+  // Share each triangle's coordinates between its area and weld checks.
+  const corners: number[] = separated ? new Array<number>(9) : [];
   function drop(t: number): void {
     if (dropped++ !== 0) return;
     for (let i: number = 0; i < 3 * t; ++i)
@@ -113,13 +115,20 @@ export function meshForm(
       tell?.("mesh", `Triangle ${t} has an index outside the mesh, so it is skipped`);
       continue;
     }
-    if (a === b || b === c || c === a || !hasTriangleArea(pos, 3 * a, 3 * b, 3 * c)) {
+    const repeated = a === b || b === c || c === a;
+    if (separated && !repeated)
+      for (let axis = 0; axis < 3; ++axis) {
+        corners[axis] = pos[3 * a + axis]!;
+        corners[3 + axis] = pos[3 * b + axis]!;
+        corners[6 + axis] = pos[3 * c + axis]!;
+      }
+    if (repeated || !(separated ? hasTriangleArea(corners, 0) : hasTriangleArea(pos, 3 * a, 3 * b, 3 * c))) {
       hadDegenerate = true;
       drop(t);
       tell?.("mesh", `Triangle ${t} is degenerate, so it is skipped`);
       continue;
     }
-    if (separated) separated = apart(a, b) && apart(a, c) && apart(b, c);
+    if (separated) separated = apart(0, 1) && apart(0, 2) && apart(1, 2);
     if (dropped > 0) {
       keptIndices.push(a, b, c);
       keptOriginals.push(t);
@@ -263,9 +272,9 @@ export function meshForm(
   return { ...form, geometry: { type: "mesh", mesh } };
 
   function apart(i: number, j: number): boolean {
-    return Math.abs(pos[3 * i]! - pos[3 * j]!) > span ||
-      Math.abs(pos[3 * i + 1]! - pos[3 * j + 1]!) > span ||
-      Math.abs(pos[3 * i + 2]! - pos[3 * j + 2]!) > span;
+    return Math.abs(corners[3 * i]! - corners[3 * j]!) > span ||
+      Math.abs(corners[3 * i + 1]! - corners[3 * j + 1]!) > span ||
+      Math.abs(corners[3 * i + 2]! - corners[3 * j + 2]!) > span;
   }
 }
 

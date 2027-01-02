@@ -23,6 +23,7 @@ import type { IEnvironmentRidingPlace } from "./IEnvironmentRidingPlace";
 import type { IMadeRig } from "./IMadeRig";
 import { anchoredSolid } from "./anchoredSolid";
 import { modelMaterials } from "./modelMaterials";
+import { siteNames } from "./siteNames";
 
 /**
  * Make the rig of an environment: a static ground link for fixed things and, when riding places
@@ -34,7 +35,7 @@ import { modelMaterials } from "./modelMaterials";
  * A ground is met by its rule on the static link. A flat one without holes gives a patch too,
  * with the id `<space>/<surface>#patch`, so that a place on it can be named. A flat ground on a
  * moving riding link carries its patch sites and an open zero-thickness surface mesh in that link's frame.
- * A place that has the id of a link is called `<id>#contact`.
+ * A place sharing a link id appends `#contact` until the site id is free.
  *
  * Its materials bring the friction they measured, as those of a model do.
  */
@@ -65,6 +66,27 @@ export function environmentRig(
     if (release?.mass) releases.push({ placement, mass: release.mass });
   }
 
+  const published = anchors.map((anchor) => environmentPathId(anchor.path));
+  const orderedRides = orderRidingLinks(ridingPlaces, still);
+  const linkIds = new Set<string>([GROUND, ...orderedRides.map(({ linkId }) => linkId)]);
+  const names = siteNames(linkIds, published);
+  const publishedPoints = Object.fromEntries(Array.from(names, ([path, site]) => [site, path]));
+  const reserved = new Set([...linkIds, ...names.values()]);
+  const surfaces = new Map<string, NonNullable<IMadeRig["surfaces"]>[string]>();
+  const ambiguous = new Set<string>();
+  function reserve(name: string): string {
+    while (reserved.has(name)) name += "#contact";
+    reserved.add(name);
+    return name;
+  }
+  function bindSurface(geometry: IAutoMovieEnvironmentGroundGeometry, solid: string, flat: boolean) {
+    const frame = `${geometry.spaceId}/${geometry.surfaceId}`;
+    const ground = reserve(solid);
+    const patch = flat ? reserve(`${frame}#patch`) : undefined;
+    if (surfaces.delete(frame)) ambiguous.add(frame);
+    else if (!ambiguous.has(frame)) surfaces.set(frame, { solid, ground, ...(patch !== undefined && { patch }) });
+    return { ground, patch };
+  }
   if (ridingPlaces.length === 0) {
     const links: readonly IAutoMovieRigLink[] = [
       {
@@ -81,22 +103,23 @@ export function environmentRig(
         const named: Pick<IAutoMovieRigSite, "material"> = { material: material?.id ?? UNKNOWN };
         const flat: AutoMovieGeometrySurfaceGroundOperations.IFlatGroundPatch | null =
           AutoMovieGeometrySurfaceGroundOperations.flatGroundPatch(geometry);
+        const { ground, patch } = bindSurface(geometry, solid, flat !== null);
         return [
-          { id: solid, on: { type: "link", id: GROUND, frame: still }, surface: { type: "solid", solid }, ...named },
+          { id: ground, on: { type: "link", id: GROUND, frame: still }, surface: { type: "solid", solid }, ...named },
           ...(flat === null
             ? []
             : [{
-                id: `${geometry.spaceId}/${geometry.surfaceId}#patch`,
+                id: patch!,
                 on: { type: "link" as const, id: GROUND, frame: flat.frame },
                 surface: flat.surface,
                 ...named,
               }]),
         ];
       }),
-      ...anchors.map((anchor): IAutoMovieRigSite => {
-        const rawId = environmentPathId(anchor.path);
+      ...anchors.map((anchor, index): IAutoMovieRigSite => {
+        const rawId = published[index]!;
         return {
-          id: rawId === GROUND ? `${GROUND}#contact` : rawId,
+          id: names.get(rawId)!,
           on: { type: "link", id: GROUND, frame: anchor.frame },
           surface: { type: "point" },
         };
@@ -105,6 +128,8 @@ export function environmentRig(
     return {
       type: "rig",
       id,
+      publishedPoints,
+      ...(surfaces.size && { surfaces: Object.fromEntries(surfaces) }),
       ...(releases.length && { releases }),
       ...(owners.size > 0 && {
         obstacles: world.anchored.map(({ entryId }) => owners.get(entryId) ?? null),
@@ -120,8 +145,6 @@ export function environmentRig(
     };
   }
 
-  const orderedRides = orderRidingLinks(ridingPlaces, still);
-  const linkIds = new Set<string>([GROUND, ...orderedRides.map(({ linkId }) => linkId)]);
   interface RideNode {
     ride?: IRidingLink;
     children: Map<string, RideNode>;
@@ -179,6 +202,7 @@ export function environmentRig(
       const flat = AutoMovieGeometrySurfaceGroundOperations.flatGroundPatch(
         riding && holes.length ? { ...geometry, holes: [] } : geometry,
       );
+      const { ground, patch } = bindSurface(geometry, shape.id, flat !== null && holes.length === 0);
       if (riding && flat !== null) {
         const localFrame = riding.toLocal(flat.frame);
         const mesh = triangulateFlatPatch(flat, geometry);
@@ -194,13 +218,12 @@ export function environmentRig(
           });
           riding.obstacles.push(owner);
         }
-        const siteName = linkIds.has(shape.id) ? `${shape.id}#contact` : shape.id;
         if (holes.length) {
           // Preserve the original site frame for existing goals. Publishing
           // the projected outer ring as a patch would falsely allow planting
           // a foot in the opening, even with the correct collision mesh.
           sites.push({
-            id: siteName,
+            id: ground,
             on: { type: "link", id: riding.linkId, frame: riding.toLocal(shape.frame) },
             surface: { type: "point" },
             ...named,
@@ -209,13 +232,13 @@ export function environmentRig(
         }
         sites.push(
           {
-            id: siteName,
+            id: ground,
             on: { type: "link", id: riding.linkId, frame: localFrame },
             surface: flat.surface,
             ...named,
           },
           {
-            id: `${shape.geometry.spaceId}/${shape.geometry.surfaceId}#patch`,
+            id: patch!,
             on: { type: "link", id: riding.linkId, frame: localFrame },
             surface: flat.surface,
             ...named,
@@ -228,7 +251,7 @@ export function environmentRig(
         // (forbidden on moving links) and must not silently demote to static ground.
         // Keep its site on the riding link without inventing arbitrary slab geometry.
         sites.push({
-          id: linkIds.has(shape.id) ? `${shape.id}#contact` : shape.id,
+          id: ground,
           on: { type: "link", id: riding.linkId, frame: riding.toLocal(shape.frame) },
           surface: { type: "point" },
           ...named,
@@ -239,7 +262,7 @@ export function environmentRig(
       groundObstacles.push(owner);
       sites.push(
         {
-          id: linkIds.has(shape.id) ? `${shape.id}#contact` : shape.id,
+          id: ground,
           on: { type: "link", id: GROUND, frame: still },
           surface: { type: "solid", solid: shape.id },
           ...named,
@@ -248,7 +271,7 @@ export function environmentRig(
           ? []
           : [
               {
-                id: `${shape.geometry.spaceId}/${shape.geometry.surfaceId}#patch`,
+                id: patch!,
                 on: { type: "link" as const, id: GROUND, frame: flat.frame },
                 surface: flat.surface,
                 ...named,
@@ -268,11 +291,11 @@ export function environmentRig(
     }
   }
 
-  for (const anchor of anchors) {
+  for (const [index, anchor] of anchors.entries()) {
     const riding = findRiding(anchor.path);
-    const rawId = environmentPathId(anchor.path);
+    const rawId = published[index]!;
     sites.push({
-      id: linkIds.has(rawId) ? `${rawId}#contact` : rawId,
+      id: names.get(rawId)!,
       on: riding
         ? { type: "link", id: riding.linkId, frame: riding.toLocal(anchor.frame) }
         : { type: "link", id: GROUND, frame: anchor.frame },
@@ -301,6 +324,8 @@ export function environmentRig(
   return {
     type: "rig",
     id,
+    publishedPoints,
+    ...(surfaces.size && { surfaces: Object.fromEntries(surfaces) }),
     ...(releases.length && { releases }),
     ...(owners.size > 0 && {
       obstacles: groundObstacles,

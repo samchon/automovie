@@ -31,10 +31,12 @@ const WORLD: IAutoMovieRigidTransform = {
  * count in the world, as the solves read them.
  *
  * @param body Number of the body, -1 for the world, whose links all are its frame.
+ * @param atStart Use the declared start for this body only, retaining the curves of its holders.
  * @param within Bodies whose place already waits for this one.
  */
 export function placeLinks(
   props: IContactSource, body: number, links: readonly number[], second: number, within: readonly number[] = [],
+  atStart: boolean = false,
 ): IAutoMovieStagingResult<IPlacedLinks> {
   if (body === -1)
     return { success: true, value: { values: new Float64Array(0), links: links.map(() => WORLD) } };
@@ -50,15 +52,15 @@ export function placeLinks(
     }, ["bodies", body]);
   // A holder may be reached through several chains. Include the ancestry
   // because a different chain can make a delayed placement cyclic.
-  const key = props.placements &&
+  const key = atStart ? undefined : props.placements &&
     `${body}/${Object.is(second, -0) ? "-0" : second}/${links.join()}/${within.join()}`;
   const known = key === undefined ? undefined : props.placements!.get(key);
   if (known) return { success: true, value: known };
-  const lookup = props.lookup?.();
-  const entry: IAutoMovieResolvedPieces | null = lookup
+  const lookup = atStart ? undefined : props.lookup?.();
+  const entry: IAutoMovieResolvedPieces | null = atStart ? null : lookup
     ? lookup.at(body, second, "right")
     : findPieces(pieces, body, second, "right");
-  if (!entry && (lookup ? lookup.byBody.has(body) : pieces.some((one) => one.body === body)))
+  if (!atStart && !entry && (lookup ? lookup.byBody.has(body) : pieces.some((one) => one.body === body)))
     return refuseWay(PRODUCER, {
       kind: "missing",
       value: second,

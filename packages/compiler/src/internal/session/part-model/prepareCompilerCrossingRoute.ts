@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsOpeningClearance, AutoMovieKinematicsPathLaying } from "@automovie/kinematics";
 
+import { setOwnProperty } from "../../records/setOwnProperty";
 import type { IPlayedOpening } from "./IPlayedOpening";
 import type { IPlayedOpenings } from "./IPlayedOpenings";
 import { measurePartClearancePieces } from "./measurePartClearancePieces";
@@ -53,7 +54,7 @@ export function prepareCompilerCrossingRoute(
   > = new WeakMap();
   const measure = AutoMovieKinematicsOpeningClearance.prepare();
 
-  const verdictCache: Map<string, ICachedLinkVerdict> = new Map();
+  const verdictCache = new Map<string, ICachedLinkVerdict>();
   const durations = new Map<string, number>();
   for (const link of links)
     if (link.duration !== undefined) durations.set(link.id, link.duration);
@@ -64,14 +65,13 @@ export function prepareCompilerCrossingRoute(
     interval: IAutoMovieMotionInterval,
     crossingSeconds: number,
   ): ICachedLinkVerdict {
-    const cacheKey: string = `${linkId}\0${interval.start}\0${interval.end}\0${crossingSeconds}`;
-    const cached: ICachedLinkVerdict | undefined = verdictCache.get(cacheKey);
-    if (cached !== undefined) return cached;
+    const { start, end } = interval;
 
     let openSpans: readonly IAutoMovieMotionInterval[] | undefined =
       binding.open;
     let possibleOpenSpans: readonly IAutoMovieMotionInterval[] | undefined =
       binding.possibleOpen;
+    let points: readonly IAutoMovieMotionInterval[] = [];
     let blockedSpans: readonly IAutoMovieMotionInterval[] = [];
     let undecidedSpans: readonly IAutoMovieMotionInterval[] = [];
     const findings: IAutoMovieError[] = [...(binding.findings ?? [])];
@@ -118,11 +118,12 @@ export function prepareCompilerCrossingRoute(
               `Opening "${binding.path.join("/")}" could not be admitted for link "${linkId}".`,
           },
           findings,
-          boundCount: 1,
+          start, end, crossingSeconds,
         };
-        verdictCache.set(cacheKey, refusedResult);
+        verdictCache.set(linkId, refusedResult);
         return refusedResult;
       }
+      points = pieces.points ?? [];
       blockedSpans = pieces.blocked;
       undecidedSpans = pieces.undecided;
     } else {
@@ -131,6 +132,7 @@ export function prepareCompilerCrossingRoute(
       if (resolved.possibleOpen !== undefined) {
         possibleOpenSpans = resolved.possibleOpen;
       }
+      points = resolved.points ?? [];
       blockedSpans = resolved.blocked ?? [];
       undecidedSpans = resolved.undecided ?? [];
       if (resolved.findings !== undefined && resolved.findings.length > 0) {
@@ -148,6 +150,7 @@ export function prepareCompilerCrossingRoute(
           ? { possibleOpen: possibleOpenSpans }
           : {}),
         blocked: blockedSpans,
+        points,
         undecided: undecidedSpans,
       });
 
@@ -174,13 +177,14 @@ export function prepareCompilerCrossingRoute(
       window,
       filmVerdict,
       findings,
-      boundCount: 1,
+      start, end, crossingSeconds,
     };
-    verdictCache.set(cacheKey, entry);
+    verdictCache.set(linkId, entry);
     return entry;
   }
 
   return {
+    portalId: (occurrenceId, portalId) => filmHandle.portalId(occurrenceId, portalId),
     cross(
       request: prepareCompilerCrossingRoute.ICrossRequest,
     ): prepareCompilerCrossingRoute.ICrossResult {
@@ -189,50 +193,55 @@ export function prepareCompilerCrossingRoute(
       const linkFindings: IAutoMovieError[] = [];
       let openingsBoundThisCall: number = 0;
 
-      const callerVerdict = request.state.continuousVerdict;
       const result: FilmCrossResult = filmHandle.cross({
-        ...request,
-        state: {
-          ...request.state,
-          continuousVerdict: (linkId, interval) => {
-            const binding = Object.hasOwn(openings, linkId)
-              ? openings[linkId]
-              : undefined;
-            if (binding === undefined) {
-              return callerVerdict?.(linkId, interval);
-            }
-            const crossingSeconds: number =
-              request.crossingSeconds ??
-              binding.crossingSeconds ??
-              durations.get(linkId) ??
-              interval.end - interval.start;
-            const cacheKey: string = `${linkId}\0${interval.start}\0${interval.end}\0${crossingSeconds}`;
-            const wasCached: boolean = verdictCache.has(cacheKey);
-            const evaluated = evaluateBinding(
-              linkId,
-              binding,
-              interval,
-              crossingSeconds,
-            );
-            if (!wasCached) openingsBoundThisCall += evaluated.boundCount;
-            demandedLinks.push(linkId);
-            windowsByLink[linkId] = evaluated.window;
-            if (evaluated.findings.length > 0) {
-              linkFindings.push(...evaluated.findings);
-            }
-            // The opening proof belongs to this handle. Reach and control belong to the request.
-            const caller = callerVerdict?.(linkId, interval);
-            if (caller?.verdict === "refused" ||
-                (caller?.verdict === "undecided" && evaluated.filmVerdict.verdict === "open"))
-              return caller;
-            return evaluated.filmVerdict;
-          },
+        from: request.from,
+        to: request.to,
+        interval: request.interval,
+        stepSeconds: request.stepSeconds,
+        breakpoints: request.breakpoints,
+        get state(): FilmCrossRequest["state"] {
+          const state = request.state;
+          return {
+            riding: state.riding,
+            portFrame: state.portFrame?.bind(state),
+            controlValue: state.controlValue?.bind(state),
+            continuousVerdict(linkId, interval) {
+              const binding = Object.hasOwn(openings, linkId)
+                ? openings[linkId]
+                : undefined;
+              if (binding === undefined) {
+                return state.continuousVerdict?.(linkId, interval);
+              }
+              const crossingSeconds: number =
+                request.crossingSeconds ??
+                binding.crossingSeconds ??
+                durations.get(linkId) ??
+                interval.end - interval.start;
+              let evaluated = verdictCache.get(linkId);
+              if (!evaluated || !Object.is(evaluated.start, interval.start) ||
+                  !Object.is(evaluated.end, interval.end) || !Object.is(evaluated.crossingSeconds, crossingSeconds)) {
+                evaluated = evaluateBinding(linkId, binding, interval, crossingSeconds);
+                ++openingsBoundThisCall;
+              }
+              demandedLinks.push(linkId);
+              setOwnProperty(windowsByLink, linkId, structuredClone(evaluated.window));
+              if (evaluated.findings.length > 0) {
+                linkFindings.push(...evaluated.findings);
+              }
+              // The opening proof belongs to this handle. Reach and control belong to the request.
+              const caller = state.continuousVerdict?.(linkId, interval);
+              if (caller?.verdict === "refused" ||
+                  (caller !== undefined && caller?.verdict !== "open" && evaluated.filmVerdict.verdict === "open"))
+                return caller;
+              return structuredClone(evaluated.filmVerdict);
+            },
+          };
         },
       });
 
       return {
         ...result,
-        findings: [...globalFindings, ...linkFindings],
+        findings: structuredClone([...globalFindings, ...linkFindings]),
         demandedLinks,
         openingsBound: openingsBoundThisCall,
         windowsByLink,
@@ -266,6 +275,7 @@ export namespace prepareCompilerCrossingRoute {
     readonly resolve: (interval: IAutoMovieMotionInterval) => {
       readonly open?: readonly IAutoMovieMotionInterval[];
       readonly possibleOpen?: readonly IAutoMovieMotionInterval[];
+      readonly points?: readonly IAutoMovieMotionInterval[];
       readonly blocked?: readonly IAutoMovieMotionInterval[];
       readonly undecided?: readonly IAutoMovieMotionInterval[];
       readonly findings?: readonly IAutoMovieError[];
@@ -299,6 +309,8 @@ export namespace prepareCompilerCrossingRoute {
   }
 
   export interface IHandle {
+    /** Resolve a literal occurrence and portal before requesting a crossing. */
+    readonly portalId: FilmCrossingHandle["portalId"];
     cross(request: ICrossRequest): ICrossResult;
   }
 }
@@ -307,5 +319,7 @@ interface ICachedLinkVerdict {
   readonly window: KinematicsLinkResult;
   readonly filmVerdict: FilmContinuousVerdict;
   readonly findings: readonly IAutoMovieError[];
-  readonly boundCount: number;
+  readonly start: number;
+  readonly end: number;
+  readonly crossingSeconds: number;
 }

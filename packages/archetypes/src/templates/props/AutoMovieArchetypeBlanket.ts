@@ -1,3 +1,6 @@
+import { BLANKET_REFERENCE } from "../../internal/templates/blanket/BLANKET_REFERENCE";
+import { BLANKET_BUILD } from "../../internal/templates/blanket/BLANKET_BUILD";
+import { BLANKET_COLORS } from "../../internal/templates/blanket/BLANKET_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -57,19 +60,10 @@ export namespace AutoMovieArchetypeBlanket {
   }
 
   /** The edges a blanket has where the author states none. */
-  export const BUILD: Readonly<IBuild> = {
-    edge: 0.25,
-    shoulder: { height: 0.76, inset: 0.35 },
-    flat: 1,
-    foldBand: 0.1,
-  };
+  export const BUILD: Readonly<IBuild> = BLANKET_BUILD;
 
   /** Each kind's colour where the author states none. */
-  export const COLORS: Readonly<Record<Kind, string>> = {
-    throw: "#7c5a43",
-    duvet: "#f1f1ee",
-    quilt: "#6e8f8a",
-  };
+  export const COLORS: Readonly<Record<Kind, string>> = BLANKET_COLORS;
 
   /** The three blanket kinds. */
   export type Kind = "throw" | "duvet" | "quilt";
@@ -85,11 +79,7 @@ export namespace AutoMovieArchetypeBlanket {
   };
 
   /** One estimated layout for each kind. */
-  export const REFERENCE: Readonly<Record<Kind, Readonly<Record<Size, number>>>> = {
-    throw: { width: 1.3, length: 1.7, thickness: 0.02, arealMass: 0.4 },
-    duvet: { width: 2, length: 2.2, thickness: 0.08, arealMass: 0.55 },
-    quilt: { width: 2, length: 2.2, thickness: 0.025, arealMass: 0.6 },
-  };
+  export const REFERENCE: Readonly<Record<Kind, Readonly<Record<Size, number>>>> = BLANKET_REFERENCE;
 
   /** The names a caller may choose from. */
   export const CHOICES = { kind: KINDS } as const;
@@ -110,7 +100,7 @@ export namespace AutoMovieArchetypeBlanket {
    *
    * It has edge and corner pinches, `centerDrape`, and `foldCenter` when `fold` is stated.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareBlanketPart(params, REFERENCE, BUILD, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBlanketPart(params);
   }
 }

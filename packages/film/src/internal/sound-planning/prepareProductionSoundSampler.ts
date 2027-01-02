@@ -21,6 +21,11 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 
+import type { IRatio } from "../edit-clock/IRatio";
+import { frameIndex } from "../edit-clock/frameIndex";
+import { frameTime } from "../edit-clock/frameTime";
+import { orderTime } from "../edit-clock/orderTime";
+import { ProductionReader } from "../reader/ProductionReader";
 import type { resolveSoundSource } from "./resolveSoundSource";
 
 /** Bounded LRU limits for per-frame read caches so memory stays O(1) across long films (#9071). */
@@ -248,9 +253,35 @@ export function prepareProductionSoundSampler(
   props: prepareProductionSoundSampler.IProps,
 ): resolveSoundSource.ISampler {
   const { production, frameRate, speakers = [], rooms = [] } = props;
-  const plays = production.layout.entries.filter(
-    (entry) => entry.type === "play",
-  );
+  const reader = production instanceof ProductionReader ? production : undefined;
+  const edit = reader?.bound.edit;
+  const sameGrid = edit && edit.display.rate.numerator === frameRate.numerator &&
+    edit.display.rate.denominator === frameRate.denominator;
+  function instant(frame: number): IRatio {
+    return (sameGrid ? edit?.boundaries.get(frame) : undefined) ?? frameTime(frame, frameRate);
+  }
+  function boundary(time: IRatio): number {
+    const frame = frameIndex(time, frameRate, "ceiling");
+    if (frame === null) return Infinity;
+    if (sameGrid && frame > 0 && edit?.boundaries.has(frame - 1) &&
+        orderTime(instant(frame - 1), time) >= 0n) return frame - 1;
+    return sameGrid && edit?.boundaries.has(frame) && orderTime(instant(frame), time) < 0n
+      ? frame + 1 : frame;
+  }
+  function displayedBoundary(second: number): number {
+    const frame = Math.round((second * frameRate.numerator) / frameRate.denominator);
+    return frameToSecond(frame) < second ? frame + 1 : frame;
+  }
+  // Transition handles may overlap. Only the central edit owns each sound frame.
+  const plays = edit
+    ? edit.spans.filter(({ entry }) => entry.type === "play").map(({ entry, start, end }) => ({
+        entryId: entry.entryId, start: boundary(start), end: boundary(end),
+      }))
+    : production.layout.entries.filter((entry) => entry.type === "play").map((entry) => ({
+        entryId: entry.entryId,
+        start: displayedBoundary(entry.start ?? entry.activeStart),
+        end: displayedBoundary(entry.end ?? entry.activeEnd),
+      }));
 
   const roomCentersById: Map<string, IAutoMovieVector3> = new Map();
   const roomRegions: AutoMovieGeometryEnvironment.IRoomRegionDescriptor[] = [];
@@ -294,33 +325,55 @@ export function prepareProductionSoundSampler(
   const speakersByName: Map<string, IAutoMovieDialogueSpeakerBinding[]> =
     new Map();
   for (const binding of speakers) {
-    const list = speakersByName.get(binding.speaker);
-    if (list === undefined) speakersByName.set(binding.speaker, [binding]);
+    const { speaker } = binding;
+    const list = speakersByName.get(speaker);
+    if (list === undefined) speakersByName.set(speaker, [binding]);
     else list.push(binding);
+  }
+  const disjoint = new Set<string>();
+  for (const [name, group] of speakersByName)
+    if (group.every((binding, i) => !i ||
+      (group[i - 1]!.endFrame ?? Infinity) <= (binding.startFrame ?? 0)))
+      disjoint.add(name);
+
+  function actors(name: string, frame: number): string[] {
+    const group = speakersByName.get(name);
+    if (!group) return [];
+    if (disjoint.has(name)) {
+      let low = 0;
+      let high = group.length;
+      while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        if ((group[mid]!.endFrame ?? Infinity) <= frame) low = mid + 1;
+        else high = mid;
+      }
+      const binding = group[low];
+      return binding && (binding.startFrame ?? 0) <= frame ? [binding.actor] : [];
+    }
+    const active = new Set<string>();
+    for (const binding of group)
+      if ((binding.startFrame ?? 0) <= frame && frame < (binding.endFrame ?? Infinity))
+        active.add(binding.actor);
+    return [...active];
   }
 
   function frameToSecond(frame: number): number {
     return (frame * frameRate.denominator) / frameRate.numerator;
   }
 
-  /** Locate the active play span at `second` using binary search over sorted spans. */
-  function playAtSecond(second: number): (typeof plays)[number] | undefined {
+  function playAtFrame(frame: number): (typeof plays)[number] | undefined {
     let low: number = 0;
     let high: number = plays.length - 1;
     while (low <= high) {
       const mid: number = (low + high) >>> 1;
       const span = plays[mid]!;
-      if (second < span.activeStart) {
+      if (frame < span.start) {
         high = mid - 1;
-      } else if (second >= span.activeEnd) {
+      } else if (frame >= span.end) {
         low = mid + 1;
       } else {
         return span;
       }
-    }
-    if (plays.length > 0) {
-      const last = plays[plays.length - 1]!;
-      if (second >= last.activeStart && second <= last.activeEnd) return last;
     }
     return undefined;
   }
@@ -417,7 +470,7 @@ export function prepareProductionSoundSampler(
     if (cameraCache.has(key)) {
       return getBoundedCache(cameraCache, key) ?? null;
     }
-    const read = production.layerCamera(entryId, second);
+    const read = reader ? reader.layerCamera(entryId, instant(frame)) : production.layerCamera(entryId, second);
     const listener: IAutoMovieRigidTransform | null =
       read.success && read.value !== null
         ? {
@@ -425,7 +478,7 @@ export function prepareProductionSoundSampler(
             rotation: read.value.camera.rotation,
           }
         : null;
-    setBoundedCache(cameraCache, key, listener, MAX_RETAINED_SAMPLES);
+    if (read.success) setBoundedCache(cameraCache, key, listener, MAX_RETAINED_SAMPLES);
     return listener;
   }
 
@@ -439,9 +492,9 @@ export function prepareProductionSoundSampler(
     if (stagedCache.has(key)) {
       return getBoundedCache(stagedCache, key) ?? null;
     }
-    const read = production.layerStaged(entryId, second, bodies);
+    const read = reader ? reader.layerStaged(entryId, instant(frame), bodies) : production.layerStaged(entryId, second, bodies);
     const value = read.success ? read.value : null;
-    setBoundedCache(stagedCache, key, value, MAX_RETAINED_SAMPLES);
+    if (read.success) setBoundedCache(stagedCache, key, value, MAX_RETAINED_SAMPLES);
     return value;
   }
 
@@ -454,12 +507,12 @@ export function prepareProductionSoundSampler(
     if (layerCache.has(key)) {
       return getBoundedCache(layerCache, key) ?? null;
     }
-    const read = production.layer(entryId, second);
+    const read = reader ? reader.layer(entryId, instant(frame)) : production.layer(entryId, second);
     const value =
       read.success && read.value !== null
         ? { layer: read.value, index: indexLayerCached(read.value) }
         : null;
-    setBoundedCache(layerCache, key, value, MAX_RETAINED_LAYERS);
+    if (read.success) setBoundedCache(layerCache, key, value, MAX_RETAINED_LAYERS);
     return value;
   }
 
@@ -529,21 +582,9 @@ export function prepareProductionSoundSampler(
   }
 
   const cutBoundarySet: Set<number> = new Set();
-  for (let i: number = 0; i < plays.length; ++i) {
-    const span = plays[i]!;
-    if (i > 0) {
-      cutBoundarySet.add(
-        Math.round((span.activeStart * frameRate.numerator) / frameRate.denominator),
-      );
-    }
-    if (i + 1 < plays.length) {
-      const next = plays[i + 1]!;
-      if (next.activeStart > span.activeEnd) {
-        cutBoundarySet.add(
-          Math.round((span.activeEnd * frameRate.numerator) / frameRate.denominator),
-        );
-      }
-    }
+  for (const span of plays) {
+    cutBoundarySet.add(span.start);
+    cutBoundarySet.add(span.end);
   }
   const cutBoundaryFrames: readonly number[] = [...cutBoundarySet].sort(
     (a, b): number => a - b,
@@ -577,7 +618,7 @@ export function prepareProductionSoundSampler(
 
     listenerAt(frame: number): IAutoMovieRigidTransform | null {
       const second: number = frameToSecond(frame);
-      const span = playAtSecond(second);
+      const span = playAtFrame(frame);
       if (span === undefined) return null;
       return readCamera(span.entryId, frame, second);
     },
@@ -590,57 +631,22 @@ export function prepareProductionSoundSampler(
       readonly room?: string;
     } | null {
       const second: number = frameToSecond(frame);
-      const span = playAtSecond(second);
+      const span = playAtFrame(frame);
       if (span === undefined) return null;
 
       // Exact speaker binding lookup: single-segment speaker name or exact canonical tuple.
-      const speakerBindings: readonly IAutoMovieDialogueSpeakerBinding[] =
-        path.length === 1
-          ? (speakersByName.get(path[0]) ?? [])
-          : (speakersByName.get(tupleKey(path)) ?? []);
-      const activeBindings: readonly IAutoMovieDialogueSpeakerBinding[] =
-        speakerBindings.filter(
-          (b): boolean =>
-            (b.startFrame === undefined || frame >= b.startFrame) &&
-            (b.endFrame === undefined || frame < b.endFrame),
-        );
-      // Only the bodies that can answer this path are read.
-      const wanted: readonly string[] =
-        activeBindings.length > 0
-          ? activeBindings.map((binding): string => binding.actor)
-          : path.length === 1
-            ? [path[0]]
-            : [];
+      const wanted = actors(path.length === 1 ? path[0] : tupleKey(path), frame);
+      if (!wanted.length && path.length === 1) wanted.push(path[0]);
       if (wanted.length === 0) return null;
       const staged = readStaged(span.entryId, frame, second, wanted);
       if (staged === null) return null;
 
       const candidates: resolveSoundSource.IActorSample[] = [];
-      const seenIds: Set<string> = new Set();
-      if (activeBindings.length > 0) {
-        for (const binding of activeBindings) {
-          if (seenIds.has(binding.actor)) continue;
-          const pos = bodyPosition(staged, binding.actor);
-          if (pos !== null) {
-            seenIds.add(binding.actor);
-            const room: string | undefined = roomAtPoint(pos);
-            candidates.push({
-              id: binding.actor,
-              position: pos,
-              ...(room === undefined ? {} : { room }),
-            });
-          }
-        }
-      } else if (path.length === 1) {
-        const direct = bodyPosition(staged, path[0]);
-        if (direct !== null) {
-          const room: string | undefined = roomAtPoint(direct);
-          candidates.push({
-            id: path[0],
-            position: direct,
-            ...(room === undefined ? {} : { room }),
-          });
-        }
+      for (const id of wanted) {
+        const position = bodyPosition(staged, id);
+        if (!position) continue;
+        const room = roomAtPoint(position);
+        candidates.push({ id, position, ...(room === undefined ? {} : { room }) });
       }
 
       if (candidates.length === 0) return null;
@@ -652,7 +658,7 @@ export function prepareProductionSoundSampler(
       frame: number,
     ): { readonly position: IAutoMovieVector3; readonly room?: string } | null {
       const second: number = frameToSecond(frame);
-      const span = playAtSecond(second);
+      const span = playAtFrame(frame);
       if (span === undefined) return null;
       const loaded = readLayer(span.entryId, frame, second);
       if (loaded === null) return null;
@@ -670,7 +676,7 @@ export function prepareProductionSoundSampler(
       frame: number,
     ): { readonly center: IAutoMovieVector3; readonly room?: string } | null {
       const second: number = frameToSecond(frame);
-      const span = playAtSecond(second);
+      const span = playAtFrame(frame);
       // 1. Active stage space lookup at `frame` (handles moving/carried regions with zero `plan.rooms`).
       if (span !== undefined) {
         const loaded = readLayer(span.entryId, frame, second);

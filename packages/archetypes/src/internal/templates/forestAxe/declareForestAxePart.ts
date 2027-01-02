@@ -1,3 +1,6 @@
+import { FOREST_AXE_REFERENCE } from "./FOREST_AXE_REFERENCE";
+import { FOREST_AXE_COLORS } from "./FOREST_AXE_COLORS";
+import { FOREST_AXE_UNITS } from "./FOREST_AXE_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
@@ -19,11 +22,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A forest axe standing on its tapered ground head with a handle up and blade toward +Z. */
 export function declareForestAxePart(
-  params: AutoMovieArchetypeForestAxe.IPartParams,
-  reference: typeof AutoMovieArchetypeForestAxe.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeForestAxe.COLORS,
-  units: typeof AutoMovieArchetypeForestAxe.UNITS,
+  params: AutoMovieArchetypeForestAxe.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeForestAxe.REFERENCE = FOREST_AXE_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeForestAxe.COLORS = FOREST_AXE_COLORS;
+  const units: typeof AutoMovieArchetypeForestAxe.UNITS = FOREST_AXE_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const keys = [
     "pollInset",
@@ -94,9 +97,9 @@ export function declareForestAxePart(
         [0, halfEdge, AutoMovieArchetypeMeasure.difference(eyeZ, pollInset)],
         [],
       ),
-      accepts: "base",
+      accepts: "support",
     },
-    handleMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, edge, 0], []), accepts: "base" },
+    handleMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, edge, 0], []), accepts: "support" },
   };
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
     edge: AutoMovieArchetypeContact.face({
@@ -123,7 +126,7 @@ export function declareForestAxePart(
     const demand = { mount: "base", sites: { grip: { surface: "point" as const } } };
     if (!("part" in part)) return AutoMovieArchetypePart.use(part, { slot: { demand } });
     const { part: inner, ...rest } = part;
-    return AutoMovieArchetypePart.use(inner, { ...rest, slot: { ...(rest.slot ?? {}), demand } });
+    return AutoMovieArchetypePart.use(inner, { ...rest, slot: AutoMovieArchetypePart.slot(rest.slot, demand) });
   };
   const fixed: Partial<Record<"length" | "edge" | "headLength" | "headThickness" | "handleDiameter", number>> = {};
   if (typeof length === "number") fixed.length = length;

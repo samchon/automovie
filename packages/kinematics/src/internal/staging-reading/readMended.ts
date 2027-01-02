@@ -71,10 +71,11 @@ export function readMended<Text extends object, Value>(
     }
     if (ended) return close(null, report);
     const gone: readonly AutoMovieGeometryRigReadingOperations.ReadingPath[] = remedies.flatMap(
-      (one): readonly AutoMovieGeometryRigReadingOperations.ReadingPath[] => ("to" in one
+      (one): readonly AutoMovieGeometryRigReadingOperations.ReadingPath[] => ("to" in one || !present(one.at)
         ? []
         : [locate(one.at)]),
     );
+    const previousSize = done.size;
     remedies.forEach(
       (one: AutoMovieGeometryRigReadingOperations.IReadingRemedy): void => void done.add(keyOf(one)),
     );
@@ -88,7 +89,12 @@ export function readMended<Text extends object, Value>(
         uniqueGone.push(one);
       }
     }
-    text = mendText(text, remedies);
+    const mended: Text = mendText(text, remedies);
+    // Each remedy consumes a distinct operation at an original address. Even when a
+    // generated child is absent, the next reading may still omit its owning statement.
+    if (done.size === previousSize) return close(null, report);
+    if (mended === text) continue;
+    text = mended;
     if (uniqueGone.length > 0) {
       for (let i: number = 0; i < uniqueGone.length; ++i)
         leftOut.push(uniqueGone[i]!);
@@ -129,6 +135,16 @@ export function readMended<Text extends object, Value>(
     return leftOut.length === 0
       ? finding
       : { ...finding, segments: locate(finding.segments) };
+  }
+
+  /** A change elsewhere in the same reading cannot remove a missing child. */
+  function present(at: AutoMovieGeometryRigReadingOperations.ReadingPath): boolean {
+    let parent: unknown = text;
+    for (const segment of at) {
+      if (parent === null || typeof parent !== "object" || !Object.hasOwn(parent, segment)) return false;
+      parent = (parent as Readonly<Record<string, unknown>>)[segment];
+    }
+    return true;
   }
 
   /** The same place can be left out once and written once. */

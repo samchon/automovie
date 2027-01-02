@@ -18,7 +18,7 @@ Follow the [workflow](../development/workflow.md#no-waiting) across owners. Repo
 
 Report results, evidence, limits and remaining work to the director. For a blocked result, name the dependency, owner, next action and what will allow work to resume.
 
-As director, track every assignment through its acceptance criteria. If a worker stops, inspect the work and outstanding handoffs. [Resume eligible workers](continuing.md) with ready work or assign remaining duties within the user's limits. Keep unfinished work open.
+As director, track every assignment through its acceptance criteria. If an assigned agent stops, inspect the work and outstanding handoffs. [Resume eligible agents](continuing.md) with ready work or assign remaining duties within the user's limits. Keep unfinished work open.
 
 ## Independent review
 

@@ -1,16 +1,17 @@
 import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { expect, test } from "vitest";
+import { test } from "vitest";
 
 import { listLinkLocals } from "./listLinkLocals";
 import { readRigRest } from "./readRigRest";
 
 const QUARTER: IAutoMovieQuaternion = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+const CLOSE: number = 10 ** -12 / 2;
 
 function near(found: IAutoMovieRigidTransform, position: IAutoMovieVector3, rotation: IAutoMovieQuaternion): void {
-  for (const axis of ["x", "y", "z"] as const) expect(found.position[axis]).toBeCloseTo(position[axis], 12);
-  for (const axis of ["x", "y", "z", "w"] as const) expect(found.rotation[axis]).toBeCloseTo(rotation[axis], 12);
+  for (const axis of ["x", "y", "z"] as const) assert.ok(Math.abs(found.position[axis] - position[axis]) < CLOSE);
+  for (const axis of ["x", "y", "z", "w"] as const) assert.ok(Math.abs(found.rotation[axis] - rotation[axis]) < CLOSE);
 }
 
 test("reads each link in the one that it hangs on, also when a rig lists them out of order", (): void => {
@@ -48,5 +49,5 @@ test("reads a rig at rest with parents first, and its links in the model", (): v
   assert.deepEqual(links.map(({ id, parent }) => [id, parent]), [["foot", null], ["shade", "foot"]]);
   near(links[1]!.local, { x: 0, y: 0.5, z: 0 }, { x: 0, y: 0, z: 0, w: 1 });
   assert.equal(bones[1]!.bone, "shade");
-  expect(bones[1]!.worldPosition.y).toBeCloseTo(1.5, 12);
+  assert.ok(Math.abs(bones[1]!.worldPosition.y - 1.5) < CLOSE);
 });

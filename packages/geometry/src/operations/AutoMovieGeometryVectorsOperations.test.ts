@@ -30,7 +30,10 @@ describe("AutoMovieGeometryVectorsOperations", (): void => {
     const large = Vectors.unit([1e308, 1e308, 1e308]);
     assert.ok(large !== null);
     assert.ok(Math.abs(large[0] - Math.sqrt(1 / 3)) <= 1e-14);
-    // True norm sqrt(3) * 1.5e308 > Number.MAX_VALUE overflows binary64 to Infinity -> null.
-    assert.equal(Vectors.unit([1.5e308, 1.5e308, 1.5e308]), null);
+    // The length overflows but each component of the direction is representable.
+    const direction = Vectors.unit([1.5e308, 1.5e308, 1.5e308]);
+    assert.ok(direction !== null);
+    for (const component of direction)
+      assert.ok(Math.abs(component - 1 / Math.sqrt(3)) <= 1e-14);
   });
 });

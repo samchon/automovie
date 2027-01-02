@@ -88,4 +88,28 @@ describe("readTriangleRunMasks", (): void => {
         leaves: 3 * (count / 2),
       });
   });
+
+  test("keeps one mask word per run at 8 and 16 rays and marks only live runs", (): void => {
+    const runs: Float64Array = boxes(32, (run) =>
+      run < 16 ? [0, 0, -run] : [1000, 0, -run],
+    );
+    const tree: Float64Array = buildTriangleRunHierarchy(runs);
+    for (const rayCount of [8, 16]) {
+      const rays: THREE.Ray[] = Array.from(
+        { length: rayCount },
+        (_, k): THREE.Ray =>
+          new THREE.Ray(
+            new THREE.Vector3(0.05 + 0.001 * k, 0.05, 5),
+            new THREE.Vector3(0, 0, -1),
+          ),
+      );
+      const masks: Uint16Array = readTriangleRunMasks(runs, tree, rays);
+      assert.equal(masks.length, 32);
+      assert.equal(masks.byteLength, 32 * Uint16Array.BYTES_PER_ELEMENT);
+      assert.equal(Array.from(masks).filter((mask) => mask !== 0).length, 16);
+      const expected: number = (1 << rayCount) - 1;
+      for (let run = 0; run < 16; ++run) assert.equal(masks[run], expected);
+      for (let run = 16; run < 32; ++run) assert.equal(masks[run], 0);
+    }
+  });
 });

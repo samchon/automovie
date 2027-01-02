@@ -811,4 +811,35 @@ describe("AutoMovieFilmSound", (): void => {
       null,
     );
   });
+
+  test("film sound findings state the authored or host failure and its optional film time", (): void => {
+    const finding = AutoMovieFilmSound.filmSoundFinding(
+      "lines[0].pcm",
+      "missing.wav",
+      "A readable recording",
+      "The recording is missing.",
+      "Supply the recording.",
+    );
+    assert.deepEqual(finding, {
+      domain: "video-encoding",
+      kind: "audio",
+      severity: "error",
+      path: "lines[0].pcm",
+      value: "missing.wav",
+      expected: "A readable recording",
+      reason: "The recording is missing.",
+      fix: "Supply the recording.",
+    });
+    assert.deepEqual(
+      AutoMovieFilmSound.filmSoundFinding(
+        "lines[0].pcm",
+        "missing.wav",
+        "A readable recording",
+        "The recording is missing.",
+        "Supply the recording.",
+        1.5,
+      ),
+      { ...finding, location: { filmTime: 1.5 } },
+    );
+  });
 });

@@ -1,11 +1,12 @@
+import { DRINKWARE_KINDS } from "../../internal/templates/drinkware/DRINKWARE_KINDS";
 import type { AutoMovieAcousticMaterial, AutoMovieModelMaterial, AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 import type { AutoMovieArchetypeMatter } from "../../primitives/physics/AutoMovieArchetypeMatter";
-import { kindsOf } from "../../internal/templates/drinkware/authored-measures/kindsOf";
+
 import { declareDrinkwarePart } from "../../internal/templates/drinkware/declareDrinkwarePart";
 import { DRINKWARE_BREAKING } from "../../internal/templates/drinkware/tableware-geometry/DRINKWARE_BREAKING";
 import { DRINKWARE_FORMS } from "../../internal/templates/drinkware/tableware-geometry/DRINKWARE_FORMS";
 import { DRINKWARE_MODELS } from "../../internal/templates/drinkware/tableware-geometry/DRINKWARE_MODELS";
-import { DRINKWARE_REFERENCE } from "../../internal/templates/drinkware/tableware-geometry/DRINKWARE_REFERENCE";
+import { DRINKWARE_REFERENCE } from "../../internal/templates/drinkware/DRINKWARE_REFERENCE";
 import { DRINKWARE_UNITS } from "../../internal/templates/drinkware/tableware-geometry/DRINKWARE_UNITS";
 import type { IDetailOptions } from "../../internal/templates/drinkware/IDetailOptions";
 
@@ -36,15 +37,7 @@ export namespace AutoMovieArchetypeDrinkware {
     | "wineBottle";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    mug: true,
-    cup: true,
-    glass: true,
-    wineGlass: true,
-    beerBottle: true,
-    waterBottle: true,
-    wineBottle: true,
-  });
+  export const KINDS: readonly Kind[] = DRINKWARE_KINDS;
 
   /** The parts, matter and look of each named kind, to state another from. */
   export const FORMS: Readonly<Record<Kind, IForm>> = DRINKWARE_FORMS;
@@ -315,15 +308,7 @@ export namespace AutoMovieArchetypeDrinkware {
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    mug: { ...DRINKWARE_REFERENCE.mug, mass: 0.31 },
-    cup: DRINKWARE_REFERENCE.cup,
-    glass: { ...DRINKWARE_REFERENCE.glass, mass: 0.23 },
-    wineGlass: { ...DRINKWARE_REFERENCE.wineGlass, mass: 0.19 },
-    beerBottle: DRINKWARE_REFERENCE.beerBottle,
-    waterBottle: { ...DRINKWARE_REFERENCE.waterBottle, mass: 0.0225 },
-    wineBottle: { ...DRINKWARE_REFERENCE.wineBottle, mass: 0.5 },
-  };
+  > = DRINKWARE_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
@@ -403,7 +388,7 @@ export namespace AutoMovieArchetypeDrinkware {
    *
    * @param params What differs from the reference vessel of its kind.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareDrinkwarePart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareDrinkwarePart(params);
   }
 }

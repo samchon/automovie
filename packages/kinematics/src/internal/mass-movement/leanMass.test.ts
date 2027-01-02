@@ -5,14 +5,18 @@ import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import { standCurve } from "../curve-writing/standCurve";
+import { watchHost } from "../test/watchHost";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLean } from "./IMassLean";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassWorld } from "./IMassWorld";
+import type { IMovingContact } from "./IMovingContact";
+import { clampMassPlace } from "./clampMassPlace";
 import { cutCurveNumbers } from "./cutCurveNumbers";
 import { layMassCourse } from "./layMassCourse";
 import { leanBase } from "./leanBase";
 import { leanMass } from "./leanMass";
+import { listRegionCorners } from "./listRegionCorners";
 import { listPressureCuts } from "./listPressureCuts";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { outlineMassRegion } from "./outlineMassRegion";
@@ -155,6 +159,230 @@ test("a repeated contact unloads at the final cut on the outgoing side only", ()
   assert.deepEqual(cutCurveNumbers(load, { begin: 0.5, end: 1 }), [[2, 0, 0, 0]]);
 });
 
+function preferredCourse(habit: readonly IAutoMovieVector3[], placed: boolean): IMassCourse {
+  const interval = { start: 0, end: 1 };
+  const course = makeCourse(standCurve("place", [0, 0, 0], interval));
+  const stretch = course.stretches[0]!;
+  const pad = stretch.source.contacts[0]!.at;
+  const floor = { position: ZERO, rotation: { ...ZERO, w: 1 } };
+  const down = { position: ZERO, rotation: { ...ZERO, x: 1, w: 0 } };
+  const patches: IMovingContact["patches"] = {
+    motions: [null, null],
+    tolerance: 1e-4,
+    sites: [
+      { at: floor, site: null, solid: null },
+      {
+        at: down, solid: null,
+        site: {
+          id: "sole", on: { type: "link", id: "foot", frame: down },
+          surface: { type: "patch", outline: pad.corners }, habit,
+        },
+      },
+    ],
+  };
+  const contact: IMovingContact = {
+    at: { ...pad, habit },
+    moves: null,
+    ...(placed && { patches }),
+  };
+  // The horizontal force and vertical moment together require a round search.
+  const applied = [{
+    statement: 1,
+    force: standCurve("place", [1, 0, 0], interval),
+    moment: standCurve("place", [0, 1, 0], interval),
+  }];
+  return {
+    ...course,
+    stretches: [{ ...stretch, source: { ...stretch.source, contacts: [contact], applied } }],
+  };
+}
+
+function preferredSquare(radius: number): IAutoMovieVector3[] {
+  return [
+    { x: -radius, y: 0, z: -radius }, { x: radius, y: 0, z: -radius },
+    { x: radius, y: 0, z: radius }, { x: -radius, y: 0, z: radius },
+  ];
+}
+
+// Stop at the next pressure request so later solver passes cannot warm the reader.
+function firstFootprint(course: IMassCourse, world: IMassWorld) {
+  const stop = new Error("next pressure");
+  let requests = 0;
+  const observed = watchHost(Map.prototype, "set", () => watchHost(Math, "sqrt", () => {
+    assert.throws(() => leanMass(course, world, () => {
+      if (++requests === 2) throw stop;
+      return [];
+    }), (error) => error === stop);
+  }));
+  const records = observed.calls.filter(([key]) => key === "0/right/0");
+  assert.equal(records.length, 1);
+  const region = records[0]![1] as Parameters<typeof clampMassPlace>[1][number];
+  assert.ok(region.whole.sides.length > 0);
+  return { region, roots: observed.value.calls.length };
+}
+
+test.each([0.1, 0.0005])("a wished patch of radius %s resolves its preference only on later demand", (radius) => {
+  const world = makeWorld();
+  const points = preferredSquare(radius);
+  const course = preferredCourse(points, true);
+  const eager = firstFootprint(course, world);
+  const pending = firstFootprint(course, { ...world, ownedFrame: world.frame });
+  assert.deepEqual(pending.region.whole, eager.region.whole);
+  assert.ok(pending.roots < eager.roots);
+  const inside = { x: 0.15, z: 0 };
+  const wished = watchHost(Math, "sqrt", () =>
+    clampMassPlace(inside, [pending.region], "wished", world.close));
+  assert.deepEqual(wished.value, inside);
+  assert.equal(wished.calls.length, 0);
+  for (const point of points) point.x += 1;
+  const kept = watchHost(Math, "sqrt", () =>
+    clampMassPlace(inside, [pending.region], "kept", world.close));
+  assert.deepEqual(kept.value, clampMassPlace(inside, [eager.region], "kept", world.close));
+  assert.ok(kept.calls.length > 0);
+  const repeated = watchHost(Math, "sqrt", () => pending.region.habit);
+  assert.equal(repeated.calls.length, 0);
+  assert.deepEqual(repeated.value, eager.region.habit);
+  // At most μ N √2 r of yaw can be carried within this square.
+  if (radius === 0.0005) {
+    assert.equal(repeated.value, null);
+    assert.deepEqual(kept.value, inside);
+  } else {
+    assert.ok(repeated.value);
+    assert.ok(kept.value.x < inside.x);
+  }
+  assert.deepEqual(clampMassPlace(inside, [pending.region], "inner", world.close),
+    clampMassPlace(inside, [eager.region], "inner", world.close));
+});
+
+test("metered preferred patches charge both outlines before the next sample", () => {
+  const world = makeWorld();
+  const course = preferredCourse(preferredSquare(0.1), true);
+  const charges: string[] = [];
+  const metered: IMassWorld = {
+    ...world,
+    work: {
+      debit: (kind, count = 1) => { charges.push(`${kind}/${count}`); },
+      reserve: () => () => undefined,
+    },
+  };
+  const eager = firstFootprint(course, metered);
+  const expected = charges.splice(0);
+  assert.ok(expected.filter((one) => one === "operations/5").length >= 2);
+  const result = firstFootprint(course, { ...metered, ownedFrame: world.frame });
+  assert.deepEqual(charges, expected);
+  assert.equal(result.roots, eager.roots);
+  const read = watchHost(Math, "sqrt", () => result.region.habit);
+  assert.equal(read.calls.length, 0);
+  assert.deepEqual(read.value, eager.region.habit);
+  assert.deepEqual(charges, expected);
+  const refused = new Error("second outline");
+  const before: string[] = [];
+  let outlines = 0;
+  assert.throws(() => leanMass(course, {
+    ...world, ownedFrame: world.frame,
+    work: {
+      reserve: () => () => undefined,
+      debit: (kind, count = 1) => {
+        before.push(`${kind}/${count}`);
+        if (kind === "operations" && count === 5 && ++outlines === 2) throw refused;
+      },
+    },
+  }, () => []), (error) => error === refused);
+  assert.deepEqual(before, expected.slice(0, before.length));
+});
+
+test("a custom preferred outline reader can refuse before any deferred demand", () => {
+  const world = makeWorld();
+  const stretch = preferredCourse(preferredSquare(0.1), true).stretches[0]!;
+  const centre = { ...ZERO, y: 1 };
+  const pressure = readPressure(stretch, 0, "right", centre, [], world.frame);
+  const refusal = new Error("reader refused");
+  const events: string[] = [];
+  assert.throws(() => outlineMassRegion(
+    stretch, 0, "right", centre, ZERO, ZERO, [], true, world,
+    () => {
+      events.push("read");
+      throw refusal;
+    },
+    pressure,
+    (read) => {
+      events.push("defer");
+      return read;
+    },
+  ), (error) => error === refusal);
+  assert.deepEqual(events, ["read"]);
+});
+
+test("a borrowed preferred origin is read before the next sample, including its last throwing access", () => {
+  const world = makeWorld();
+  const stock = { ...world, ownedFrame: world.frame };
+  const points = preferredSquare(0.1);
+  const events: string[] = [];
+  let failAt = 0;
+  const failure = new Error("origin");
+  const origin = points[0]!;
+  points[0] = {
+    ...origin,
+    get x() {
+      events.push("x");
+      if (events.length === failAt) throw failure;
+      return origin.x;
+    },
+  };
+  const course = preferredCourse(points, false);
+  const eager = firstFootprint(course, world);
+  const count = events.length;
+  assert.ok(count > 0);
+  events.length = 0;
+  const retained = firstFootprint(course, stock);
+  assert.equal(events.length, count);
+  const initial = origin.x;
+  origin.x = initial - 1;
+  assert.deepEqual(retained.region.habit, eager.region.habit);
+  assert.equal(events.length, count);
+  origin.x = initial;
+  events.length = 0;
+  failAt = count;
+  let requests = 0;
+  assert.throws(() => leanMass(course, stock, () => {
+    ++requests;
+    return [];
+  }), (error) => error === failure);
+  assert.equal(requests, 1);
+  assert.equal(events.length, count);
+});
+
+test("preferred patches preserve both limits of a changed load and the full lean", () => {
+  const world = makeWorld();
+  const course = preferredCourse(preferredSquare(0.1), true);
+  const stretch = course.stretches[0]!;
+  const force: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 0.5, 1),
+    coefficients: Float64Array.from([1, -1].flatMap((value) => [
+      value, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ])),
+  };
+  const applied = [{ ...stretch.source.applied[0]!, force }];
+  const input = { ...course, stretches: [{ ...stretch, source: { ...stretch.source, applied } }] };
+  const solve = (active: IMassWorld) => {
+    const findings: number[] = [];
+    const [way] = leanMass(input, {
+      ...active, unresolvedPressure: (second) => { findings.push(second); },
+    }, () => []);
+    assert.ok(way);
+    const { read, ...data } = way;
+    return {
+      findings, data,
+      samples: [0, 0.25, 0.5, 0.75, 1].flatMap((second) => [
+        read(second, "left"), read(second, "right"),
+      ]),
+    };
+  };
+  const eager = solve(world);
+  assert.ok(eager.data.seconds.includes(0.5));
+  assert.deepEqual(solve({ ...world, ownedFrame: world.frame }), eager);
+});
+
 test.each([8, 16])("%i pressure samples share contact and force reads across both footprint outlines", (count) => {
   const world = makeWorld();
   const interval = { start: 0, end: 1 };
@@ -200,6 +428,11 @@ test.each([8, 16])("%i pressure samples share contact and force reads across bot
         counted, 0.5, side, centre, ZERO, ZERO, burdens, preferred, world, undefined, sample,
       );
       assert.ok(region);
+      const expected = listRegionCorners(region.sides, world.close);
+      const first = watchHost(Array.prototype, "slice", () => region.corners);
+      assert.ok(expected.length);
+      assert.deepEqual(first.value, expected);
+      assert.equal(first.calls.length, 0);
       assert.deepEqual(region, outlineMassRegion(direct, 0.5, side, centre, ZERO, ZERO, burdens, preferred, world));
       const reserve = measureRegionReserve(region, centre, world.close).reserve;
       assert.ok(preferred ? reserve < 0.15 : reserve > 0.15);
@@ -809,6 +1042,137 @@ test.each([
     return lean.read(second, "left").place.z - bend / world.fall;
   });
   assert.ok(loads.every((load) => load > -half - world.tolerance && load < place + half + world.tolerance), JSON.stringify(loads));
+});
+
+test("a friction correction reuses only its unchanged unmetered boundary solve", (): void => {
+  // At unit height the capture point entry / omega fits inside 28 mm.
+  // But c'' = omega²(c - p), c(0) = 0 and c(T) + c'(T) / omega = 0
+  // give c'(0) = omega² integral exp(-omega t) p(t) dt. Even sustained
+  // pressure at the edge supplies less than 0.07 m/s in half a second.
+  const entry: number = 0.08;
+  const halfWidth: number = 0.028;
+  const refused: Error = new Error("terminal boundary refused");
+  function follow(
+    duration: number,
+    alternate: number,
+    metered: boolean,
+    refuse: boolean = false,
+    offset: number = 0,
+  ) {
+    const world: IMassWorld = makeWorld();
+    const omega: number = Math.sqrt(world.fall);
+    const fade: number = AutoMovieGeometryMath.exp(-omega * duration);
+    const incoming: number = offset === 0 ? entry : omega * offset * (1 - fade) / (1 + fade);
+    const coefficients = new Float64Array(12);
+    if (offset !== 0) coefficients[9] = -70 * world.fall * offset;
+    const course: IMassCourse = makeCourse({
+      kind: "place", width: 3, times: Float64Array.of(0, duration), coefficients,
+    });
+    const stretch = course.stretches[0]!;
+    const contact = stretch.source.contacts[0]!;
+    let boundaries: number = 0;
+    let reads: number = 0;
+    let pending: boolean = false;
+    const paid: number[] = [];
+    const charges: string[] = [];
+    const observer: NonNullable<IMassWorld["work"]> = {
+      reserve: () => {
+        assert.ok(!pending, "the boundary solve is charged before gain workspace");
+        return () => undefined;
+      },
+      debit: (kind, count = 1) => {
+        if (pending) {
+          assert.equal(kind, "operations");
+          paid.push(count);
+          pending = false;
+        }
+        charges.push([boundaries, kind, count].join("/"));
+      },
+    };
+    // Each boundary pass requests its observer even when none is installed.
+    // Count the same request with and without a change of signed zero.
+    Object.defineProperty(world, "work", {
+      get: () => {
+        ++reads;
+        return metered ? observer : undefined;
+      },
+    });
+    const [lean] = leanMass({
+      ...course,
+      start: { place: course.start.place, rate: { ...ZERO, x: incoming } },
+      end: {
+        place: { x: 0, y: 1, z: -0 },
+        get rate(): IAutoMovieVector3 {
+          ++boundaries;
+          if (refuse && boundaries === 5) throw refused;
+          pending = metered;
+          return { x: offset === 0 ? 0 : -incoming, y: 0, z: boundaries % 2 ? -0 : alternate };
+        },
+      },
+      stretches: [{
+        ...stretch, end: duration,
+        source: {
+          ...stretch.source, interval: { start: 0, end: duration },
+          contacts: [{
+            ...contact,
+            at: {
+              ...contact.at, friction: 0.01,
+              corners: offset === 0
+                ? contact.at.corners.map(({ x, y, z }) => ({ x: x < 0 ? -halfWidth : halfWidth, y, z }))
+                : contact.at.corners,
+            },
+          }],
+        },
+      }],
+    }, world, () => [], {
+      seconds: [0, duration],
+      read: () => ({ place: course.start.place, rate: ZERO }),
+    });
+    assert.ok(lean);
+    const { read, ...record } = lean;
+    const samples = [0, ...lean.seconds, duration].map((second) => [
+      read(second, "left"), read(second, "right"),
+    ]);
+    assert.deepEqual(samples[0]![1]!.place, ZERO);
+    if (offset === 0) {
+      assert.ok(entry / omega < halfWidth);
+      assert.ok(omega * halfWidth * (1 - fade) < entry - world.tolerance);
+      assert.ok(samples[0]![1]!.rate.x < entry - world.tolerance);
+    }
+    if (metered) assert.equal(paid.length, boundaries);
+    return { reads, charges, paid, result: { record, samples, boundaries } };
+  }
+
+  // At 1/8 s the whole span is shorter than half a pendulum time.
+  // At 1/2 s the initial aiming solve must add pressure nodes.
+  for (const duration of [0.125, 0.5]) {
+    const ordinary = follow(duration, -0, true);
+    const reused = follow(duration, -0, false);
+    const changed = follow(duration, +0, false);
+    const signed = follow(duration, +0, true);
+    assert.deepEqual(reused.result, ordinary.result);
+    assert.deepEqual(changed.result, signed.result);
+    assert.deepEqual(ordinary.charges, signed.charges);
+    assert.equal(changed.result.boundaries, reused.result.boundaries);
+    assert.ok(ordinary.result.boundaries >= 5);
+    // The initial law is one piece. Aiming partitions at 0.5 / sqrt(g)
+    // seconds or less, giving four pieces in half a second.
+    assert.deepEqual(ordinary.paid.slice(0, 2), [1, duration === 0.5 ? 4 : 1]);
+    assert.ok(reused.reads < changed.reads, "a changed terminal sign requires another boundary pass");
+    if (duration === 0.5) assert.ok(reused.result.record.seconds.length > 0);
+    const shifted = follow(duration, 0.01, false);
+    assert.deepEqual(shifted.result, follow(duration, 0.01, true).result);
+  }
+  assert.throws(() => follow(0.125, -0, false, true), (error) => error === refused);
+
+  // A constant pitching moment adds p = 0.05 m to the effective load.
+  // With centred pressure, c(t) = p (1 - cosh(omega (t - T/2)) / cosh(omega T/2))
+  // meets both endpoints and opposite rates, so the first solve needs no aim.
+  // Even the midpoint needs p / cosh(omega T/2) > 0.01 shear per unit lift.
+  // Correction adds that midpoint, then aiming refines the previous two pieces.
+  const refined = follow(0.5, -0, true, false, 0.05);
+  assert.deepEqual(refined.paid.slice(0, 3), [1, 2, 4]);
+  assert.deepEqual(follow(0.5, -0, false, false, 0.05).result, refined.result);
 });
 
 test("as a mass sinks and rises each change of lift acts on the loads that steer it", (): void => {

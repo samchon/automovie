@@ -162,6 +162,13 @@ for (const [index, { body, face, yaw }] of subjects.entries())
     };
     const result: IScore = score(fitted, chords(parameters.head));
     assert.ok(result.mae <= limits.mae && result.rms <= limits.rms && result.iou >= limits.iou, JSON.stringify(result));
+    // Fields outside the observed front/side marks keep their prior values.
+    const baseline: IAutoMovieHumanHeadIdentity = createPhotoHead();
+    assert.equal(parameters.head.length, baseline.length);
+    assert.equal(parameters.head.height, baseline.height);
+    assert.equal(parameters.head.circumference, baseline.circumference);
+    assert.equal(parameters.head.faceHeight, baseline.faceHeight);
+    assert.deepEqual(parameters.head.earPair, baseline.earPair);
     // Neither the head that the fit began with nor another person passes.
     const other: ISubject = subjects[1 - index]!;
     assert.ok(score(fitted, chords(createPhotoHead())).rms > limits.rms);

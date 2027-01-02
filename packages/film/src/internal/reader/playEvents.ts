@@ -2,6 +2,7 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerFilm,
   IAutoMovieCompilerRequest,
+  IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
 } from "@automovie/interface";
 
@@ -35,7 +36,9 @@ import { prepareRidingPlaces } from "./prepareRidingPlaces";
 import { prepareStagePoses } from "./prepareStagePoses";
 import { readSceneEnvironment } from "./readSceneEnvironment";
 import { replacedPaths } from "./replacedPaths";
-import { resolveTimedSpanAt } from "./resolveTimedSpanAt";
+import { multiGroundStateIssues } from "./multiGroundStateIssues";
+import { selectTimedLayout } from "./selectTimedLayout";
+import { selectTimedSpan } from "./selectTimedSpan";
 import { sceneTimeline } from "./sceneTimeline";
 import { stagedFacts } from "./stagedFacts";
 
@@ -75,6 +78,18 @@ export function playEvents(
   }
   let staged: IStagedScene | null = prepared?.staged ?? null;
   let spans: readonly IStages.ISpan[] | undefined;
+  let spansMotion: IAutoMovieStagedMotion | undefined;
+  function ensureSpans(motion: IAutoMovieStagedMotion): readonly IStages.ISpan[] {
+    if (spans !== undefined &&
+      (spansMotion === motion || spansMotion?.environmentStates === motion.environmentStates))
+      return spans;
+    spans = sceneTimeline(stages, binding, base(), motion, (layout) => {
+      gatherCauses(found, "film.events",
+        { segments: ["scene", "environment"], value: binding.scene.id }, layout.result);
+    });
+    spansMotion = motion;
+    return spans;
+  }
   let declaration: IStages.Declaration["value"] | undefined;
   function base(): IStages.Declaration["value"] {
     if (declaration !== undefined) return declaration;
@@ -90,28 +105,44 @@ export function playEvents(
       ["scene", "environment"],
       binding.scene.id,
     );
+    function eventLayoutAt(second: number, side?: AutoMovieCompilerSide): IShotReader["stage"] {
+      const motion = staging.compiled.motion;
+      if (!motion.environmentStates?.length) return environment ?? null;
+      return selectTimedLayout(ensureSpans(motion), second, side)?.result.value ?? environment ?? null;
+    }
     // Only the facts of the events are asked, so no feature of the camera is looked up.
     const repeated = staging.compiled.motion.replacements === undefined &&
       [...staging.replaces.values()].some(({ iterations }) => iterations.length);
     staged = gather(found, prepareStagedScene(request, stages, { shot, staging },
-      { frames: new Map(), regions: new Map() }, stage?.placements ?? [], null,
-      undefined, repeated ? base()?.space : undefined));
+      { frames: new Map(), regions: new Map() }, stage?.placements ?? [], {
+        radius: 0,
+        layoutAt: eventLayoutAt,
+        world: () => ({ success: true, value: { key: "events", anchored: [], movable: [] } }),
+      }, undefined, repeated ? base()?.space : undefined));
+    if (staged !== null) {
+      for (const issue of multiGroundStateIssues(binding, staged.motion)) {
+        fault(
+          "edit",
+          ["scene", "environment"],
+          issue.key,
+          "One environment ground body whose timed states the scene can draw",
+          `Timed environment state for ${issue.key} targets ground "${issue.root}" among several grounds of the scene (${issue.grounds.join(", ")}); the scene draws one environment layout, so this state cannot be shown.`,
+          "Select one environment ground body for the scene or change the environment declaration instead.",
+        );
+      }
+    }
   }
   let poseAt = prepared?.posedStageAt;
   const rides = new Map<IStages.ILayout | null, prepareRidingPlaces.IPrepared | null>();
   let excludedRides: ReturnType<typeof replacedPaths> | undefined;
   function layoutAt(second: number, side?: AutoMovieCompilerSide): IShotReader["stage"] {
     if (!staged?.motion.environmentStates?.length) return environment ?? null;
-    spans ??= sceneTimeline(stages, binding, base(), staged.motion, (layout) => {
-      gatherCauses(found, "film.events",
-        { segments: ["scene", "environment"], value: binding.scene.id }, layout.result);
-    });
-    return resolveTimedSpanAt(spans, second, side)?.layout?.result.value ?? environment ?? null;
+    return selectTimedLayout(ensureSpans(staged.motion), second, side)?.result.value ?? environment ?? null;
   }
   function ridingAt(scene: IStagedScene, second: number, side: AutoMovieCompilerSide): prepareRidingPlaces.IPrepared | null {
     if (!scene.placed.size) return null;
     if (prepared) return prepared.ridingAt?.(second, side) ?? null;
-    const selected = spans && resolveTimedSpanAt(spans, second, side)?.layout;
+    const selected = selectTimedSpan(ensureSpans(scene.motion), second, side)?.layout;
     const layout = selected?.result.value ? selected : null;
     const known = rides.get(layout);
     if (known !== undefined) return known;

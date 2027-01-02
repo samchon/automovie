@@ -45,7 +45,7 @@ export function installedConsumerErrors(
     if (name === "automovie" && (!publishConfig.bin?.automovie ||
       resolved["bin"] !== publishConfig.bin.automovie))
       errors.push("Missing automovie launcher");
-    if (name === "@automovie/host" && !resolved["@automovie/host/executable"])
+    if (name === "@automovie/host" && !resolved[name])
       errors.push("Missing Host executable");
   }
   if (evidence.source.replaceAll("\r\n", "\n") !== evidence.installed.replaceAll("\r\n", "\n") ||

@@ -13,7 +13,7 @@ Share only rules valid for every recipient. Leave project decisions and paths to
 
 Name tools, owners and records by role. Retain exact runtime and tool names when the procedure depends on them.
 
-Author shared pages in the repository's root skills. Under `packages/cli/scaffold/instructions/.agents/skills/`, place an empty `$<name>` file in the corresponding parent folder to select a page or an entire folder. When moving a shared page, update its selector and all incoming links in both trees. Keep one source per installed path.
+Author shared pages in the repository's root skills. Under `packages/cli/scaffold/instructions/.agents/skills/`, place an empty `$<name>` file, a placeholder, in the corresponding parent folder to select a page or an entire folder. When moving a shared page, update its placeholder and all incoming links in both trees. Keep one source per installed path.
 
 ## References
 

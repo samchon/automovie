@@ -3,6 +3,7 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
 import type { IAutoMovieRecoveryResult } from "../internal/contracts";
 import { discoverGuides } from "../internal/guide-fitting/discoverGuides";
 import { readGuideSection } from "../internal/guide-fitting/readGuideSection";
+import { validateGuideFit } from "../internal/guide-fitting/validateGuideFit";
 
 /** Editable longitudinal hints for a single band of registered sections. */
 export namespace AutoMovieRecoveryGuideFitting {
@@ -34,6 +35,28 @@ export namespace AutoMovieRecoveryGuideFitting {
      * @maximum 9007199254740991
      */
     maxGuides?: number;
+    /**
+     * Reserved cuts scored after fitting, in strictly increasing station order
+     * inside the training band and distinct from every training station. They
+     * never choose rays or profiles.
+     */
+    heldOut?: readonly ISection[];
+  }
+
+  /** One held-out cut's paired reconstruction discrepancy. */
+  export interface ICutError {
+    /** Reserved station coordinate in millimetres. */
+    stationMm: number;
+    /** Largest paired polygon discrepancy at this cut, in millimetres. */
+    errorMm: number;
+  }
+
+  /** Held-out reconstruction measurements of one editable guide model. */
+  export interface IValidation {
+    /** One measurement per held-out cut, in input order. */
+    errorsMm: readonly ICutError[];
+    /** Largest held-out error, or null without held-out cuts. */
+    errorMm: number | null;
   }
 
   /** A template corner or an inserted ray with a piecewise linear guide. */
@@ -71,6 +94,12 @@ export namespace AutoMovieRecoveryGuideFitting {
     boundaryChecks: number;
     /** Interior station residuals evaluated during profile reduction. */
     profileChecks: number;
+    /** Owned snapshot of every training station, including reduced interior knots. */
+    trainingStationsMm: readonly number[];
+    /** One independent reconstruction error per reserved cut, in input order. */
+    heldOutErrorsMm: readonly ICutError[];
+    /** Largest held-out reconstruction error, or null without held-out cuts. */
+    heldOutErrorMm: number | null;
   }
 
   /**
@@ -93,5 +122,21 @@ export namespace AutoMovieRecoveryGuideFitting {
    */
   export function section(model: IModel, stationMm: number): IAutoMovieRecoveryResult<ISection> {
     return readGuideSection(model, stationMm);
+  }
+
+  /**
+   * Scores reserved cuts against an editable guide model without refitting.
+   *
+   * The fit supplies the complete training station snapshot, so a held-out cut
+   * cannot reuse an interior station discarded by profile reduction. A cut
+   * beyond tolerance is reported beside the retained measurements. Without
+   * held-out cuts the validation error is null, never zero.
+   */
+  export function validate(
+    fit: IFit,
+    heldOut: readonly ISection[],
+    toleranceMm: number,
+  ): IAutoMovieRecoveryResult<IValidation> {
+    return validateGuideFit(fit, heldOut, toleranceMm);
   }
 }

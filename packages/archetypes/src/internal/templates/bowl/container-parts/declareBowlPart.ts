@@ -13,7 +13,7 @@ import { roundVessel } from "../object-parts/roundVessel";
 
 /** An open bowl that widens from its foot to its rim. */
 export function declareBowlPart(
-  params: AutoMovieArchetypeBowl.IPartParams,
+  params: AutoMovieArchetypeBowl.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const build = VESSEL_BUILDS.bowl;
   const matter: IObjectPart.Matter = params.matter ?? "ceramic";

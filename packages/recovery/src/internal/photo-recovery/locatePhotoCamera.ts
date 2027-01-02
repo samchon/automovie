@@ -83,7 +83,16 @@ export function locatePhotoCamera(
   if (!prepared.success) errors.push(...prepared.errors);
   const chart: IAutoMovieRecoveryCameraChartCreation.IResult | null = prepared.value;
   if (chart === null) return { success: false, value: null, errors };
-  if (looseness !== null && (looseness <= 0 || rotation === null)) {
+  function representable(value: number): boolean {
+    return value - value === 0;
+  }
+  function reciprocalRepresentable(value: number): boolean {
+    const reciprocal: number = 1 / value;
+    return reciprocal > 0 && reciprocal < Infinity;
+  }
+  const validLooseness: boolean = looseness === null ||
+    (looseness > 0 && looseness < Infinity && reciprocalRepresentable(looseness));
+  if (looseness !== null && (rotation === null || !validLooseness)) {
     tell(
       "$input.rotationUncertaintyRadians",
       "Give a positive uncertainty together with an orientation, or omit it.",
@@ -106,26 +115,35 @@ export function locatePhotoCamera(
     const [name, list] of
     [["anchors", anchors], ["validation", validation]] as const
   )
-    for (const [i, { pixel: [x, y], uncertaintyPx }] of list.entries()) {
+    for (const [i, { site, pixel: [x, y], uncertaintyPx }] of list.entries()) {
       // The projection does not end at the edge of the picture.
-      if (
-        x < -0.5 ||
-        x >= view.width - 0.5 ||
-        y < -0.5 ||
-        y >= view.height - 0.5
-      )
+      const inside: boolean = x >= -0.5 &&
+        x < view.width - 0.5 &&
+        y >= -0.5 &&
+        y < view.height - 0.5;
+      if (!inside)
         tell(`$input.${name}[${i}].pixel`, "Use a pixel inside this corrected view.");
-      if (uncertaintyPx !== undefined && uncertaintyPx <= 0)
+      if (name === "validation" && !site.every(representable))
+        tell(`$input.${name}[${i}].site`, "Use a representable site.");
+      const positiveUncertainty: boolean = uncertaintyPx === undefined ||
+        (uncertaintyPx > 0 && uncertaintyPx < Infinity && reciprocalRepresentable(uncertaintyPx));
+      if (!positiveUncertainty)
         tell(`$input.${name}[${i}].uncertaintyPx`, "Use a positive standard deviation or omit it.");
     }
 
   // Residuals carry their own uncertainty once any of them has to be weighed against another.
-  const common: number | null = view.camera.uncertaintyPx !== null && view.camera.uncertaintyPx >= 0
-    ? view.camera.uncertaintyPx
-    : null;
+  const admittedUncertainty: boolean = view.camera.uncertaintyPx === null ||
+    (view.camera.uncertaintyPx >= 0 && view.camera.uncertaintyPx < Infinity);
+  let common: number | null = admittedUncertainty ? view.camera.uncertaintyPx : null;
+  if (common !== null && common > 0 && !reciprocalRepresentable(common)) {
+    tell("$input.view.camera.uncertaintyPx", "Use a standard deviation with a representable reciprocal or null.");
+    common = null;
+  }
   const stated: number[] = anchors.flatMap(
     ({ uncertaintyPx }: AutoMovieRecoveryPhotoCalibration.IAnchor): number[] =>
-      uncertaintyPx !== undefined && uncertaintyPx > 0 ? [uncertaintyPx] : [],
+      uncertaintyPx !== undefined && uncertaintyPx > 0 && uncertaintyPx < Infinity && reciprocalRepresentable(uncertaintyPx)
+        ? [uncertaintyPx]
+        : [],
   );
   // An anchor of unknown uncertainty counts no more than the least certain one.
   const usual: number = common !== null && common > 0
@@ -145,16 +163,22 @@ export function locatePhotoCamera(
         tell(`$input.anchors[${i}].uncertaintyPx`,
           "State the pixel uncertainty of every anchor or of the view, so that the evidence can be weighed.");
   const weights: number[] = anchors.map(
-    ({ uncertaintyPx }: AutoMovieRecoveryPhotoCalibration.IAnchor): number =>
-      !weighed
-        ? 1
-        : 1 / (uncertaintyPx !== undefined && uncertaintyPx > 0 ? uncertaintyPx : usual),
+    ({ uncertaintyPx }: AutoMovieRecoveryPhotoCalibration.IAnchor): number => {
+      if (!weighed) return 1;
+      const denominator: number = uncertaintyPx !== undefined &&
+        uncertaintyPx > 0 && uncertaintyPx < Infinity && reciprocalRepresentable(uncertaintyPx)
+        ? uncertaintyPx
+        : usual;
+      const reciprocal: number = 1 / denominator;
+      return reciprocal > 0 && reciprocal < Infinity ? reciprocal : 1;
+    },
   );
-  const variance: number | null = weighed
-    ? 1
-    : common === null
-      ? null
-      : common * common;
+  let variance: number | null = weighed ? 1 : common === null ? null : common === 0 ? 0 : null;
+  if (!weighed && common !== null && common > 0) {
+    const squared: number = common * common;
+    if (squared > 0 && squared < Infinity) variance = squared;
+    else tell("$input.view.camera.uncertaintyPx", "The stated uncertainty is outside the representable covariance range.");
+  }
 
   const count: number = anchors.length;
   const centre: AutoMovieVector3Tuple = [0, 1, 2].map((k: number): number =>
@@ -168,17 +192,24 @@ export function locatePhotoCamera(
       Math.max(...site.map((value: number, k: number): number => Math.abs(value - centre[k]!)))),
   );
   // Detects overflow of this code's own arithmetic.
-  if (unit === Infinity)
+  const representableSpan: boolean = unit > 0 && unit < Infinity;
+  if (!representableSpan) {
+    if (unit === 0) return refuse("$input.anchors", "The anchor sites coincide.");
     return refuse("$input.anchors", "Unrepresentable distance between the anchor sites.");
-  if (unit === 0) return refuse("$input.anchors", "The anchor sites coincide.");
+  }
   function normalize({ site }: AutoMovieRecoveryPhotoCalibration.IAnchor): AutoMovieVector3Tuple {
     return site.map(
       (value: number, k: number): number => (value - centre[k]!) / unit,
     ) as AutoMovieVector3Tuple;
   }
   const points: AutoMovieVector3Tuple[] = anchors.map(normalize);
-  const checks: AutoMovieVector3Tuple[] = validation.map(normalize);
-  if (checks.length > 0 && measureSpread([...points, ...checks]) < minimumRatio)
+  const checks: { readonly index: number; readonly point: AutoMovieVector3Tuple; readonly anchor: AutoMovieRecoveryPhotoCalibration.IAnchor }[] =
+    validation.flatMap((anchor, index) => {
+      const [x, y] = anchor.pixel;
+      const measurable: boolean = representable(x) && representable(y) && anchor.site.every(representable);
+      return measurable ? [{ index, point: normalize(anchor), anchor }] : [];
+    });
+  if (checks.length > 0 && measureSpread([...points, ...checks.map(({ point }) => point)]) < minimumRatio)
     tell("$input.validation", "Use an independent site away from the anchor line.");
 
   const scale: ReturnType<typeof measureRecoveryPhotoScale> =
@@ -242,13 +273,30 @@ export function locatePhotoCamera(
           i: number,
         ): number => value - fit.pose.rotation[i]!)) <= SAME_POSE);
       if (known) continue;
+      // Site units can lose a translation increment when the origin is far
+      // away. Test exactly the pose that a caller will use for projection.
+      let turned: AutoMovieVector3Tuple;
+      try {
+        turned = AutoMovieGeometryMatrix3.apply(fit.pose.rotation, centre);
+      } catch (error: unknown) {
+        if (readRecoverySolverRefusal(error)?.termination !== "nonfinite") throw error;
+        continue;
+      }
+      const published: IAutoMovieRecoveryMapPose = {
+        rotation: fit.pose.rotation,
+        translation: fit.pose.translation.map((
+          value: number,
+          k: number,
+        ): number => value * unit - turned[k]!) as AutoMovieVector3Tuple,
+      };
+      if (!published.translation.every(representable)) continue;
+      const errorsPx: number[] = anchors.map((anchor): number => miss(published, anchor));
+      if (!errorsPx.every(representable)) continue;
       found.push({
-        fit,
+        fit: { ...fit, pose: published, errorsPx },
+        turned,
         designRatio,
-        checksPx: checks.map(
-          (point: AutoMovieVector3Tuple, i: number): number =>
-            miss(fit.pose, point, validation[i]!),
-        ),
+        checksPx: checks.map(({ anchor }): number => miss(published, anchor)),
       });
     }
   } catch (error: unknown) {
@@ -267,21 +315,29 @@ export function locatePhotoCamera(
   }
   function miss(
     pose: IAutoMovieRecoveryMapPose,
-    point: AutoMovieVector3Tuple,
-    { pixel }: AutoMovieRecoveryPhotoCalibration.IAnchor,
+    { pixel, site }: AutoMovieRecoveryPhotoCalibration.IAnchor,
   ): number {
-    const at: AutoMovieVector3Tuple = transformRecoveryMapPoint(
-      pose,
-      point,
-    ).camera;
-    if (at[2] <= 0) return Infinity;
+    const point: AutoMovieVector3Tuple = [...site];
+    let at: AutoMovieVector3Tuple;
+    try {
+      at = transformRecoveryMapPoint(pose, point).camera;
+    } catch (error: unknown) {
+      // An extreme validation site can overflow an otherwise usable pose.
+      if (readRecoverySolverRefusal(error)?.termination !== "nonfinite") throw error;
+      return Infinity;
+    }
+    if (at[2] <= 0 || at[2] === Infinity) return Infinity;
     const [x, y] = sampleRecoveryPhotoLens(at[0] / at[2], at[1] / at[2], {
       matrix: chart!.matrix,
       distortion: null,
     }).pixel;
-    return AutoMovieGeometryMath.hypot(x - pixel[0], y - pixel[1]);
+    const error: number = AutoMovieGeometryMath.hypot(x - pixel[0], y - pixel[1]);
+    // Detects overflow or invalid arithmetic in validation reprojection.
+    return error >= 0 && error < Infinity ? error : Infinity;
   }
 
+  if (found.length === 0)
+    return refuse("$input.anchors", "Unrepresentable camera translation or projection.");
   const ranked: ICandidate[] = found.sort(
     (a: ICandidate, b: ICandidate): number => a.fit.cost - b.fit.cost,
   );
@@ -290,7 +346,7 @@ export function locatePhotoCamera(
   );
   const confirmed: ICandidate[] = close.filter(
     ({ checksPx }: ICandidate): boolean =>
-      checksPx.every((error: number): boolean => error <= tolerancePx),
+      checksPx.every((error: number): boolean => error < Infinity && error <= tolerancePx),
   );
   const chosen: ICandidate[] = confirmed.length > 0
     ? confirmed
@@ -305,48 +361,47 @@ export function locatePhotoCamera(
       `The camera misses this anchor by ${best.fit.errorsPx[worst]!.toPrecision(3)} px, beyond the pixel tolerance.`,
     );
   }
-  if (best.checksPx.some((error: number): boolean => error > tolerancePx))
-    tell(`$input.validation[${best.checksPx.indexOf(Math.max(...best.checksPx))}]`,
+  if (best.checksPx.some((error: number): boolean => error === Infinity || error > tolerancePx))
+    tell(`$input.validation[${checks[best.checksPx.indexOf(Math.max(...best.checksPx))]!.index}]`,
       "The orientation and translation miss the independent site.");
-  const poses: IAutoMovieRecoveryMapPose[] = chosen.map((
-    { fit }: ICandidate,
-  ): IAutoMovieRecoveryMapPose => {
-    const turned: AutoMovieVector3Tuple = AutoMovieGeometryMatrix3.apply(fit.pose.rotation, centre);
-    return {
-      rotation: fit.pose.rotation,
-      translation: fit.pose.translation.map((
-        value: number,
-        k: number,
-      ): number => value * unit - turned[k]!) as AutoMovieVector3Tuple,
-    };
-  });
-  // Detects overflow of this code's own arithmetic.
-  if (poses.some(({ translation }: IAutoMovieRecoveryMapPose): boolean =>
-    translation.some((value: number): boolean => Math.abs(value) === Infinity)))
-    return refuse("$input.anchors", "Unrepresentable camera translation.");
+  const poses: IAutoMovieRecoveryMapPose[] = chosen.map(({ fit }): IAutoMovieRecoveryMapPose => fit.pose);
   const [pose, ...others] = poses as [IAutoMovieRecoveryMapPose, ...IAutoMovieRecoveryMapPose[]];
-  const missed: number = Math.max(...best.checksPx);
+  const missed: number | null = best.checksPx.length === 0
+    ? null
+    : Math.max(...best.checksPx);
+  const representableMiss: boolean = missed !== null && missed >= 0 && missed < Infinity;
+  let covariance: number[][] | null = null;
+  if (variance !== null) {
+    const raw: number[][] = moveCovariance(
+      best.fit.inverse,
+      variance,
+      best.turned,
+      unit,
+    );
+    if (raw.every((row: number[]): boolean => row.every(representable))) covariance = raw;
+    else tell("$input.view.camera.uncertaintyPx", "The covariance is outside the representable range.");
+  }
   const value: AutoMovieRecoveryPhotoCalibration.ISeed = {
     pose,
     alternatives: others,
     rotationSource: rotation === null ? "estimated" : looseness === null ? "supplied" : "adjusted",
     scale: scale.value,
     sensorUncertaintyPx: common,
-    covariance:
-      variance === null
-        ? null
-        : moveCovariance(best.fit.inverse, variance, AutoMovieGeometryMatrix3.apply(pose.rotation, centre), unit),
+    covariance,
     designRatio: best.designRatio,
     maximumErrorPx: Math.max(...best.fit.errorsPx),
     anchors: best.fit.errorsPx.map((
       errorPx: number,
       i: number,
-    ): AutoMovieRecoveryPhotoCalibration.ISeed["anchors"][number] => ({
-      errorPx,
-      heldOutErrorPx: best.fit.heldOutErrorsPx[i]!,
-    })),
+    ): AutoMovieRecoveryPhotoCalibration.ISeed["anchors"][number] => {
+      const heldOut: number | null = best.fit.heldOutErrorsPx[i]!;
+      return {
+        errorPx,
+        heldOutErrorPx: heldOut !== null && representable(heldOut) ? heldOut : null,
+      };
+    }),
     // A site behind the camera has no pixel to miss.
-    validationErrorPx: Math.abs(missed) === Infinity ? null : missed,
+    validationErrorPx: representableMiss ? missed : null,
   };
   return errors.length === 0
     ? { success: true, value }
@@ -442,6 +497,7 @@ function moveCovariance(
 }
 
 interface ICandidate {
+  readonly turned: AutoMovieVector3Tuple;
   readonly fit: IRecoveryPhotoPoseFit;
   readonly designRatio: number;
   readonly checksPx: readonly number[];

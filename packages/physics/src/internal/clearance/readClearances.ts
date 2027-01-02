@@ -181,18 +181,15 @@ export function readClearances(
       : { success: false, value: new Array<null>(pairCount).fill(null), errors };
 
   if (!prepared && limit !== undefined) {
-    if (errors !== undefined) {
-      const value: (Reading | null)[] = new Array(pairCount);
-      const warnings = readCutoffRows(value, props, limit, activeSelection, lost);
+    const value: (Reading | null)[] = new Array(pairCount);
+    const warnings = readCutoffRows(value, props, limit, activeSelection, lost);
+    if (errors === undefined)
       return warnings === undefined
-        ? { success: false, value, errors }
-        : { success: false, value, errors, warnings };
-    }
-    const value: Reading[] = new Array(pairCount);
-    const warnings = readCutoffRows(value, props, limit, activeSelection);
+        ? { success: true, value: value as Reading[] }
+        : { success: true, value: value as Reading[], warnings };
     return warnings === undefined
-      ? { success: true, value }
-      : { success: true, value, warnings };
+      ? { success: false, value, errors }
+      : { success: false, value, errors, warnings };
   }
 
   let reader: IClearanceReader;
@@ -242,7 +239,7 @@ function readCutoffRows(
   const scratch = { ball, point: new Float64Array(3), way: new Float64Array(3) };
   const pending: number[] = [];
   let needed: Set<number> | undefined;
-  for (let i = 0; i < value.length; ++i) {
+  for (let i: number = 0; i < value.length; ++i) {
     if (lost?.has(i)) {
       value[i] = null;
       continue;
@@ -251,8 +248,6 @@ function readCutoffRows(
     const lower: number = readBallDistance(
       type, bodies.balls, a, b, places, 7 * a, 7 * b, scratch, ball,
     );
-    // The row owns its witnesses. A later narrow rejection needs the
-    // original ball witnesses even after the scratch has moved on.
     value[i] = {
       distance: lower, near: lower, far: Infinity, exact: false,
       pointA: { ...ball.pointA }, pointB: { ...ball.pointB }, normal: { ...ball.normal },

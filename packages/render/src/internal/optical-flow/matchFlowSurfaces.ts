@@ -38,7 +38,7 @@ export function matchFlowSurfaces(
     )
       return -1;
     const places: Map<number, number> | undefined =
-      found.members === undefined
+      found.members === undefined || sameSlotOrder(surface, found)
         ? undefined
         : new Map(
             found.members.map((member: number, at: number): [number, number] => [
@@ -60,4 +60,34 @@ export function matchFlowSurfaces(
     return first;
   });
   return { firsts, rows };
+}
+
+/**
+ * Population batches keep their slots in increasing order, possibly with gaps.
+ * Equal lists alone would miss duplicate slots, whose last copy wins in the map.
+ */
+function sameSlotOrder(now: IFlowSurface, next: IFlowSurface): boolean {
+  const before = now.members;
+  const after = next.members;
+  if (
+    before === undefined ||
+    after === undefined ||
+    before.length !== now.copies ||
+    after.length !== next.copies ||
+    before.length !== after.length
+  )
+    return false;
+  let previous: number = -1;
+  for (let i: number = 0; i < before.length; ++i) {
+    const slot: number = before[i]!;
+    if (
+      !Number.isSafeInteger(slot) ||
+      slot <= previous ||
+      Object.is(slot, -0) ||
+      !Object.is(slot, after[i])
+    )
+      return false;
+    previous = slot;
+  }
+  return true;
 }

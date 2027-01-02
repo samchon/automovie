@@ -1,0 +1,15 @@
+export const HANDGUN_BUILD = {
+  triggerTravel: 0.0125,
+  magazineDrop: 0.111,
+  slide: { rack: 0.04, behind: 0.02 },
+  bore: 0.015,
+  calibre: 0.009,
+  release: 0.5,
+  revolverBore: 0.0115,
+  chambers: 0.012,
+  chamber: 0.0136,
+  cylinder: 0.04,
+  windage: 0.0006,
+  wall: 0.004,
+  barrel: 0.0075,
+} as const;

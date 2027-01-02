@@ -15,6 +15,8 @@ import { prepareClearanceReader } from "../clearance/prepareClearanceReader";
 import { createFindingReport } from "../findings/createFindingReport";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightWay } from "./IFlightWay";
+import { PICTURE } from "./PICTURE";
+import { cutWay } from "./cutWay";
 import { findMeeting } from "./findMeeting";
 import { holdRoot } from "./holdRoot";
 import { prepareArc } from "./prepareArc";
@@ -100,6 +102,86 @@ function makePlate(
 }
 
 describe("free-flight optimization guards (R11, W29, W48)", (): void => {
+  test("a ride spends the jerk allowance only on eligible position cuts", () => {
+    const body = prepareFlightBody(makeBall(0.1, 1));
+    // One second makes Jh³ exactly J. Conservative acceleration alone
+    // requires several pieces even at the largest distance below.
+    const way: IFlightWay = {
+      start: 0, end: 1, knots: [], step: Infinity,
+      read: (_second, out) => { out[6] = 1; },
+      pace: () => ({ speed: 2, acceleration: 4, turning: 0, twist: 0 }),
+      offsetJerk: () => 1,
+    };
+    const distance = 1 / 8;
+    const below = AutoMovieGeometryMath.adjacentFloat64(distance, false);
+    const above = AutoMovieGeometryMath.adjacentFloat64(distance, true);
+    assert.ok(cutWay(body, way, below, 1).length > 2);
+    for (const d of [distance, above]) assert.deepEqual(cutWay(body, way, d, 1), [0, 1]);
+    for (const jerk of [Infinity, NaN])
+      assert.ok(cutWay(body, { ...way, offsetJerk: () => jerk }, distance, 1).length > 2);
+    const guarded = { ...way, offsetJerk: (): never => assert.fail("ineligible ride") };
+    const changing = { ...body, firm: false, stands: () => false, boundCentre: () => ({ speed: 1, acceleration: 1 }) };
+    assert.ok(cutWay(changing, guarded, distance, 1).length > 2);
+    const offset = { ...body, read: (_second: number, out: Float64Array) => { out[0] = 1; } };
+    assert.ok(cutWay(offset, guarded, distance, 1).length > 2);
+    const rate = { ...guarded, pace: () => ({ ...way.pace!(0, 1), rateError: 1 }) };
+    assert.ok(cutWay(body, rate, distance, 1).length > 2);
+    const turning = { ...way, pace: () => ({ ...way.pace!(0, 1), twist: 1 }) };
+    assert.ok(cutWay(body, turning, distance, 0.01).length > 2);
+    assert.equal(cutWay(body, { ...way, step: PICTURE }, distance, 1).length, 61);
+    assert.deepEqual(cutWay(body, { ...way, knots: [0.5] }, distance, 1), [0, 0.5, 1]);
+  });
+
+  test("a ride checks the fourth derivative on both sides of the angular allowance", () => {
+    const body = prepareFlightBody(makeBall(0.1, 1));
+    const angle = 1 / 64;
+    const way: IFlightWay = {
+      start: 0, end: 1, knots: [], step: Infinity,
+      read: (_second, out) => { out[6] = 1; },
+      pace: () => ({ speed: 0, acceleration: 0, turning: 1, twist: 1 }),
+      attitudeFourth: () => 1,
+    };
+    // h=1 and M=1 make the conservative acceptance boundary 1/64 rad.
+    assert.ok(cutWay(body, way, 1, AutoMovieGeometryMath.adjacentFloat64(angle, false)).length > 2);
+    for (const limit of [angle, AutoMovieGeometryMath.adjacentFloat64(angle, true)])
+      assert.deepEqual(cutWay(body, way, 1, limit), [0, 1]);
+    for (const bad of [Infinity, NaN])
+      assert.ok(cutWay(body, { ...way, attitudeFourth: () => bad }, 1, angle).length > 2);
+    for (const [turning, rateError] of [[1, 0.01], [2.01, 0]] as const)
+      assert.ok(cutWay(body, {
+        ...way, pace: () => ({ ...way.pace!(0, 1), turning, rateError }),
+        attitudeFourth: (): never => assert.fail("unproved endpoint derivatives or hemisphere"),
+      }, 1, angle).length > 2);
+  });
+
+  test("a normalized ride bounds the interior jerk and rejects a vanishing quaternion", () => {
+    const place = makeLine("place", [0, 0, 0]);
+    const attitude = makeLine("attitude", [0, 0, 0, 1]);
+    const state = Float64Array.of(1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    // q=(0,t,0,1) carries x to z=-2t/(1+t²), whose third derivative
+    // at zero is 12. On the short interval its norm stays above zero.
+    attitude.coefficients[5] = 1;
+    const ride = rideSolid({ place, attitude }, state, 0, 1);
+    const bound = ride.offsetJerk!(0, 1 / 128);
+    assert.ok(bound >= 12 && bound < Infinity);
+    // The scalar component (1+t²)^(-1/2) has fourth derivative 9 at zero.
+    const fourth = ride.attitudeFourth!(0, 1 / 128);
+    assert.ok(fourth >= 9 && fourth < Infinity);
+    const end = 1 / 128;
+    const move = writeFlightPieces(prepareFlightBody(makeBall(0.1, 1)), [{ ...ride, end }], 1e-4, 1e-6);
+    assert.equal(move.attitude.times.length, 2);
+    const q = new Float64Array(4);
+    for (const t of [end / 4, end / 2, 3 * end / 4]) {
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(move.attitude, t, "right", q);
+      // The determinant and dot of (w,y) and (1,t) give the half-angle error.
+      assert.ok(2 * Math.abs(Math.atan2(q[1]! - t * q[3]!, q[3]! + t * q[1]!)) <= 1e-6);
+    }
+    const singular = makeLine("attitude", [0, 0, 0, 1]);
+    singular.coefficients[13] = -2;
+    assert.equal(rideSolid({ place, attitude: singular }, state, 0, 1).offsetJerk!(0, 1), Infinity);
+    assert.equal(rideSolid({ place, attitude: singular }, state, 0, 1).attitudeFourth!(0, 1), Infinity);
+  });
+
   test.each([-1, 1])("retains the first hit of a rotated offset at either distant origin (%i)", (sign) => {
     for (const origin of [0, sign * 2 ** 54, 0]) {
       const x = origin - 2 * sign;

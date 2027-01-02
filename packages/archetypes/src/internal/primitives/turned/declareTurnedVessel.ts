@@ -24,6 +24,15 @@ export function declareTurnedVessel(input: AutoMovieArchetypeTurned.IVesselInput
   const wallAt = (radius: M): M =>
     isBore(wall) ? AutoMovieArchetypeMeasure.difference(radius, wall.bore) : wall;
 
+  const floorY = AutoMovieArchetypeMeasure.sum([first.y, input.floor]);
+  const second = stations[1]!;
+  const floorRadius = free(AutoMovieArchetypeMeasure.sum([
+    first.radius,
+    AutoMovieArchetypeMeasure.product([
+      AutoMovieArchetypeMeasure.difference(second.radius, first.radius),
+      AutoMovieArchetypeMeasure.ratio(input.floor, AutoMovieArchetypeMeasure.difference(second.y, first.y)),
+    ]),
+  ]));
   const profile: { readonly x: M; readonly y: M }[] = [
     { x: 0, y: first.y },
     ...stations.map(({ y, radius }) => ({ x: radius, y })),
@@ -31,8 +40,8 @@ export function declareTurnedVessel(input: AutoMovieArchetypeTurned.IVesselInput
       .slice(1)
       .reverse()
       .map(({ y, radius }) => ({ x: free(radius), y })),
-    { x: free(first.radius), y: input.floor },
-    { x: 0, y: input.floor },
+    { x: floorRadius, y: floorY },
+    { x: 0, y: floorY },
   ];
   const shape: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Shape, string> = {
     type: "ring",
@@ -58,8 +67,8 @@ export function declareTurnedVessel(input: AutoMovieArchetypeTurned.IVesselInput
       shape: { type: "round", radius: first.radius },
     }),
     inside: AutoMovieArchetypeContact.of({
-      frame: up(input.floor),
-      shape: { type: "round", radius: free(first.radius) },
+      frame: up(floorY),
+      shape: { type: "round", radius: floorRadius },
     }),
     mouth: AutoMovieArchetypeContact.of({
       frame: up(last.y),
@@ -119,12 +128,12 @@ export function declareTurnedVessel(input: AutoMovieArchetypeTurned.IVesselInput
     base: { frame: mount, accepts: "both" },
     bottom: { frame: down(first.y), accepts: "support" },
     rim: { frame: up(last.y), accepts: "support" },
-    floor: { frame: up(input.floor), accepts: "support" },
+    floor: { frame: up(floorY), accepts: "support" },
   };
   const places = declareRisingStations(input.stations);
   const rising: readonly IAutoMoviePartLeaf.IRisingPlace[] = [
     ...places.slice(0, 1),
-    { path: ["floor"], value: input.floor },
+    { path: ["floor"], value: floorY },
     ...places.slice(1),
   ];
 

@@ -361,11 +361,12 @@ test("swept apart candidates retain intervening turns, first and deepest breache
 
 test("swept apart candidates fall through at the travel cutoff and keep containment and closed loops direct", (): void => {
   const grounds: IClearanceGrounds = rails(1, 1, 1);
-  for (const offset of [0.12, 0.22 - Number.EPSILON, 0.22]) {
+  for (const offset of [0.12, 0.22 - Number.EPSILON, AutoMovieGeometryMath.adjacentFloat64(0.22, false), 0.22]) {
     const [, before, after] = compareWalk(grounds, passage(1, offset));
     assert.equal(after.exact, before.exact);
     assert.equal(after.candidates, 2);
   }
+  compareWalk(grounds, passage(1, AutoMovieGeometryMath.adjacentFloat64(0.22, true)));
   const sweep: AutoMoviePhysicsClearanceProof.IAsked = passage(1, 0.5);
   const [, , still] = compareWalk(grounds, { ...sweep, domain: [{ from: 0, to: 0 }] });
   assert.equal(still.exact, 0);
@@ -707,6 +708,66 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
       });
       assert.equal(res.value[0]!.type, "undecided", `dims=${dims}: invalid closed loop must yield undecided`);
     }
+  });
+
+  test("preserves every unresolved one-dimensional interval when rotation bounds are unavailable", (): void => {
+    const offAxis = { centre: { x: 0.5, y: 0, z: 0 }, radius: 0 } as const;
+    const bodies = makeBodies(4);
+    const places = stationaryPlaces(4);
+    const run = (
+      turn: (from: number, to: number) => number,
+      until: "whole" | "each" = "whole",
+    ) => {
+      let poses: number = 0;
+      const result = AutoMoviePhysicsClearanceProof.prove({
+        bodies,
+        pairs: [
+          { type: "measured", a: 0, b: 1, gap: 0, ballA: offAxis, ballB: ball, read: () => 0.5 },
+          { type: "measured", a: 2, b: 3, gap: 0, ballA: ball, ballB: ball, read: () => 0.5 },
+        ],
+        domain: [{ from: 0, to: 1 }],
+        resolution: Float64Array.of(0.25),
+        slack: 0.01,
+        until,
+        most: 64,
+        place: (_at, out) => { ++poses; out.set(places); },
+        vary: (from, to, out) => {
+          out.fill(0);
+          out[1] = turn(from[0]!, to[0]!);
+        },
+      });
+      assert.equal(result.success, true);
+      return { answer: result.value, poses };
+    };
+    // Unbounded rotation throughout: every resolution leaf is retained in order,
+    // while a neighboring pair with zero travel remains clear.
+    const all = run(() => Infinity);
+    const [unbound, finite] = all.answer;
+    assert.equal(unbound.type, "untested");
+    assert.equal(unbound.reason, "No bound of the motion of these two links exists.");
+    assert.equal(unbound.least, -Infinity);
+    assert.deepEqual(unbound.spans.map(({ from, to }) => [from[0], to[0]]), [
+      [0, 0.25], [0.25, 0.5], [0.5, 0.75], [0.75, 1],
+    ]);
+    assert.ok(unbound.spans.every(({ least, worst, missed }) =>
+      least === -Infinity && worst === null && missed.from === null && missed.to === null));
+    assert.equal(finite.type, "clear");
+    assert.deepEqual(finite.spans, []);
+    // Infinite only across one subinterval: only that interval is unresolved,
+    // and its neighbors are still proven clear.
+    const part = run((from, to) => (from < 0.5 && to > 0.25 ? Infinity : 0));
+    assert.deepEqual(part.answer[0]!.spans.map(({ from, to }) => [from[0], to[0]]), [[0.25, 0.5]]);
+    assert.equal(part.answer[0]!.type, "untested");
+    assert.equal(part.answer[1]!.type, "clear");
+    // A coarse infinite bound that becomes finite on subdivision must refine to clear.
+    const coarse = run((from, to) => (to - from > 0.25 ? Infinity : 0));
+    assert.equal(coarse.answer[0]!.type, "clear");
+    assert.deepEqual(coarse.answer[0]!.spans, []);
+    assert.ok(coarse.poses > 2, `coarse infinite bound must refine (poses=${coarse.poses})`);
+    // First-hit stopping and both sides of a cut preserve the unproved span.
+    const first = run((from, to) => (from < 0.75 && to > 0.5 ? Infinity : 0), "each");
+    assert.equal(first.answer[0]!.type, "untested");
+    assert.deepEqual(first.answer[0]!.spans.map(({ from, to }) => [from[0], to[0]]), [[0.5, 0.75]]);
   });
 
   test("a parameter range whose width overflows is untested, and half of it is proven", (): void => {

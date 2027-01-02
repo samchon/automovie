@@ -6,7 +6,9 @@ Time [realistic construction](../construction/preparation.md) from the person's 
 
 Report the first cold call separately from independent full calls on repeat, edit and undo. Verify that every call computes all regions. Compare the complete mesh, form and ordered findings at the same sampling density and accuracy. Never sum nested intervals.
 
-Report motion rig assembly, binding, contacts, hair, textures, clothing, encoding, rendering and presentation separately when in scope. For interactive use, distinguish loading a prebuilt figure from constructing one. Measure input through the first visible frame showing that edit. Report result availability and canvas copy separately. Never use either as proof of visibility.
+Report motion rig assembly, binding, contacts, hair, textures, clothing, encoding, rendering and presentation separately when in scope. For interactive use, distinguish loading a prebuilt figure from constructing one.
+
+Measure input through the first visible frame showing that edit. Report result availability and canvas copy separately. Never use either as proof of visibility.
 
 Compare stages at fixed detail and accuracy and do not accept a confirmed stage slowdown.
 

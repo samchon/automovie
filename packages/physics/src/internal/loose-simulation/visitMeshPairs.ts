@@ -42,6 +42,7 @@ export function visitMeshPairs(
     return a === b || (joins !== null && joins[a] === joins[b]);
   }
   const shares: Float64Array = new Float64Array(3);
+  const candidates: number[] = [];
 
   const trees: ILooseMeshSpan["searchCache"] = searchCache ?? createSearchCache(pointCount);
   bindMatters({ meshes, matters, owners, cords }, crosses, trees);
@@ -81,7 +82,7 @@ export function visitMeshPairs(
       const ids = matterFacetIds[m2]!;
       const around = matterFacetBoxes[m2]!;
       const wide = matterFacetWide[m2]!;
-      for (const local of findBoxes(tree, around, spots, at)) {
+      for (const local of findBoxes(tree, around, spots, at, 0, undefined, undefined, candidates)) {
         work?.debit("operations");
         const facet: number = ids[local]!;
         const f0: number = facets[3 * facet]!;
@@ -133,7 +134,7 @@ export function visitMeshPairs(
         const along2 = matterEdgeBoxes[m2]!;
         const long2 = matterEdgeLong[m2]!;
         const same: boolean = m1 === m2;
-        for (const local2 of findBoxes(tree2, along2, along1, local1, same ? local1 + 1 : 0)) {
+        for (const local2 of findBoxes(tree2, along2, along1, local1, same ? local1 + 1 : 0, undefined, undefined, candidates)) {
           work?.debit("operations");
           const other: number = ids2[local2]!;
           const c: number = edges[2 * other]!;

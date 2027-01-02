@@ -1,3 +1,5 @@
+import { STANDING_LAMP_SIZES } from "./STANDING_LAMP_SIZES";
+import { STANDING_LAMP_COLORS } from "./STANDING_LAMP_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
@@ -68,10 +70,10 @@ const TURNED_BASE_PROFILE = [
 
 /** A standing table or floor lamp with revolved base, bored stem, radial spokes and shade. */
 export function declareStandingLampPart(
-  params: AutoMovieArchetypeStandingLamp.IPartParams,
-  sizes: typeof AutoMovieArchetypeStandingLamp.SIZES,
-  colors: typeof AutoMovieArchetypeStandingLamp.COLORS,
+  params: AutoMovieArchetypeStandingLamp.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const sizes: typeof AutoMovieArchetypeStandingLamp.SIZES = STANDING_LAMP_SIZES;
+  const colors: typeof AutoMovieArchetypeStandingLamp.COLORS = STANDING_LAMP_COLORS;
   const kind: AutoMovieArchetypeStandingLamp.Kind = params.kind ?? "tableLamp";
   const own = sizes[kind];
   const isSpecimen: boolean = params.form !== undefined || params.size === "specimen";

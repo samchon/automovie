@@ -88,6 +88,8 @@ export function solveQuadraticInterior(
       residuals,
       step: work,
       previous,
+      dualTails,
+      previousDualTails,
       dualSums,
       readingA,
       readingB,
@@ -122,7 +124,7 @@ export function solveQuadraticInterior(
     // and the recovery iterate live for the solve. Public calls own their
     // own destinations, and no matrix, residual or direction crosses solves.
     let reading: IAutoMovieMeasureQuadraticState.IResult =
-      measureQuadraticIterate(data, state, residuals, readingA);
+      measureQuadraticIterate(data, state, residuals, readingA, applied, work.pair, work.rhs);
     let nextReading: IAutoMovieMeasureQuadraticState.IResult = readingB;
     let hasPrevious: boolean = false;
     let prior: IQuadraticProgress | undefined;
@@ -168,6 +170,7 @@ export function solveQuadraticInterior(
         state.x.set(previous.x);
         state.s.set(previous.s);
         state.z.set(previous.z);
+        dualTails.set(previousDualTails);
         state.tau = previous.tau;
         state.kappa = previous.kappa;
         restored = prior;
@@ -285,7 +288,8 @@ export function solveQuadraticInterior(
       prior = reading;
       advanceQuadraticInterior(state.x, combined.x, length, applied);
       advanceQuadraticInterior(state.s, combined.s, length, applied);
-      advanceQuadraticInterior(state.z, combined.z, length, applied);
+      previousDualTails.set(dualTails);
+      advanceQuadraticInterior(state.z, combined.z, length, applied, dualTails);
       applied[0] = state.tau;
       applied[1] = 0;
       addCompensatedProduct(applied, 0, length, combined.tau);
@@ -295,7 +299,7 @@ export function solveQuadraticInterior(
       addCompensatedProduct(applied, 0, length, combined.kappa);
       state.kappa = applied[0]! + applied[1]!;
       const measured: IAutoMovieMeasureQuadraticState.IResult =
-        measureQuadraticIterate(data, state, residuals, nextReading);
+        measureQuadraticIterate(data, state, residuals, nextReading, applied, work.pair, work.rhs, dualTails);
       nextReading = reading;
       reading = measured;
     }
@@ -314,13 +318,17 @@ export function solveQuadraticInterior(
     const dataC: number = data.c;
     const originalRows: Int32Array = data.originalRows;
     const dataSigns: Float64Array = data.signs;
-    for (let row: number = 0; row < m; row++)
+    for (let row: number = 0; row < m; row++) {
       addCompensatedProduct(
         dualSums,
         originalRows[row]!,
         (state.z[row]! * dataE[row]!) / divisor / dataC,
         dataSigns[row]!,
       );
+      // Opposite bounds can map back to the same original multiplier.
+      dualSums[2 * originalRows[row]! + 1] +=
+        (dualTails[row]! * dataE[row]!) / divisor / dataC * dataSigns[row]!;
+    }
     const dual: number[] = new Array<number>(originalCount);
     for (let at: number = 0; at < originalCount; at++)
       dual[at] = dualSums[2 * at]! + dualSums[2 * at + 1]!;
@@ -350,6 +358,8 @@ interface IInteriorSolveBuffers {
   residuals: IQuadraticResiduals;
   step: IQuadraticStepWorkspace;
   previous: IAutoMovieQuadraticState;
+  dualTails: Float64Array;
+  previousDualTails: Float64Array;
   dualSums: Float64Array;
   readingA: IAutoMovieMeasureQuadraticState.IResult;
   readingB: IAutoMovieMeasureQuadraticState.IResult;
@@ -385,7 +395,7 @@ function buildInteriorSolveBuffers(
   m: number,
   originalCount: number,
 ): IInteriorSolveBuffers {
-  const required: number = 7 * n + 9 * m + 2 * originalCount + 6;
+  const required: number = 7 * n + 11 * m + 2 * originalCount + 6;
   const slab: Float64Array = new Float64Array(required);
   let cursor: number = 0;
   const take = (length: number): Float64Array => {
@@ -435,6 +445,8 @@ function buildInteriorSolveBuffers(
     residuals,
     step,
     previous,
+    dualTails: take(m),
+    previousDualTails: take(m),
     dualSums,
     readingA: createEmptyReading(residuals.rx, residuals.rz),
     readingB: createEmptyReading(residuals.rx, residuals.rz),

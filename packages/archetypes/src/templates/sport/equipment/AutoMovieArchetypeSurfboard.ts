@@ -1,3 +1,4 @@
+import { SURFBOARD_MODELS } from "../../../internal/templates/sport-equipment/SURFBOARD_MODELS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareSurfboardPart } from "../../../internal/templates/sport-equipment/declareSurfboardPart";
 
@@ -14,12 +15,7 @@ export namespace AutoMovieArchetypeSurfboard {
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
     length: 2, width: 0.55, thickness: 0.07, mass: 3, gauge: 0.3048, footLength: 0.15, finHeight: 0.115, finBase: 0.112, finTip: 0.03, finSweep: 0.09, finThickness: 0.006, finRoot: 0.006, finInset: 0.09, sideFinInset: 0.28, sideFinSpacing: 0.29, finMass: 0.06, frontFoot: 0.36, rearFoot: 0.36, palmAhead: 0.3, palmSpacing: 0.3, proneBehind: 0.15,
   };
-  export const MODELS: Readonly<Record<Model, Readonly<Partial<Record<Dimension, number>>>>> = {
-    "5'10": { length: 70 * 0.0254, width: 18.75 * 0.0254, thickness: 2.36 * 0.0254 },
-    "6'0": { length: 72 * 0.0254, width: 19.18 * 0.0254, thickness: 2.4 * 0.0254 },
-    "6'2": { length: 74 * 0.0254, width: 19.5 * 0.0254, thickness: 2.5 * 0.0254 },
-    specimen: {},
-  };
+  export const MODELS: Readonly<Record<Model, Readonly<Partial<Record<Dimension, number>>>>> = SURFBOARD_MODELS;
   export const CHOICES = { model: ["5'10", "6'0", "6'2", "specimen"] as const, fins: ["none", "single", "side", "thruster"] as const } as const;
   export const BANDS: Readonly<Partial<Record<Dimension, import("@automovie/interface").IAutoMovieModelBand>>> = {};
   export interface IPartParams extends Readonly<Partial<Record<Exclude<Dimension, "mass"> | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {

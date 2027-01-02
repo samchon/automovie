@@ -196,6 +196,14 @@ export function resumeRecoveryContours<
           `Saved section ${saved.coordinateMm} has a different caller source, selection, exact-alias policy or physical frame`,
           "Resume the section with the source that it was saved from.",
         ));
+      else if (cuts.has(saved.coordinateMm))
+        findings.push(recoveryAdmissionFinding(
+          `$input.savedSections[${sectionIndex}]`,
+          saved.coordinateMm,
+          "One saved section per physical plane.",
+          `Saved section ${saved.coordinateMm} repeats an earlier admitted plane and is left out`,
+          "Keep one saved section per physical plane.",
+        ));
       else {
         const { bound, contours }: ReturnType<typeof cut> = cut(
           {
@@ -244,6 +252,15 @@ export function resumeRecoveryContours<
       new Map();
     for (let i: number = 0; i < input.fitPolicies.length; ++i) {
       const policy = input.fitPolicies[i]!;
+      if (policies.has(policy.observationIdentity)) {
+        findings.push(recoveryAdmissionFinding(
+          `$input.fitPolicies[${i}]`, policy.observationIdentity,
+          "One original fit policy per saved artifact.",
+          "The saved artifact has a repeated policy.",
+          "Keep the original fit policy only once.",
+        ));
+        continue;
+      }
       policies.set(policy.observationIdentity, policy);
     }
     const targets: IAutoMovieRecoveryContourResume["targets"] = [];
@@ -257,6 +274,7 @@ export function resumeRecoveryContours<
         | (typeof sections)[number]["sourceLineage"][number]
         | undefined = section?.sourceLineage[request.contourIndex];
       if (
+        !Number.isSafeInteger(request.contourIndex) ||
         !section ||
         !lineage ||
         lineage.publication.success ||
@@ -271,9 +289,18 @@ export function resumeRecoveryContours<
         ));
         continue;
       }
+      if (selected.has(address(request.coordinateMm, request.contourIndex))) {
+        findings.push(recoveryAdmissionFinding(
+          `$input.targets[${requestIndex}]`, request,
+          "One request per failed raw contour.",
+          "This target repeats an accepted contour request.",
+          "Keep only the first request for the contour.",
+        ));
+        continue;
+      }
       const policy: IAutoMovieRecoveryContourResumePolicy | undefined =
         policies.get(section.observationIdentity);
-      if (!policy) {
+      if (!policy || (policy.sourceOrientationSign !== 1 && policy.sourceOrientationSign !== -1)) {
         findings.push(recoveryAdmissionFinding(
           `$input.targets[${requestIndex}]`,
           request,
@@ -317,10 +344,11 @@ export function resumeRecoveryContours<
       requests.push(requestIndex);
     }
     // A policy whose target or section was left out is not unused.
+    const requested: Set<number> = new Set(input.targets.map(({ coordinateMm }): number => coordinateMm));
     const asked: ReadonlySet<string> = new Set(
       input.savedSections
         .filter(({ coordinateMm }): boolean =>
-          input.targets.some((request): boolean => request.coordinateMm === coordinateMm))
+          requested.has(coordinateMm))
         .map(({ observationIdentity }): string => observationIdentity),
     );
     for (const [i, { observationIdentity }] of input.fitPolicies.entries())

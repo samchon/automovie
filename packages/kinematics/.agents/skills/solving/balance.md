@@ -1,10 +1,16 @@
 # Check balance
 
-Check balance only during required intervals with support. Skip the support check in flight. Preserve the coupling between takeoff and landing when correcting the motion. For an explicit support measurement with no contact, report the result as undecided.
+Check balance only during required intervals with support. Skip the support check in flight.
 
-Use Geometry for static support loads. For each supported body or coupled group in motion, compare the load from weight, acceleration and rotation with what its contacts can bear. Include friction and motion of the supports. Never infer balance from a declared hold alone.
+Preserve the coupling between takeoff and landing when correcting the motion. For an explicit support measurement with no contact, report the result as undecided.
 
-At rest on a horizontal base under gravity alone, require the center of mass to project into the support area. In all other cases, including walking, hanging and contacts on several planes, check the forces and moments the contacts can supply.
+Use Geometry for static support loads.
+
+For each supported body or coupled group in motion, compare the load from weight, acceleration and rotation with what its contacts can bear. Include friction and motion of the supports. Never infer balance from a declared hold alone.
+
+At rest on a horizontal base under gravity alone, require the center of mass to project into the support area.
+
+In all other cases, including walking, hanging and contacts on several planes, check the forces and moments the contacts can supply.
 
 ## Choose check times
 

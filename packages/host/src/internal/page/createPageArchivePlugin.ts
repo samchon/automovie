@@ -6,7 +6,7 @@ import {
 import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
-import { createWriteStream } from "node:fs";
+import { createReadStream, createWriteStream } from "node:fs";
 import {
   lstat,
   mkdir,
@@ -23,6 +23,8 @@ import { finished, pipeline } from "node:stream/promises";
 import { types } from "node:util";
 
 import { MEMORY_BUDGET_BYTES } from "../budget/MEMORY_BUDGET_BYTES";
+import { absent } from "../file/absent";
+import { hashText } from "../file/hashText";
 import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import type { IProductionLayout } from "../production/layout/IProductionLayout";
@@ -127,8 +129,15 @@ export function createPageArchivePlugin(
     createProductionSdkReader(resolvedRoot, "process");
   const modulePath: string | undefined = options?.modulePath;
   const bundles: IBundleStore<IPageArchiveProgram> = createBundleStore();
-  // A lookup names no entry, so the entry comes from the request that prepared the input.
-  const entries: Map<string, string> = new Map();
+  // A bare URL can identify only one accepted owner. Explicit locators
+  // remain bound to their own file and generation across subsequent requests.
+  interface IAcceptedArchive {
+    readonly entry: string;
+    readonly program: string;
+    readonly file: string;
+    readonly generation: string;
+  }
+  const entries = new Map<string, Map<string, IAcceptedArchive>>();
   const layout: IProductionLayout = readProductionLayout(resolvedRoot);
   const store: string = layout.cache("archive");
   const programsFolder: string = layout.cache("archive-programs");
@@ -211,6 +220,7 @@ export function createPageArchivePlugin(
   interface IPreparationProgress {
     readonly invocation: string;
     readonly listeners: Set<ServerResponse>;
+    generation?: string;
   }
   const enqueue = createPageArchiveQueue<
     IPreparationProgress,
@@ -242,6 +252,43 @@ export function createPageArchivePlugin(
       if (!result.success) forget();
     })();
     return pending;
+  }
+  /** Identify the current file generation without reading its payload. */
+  async function archiveGeneration(file: string): Promise<string | undefined> {
+    try {
+      const info = await lstat(file, { bigint: true });
+      if (!info.isFile()) return "non-file";
+      return `${info.dev}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+      throw error;
+    }
+  }
+  /** Verify a stored archive within the admission budget; returns a reason when invalid. */
+  async function verifyStoredArchive(
+    producer: string,
+    file: string,
+    identity: string,
+    size: number,
+  ): Promise<string | null> {
+    let release: (() => void) | undefined;
+    try {
+      release = await acquire(size);
+      signal.throwIfAborted();
+      await verifyPageArchive(
+        producer,
+        () => createReadStream(file, { signal }),
+        size,
+        size,
+        identity,
+      );
+      return null;
+    } catch (error) {
+      if (signal.aborted) throw error;
+      return error instanceof Error ? error.message : String(error);
+    } finally {
+      release?.();
+    }
   }
   /** Bundle an entry as its sources stand now, or anew for a replacement. */
   async function programOf(
@@ -328,11 +375,18 @@ export function createPageArchivePlugin(
     for (const req of active.keys()) if (!req.complete) finish(() => req.destroy());
     for (const result of await Promise.allSettled(active.values()))
       if (result.status === "rejected") failures.push(result.reason);
-    await Promise.allSettled(running);
+    while (running.size) await Promise.allSettled([...running]);
     finish(() => trials?.disable());
     const results = await Promise.allSettled([
       // The last trim must still see the archives this server holds.
-      trimmer.close().finally(() => holds.release()),
+      (async () => {
+        try {
+          await trimmer.close();
+        } catch (cause) {
+          failures.push(cause);
+        }
+        await holds.release();
+      })(),
       stageTrimmer.close(),
       ...[...writtenScripts].map(
         (file: string): Promise<void> => rm(file, { force: true }),
@@ -342,6 +396,7 @@ export function createPageArchivePlugin(
     scriptFiles.clear();
     finish(() => bundles.close());
     installations.clear();
+    entries.clear();
     for (const result of results)
       if (result.status === "rejected") failures.push(result.reason);
     if (failures.length === 1) throw failures[0];
@@ -368,7 +423,7 @@ export function createPageArchivePlugin(
     address: string,
   ): Promise<void> {
     const match: RegExpExecArray | null =
-      /^\/([0-9a-f]{64})$/u.exec(address);
+      /^\/([0-9a-f]{64})(?:\?revision=([0-9a-f-]{36}))?$/u.exec(address);
     if (
       match === null ||
       req.headers.host !== host ||
@@ -379,24 +434,57 @@ export function createPageArchivePlugin(
       res.end();
       return;
     }
-    const source: string | undefined = entries.get(`${producer}/${match[1]}`);
-    const { folder, file } = resolvePageArchive(
-      store,
-      producer,
-      match[1]!,
-      source === undefined
-        ? await sdkIdentity()
-        : (await programOf(source, false)).identity,
-    );
+    const owners = entries.get(`${producer}/${match[1]}`);
+    const revision = match[2];
+    if (revision && (req.method !== "GET" || !owners?.has(revision)))
+      return refuse(res, 404, "Unknown archive revision.");
+    let accepted = revision ? owners?.get(revision) : undefined;
+    if (req.method === "GET" && !revision && owners) {
+      const candidates = [...owners.values()];
+      const first = candidates[0]!;
+      if (candidates.some((candidate) => candidate.entry !== first.entry))
+        return refuse(res, 409, "Specify the accepted archive revision.");
+      const current = await programOf(first.entry, false);
+      accepted = candidates.find((candidate) => candidate.program === current.identity);
+      if (!accepted || (!current.bundle.success && !options?.prepare)) {
+        res.statusCode = 204;
+        res.end();
+        return;
+      }
+    }
+    const { folder, file } = accepted
+      ? { folder: path.dirname(accepted.file), file: accepted.file }
+      : resolvePageArchive(store, producer, match[1]!, await sdkIdentity());
     if (req.method === "GET" || req.method === "PUT") await holds.hold(file);
     if (req.method === "GET") {
-      const size = archives && (archives.read(file)?.byteLength ?? (await stat(file)).size);
-      const cacheable = size !== undefined && acceptablePageArchiveSize(size) &&
-        archives?.fits(file, size);
+      const generation: string | undefined = await archiveGeneration(file);
+      if (generation === "non-file") return refuseSize(res);
+      if (accepted && generation !== undefined && accepted.generation !== generation)
+        return refuse(res, 409, "The accepted archive was replaced.");
+      const cached: Uint8Array | undefined = archives === undefined
+        ? undefined
+        : generation === undefined
+          ? archives.read(file, accepted?.generation)
+          : archives.read(file, generation);
+      if (
+        archives !== undefined &&
+        generation !== undefined &&
+        cached === undefined &&
+        archives.read(file) !== undefined
+      )
+        archives.delete(file);
+      const size = cached?.byteLength ?? (await lstat(file)).size;
+      if (!acceptablePageArchiveSize(size)) return refuseSize(res);
+      const version = generation ?? accepted?.generation;
+      const cacheable = archives?.fits(file, size, version);
       const chunk = Math.min(64 * 1024, PAGE_ARCHIVE_BYTES);
-      const reserved = cacheable ? size : chunk;
+      // Verification can require the entire header even for a streamed file.
+      const reserved = size;
       const release = await acquire(reserved);
       try {
+        signal.throwIfAborted();
+        if (generation !== await archiveGeneration(file))
+          return refuse(res, 409, "Archive changed while queued.");
         signal.throwIfAborted();
         if (res.destroyed) return;
         const bytes = cacheable && await archives?.fill(file, size, async () => {
@@ -413,14 +501,22 @@ export function createPageArchivePlugin(
               if (bytesRead === 0) throw new Error("Truncated archive");
               offset += bytesRead;
             }
+            if (
+              generation !== undefined &&
+              (await archiveGeneration(file)) !== generation
+            )
+              return undefined;
+            const reason = await refusalOf(producer, buffer, `sha256:${match[1]}`);
+            if (reason !== null) throw new Error(reason);
             return buffer;
           } finally {
             await entry.close();
           }
-        });
+        }, version);
         signal.throwIfAborted();
         if (res.destroyed) return;
         if (bytes) {
+          if (bytes.byteLength !== size) return refuseSize(res);
           res.setHeader("Content-Type", "application/octet-stream");
           res.setHeader("Content-Length", bytes.byteLength);
           await send(res, bytes);
@@ -430,8 +526,16 @@ export function createPageArchivePlugin(
         const entry: FileHandle = await open(file, "r");
         try {
           const info = await entry.stat();
-          if (!info.isFile() || !acceptablePageArchiveSize(info.size))
-            return refuseSize(res);
+          if (!info.isFile() || info.size !== size) return refuseSize(res);
+          await verifyPageArchive(
+            producer,
+            () => entry.createReadStream({ autoClose: false, start: 0, signal }),
+            size,
+            size,
+            `sha256:${match[1]}`,
+          );
+          if ((await archiveGeneration(file)) !== generation)
+            return refuse(res, 409, "Archive changed while reading.");
           res.setHeader("Content-Type", "application/octet-stream");
           res.setHeader("Content-Length", info.size);
           writing.add(res);
@@ -462,7 +566,9 @@ export function createPageArchivePlugin(
     // A failed upload leaves the previous complete archive available.
     await mkdir(folder, { recursive: true });
     const upload: string = path.join(folder, randomUUID());
+    const release = await acquire(length);
     try {
+      signal.throwIfAborted();
       await pipeline(req, createWriteStream(upload, { flags: "wx" }), {
         signal,
       });
@@ -477,7 +583,11 @@ export function createPageArchivePlugin(
       archives?.delete(file);
       void trimmer.stored(length);
     } finally {
-      await rm(upload, { force: true });
+      try {
+        await rm(upload, { force: true });
+      } finally {
+        release();
+      }
     }
     res.statusCode = 204;
     res.end();
@@ -515,22 +625,39 @@ export function createPageArchivePlugin(
       return;
     }
     const release = await acquireInput(length);
+    let drop: (() => void) | undefined;
+    let releaseBody: (() => void) | undefined;
+    let trial: IAutoMovieCompilerJobRequest.ITrial | undefined;
+    const failures: unknown[] = [];
     try {
       signal.throwIfAborted();
-      if (res.destroyed) return;
-      const trial = resolved ? options?.beginTrial?.() : undefined;
-      if (!trials || !trial) return await prepareBody(req, res, resolved, producer, length);
-      const drop = trial.reserve(length, "admission");
-      try {
-        await trials.run(trial, prepareBody, req, res, resolved, producer, length);
-      } finally {
-        drop();
-        // Node reports the process high water in KiB, including prior requests.
-        trial.sample("rss", process.resourceUsage().maxRSS * 1024);
+      if (!res.destroyed) {
+        trial = resolved ? options?.beginTrial?.() : undefined;
+        if (!trials || !trial) await prepareBody(req, res, resolved, producer, length);
+        else {
+          drop = trial.reserve(length, "admission");
+          // UTF-16 decode and the serialized-size estimate of the parsed input
+          // stay owned through the last consumer, including a queued delivery.
+          releaseBody = trial.reserve(3 * length);
+          await trials.run(trial, prepareBody, req, res, resolved, producer, length);
+        }
       }
-    } finally {
-      release();
+    } catch (cause) {
+      failures.push(cause);
     }
+    // Process RSS includes earlier requests. A failed sample must not
+    // strand the server's admission or hide the original failure.
+    for (const finish of [
+      releaseBody, drop, () => trial?.sample("rss", process.resourceUsage().maxRSS * 1024), release,
+    ])
+      try {
+        finish?.();
+      } catch (cause) {
+        failures.push(cause);
+      }
+    if (failures.length > 1)
+      throw new AggregateError(failures, "Archive request failed.", { cause: failures[0] });
+    if (failures.length) throw failures[0];
   }
 
   async function prepareBody(
@@ -545,6 +672,7 @@ export function createPageArchivePlugin(
     let text: string | null;
     try {
       trial?.debit("traversed", length);
+      trial?.checkpoint?.("archive request");
       text = await readBody(req, length);
     } finally {
       release?.();
@@ -590,8 +718,24 @@ export function createPageArchivePlugin(
       // content and an old claim must reach that check, even on a store hit.
       const preparation = record.preparation;
       const jobIdentity = AutoMovieCompiler.digest(preparation);
-      const { identity: program, bundle }: IPageArchiveProgram =
+      const { identity: resolvedProgram, bundle }: IPageArchiveProgram =
         await programOf(RESOLVED_ARCHIVE_ENTRY, replace);
+      // A failed build must reach the ordinary ordered job failure, never a stored hit.
+      const program = bundle.success ? resolvedProgram : randomUUID();
+      // A repair may join only a peer that saw this same stored generation.
+      // A deliberate replacement without a prior object stays independent.
+      let repair: string | undefined;
+      if (replace && bundle.success) {
+        const address = AutoMovieCompiler.jobAddress(producer, jobIdentity, program);
+        try {
+          repair = (await storage.readBounded!(address, { signal, payload: false }))?.generation;
+        } catch {
+          // The job owns storage warnings and fallback. Without a witness
+          // no other replacement may join this request.
+          signal.throwIfAborted();
+          trial?.checkpoint?.("archive repair generation");
+        }
+      }
       return deliver(
         JSON.stringify([producer, jobIdentity, program]),
         replace,
@@ -652,6 +796,7 @@ export function createPageArchivePlugin(
           return send(res, result.value.bytes);
         },
         trial,
+        repair,
       );
     }
     const identity: unknown = record.identity;
@@ -685,32 +830,59 @@ export function createPageArchivePlugin(
       hash,
       program.identity,
     );
-    entries.set(`${producer}/${hash}`, entryFile);
+    const reusable = program.bundle.success || options?.prepare !== undefined;
+    const acceptedEntry: string = entryFile;
+    function accept(generation: string | undefined): string {
+      signal.throwIfAborted();
+      if (!generation || generation === "non-file") throw new Error("Prepared archive disappeared.");
+      const key = `${producer}/${hash}`;
+      const owners = entries.get(key) ?? new Map<string, IAcceptedArchive>();
+      let revision = [...owners].find(([, owner]) =>
+        owner.entry === acceptedEntry && owner.file === file && owner.generation === generation,
+      )?.[0];
+      if (!revision) {
+        // A replacement retires only this file. Old explicit locators miss.
+        for (const [id, owner] of owners) if (owner.file === file && owner.generation !== generation) owners.delete(id);
+        revision = randomUUID();
+        owners.set(revision, { entry: acceptedEntry, program: program.identity, file, generation });
+        entries.set(key, owners);
+      }
+      if (!res.headersSent) res.setHeader("X-AutoMovie-Revision", revision);
+      return revision;
+    }
     await holds.hold(file);
-    // The archive may already be stored, by a previous page or process.
-    if (!replace) {
-      const existing = await stat(file).catch((): null => null);
-      if (
-        existing !== null &&
-        existing.isFile() &&
-        acceptablePageArchiveSize(existing.size)
-      ) {
-        res.statusCode = 200;
-        res.setHeader("Content-Type", "application/json");
-        res.end(
-          JSON.stringify({ identity, bytes: existing.size, source: "hit" }),
-        );
-        return;
+    // Do not recheck or warn twice about the same damaged generation
+    // when a request later reaches the front of the queue.
+    const observed = !replace && reusable ? await archiveGeneration(file) : undefined;
+    if (observed !== undefined) {
+      const existing = await lstat(file).catch(absent(null));
+      if (existing?.isFile()) {
+        const damaged = acceptablePageArchiveSize(existing.size)
+          ? await verifyStoredArchive(producer, file, identity, existing.size)
+          : "Invalid archive size";
+        if (damaged === null && observed === await archiveGeneration(file)) {
+          accept(observed);
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify({ identity, bytes: existing.size, source: "hit" }));
+          return;
+        }
+        if (damaged !== null)
+          tell(producer, {
+            subject: identity,
+            stage: "store",
+            error: `The stored archive is damaged and is prepared again: ${damaged}`,
+          });
       }
     }
     signal.throwIfAborted();
     const active = enqueue(
-      file,
+      hashText(JSON.stringify([file, entryFile, record.spec])),
       replace,
       () => ({ invocation: randomUUID(), listeners: new Set() }),
       async (progress) => {
         const outcome = await execute(
-          producer, folder, file, entryFile, program, identity, record.spec, replace, progress,
+          producer, folder, file, entryFile, program, identity, record.spec, replace || !reusable, progress, observed,
         );
         // Told once, however many requests share the run.
         if (!outcome.success && !signal.aborted)
@@ -733,11 +905,19 @@ export function createPageArchivePlugin(
     }
     signal.throwIfAborted();
     if (res.destroyed) return;
+    // A different server can replace the file after publication while the
+    // first server is still cleaning up. Never retire a newer locator then.
+    if (outcome.success && (!active.progress.generation ||
+        active.progress.generation !== await archiveGeneration(file)))
+      outcome = { success: false, type: "store", message: "Archive changed before acceptance." };
+    signal.throwIfAborted();
+    if (res.destroyed) return;
+    const revision = outcome.success ? accept(active.progress.generation) : undefined;
     // Once a stage has reached this subscriber, the terminal record carries
     // any refusal. Other clients still receive the ordinary HTTP response.
     if (res.headersSent) {
       const result: object = outcome.success
-        ? { success: true, identity, bytes: outcome.bytes, source: "prepared" }
+        ? { success: true, identity, bytes: outcome.bytes, source: "prepared", revision }
         : {
             success: false,
             status: outcome.type === "build" ? 501 : 500,
@@ -789,18 +969,30 @@ export function createPageArchivePlugin(
     spec: unknown,
     replace: boolean,
     progress: IPreparationProgress,
+    observed: string | undefined,
   ): Promise<IPageArchiveOutcome | IPageArchiveStoreFailure> {
     signal.throwIfAborted();
     // A concurrent writer may have completed the archive while this run
     // queued behind another preparation.
-    if (!replace) {
-      const existing = await stat(file).catch((): null => null);
+    const queued = replace ? undefined : await archiveGeneration(file);
+    if (queued !== undefined && queued !== observed) {
+      const existing = await lstat(file).catch(absent(null));
       if (
         existing !== null &&
         existing.isFile() &&
         acceptablePageArchiveSize(existing.size)
-      )
-        return { success: true, identity, bytes: existing.size };
+      ) {
+        const damaged = await verifyStoredArchive(producer, file, identity, existing.size);
+        if (damaged === null && queued === await archiveGeneration(file)) {
+          progress.generation = queued;
+          return { success: true, identity, bytes: existing.size };
+        }
+        if (damaged !== null) tell(producer, {
+          subject: identity,
+          stage: "store",
+          error: `The stored archive is damaged and is prepared again: ${damaged}`,
+        });
+      }
     }
     const { invocation, listeners }: IPreparationProgress = progress;
     const staged: string = path.join(folder, invocation);
@@ -857,6 +1049,11 @@ export function createPageArchivePlugin(
         identity,
         outcome.bytes,
         signal,
+        async () => {
+          const installed = await archiveGeneration(file);
+          if (!installed) throw new Error("Prepared archive disappeared.");
+          progress.generation = installed;
+        },
       );
       archives?.delete(file);
       void trimmer.stored(outcome.bytes);

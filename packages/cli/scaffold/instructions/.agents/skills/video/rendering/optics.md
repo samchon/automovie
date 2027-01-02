@@ -12,4 +12,6 @@ For depth of field, set `fNumber` and `focus` on the frame action. Use the compi
 
 Set `shutter` for motion blur and `samples` for shutter or lens blur. Check consecutive beauty frames for focus and blur around fast moves and cuts.
 
-For fast pans, start with one frame width in seven seconds at 24 fps with a 180° shutter. Adjust for cadence and shutter. If judder hides the shot in continuous playback, adjust the path, edit or shutter.
+For fast pans, start with one frame width in seven seconds at 24 fps with a 180° shutter. Adjust for cadence and shutter.
+
+If judder hides the shot in continuous playback, adjust the path, edit or shutter.

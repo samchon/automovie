@@ -3,11 +3,10 @@ import { test } from "vitest";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { loadInstrumentedWave } from "../test/instrumentedWave";
 import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
 import type { IPackedWaveTable } from "./IPackedWaveTable";
-import { encloseTrigError } from "./encloseTrigError";
 import { prepareWaveSum } from "./prepareWaveSum";
-import { screenTrigCosineError } from "./screenTrigCosineError";
 
 /** One row of a wave table. */
 interface IWave {
@@ -1452,22 +1451,20 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
   );
 });
 
-test("counts directed wave angle proofs", () => {
+test("counts directed wave angle proofs", async () => {
+  const {
+    AutoMoviePhysicsFluidWaves,
+    AutoMovieGeometryMath,
+    encloseTrigError,
+    screenTrigCosineError,
+    directedCalls,
+  } = await loadInstrumentedWave();
   const G: number = 9.80665;
-  const origAdj = AutoMovieGeometryMath.adjacentFloat64;
-  let adjCalls: number = 0;
   const withAdjCount = <T>(fn: () => T): { value: T; calls: number } => {
-    const start: number = adjCalls;
-    return { value: fn(), calls: adjCalls - start };
+    const start: number = directedCalls.calls;
+    return { value: fn(), calls: directedCalls.calls - start };
   };
-  (AutoMovieGeometryMath as { adjacentFloat64: typeof origAdj }).adjacentFloat64 = (
-    value: number,
-    up: boolean,
-  ): number => {
-    ++adjCalls;
-    return origAdj(value, up);
-  };
-  try {
+  {
     // 1. Direct encloseTrigError simplifications: n === 0 skips reduction directed ops,
     //    and pLo >= 0 sine final product uses 2 directed products instead of 8.
     const errOut = new Float64Array(2);
@@ -1654,8 +1651,6 @@ test("counts directed wave angle proofs", () => {
     );
     assert.equal(hugePrep.success, true);
     assert.throws(() => hugePrep.value.ground(0).height(1e16, 0), RangeError);
-  } finally {
-    (AutoMovieGeometryMath as { adjacentFloat64: typeof origAdj }).adjacentFloat64 = origAdj;
   }
 });
 
@@ -1885,22 +1880,14 @@ test("counts scaling products across repeated normal reads", () => {
   assert.deepEqual(Array.from(lNorm), [0, 1, 0]);
 });
 
-test("keeps unknown Lagrangian trig bounds unclamped, runs lazy table refine once, and certifies tight-screen normals without allocations (#8829)", () => {
+test("keeps unknown Lagrangian trig bounds unclamped, runs lazy table refine once, and certifies tight-screen normals without allocations (#8829)", async () => {
+  const { AutoMoviePhysicsFluidWaves, directedCalls } = await loadInstrumentedWave();
   const G: number = 9.80665;
-  const origAdj = AutoMovieGeometryMath.adjacentFloat64;
-  let adjCalls: number = 0;
   const countAdj = <T>(fn: () => T): { value: T; calls: number } => {
-    const start: number = adjCalls;
-    return { value: fn(), calls: adjCalls - start };
+    const start: number = directedCalls.calls;
+    return { value: fn(), calls: directedCalls.calls - start };
   };
-  (AutoMovieGeometryMath as { adjacentFloat64: typeof origAdj }).adjacentFloat64 = (
-    value: number,
-    up: boolean,
-  ): number => {
-    ++adjCalls;
-    return origAdj(value, up);
-  };
-  try {
+  {
     // 1. Unknown Lagrangian trig bounds (`Infinity` from rest place 1 at x = 1e16):
     //    place 0 still certifies exact position/normal via per-wave fallback, place 1 throws
     //    atomically without mutating Float64 or Float32 sentinels, and lazy refine() caches
@@ -1945,8 +1932,6 @@ test("keeps unknown Lagrangian trig bounds unclamped, runs lazy table refine onc
       assert.deepEqual([...sent32], [7, 8, 9]);
       assert.deepEqual([...sentNorm32], [4, 5, 6]);
     }
-  } finally {
-    (AutoMovieGeometryMath as { adjacentFloat64: typeof origAdj }).adjacentFloat64 = origAdj;
   }
 
   // 2. Tight-screen normal retry control: steepness = 1 - 5e-7 at rest (0, 0), t = 0 makes coarse

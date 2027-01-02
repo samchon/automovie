@@ -12,6 +12,7 @@ import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import { drawRig } from "../test/drawRig";
 import { wishFrame } from "../test/wishFrame";
 import { findTargets } from "./findTargets";
 import { prepareTargetTimes } from "./prepareTargetTimes";
@@ -41,6 +42,26 @@ function watch(timed: ITimed, visit: () => void): ITimed {
 }
 
 describe("The one sweep of a resolved clock", (): void => {
+  test("a singleton key at birth survives while the preceding track ends", () => {
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "birth", end: atMoment("end"),
+      bodies: [placeBody("arm", drawRig([-1, 0]), { place: TRIAL_ORIGIN })],
+      statements: [
+        momentAt("start", 0), momentAt("cut", 1), momentAt("end", 2),
+        ...[["start", "cut"], ["cut"]].map((times, index): IAutoMovieStagingStatement => ({
+          type: "keys", id: "keys-" + index, body: "arm", rank: index, pace: { type: "keyed" },
+          keys: times.map((id) => ({ at: atMoment(id), values: [{ of: "j1", value: 5 }] })),
+        })),
+      ],
+    });
+    const begin = timed.schedule.seconds.indexOf(1);
+    assert.ok(begin > 0);
+    const index = timed.staging.statements.findIndex(({ statement }) => statement.id === "keys-1");
+    assert.ok(index >= 0);
+    const { rows } = prepareTargetTimes({ ...timed, begin });
+    assert.deepEqual(rows.map(({ second, statements, active }) => [second, statements, active]), [[1, [index], [index]]]);
+  });
+
   test.each([16, 32])("%i seconds give each row its members with a bounded number of visits", (count) => {
     // Even rows last three seconds, so each second has some that end, begin and go on.
     const timed = timeStaging({

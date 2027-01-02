@@ -44,7 +44,20 @@ export function readState(
   problem: IPoseProblem,
   pose: IAutoMovieResolvedPose,
   spared?: ReadonlyMap<number, readonly number[]>,
-  prune: boolean = false,
+  prune?: boolean,
+): IPoseState;
+/** A neighbouring pose supplies only the rows whose slopes pull on the saddle. */
+export function readState(
+  problem: IPoseProblem,
+  pose: IAutoMovieResolvedPose,
+  spared: undefined,
+  prune: true | "nonPairSlopes",
+): Pick<IPoseState, "rows">;
+export function readState(
+  problem: IPoseProblem,
+  pose: IAutoMovieResolvedPose,
+  spared?: ReadonlyMap<number, readonly number[]>,
+  prune: boolean | "nonPairSlopes" = false,
 ): IPoseState {
   problem.work?.debit("attempts");
   const { props, ground, statements, ties, additions, freedoms, bodies, ranks, limbs, lengths, bends } = problem;
@@ -77,6 +90,7 @@ export function readState(
       }
     }
 
+  let asksDistance: boolean = false;
   for (const [number, target] of [
     ...statements.map((number: number) => [number, rankOf(1, staging.statements[number]!.rank!)] as const),
     ...additions.map((number: number) => [number, rankOf(2, 0)] as const),
@@ -85,7 +99,10 @@ export function readState(
     let place: number = 0;
     for (const ask of ground.asks.get(number)!) {
       // Pairs of solids have ranks of their own and are read together.
-      if (ask.type === "solids" && solids !== null) continue;
+      if (ask.type === "solids" && solids !== null) {
+        asksDistance = true;
+        continue;
+      }
       problem.work?.debit("operations");
       const own: IPoseRow[] = ask.type === "place" && ask.kept === true
         ? rankOf(2, 1)
@@ -137,8 +154,14 @@ export function readState(
     }
 
   const pruned: IPoseState.IPrunedPair[] | undefined = prune ? [] : undefined;
-  for (const { rank, row } of pairRows(problem, scene, findings, pruned))
-    rankOf(1, rank).push(row);
+  // Pair numbers distinguish the keys of these rows from every requested slope.
+  // With limbs, another miss must already require the same reach measurements below.
+  const skipMargins: boolean = prune === "nonPairSlopes" && problem.work === undefined &&
+    solids !== null && !asksDistance && sharedMargins(problem, scene) &&
+    (limbs.size === 0 || rows.some((own) => own.some((row) => Math.abs(rowError(row)) > SETTLED)));
+  if (!skipMargins)
+    for (const { rank, row } of pairRows(problem, scene, findings, pruned))
+      rankOf(1, rank).push(row);
   for (const { rank, row } of massRows(problem, scene, findings))
     (rank === null ? rankOf(4, 0) : rankOf(1, rank)).push(row);
   for (const bend of bends) {
@@ -223,4 +246,44 @@ export function readState(
     findings,
     ...(pruned !== undefined && pruned.length > 0 ? { pruned } : {}),
   };
+}
+
+/** Only the built-in reader on complete, swept links can be left uncalled. */
+function sharedMargins({ ground, props }: IPoseProblem, scene: IMeasuringScene): boolean {
+  const { clearance } = ground;
+  const original = clearance?.original;
+  if (!clearance || !original || scene.selection || clearance.solids !== props.solids ||
+    clearance.reader !== original.reader || clearance.owner !== original.owner || !original.owner)
+    return false;
+  const { first, bodies, pairs } = clearance.solids;
+  if (original.solids.first !== first || original.solids.bodies !== bodies || original.solids.pairs !== pairs)
+    return false;
+  const owner = original.owner;
+  for (const body of owner.placed) {
+    const swept = scene.placing.links[body];
+    if (!swept || first[body]! < 0 || first[body]! * 7 + swept.frames.length > bodies.links.length * 7) return false;
+  }
+  const present = (solid: number): boolean => {
+    const link = bodies.links[solid];
+    const cores = bodies.cores[solid];
+    if (!link?.solids.length || bodies.faults[solid] !== null || cores?.length !== link.solids.length ||
+      cores.some((core) => core === null)) return false;
+    const body = owner(solid);
+    const frames = scene.placing.links[body]?.frames;
+    if (!frames) return false;
+    const offset: number = 7 * (solid - first[body]!);
+    if (offset < 0 || offset + 7 > frames.length) return false;
+    // Composing a descendant translation can overflow even with a bounded root.
+    for (let i: number = 0; i < 7; ++i) {
+      if (Math.abs(frames[offset + i]!) < Infinity) continue;
+      return false;
+    }
+    const ball: number = 4 * solid;
+    const extent: number = Math.abs(bodies.balls[ball]!) + Math.abs(bodies.balls[ball + 1]!) +
+      Math.abs(bodies.balls[ball + 2]!) + bodies.balls[ball + 3]!;
+    return extent + Math.max(Math.abs(frames[offset]!), Math.abs(frames[offset + 1]!),
+      Math.abs(frames[offset + 2]!)) < Infinity;
+  };
+  return pairs.every(({ statement, selected, pair }) =>
+    statement === null && !selected && pair.type === "apart" && present(pair.a) && present(pair.b));
 }

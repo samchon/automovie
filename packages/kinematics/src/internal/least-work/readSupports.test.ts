@@ -12,6 +12,7 @@ import { test } from "vitest";
 
 import { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
+import { lineCurve } from "../curve-writing/lineCurve";
 import { standCurve } from "../curve-writing/standCurve";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { acceptStaged } from "../test/acceptStaged";
@@ -295,6 +296,83 @@ test("a second look reads each contact once for all bodies that stand", (): void
   const kept: readonly IFindings[] = found.filter((one: IFindings, i: number): boolean => one === checked.answers.supports[i]);
   assert.deepEqual([kept.length, kept.every(stands)], [count, true]);
   assert.equal(visits, count);
+});
+
+/** Both loads cross the centre of the floor at 1.5 s, halfway through contact. */
+function translations(contact: IAutoMovieStagingRelation) {
+  const input = checkInput(2, [contact, { ...contact, id: "other", b: onBody("load1", "face") }]);
+  return (a: number, b: number): AutoMovieKinematicsBaseChecking.IProps => ({
+    ...input,
+    pieces: input.pieces.map((one) => {
+      if (one.body === 0) return one;
+      const distance = one.body === 1 ? a : b;
+      const y = one.place!.coefficients[4]!;
+      const z = one.place!.coefficients[8]!;
+      return { ...one, place: lineCurve("place", 0, 4, [-3 * distance / 8, y, z], [5 * distance / 8, y, z]) };
+    }),
+  });
+}
+
+test("a planted patch keeps its first edge as each translating load tips past it", () => {
+  const travel = translations(seat);
+  for (const distances of [[1.3, 1.3], [1.25, 1.3], [1.3, 1.25]] as const) {
+    const props = travel(distances[0], distances[1]);
+    const answers = acceptStaged(readSupports(props, keepAnswers(props), prepareHeldReads(props)));
+    const groups = answers.filter(({ asked }) => asked?.name.startsWith("1/"));
+    assert.deepEqual(groups.map(({ asked }) => asked!.name), ["1/1", "1/2"]);
+    for (const [index, group] of groups.entries()) {
+      assert.deepEqual(group.untested, []);
+      assert.equal(group.violations.length, 1);
+      const miss = group.violations[0]!;
+      assert.equal(miss.interval.end, 2);
+      assert.equal(miss.worst, 2);
+      const witness = group.parts?.flatMap(({ faults }) => faults).at(-1)?.remains.reserve;
+      assert.equal(witness?.second, 2);
+      assert.equal(witness?.side, "left");
+      // At 1 s the right edge is 0.5 - d/8. At 2 s the 2 kg offset
+      // puts the centre of the 10 kg load at d/8 + 0.2.
+      const reserve = 0.5 - distances[index]! / 4 - 0.2;
+      assert.ok(miss.remains.value < 0);
+      assert.ok(Math.abs(miss.remains.value - reserve) <= props.staging.staging.tolerance.distance);
+    }
+  }
+});
+
+test("editing either of two independent translations to 1.30 m rechecks only its support", () => {
+  // Constant speed requires free travel along x without a friction force.
+  const travel = translations({ ...seat, hold: { x: { type: "open" } }, friction: 0 });
+  const final = travel(1.3, 1.3);
+  const read = (last: AutoMovieKinematicsBaseChecking.ILast | null) => {
+    const props = { ...final, last };
+    let operations = 0;
+    let live = 0;
+    const result = readSupports(props, keepAnswers(props), prepareHeldReads(props), {
+      debit(resource, count = 1) { if (resource === "operations") operations += count; },
+      reserve(bytes) {
+        live += bytes;
+        return () => { live -= bytes; };
+      },
+    });
+    assert.equal(live, 0);
+    const answers = acceptStaged(result);
+    return { result, operations, groups: answers.filter(({ asked }) => asked?.name.startsWith("1/")) };
+  };
+  const cold = read(null);
+  assert.deepEqual(cold.groups.map(({ asked }) => asked!.name), ["1/1", "1/2"]);
+  assert.ok(cold.groups.every(stands));
+  const work = [travel(1.25, 1.3), travel(1.3, 1.25)].map((previous, changed) => {
+    const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check(previous));
+    const warm = read({ ...previous, checked });
+    assert.deepEqual(warm.result, cold.result);
+    for (const [index, answer] of warm.groups.entries()) {
+      const prior = checked.answers.supports.find(({ asked }) => asked?.name === answer.asked!.name);
+      assert.ok(prior);
+      assert.equal(answer === prior, index !== changed, answer.asked!.name);
+    }
+    assert.ok(warm.operations > 0);
+    return warm.operations;
+  });
+  assert.equal(work[0]! + work[1]!, cold.operations);
 });
 
 test("a balance is read again only where the bodies or their contacts move otherwise", (): void => {

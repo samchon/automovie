@@ -1754,8 +1754,11 @@ test("scalar controls retain strict segment boundaries and reuse matrix pivots",
       assert.equal(api.segmentSegmentDistance(origin, origin, point, point), witness.distance);
       roots = 0;
       assert.equal(below(origin, origin, point, point), y < 1);
-      // Both paths measure the initial residual once in the shared solver.
-      // Only a near tie needs a second norm for the strict metre comparison.
+      // Two points have no segment parameters to solve. Only a tie needs a norm.
+      assert.equal(roots, abs(y - 1) <= Number.EPSILON ? 1 : 0);
+      // A real segment adds one initial distance before its endpoint wins.
+      roots = 0;
+      assert.equal(below(origin, { ...origin, x: 1 }, point, point), y < 1);
       assert.equal(roots, abs(y - 1) <= Number.EPSILON ? 2 : 1);
     }
     Math.abs = (x) => { ++comparisons; return abs(x); };
@@ -1774,5 +1777,35 @@ test("scalar controls retain strict segment boundaries and reuse matrix pivots",
   } finally {
     Math.sqrt = sqrt;
     Math.abs = abs;
+  }
+});
+
+test("orientation separates range loss from ordinary cancellation", () => {
+  const area = AutoMovieGeometryMath.orient2d;
+  const max = Number.MAX_VALUE;
+  const min = Number.MIN_VALUE;
+  const origin = [0, 0];
+  // Both products overflow, but their difference is half the largest double.
+  assert.equal(area(origin, [max, max], [1.5, 2]), max / 2);
+  assert.equal(area(origin, [max, max], [2, 1.5]), -max / 2);
+  assert.equal(area(origin, [max, max], [2, 2]), 0);
+  // A span of twice MAX is out of range before multiplication by MIN.
+  assert.equal(area([-max, 0], [max, 0], [0, min]), 2 * (max * min));
+  assert.equal(area(origin, [max, max], [-1, 1]), Infinity);
+  assert.equal(area(origin, [max, max], [1, -1]), -Infinity);
+  assert.equal(area(origin, [max, 0], [0, 2]), Infinity);
+  assert.equal(area(origin, [min, 0], [0, 3]), 3 * min);
+  assert.equal(area(origin, [min, 0], [0, min]), min);
+  assert.equal(area(origin, [min, 0], [0, -min]), -min);
+  // (1 + e)(1 - e) rounds to 1. Neither product loses range.
+  const e = Number.EPSILON;
+  assert.equal(area(origin, [1 + e, 1], [1, 1 - e]), 0);
+});
+
+test("orientation retains sign through overflowing differences and underflowing products", () => {
+  for (const m of [Number.MAX_VALUE, Number.MIN_VALUE]) {
+    assert.ok(AutoMovieGeometryMath.orient2d([-m, 0], [m, 0], [0, m]) > 0);
+    assert.ok(AutoMovieGeometryMath.orient2d([m, 0], [-m, 0], [0, m]) < 0);
+    assert.equal(AutoMovieGeometryMath.orient2d([-m, 0], [m, 0], [0, 0]), 0);
   }
 });

@@ -1,6 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { AutoMovieKinematicsMeetingTime } from "../../services/AutoMovieKinematicsMeetingTime";
+import { adjacentSecond } from "../curve-writing/adjacentSecond";
 import { joinCovers } from "./joinCovers";
 
 /**
@@ -24,7 +25,7 @@ export function standingMeeting(
   const candidate = crossing(goers, recedes, gap, from, to, short);
   if (candidate !== null && candidate >= from && candidate <= to) {
     const below: boolean = candidate === from || (candidate !== to && short(candidate));
-    const other: number = adjacent(candidate, below);
+    const other: number = adjacentSecond(candidate, below);
     if (below) {
       if (other === to || (other < to && !short(other))) return other;
     } else if (other === from || (other > from && short(other))) return candidate;
@@ -94,13 +95,4 @@ function crossing(
     ? remaining / linear
     : 2 * remaining / (linear + Math.sqrt(linear * linear + 4 * quadratic * remaining));
   return Math.max(low + elapsed, wished);
-}
-
-/** Next representable second toward the upper or lower side of the bracket. */
-function adjacent(second: number, up: boolean): number {
-  if (second === 0) return up ? Number.MIN_VALUE : -Number.MIN_VALUE;
-  const value = Float64Array.of(second);
-  const bits = new BigUint64Array(value.buffer);
-  bits[0] = bits[0]! + (up === (second > 0) ? 1n : -1n);
-  return value[0]!;
 }

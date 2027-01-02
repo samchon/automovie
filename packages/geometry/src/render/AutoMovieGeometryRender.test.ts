@@ -305,9 +305,12 @@ describe("AutoMovieGeometryFilmShading", (): void => {
       AutoMovieGeometryFilmShading.autoMovieIrradianceOf(openProbe, { x: 0, y: 0, z: 0 }),
       [0, 0, 0],
     );
+    // Scaling a nonzero normal preserves direction even if its norm overflows.
+    const diagonal = AutoMovieGeometryFilmShading.autoMovieIrradianceOf(openProbe, { x: 1, y: 1, z: 0 });
+    for (const channel of diagonal) assert.ok(Math.abs(channel - Math.PI) < 0.05);
     assert.deepEqual(
       AutoMovieGeometryFilmShading.autoMovieIrradianceOf(openProbe, { x: Number.MAX_VALUE, y: Number.MAX_VALUE, z: 0 }),
-      [0, 0, 0],
+      diagonal,
     );
     assert.throws(() =>
       AutoMovieGeometryFilmShading.projectAutoMovieIrradianceProbe({

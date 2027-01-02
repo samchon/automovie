@@ -19,16 +19,22 @@ export function markSessions() {
     [compiler + "runRecord.ts", 5],
     [compiler + "keepAnswer.ts", 1],
     [compiler + "testRecord.ts", 2],
-    [compiler + "inputHolds.ts", 3],
+    [compiler + "inputHolds.ts", 2],
+    [compiler + "digestSelection.ts", 2],
     [compiler + "measureValue.ts", 3],
     [compiler + "ownInput.ts", 1],
-    [compiler + "charge.ts", 2],
+    [compiler + "replaceOwners.ts", 6],
+    [compiler + "chargeMetadata.ts", 3],
+    [compiler + "chargeRecord.ts", 1],
+    [compiler + "indexParts.ts", 1],
+    [compiler + "keepValue.ts", 1],
+    [compiler + "releaseKept.ts", 1],
     [compiler + "createSharedStore.ts", 2],
     [compiler + "createDatabase.ts", 2],
     [compiler + "lendAnswer.ts", 1],
     [passes, 3],
     [movement + "target-solving/solveMoment.ts", 8],
-    [movement + "target-solving/bindPoses.ts", 3],
+    [movement + "target-solving/bindPoses.ts", 4],
     [movement + "target-solving/recallPoses.ts", 1],
     [movement + "pose-solve/solvePose.ts", 2],
     [movement + "pose-solve/readState.ts", 1],
@@ -59,9 +65,8 @@ export function markSessions() {
       return indexed;
     };
     const imports = (path: string) => contents.includes(path) && sitesOf().imports.has(path);
-    if (file === compiler + "digestSelection.ts" ||
-        (file === compiler + "inputHolds.ts" && imports("./digestSelection")))
-      expected.set(compiler + "digestSelection.ts", 2);
+    if (file === compiler + "inputHolds.ts" && imports("./digestSelection"))
+      expected.set(file, 2);
     if (file === compiler + "recordHolds.ts" ||
         (file === compiler + "keepOwned.ts" && !imports("./recordHolds")))
       expected.set(file, 1);
@@ -98,6 +103,13 @@ export function markSessions() {
     function tally(site: string, name: string, amount?: string): void {
       replace(site, count(name, amount) + ";\n" + site);
     }
+    function bytes(site: string, occurrences = 1): void {
+      sites.add(site);
+      code.replace(site, "{ const priorBytes = store.bytes; " + site +
+        " const change = store.bytes - priorBytes; if (change > 0) " +
+        count("store.chargedBytes", "change") + "; else if (change < 0) " +
+        count("store.removedBytes", "-change") + "; }", "Unexpected byte accounting in " + file, occurrences);
+    }
     switch (file) {
       case compiler + "workOf.ts": {
         const site = "return {\n    type,\n    name: record.query.name,";
@@ -108,11 +120,24 @@ export function markSessions() {
       }
       case compiler + "register.ts": {
         const lookup = "find(request, frame, query, asked)";
+        const pose = 'if (query.name === "stagingCompilation.pose") ';
+        const split = "result = " + lookup + ";";
+        const destructure = "const { record, answer, borrowed } = result;";
+        if (code.find(split).length === 1 && code.find(destructure).length === 1) {
+          expected.set(compiler + "recordHolds.ts", 1);
+          assert(!sites.has(split), `Repeated session site in ${file}: ${split}`);
+          sites.add(split);
+          code.replace(split, pose + "{ " + count("pose.lookup") + "; " +
+            note("pose-input", "unit: key.input.unit, props: key.input.props, version: asked.version") + " }" +
+            "\n" + split + "\n" + pose + "{ " + destructure + " " + note("pose-answer",
+              "unit: key.input.unit, answer, version: asked.version, serial: record.serial, borrowed") + " }",
+            "Unexpected site in " + file + ": " + split);
+          break;
+        }
         assert.equal(code.find(lookup).length, 1, "Unexpected site in " + file + ": " + lookup);
         const borrowed = code.has("const { record, answer, borrowed } = " + lookup);
         const call = "const { record, answer" + (borrowed ? ", borrowed" : "") + " } = " + lookup + ";";
         expected.set(compiler + (borrowed ? "recordHolds.ts" : "keepOwned.ts"), 1);
-        const pose = 'if (query.name === "stagingCompilation.pose") ';
         replace(call, pose + "{ " + count("pose.lookup") + "; " +
           note("pose-input", "unit: key.input.unit, props: key.input.props, version: asked.version") + " }" +
           "\n" + call + "\n" + pose + note("pose-answer",
@@ -150,9 +175,15 @@ export function markSessions() {
       }
       case compiler + "testRecord.ts": {
         const miss = "if (!holds(request, record, place)) {";
-        replace(miss, miss + "\n" + count("records.invalidated") + ";");
-        const edge = "edgeHolds(request, edge, layOver(request, place, edge.inner))";
-        replace(edge, "(" + count("records.edgesVisited") + ", " + edge + ")");
+        if (code.has(miss)) {
+          replace(miss, miss + "\n" + count("records.invalidated") + ";");
+          const edge = "edgeHolds(request, edge, layOver(request, place, edge.inner))";
+          replace(edge, "(" + count("records.edgesVisited") + ", " + edge + ")");
+          break;
+        }
+        const changed = "if (step.changed) {";
+        replace(changed, changed + "\n" + count("records.invalidated") + ";");
+        tally('request.store.activeTrial?.debit("dependencies");', "records.edgesVisited");
         break;
       }
       case compiler + "recordHolds.ts":
@@ -178,10 +209,11 @@ export function markSessions() {
       }
       case compiler + "inputHolds.ts": {
         tally("const group: ICollection | undefined = forest.collections.get(", "records.inputsVisited");
-        tally("const key: PropertyKey | undefined = selectChild(item, step, request);", "records.pathSteps");
+        tally("const key: PropertyKey | undefined = selectChild(item, read.path[i]!, request, trial);", "records.pathSteps");
         const digest = "Plain.digestPlainContent(item)";
         if (imports("./digestSelection")) {
-          assert(!code.has(digest) && code.find("digestSelection(request, node, read.path, item)").length === 1,
+          assert(!code.has(digest) &&
+            code.find("digestSelection(request, node, read.path, item, trial)").length === 1,
             "Unexpected site in " + file + ": nested digest");
           expected.set(file, 2);
           break;
@@ -196,16 +228,16 @@ export function markSessions() {
         break;
       }
       case compiler + "digestSelection.ts": {
-        const digest = "AutoMovieGeometryPlainContentOperations.digestPlainContent(item)";
+        const digest = "digestContent(item, trial)";
         assert.equal(code.find(digest).length, 2, "Unexpected site in " + file + ": " + digest);
         for (const start of ["if (!selection.digests) return ", "const digest = "])
           replace(start + digest, start + "(" + count("records.inputDigests") + ", " + digest + ")");
         break;
       }
       case compiler + "keepAnswer.ts":
-        replace("store.shared[SHARED_STORE].write(",
+        replace("shared[SHARED_STORE].write(",
           'if (record.edges.length) throw new Error("Shared declaration-dependent answer");\n' +
-          count("store.writeAttempts") + ";\nstore.shared[SHARED_STORE].write(");
+          count("store.writeAttempts") + ";\nshared[SHARED_STORE].write(");
         break;
       case compiler + "shareLists.ts": {
         const descriptors = code.has("Object.getOwnPropertyDescriptor(before, i)")
@@ -238,9 +270,30 @@ export function markSessions() {
           count("input.binaryCopies") + "; " + count("input.binaryBytes", "copy.byteLength") + "; }");
         break;
       }
-      case compiler + "charge.ts":
-        tally("store.bytes -= held.bytes;", "store.removedBytes", "held.bytes");
-        tally("store.bytes += bytes;", "store.chargedBytes", "bytes");
+      case compiler + "replaceOwners.ts":
+        bytes("store.bytes -= held.bytes;");
+        bytes("store.bytes += bytes;");
+        bytes("store.bytes += bytes - held.bytes;");
+        bytes("store.bytes += (children.size - 1) * 16;", 2);
+        bytes("store.bytes -= (held.direct.size - 1) * 16;");
+        bytes("store.bytes -= (held.children.size - 1) * 16;");
+        break;
+      case compiler + "chargeMetadata.ts":
+        bytes("store.bytes -= held.bytes;");
+        bytes("store.bytes += bytes;");
+        bytes("store.bytes = previous;");
+        break;
+      case compiler + "chargeRecord.ts":
+        bytes("store.bytes += bytes - (record.metadataBytes ?? 0);");
+        break;
+      case compiler + "indexParts.ts":
+        bytes("store.bytes += slots;");
+        break;
+      case compiler + "keepValue.ts":
+        bytes("store.bytes += bytes;");
+        break;
+      case compiler + "releaseKept.ts":
+        bytes("store.bytes -= kept.metadataBytes ?? 0;");
         break;
       case compiler + "createSharedStore.ts": {
         // Older stores key only by query and versions. A partitioned store
@@ -262,11 +315,15 @@ export function markSessions() {
           if (code.has("function copyPrefix(") || code.has("Reflect.ownKeys(item)")) {
             expected.set(file, 9);
             tally("const result = new Array<unknown>(item.length);", "ownership.prefixSlots", "end");
-            for (const limit of ["present + 1", "names.length"]) {
-              const scan = "Reflect.ownKeys(item).length";
-              const test = " !== " + limit;
-              replace(scan + test, "(" + count("ownership.keyScans") + ", " + scan + ")" + test);
-            }
+            replace("Reflect.ownKeys(item).length !== present + 1",
+              "(" + count("ownership.keyScans") + ", Reflect.ownKeys(item)).length !== present + 1");
+            const recordScan = "const names = checkDescriptors ? Reflect.ownKeys(item) : Object.keys(item);";
+            if (code.has(recordScan))
+              replace(recordScan,
+                "const names = checkDescriptors ? (" + count("ownership.keyScans") + ", Reflect.ownKeys(item)) : Object.keys(item);");
+            else
+              replace("Reflect.ownKeys(item).length !== names.length",
+                "(" + count("ownership.keyScans") + ", Reflect.ownKeys(item)).length !== names.length");
           }
           for (const key of ["i", "name"]) {
             const site = "Object.getOwnPropertyDescriptor(item, " + key + ")";
@@ -279,11 +336,18 @@ export function markSessions() {
         replace("const size: number = bytes - before;",
           "if (Array.isArray(item) && own !== item) { " + count("ownership.listCopies") +
           "; " + count("ownership.listSlotBytes", "8 * item.length") + "; }\nconst size: number = bytes - before;");
-        replace("owners.set(buffer, buffer.byteLength);",
-          "if (!whole) { " + count("ownership.binaryCopies") + "; " +
-          count("ownership.binaryBytes", "buffer.byteLength") + "; }\nowners.set(buffer, buffer.byteLength);");
+        {
+          const copy = "ownBinary(item, store)";
+          sites.add(copy);
+          code.replace(copy, "observeBinaryCopy(" + copy + ")", "Unexpected binary copy sites in " + file, 3);
+          extra += "\nfunction observeBinaryCopy(copy) { " +
+            count("ownership.binaryCopies") + "; " +
+            count("ownership.binaryBytes", "copy.byteLength") + "; return copy; }\n";
+        }
         // A number in a list may be charged without a visit. Both forms count each slot once.
-        tally(code.has('const next: unknown =\n        typeof part === "number"')
+        if (code.has("if (direct) {"))
+          tally("if (direct) {", "ownership.listVisits");
+        else tally(code.has('const next: unknown =\n        typeof part === "number"')
           ? 'const next: unknown =\n        typeof part === "number" ? count(part) : visit(part);\n      if (own !== undefined) {'
           : "const next: unknown = visit(part);\n      if (own !== undefined) {", "ownership.listVisits");
         break;
@@ -297,14 +361,19 @@ export function markSessions() {
       case compiler + "createDatabase.ts":
         replace("active = undefined;", count("store.peakBytes", "store.peak", "peak") +
           ";\n" + count("store.retainedBytes", "store.bytes", "set") + ";\nactive = undefined;");
-        replace("store.bytes = 0;", "store.bytes = 0;\n" + count("store.retainedBytes", "0", "set") + ";");
+        replace("store.bytes = 0;", "{ " + count("store.removedBytes", "store.bytes") +
+          "; store.bytes = 0; " + count("store.retainedBytes", "0", "set") + "; }");
         break;
       case passes: {
         const supplied = "const { boundReach, ...input } = props;";
         replace(supplied, count("pose.supplied") + "; " + note("pose-supplied", "unit, props") + "\n" + supplied);
-        const custom = 'context.service("stagingCompilation.pose", AutoMovieKinematicsPoseSolve.solve, staged(context, props))';
-        replace("return " + custom + ";", "{ " + count("pose.custom") + "; " + note("pose-custom", "unit, props") +
-          " const answer = " + custom + "; " + note("pose-returned", "unit, answer") + " return answer; }");
+        const custom = [
+          'context.service("stagingCompilation.pose", AutoMovieKinematicsPoseSolve.solve, staged(context, props))',
+          'context.service("stagingCompilation.pose", solveOnce, staged(context, props))',
+        ].filter(code.has);
+        assert.equal(custom.length, 1, "Unexpected site in " + file + ": pose custom");
+        replace("return " + custom[0]! + ";", "{ " + count("pose.custom") + "; " + note("pose-custom", "unit, props") +
+          " const answer = " + custom[0]! + "; " + note("pose-returned", "unit, answer") + " return answer; }");
         const call = "solvePose(context, { unit, props: input })";
         replace("return " + call + ";", "const answer = " + call + "; " +
           note("pose-returned", "unit, answer") + " return answer;");
@@ -316,8 +385,20 @@ export function markSessions() {
         replace("? previous.answer", "? (" + count("pose.localHit") +
           ', sessionProbe.publish({kind: "pose-local", value: {unit, props, answer: previous.answer}}), previous.answer)');
         const result = "answer.value === null ? answer : { ...answer, value: widen(answer.value) }";
-        replace("return " + result + ";", "const returned = " + result + "; " +
-          note("pose-widened", "unit, answer: returned") + " return returned;");
+        if (code.has("return " + result + ";")) {
+          expected.set(file, 3);
+          replace("return " + result + ";", "const returned = " + result + "; " +
+            note("pose-widened", "unit, answer: returned") + " return returned;");
+          break;
+        }
+        replace("if (answer.success) return { ...answer, ...warnings, value: widen(answer.value) };",
+          "if (answer.success) { const returned = { ...answer, ...warnings, value: widen(answer.value) }; " +
+          note("pose-widened", "unit, answer: returned") + " return returned; }");
+        replace("return answer.value === null ? { ...answer, ...warnings, errors } : " +
+          "{ ...answer, ...warnings, errors, value: widen(answer.value) };",
+          "{ if (answer.value === null) return { ...answer, ...warnings, errors }; " +
+          "const returned = { ...answer, ...warnings, errors, value: widen(answer.value) }; " +
+          note("pose-widened", "unit, answer: returned") + " return returned; }");
         break;
       }
       case movement + "pose-solve/solvePose.ts": {
@@ -445,7 +526,11 @@ export function markSessions() {
           `Unexpected site in ${file}: proveOverTime entry`,
         );
         tally(entry[0]!, "clearance.overTime");
-        tally("++placed;", "clearance.poses");
+        const placed = "++placed;";
+        assert(!sites.has(placed), `Repeated session site in ${file}: ${placed}`);
+        sites.add(placed);
+        code.replace(placed, "{ " + count("clearance.poses") + "; " + placed + " }",
+          "Unexpected site in " + file + ": " + placed, 3);
         tally("const reading: IClearanceEnd = readClearanceEnd(", "clearance.endpoints");
         break;
       }
@@ -458,9 +543,16 @@ export function markSessions() {
       case movement + "schedule-setting/stretchTimes.ts":
         tally("if (solve === null) return", "clock.stretchAttempts");
         break;
-      case movement + "span-correcting/correctSpans.ts":
-        tally("const until: number = lookUntil(timed, targets);", "corrections.spans");
+      case movement + "span-correcting/correctSpans.ts": {
+        const horizons = [
+          "const until: number = lookUntil(timed, targets);",
+          "const until: number = lookUntil(timed, targets, timed.cut === null ? [] : askLed(timed, step));",
+        ].filter(code.has);
+        assert.equal(horizons.length, 1, "Unexpected span horizon in " + file);
+        assert.equal(code.find("lookUntil(").length, 1, "Unexpected lookUntil calls in " + file);
+        tally(horizons[0]!, "corrections.spans");
         break;
+      }
       case movement + "target-solving/solveMoment.ts": {
         const visit = "const weights: ReturnType<typeof weighUnknowns> = weighUnknowns({";
         replace(visit, count("components.visited") + "; " + note("component",
@@ -529,8 +621,8 @@ export function markSessions() {
         break;
       }
       case movement + "mass-movement/layMassCourse.ts":
-        replace("return { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };",
-          "const point = { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };\n" +
+        replace("return { place: AutoMovieGeometryVector3.add(a.place, b.place), rate: AutoMovieGeometryVector3.add(a.rate, b.rate) };",
+          "const point = { place: AutoMovieGeometryVector3.add(a.place, b.place), rate: AutoMovieGeometryVector3.add(a.rate, b.rate) };\n" +
           note("mass-point", "second, side, z: point.place.z, rate: point.rate.z") + "\nreturn point;");
         before(
           "const isInside = (second: number): boolean =>",
@@ -546,7 +638,7 @@ export function markSessions() {
         );
         break;
       case movement + "leg-solving/settleStep.ts":
-        before("return {\n      success: true,\n      value: {\n        score: scoreMovement(timed.staging, checked),",
+        before("return {\n      success: true,\n      value: {\n        score,",
           "opening", "isMoved, isAsked, isLedAnew, pairs: pairs.grown, previous: lists.grown, grown, " +
           "larger: larger.map(one => one.interval), prior: lists.masses, asked: tipped.asked, violations: tipped.violations");
         break;

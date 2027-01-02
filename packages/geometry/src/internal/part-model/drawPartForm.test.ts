@@ -98,9 +98,24 @@ test("a caller that keeps forms and drawings gets the same model, builds each on
     const read = AutoMovieGeometryModel.realizePartAppearance(supplied.value, { drawingOf: drawings.read });
     assert.equal(drawn.success, sound);
     assert.deepEqual(read, drawn);
-    // Reuse a clean answer. A failed drawing is still asked at each of
-    // the three occurrences to retain its independent finding path.
-    assert.deepEqual(drawings.counts, { asked: sound ? 1 : 3, built: 1 });
+    // The mesh or failure is built once. Each occurrence applies its own path.
+    assert.deepEqual(drawings.counts, { asked: 1, built: 1 });
+    if (!sound) {
+      assert.ok(!read.success);
+      const paths = [
+        ["root", "uses", "first", "drawing"],
+        ["root", "uses", "others", "copies", 0, "drawing"],
+        ["root", "uses", "others", "copies", 1, "drawing"],
+      ];
+      const expected = paths.flatMap((segments) => {
+        const single = AutoMovieGeometryModel.drawForm({
+          type: "bevel", width: 0.2, height: 0.1, depth: 0.3, inset,
+        });
+        assert.ok(!single.success && single.errors.length > 0);
+        return single.errors.map((error) => ({ ...error, via: [{ segments }, ...(error.via ?? [])] }));
+      });
+      assert.deepEqual(read.errors.filter((error) => error.via?.[0]?.segments.at(-1) === "drawing"), expected);
+    }
 
     for (const { kept } of [forms, drawings])
       for (const [value, before] of kept.values()) assert.deepEqual(value, before);

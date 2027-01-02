@@ -53,35 +53,28 @@ export function readPose(props: {
   }
   const named: readonly number[] = [...asked.keys()];
   const framePieces = props.framePieces ?? (named.length > 1 ? findPieces.prepare(props.pieces).at : undefined);
-  /** The curves of a body with the link that holds it, or `null` where no place of it is known. */
-  const entries: Map<number, IEntry | null> = new Map();
-  const carrying = new Map<number, Set<number>>();
-  // What bears a body is asked behind it, so the walk also comes to the bearers.
-  for (const body of asked.keys()) {
-    const entry: IEntry | null = findEntry(body);
-    entries.set(body, entry);
-    if (entry === null || entry.holder.body === -1) continue;
-    const { holder } = entry;
-    const loads = carrying.get(holder.body);
-    if (loads) loads.add(holder.link);
-    else carrying.set(holder.body, new Set([holder.link]));
-    const links: Set<number> | null | undefined = asked.get(holder.body);
-    if (links === undefined) asked.set(holder.body, new Set([holder.link]));
-    else links?.add(holder.link);
-  }
-
-  const found: Map<number, IAutoMovieResolvedPose.IBody | null> = new Map();
-  const bearers = new Map<number, ReturnType<IPasses["sweepTree"]>>();
+  // A single load on a world-rooted bearer visits each body and its sweep at most once.
+  // Resolve both at this sample, since the hold can change even between sides of a knot.
+  const solo = named[0];
+  const load = framePieces && named.length === 1 && solo !== undefined && solo >= 0 && asked.get(solo) === null
+    ? findEntry(solo)
+    : undefined;
+  const carrierId = load?.holder.body;
+  // Map keys turn -0 into +0 for lookup. The pose still carries the original frame's body.
+  const bearer = carrierId !== undefined && carrierId >= 0 && carrierId !== solo
+    ? findEntry(carrierId === 0 ? 0 : carrierId)
+    : undefined;
+  const graph = bearer?.holder.body === -1 ? undefined : collect();
   const read = (
     body: number,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> => {
-    const known: IAutoMovieResolvedPose.IBody | null | undefined = found.get(
+    const known: IAutoMovieResolvedPose.IBody | null | undefined = graph?.found.get(
       body,
     );
     if (known !== undefined) return { success: true, value: known };
     // A body that would hold itself through others finds nothing and ends the walk.
-    found.set(body, null);
-    const entry: IEntry | null | undefined = entries.get(body);
+    graph?.found.set(body, null);
+    const entry = graph ? graph.entries.get(body) : body === carrierId ? bearer : load;
     if (!entry) return { success: true, value: null };
     const { pieces, holder: link }: IEntry = entry;
     let holder: IMoving = WORLD;
@@ -90,14 +83,17 @@ export function readPose(props: {
         link.body,
       );
       if (!carrier.success || carrier.value === null) return carrier;
-      let swept = bearers.get(link.body);
+      let swept = graph?.bearers.get(link.body);
       if (!swept) {
         swept = props.passes.sweepTree({
           rig: props.staging.bodies[link.body]!.rig,
           pose: carrier.value,
-          want: { links: Int32Array.from(carrying.get(link.body)!), velocities: true },
+          want: {
+            links: graph ? Int32Array.from(graph.carrying.get(link.body)!) : Int32Array.of(link.link),
+            velocities: true,
+          },
         });
-        bearers.set(link.body, swept);
+        graph?.bearers.set(link.body, swept);
       }
       if (!swept.success) return swept;
       holder = {
@@ -110,7 +106,9 @@ export function readPose(props: {
       readFrameCurves(entry.place, entry.attitude, props.second, props.side),
     );
     const rates = new Float64Array(pieces.still.length);
-    const links: ReadonlySet<number> | null = asked.get(body) ?? null;
+    const links: Iterable<number> | null = !graph && body === carrierId
+      ? [load!.holder.link]
+      : asked.get(body) ?? null;
     const value: IAutoMovieResolvedPose.IBody = {
       body,
       root,
@@ -127,7 +125,7 @@ export function readPose(props: {
       rates,
       ...partedOf(pieces, props.second, props.side),
     };
-    found.set(body, value);
+    graph?.found.set(body, value);
     return { success: true, value };
   };
 
@@ -140,6 +138,32 @@ export function readPose(props: {
     if (one.value !== null) bodies.push(one.value);
   }
   return { success: true, value: { bodies } };
+
+  function collect() {
+    const entries = new Map<number, IEntry | null>();
+    const carrying = new Map<number, Set<number>>();
+    // Keep even missing entries from the first lookups. Each new bearer follows its load.
+    for (const body of asked.keys()) {
+      const entry = load !== undefined && body === solo
+        ? load
+        : bearer !== undefined && body === carrierId ? bearer : findEntry(body);
+      entries.set(body, entry);
+      if (entry === null || entry.holder.body === -1) continue;
+      const { holder } = entry;
+      const loads = carrying.get(holder.body);
+      if (loads) loads.add(holder.link);
+      else carrying.set(holder.body, new Set([holder.link]));
+      const links: Set<number> | null | undefined = asked.get(holder.body);
+      if (links === undefined) asked.set(holder.body, new Set([holder.link]));
+      else links?.add(holder.link);
+    }
+    return {
+      entries,
+      carrying,
+      found: new Map<number, IAutoMovieResolvedPose.IBody | null>(),
+      bearers: new Map<number, ReturnType<IPasses["sweepTree"]>>(),
+    };
+  }
 
   function findEntry(body: number): IEntry | null {
     const pieces = framePieces

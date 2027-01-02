@@ -5,6 +5,7 @@ import type {
 
 import { placedByDeclarations } from "../least-work/placedByDeclarations";
 import type { ITimed } from "../leg-solving/ITimed";
+import { worldHeldRoots } from "../root-carrying/worldHeldRoots";
 
 /**
  * Joining adjacent corrections gives their joints a common time. A freedom
@@ -13,11 +14,15 @@ import type { ITimed } from "../leg-solving/ITimed";
  * follow the solved entry value and are applied by holdLocks and keepLocks.
  */
 export function correctionRoots(
-  { staging, schedule }: Pick<ITimed, "staging" | "schedule">,
+  timed: Pick<ITimed, "staging" | "schedule" | "holders" | "ways" | "roots">,
   unknowns: IAutoMovieResolvedSpan["unknowns"],
 ) {
+  const { staging, schedule } = timed;
   type Sections = Map<number | null, IAutoMovieMotionInterval[]>;
   const held = new Map<number, Sections>();
+  const worldHeld: Map<number, readonly IAutoMovieMotionInterval[]> = unknowns.some((one) => one.root)
+    ? worldHeldRoots(timed as ITimed)
+    : new Map();
   const allowed = new Map(unknowns.map((one) => [one.body, one]));
   const add = (body: number, axis: number | null, time: IAutoMovieMotionInterval): void => {
     const one = allowed.get(body);
@@ -74,11 +79,13 @@ export function correctionRoots(
       within: IAutoMovieMotionInterval,
       axis: number | null = null,
     ): readonly IAutoMovieMotionInterval[] => {
-      const list = held.get(body)?.get(axis);
-      if (!list) return [within];
+      const list = held.get(body)?.get(axis) ?? [];
+      const relations = axis === null ? worldHeld.get(body) ?? [] : [];
+      if (list.length === 0 && relations.length === 0) return [within];
+      const blocked = mergeIntervals(list, relations);
       const free: IAutoMovieMotionInterval[] = [];
       let start = within.start;
-      for (const time of list) {
+      for (const time of blocked) {
         if (time.start > within.end) break;
         if (time.end < start) continue;
         if (start < time.start) free.push({ start, end: time.start });
@@ -89,4 +96,25 @@ export function correctionRoots(
       return free;
     },
   };
+}
+
+/** Merge two interval lists that each stand in rising order. */
+function mergeIntervals(
+  first: readonly IAutoMovieMotionInterval[],
+  second: readonly IAutoMovieMotionInterval[],
+): readonly IAutoMovieMotionInterval[] {
+  const merged: IAutoMovieMotionInterval[] = [];
+  let [i, j] = [0, 0];
+  while (i < first.length || j < second.length) {
+    const a = first[i];
+    const b = second[j];
+    if (b === undefined || (a !== undefined && a.start <= b.start)) {
+      merged.push(a!);
+      ++i;
+    } else {
+      merged.push(b);
+      ++j;
+    }
+  }
+  return merged;
 }

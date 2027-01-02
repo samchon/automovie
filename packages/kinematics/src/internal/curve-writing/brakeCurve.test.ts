@@ -21,6 +21,28 @@ const readAt = (curve: IAutoMovieStagedCurve, second: number): readonly [values:
 };
 
 describe("Braking from the speed that is there", (): void => {
+  test.each([-1, 1])("a saturated brake uses the actual clock span in direction %i", (sign) => {
+    const second = 0.55;
+    const rate = sign * 83.59692775117256;
+    const sharpest = 10800;
+    const curve = { ...rising, coefficients: Float64Array.of(-sign * 84, rate, 0, 0) };
+    const brake = brakeCurve({ ...props, curve, second, sharpest });
+    assert.ok(brake);
+    const span = brake.times[1]! - second;
+    assert.deepEqual(readAt(brake, second), readAt(curve, second));
+    for (const offset of [0, span])
+      assert.ok(Math.abs(AutoMovieGeometryCubicPieceOperations.cubicAcceleration(brake.coefficients, 0, offset)) <= sharpest);
+    const [end, stopped] = readAt(brake, brake.times[1]!);
+    near(stopped[0]!, 0, 1e-12, "stopped");
+    near(end[0]!, readAt(curve, second)[0][0]! + rate * span / 2, 1e-12, "mean velocity");
+    // A half-duration deadline cannot bring this speed to zero within the limit.
+    const until = second + Math.abs(rate) / (2 * sharpest);
+    const rushed = brakeCurve({ ...props, curve, second, sharpest, until });
+    assert.ok(rushed);
+    assert.equal(rushed.times[1], until);
+    assert.ok(Math.abs(2 * rushed.coefficients[2]!) > sharpest);
+  });
+
   test("it brakes evenly in one direction, by the sharpest change that is allowed", (): void => {
     const braked = brakeCurve({ ...props, curve: even, sharpest: 2.5 });
     assert.ok(braked !== null);

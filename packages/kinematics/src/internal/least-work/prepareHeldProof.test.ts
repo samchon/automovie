@@ -354,6 +354,40 @@ describe("What two held frames do between two readings", (): void => {
     assert.deepEqual([quiet.found.faults, quiet.poses], [[], 3]);
   });
 
+  test("partial turn within sixty degrees on two axes needs no subdivision and a crossing is detected", () => {
+    const range = { type: "bounded", least: -60, most: 60 } as const;
+    const hold = { x: OPEN, y: OPEN, z: OPEN, turnX: range, turnY: OPEN, turnZ: range };
+    for (const sign of [-1, 1]) {
+      const still = wave(0);
+      still.coefficients[0] = sign * 45;
+      const quiet = look([still, null], hold);
+      assert.deepEqual(quiet.found.faults, []);
+      assert.equal(quiet.found.parts![0]!.unproved, undefined);
+      assert.ok(quiet.poses <= 3);
+      const crossing = wave(sign * 0.3);
+      crossing.coefficients[0] = sign * 60;
+      const { found } = look([crossing, null], hold);
+      assert.equal(found.faults.length, 1);
+      assert.ok(sign * found.faults[0]!.remains.value > 0.27);
+    }
+  });
+
+  test.each([-1, 1])("a partial turn approaches the tilt limit from inside, direction %i", (sign) => {
+    const range = { type: "bounded", least: -60, most: 60 } as const;
+    // The incoming linear tilt stays below 60 degrees. At the end only the
+    // outgoing piece jumps to 65. The incoming proof cannot read that side.
+    const tilt: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times: Float64Array.of(0, END, 2 * END),
+      coefficients: Float64Array.of(59.75 * sign, 0.24 * sign / END, 0, 0, 65 * sign, 0, 0, 0),
+    };
+    const { found, poses } = look([tilt, null], {
+      x: OPEN, y: OPEN, z: OPEN, turnX: range, turnY: OPEN, turnZ: range,
+    });
+    assert.deepEqual(found.faults, []);
+    assert.equal(found.parts![0]!.unproved, undefined);
+    assert.ok(poses <= 3);
+  });
+
   test("a partial turn close to half a turn needs a check on the far side", () => {
     const curve = wave(0.3);
     curve.coefficients[0] = 179.95;

@@ -6,6 +6,25 @@ import type { ICaptureRowPair } from "./ICaptureRowPair";
 import { pairCaptureRows } from "./pairCaptureRows";
 
 describe("pairCaptureRows", (): void => {
+  test("keeps neighbour membership and the native cell frame in the pairing address", (): void => {
+    const old: IAutoMovieCaptureCellRecord = {
+      ...row(0, 4, "top"), selection: { kind: "neighbours", unit: "a", parts: ["a", "b"] },
+    };
+    const changed: IAutoMovieCaptureCellRecord = {
+      ...old, selection: { kind: "neighbours", unit: "a", parts: ["a", "c"] },
+    };
+    const otherRate = { ...old, time: { seconds: 1, frame: 24 } };
+    for (const current of [changed, otherRate]) {
+      assert.deepEqual(pairCaptureRows("r1", "cell", [old], [current]), [
+        { earlier: null, current, cause: undefined },
+        { earlier: old, current: null, cause: undefined },
+      ]);
+    }
+    assert.deepEqual(pairCaptureRows("r1", "time", [old], [otherRate]), [
+      { earlier: old, current: otherRate, cause: undefined },
+    ]);
+  });
+
   /** A row of cell `index` at frame `frame` of a 4 fps clock. */
   function row(
     index: number,

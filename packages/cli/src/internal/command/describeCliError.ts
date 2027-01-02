@@ -1,3 +1,4 @@
+// Kept identical to packages/host/src/internal/command/describeCliError.ts: the launcher has no workspace runtime dependencies.
 /**
  * Report the error and each distinct cause on separate lines.
  *

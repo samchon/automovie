@@ -138,20 +138,25 @@ export function prepareGround(
   const frames: readonly IAutoMovieResolvedFrame[] = [...asks.values()].flat().flatMap(
     framesOfAsk,
   );
-  const held: readonly IAutoMovieResolvedFrameDerived[] = innerFrames(
-    frames,
-    "held",
+  const fixedOnly: boolean = frames.every(
+    (frame: IAutoMovieResolvedFrame): boolean => frame.type === "fixed",
   );
-  const based: readonly IAutoMovieResolvedFrameDerived[] = innerFrames(
-    frames,
-    "base",
-  );
+  const held: readonly IAutoMovieResolvedFrameDerived[] = fixedOnly
+    ? []
+    : innerFrames(frames, "held");
+  const based: readonly IAutoMovieResolvedFrameDerived[] = fixedOnly
+    ? []
+    : innerFrames(frames, "base");
 
   const stays: AutoMovieKinematicsFrameReading.IKept[] = tracks.length === 0
     ? []
     : [...readTracks(tracks, frames, second, side)];
-  const masses = innerFrames(frames, "mass");
-  const projected = innerFrames(frames, "projected");
+  const masses: readonly IAutoMovieResolvedFrameDerived[] = fixedOnly
+    ? []
+    : innerFrames(frames, "mass");
+  const projected: readonly IAutoMovieResolvedFrameDerived[] = fixedOnly
+    ? []
+    : innerFrames(frames, "projected");
   const needed: KeptFrames | null = purpose === "measure" && props.kept.length > 0
     ? new Map()
     : null;
@@ -366,7 +371,7 @@ export function prepareGround(
       clearance = last.solids === solids ? last : { ...last, solids };
     } else {
       let reader: ReturnType<typeof prepareSolidReader> | undefined;
-      clearance = {
+      const original = {
         solids,
         owner: prepareSolidOwners(solids),
         reader: () => {
@@ -374,6 +379,7 @@ export function prepareGround(
           return reader;
         },
       };
+      clearance = { ...original, original };
     }
     if (reuse) reuse.clearance = clearance;
   }

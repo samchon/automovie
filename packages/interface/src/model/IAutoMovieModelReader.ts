@@ -92,6 +92,16 @@ export namespace IAutoMovieModelReader {
     readonly tables: readonly IAutoMovieModelReader.IRequest["type"][];
     /** Named site subset. Empty selects no site. */
     readonly sites: readonly string[];
+    /**
+     * For a prepared pose, return the scene's affordances in scene order at
+     * the same state. Match each remapped name to its original occurrence and
+     * joint or site, preserving the scene metadata and ordered findings.
+     * Project partial poses in the same order and keep a null result null.
+     * Omission keeps model affordances. This leaves the selected tables
+     * and named site subset unchanged, requires no mass properties and
+     * has no effect without a pose table.
+     */
+    readonly poseAffordances?: "scene";
   }
 
   /** Joint id to coordinates in axis order and units. Unset leaders rest. */

@@ -6,6 +6,11 @@ import { countArrayElements } from "../test/countArrayElements";
 import { createMeshWindingQuery } from "./createMeshWindingQuery";
 import { createWindingVertexTable } from "./createWindingVertexTable";
 
+vi.mock("../binary64/binary64Operations/atan2Binary64", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../binary64/binary64Operations/atan2Binary64")>();
+  return { ...actual, atan2Binary64: vi.fn(actual.atan2Binary64) };
+});
+
 const CUBE_INDICES: number[] = [
   0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4,
   2, 6, 7, 2, 7, 3, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5,
@@ -16,39 +21,35 @@ const near = (actual: number, expected: number): void => assert.ok(Math.abs(actu
 
 describe("createMeshWindingQuery", () => {
   test("remote open sheets around the query need no direct solid angles for classification", () => {
-    const atan = vi.spyOn(angles, "atan2Binary64");
-    try {
-      for (const count of [8, 16, 64])
-        for (const shift of [0, 2 ** 34])
-          for (const reversed of [false, true]) {
-            const points: number[] = [];
-            for (let i = 0; i < count; ++i) {
-              const x = shift + (i % 2 ? 128 : -128);
-              const side = reversed ? -1 : 1;
-              points.push(x, 0, 0, x, side, 0, x, 0, 1);
-            }
-            const source = mesh(points, null);
-            const classify = createMeshWindingQuery(source, true);
-            const read = createMeshWindingQuery(source);
-            const middle = [shift, 0.25 * (reversed ? -1 : 1), 0.25];
-            atan.mockClear();
-            const reference = read(middle);
-            if (count <= 32) assert.equal(atan.mock.calls.length, count);
-            assert.equal(reference.inside, false);
-            atan.mockClear();
-            assert.deepEqual(classify(middle).inside, reference.inside);
-            assert.equal(atan.mock.calls.length, 0);
-            for (const x of [128, 127.999, 128.001, 0]) {
-              const point = [shift + x, middle[1]!, middle[2]!];
-              const full = read(point);
-              const answer = classify(point);
-              assert.equal(answer.surface, full.surface);
-              assert.equal(answer.inside, full.inside);
-            }
+    const atan = vi.mocked(angles.atan2Binary64);
+    for (const count of [8, 16, 64])
+      for (const shift of [0, 2 ** 34])
+        for (const reversed of [false, true]) {
+          const points: number[] = [];
+          for (let i = 0; i < count; ++i) {
+            const x = shift + (i % 2 ? 128 : -128);
+            const side = reversed ? -1 : 1;
+            points.push(x, 0, 0, x, side, 0, x, 0, 1);
           }
-    } finally {
-      atan.mockRestore();
-    }
+          const source = mesh(points, null);
+          const classify = createMeshWindingQuery(source, true);
+          const read = createMeshWindingQuery(source);
+          const middle = [shift, 0.25 * (reversed ? -1 : 1), 0.25];
+          atan.mockClear();
+          const reference = read(middle);
+          if (count <= 32) assert.equal(atan.mock.calls.length, count);
+          assert.equal(reference.inside, false);
+          atan.mockClear();
+          assert.deepEqual(classify(middle).inside, reference.inside);
+          assert.equal(atan.mock.calls.length, 0);
+          for (const x of [128, 127.999, 128.001, 0]) {
+            const point = [shift + x, middle[1]!, middle[2]!];
+            const full = read(point);
+            const answer = classify(point);
+            assert.equal(answer.surface, full.surface);
+            assert.equal(answer.inside, full.inside);
+          }
+        }
   });
 
   test("gives one octant, 1/8 of the sphere, for the axis triangle seen from the origin", () => {

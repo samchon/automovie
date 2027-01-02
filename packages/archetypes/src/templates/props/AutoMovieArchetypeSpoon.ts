@@ -1,3 +1,5 @@
+import { SPOON_REFERENCE } from "../../internal/templates/spoon/SPOON_REFERENCE";
+import { SPOON_COLORS } from "../../internal/templates/spoon/SPOON_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -26,12 +28,10 @@ export namespace AutoMovieArchetypeSpoon {
   export type Colored = "bowl" | "handle";
 
   /** Authored default colours. */
-  export const COLORS: Readonly<Record<Colored, string>> = { bowl: "#b9bcc0", handle: "#b9bcc0" };
+  export const COLORS: Readonly<Record<Colored, string>> = SPOON_COLORS;
 
   /** Reference specimen measurements in metres and kilograms. */
-  export const REFERENCE: Readonly<Record<"length" | "bowl" | "gripDiameter" | "mass", number>> = {
-    length: 0.15, bowl: 0.04, gripDiameter: 0.0095, mass: 0.04,
-  };
+  export const REFERENCE: Readonly<Record<"length" | "bowl" | "gripDiameter" | "mass", number>> = SPOON_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeSpoon {
   }
 
   /** Declare a spoon standing on its butt, with its bowl toward `+Y`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareSpoonPart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSpoonPart(params);
   }
 }

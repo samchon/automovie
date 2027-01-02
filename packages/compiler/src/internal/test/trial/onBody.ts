@@ -1,4 +1,4 @@
-import * as testInputs from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config";
 import type { IAutoMovieFrameBody } from "@automovie/interface";
 
 /** A frame of a body: its root, or the named link or site. */

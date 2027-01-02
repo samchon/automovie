@@ -18,6 +18,7 @@ import { installVertexDeformations } from "../vertex-deformation/installVertexDe
 import { isMesh } from "../three-kinds/isMesh";
 import type { IModelPartTemplate } from "./IModelPartTemplate";
 import type { IModelTemplate } from "./IModelTemplate";
+import { sameBand } from "./sameBand";
 import { samePlainValue } from "./samePlainValue";
 
 /**
@@ -227,11 +228,4 @@ interface IAppliedPartLook {
   readonly templateMaterial: THREE.MeshStandardMaterial;
 }
 
-function sameBand(
-  a: readonly [number, number] | undefined,
-  b: readonly [number, number] | undefined,
-): boolean {
-  if (a === b) return true;
-  if (a === undefined || b === undefined) return false;
-  return a[0] === b[0] && a[1] === b[1];
-}
+

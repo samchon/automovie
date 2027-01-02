@@ -70,21 +70,38 @@ const hoop = (degrees: readonly number[]): AutoMovieGeometryLoftAssembly.ISketch
 test("where the loft breaks at a turn, less is dropped than the smooth curves allow, and nothing where no share of the tolerance holds", () => {
   const tolerance: number = 0.18;
   const every: number[] = Array.from({ length: POINTS }, (_, j) => j);
-  // A cubic misses the middle of an arc of s radians by s^4 / 384 of its radius. The loft that ends at the turn has no bend
-  // there and misses it by about s^2 / 20. So the smooth curves of a pass may drop the second sketch, and the loft may not.
+  // A smooth pass may drop the second sketch. Check the actual turned
+  // surface separately because adjacent sketches no longer set its bend.
   for (const [degrees, dropped] of [
     // Without the second sketch the first arc spans 60 degrees. The curves miss it by 0.1, so an eighth of the
     // tolerance keeps it. The fourth and the fifth sketch stand so close that one of them goes at any share.
     [[0, 20, 60, 120, 123, 180, 240, 285], 1],
-    // With 40 degrees the curves miss it by less than an eighth of the tolerance, and the loft still by more than twice of it.
+    // With 40 degrees the smooth curves can omit it even at the smallest share.
     [[0, 13, 40, 80, 120, 160, 200, 240, 280, 320], 0],
   ] as const) {
     const smooth: AutoMovieGeometryLoftAssembly.ISketch = hoop(degrees);
-    const broken: AutoMovieGeometryLoftAssembly.ISketch = { ...smooth, turns: [{ row: 0, points: every }] };
+    const single = { ...smooth, turns: [{ row: 0, points: every }] };
+    const reduced = AutoMovieGeometryLoftAssembly.reduce(single, tolerance);
+    const oneTurn = AutoMovieGeometryLoftAssembly.prepareDistance(redraw(single, reduced, single.detail));
+    for (const at of single.rows.flat()) assert.ok(Math.abs(oneTurn(at)) <= 2 * tolerance + single.detail);
+    // Break both ends of the arc. Removing its sole intermediate sketch
+    // leaves only a straight chord, independent of either adjoining arc.
+    const broken: AutoMovieGeometryLoftAssembly.ISketch = {
+      ...smooth, turns: [{ row: 0, points: every }, { row: 2, points: every }],
+    };
     // The same passes leave the second sketch out where the loft does not break.
     assert.ok(!AutoMovieGeometryLoftAssembly.reduce(smooth, tolerance, { pinned: every }).rows.includes(1));
-    const without = AutoMovieGeometryLoftAssembly.prepareDistance({ ...broken, rows: broken.rows.filter((_, i) => i !== 1) });
-    assert.ok(broken.rows[1]!.some((at) => Math.abs(without(at)) > 2 * tolerance + broken.detail));
+    const half = Math.PI * degrees[2] / 360;
+    const offset = Math.PI * degrees[1] / 180 - half;
+    // Even the outermost chord ends at radius 33 projected onto the bisector.
+    assert.ok(33 * (cos(offset) - cos(half)) > 2 * tolerance + broken.detail);
+    const without = AutoMovieGeometryLoftAssembly.prepareDistance({
+      ...broken, rows: broken.rows.filter((_, i) => i !== 1),
+      turns: [{ row: 0, points: every }, { row: 1, points: every }],
+    });
+    const distances = broken.rows[1]!.map((at) => Math.abs(without(at)));
+    assert.ok(distances.some((distance) => distance > 2 * tolerance + broken.detail),
+      JSON.stringify({ degrees, distances, detail: broken.detail, tolerance }));
 
     const kept = AutoMovieGeometryLoftAssembly.reduce(broken, tolerance);
     assert.ok(kept.rows.includes(1));

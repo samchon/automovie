@@ -482,6 +482,35 @@ describe("Deviations of a body and of an occasion", (): void => {
     }
   });
 
+  test("a displaced goal names both opposing manners in declaration order", () => {
+    const bodies = ["a", "b"].map((id, i) => placeReacher({ id, length: 0.5, at: { ...ORIGIN, x: 2 * i } }));
+    const goals = located(undefined, bodies.map(({ id }, i) => wished(`goal${i}`, at("beat"), {
+      // With turn excluded the tip is confined to the YZ plane, regardless of lift and bend.
+      by: [{ body: id, of: "lift" }, { body: id, of: "bend" }],
+      end: onPart(id, "tip"), target: worldAt({ x: 2 * i, y: 0.85, z: 0.65 }),
+    })));
+    const beat = comes("beat", STAGE_START, 0.8);
+    for (const reverse of [false, true]) {
+      const places = [0.02, 0.03].map((x, i) => AutoMovieMotionVariation.manner({
+        id: `place${i}`, body: "a", during: during(STAGE_START, null), of: ["goal0"], shift: { place: { x } },
+      }));
+      const moved = drawActs({
+        seconds: 2, bodies, statements: [beat, ...goals, ...(reverse ? places.reverse() : places)],
+      });
+      assert.deepEqual(moved.errors.map(({ kind, path }) => [kind, path]), [["ambiguous", "$.statements[3]"]]);
+      assert.deepEqual(moved.warnings.map(({ kind, path }) => [kind, path]), [["missed", "$.statements[3]"]]);
+      assertNear(moved.played.frame("a", "tip", 0.8).position.x, 0, "turn excluded", 1e-6);
+      const shiftedGoal = moved.played.report.statements.find(({ statement }) => statement.path.join("/") === "goal0");
+      assert.ok(shiftedGoal);
+      const displaced = shiftedGoal.answers.find(({ part, outcome }) => part === "x" && outcome.type === "nearest" && outcome.remains.unit === "m");
+      assert.ok(displaced?.outcome.type === "nearest", JSON.stringify(shiftedGoal));
+      assertNear(displaced.outcome.remains.value, reverse ? 0.03 : 0.02, "unreachable sideways displacement", 1e-6);
+      assert.deepEqual(displaced.outcome.against.flatMap((one) =>
+        one.type === "statement" ? [one.statement.path.join("/")] : []),
+      reverse ? ["place1", "place0"] : ["place0", "place1"]);
+    }
+  });
+
   test("the first manner displaces a shared goal, but the first goal moves a shared instant", () => {
     const bodies = ["a", "b"].map((id, i) => placeReacher({ id, length: 0.5, at: { ...ORIGIN, x: 2 * i } }));
     const goals = located(undefined, bodies.map(({ id }, i) => wished(`goal${i}`, at("beat"), {
@@ -497,6 +526,8 @@ describe("Deviations of a body and of an occasion", (): void => {
       });
       assert.deepEqual(moved.warnings, []);
       assert.deepEqual(moved.errors.map(({ kind, path }) => [kind, path]), [["ambiguous", "$.statements[3]"]]);
+      const reachable = moved.played.report.statements.find(({ statement }) => statement.path.join("/") === "goal0");
+      assert.ok(reachable?.answers.some(({ part, outcome }) => part === "x" && outcome.type === "met"));
       assertNear(moved.played.frame("a", "tip", 0.8).position.x, reverse ? 0.03 : 0.02, "first manner");
       assertNear(moved.played.frame("b", "tip", 0.8).position.x, 2, "other goal");
       for (const equal of [false, true]) for (const swap of [false, true]) {
@@ -806,6 +837,52 @@ test("a bodyless instant cannot supply the body of an independently seeded draw"
   assert.deepEqual(result.errors.map(({ kind, segments, value }) => [kind, segments, value]),
     cases.flatMap((_, i) => ["least", "most"].map((bound) =>
       ["ambiguous", ["statements", 2 + i, "bounds", 0, bound, "per"], "body"])));
+});
+
+test("a cancelled manner stops selecting the later pose even if its own interval is open", () => {
+  const input = (cut: number, arrives: AutoMovieMotionWhen): Parameters<typeof drawActs>[0] => ({
+    seconds: 1, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+    statements: [
+      AutoMovieMotionPosture.show({
+        id: "pose", from: STAGE_START, arrives, lasts: 0,
+        bends: [{ coordinate: { body: "arm", of: "lift" },
+          value: { type: "table", by: "skill", rows: [{ at: 1, value: 70 }], otherwise: 55 } }],
+      }),
+      { type: "group", id: "window", until: { ...STAGE_START, offset: cut }, statements: [
+        AutoMovieMotionVariation.manner({
+          id: "skill", body: "arm", of: ["pose"], during: during(STAGE_START, null),
+          values: [{ name: "skill", value: 1 }],
+        }),
+      ] },
+    ],
+  });
+  // A cancelled window leaves the table on its fallback and its sole value unread.
+  const unused = [{
+    domain: "compiler", producer: "AutoMovieKinematicsStagingReading.read",
+    kind: "unsupported", severity: "warning", value: "skill",
+    segments: ["statements", 3, "statements", 0, "values", 0],
+    path: "$.statements[3].statements[0].values[0]", sources: [], iterations: [],
+    expected: "A value that a table reads", reason: 'No number of a statement reads "skill".',
+    fix: "Read it in a table, or remove it.",
+  }];
+  for (const [cut, lift] of [[0, 55], [0.4, 55], [0.8, 55], [0.9, 70], [0.4, 55]] as const) {
+    const { played, errors, warnings } = drawActs(input(cut, at("start", 0.8)));
+    assert.deepEqual(errors, []);
+    assert.deepEqual(warnings, cut <= 0.8 ? unused : [], `fixed arrival at cut ${cut}: ${JSON.stringify(warnings)}`);
+    assertNear(played.value("arm", "lift", 0.8), lift, "skill at cancellation " + cut, 0.5);
+  }
+  const stopped = drawActs(input(0, 0.8));
+  assert.deepEqual(stopped.errors, []);
+  assert.deepEqual(stopped.warnings, unused);
+  assertNear(stopped.played.value("arm", "lift", 0.8), 55, "cancelled at start", 0.5);
+  // A numeric arrival is only preferred. Its bounds do not decide whether the window still applies.
+  for (const cut of [0.4, 0.9, 0.4]) {
+    const soft = drawActs(input(cut, 0.8));
+    assert.deepEqual(soft.errors.map(({ kind, path, value }) => [kind, path, value]),
+      [["ambiguous", "$.statements[3].statements[0].during", "skill"]]);
+    assert.deepEqual(soft.warnings, []);
+    assertNear(soft.played.value("arm", "lift", 0.8), 70, "ambiguous skill counts", 0.5);
+  }
 });
 
 test("only an open manner includes the final instant of staging", () => {

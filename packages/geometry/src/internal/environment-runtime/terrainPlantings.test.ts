@@ -679,6 +679,13 @@ describe("terrainPlantings D1 (#8787)", () => {
     assert.equal(surviving.some((t) => t.id === removed.id), false);
 
     const byId = new Map(surviving.map((t) => [t.id, t]));
+    assert.ok(surviving.some((item, index) => item.id !== String(index)));
+    for (const item of surviving) {
+      const path = [...pruned.state.instances[0]!.path, item.id];
+      const row = pruned.state.layout.placements.find((p) => p.id === path.join("/"));
+      assert.deepEqual(row?.path, path);
+      assert.deepEqual(row?.iterations, []);
+    }
     for (const item of baseline) {
       if (item.id === removed.id) continue;
       assert.deepEqual(byId.get(item.id), item);

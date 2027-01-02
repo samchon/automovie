@@ -1,5 +1,8 @@
+import { SPECTACLES_REFERENCE } from "../../internal/templates/props-equipment/hand-prop-parts/SPECTACLES_REFERENCE";
+import { SPECTACLES_CHOICES } from "../../internal/templates/props-equipment/hand-prop-parts/SPECTACLES_CHOICES";
+import { SPECTACLES_READING_REFERENCE } from "../../internal/templates/props-equipment/hand-prop-parts/SPECTACLES_READING_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/props-equipment/authored-measures/kindsOf";
+
 import { declareSpectaclesPart } from "../../internal/templates/props-equipment/hand-prop-parts/declareSpectaclesPart";
 import { SPECTACLES_COLORS } from "../../internal/templates/props-equipment/wearable-geometry/SPECTACLES_COLORS";
 import { SPECTACLES_OPACITIES } from "../../internal/templates/props-equipment/wearable-geometry/SPECTACLES_OPACITIES";
@@ -21,8 +24,8 @@ export namespace AutoMovieArchetypeSpectacles {
    * reference mass holds for the reference sizes, and any other pair weighs by its matter
    * unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareSpectaclesPart(params, REFERENCE, READING_REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSpectaclesPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -113,34 +116,14 @@ export namespace AutoMovieArchetypeSpectacles {
    * or your own, to {@link create}. Also carries a non-enumerable `reading`
    * variant entry with its required `lensHeight` for variant-keyed lookup.
    */
-  export const REFERENCE: Readonly<Pick<IParams, Authored | "style">> =
-    Object.defineProperty(
-      {
-        style: "eyeglasses" as const,
-        width: 0.14,
-        thickness: 0.003,
-        mass: 0.03,
-      },
-      "reading",
-      {
-        value: {
-          style: "reading",
-          width: 0.14,
-          thickness: 0.003,
-          mass: 0.03,
-          lensHeight: 0.02,
-        },
-      },
-    );
+  export const REFERENCE: Readonly<Pick<IParams, Authored | "style">> = SPECTACLES_REFERENCE;
 
   /**
    * One lens height for the reading style and for callers without a measured
    * reading pair. It is an estimate that an author can state over. Pass it with
    * `style: "reading"`.
    */
-  export const READING_REFERENCE: Readonly<Record<"lensHeight", number>> = {
-    lensHeight: 0.02,
-  };
+  export const READING_REFERENCE: Readonly<Record<"lensHeight", number>> = SPECTACLES_READING_REFERENCE;
 
   /**
    * The parts that have a color of their own:
@@ -207,11 +190,5 @@ export namespace AutoMovieArchetypeSpectacles {
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    style: kindsOf<Style>({
-      eyeglasses: true,
-      sunglasses: true,
-      reading: true,
-    }),
-  } as const;
+  export const CHOICES = SPECTACLES_CHOICES;
 }

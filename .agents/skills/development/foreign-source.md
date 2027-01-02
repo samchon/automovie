@@ -14,4 +14,4 @@ Check each file's license before copying. Require separate license coverage for 
 
 ## References
 
-Open each source before citing it. In the implementing code's JSDoc in `src/internal/`, use `@reference` to name and link each paper, standard, dataset or source implementation and summarize what the code uses. Move referenced code out of public declarations, never tag a caller or cite a skill as a source, and remove the reference with the code that uses it.
+Open each source before citing it. In the implementing code's JSDoc in `src/internal/`, use `@reference` to name and link each paper, standard, dataset or source implementation and summarize what the code uses. Move referenced code out of public declarations and never tag a caller. Never cite a skill as a source. Remove the reference with the code that uses it.

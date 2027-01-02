@@ -1,3 +1,4 @@
+import { VIOLIN_BANDS } from "../../internal/templates/violin/VIOLIN_BANDS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -6,18 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareViolinPart } from "../../internal/templates/violin/declareViolinPart";
-import { AutoMovieArchetypeDraw } from "../../primitives/assembly/AutoMovieArchetypeDraw";
-
-const VIOLIN_SOURCE = {
-  type: "web" as const,
-  title: "Stradivari violin nominal dimensions",
-  address: "https://en.wikipedia.org/wiki/Violin",
-} as const;
-const LUTHIER_SOURCE = {
-  type: "web" as const,
-  title: "Luthier setup reference dimensions",
-  address: "https://en.wikipedia.org/wiki/Violin_construction_and_mechanics",
-} as const;
 
 /** Declares a violin with its strings, neck and pegs. */
 export namespace AutoMovieArchetypeViolin {
@@ -37,20 +26,7 @@ export namespace AutoMovieArchetypeViolin {
     mass: "kg", neck: "m", neckThickness: "m", nutSpacing: "m", rib: "m", scale: "m", upperBout: "m", waist: "m",
   };
   /** Published figures of a full-size violin. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> = {
-    bodyLength: AutoMovieArchetypeDraw.value("m", 0.355, VIOLIN_SOURCE),
-    scale: AutoMovieArchetypeDraw.value("m", 0.327, VIOLIN_SOURCE),
-    neck: AutoMovieArchetypeDraw.value("m", 0.138, VIOLIN_SOURCE),
-    upperBout: AutoMovieArchetypeDraw.value("m", 0.168, VIOLIN_SOURCE),
-    waist: AutoMovieArchetypeDraw.value("m", 0.116, VIOLIN_SOURCE),
-    lowerBout: AutoMovieArchetypeDraw.value("m", 0.206, VIOLIN_SOURCE),
-    rib: AutoMovieArchetypeDraw.value("m", 0.03, LUTHIER_SOURCE),
-    neckThickness: AutoMovieArchetypeDraw.value("m", 0.0195, LUTHIER_SOURCE),
-    fingerboard: AutoMovieArchetypeDraw.value("m", 0.0245, LUTHIER_SOURCE),
-    nutSpacing: AutoMovieArchetypeDraw.value("m", 0.0165, LUTHIER_SOURCE),
-    bridgeSpacing: AutoMovieArchetypeDraw.value("m", 0.034, LUTHIER_SOURCE),
-    bridgeHeight: AutoMovieArchetypeDraw.value("m", 0.033, LUTHIER_SOURCE),
-  };
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> = VIOLIN_BANDS;
   /** Colored parts. */
   export type Colored = "back" | "rib" | "belly" | "board" | "bridge" | "string" | "endButton";
   /** Default colors. */

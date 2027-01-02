@@ -1,3 +1,6 @@
+import { FIRE_RING_BANDS } from "../../internal/templates/fireRing/FIRE_RING_BANDS";
+import { FIRE_RING_COLORS } from "../../internal/templates/fireRing/FIRE_RING_COLORS";
+import { FIRE_RING_UNITS } from "../../internal/templates/fireRing/FIRE_RING_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { declareFireRingPart } from "../../internal/templates/fireRing/declareFireRingPart";
@@ -20,25 +23,16 @@ export namespace AutoMovieArchetypeFireRing {
   export type Dimension = "diameter" | "height" | "wall" | "mass";
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    diameter: "m", height: "m", wall: "m", mass: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = FIRE_RING_UNITS;
 
   /** The part that has a color of its own. */
   export type Colored = "wall";
 
   /** The authored colors of a ring. */
-  export const COLORS: Readonly<Record<Colored, string>> = { wall: "#3a3a3a" };
+  export const COLORS: Readonly<Record<Colored, string>> = FIRE_RING_COLORS;
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: Readonly<Record<Kind, Readonly<Record<Dimension, IAutoMovieModelValue>>>> = {
-    campground: {
-      diameter: { value: 30 * 0.0254, unit: "m", source: { type: "document", title: "Belson 30 in fire ring", place: "diameter" } },
-      height: { value: 8 * 0.0254, unit: "m", source: { type: "document", title: "Belson 30 in fire ring", place: "height" } },
-      wall: { value: (3 / 16) * 0.0254, unit: "m", source: { type: "document", title: "Belson 30 in fire ring", place: "wall" } },
-      mass: { value: 42 * 0.45359237, unit: "kg", source: { type: "document", title: "Belson 30 in fire ring", place: "mass" } },
-    },
-  };
+  export const BANDS: Readonly<Record<Kind, Readonly<Record<Dimension, IAutoMovieModelValue>>>> = FIRE_RING_BANDS;
 
   /** The names a caller may choose from. */
   export const CHOICES = { kind: KINDS } as const;
@@ -77,7 +71,7 @@ export namespace AutoMovieArchetypeFireRing {
    *
    * @param params The kind, the plates and the sizes.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareFireRingPart(params, BANDS, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFireRingPart(params);
   }
 }

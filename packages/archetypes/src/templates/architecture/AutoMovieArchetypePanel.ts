@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { declarePanelCutProfile } from "../../internal/templates/AutoMovieArchetypePanel/declarePanelCutProfile";
-import { declarePanelDoubleSwing } from "../../internal/templates/AutoMovieArchetypePanel/declarePanelDoubleSwing";
+import { declarePanelDoubleSwing } from "../../internal/templates/panel-motion/declarePanelDoubleSwing";
 import { declarePanelLeaf } from "../../internal/templates/AutoMovieArchetypePanel/declarePanelLeaf";
-import { declarePanelPivot } from "../../internal/templates/AutoMovieArchetypePanel/declarePanelPivot";
-import { declarePanelSlide } from "../../internal/templates/AutoMovieArchetypePanel/declarePanelSlide";
+import { declarePanelPivot } from "../../internal/templates/panel-motion/declarePanelPivot";
+import { declarePanelSlide } from "../../internal/templates/panel-motion/declarePanelSlide";
 
 /** Reusable architectural panel leaves, pivoting openings, double-swing pairs and sliding panels. */
 export namespace AutoMovieArchetypePanel {

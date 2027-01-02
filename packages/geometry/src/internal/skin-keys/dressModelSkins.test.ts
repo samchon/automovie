@@ -466,9 +466,9 @@ test("cloth over a nearly collapsed blend tells how far it and its unit normals 
   const upper = turned(1, 0.1);
   const whole = turned(0.5, 0.1);
   const last = [(0.5 + whole[0]) / 2, (0.1 + whole[1]) / 2] as const;
-  // The blend shrinks the plane of the turn by sin(0.05 deg). The damping is a quarter of the square of sin(0.25 deg).
-  const ratio: number = Math.sin(0.05 * degree) / Math.sin(0.25 * degree);
-  const left: number = 0.25 / (ratio * ratio + 0.25);
+  // The blend shrinks the plane of the turn by sin(0.05 deg). The default gain peaks at scale 1/32.
+  const ratio: number = 32 * Math.sin(0.05 * degree);
+  const left: number = 1 / (ratio * ratio + 1);
   // The fit lifts all corners by a centimetre and the last one goes along by a part of it, so the face leans.
   const leanAt = (lift: number, own: number): number =>
     Math.atan2(upper[1] + lift - last[1] - own, upper[0] - last[0]);

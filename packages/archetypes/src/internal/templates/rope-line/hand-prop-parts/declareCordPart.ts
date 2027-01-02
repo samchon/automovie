@@ -1,3 +1,4 @@
+import { ROPE_LINE_REFERENCE } from "./ROPE_LINE_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
@@ -19,9 +20,9 @@ const { times } = MEASURE;
  * name, which looks out of the line, so that a plug or a device can be joined there.
  */
 export function declareCordPart(
-  params: AutoMovieArchetypeRopeLine.IPartParams,
-  reference: typeof AutoMovieArchetypeRopeLine.REFERENCE,
+  params: AutoMovieArchetypeRopeLine.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeRopeLine.REFERENCE = ROPE_LINE_REFERENCE;
   const { id: _, ...usual } = reference[params.model ?? "rope"];
   const length: Measure = params.length ?? usual.length;
   const diameter: Measure = params.diameter ?? usual.diameter;

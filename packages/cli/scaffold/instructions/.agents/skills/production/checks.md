@@ -12,7 +12,9 @@ If no built-in kind fits, export `kinds` with `AutoMovieHostProduction.ICheckKin
 
 ## First witness
 
-During verification, run `pnpm run check --subject <name> --only <check> --run` against the first staged passage that supplies a witness. Include the rest of the commissioned scope in the same round.
+During verification, run `pnpm run check --subject <name> --only <check> --run` against the first staged passage that supplies a witness.
+
+Include the rest of the commissioned scope in the same round.
 
 If a witness is missing, throw an error naming it. Return no number and keep the criterion pending.
 
@@ -28,7 +30,9 @@ Verify unmeasured subjects in the rendered view, inspect flagged intervals in a 
 
 ## Motion audit
 
-Audit the whole film with one `AutoMovieCompiler.audit(results)` call over `compiler.staging.compile` outputs in a `kind: "validate"` check. Require `passed` and inspect every failed or unverified entry of `items`.
+Audit the whole film with one `AutoMovieCompiler.audit(results)` call over `compiler.staging.compile` outputs in a `kind: "validate"` check.
+
+Require `passed` and inspect every failed or unverified entry of `items`.
 
 Request `film.attention` with `holds` for intentional stationary beats, and inspect each finding in a draft preview.
 
@@ -38,4 +42,6 @@ Run `pnpm run check --subject <name> --require <stage> --run` at handoff. Requir
 
 Record results and keep failing stages open. Rerun stale checks after source, input or SDK changes.
 
-Use `kind: "delivery"` for AutoMovie renders with published reports. For external assembly, bind the check to the delivered file and measure decoded streams against the profile.
+Use `kind: "delivery"` for AutoMovie renders with published reports.
+
+For external assembly, bind the check to the delivered file and measure decoded streams against the profile.

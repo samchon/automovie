@@ -27,9 +27,14 @@ export async function runPageArchiveChild(
 ): Promise<void> {
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
-  const joined = Buffer.concat(chunks);
-  const input: { spec: unknown; output: string; stages?: string; whole?: string; limits?: IAutoMovieCompilerJobRequest.ILimits } = JSON.parse(
-    joined.toString("utf8"),
+  // Use a dedicated backing store even for short pipe messages.
+  const joined = Buffer.allocUnsafeSlow(chunks.reduce((sum, chunk) => sum + chunk.length, 0));
+  let offset = 0;
+  for (const chunk of chunks) offset += chunk.copy(joined, offset);
+  const text = joined.toString("utf8");
+  const textBytes = 2 * text.length;
+  const input: { spec: unknown; output: string; stages?: string; whole?: string; mode?: "observe" | "bounded"; limits?: IAutoMovieCompilerJobRequest.ILimits } = JSON.parse(
+    text,
   );
   // The trial starts in the entry, after parsing. Keep the pipe buffers
   // only until it has observed their simultaneous ownership.
@@ -42,22 +47,54 @@ export async function runPageArchiveChild(
     );
 
   let trial: IAutoMovieCompilerJobRequest.ITrial | undefined;
+  let releaseSpec: (() => void) | undefined;
   let releaseArchive: (() => void) | undefined;
   function beginTrial(create: typeof AutoMovieCompiler.createJobTrial): IAutoMovieCompilerJobRequest.ITrial {
     if (trial) return trial;
-    const meter = create(input.limits);
+    const meter = create(input.limits, input.mode);
     trial = meter;
-    const releases = chunks.map((chunk) => meter.hold(chunk.buffer));
-    trial.debit("traversed", 2 * inputBytes);
+    const errors: unknown[] = [];
+    const releases: (() => void)[] = [];
+    try {
+      for (const chunk of chunks) releases.push(meter.hold(chunk.buffer));
+      releases.push(meter.reserve(textBytes));
+      meter.debit("traversed", 2 * inputBytes);
+      // Charge the serialized size of the parsed input through the consumer.
+      if ((input.spec !== null && typeof input.spec === "object") || typeof input.spec === "string")
+        releaseSpec = meter.reserve(inputBytes);
+      meter.debit("occurrences");
+      meter.checkpoint?.("archive input");
+    } catch (error) {
+      errors.push(error);
+    }
     chunks.length = 0;
-    for (const release of releases) release();
-    trial.debit("occurrences");
+    for (const release of releases)
+      try {
+        release();
+      } catch (cause) {
+        errors.push(cause);
+      }
+    if (errors.length === 1) throw errors[0];
+    if (errors.length) throw new AggregateError(errors, "Archive input release failed.", { cause: errors[0] });
     return trial;
   }
   function account(): { usage?: IAutoMovieCompilerJobRequest.IUsage } {
     if (!trial) return {};
-    trial.sample("rss", process.resourceUsage().maxRSS * 1024);
-    releaseArchive?.();
+    const errors: unknown[] = [];
+    try {
+      trial.sample("rss", process.resourceUsage().maxRSS * 1024);
+    } catch (error) {
+      errors.push(error);
+    }
+    for (const release of [releaseArchive, releaseSpec])
+      try {
+        release?.();
+      } catch (error) {
+        errors.push(error);
+      }
+    if (errors.length > 1)
+      throw new AggregateError(errors, "Archive accounting failed.", { cause: errors[0] });
+    if (errors.length) throw errors[0];
     return { usage: trial.usage() };
   }
   let kept: number = 0;
@@ -91,6 +128,7 @@ export async function runPageArchiveChild(
         digest: (payload: Uint8Array): Uint8Array => {
           trial?.debit("operations", payload.byteLength);
           trial?.debit("traversed", payload.byteLength);
+          trial?.checkpoint?.("archive digest");
           return createHash("sha256").update(payload).digest();
         },
         ...(process.send && {
@@ -101,11 +139,13 @@ export async function runPageArchiveChild(
         ...(divided && {
           divide(kind: string, shared: unknown) {
             trial?.debit("operations");
+            trial?.checkpoint?.("archive division");
             const answer = prepareWork(divided, kind, shared);
             return (items: readonly unknown[]): unknown[] =>
               items.map((item: unknown): unknown => {
                 trial?.debit("occurrences");
                 trial?.debit("operations");
+                trial?.checkpoint?.("archive item");
                 return answer(item);
               });
           },
@@ -118,18 +158,23 @@ export async function runPageArchiveChild(
       trial.dispatch("writes");
       trial.debit("traversed", prepared.archive.byteLength);
     }
+    trial?.checkpoint?.("archive publication");
     writeFileSync(input.output, prepared.archive);
   } catch (error) {
     const message: string = error instanceof Error
       ? error.message
       : String(error);
-    process.stdout.write(
-      `${reportSentinel} ${JSON.stringify({
-        failure: stage === undefined ? message : `in ${stage}: ${message}`,
-        ...account(),
-        ...(kept > 0 && { kept }),
-      })}\n`,
-    );
+    try {
+      process.stdout.write(
+        `${reportSentinel} ${JSON.stringify({
+          failure: stage === undefined ? message : `in ${stage}: ${message}`,
+          ...account(),
+          ...(kept > 0 && { kept }),
+        })}\n`,
+      );
+    } catch (cause) {
+      throw new AggregateError([error, cause], "Archive failure reporting failed.", { cause: error });
+    }
     throw error;
   }
   process.stdout.write(

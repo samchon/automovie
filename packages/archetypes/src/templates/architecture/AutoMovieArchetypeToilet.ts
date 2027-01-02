@@ -1,3 +1,5 @@
+import { TOILET_BANDS } from "../../internal/templates/toilet/TOILET_BANDS";
+import { selectToiletPart } from "../../internal/templates/toilet/selectToiletPart";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
@@ -6,9 +8,6 @@ import type {
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
-
-import { declareToiletPart } from "../../internal/templates/toilet/declareToiletPart";
-import { AutoMovieArchetypeDraw } from "../../primitives/assembly/AutoMovieArchetypeDraw";
 
 /** A close-coupled toilet against a wall, whose lid and seat ring turn up. */
 export namespace AutoMovieArchetypeToilet {
@@ -91,30 +90,10 @@ export namespace AutoMovieArchetypeToilet {
     width: "m",
   };
 
-  const HIGHLINE_SOURCE = {
-    type: "web" as const,
-    title: "Kohler Highline K-3999 specification sheet",
-    address: "https://techcomm.kohler.com/techcomm/pdf/K-3999_spec_US-CA_Kohler_en.pdf" as const,
-    reads: "bowl front 29-3/4 in (756 mm) from the finished wall, tank 3/4 in (19 mm) off it, 8-5/8 in (219 mm) deep and 18-1/8 in (460 mm) wide with its top 31-1/4 in (794 mm) high, seat holes 16-5/8 in (422 mm) behind the bowl's front",
-  } as const;
-
   /** The published figures and ranges of a close-coupled toilet. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
-  > = {
-    seat: AutoMovieArchetypeDraw.band("m", 0.43, 0.485, {
-      type: "web" as const,
-      title: "2010 ADA Standards",
-      address: "https://www.access-board.gov/ada/" as const,
-      reads: "604.4, the seat 17 to 19 in (430 to 485 mm) above the floor",
-    }),
-    length: AutoMovieArchetypeDraw.value("m", 0.756, HIGHLINE_SOURCE),
-    seatDepth: AutoMovieArchetypeDraw.value("m", 0.422, HIGHLINE_SOURCE),
-    wallGap: AutoMovieArchetypeDraw.value("m", 0.019, HIGHLINE_SOURCE),
-    tankWidth: AutoMovieArchetypeDraw.value("m", 0.46, HIGHLINE_SOURCE),
-    tankDepth: AutoMovieArchetypeDraw.value("m", 0.219, HIGHLINE_SOURCE),
-    tankTop: AutoMovieArchetypeDraw.value("m", 0.794, HIGHLINE_SOURCE),
-  };
+  > = TOILET_BANDS;
 
   /** What has a color of its own. */
   export type Colored = "body" | "ring" | "lid" | "flush";
@@ -175,6 +154,6 @@ export namespace AutoMovieArchetypeToilet {
    * The `lid` counts from shut on the ring, 0, up to `open`, where it stands at rest.
    */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return declareToiletPart(params);
+    return selectToiletPart(params);
   }
 }

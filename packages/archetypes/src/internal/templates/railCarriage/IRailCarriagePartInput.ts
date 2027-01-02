@@ -1,6 +1,6 @@
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
 
-import type { IStandingFittings } from "../transport/vehicle-structures/IStandingFittings";
+import type { IStandingFittings } from "./IStandingFittings";
 import type { E } from "./E";
 import type { IRailCarriageBuild } from "./IRailCarriageBuild";
 import type { RailCarriageColored } from "./RailCarriageColored";

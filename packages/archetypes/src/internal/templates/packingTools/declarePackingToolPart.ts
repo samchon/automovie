@@ -1,3 +1,6 @@
+import { PACKING_TOOLS_REFERENCE } from "./PACKING_TOOLS_REFERENCE";
+import { PACKING_TOOLS_COLORS } from "./PACKING_TOOLS_COLORS";
+import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -20,11 +23,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A retractable box cutter or packing-tape dispenser with coupled unwinding roll thinning. */
 export function declarePackingToolPart(
-  params: AutoMovieArchetypePackingTools.IPartParams,
-  reference: typeof AutoMovieArchetypePackingTools.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypePackingTools.COLORS,
-  units: typeof AutoMovieArchetypePackingTools.UNITS,
+  params: AutoMovieArchetypePackingTools.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypePackingTools.REFERENCE = PACKING_TOOLS_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypePackingTools.COLORS = PACKING_TOOLS_COLORS;
+  const units: typeof AutoMovieArchetypePackingTools.UNITS = PACKING_TOOLS_UNITS;
   const raw = params as Readonly<Record<string, unknown>>;
   const kind = (raw.kind as AutoMovieArchetypePackingTools.Kind | undefined) ?? "boxCutter";
   const row = reference[kind] as Readonly<Record<string, number>>;
@@ -57,7 +60,7 @@ export function declarePackingToolPart(
   const couplings: NonNullable<NonNullable<IAutoMoviePartAssembly["rig"]>["couplings"]>[number][] = [];
 
   const boxFixed = (name: string, w: M, h: M, d: M, at: readonly [M, M, M], m: ReturnType<typeof matter>): void => {
-    ports[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns(at, []), accepts: "base" };
+    ports[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns(at, []), accepts: "support" };
     const leaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
       element: { ...m, shape: { type: "box", width: w, height: h, depth: d } },
       ports: { base: { frame: identity, accepts: "both" } },
@@ -107,14 +110,14 @@ export function declarePackingToolPart(
         [0, AutoMovieArchetypeMeasure.sum([bodyThickness, AutoMovieArchetypeMeasure.product([0.5, bladeThickness])]), AutoMovieArchetypeMeasure.product([0.5, bladeLength])],
         [{ axis: "x", degrees: 90 }],
       ),
-      accepts: "base",
+      accepts: "support",
     };
     ports.sliderMount = {
       frame: AutoMovieArchetypeLocalFrame.turns(
         [0, AutoMovieArchetypeMeasure.sum([bodyThickness, sliderRise]), AutoMovieArchetypeMeasure.product([0.5, bodyLength])],
         [{ axis: "x", degrees: 90 }],
       ),
-      accepts: "base",
+      accepts: "support",
     };
     uses.blade = AutoMovieArchetypePart.use(bladeLeaf);
     uses.slider = AutoMovieArchetypePart.use(sliderLeaf);
@@ -232,14 +235,14 @@ export function declarePackingToolPart(
         [0, AutoMovieArchetypeMeasure.product([0.5, rollDiameter]), AutoMovieArchetypeMeasure.product([-1, rollDiameter])],
         [{ axis: "z", degrees: 90 }],
       ),
-      accepts: "base",
+      accepts: "support",
     };
     ports.rollerMount = {
       frame: AutoMovieArchetypeLocalFrame.turns(
         [0, AutoMovieArchetypeMeasure.difference(rollDiameter, rollerDrop), AutoMovieArchetypeMeasure.product([-0.5, rollDiameter])],
         [{ axis: "z", degrees: 90 }],
       ),
-      accepts: "base",
+      accepts: "support",
     };
     uses.roll = AutoMovieArchetypePart.use(rollLeaf);
     uses.roller = AutoMovieArchetypePart.use(rollerLeaf);

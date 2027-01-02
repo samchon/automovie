@@ -11,7 +11,10 @@ const horse: AutoMovieArchetypeHorse.IPartParams = {
 };
 
 /** Distinguish unladen, nursing, newborn and fitted subjects at declaration time. */
-export const HORSE_INPUTS = {
+export const HORSE_INPUTS: Readonly<Record<
+  "horse" | "cob" | "mare" | "foal" | "harness",
+  AutoMovieArchetypeHorse.IPartParams
+>> = {
   horse,
   // Independent synthetic input: shorter in the leg and rounder than the cohort.
   cob: { ...horse, withersHeight: 1.42, girth: 1.84, massKg: 480 },
@@ -33,4 +36,4 @@ export const HORSE_INPUTS = {
       },
     },
   },
-} as const satisfies Readonly<Record<string, AutoMovieArchetypeHorse.IPartParams>>;
+};

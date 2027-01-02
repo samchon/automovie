@@ -1,6 +1,7 @@
+import { STAGE_FITTED_CARRIER_PUBLIC_REFERENCE } from "../../internal/templates/stageFittedCarrier/STAGE_FITTED_CARRIER_PUBLIC_REFERENCE";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { STAGE_FITTED_CARRIER_COLORS } from "../../internal/templates/props-equipment/stage-prop-geometry/STAGE_FITTED_CARRIER_COLORS";
-import { STAGE_FITTED_CARRIER_REFERENCE } from "../../internal/templates/props-equipment/stage-prop-geometry/STAGE_FITTED_CARRIER_REFERENCE";
+import { STAGE_FITTED_CARRIER_COLORS } from "../../internal/templates/stageFittedCarrier/STAGE_FITTED_CARRIER_COLORS";
+
 import { declareStageFittedCarrierPart } from "../../internal/templates/stageFittedCarrier/declareStageFittedCarrierPart";
 
 /** A carrier fitted to the padded two-handed sword. */
@@ -54,11 +55,7 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
    * One complete layout for display and for callers without a measured fitted
    * carrier. Its sizes are estimates that an author can state over.
    */
-  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
-    ...STAGE_FITTED_CARRIER_REFERENCE,
-    display: 1.16,
-    mass: 0.25,
-  };
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = STAGE_FITTED_CARRIER_PUBLIC_REFERENCE;
 
   /** The sword the carrier is made for and its scene identity. */
   export interface IParams
@@ -100,7 +97,7 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
   }
 
   /** Declare a fitted stage carrier standing on its base with `mouth`, `seated`, `opening` and `belt`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareStageFittedCarrierPart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareStageFittedCarrierPart(params);
   }
 }

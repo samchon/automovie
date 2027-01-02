@@ -26,7 +26,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
   );
   if (!followed.success) return followed;
   const follow = followed.value;
-  const bearer: IGarmentTouch = prepareGarmentTouch(
+  const bearer: ReturnType<typeof prepareGarmentTouch> = prepareGarmentTouch(
     sheet,
     neutral,
     skin.thickness,
@@ -100,6 +100,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
       thread: cloth.thread,
       tolerance: cloth.tolerance,
       anchors,
+      bearer,
       middle,
       choose: stated?.choose,
       indices: cloth.indices,
@@ -112,7 +113,9 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
       under: [{ touch: bearer, gap: cloth.clearance, solid: true }],
     });
     const errors = [...stated?.errors ?? [], ...found];
-    const bound: ReturnType<typeof follow> = follow(chart, anchors);
+    // A held opening keeps the carrier position through relaxation. Bind
+    // those particles to the chosen face even when a hinge cuts a grid cell.
+    const bound: ReturnType<typeof follow> = follow(chart, anchors, cloth.held, tolerance);
     if (!bound.success)
       return errors.length
         ? { success: false, errors: [...bound.errors, ...errors], value: null }
@@ -151,7 +154,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
       }));
       const movement = settle(places, pierced && ((face, other) => {
         (pairs ??= []).push(face, other);
-      }));
+      }), bearer);
       if (unturned && turns) for (const face of turns) unturned(face);
       if (pierced && pairs)
         for (let i = 0; i < pairs.length; i += 2) pierced(pairs[i]!, pairs[i + 1]!);

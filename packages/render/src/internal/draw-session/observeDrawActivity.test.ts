@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type { IAutoMovieRenderDrawActivity } from "../../draw/IAutoMovieRenderDrawActivity";
 import { observeDrawActivity } from "./observeDrawActivity";
 
@@ -27,7 +27,25 @@ describe("observeDrawActivity", (): void => {
     assert.ok(completion?.type === "acknowledged");
     assert.equal(completion.stage, "navigate");
     assert.equal(completion.budgetMilliseconds, 600_000);
+    assert.ok(Number.isFinite(completion.elapsedMilliseconds));
     assert.ok(completion.elapsedMilliseconds >= 0);
+  });
+
+  test("propagates a failed completion clock without announcing a false acknowledgement", async (): Promise<void> => {
+    const fault = new Error("clock unavailable");
+    const seen: string[] = [];
+    const clock = vi.spyOn(performance, "now").mockReturnValueOnce(4)
+      .mockImplementationOnce((): never => { throw fault; });
+    try {
+      await assert.rejects(observeDrawActivity(
+        (event) => { seen.push(event.type); },
+        operation,
+        async () => { seen.push("run"); },
+      ), (error: unknown): boolean => error === fault);
+    } finally {
+      clock.mockRestore();
+    }
+    assert.deepEqual(seen, ["requested", "run"]);
   });
 
   test("leaves a rejected operation at its request and rethrows its error", async (): Promise<void> => {

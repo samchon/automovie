@@ -1,5 +1,5 @@
 import { AutoMovieHumanHairColor } from "@automovie/human";
-import { preparePhotoHairMatcher } from "@automovie/recovery/photo";
+import { preparePhotoHairMatcher } from "@automovie/recovery";
 
 const { value: match } = preparePhotoHairMatcher(AutoMovieHumanHairColor.SWATCHES);
 

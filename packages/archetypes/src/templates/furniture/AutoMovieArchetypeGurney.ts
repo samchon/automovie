@@ -1,3 +1,4 @@
+import { GURNEY_BANDS } from "../../internal/templates/gurney/GURNEY_BANDS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
@@ -9,15 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareGurneyPart } from "../../internal/templates/gurney/declareGurneyPart";
-import { AutoMovieArchetypeDraw } from "../../primitives/assembly/AutoMovieArchetypeDraw";
-import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
-
-const INCH: number = AutoMovieArchetypeUnits.INCH;
-const PRIME_SOURCE = {
-  type: "web" as const,
-  title: "Stryker Prime Series stretchers specification sheet",
-  address: "https://www.stryker.com/us/en/acute-care/products/prime-series-stretchers.html",
-} as const;
 
 /** Constructs a stretcher that rolls and lifts, with long-edge seat frames. */
 export namespace AutoMovieArchetypeGurney {
@@ -108,14 +100,7 @@ export namespace AutoMovieArchetypeGurney {
   };
 
   /** The published sizes. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> = {
-    width: AutoMovieArchetypeDraw.value("m", 26 * INCH, { ...PRIME_SOURCE, reads: "the patient surface" }),
-    length: AutoMovieArchetypeDraw.value("m", 75.25 * INCH, { ...PRIME_SOURCE, reads: "the patient surface" }),
-    overallLength: AutoMovieArchetypeDraw.value("m", 85 * INCH, PRIME_SOURCE),
-    overallWidth: AutoMovieArchetypeDraw.value("m", 26 * INCH, { ...PRIME_SOURCE, reads: "with the siderails down" }),
-    litter: AutoMovieArchetypeDraw.band("m", 0.527, 0.864, { ...PRIME_SOURCE, reads: "the height range" }),
-    thickness: AutoMovieArchetypeDraw.value("m", 0.14, PRIME_SOURCE),
-  };
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> = GURNEY_BANDS;
 
   /** Reference empty mass in kilograms. */
   export const REFERENCE = { mass: 100 } as const;

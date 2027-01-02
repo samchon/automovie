@@ -1,3 +1,4 @@
+import { IS_LITTLE_ENDIAN } from "../../wave/IS_LITTLE_ENDIAN";
 import { object } from "../properties/object";
 import { ACCESSOR_COMPONENTS } from "./ACCESSOR_COMPONENTS";
 import { ACCESSOR_SHAPES } from "./ACCESSOR_SHAPES";
@@ -87,6 +88,3 @@ export function readAccessorFloat32(
     (length: number): Float32Array => new Float32Array(length),
   );
 }
-
-const IS_LITTLE_ENDIAN: boolean =
-  new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;

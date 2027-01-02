@@ -1,7 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { STATE } from "../free-flight/STATE";
-import { pushBody } from "../free-flight/pushBody";
 import { readWays } from "../free-flight/readWays";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseFlight } from "./ILooseFlight";
@@ -13,6 +12,7 @@ import { boundFlown } from "./boundFlown";
 import { countWayWork } from "./countWayWork";
 import { listNearPairs } from "./listNearPairs";
 import { prepareNearing } from "./prepareNearing";
+import { pushLooseRigids } from "./pushLooseRigids";
 import { reachesOthers } from "./reachesOthers";
 import { readMomenta } from "./readMomenta";
 import { readMover } from "./readMover";
@@ -56,26 +56,7 @@ export function flyFrame(
   if (budget.left < cost) return null;
   // A free impulse changes the outgoing rate before flight and before the
   // swept contact test. Keep the incoming state intact for a coupled solve.
-  let from: ILooseState = given;
-  if (start === span.start && span.pushes.length > 0) {
-    const states: Float64Array = given.rigids.slice();
-    // prepareSpan groups pushes by rigid in declaration order.
-    for (let first: number = 0; first < span.pushes.length;) {
-      const { rigid } = span.pushes[first]!;
-      const { shape, mass } = rigids[rigid]!;
-      const offset: number = STATE * rigid;
-      let last: number = first + 1;
-      while (last < span.pushes.length && span.pushes[last]!.rigid === rigid) ++last;
-      states.set(pushBody(
-        { body: shape, mass, outside: span.outside[rigid]! },
-        given.rigids.subarray(offset, offset + STATE),
-        start,
-        span.pushes.slice(first, last).map(({ push }) => push),
-      ), offset);
-      first = last;
-    }
-    from = { ...given, rigids: states, momenta: readMomenta(rigids, states, start) };
-  }
+  const from = pushLooseRigids(one, span, given, start);
   if (!turnsEvenly(one, from, start, end)) return null;
   const frames: readonly Float64Array[] = span.meets.length > 0
     ? solids.map(({ rigid, shift }, solid) =>

@@ -19,6 +19,8 @@ type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, string>;
 export function buildAssembly(input: {
   readonly parts: Readonly<Record<string, {
     readonly shape: Bind<IAutoMoviePartLeaf.Shape>;
+    /** Name the moving leaf that carries this placement in its local frame. */
+    readonly carrier?: string;
     readonly at?: Point;
     readonly frame?: Bind<IAutoMoviePartDeclaredFrame>;
     readonly material?: string;
@@ -50,6 +52,7 @@ export function buildAssembly(input: {
   readonly sites?: Readonly<Record<string, Bind<IAutoMoviePartLeaf.ISurface>>>;
   readonly partSites?: Readonly<Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>>>;
   readonly ports?: Readonly<Record<string, IAutoMoviePartPort>>;
+  readonly partPorts?: Readonly<Record<string, { readonly part: string; readonly port: string }>>;
   readonly bands?: IAutoMoviePartAssembly["bands"];
   readonly bends?: IAutoMoviePartAssembly["bends"];
   readonly lines?: IAutoMoviePartAssembly["lines"];
@@ -61,10 +64,15 @@ export function buildAssembly(input: {
   const framePorts: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
   };
+  const mounts = new Map<string, Record<string, IAutoMoviePartPort>>();
+  mounts.set("frame", framePorts);
   for (const [name, spec] of Object.entries(input.parts)) {
-    framePorts[`part:${name}`] = {
+    const carrier = spec.carrier ?? "frame";
+    const ports: Record<string, IAutoMoviePartPort> = mounts.get(carrier) ?? {};
+    mounts.set(carrier, ports);
+    ports[`part:${name}`] = {
       frame: spec.frame ?? AutoMovieArchetypeLocalFrame.turns(spec.at ?? [0, 0, 0], []),
-      accepts: "base",
+      accepts: "support",
     };
   }
   for (const [name, port] of Object.entries(input.ports ?? {})) framePorts[name] = port;
@@ -85,13 +93,13 @@ export function buildAssembly(input: {
         ...(spec.hollow === undefined ? {} : { hollow: spec.hollow }),
         weight: spec.weight ?? { type: "allocated" },
       },
-      ports: { base: { frame: identity, accepts: "both" }, ...(spec.ports ?? {}) },
+      ports: { base: { frame: identity, accepts: "both" }, ...mounts.get(name), ...(spec.ports ?? {}) },
       ...(spec.sites === undefined ? {} : { sites: spec.sites }),
       ...(spec.drawing === undefined ? {} : { drawing: spec.drawing }),
       ...(spec.yields === undefined ? {} : { yields: spec.yields }),
     });
     uses[name] = AutoMovieArchetypePart.use(leaf);
-    const from = AutoMovieArchetypePart.ref("frame", `part:${name}`);
+    const from = AutoMovieArchetypePart.ref(spec.carrier ?? "frame", `part:${name}`);
     const to = AutoMovieArchetypePart.ref(name, "base");
     if (spec.motion === undefined) {
       joins[name] = AutoMovieArchetypePart.fixed(from, to);
@@ -116,6 +124,9 @@ export function buildAssembly(input: {
   };
   for (const name of Object.keys(input.ports ?? {})) {
     ports[name] = AutoMovieArchetypePart.ref("frame", name);
+  }
+  for (const [name, ref] of Object.entries(input.partPorts ?? {})) {
+    ports[name] = AutoMovieArchetypePart.ref(ref.part, ref.port);
   }
   const sites: Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>> = {};
   for (const name of Object.keys(measured)) {

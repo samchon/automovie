@@ -15,38 +15,45 @@ import { measureRegionReserve } from "./measureRegionReserve";
  * each asks for.
  *
  * @param near Rounding of a place, metres.
+ * @param cyclic Whether the solver owns plain numeric sides that can be checked in any order.
  */
 export function clampMassPlace(
   place: ILevelPoint,
   regions: readonly IKept[],
   rule: "wished" | "kept" | "inner",
   near: number,
+  cyclic: boolean = false,
 ): ILevelPoint {
   if (!regions.length) return place;
   if (regions.length === 1) return clampOne(place, regions[0]!, rule, near);
   const habit: boolean = rule !== "wished" &&
     regions.some(({ habit }) => habit);
   const sides: readonly ILevelSide[] = regions.flatMap(
-    ({ whole, habit: own }) => (habit && own ? own : whole).sides,
+    (region) => (habit ? region.habit ?? region.whole : region.whole).sides,
   );
-  const corners: readonly ILevelPoint[] = listRegionCorners(sides, near);
+  // A common corner rules out the separate-clamp fallback. An accepted place
+  // then needs no other corner unless the rule shrinks the whole footprint.
+  const firstOnly: boolean = cyclic && (rule !== "inner" || habit) &&
+    sides.every(({ x, z, most }) => most - x * place.x - z * place.z >= -near);
+  const corners: readonly ILevelPoint[] = listRegionCorners(sides, near, cyclic, firstOnly);
   if (!corners.length) {
     const each: readonly ILevelPoint[] = regions.map((region) =>
       clampOne(place, region, rule, near),
     );
     return meanOf(each);
   }
+  if (firstOnly) return place;
   return clampRegion(place, { sides, corners }, rule, habit, near);
 }
 
 function clampOne(
   place: ILevelPoint,
-  { whole, habit: own }: IKept,
+  region: IKept,
   rule: "wished" | "kept" | "inner",
   near: number,
 ): ILevelPoint {
-  const habit: boolean = rule !== "wished" && own !== null;
-  return clampRegion(place, habit ? own! : whole, rule, habit, near);
+  const own: ILevelRegion | null = rule === "wished" ? null : region.habit;
+  return clampRegion(place, own ?? region.whole, rule, own !== null, near);
 }
 
 function clampRegion(

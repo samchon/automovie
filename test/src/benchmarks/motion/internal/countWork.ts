@@ -7,6 +7,7 @@ import type { IAutoMovieCompilerExecution } from "@automovie/compiler";
 export function countWork(): countWork.ICounter {
   const counts: Map<string, number> = new Map();
   const pending: Map<string, number> = new Map();
+  const modes = new Map<string, string>();
   const snapshot = (
     entries: Map<string, number>,
   ): Readonly<Record<string, number>> =>
@@ -14,6 +15,10 @@ export function countWork(): countWork.ICounter {
       [...entries].sort(([a], [b]): number => a < b ? -1 : a > b ? 1 : 0),
     );
   function add(key: string, amount = 1, mode: "add" | "set" | "peak" = "add"): void {
+    if (!key || !Number.isSafeInteger(amount) || amount < 0 ||
+        !["add", "set", "peak"].includes(mode) || (modes.has(key) && modes.get(key) !== mode))
+      throw new Error("Invalid count or changed aggregation for " + key);
+    modes.set(key, mode);
     for (const map of [counts, pending]) {
       const prior = map.get(key) ?? 0;
       map.set(key, mode === "peak" ? Math.max(prior, amount)
@@ -27,6 +32,7 @@ export function countWork(): countWork.ICounter {
       add(key);
     },
     read: () => snapshot(counts),
+    modes: () => Object.fromEntries(modes),
     workSinceLast: () => {
       const work = snapshot(pending);
       pending.clear();
@@ -47,6 +53,9 @@ export declare namespace countWork {
 
     /** How often each work was done until now. Work that was never done has no entry. */
     read(): Readonly<Record<string, number>>;
+
+    /** Aggregation applied to each observed counter. */
+    modes(): Readonly<Record<string, string>>;
 
     /** Take the work of one interval without losing it from the total. */
     workSinceLast(): Readonly<Record<string, number>>;

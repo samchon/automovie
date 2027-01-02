@@ -61,12 +61,18 @@ export function followMeasures(
       return statement.type === "addition" && statement.follows !== undefined &&
         (statement.law.type === "lag" || (statement.law.type === "decay" && statement.law.start === "motion"));
     }) ? known : undefined;
+  let retained: Map<number, IFollowedMeasure> | undefined;
   for (const number of numbers) {
     const { statement, address, from, to } = staging.statements[number]!;
     if (statement.type !== "addition" || statement.follows === undefined)
       continue;
     const { factors, measure } = statement.follows;
-    const prior: IFollowedMeasure | undefined = before.find(({ addition }) => addition === number);
+    if (!retained && before.length > 0) {
+      retained = new Map();
+      for (const one of before)
+        if (!retained.has(one.addition)) retained.set(one.addition, one);
+    }
+    const prior: IFollowedMeasure | undefined = retained?.get(number);
     if (
       prior !== undefined &&
       (readsForce(measure) ||

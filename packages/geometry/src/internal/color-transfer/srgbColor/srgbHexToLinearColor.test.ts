@@ -5,6 +5,16 @@ import { powBinary64 } from "../../binary64/binary64Operations";
 import { linearColorToSrgbHex } from "./linearColorToSrgbHex";
 import { srgbHexToLinearColor } from "./srgbHexToLinearColor";
 
+const nextUp = (value: number): number => {
+  if (value === 0) return Number.MIN_VALUE;
+  const buffer = new ArrayBuffer(8);
+  const f64 = new Float64Array(buffer);
+  const u64 = new BigUint64Array(buffer);
+  f64[0] = value;
+  u64[0] += value > 0 ? 1n : -1n;
+  return f64[0]!;
+};
+
 describe("srgbHexToLinearColor", (): void => {
   test("decodes IEC 61966-2-1 linear channels across the 0.04045 knee and normalizes mixed-case hex", (): void => {
     // Byte 10 -> 10/255 = 0.039215686 <= 0.04045 -> linear = (10 / 255) / 12.92;
@@ -32,6 +42,25 @@ describe("srgbHexToLinearColor", (): void => {
       assert.equal(decoded.hex, `#${pair}${pair}${pair}`);
       assert.equal(linearColorToSrgbHex(decoded), decoded.hex);
     }
+  });
+
+  test("matches independently established channel values on both sides of the 0.04045 knee", (): void => {
+    // 10/255 <= 0.04045 (linear branch) and 11/255 > 0.04045 (power branch); literals worked out in decimal arithmetic.
+    const low = srgbHexToLinearColor("#0a0a0a");
+    const high = srgbHexToLinearColor("#0b0b0b");
+    assert.ok(Object.is(low.r, 0.003035269835488375), `${low.r}`);
+    // Reference for the represented binary64 base b = (11/255 + 0.055) / 1.055:
+    // b = 0.09302109469380170914.... Exact b^(decimal 2.4) =
+    // 0.00334653576389916004087..., nearest binary64 0.00334653576389916.
+    // The source passes binary64 2.4 = 2.39999999999999991118..., whose exact power is
+    // 0.00334653576389916074677... (about 1.628 output ULPs above decimal 2.4, before
+    // power rounding; its nearest binary64 is 0.003346535763899161). Four output ULPs
+    // covers 1.628 for exponent representation + <=1 for fdlibm e_pow + 0.5 literal
+    // rounding = 3.128 < 4, independently of the observed result.
+    const exact = 0.00334653576389916;
+    const ulp = Math.abs(nextUp(high.r) - high.r);
+    assert.ok(Math.abs(high.r - exact) <= 4 * ulp, `${high.r} vs ${exact} (${Math.abs(high.r - exact) / ulp} ulps)`);
+    assert.ok(low.r < high.r);
   });
 
   test("refuses malformed, shorthand, alpha-carrying, non-hexadecimal or empty strings", (): void => {

@@ -50,7 +50,18 @@ export function boundWalk(
   if (!prefix) return flown.touches && flown.stopped === null && flown.touches.length > 1
     ? boundReflections(given, { ...flown, touches: flown.touches, stopped: null }) : Infinity;
   const together = joinRelease(flown);
-  return together ? compareWalk(given, { ...flown, marks: together.marks }, prefix, together) : Infinity;
+  if (!together) return Infinity;
+  const joined = { ...flown, marks: together.marks };
+  let required = Infinity;
+  const common = compareWalk(given, joined, prefix, together, (from) => { required = from; });
+  if (required === Infinity) return common;
+  // The last incoming step may be just a few clock ticks. Reprove
+  // the overlapping spans under both laws, including the extra drift.
+  // If the enlarged window still reaches the prefix, leave it unknown.
+  const overlap = prefix.findIndex((span) => span.to > required);
+  if (overlap < 0 || overlap + 1 >= prefix.length) return Infinity;
+  prefix.length = overlap + 1;
+  return compareWalk(given, joined, prefix, together);
 }
 
 /** Compare the stored laws, or a common enclosure with an independent release witness. */
@@ -59,6 +70,7 @@ function compareWalk(
   { ways, marks, first, missed }: Pick<IFlown, "ways" | "marks" | "first" | "missed">,
   prefix: IFlightSpan[] | undefined,
   together?: NonNullable<ReturnType<typeof joinRelease>>,
+  earlierStart?: (from: number) => void,
 ): number {
   if (first < 0) return 0;
   const { body, ball, equal, distance, angle, near } = given;
@@ -111,7 +123,8 @@ function compareWalk(
     let grip: IFlightGrip | null = null;
     let supported: number | undefined;
     if (at > first) {
-      const crossed: ReturnType<typeof boundCrossing> = boundCrossing(given, ahead, parts, since, gap, spans);
+      const crossed: ReturnType<typeof boundCrossing> = boundCrossing(given, ahead, parts, since, gap, spans,
+        ahead[0]?.way === ways[first] && since > begin ? earlierStart : undefined);
       if (!crossed || !admits(crossed.most)) return Infinity;
       ({ gap, grip, until: since } = crossed);
       supported = crossed.supported;

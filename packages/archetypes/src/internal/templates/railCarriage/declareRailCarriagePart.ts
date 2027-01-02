@@ -15,8 +15,8 @@ import { AutoMovieArchetypeBandRoll } from "../../../primitives/physics/AutoMovi
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
-import { STANDING_BUILD } from "../transport/vehicle-structures/STANDING_BUILD";
-import { STANDING_COLORS } from "../transport/vehicle-structures/STANDING_COLORS";
+import { STANDING_BUILD } from "./STANDING_BUILD";
+import { STANDING_COLORS } from "./STANDING_COLORS";
 import type { E } from "./E";
 import type { IRailCarriageBuild } from "./IRailCarriageBuild";
 import type { IRailCarriagePartInput } from "./IRailCarriagePartInput";
@@ -124,6 +124,9 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
   const box = (owner: string, key: string, w: E, h: E, d: E, xyz: Pt, matter = steelM()) =>
     addLeaf(owner, key, { type: "box", width: w, height: h, depth: d }, matter, idFrame(xyz));
 
+  const groups: IAutoMoviePartAssembly.IGroup[] = [];
+  const childDrawings: Record<string, NonNullable<IAutoMoviePartLeaf["drawing"]>> = {};
+
   // Floor, roof, couplers, end gangway walls.
   box("body", "floor", 2 * (halfW - threshold), floor - under, 2 * endZ, [0, 0.5 * (under + floor), 0], steelM("#7a7f85"));
   box("body", "roof", 2 * halfW, build.height - ceiling, 2 * endZ, [0, 0.5 * (ceiling + build.height), 0], steelM("#aeb2b6"));
@@ -135,13 +138,7 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
   }
 
   // Sides: sills, headers, glazing, paired sliding doors, grab poles, rowed seats.
-  for (const [side, sign] of SIDES) {
-    const plate = (owner: string, key: string, [inner, outer]: readonly [number, number], [low, high]: readonly [number, number], [aft, fore]: readonly [number, number], matter = steelM()) =>
-      box(owner, key, outer - inner, high - low, fore - aft, [0.5 * sign * (inner + outer), 0.5 * (low + high), 0.5 * (aft + fore)], matter);
-
-    plate("body", `${side}Edge`, [halfW - threshold, halfW], [under, floor], [-endZ, endZ], steelM("#7a7f85"));
-    plate("body", `${side}Header`, [halfW - wall, halfW], [head, ceiling], [-endZ, endZ]);
-
+  const sides = SIDES.map(([side, sign]) => {
     // Continuous sill/lintel/window intervals between doorways.
     const doorways = [...build.doorways[side]].sort((a, b) => a.station - b.station);
     const intervals: [number, number][] = [];
@@ -150,20 +147,62 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
       const lo = station - door.leaf;
       const hi = station + door.leaf;
       if (lo > cursor) intervals.push([cursor, lo]);
-      cursor = Math.max(cursor, hi);
+      if (hi > cursor) cursor = hi;
     }
     if (cursor < endZ) intervals.push([cursor, endZ]);
-    intervals.forEach(([aft, fore], gi) => {
+    const windows = intervals.map(([aft, fore]) => {
+      const span = fore - aft;
+      if (!(win.pitch > 0 && win.pitch < Infinity)) return { aft, fore, cells: 0 };
+      // Preserve the original product comparison at rounded pitch boundaries.
+      const estimate = span <= win.pitch ? 1 : Math.ceil(span / win.pitch);
+      const cells = estimate > 1 && (estimate - 1) * win.pitch >= span
+        ? estimate - 1
+        : estimate * win.pitch < span ? estimate + 1 : estimate;
+      return { aft, fore, cells };
+    });
+    return { side, sign, doorways, windows };
+  });
+  // Preflight both walls before emitting even the first post and pane.
+  const windowCells = sides.reduce((total, { windows }) =>
+    total + windows.reduce((n, { cells }) => n + cells, 0), 0);
+  const maxCells = Math.floor((0xffff_ffff - Object.keys(uses).length) / 2)
+    - sides.reduce((n, { windows }) => n + windows.length + 1, 0);
+  const oversizedRow = sides.some(({ windows }) =>
+    windows.some(({ cells }) => !(cells <= 0xffff_ffff)));
+  if (!oversizedRow && windowCells > maxCells) {
+    groups.push({
+      count: { name: "windowCells", value: windowCells, least: 1, most: maxCells, reason: "Each window needs a post and pane." },
+      index: "windowCell",
+    });
+  }
+  for (const { side, sign, doorways, windows } of sides) {
+    const plate = (owner: string, key: string, [inner, outer]: readonly [number, number], [low, high]: readonly [number, number], [aft, fore]: readonly [number, number], matter = steelM()) =>
+      box(owner, key, outer - inner, high - low, fore - aft, [0.5 * sign * (inner + outer), 0.5 * (low + high), 0.5 * (aft + fore)], matter);
+
+    plate("body", `${side}Edge`, [halfW - threshold, halfW], [under, floor], [-endZ, endZ], steelM("#7a7f85"));
+    plate("body", `${side}Header`, [halfW - wall, halfW], [head, ceiling], [-endZ, endZ]);
+    windows.forEach(({ aft, fore, cells }, gi) => {
       plate("body", `${side}Sill${gi}`, [halfW - wall, halfW], [floor, floor + win.sill], [aft, fore]);
       plate("body", `${side}Lintel${gi}`, [halfW - wall, halfW], [head - win.lintel, head], [aft, fore]);
-      const span = fore - aft;
-      const cells = Math.max(1, Math.ceil(span / win.pitch));
-      const cell = span / cells;
+      if (cells === 0) return;
+      if (!(cells >= 1 && cells <= 0xffff_ffff)) {
+        groups.push({
+          count: { name: "windowCells", value: cells, least: 1, reason: "Windows divide the wall between doorways." },
+          index: "windowCell",
+        });
+        return;
+      }
+      if (oversizedRow || windowCells > maxCells) return;
+      const cell = (fore - aft) / cells;
       for (let ci = 0; ci < cells; ci++) {
         const z0 = aft + ci * cell;
         plate("body", `${side}Post${gi}_${ci}`, [halfW - wall, halfW], [floor + win.sill, head - win.lintel], [z0, z0 + win.post]);
         const gx = sign * (halfW - 0.5 * wall);
-        box("body", `${side}Pane${gi}_${ci}`, PANE, head - win.lintel - (floor + win.sill), Math.max(0.01, cell - win.post), [gx, 0.5 * (floor + win.sill + head - win.lintel), z0 + win.post + 0.5 * Math.max(0.01, cell - win.post)], glassM);
+        const paneDepth = AutoMovieArchetypeMeasure.greatest([
+          0.01,
+          AutoMovieArchetypeMeasure.difference(cell, win.post),
+        ]);
+        box("body", `${side}Pane${gi}_${ci}`, PANE, head - win.lintel - (floor + win.sill), paneDepth, [gx, 0.5 * (floor + win.sill + head - win.lintel), AutoMovieArchetypeMeasure.sum([z0 + win.post, AutoMovieArchetypeMeasure.product([0.5, paneDepth])])], glassM);
       }
     });
 
@@ -194,16 +233,45 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     // Rowed double seats along each stretch.
     build.rows.forEach(({ station, count: rows, side: only }, stretch) => {
       if (only !== undefined && only !== side) return;
+      const most = Math.floor(0xffff_ffff / (only === undefined ? 6 : 3));
+      if (!Number.isInteger(rows) || rows < 0 || rows > most) {
+        if (only !== undefined || side === SIDES[0][0])
+          groups.push({
+            count: { name: `rows.${stretch}.count`, value: rows, least: 0, most, reason: "A seating stretch has a whole number of rows." },
+            index: "row",
+          });
+        return;
+      }
       const sx = sign * (halfW - wall - seat.width);
       const sw = 2 * seat.width;
       const baseH = diff(seatHeight, seat.pad);
       const padTop = sum(floor, seatHeight);
-      for (let ri = 0; ri < rows; ri++) {
-        const rz = station + ri * seat.pitch;
-        const key = `${side}Seat${stretch}_${ri}`;
-        box("body", `${key}Base`, sw, baseH, seat.depth, [sx, sum(floor, half(baseH)), rz + 0.5 * seat.depth], steelM("#5b6168"));
-        box("body", `${key}Pad`, sw, seat.pad, seat.depth, [sx, diff(padTop, 0.5 * seat.pad), rz + 0.5 * seat.depth], seatM);
-        box("body", `${key}Back`, sw, seat.back, seat.backThickness, [sx, sum(padTop, 0.5 * seat.back), rz - 0.5 * seat.backThickness], seatM);
+      const rz = sum(station, AutoMovieArchetypeMeasure.product([{ dimension: "{row}" }, seat.pitch]));
+      const prefix = `body-${side}Seat${stretch}_`;
+      const parts: Record<string, IAutoMoviePartUse> = {};
+      const mounts: Record<string, IAutoMoviePartPort> = {};
+      const connections: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+      const piece = (name: string, height: E, depth: number, y: E, z: E, matter: AutoMovieArchetypeMatter.Matter) => {
+        const id = `${prefix}{row}${name}`;
+        parts[id] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+          element: { ...matter, shape: { type: "box", width: sw, height, depth } },
+          ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
+        }));
+        mounts[`m-${id}`] = AutoMovieArchetypeLocalFrame.port(idFrame([sx, y, z]), "support");
+        connections[id] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", `m-${id}`), AutoMovieArchetypePart.ref(id, "origin"));
+      };
+      piece("Base", baseH, seat.depth, sum(floor, half(baseH)), sum(rz, 0.5 * seat.depth), steelM("#5b6168"));
+      piece("Pad", seat.pad, seat.depth, diff(padTop, 0.5 * seat.pad), sum(rz, 0.5 * seat.depth), seatM);
+      piece("Back", seat.back, seat.backThickness, sum(padTop, 0.5 * seat.back), diff(rz, 0.5 * seat.backThickness), seatM);
+      groups.push({
+        index: "row",
+        count: { name: `rows.${stretch}.count`, value: rows, least: 0, most, reason: "A seating stretch has a whole number of rows." },
+        each: { uses: parts, joins: connections, childPorts: { body: mounts } },
+      });
+      for (const [id, drawing] of Object.entries(drawings ?? {})) {
+        if (!id.startsWith(prefix) || drawing === undefined) continue;
+        const match = /^(0|[1-9][0-9]*)(Base|Pad|Back)$/.exec(id.slice(prefix.length));
+        if (match && Number(match[1]) < rows) childDrawings[id] = drawing;
       }
       if (side === "far" && rows > 0 && frameSites.body!.seat === undefined) {
         frameSites.body!.seat = AutoMovieArchetypeContact.seat({ frame: idFrame([-(aisle + 0.5 * seat.width), padTop, station + seat.depth]), width: seat.width, depth: seat.depth });
@@ -231,6 +299,22 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     });
   }
   const bogieParts: string[][] = [];
+  // A truck has two fixed leaves and a frame. Each axle adds another
+  // rotating frame, shaft and two wheels to the same set of occurrence keys.
+  const axleCount = (place: IRailCarriageBuild["trucks"][number]): number =>
+    typeof place.axles === "number" ? place.axles : place.axles?.length ?? 2;
+  const axleCapacity = Math.floor(
+    (0xffff_ffff - Object.keys(uses).length - Object.keys(frames).length - 3 * build.trucks.length) / 4,
+  );
+  const requestedAxles = build.trucks.reduce((total, place) => {
+    const count = axleCount(place);
+    return Number.isInteger(count) && count >= 2 && count <= axleCapacity ? total + count : total;
+  }, 0);
+  if (requestedAxles > axleCapacity)
+    groups.push({
+      count: { name: "axles", value: requestedAxles, least: 2, most: axleCapacity, reason: "Truck wheelsets share the carriage use map." },
+      index: "axle",
+    });
   for (const place of build.trucks) {
     const top = truck.foot + truck.height;
     const tFrame = AutoMovieArchetypeLocalFrame.facing([0, top, place.station], [0, 1, 0], [0, 0, 1]);
@@ -241,17 +325,20 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     joins[place.id] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", `${place.id}Pivot`), AutoMovieArchetypePart.ref(place.id, "root"), [-truck.swing, truck.swing]);
     controls[place.id] = { joint: place.id };
 
-    const count = typeof place.axles === "number" ? Math.max(2, place.axles) : 2;
-    const stations: readonly number[] = place.axles !== undefined && typeof place.axles !== "number"
-      ? place.axles
-      : Array.from(
-          { length: count },
-          (_, ai) => -0.5 * truck.wheelbase + (truck.wheelbase * ai) / (count - 1),
-        );
+    const count = axleCount(place);
+    if (!Number.isInteger(count) || count < 2 || count > axleCapacity) {
+      groups.push({
+        count: { name: `${place.id}.axles`, value: count, least: 2, most: axleCapacity, reason: "The truck spans at least two axles." },
+        index: "axle",
+      });
+      continue;
+    }
+    if (requestedAxles > axleCapacity) continue;
+    const stations = typeof place.axles === "number" ? undefined : place.axles;
     const axleWheelParts: string[][] = [];
-    for (let ai = 0; ai < stations.length; ai++) {
-      const along = stations[ai]!;
-      const axName = ai === stations.length - 1 ? `${place.id}FrontAxle` : ai === 0 ? `${place.id}RearAxle` : `${place.id}MiddleAxle${ai}`;
+    for (let ai = 0; ai < count; ai++) {
+      const along = stations === undefined ? -0.5 * truck.wheelbase + (truck.wheelbase * ai) / (count - 1) : stations[ai]!;
+      const axName = ai === count - 1 ? `${place.id}FrontAxle` : ai === 0 ? `${place.id}RearAxle` : `${place.id}MiddleAxle${ai}`;
       const z = place.station + along;
       const across = AutoMovieArchetypeLocalFrame.facing([0, truck.wheel, z], [1, 0, 0], [0, 0, 1]);
       const leftX = 0.5 * (truck.gauge - truck.tread);
@@ -303,7 +390,6 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
   }
 
   // Optional standing fittings: overhead rail, vertical stays, swinging straps and stop button.
-  const groups: IAutoMoviePartAssembly.IGroup[] = [];
   if (standingFittings !== undefined) {
     const fitColors = { ...STANDING_COLORS, ...standingFittings.colors };
     const fitBuild = { ...STANDING_BUILD, ...standingFittings.build };
@@ -324,12 +410,40 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     });
     pubSites.overheadRail = AutoMovieArchetypePart.ref("body", "overheadRail");
 
-    const step = (railEnd - railStart) / standingFittings.straps;
-    for (let si = 0; si <= standingFittings.straps; si++) {
-      addLeaf("body", `stay${si}`, { type: "tube", stations: [{ y: 0, outer: railR, inner: railR - TUBE }, { y: ceiling - railY, outer: railR, inner: railR - TUBE }] }, railM, idFrame([railX, railY, railStart + si * step]));
-    }
-
+    const step: E = AutoMovieArchetypeMeasure.ratio(railEnd - railStart, standingFittings.straps);
     const count = { name: "straps", value: standingFittings.straps, least: 1, reason: "Passengers hold on to a strap." };
+    groups.push({
+      index: "stay",
+      count,
+      extra: 1,
+      each: {
+        uses: {
+          "stay{stay}": AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.leaf({
+              element: {
+                ...steelM(fitColors.rail),
+                shape: { type: "tube", stations: [{ y: 0, outer: railR, inner: railR - TUBE }, { y: ceiling - railY, outer: railR, inner: railR - TUBE }] },
+              },
+              ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
+            }),
+          ),
+        },
+        joins: {
+          "stay{stay}": AutoMovieArchetypePart.fixed(
+            AutoMovieArchetypePart.ref("body", "solid-stay-{stay}"),
+            AutoMovieArchetypePart.ref("stay{stay}", "origin"),
+          ),
+        },
+        childPorts: {
+          body: {
+            "solid-stay-{stay}": AutoMovieArchetypeLocalFrame.port(
+              idFrame([railX, railY, AutoMovieArchetypeMeasure.sum([railStart, AutoMovieArchetypeMeasure.product([{ dimension: "{stay}" }, step])])]),
+              "support",
+            ),
+          },
+        },
+      },
+    });
     const outer = railR + strap.collar.fit + strap.collar.wall;
     const graspY = railY - strap.drop;
     const zExpr: E = AutoMovieArchetypeMeasure.sum([railStart, AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.sum([{ dimension: "{strap}" }, 0.5]), step])]);
@@ -418,13 +532,13 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
       const bezelM: AutoMovieArchetypeMatter.Matter = { ...AutoMovieArchetypeMatter.shared("abs"), color: fitColors.bezel, weight: { type: "allocated" } };
       const capM: AutoMovieArchetypeMatter.Matter = { ...AutoMovieArchetypeMatter.shared("abs"), color: fitColors.button, weight: { type: "allocated" } };
       box("body", "stopHousing", depth, button.housing.height, button.housing.width, [awayX(0.5 * depth), btnY, poleZ], housingM);
-      addLeaf("body", "stopBezel", { type: "tube", stations: [{ y: 0, outer: button.bezel.outer, inner: button.bezel.inner }, { y: button.bezel.height, outer: button.bezel.outer, inner: button.bezel.inner }] }, bezelM, AutoMovieArchetypeLocalFrame.facing([awayX(depth), btnY, poleZ], [-1, 0, 0]));
-      const btnFrame = AutoMovieArchetypeLocalFrame.facing([awayX(depth + button.cap.face), btnY, poleZ], [1, 0, 0]);
+      addLeaf("body", "stopBezel", { type: "tube", stations: [{ y: 0, outer: button.bezel.outer, inner: button.bezel.inner }, { y: button.bezel.height, outer: button.bezel.outer, inner: button.bezel.inner }] }, bezelM, AutoMovieArchetypeLocalFrame.facing([awayX(depth), btnY, poleZ], [-1, 0, 0], [0, 1, 0]));
+      const btnFrame = AutoMovieArchetypeLocalFrame.facing([awayX(depth + button.cap.face), btnY, poleZ], [1, 0, 0], [0, 1, 0]);
       frames.body!.stopButtonPivot = AutoMovieArchetypeLocalFrame.port(btnFrame, "support");
       frames.stopButton = { root: AutoMovieArchetypeLocalFrame.port(btnFrame, "base") };
-      addLeaf("stopButton", "cap", { type: "tube", stations: [{ y: 0, outer: button.cap.radius, inner: 0 }, { y: button.cap.face - button.cap.back, outer: button.cap.radius, inner: 0 }] }, capM, AutoMovieArchetypeLocalFrame.facing([awayX(depth + button.cap.back), btnY, poleZ], [-1, 0, 0]));
+      addLeaf("stopButton", "cap", { type: "tube", stations: [{ y: 0, outer: button.cap.radius, inner: 0 }, { y: button.cap.face - button.cap.back, outer: button.cap.radius, inner: 0 }] }, capM, AutoMovieArchetypeLocalFrame.facing([awayX(depth + button.cap.back), btnY, poleZ], [-1, 0, 0], [0, 1, 0]));
       frameSites.stopButton = {
-        stopButtonFace: AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing([awayX(depth + button.cap.face), btnY, poleZ], [-1, 0, 0]), radius: button.cap.radius }),
+        stopButtonFace: AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing([awayX(depth + button.cap.face), btnY, poleZ], [-1, 0, 0], [0, 1, 0]), radius: button.cap.radius }),
       };
       joins.stopButton = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("body", "stopButtonPivot"), AutoMovieArchetypePart.ref("stopButton", "root"), [0, button.press]);
       controls.stopButton = { joint: "stopButton" };
@@ -436,7 +550,11 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     uses[owner] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(ports, frameSites[owner]));
   }
 
+  for (const [id, drawing] of Object.entries(drawings ?? {}))
+    if (drawing !== undefined && /^stay[0-9]+$/.test(id)) childDrawings[id] = drawing;
+
   const inner = AutoMovieArchetypePart.assemble({
+    ...(Object.keys(childDrawings).length === 0 ? {} : { childDrawings }),
     base: "body",
     uses,
     joins,
@@ -462,9 +580,11 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     totalKg: build.mass,
   });
   const isSpecimen = params.sizes === "specimen";
-  const draw = AutoMovieArchetypeDraw.draw<"seatHeight">({
+  const draw = AutoMovieArchetypeDraw.draw<"seatHeight" | "windowPitch">({
     family: "railCarriage",
-    units: { seatHeight: "m" },
+    units: { seatHeight: "m", windowPitch: "m" },
+    limits: { windowPitch: AutoMovieArchetypeDraw.limitPositive("m", "Window posts must advance along the carriage.") },
+    fixed: { windowPitch: win.pitch },
     choices: {
       sizes: AutoMovieArchetypeDraw.choice<"seatHeight", "published" | "specimen">({
         value: params.sizes ?? "published",
@@ -487,16 +607,6 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     ],
     ...(isSpecimen ? {} : { unseeded: "midpoint" }),
   });
-  const standingPorts: Record<string, IAutoMoviePartAssembly.IRef> = {};
-  const standingSites: Record<string, IAutoMoviePartAssembly.IRef> = {};
-  const standingControls: Record<string, IAutoMoviePartAssembly.Control> = {};
-  if (standingFittings !== undefined) {
-    for (let si = 1; si <= standingFittings.straps; si++) {
-      standingPorts[`strapGrip${si}`] = AutoMovieArchetypePart.ref("drawn", `strapGrip${si}`);
-      standingSites[`strapGrip${si}`] = AutoMovieArchetypePart.ref("drawn", `strapGrip${si}`);
-      standingControls[`strapPendulum${si}`] = AutoMovieArchetypePart.ref("drawn", `strapPendulum${si}`);
-    }
-  }
   return AutoMovieArchetypePart.assemble({
     base: "drawn",
     uses: {
@@ -506,17 +616,9 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
       }),
     },
     joins: {},
-    ports: {
-      ...Object.fromEntries(Object.keys(pubPorts).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
-      ...standingPorts,
-    },
-    sites: {
-      ...Object.fromEntries(Object.keys(pubSites).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
-      ...standingSites,
-    },
-    controls: {
-      ...Object.fromEntries(Object.keys(controls).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
-      ...standingControls,
-    },
+    ...(inner.groups === undefined ? {} : { forwardGroups: ["drawn"] }),
+    ports: Object.fromEntries(Object.keys(pubPorts).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+    sites: Object.fromEntries(Object.keys(pubSites).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+    controls: Object.fromEntries(Object.keys(controls).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
   });
 }

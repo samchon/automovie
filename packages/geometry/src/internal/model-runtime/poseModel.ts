@@ -153,7 +153,7 @@ export function poseModel(
     let draw: ReturnType<typeof prepareDrawing> | undefined;
     const solids: IModelPose["solids"] = (index, issues) =>
       shape(model.parts[index]!.id, (id) => state[id]![0]!, issues);
-    // The tables of a pose with lines are read when they are asked, so its object is kept.
+    // Lines resolve physical carriers and working frames separately.
     if (lines)
       return Object.assign(lines(movePart, moveBase, moveSite), { joint, solids, pointIndex });
     let parts: IAutoMovieModelPart[] | undefined;
@@ -184,6 +184,7 @@ export function poseModel(
       joint,
       solids,
       pointIndex,
+      physicalSite: (index) => moveBase(model.affordances[index]!),
       part: partAt,
       site: siteAt,
       get parts(): IAutoMovieModelPart[] {

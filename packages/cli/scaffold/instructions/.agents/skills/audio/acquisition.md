@@ -19,9 +19,21 @@ Preview a voice before video generation only if the user requests it. Include ef
 
 Keep accepted bytes under [media records](../production/media-records.md#records). Convert only copies. [Listen](listening.md) to each regeneration as a new take.
 
-Use `sound.lines` only for a generated line with its own original mono 32-bit float WAVE and matching `IAutoMovieProductionTtsReceipt`. Require the exact line ID, text sent to synthesis, request, generator and runtime provenance, sample rate, count and PCM digest. Store the unchanged receipt beside the original audio. Resolve every admission finding before accepting it. Regenerate for changes.
+Use `sound.lines` only for a generated line with its own original mono 32-bit float WAVE and matching `IAutoMovieProductionTtsReceipt`. Require these fields:
 
-Treat live speech, a joint take without separate original pairs, converted audio and synthesis without a complete receipt as recordings. Use audio cues for individual recordings or an external mix for finished audio. Never split a take and invent receipts for its parts.
+- the exact line ID
+- the text sent to synthesis
+- the request
+- the generator and runtime provenance
+- the sample rate
+- the count
+- the PCM digest
+
+Store the unchanged receipt beside the original audio. Resolve every admission finding before accepting it. Regenerate for changes.
+
+Treat live speech, a joint take without separate original pairs, converted audio and synthesis without a complete receipt as recordings.
+
+Use audio cues for individual recordings or an external mix for finished audio. Never split a take and invent receipts for its parts.
 
 Time dialogue, captions, cuts and cues to accepted bytes. If timing differs, adjust the shot or take, or [resolve a script change](../story/repair.md#where-a-decision-belongs).
 

@@ -5,6 +5,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironment,
+  IAutoMovieFilmView,
   IAutoMovieSequence,
   IAutoMovieStagedMotion,
   IAutoMovieVector3,
@@ -15,6 +16,10 @@ import { test } from "vitest";
 import { AutoMovieFilmOperations } from "../../index";
 
 import type { IBinding } from "../binding/IBinding";
+import { picturePoint } from "../camera/picturePoint";
+import { inspectSample } from "../inspection/inspectSample";
+import { pairMotion } from "../test/staged/pairMotion";
+import { prepareTestScene } from "../test/staged/prepareTestScene";
 import type { filmQueries } from "../binding/filmQueries";
 import { sequenceOperations } from "../binding/sequenceOperations";
 import { exposure } from "../camera/exposure";
@@ -350,6 +355,169 @@ test("prepareProduction populates ProductionReader.cuts across a hard cut in the
   assert.equal(cut!.subjects[0]!.missing, null);
   assert.ok(Math.abs(cut!.subjects[0]!.size! - 1) < 1e-12);
   assert.ok(Math.abs(cut!.subjects[0]!.turn!) < 1e-12);
+});
+
+test("two-shot pair placement follows both cut-side lenses and independent inspection", (): void => {
+  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const post: IAutoMovieVector3 = { x: 0, y: 0, z: -4 };
+  const base: IAutoMovieVector3 = { x: 0, y: -0.5, z: -4 };
+  const top: IAutoMovieVector3 = { x: 0, y: 0.5, z: -4 };
+  const requested = [{ x: 0.4, y: 0.6 }, { x: 0.6, y: 0.4 }] as const;
+  const subjects = [
+    { id: "base", frames: [{ type: "body", body: "post", frame: "base" }], hard: null, dead: null },
+    { id: "top", frames: [{ type: "body", body: "post", frame: "top" }], hard: null, dead: null },
+  ];
+  const placement = {
+    type: "pair", regions: ["base", "top"],
+    points: [requested[0], requested[1]], theta: 1, phi: 0, up: { x: 0, y: 0, z: 1 },
+  };
+  const motion: IAutoMovieStagedMotion = postMotion(post, origin);
+  const sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
+    id: "film", name: null, type: "sequence", rate: { numerator: 24, denominator: 1 },
+    entries: [
+      { type: "play", id: "wide", shot: { type: "reference", target: "shot", id: "shot-wide" },
+        trim: { type: "seconds", start: 0, duration: 1 }, playbackRate: 1, transition: null },
+      { type: "play", id: "close", shot: { type: "reference", target: "shot", id: "shot-close" },
+        trim: { type: "seconds", start: 1, duration: 1 }, playbackRate: 1, transition: null },
+    ],
+  };
+  const source = { start: exactSeconds(0), end: exactSeconds(2), events: [] };
+  const edit: ReturnType<typeof layoutEdit> = layoutEdit(sequence, new Map([["wide", source], ["close", source]]));
+  if (!edit.success || edit.value === null) assert.fail("edit layout failed");
+  const editValue = edit.value;
+  function binding(id: string, focalLength: number, adjustments: IBinding["shot"]["adjustments"] = []): IBinding {
+    return {
+      scene: { target: "scene", id: "yard", scope: [] },
+      environment: { target: "environment", id: "court", scope: [] },
+      range: source,
+      staging: {
+        selection: { target: "staging", id: "yard" },
+        tolerance: { distance: 5e-3, angle: 0.1, time: 1e-4 },
+        replaces: new Map(), grounds: new Set(),
+        compiled: { motion, report: { statements: [] } },
+      },
+      shot: {
+        id, lightSet: null,
+        lens: { near: 0.1, far: 100, focalLength, sensorWidth: 50, sensorHeight: 50, shiftX: 0, shiftY: 0 },
+        exposure: { aperture: 5.6, shutter: 0.02, iso: 100, circleOfConfusion: 0.03 },
+        focus: { type: "distance", metres: 4 },
+        clearance: { type: "refuse", radius: 0.1 },
+        solve: { type: "continuous" },
+        subjects, events: [], placement, adjustments,
+      },
+    } as unknown as IBinding;
+  }
+  function build(closeFocal: number, closeAdjustments: IBinding["shot"]["adjustments"] = []): ReturnType<typeof prepareProduction> {
+    const request = {
+      environment: {
+        compile: () => ({ success: true, value: { id: "court", placements: [], space: null } }),
+        display: () => ({ success: true, value: [] }),
+        instances: () => ({ success: true, value: [] }),
+        lights: () => ({ success: true, value: null }),
+      },
+    } as unknown as IAutoMovieCompilerRequest;
+    const queries = {
+      projection: (_req: unknown, lens: Parameters<typeof projection>[0]) => ({ success: true, value: projection(lens) }),
+      exposure: (_req: unknown, input: Parameters<typeof exposure>[0]) => ({ success: true, value: exposure(input) }),
+      placement: (_req: unknown, key: Parameters<typeof placeCamera>[0]) => ({ success: true, value: placeCamera(key) }),
+    } as unknown as ReturnType<typeof filmQueries>;
+    return prepareProduction(request, queries, {
+      edit: editValue, sequence,
+      bindings: new Map([
+        ["wide", binding("shot-wide", 50)],
+        ["close", binding("shot-close", closeFocal, closeAdjustments)],
+      ]),
+    });
+  }
+  const prepared = build(25);
+  assert.ok(prepared.success);
+  const wide = prepared.value.plays.get("wide")!;
+  const close = prepared.value.plays.get("close")!;
+  const wideLeft = wide.read(1, "left");
+  const closeRight = close.read(1);
+  assert.ok(wideLeft.success && closeRight.success);
+  assert.equal(wideLeft.value.lens.focalLength, 50);
+  assert.equal(closeRight.value.lens.focalLength, 25);
+  assert.notDeepEqual(wideLeft.value.projection, closeRight.value.projection);
+  assert.notDeepEqual(wideLeft.value.camera.position, closeRight.value.camera.position);
+  for (const [view, requestedPoints] of [[wideLeft.value, requested], [closeRight.value, requested]] as const) {
+    for (const [i, point] of [base, top].entries()) {
+      const seen = picturePoint({ camera: view.camera, projection: view.projection }, point);
+      assert.ok(seen);
+      assert.ok(Math.abs(seen.x - requestedPoints[i]!.x) <= 1e-9);
+      assert.ok(Math.abs(seen.y - requestedPoints[i]!.y) <= 1e-9);
+    }
+  }
+  function viewOf(reader: IShotReader, second: number, side?: "left" | "right"): IAutoMovieFilmView {
+    const result = reader.read(second, side);
+    if (!result.success || result.value === null) assert.fail("expected a film view");
+    return result.value;
+  }
+  // Alternating sides repeatedly keep each side's own lens and camera.
+  for (let k = 0; k < 3; k++) {
+    assert.deepEqual(viewOf(wide, 1, "left").lens, wideLeft.value.lens);
+    assert.deepEqual(viewOf(close, 1).lens, closeRight.value.lens);
+    assert.deepEqual(viewOf(wide, 1, "left").camera, wideLeft.value.camera);
+    assert.deepEqual(viewOf(close, 1).camera, closeRight.value.camera);
+  }
+  // One-sided lens edit changes only that side.
+  const edited = build(35);
+  if (!edited.success || edited.value === null) assert.fail("expected an edited production");
+  const editedWide = edited.value.plays.get("wide")!;
+  const editedClose = edited.value.plays.get("close")!;
+  assert.deepEqual(viewOf(editedWide, 1, "left").camera, wideLeft.value.camera);
+  assert.notDeepEqual(viewOf(editedClose, 1).projection, closeRight.value.projection);
+  // A failed rebind on the incoming side leaves the outgoing side readable.
+  const failed = build(25, [{
+    channel: { kind: "pointer", pointer: "/lens/far", valueType: "scalar" },
+    times: [0, 1], values: [100, 0.05], interpolation: "step",
+  }]);
+  assert.equal(failed.success, false);
+  assert.ok(failed.value !== null, JSON.stringify(failed.errors));
+  assert.ok(failed.value.plays.get("wide")!.read(1, "left").success);
+  assert.equal(failed.value.plays.get("close")!.read(1).success, false);
+  // The production reader delivers one incoming sample at the half-open cut and keeps both left/right limits distinct.
+  const delivered = prepared.value.read(1);
+  assert.ok(delivered.success && delivered.value.picture.type === "play");
+  assert.equal(delivered.value.picture.entryId, "close");
+  const leftLimit = prepared.value.present(1, "left");
+  const rightLimit = prepared.value.present(1, "right");
+  assert.ok(leftLimit.success && rightLimit.success);
+  // Terminal-left and start-right inspection see the same pair camera with an independent blocker.
+  function inspected(
+    play: IShotReader,
+    side: "left" | "right",
+    originType: "terminal" | "start",
+  ): { result: string; blocker: string | null } {
+    const view = play.read(1, side === "left" ? "left" : undefined);
+    assert.ok(view.success);
+    const midpoint: IAutoMovieVector3 = {
+      x: (view.value.camera.position.x + base.x) / 2,
+      y: (view.value.camera.position.y + base.y) / 2,
+      z: (view.value.camera.position.z + base.z) / 2,
+    };
+    const stagedMotion = pairMotion(motion, postMotion(midpoint, origin), "wall");
+    const staged = prepareTestScene(stagedMotion, { subjects, radius: 0.1 });
+    assert.ok(staged.success);
+    const wrapped = {
+      ...play,
+      staged: staged.value,
+      read: (second: number, readSide?: "left" | "right") => {
+        const original = play.read(second, readSide);
+        return original.success
+          ? { ...original, value: { ...original.value, staged: { motion: stagedMotion, sample: staged.value.read(second, readSide) } } }
+          : original;
+      },
+    };
+    const sample = inspectSample(
+      { target: "base", check: "visibility" } as unknown as Parameters<typeof inspectSample>[0],
+      wrapped as unknown as Parameters<typeof inspectSample>[1],
+      { filmSecond: 1, productionSecond: null, origin: { type: originType } },
+    );
+    return { result: sample.result, blocker: sample.blocker };
+  }
+  assert.deepEqual(inspected(wide, "left", "terminal"), { result: "violated", blocker: "wall/post" });
+  assert.deepEqual(inspected(close, "right", "start"), { result: "violated", blocker: "wall/post" });
 });
 
 test("ProductionReader.layerTime uses lightweight probe without invoking full read", (): void => {

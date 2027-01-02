@@ -1,3 +1,4 @@
+import { CLEANING_SIZES } from "./CLEANING_SIZES";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -26,9 +27,9 @@ function port(
 
 /** A folded cloth or sponge composed from one bevelled box and public contact sites. */
 export function declareCleaningPart(
-  params: AutoMovieArchetypeCleaning.IPartParams,
-  sizes: typeof AutoMovieArchetypeCleaning.SIZES,
+  params: AutoMovieArchetypeCleaning.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const sizes: typeof AutoMovieArchetypeCleaning.SIZES = CLEANING_SIZES;
   const kind: AutoMovieArchetypeCleaning.Kind = params.kind ?? "cloth";
   const size = sizes[kind];
   const width: Measure = params.width ?? size.width;

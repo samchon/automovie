@@ -1,3 +1,4 @@
+import { LANTERN_REFERENCE } from "../../internal/templates/props-equipment/hand-prop-parts/LANTERN_REFERENCE";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareLanternPart } from "../../internal/templates/props-equipment/hand-prop-parts/declareLanternPart";
 import { LANTERN_BANDS } from "../../internal/templates/props-equipment/production-gear/LANTERN_BANDS";
@@ -17,8 +18,8 @@ export namespace AutoMovieArchetypeLantern {
    * mass holds for the maker's sizes, and any other lantern weighs by its matter unless `kg`
    * states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareLanternPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLanternPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -145,10 +146,7 @@ export namespace AutoMovieArchetypeLantern {
    * Reference fount height and bail wire diameter in metres, for display and
    * for callers without a measured lantern.
    */
-  export const REFERENCE: Readonly<Pick<IParams, "fount" | "wire">> = {
-    fount: 0.09,
-    wire: 0.003,
-  };
+  export const REFERENCE: Readonly<Pick<IParams, "fount" | "wire">> = LANTERN_REFERENCE;
 
   /** Published dimensions of the maker's lantern, which a specimen replaces. */
   export const BANDS: Readonly<

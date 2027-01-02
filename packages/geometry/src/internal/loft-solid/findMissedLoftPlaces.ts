@@ -30,21 +30,29 @@ export function findMissedLoftPlaces(
   { indices, positions }: Pick<ILoftMesh, "indices" | "positions">,
   symmetric: boolean,
   tolerance: number,
+  prepared?: {
+    readonly loftReach?: ReturnType<typeof prepareLoftReach>;
+    readonly nearest?: ReturnType<typeof prepareNearestSurfacePoint>;
+  },
 ): ILoftFaceBound["missed"] {
-  const { read, reach } = prepareLoftReach(tree, tolerance);
-  const nearest = prepareNearestSurfacePoint(positions, indices);
+  const { read, reach } = prepared?.loftReach ?? prepareLoftReach(tree, tolerance);
+  const nearest = prepared?.nearest ?? prepareNearestSurfacePoint(positions, indices);
   let count: number = 0;
   let at: ILoftFaceBound["missed"]["at"] = null;
   const ask = (place: AutoMovieVector3Tuple, detail: number): void => {
     if (symmetric && place[0] < 0) return;
     const limit: number = Math.max(2 * tolerance, detail);
+    const spread: number = limit + tolerance;
     // The place moves by the limit at most, and the surface is looked for within the tolerance of it.
-    const near: ILoftComposition | null = pruneLoftComposition(tree, ...place, limit + tolerance, limit);
+    let near: ILoftComposition | null = pruneLoftComposition(tree, ...place, spread, limit);
     const reading: ILoftComposition.IReading | null = near && read(near, place, limit);
     if (near === null || reading === null || reading.distance <= -limit) return;
     const out: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(slopeLoftReading(reading));
     if (out === null) return;
     const landed: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(place, AutoMovieGeometrySolidVector.scale(out, -reading.distance));
+    // A cut can land farther than the limit, beyond the spread the first shortening holds.
+    if (reading.distance > limit)
+      near = pruneLoftComposition(tree, ...landed, spread, limit);
     const { within } = reach(near, landed, out);
     if (within > tolerance || nearest(landed, { within: tolerance + within }) !== null) return;
     ++count;

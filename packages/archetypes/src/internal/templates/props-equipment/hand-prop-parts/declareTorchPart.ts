@@ -1,3 +1,4 @@
+import { TORCH_REFERENCE } from "./TORCH_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTorch } from "../../../../templates/props/AutoMovieArchetypeTorch";
@@ -23,9 +24,9 @@ const SWITCH: number = 0.012;
 
 /** A flashlight standing on its tail, whose switch on the `+Z` side goes in until it is flush. */
 export function declareTorchPart(
-  params: AutoMovieArchetypeTorch.IPartParams,
-  reference: typeof AutoMovieArchetypeTorch.REFERENCE,
+  params: AutoMovieArchetypeTorch.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeTorch.REFERENCE = TORCH_REFERENCE;
   const colors = { ...LIGHT_COLORS.torch, ...params.colors };
   const { size, kg } = ownSizes(
     { ...reference, switchDiameter: SWITCH, ...TORCH_MODELS[params.model ?? "twoCellD"] },

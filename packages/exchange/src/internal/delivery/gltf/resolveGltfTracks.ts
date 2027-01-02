@@ -32,15 +32,14 @@ export function resolveGltfTracks(
   const tracks: IGltfTrack[] = [];
   if (!clip.channels?.length || !clip.sample) return tracks;
   const written: Map<number, Set<string>> = new Map();
-  for (const [slot, channel] of clip.channels.entries()) {
-    const result: IAutoMovieExportError | IGltfTrack = resolve(slot, channel);
+  for (const channel of clip.channels) {
+    const result: IAutoMovieExportError | IGltfTrack = resolve(channel);
     if ("domain" in result) errors.push(result);
     else tracks.push(result);
   }
   return tracks;
 
   function resolve(
-    slot: number,
     channel: IAutoMovieExportSource.IChannel,
   ): IAutoMovieExportError | IGltfTrack {
     const path: IAutoMovieExportSource.IChannel["path"] = channel.path;
@@ -78,7 +77,6 @@ export function resolveGltfTracks(
       paths.add(path);
       return {
         channel,
-        slot,
         node: index,
         optics,
         outputs: optics.outputs,
@@ -109,7 +107,6 @@ export function resolveGltfTracks(
     }
     return {
       channel,
-      slot,
       node: index,
       outputs: [
         {

@@ -1182,3 +1182,188 @@ test("certify keeps plain-array and Float64Array digests identical and avoids pl
   );
   assert.deepEqual(typedCert, plainCert);
 });
+
+test("reduction accounts once for source bytes and unwinds every refused scratch phase", () => {
+  const faces = Uint32Array.of(0, 1, 2);
+  for (const side of [1, 2 ** 260]) {
+    const positions = Float64Array.of(0, 0, 0, side, 0, 0, 0, side, 0);
+    const expected = { vertices: [0, 1, 2], indices: [0, 1, 2] };
+    assert.deepEqual(AutoMovieGeometryMeshReduction.reduce(positions, faces, 0), expected);
+    const reservations = side === 1 ? [379, 12] : [379, 72, 12];
+    for (const fail of [0, ...reservations.map((_, i) => i + 1), 0]) {
+      const stack: number[] = [];
+      const held: number[] = [];
+      let bytes = 0;
+      let operations = 0;
+      const refused = new Error("capacity");
+      const run = () => AutoMovieGeometryMeshReduction.reduce(positions, faces, 0, {
+        reserve(size) {
+          held.push(size);
+          if (fail === held.length) throw refused;
+          stack.push(size);
+          return () => { assert.equal(stack.pop(), size); };
+        },
+        debit(resource, amount = 1) {
+          if (resource === "traversed") bytes += amount;
+          else operations += amount;
+        },
+      });
+      if (fail) assert.throws(run, (error) => error === refused);
+      else {
+        assert.deepEqual(run(), expected);
+        assert.equal(operations, 9 + 3 + 3 + 2 * 3);
+      }
+      assert.equal(bytes, positions.byteLength + faces.byteLength);
+      assert.deepEqual(held, reservations.slice(0, fail || reservations.length));
+      assert.deepEqual(stack, []);
+    }
+  }
+});
+
+test("a refused centre ranking releases scratch before another reduction", () => {
+  const positions = Float64Array.of(0, 0, 0, -1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1);
+  const faces = Uint32Array.of(0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1);
+  const refused = new Error("operations");
+  let live = 0;
+  assert.throws(() => AutoMovieGeometryMeshReduction.reduce(positions, faces, 0.001, {
+    reserve(bytes) {
+      live += bytes;
+      return () => { live -= bytes; };
+    },
+    debit(resource) {
+      if (resource === "operations" && live > 0) throw refused;
+    },
+  }), (error) => error === refused);
+  assert.equal(live, 0);
+  assert.deepEqual(AutoMovieGeometryMeshReduction.reduce(positions, faces, 0.001).vertices, [1, 2, 3, 4]);
+});
+
+test("reserve enforces the overlapping ranking peak and releases it before compaction", () => {
+  const positions = Float64Array.of(0, 0, 0, 2 ** 260, 0, 0, 0, 2 ** 260, 0);
+  const indices = Uint16Array.of(0, 1, 2);
+  // Two triples, one head, four vertex maps, three counters, three flags,
+  // eleven coefficients per vertex and a three-component witness.
+  const base = 4 * (6 + 1 + 12 + 3) + 3 + 8 * (33 + 3);
+  const peak = base + positions.byteLength;
+  const refused = new Error("overlapping scratch");
+  for (const capacity of [peak, peak - 1, peak]) {
+    const events: number[] = [];
+    let live = 0;
+    const run = () => AutoMovieGeometryMeshReduction.reduce(positions, indices, 0, {
+      debit(resource, count = 1) {
+        if (resource === "traversed") assert.equal(count, 78);
+      },
+      reserve(bytes) {
+        events.push(bytes);
+        if (live + bytes > capacity) throw refused;
+        live += bytes;
+        return () => {
+          live -= bytes;
+          events.push(-bytes);
+          assert.ok(live >= 0);
+        };
+      },
+    });
+    if (capacity < peak) {
+      assert.throws(run, (error) => error === refused);
+      assert.deepEqual(events, [base, 72, -base]);
+    } else {
+      assert.deepEqual(run(), { vertices: [0, 1, 2], indices: [0, 1, 2] });
+      assert.deepEqual(events, [base, 72, -72, -base, 12, -12]);
+    }
+    assert.equal(live, 0);
+  }
+});
+
+test("debit refuses source, ranking, collapse and compaction without leaking a live fan", () => {
+  const positions = Float64Array.of(0, 0, 0, -1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1);
+  const indices = Uint16Array.of(0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1);
+  const refused = new Error("logical budget");
+  // One unlocked centre with four faces. Its chosen rim vertex has two.
+  const prefix = [["traversed", 144], ["operations", 27], ["operations", 4],
+    ["operations", 1], ["operations", 6]];
+  for (const stop of [0, 1, 2, 3, 4, 5, -1, 0]) {
+    const events: [string, number][] = [];
+    let live = 0;
+    let reservations = 0;
+    const run = () => AutoMovieGeometryMeshReduction.reduce(positions, indices, 0.001, {
+      reserve(bytes) {
+        ++reservations;
+        live += bytes;
+        return () => { live -= bytes; };
+      },
+      debit(resource, count = 1) {
+        events.push([resource, count]);
+        if (events.length === stop || (stop === -1 && reservations > 0 && live === 0)) throw refused;
+      },
+    });
+    if (stop === 0) {
+      const result = run();
+      assert.deepEqual(result.vertices, [1, 2, 3, 4]);
+      assert.equal(result.indices.length, 6);
+      assert.deepEqual(result, AutoMovieGeometryMeshReduction.reduce(positions, indices, 0.001));
+    } else assert.throws(run, (error) => error === refused);
+    assert.deepEqual(events.slice(0, 5), prefix.slice(0, stop > 0 ? stop : 5));
+    assert.deepEqual(events.filter(([resource]) => resource === "traversed"), [["traversed", 144]]);
+    if (stop <= 0) assert.deepEqual(events.at(-1), ["operations", 17]);
+    if (stop === 1 || stop === 2) assert.equal(reservations, 0);
+    assert.equal(live, 0);
+  }
+});
+
+test("a throwing scale release still frees the earlier reduction hold before retry", () => {
+  const positions = Float64Array.of(0, 0, 0, 2 ** 260, 0, 0, 0, 2 ** 260, 0);
+  const indices = Uint16Array.of(0, 1, 2);
+  const failure = new Error("scale release");
+  for (const fail of [true, false]) {
+    const released: number[] = [];
+    let live = 0;
+    const run = () => AutoMovieGeometryMeshReduction.reduce(positions, indices, 0, {
+      reserve(bytes) {
+        live += bytes;
+        return () => {
+          released.push(bytes);
+          live -= bytes;
+          if (fail && bytes === 72) throw failure;
+        };
+      },
+      debit(resource, count = 1) {
+        if (resource === "traversed") assert.equal(count, 78);
+      },
+    });
+    if (fail) assert.throws(run, (error) => error === failure);
+    else assert.deepEqual(run(), { vertices: [0, 1, 2], indices: [0, 1, 2] });
+    assert.deepEqual(released, fail ? [72, 379] : [72, 379, 12]);
+    assert.equal(live, 0);
+  }
+});
+
+test("a refused rim splice unwinds a partially replaced fan without changing the source", () => {
+  const positions = Float64Array.of(0, 0, 0, -1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1);
+  const indices = Uint16Array.of(0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1);
+  const before = [positions.slice(), indices.slice()];
+  const failure = new Error("rim splice");
+  for (const fail of [false, true, false]) {
+    let live = 0;
+    let pairs = 0;
+    const run = () => AutoMovieGeometryMeshReduction.reduce(positions, indices, 0.001, {
+      reserve(bytes) {
+        live += bytes;
+        return () => { live -= bytes; };
+      },
+      debit(resource, count = 1) {
+        // Each of the four rim stars loses two faces, first scanning two entries and then one.
+        if (resource === "operations" && count === 2 && ++pairs === 2 && fail) throw failure;
+      },
+    });
+    if (fail) assert.throws(run, (error) => error === failure);
+    else {
+      const reduced = run();
+      assert.deepEqual(reduced.vertices, [1, 2, 3, 4]);
+      assert.deepEqual(reduced, AutoMovieGeometryMeshReduction.reduce(positions, indices, 0.001));
+    }
+    assert.equal(pairs, fail ? 2 : 4);
+    assert.equal(live, 0);
+    assert.deepEqual([positions, indices], before);
+  }
+});

@@ -793,7 +793,7 @@ function project(
    * For each group the farthest way of one of its points, beyond a way that all of it go. What goes together brings
    * no two of it nearer, and no pair joins two groups.
    */
-  function measureApart(from: Float64Array, to: Float64Array): Float64Array {
+  function measureApart(from: Float64Array, to: Float64Array, snapshot = false): Float64Array {
     const { points } = meshes!;
     const { owners } = one;
     const size: number = one.matters.length;
@@ -802,7 +802,7 @@ function project(
     const counts: Int32Array = new Int32Array(size);
     for (let i: number = 0; i < points.length; ++i) {
       const matter: number = owners[points[i]!]!;
-      if (!asks![matter]) continue;
+      if (!snapshot && !asks![matter]) continue;
       const group: number = groups![matter]!;
       const at: number = 3 * points[i]!;
       for (let k: number = 0; k < 3; ++k) shifts[3 * group + k]! += to[at + k]! - from[at + k]!;
@@ -816,7 +816,7 @@ function project(
     const most: Float64Array = new Float64Array(size);
     for (let i: number = 0; i < points.length; ++i) {
       const matter: number = owners[points[i]!]!;
-      if (!asks![matter]) continue;
+      if (!snapshot && !asks![matter]) continue;
       const group: number = groups![matter]!;
       const at: number = 3 * points[i]!;
       const d: number = upperHypot3(
@@ -847,11 +847,12 @@ function project(
         : known.slack <= 2 * (slack = way + Math.min((SERVES - 1) * way, spacingOf() / 2) + distance)
   );
   const moved: Float64Array | null = slackFits
-    ? measureApart(known!.places, before.places)
+    ? measureApart(known!.places, before.places, true)
     : null;
-  // A group that moved too far is searched again alone. The others keep their pairs.
-  const stale: readonly boolean[] | null = moved && asks!.map((asked, matter) =>
-    asked && !(upperSum(moved[groups![matter]!]!, going[groups![matter]!]!) <= known!.slack));
+  // The snapshot includes points without current partners. Their drift
+  // can invalidate their own places, but never another group's pairs.
+  const stale: readonly boolean[] | null = moved && asks!.map((_, matter) =>
+    !(upperSum(moved[groups![matter]!]!, going[groups![matter]!]!) <= known!.slack));
   /** Largest way since the search among the groups that keep their pairs. */
   let drift: number = 0;
   let keeps: boolean = false;

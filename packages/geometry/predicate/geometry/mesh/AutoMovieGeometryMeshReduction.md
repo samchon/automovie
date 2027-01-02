@@ -265,3 +265,55 @@ Digest, locks, bounds, surface, ranking and source tree are each made once and s
 `src/geometry/mesh/AutoMovieGeometryMeshReduction.test.ts#Certify geometry and projected error separately before mesh reduction` counts one read of each coordinate and index and compares the digest after an edit and its undo.
 
 - satisfied: true
+
+# src/geometry/mesh/AutoMovieGeometryMeshReduction.ts#AutoMovieGeometryMeshReduction.IWork.reserve
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`src/geometry/mesh/AutoMovieGeometryMeshReduction.ts` accepts a scratch owner for `reduce`. Compiler's `src/internal/session/part-model/partWearerQueries.ts` supplies it to the wearer contact query. The caller accounts for remapped input and retained output. `src/internal/mesh-reduction/reduceMeshWithWork.ts` holds the reducer's typed scratch until its phase finishes.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Applied. For V vertices and I source indices the first hold is 4(2I + I/3 + 4V) + 5V + 8(11V + 3) bytes. `reduceMesh` owns the face arrays, heads, four vertex tables, changes and weights. `findOpenVertices` owns the flags and `fillQuadrics` writes eleven coefficients per vertex. No mass is requested.
+- Shape construction: Applied. `prepareReductionRanking` reserves another 24V bytes only for extreme coordinate rescaling. Ordinary inputs avoid that full copy. `reduceMesh` reserves its chain and quadric buffers only on first use.
+- Spatial queries: Inapplicable to the hold. No witness or pruning decision depends on remaining capacity.
+- Coupling: Applied. `reduceMeshWithWork` releases the reduction holds before the 4V byte slot table of `compactReduced`. Overlapping those phases would retain an extra 4V bytes at peak.
+- Numerical decisions: Applied. Byte counts use integer typed-array widths. Allocation refusal propagates before the requested store is built. The callback has no geometric tolerance or sign calculation.
+- Approximation: Inapplicable. Reservations do not select a different reduction error.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+In `src/internal/mesh-reduction/reduceMeshWithWork.ts`, `unwind` pops each acquired release once in reverse order. Its nested `finally` reaches older holds even if the release for scaled positions throws. The scale copy is unique to `prepareReductionRanking`. In `reduceMesh.fillHole`, only a star of at most 24 faces needs the 192-byte packed chain. Larger stars use `chainStar`'s map. A first successful hole distribution needs 88 bytes for eleven coefficients. Subsequent uses share these two buffers within the invocation. At most four holds precede compaction. Compaction acquires its own 4V bytes only after the other holds unwind.
+
+Compiler's `src/internal/session/part-model/partWearerQueries.ts` owns the remapped input and adopts or releases the returned rows. Geometry retains no scratch after return or refusal. A fresh request uses its own positions and indices, with zero additional index builds or mass evaluations for the observer. These holds account for typed scratch alone. The ordinary star lists, heap, maps and retained outputs require separate accounting for whole-query memory.
+
+- satisfied: true
+
+# src/geometry/mesh/AutoMovieGeometryMeshReduction.ts#AutoMovieGeometryMeshReduction.IWork.debit
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+The wearer contact query in Compiler's `src/internal/session/part-model/partWearerQueries.ts` passes the active job's work owner into `reduce`. `src/internal/mesh-reduction/reduceMeshWithWork.ts` separates logical operations from the source bytes traversed. Compiler charges the optional index remap separately.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Applied. Source traversal charges each input view's byte length once, or eight bytes per ordinary numeric element. With V vertices and I indices the initial operation charge is 3V + I. No mass or appearance evaluation occurs.
+- Shape construction: Applied. `src/internal/mesh-reduction/reduceMesh.ts` charges heap removals, star visits, local link comparisons and distance evaluations. Locked vertices skip candidate ranking. An all-boundary triangle avoids all ranking steps and adds only 3 + 2×3 compaction steps to its initial twelve. A four-face fan with one unlocked centre adds four incident faces, one removal and six incident faces for its first collapse against a two-face rim vertex. On replacement, `replace` charges each original rim list at lengths two then one, twelve entries across four vertices.
+- Spatial queries: Applied. `holds` charges the removed witnesses and each tested face of the reverse edge search. For F replacement triangles, each of at most 3F edge probes reads at most F triples and stops at a reverse edge. `meetsTri` and `meetsEdge` charge the current witness count before scanning it. `distance` charges each actual projection once, including one that needs an exact fallback. Debits never choose a witness.
+- Coupling: Applied. `reduceMeshWithWork` charges V + 2K for compaction of K retained indices after ranking ends. An exception prevents later phases without changing the surviving topology on successful calls.
+- Numerical decisions: Inapplicable to output arithmetic. `reduceMesh` receives the same error and input coordinates with or without the observer.
+- Approximation: Inapplicable to the counters. Each callback receives a logical step count or the source stream size. Rescaling uses reserved scratch and does not introduce a second source stream. The counts give no bound on individual arithmetic instructions, map probes, temporary heap usage or elapsed time. Those require separate measurements.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+A single call to `reduceMeshWithWork` performs one ranking and one compaction. It does not rerun the reduction to estimate work. The job owns the mutable debit totals. Repeating a query that reaches this routine incurs fresh source and operation charges, whereas reuse above it avoids the call entirely. No geometric calculation is cached on the work owner.
+
+- satisfied: true

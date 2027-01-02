@@ -68,8 +68,9 @@ export function routeJoinedSpaces(props: {
         props.onEdgeRead?.(edge);
         if (settled.has(edge.to)) continue;
         const nextCost: number = current.cost + edge.length;
-        const bestKnown: number = dist.get(edge.to) ?? Infinity;
-        if (nextCost < bestKnown) {
+        // An overflowing path still reaches the portal and can lose to a finite path later.
+        const bestKnown: number | undefined = dist.get(edge.to);
+        if (bestKnown === undefined || nextCost < bestKnown) {
           dist.set(edge.to, nextCost);
           prev.set(edge.to, { node: current.node, connectorId: edge.connectorId });
           frontier.push({ node: edge.to, cost: nextCost, ordinal: ordinal++ });
@@ -81,14 +82,25 @@ export function routeJoinedSpaces(props: {
   }
 
   const finalCost: number | undefined = dist.get(props.to);
-  if (finalCost === undefined) {
+  if (finalCost === undefined || finalCost === Infinity) {
     return {
       reachable: false,
       portals: [],
       connectors: [],
       length: 0,
       edgesRead,
-      refusals: props.joined.refusals,
+      refusals: finalCost === Infinity
+        ? [
+            ...props.joined.refusals,
+            {
+              linkId: "",
+              kind: "length",
+              measured: null,
+              limit: Number.MAX_VALUE,
+              message: `Travel from ${props.from} to ${props.to} exceeds the representable length.`,
+            },
+          ]
+        : props.joined.refusals,
     };
   }
 

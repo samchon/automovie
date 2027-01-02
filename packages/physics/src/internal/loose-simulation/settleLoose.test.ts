@@ -224,6 +224,29 @@ describe("settleLoose rest layers, STAYS horizon, attitude alignment, and final 
     });
     assert.equal(settleLoose(falling, { left: 1e8 }).rests, false);
     assert.ok(reportFail.findings.some(({ kind }) => kind === "undecided"), "unresolved settling must surface undecided finding");
+
+    // 3. A second physical scale propagates the same unresolved rest status, retained state
+    // and ordered speed finding in metres per second.
+    for (const scale of [1, 1e-3]) {
+      const scaledReport = createFindingReport(`settleLoose-unresolved-${scale}`);
+      const scaled = prepareLoose(scaledReport, {
+        bodies: [{ body: 0, rig: boxRig, loose: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0), inner: zero }], pieces: null }],
+        led: [], holds: [], contacts: [], changes: [], laws: [],
+        gravity: { x: 0, y: -9.81 * scale, z: 0 },
+        tolerance: { distance: 0.001 * scale, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end: 0.1 }, start: "settled", settling: 0.05 * scale, most: 1e8,
+      });
+      const budget = { left: 1e8 };
+      const settled = settleLoose(scaled, budget);
+      assert.equal(settled.rests, false);
+      assert.ok(budget.left < 1e8);
+      assert.ok(settled.state.places.every((value) => Number.isFinite(value)));
+      assert.ok(settled.state.rigids.every((value) => Number.isFinite(value)));
+      const finding = scaledReport.findings.find(({ kind }) => kind === "undecided");
+      assert.ok(finding, JSON.stringify(scaledReport.findings));
+      assert.ok(Number(finding.value) >= 0, `speed finding ${finding.value}`);
+      assert.ok(finding.reason.includes("metres per second"), finding.reason);
+    }
   });
 
   test("keeps closing holds active at interval.start shut across runLoose after settling", (): void => {

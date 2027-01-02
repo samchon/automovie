@@ -1,6 +1,7 @@
 import { AutoMovieGeometryGarment } from "@automovie/geometry";
 import type { IAutoMovieDressingSurface } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { types } from "node:util";
 import { test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
@@ -70,6 +71,7 @@ test("each typed obstacle copy adopts its own reservation and leaves the input u
     ...surface, obstacles: [{ id: "flap", closed: false, mesh }],
   }, (size) => (buffer) => {
     assert.ok(buffer);
+    assert.ok(types.isAnyArrayBuffer(buffer));
     assert.equal(copies.has(buffer), false);
     copies.set(buffer, size);
   });

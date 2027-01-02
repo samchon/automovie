@@ -37,6 +37,19 @@ describe("What is corrected when a leg ends at a known cut", (): void => {
     assert.equal(until(1.5, ...row, at(6, 1, false, 0)), 6, "and another body");
   });
 
+  test("a mass crossing the cut keeps its later posed supports within this step", () => {
+    const clock = { cut: 2, schedule: { seconds: Float64Array.of(0, 2, 0.55), phases: [], missed: [] } };
+    const poses = [0.4, 0.625, 0.85, 1.5, 1.8].map((second) => at(second, 1, true, 0));
+    const mass = { body: 1, isLed: true, interval: { start: 0.4, end: 2 }, until: 1.5 };
+    assert.equal(lookUntil(clock, poses, [mass]), 1.5);
+    assert.equal(lookUntil(clock, poses.slice(0, 3), [mass]), 0.85);
+    assert.equal(lookUntil(clock, poses, [{ ...mass, body: 2 }]), 0.85);
+    assert.equal(lookUntil(clock, poses, [{ ...mass, isLed: false }]), 0.85);
+    assert.equal(lookUntil(clock, poses, [{ ...mass, until: 0.55 }]), 0.85);
+    assert.equal(lookUntil(clock, poses, [{ ...mass, interval: { start: 0.55, end: 2 } }]), 0.85);
+    assert.equal(lookUntil(clock, poses, [{ body: 1, interval: mass.interval, isLed: true }]), 1.8);
+  });
+
   test("a hold behind it is not corrected, and the way up to it stays", (): void => {
     /** Reach two places, and then hold a third one from 3 s on over a carriage that sets off at 4.25 s. */
     const drive = (isCut: boolean) => {

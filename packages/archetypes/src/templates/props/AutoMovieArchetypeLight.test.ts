@@ -1,3 +1,6 @@
+import { portSites } from "../../internal/test/parts/portSites";
+import { readPart } from "../../internal/test/archetypes/readPart";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -24,4 +27,19 @@ test("dispatches every light kind to its public producer template", () => {
   const lantern = AutoMovieArchetypeLight.part({ kind: "lantern" });
   assert.equal(lantern.type, "assembly");
   assert.ok(lantern.sites?.grip && lantern.sites.light);
+});
+
+test("a symbolic torch uses the supplied head diameter as the omitted head length", () => {
+  const torch = AutoMovieArchetypeLight.part({
+    kind: "fireTorch", length: 0.9, headDiameter: { dimension: "head" }, kg: 1.4,
+  });
+  for (const head of [0.1, 0.065, 0.1]) {
+    const parent = AutoMovieArchetypePart.use(portSites(torch), {
+      draw: { family: "torch", units: { head: "m" }, fixed: { head } },
+    });
+    readPart(parent, (part) => {
+      assert.ok(Math.abs(part.weigh().mass - 1.4) < 1e-9);
+      assert.ok(Math.abs(part.port("site:grip").at[1] - (0.9 - head) / 2) < 1e-9);
+    });
+  }
 });

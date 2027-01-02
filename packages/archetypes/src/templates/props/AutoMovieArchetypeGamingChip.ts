@@ -1,3 +1,4 @@
+import { GAMING_CHIP_REFERENCE } from "../../internal/templates/gaming-chip/table-prop-parts/GAMING_CHIP_REFERENCE";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { GAMING_CHIP_COLORS } from "../../internal/templates/gaming-chip/handheld-accessories/GAMING_CHIP_COLORS";
@@ -5,7 +6,6 @@ import { GAMING_CHIP_COLORS } from "../../internal/templates/gaming-chip/handhel
 import type { TabletopStackContact } from "../../internal/templates/gaming-chip/handheld-accessories/TabletopStackContact";
 
 import { declareGamingChipPart } from "../../internal/templates/gaming-chip/table-prop-parts/declareGamingChipPart";
-
 
 export namespace AutoMovieArchetypeGamingChip {
   /** Detail level shared by this template's authored parameter records. */
@@ -18,8 +18,8 @@ export namespace AutoMovieArchetypeGamingChip {
    * It lies flat on its underside, and fingers take it round its rim. Its port `top` carries
    * the next chip of a stack. Another chip weighs by its filled plastic unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareGamingChipPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareGamingChipPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -83,9 +83,5 @@ export namespace AutoMovieArchetypeGamingChip {
    * Reference specimen measurements in metres and kilograms, for display and
    * for callers without a measured gaming chip.
    */
-  export const REFERENCE: Readonly<IChip> = {
-    diameter: 0.039,
-    thickness: 0.0033,
-    mass: 0.01,
-  };
+  export const REFERENCE: Readonly<IChip> = GAMING_CHIP_REFERENCE;
 }

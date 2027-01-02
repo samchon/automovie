@@ -1,3 +1,4 @@
+import { WATCH_REFERENCE } from "./WATCH_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWatch } from "../../../../templates/props/AutoMovieArchetypeWatch";
@@ -32,9 +33,9 @@ function published(size: "width" | "caseLength" | "height" | "mass"): number {
 
 /** A wristwatch dial up with 12 o'clock toward `-Z`, its strap straight or round a wrist. */
 export function declareWatchPart(
-  params: AutoMovieArchetypeWatch.IPartParams,
-  reference: typeof AutoMovieArchetypeWatch.REFERENCE,
+  params: AutoMovieArchetypeWatch.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeWatch.REFERENCE = WATCH_REFERENCE;
   const { size, kg } = ownSizes(
     {
       width: published("width"),

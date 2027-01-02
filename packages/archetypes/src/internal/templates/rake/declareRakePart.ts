@@ -1,3 +1,6 @@
+import { RAKE_REFERENCE } from "./RAKE_REFERENCE";
+import { RAKE_COLORS } from "./RAKE_COLORS";
+import { RAKE_UNITS } from "./RAKE_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -18,11 +21,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A rake or hoe standing on its individual tines or blade with the handle up. */
 export function declareRakePart(
-  params: AutoMovieArchetypeRake.IPartParams,
-  reference: typeof AutoMovieArchetypeRake.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeRake.COLORS,
-  units: typeof AutoMovieArchetypeRake.UNITS,
+  params: AutoMovieArchetypeRake.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeRake.REFERENCE = RAKE_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeRake.COLORS = RAKE_COLORS;
+  const units: typeof AutoMovieArchetypeRake.UNITS = RAKE_UNITS;
   const kind = params.kind ?? "rake";
   const form = params.form ?? { name: kind, head: kind === "hoe" ? "blade" : "tines" };
   const row = reference[kind];
@@ -65,10 +68,10 @@ export function declareRakePart(
     base: { frame: identity, accepts: "both" },
     headMount: {
       frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([0.5, headSize]), 0], []),
-      accepts: "base",
+      accepts: "support",
     },
-    workMount: { frame: identity, accepts: "base" },
-    handleMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, headSize, 0], []), accepts: "base" },
+    workMount: { frame: identity, accepts: "support" },
+    handleMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, headSize, 0], []), accepts: "support" },
   };
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = suppliedHandle
     ? {}
@@ -112,7 +115,7 @@ export function declareRakePart(
       const id = `tine${i}`;
       ports[`${id}Mount`] = {
         frame: AutoMovieArchetypeLocalFrame.turns([x, tineRadius, AutoMovieArchetypeMeasure.product([0.5, headSize])], []),
-        accepts: "base",
+        accepts: "support",
       };
       uses[id] = AutoMovieArchetypePart.use(tineLeaf);
       joins[id] = AutoMovieArchetypePart.fixed(
@@ -138,7 +141,7 @@ export function declareRakePart(
         ],
         [],
       ),
-      accepts: "base",
+      accepts: "support",
     };
     joins.blade = AutoMovieArchetypePart.fixed(
       AutoMovieArchetypePart.ref("root", "bladeMount"),
@@ -166,10 +169,7 @@ export function declareRakePart(
             "part" in params.handle ? params.handle.part : params.handle,
             {
               ...("part" in params.handle ? params.handle : {}),
-              slot: {
-                ...("part" in params.handle ? (params.handle.slot ?? {}) : {}),
-                demand: { mount: "base", sites: { grip: { surface: "point" } } },
-              },
+              slot: AutoMovieArchetypePart.slot("part" in params.handle ? params.handle.slot : undefined, { mount: "base", sites: { grip: { surface: "point" } } }),
             },
           ),
     },

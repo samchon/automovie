@@ -12,7 +12,7 @@ Sample scheduled motion [by time](../motion/playback.md#sample-the-shot). Contin
 
 Select a place in `@automovie/environments` by object relations and build it under [environments](../3d-modeling/environments.md) with [installed models](../3d-modeling/archetypes.md), [found](../3d-modeling/sources.md) or [generated](../3d-modeling/diffusion/SKILL.md) assets. For custom places, follow the [package guide](sdk.md#declarations). Cite named item frames for entrances, seats and targets.
 
-When adapting `src/examples/teaRoom.ts`, supply a table as the focus and a seat for four keyed stations to `AutoMovieEnvironmentFocus.compose`. Keep the keys when changing furniture. For an empty room, omit the furniture.
+When adapting `src/examples/teaRoom.ts`, keep its keys when changing furniture. For an empty room, omit the furniture.
 
 Merge published space views before the production's own so production views of the same name override them. Actors on overlapping floors or crossing supports must cite the bearing walkable surface at each moment.
 
@@ -22,7 +22,7 @@ Declare each shot's stage, camera intent, frame rate, width and height. Compile 
 
 - Supply each staged body's drawn model bound to its rig in `playback.bodies`.
 - Mount flames with `AutoMovieRenderFlame.prepare` and surface graphics with `AutoMovieRenderSurfaceGraphic.prepare`.
-- After `apply`, call `renderFeeds` from `beforeDraw` with the film's `optics` and the frame's camera to render only feed layers the frame can show. Omit the camera when another view reads the screens, as when baking light probes.
+- Render only feed layers the frame can show, with the film's `optics` and the frame's camera. Omit the camera when another view reads the screens, as when baking light probes.
 - Implement `seekShot` in `playback` for transitions.
 
 ## Shared modules

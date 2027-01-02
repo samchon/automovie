@@ -296,12 +296,19 @@ test("a face without a size that was stiffened eases again where a start moves i
     };
   };
   const [used, fresh] = [prepare(), prepare()];
-  used.ask(0);
+  const equal = prepare();
+  const together = equal.ask(0);
+  assert.equal(together.shifts[2], together.shifts[6]);
+  assert.equal(together.shifts[2], together.shifts[4]);
+  assert.notEqual(together.shifts[0], together.shifts[2]);
+  assert.equal(equal.work.filter((step) => step.startsWith("sum")).length, 1);
+  const moved = used.ask(1);
   // Its corners part, so it is summed again with more stiffness.
-  assert.ok(used.work.filter((step) => step.startsWith("sum")).length > 1);
+  assert.ok(used.work.filter((step) => step.startsWith("sum")).length > 1,
+    JSON.stringify({ moved, work: used.work }));
   used.work.length = 0;
   // A face that stayed stiff would need fewer rounds than one of a new net.
-  assert.deepEqual(used.ask(2), fresh.ask(2));
+  assert.deepEqual(used.ask(3), fresh.ask(3));
   assert.deepEqual(used.work, fresh.work);
   assert.ok(fresh.work.filter((step) => step.startsWith("sum")).length > 1);
 });

@@ -1,3 +1,4 @@
+import { stop } from "esbuild";
 import * as fs from "node:fs";
 import {
   registerHooks,
@@ -8,7 +9,6 @@ import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { bundleTests } from "./bundleTests.ts";
-import { loadEsbuild } from "./loadEsbuild.ts";
 import { removeAbandonedRuns } from "./removeAbandonedRuns.ts";
 import { removeRunFolder } from "./removeRunFolder.ts";
 import { workspaceEntries } from "./workspaceEntries.ts";
@@ -46,7 +46,7 @@ export async function runSource(root: string, entry: string): Promise<void> {
     // The program's own answer goes to the standard output.
     (line: string): void => console.error(line),
   );
-  await loadEsbuild(root).stop();
+  await stop();
   const served: Map<string, string> = new Map(
     [...bundled].map(([source, file]: [string, string]): [string, string] => [
       pathToFileURL(source).href,

@@ -1,3 +1,6 @@
+import { HAND_SAW_REFERENCE } from "./HAND_SAW_REFERENCE";
+import { HAND_SAW_COLORS } from "./HAND_SAW_COLORS";
+import { HAND_SAW_UNITS } from "./HAND_SAW_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
@@ -20,11 +23,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A hand saw with a toothed blade outline, a tooth ledge and a transverse handle. */
 export function declareHandSawPart(
-  params: AutoMovieArchetypeHandSaw.IPartParams,
-  reference: typeof AutoMovieArchetypeHandSaw.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeHandSaw.COLORS,
-  units: typeof AutoMovieArchetypeHandSaw.UNITS,
+  params: AutoMovieArchetypeHandSaw.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeHandSaw.REFERENCE = HAND_SAW_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeHandSaw.COLORS = HAND_SAW_COLORS;
+  const units: typeof AutoMovieArchetypeHandSaw.UNITS = HAND_SAW_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const keys = [
     "bladeWidth",
@@ -106,9 +109,9 @@ export function declareHandSawPart(
     base: { frame: identity, accepts: "both" },
     bladeMount: {
       frame: AutoMovieArchetypeLocalFrame.turns([0, halfBlade, 0], []),
-      accepts: "base",
+      accepts: "support",
     },
-    handleMount: { frame: identity, accepts: "base" },
+    handleMount: { frame: identity, accepts: "support" },
   };
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
     face: AutoMovieArchetypeContact.face({
@@ -131,7 +134,7 @@ export function declareHandSawPart(
     const demand = { mount: "base", sites: { grip: { surface: "point" as const } } };
     if (!("part" in part)) return AutoMovieArchetypePart.use(part, { slot: { demand } });
     const { part: inner, ...rest } = part;
-    return AutoMovieArchetypePart.use(inner, { ...rest, slot: { ...(rest.slot ?? {}), demand } });
+    return AutoMovieArchetypePart.use(inner, { ...rest, slot: AutoMovieArchetypePart.slot(rest.slot, demand) });
   };
   const fixed: Partial<Record<"length" | "blade" | "bladeWidth" | "gripDiameter" | "teeth", number>> = {
     teeth: rawTeeth,

@@ -13,12 +13,12 @@ import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRen
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import type { ISurfaceCarrierAnchor } from "../surface-overlay/ISurfaceCarrierAnchor";
 import { bindOverlayToCarrier } from "../surface-overlay/bindOverlayToCarrier";
 import { transferCarrierAttributes } from "../surface-overlay/transferCarrierAttributes";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
-import { isMesh } from "../three-kinds/isMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { ILinkSurfaceTriangle } from "./ILinkSurfaceTriangle";
 import { SURFACE_LAYER } from "./SURFACE_LAYER";
@@ -29,6 +29,15 @@ import { prepareMotionRows } from "./prepareMotionRows";
 import { prepareRestReading } from "./prepareRestReading";
 import { prepareSurfaceHistory } from "./prepareSurfaceHistory";
 import { surfaceOfLink } from "./surfaceOfLink";
+
+/** All bindings of a model replace the same set of displayed layers. */
+const LAYERS: WeakMap<THREE.Object3D, IOwnedResource[]> = new WeakMap();
+
+function releaseLayers(resources: IOwnedResource[]): void {
+  const releases = resources.map((resource) => (): void => resource.dispose());
+  resources.length = 0;
+  restoreRenderModeState(releases);
+}
 
 /**
  * Prepare a body to show the matter that lies over its links, such as foam on a head or snow
@@ -45,7 +54,7 @@ import { surfaceOfLink } from "./surfaceOfLink";
  * @param still Seven numbers for each link of the rig: where it stands in the object of the
  *   model at rest, and its unit quaternion.
  * @param nodes The nodes that ride each link, by the id of the link.
- * @param own Takes what is made here and has to be released with the model.
+ * @param register Takes the current layers' lifetime for the model.
  * @returns What takes a motion and draws its matter at a second, or answers `null` when none
  *   lies over the body.
  */
@@ -54,7 +63,7 @@ export function prepareStagedLayers(
   rig: IAutoMovieResolvedRig,
   still: Float64Array,
   nodes: ReadonlyMap<string, readonly THREE.Object3D[]>,
-  own: (resource: IOwnedResource) => void = (): void => undefined,
+  register: (resource: IOwnedResource) => void = (): void => undefined,
 ): (
   motion: IAutoMovieRenderBodyMotion,
   rows?: ReturnType<typeof prepareMotionRows>,
@@ -67,6 +76,22 @@ export function prepareStagedLayers(
     object,
   );
 
+  function own(resource: IOwnedResource): void {
+    let resources = LAYERS.get(object);
+    if (resources === undefined) {
+      const held: IOwnedResource[] = [];
+      register({
+        dispose(): void {
+          LAYERS.delete(object);
+          releaseLayers(held);
+        },
+      });
+      LAYERS.set(object, held);
+      resources = held;
+    }
+    resources.push(resource);
+  }
+
   return (
     { motion, body, interval },
     known = prepareMotionRows(motion),
@@ -76,15 +101,8 @@ export function prepareStagedLayers(
       ["layer-coarse", "layer-bare", "layer-part-unknown", "layer-uneven", "layer-history"]
     )
       clearDrawFaults(object, code);
-    const stale: THREE.Mesh[] = [];
-    object.traverse((node): void => {
-      if (isMesh(node) && node.userData[SURFACE_LAYER] === true)
-        stale.push(node);
-    });
-    for (const child of stale) {
-      child.removeFromParent();
-      child.geometry.dispose();
-    }
+    const stale = LAYERS.get(object);
+    if (stale !== undefined) releaseLayers(stale);
     const layers: readonly IAutoMovieStagedLayer[] =
       motion.layers?.filter((layer): boolean => layer.body === body) ?? [];
     if (!layers.length) return null;
@@ -100,15 +118,23 @@ export function prepareStagedLayers(
         ),
       ),
     );
-    const drawn: readonly IDrawn[] = layers.flatMap(
-      (layer, number): readonly IDrawn[] =>
-        drawLayer(layer, surfaces[number]!, prepareSurfaceHistory(
-          motion, body, interval.end, known, true, layer,
-        )?.({
-          link: layer.link,
-          box: new THREE.Box3().setFromArray(surfaces[number]!.positions),
-        })),
-    );
+    let drawn: readonly IDrawn[];
+    try {
+      drawn = layers.flatMap(
+        (layer, number): readonly IDrawn[] =>
+          drawLayer(layer, surfaces[number]!, prepareSurfaceHistory(
+            motion, body, interval.end, known, true, layer,
+          )?.({
+            link: layer.link,
+            box: new THREE.Box3().setFromArray(surfaces[number]!.positions),
+          })),
+      );
+    } catch (error) {
+      const partial = LAYERS.get(object);
+      if (partial !== undefined)
+        restoreRenderModeState([(): void => releaseLayers(partial)], { error });
+      throw error;
+    }
     const toObject: THREE.Matrix4 = new THREE.Matrix4();
     const linkMatrix: THREE.Matrix4 = new THREE.Matrix4();
     const linkPos: THREE.Vector3 = new THREE.Vector3();
@@ -349,9 +375,9 @@ export function prepareStagedLayers(
       geometry.setAttribute("position", position);
       geometry.setIndex(sliceIndices);
       geometry.computeVertexNormals();
+      own(geometry);
       transferCarrierAttributes(carrier, geometry, carrierAnchors, own);
       const layerMaterial: THREE.Material = buildRenderMaterial(material);
-      own(geometry);
       own(layerMaterial);
       const mesh: THREE.Mesh = bindOverlayToCarrier(
         carrier,
@@ -362,6 +388,7 @@ export function prepareStagedLayers(
       );
       mesh.name = `${id}#layer`;
       mesh.userData[SURFACE_LAYER] = true;
+      own({ dispose: (): void => void mesh.removeFromParent() });
       object.add(mesh);
       const shown: Float32Array = new Float32Array(count);
       let hasShown: boolean = false;
@@ -439,6 +466,7 @@ export function prepareStagedLayers(
     position.setUsage(THREE.DynamicDrawUsage);
     geometry.setAttribute("position", position);
     geometry.setIndex([...indices]);
+    own(geometry);
     const mesh: THREE.Mesh = new THREE.Mesh(
       geometry,
       buildRenderMaterial(material),
@@ -448,8 +476,8 @@ export function prepareStagedLayers(
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
-    own(geometry);
     own(mesh.material as THREE.Material);
+    own({ dispose: (): void => void mesh.removeFromParent() });
     object.add(mesh);
     const vertexCount: number = positions.length / 3;
     const shown: Float32Array = new Float32Array(vertexCount);

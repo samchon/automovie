@@ -81,9 +81,16 @@ export function register<Key, Value, Kind extends string, Fallback>(
     }
     if (activeTrace && traced && activeTrace.complete) {
       // The request can evict this record or replace its edges before the trace ends.
-      const observed = dependencyOfRecord(store, record);
-      if (observed.complete && observed.digest !== null) activeTrace.recordDigests.add(observed.digest);
-      else activeTrace.complete = false;
+      try {
+        frame.reads.edition?.(`q|${query.name}`, record.version);
+        const observed = dependencyOfRecord(store, record);
+        if (observed.complete && observed.digest !== null) activeTrace.recordDigests.add(observed.digest);
+        else activeTrace.complete = false;
+      } catch (error) {
+        if (frame.edges) frame.reads.caught = true;
+        for (const trace of store.traces) trace.complete = false;
+        throw error;
+      }
     }
     if (frame.edges)
       if (record.edges.length) {
@@ -213,6 +220,10 @@ function previousAnswer(
       if (other.busy || other.released || !other.answer) continue;
       const difference = prior ? preference(other) - preference(prior) : 1;
       if (!prior || difference > 0 || (difference === 0 && other.used > prior.used)) prior = other;
+      // Many narrowed poses use the same unit in one request. A settled
+      // value from the newest request wins every remaining tie. A nested
+      // request can be newer than the frame doing this lookup.
+      if (prior.used === store.requests && prior.query.settled && preference(prior) === 2) break;
     }
   return prior?.hint ?? prior?.answer ?? null;
 }

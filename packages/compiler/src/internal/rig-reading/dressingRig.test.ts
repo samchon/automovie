@@ -321,18 +321,25 @@ describe("The rig of a dressing", (): void => {
           const fit = select(owner);
           assert.ok(fit.success);
           assert.deepEqual(fit.value.layer.cut.topology!.particles, layer.cut.topology!.particles);
-          const posed = fit.value.read(pose);
-          if (owner === "broken") {
-            assert.ok(!posed.success && posed.value === null);
-            assert.deepEqual(posed.errors.map(({ reason }) => reason), ["lost anchor"]);
-            assert.deepEqual(posed.warnings?.map(({ reason }) => reason), ["fold"]);
-          } else {
-            assert.ok(posed.success);
-            const expected = Float32Array.from(positions);
-            expected[0] = Number(owner);
-            assert.deepEqual(posed.value, expected);
-            assert.deepEqual(posed.warnings?.map(({ reason }) => reason), ["sewn"]);
+          assert.ok(fit.value.release);
+          try {
+            const posed = fit.value.read(pose);
+            assert.equal(selected.usage().live, bytes);
+            if (owner === "broken") {
+              assert.ok(!posed.success && posed.value === null);
+              assert.deepEqual(posed.errors.map(({ reason }) => reason), ["lost anchor"]);
+              assert.deepEqual(posed.warnings?.map(({ reason }) => reason), ["fold"]);
+            } else {
+              assert.ok(posed.success);
+              const expected = Float32Array.from(positions);
+              expected[0] = Number(owner);
+              assert.deepEqual(posed.value, expected);
+              assert.deepEqual(posed.warnings?.map(({ reason }) => reason), ["sewn"]);
+            }
+          } finally {
+            fit.value.release();
           }
+          assert.equal(selected.usage().live, 0);
         }
         return { success: true, value: reads };
       });
@@ -350,7 +357,12 @@ describe("The rig of a dressing", (): void => {
             type: "reference", target: "dressing", id: "stand", scope: [{ type: "scene", id }],
           }, layer.id);
           assert.ok(prepared.success);
-          return prepared.value.read(pose);
+          try {
+            return prepared.value.read(pose);
+          } finally {
+            assert.equal(selected.usage().live, bytes);
+            prepared.value.release?.();
+          }
         };
         const returned = readLayer("1");
         assert.ok(returned.success);
@@ -429,6 +441,7 @@ describe("The rig of a dressing", (): void => {
           assert.ok(posed.success);
           assert.deepEqual(posed.value, Float32Array.from(positions));
         } finally {
+          result.value.release?.();
           const written = positions.length * Float32Array.BYTES_PER_ELEMENT + 9 * Float64Array.BYTES_PER_ELEMENT;
           assert.equal(selected.usage().allocated - before, written + (selected === cold ? positions.byteLength : 0));
         }
@@ -450,6 +463,83 @@ describe("The rig of a dressing", (): void => {
     const release = warm.reserve(after);
     assert.equal(warm.usage().peak.live, after);
     release();
+  });
+
+  test("a bounded fitting observer refuses inner pose work on cold and warm reads", () => {
+    const post = postScene();
+    const mesh = layer.surface.mesh;
+    const positions = Float64Array.from(mesh.positions);
+    const count = positions.length / 3;
+    const scene: IAutoMovieModel = {
+      ...post,
+      parts: [...post.parts, {
+        ...post.parts[0]!, id: `layer.${layer.id}`,
+        geometry: {
+          type: "mesh",
+          mesh: {
+            ...mesh,
+            skin: { influences: 1, joints: ["root"], boneIndices: Array(count).fill(0), weights: Array(count).fill(1) },
+          },
+        },
+      }],
+    };
+    const pose = AutoMovieGeometrySkinKeys.prepareModel(scene).poser!.rest;
+    const coordinates = positions.length;
+    const values = 7 * AutoMovieGeometrySkinKeys.prepareModel(scene).poser!.rig.links.length;
+    for (const warm of [false, true]) {
+      let selected: ReturnType<typeof AutoMovieCompiler.createJobTrial> | undefined;
+      const trial = AutoMovieCompiler.createJobTrial({ operations: coordinates + values - 1 }, "bounded");
+      const dbTrial = AutoMovieCompiler.createJobTrial();
+      const db = createDatabase({ trial: () => dbTrial });
+      try {
+        const bind = registerPasses(AutoMovieCompilerRecording.create({ registry: db }), () => selected);
+        const run = db.bind("", []);
+        const fit: IAutoMovieGarmentStretchFit = {
+          wearer: { skin: "body", obstacles: [] },
+          layers: [{
+            name: layer.id, positions, indices: Array.from(mesh.indices!),
+            color: { r: 1, g: 1, b: 1, a: 1, hex: null },
+          }],
+          update: () => ({ success: true, regions: [] }),
+        };
+        run.setOwner({
+          model: { product: () => ({ success: true, value: { layers: [layer], scene, fit } }) },
+        } as unknown as IAutoMovieCompilerRequest);
+        const draw = (): Float32Array => {
+          const answer = run({}, (context) => {
+            const result = bind(context).fitLayer!({ type: "reference", target: "dressing", id: "stand" }, layer.id);
+            assert.ok(result.success);
+            try {
+              const posed = result.value.read(pose);
+              assert.ok(posed.success);
+              return { success: true as const, value: posed.value };
+            } finally {
+              result.value.release?.();
+            }
+          });
+          assert.ok(answer.success);
+          return answer.value;
+        };
+        const plain = Float32Array.from(positions);
+        if (warm) {
+          const plainTrial = AutoMovieCompiler.createJobTrial();
+          selected = plainTrial;
+          assert.deepEqual(draw(), plain);
+          assert.ok(dbTrial.usage().peak.retained >= db.memory().retained + positions.byteLength);
+        }
+        selected = trial;
+        assert.throws(draw, (error: unknown) =>
+          error instanceof Error && error.name === "TrialExhausted" &&
+          error.message === "The compiler trial stopped at operations. Unresolved work includes fitting a layer.");
+        assert.equal(trial.usage().exceeded, "operations");
+        assert.ok(trial.usage().spent.operations >= coordinates);
+        assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+        selected = undefined;
+        assert.deepEqual(draw(), plain);
+      } finally {
+        db.close();
+      }
+    }
   });
 
   test("a fit-only edit moves one sewn sheet through closure, release and undo", () => {

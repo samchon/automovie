@@ -61,6 +61,115 @@ test.each(["whole", "each"] as const)("%s distinguishes a strict opening breach 
   }
 });
 
+test.each(["whole", "each"] as const)("%s preserves stationary strict equality and moving endpoint evidence in either order", (until) => {
+  const sphere = (id: string, radius: number) => {
+    const rig = createBlockRig({ id, half: { x: 1, y: 1, z: 1 }, mass: 1, sites: [] });
+    const link = rig.links[0]!;
+    const box = link.solids[0]!;
+    assert.ok(box.kind === "box");
+    const { material, transform } = box;
+    const solid: IAutoMovieRigSolid = { id, material, transform, kind: "sphere", radius };
+    return { ...rig, links: [{ ...link, solids: [solid] }] };
+  };
+  for (const reverse of [false, true])
+    for (const travel of [0, 1, -1])
+      for (const extra of [0, 2 ** -55]) {
+        const { motion } = playStated({
+          end: 1, statements: [], bodies: [
+            { id: "large", rig: sphere("large", 0.875), place: [0, 0, 0] },
+            { id: "small", rig: sphere("small", 0.125 + extra), place: [[travel < 0 ? 3 : 2, travel], 0, 0] },
+          ],
+        });
+        const [a, b] = reverse ? ["small", "large"] as const : ["large", "small"] as const;
+        const result = AutoMovieKinematicsOpeningClearance.prepare()({
+          motion, numbers: new Map(motion.bodies.map(({ id }, index) => [id, index])), until,
+          input: { path: ["contact"], bodies: [a], from: 0, to: 1, gap: 1 },
+          opening: { body: b, rests: [] }, report: (issue) => assert.fail(issue.reason),
+        });
+        assert.deepEqual(result.errors, []);
+        if (extra === 0 || travel < 0) {
+          assert.deepEqual(result.points ?? [], []);
+          assert.deepEqual(result.blocked, []);
+          if (travel === 0) assert.deepEqual(result.undecided, []);
+          if (travel < 0 && extra > 0)
+            assert.ok(result.undecided.some(({ start, end }) => start < 1 && end === 1));
+        } else if (travel === 0) {
+          assert.deepEqual(result.blocked.map(({ start, end, pair }) => [start, end, pair]), [[0, 1, [a, b]]]);
+          assert.deepEqual(result.undecided, []);
+        } else {
+          assert.deepEqual(result.points?.map(({ start, end, pair, gapUpperBoundExclusive }) =>
+            [start, end, pair, gapUpperBoundExclusive]), [[0, 0, [a, b], true]]);
+          assert.ok(result.undecided.some(({ start, end }) => start === 0 && end > 0));
+          assert.deepEqual(result.blocked, []);
+        }
+      }
+});
+
+test.each(["whole", "each"] as const)("%s retains the central blocked duration between padded edges and admits only incoming witnesses", (until) => {
+  const half = { x: 0.125, y: 0.125, z: 0.125 };
+  const rig = createBlockRig({ id: "box", half, mass: 1, sites: [] });
+  const measure = AutoMovieKinematicsOpeningClearance.prepare();
+  const request = (start: number, speed: number): AutoMovieKinematicsOpeningClearance.IProps => {
+    const { motion } = playStated({
+      end: 1, statements: [], bodies: [{ id: "traveler", rig, place: [[start, speed], 0, 0] }],
+    });
+    return {
+      motion, numbers: new Map([["traveler", 0]]), until,
+      input: { path: ["door"], bodies: ["traveler"], from: 0, to: 1, gap: 0.25 },
+      opening: { body: null, rests: [{ id: "post", solids: rig.links[0]!.solids }] },
+      report: (issue) => assert.fail(issue.reason),
+    };
+  };
+  // The centers are less than two half widths plus the requested gap apart
+  // precisely when |2t - 1| < 1/2. Neither boundary is a strict witness.
+  const crossing = request(-1, 2);
+  const middle = measure(crossing);
+  assert.deepEqual(middle.errors, []);
+  assert.ok(middle.blocked.some(({ start, end }) => start <= 0.5 && end > 0.5));
+  for (const { start, end } of middle.blocked)
+    assert.ok(start > 0.25 && start < end && end <= 0.75);
+  for (const { start } of middle.points ?? []) assert.ok(start > 0.25 && start < 0.75);
+  // Separation decreases from 3/16 to 1/16. Its infimum is not attained
+  // on this clock, so the right endpoint cannot supply the reported witness.
+  const decreasing = measure(request(0.4375, -0.125));
+  assert.deepEqual(decreasing.errors, []);
+  assert.deepEqual(decreasing.undecided, []);
+  let cursor = 0;
+  for (const piece of decreasing.blocked) {
+    assert.equal(piece.start, cursor);
+    assert.ok(piece.end > cursor);
+    assert.ok(piece.gapUpperBound > 0.0625 && piece.gapUpperBound < 0.25);
+    cursor = piece.end;
+  }
+  assert.equal(cursor, 1);
+  const terminal = measure(request(0.625, -0.125));
+  assert.deepEqual(terminal.errors, []);
+  assert.deepEqual(terminal.blocked, []);
+  assert.deepEqual(terminal.points ?? [], []);
+  assert.deepEqual(measure(crossing), middle);
+  assert.deepEqual(AutoMovieKinematicsOpeningClearance.prepare()(crossing), middle);
+});
+
+test.each(["whole", "each"] as const)("%s orders tied blockers by declaration and excludes the outgoing endpoint", (until) => {
+  const half = { x: 0.125, y: 0.125, z: 0.125 };
+  const rig = createBlockRig({ id: "case", half, mass: 1, sites: [] });
+  const { motion } = playStated({
+    end: 1, statements: [], bodies: [{ id: "case", rig, place: [0.5, 0, 0] }],
+  });
+  const measure = AutoMovieKinematicsOpeningClearance.prepare();
+  const read = (names: string[]) => measure({
+    motion, numbers: new Map([["case", 0]]), until,
+    input: { path: ["case"], bodies: ["case"], from: 0, to: 1, gap: 0.5 },
+    opening: { body: null, rests: names.map((id) => ({ id, solids: rig.links[0]!.solids })) },
+    report: (issue) => assert.fail(issue.reason),
+  });
+  const first = read(["z", "a"]);
+  assert.deepEqual(first.blocked.map(({ order, pair }) => [order, pair[1]]), [[0, "z"], [1, "a"]]);
+  assert.deepEqual(read(["a", "z"]).blocked.map(({ order, pair }) => [order, pair[1]]), [[0, "a"], [1, "z"]]);
+  assert.deepEqual(read(["z", "a"]), first);
+  assert.ok((first.points ?? []).every(({ start }) => start < 1));
+});
+
 test.each([8, 16])("%i opening requests share extents and keep crossings separate by traveler and time", (count) => {
   const half = { x: 0.25, y: 0.25, z: 0.25 };
   const crate = createBlockRig({ id: "box", half, mass: 1, sites: [] });
@@ -241,6 +350,11 @@ test("failed opening preparation reports all findings in order at the current lo
   assert.equal(reads, 0);
   const repaired = measure(request(fixed, "valid"));
   assert.ok(repaired.admitted && repaired.blocked.length > 0);
+  // The cylinder and box both extend 0.2 along x. At x = -2 + 4t
+  // the physical 0.1 gap is missed exactly inside (3/8, 5/8).
+  assert.ok(repaired.blocked.some(({ start, end }) => start <= 0.5 && end > 0.5));
+  for (const { start, end } of repaired.blocked)
+    assert.ok(start >= 0.375 && start < end && end <= 0.625);
   assert.deepEqual(repaired.errors, []);
   assert.equal(reads, 1);
   assert.deepEqual(reports, ["left", "right"]);

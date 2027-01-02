@@ -10,6 +10,9 @@ export interface IUnitRow {
   /** The test file, relative to its package. */
   file: string;
 
+  /** The worker reporting this result, which may be replaying a previous verdict. */
+  reporter?: { attempt: number; worker: number };
+
   /** Vitest's identity of the test, which separates tests of one name. */
   id?: string;
 
@@ -32,7 +35,7 @@ export interface IUnitRow {
   reason?: string;
 
   /** Only an external worker stop has a deadline, distinct from a Vitest timeout. */
-  stop?: Parameters<ILimitedWorkerProps["onStop"]>[3] & Pick<IUnitStep, "phase" | "enteredAt">;
+  stop?: Parameters<ILimitedWorkerProps["onStop"]>[3] & Pick<IUnitStep, "phase" | "enteredAt" | "worker">;
 
   /** Heap use, unknown where the worker died. */
   heap?: IHeapUse;

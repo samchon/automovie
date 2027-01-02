@@ -1,3 +1,4 @@
+import { PEN_REFERENCE } from "../../internal/templates/props-equipment/table-prop-parts/PEN_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { PEN_COLORS } from "../../internal/templates/props-equipment/handheld-accessories/PEN_COLORS";
 import { STATIONERY_DRAW_UNITS } from "../../internal/templates/props-equipment/handheld-accessories/STATIONERY_DRAW_UNITS";
@@ -13,8 +14,8 @@ export namespace AutoMovieArchetypePen {
    * and has the same places and control. Another pen weighs by a filled barrel unless `kg`
    * states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declarePenPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePenPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -105,9 +106,5 @@ export namespace AutoMovieArchetypePen {
    * Reference specimen measurements in metres and kilograms, for display and
    * for callers without a measured pen.
    */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    length: 0.147,
-    thickness: 0.009,
-    mass: 0.007,
-  };
+  export const REFERENCE: Readonly<Record<Dimension, number>> = PEN_REFERENCE;
 }

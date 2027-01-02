@@ -1,3 +1,4 @@
+import { CLINICAL_MEDICAL_REFERENCE } from "./CLINICAL_MEDICAL_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClinicalMedical } from "../../../../templates/props/AutoMovieArchetypeClinicalMedical";
@@ -41,9 +42,9 @@ const POLES = [
 
 /** Declare a stethoscope, syringe, needle cap, thermometer, bandage roll or stretcher as a part. */
 export function declareClinicalMedicalPart(
-  params: AutoMovieArchetypeClinicalMedical.IPartParams,
-  reference: typeof AutoMovieArchetypeClinicalMedical.REFERENCE,
+  params: AutoMovieArchetypeClinicalMedical.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeClinicalMedical.REFERENCE = CLINICAL_MEDICAL_REFERENCE;
   const assembly = equipment(params, reference);
   const bindings: Partial<Record<AutoMovieArchetypeClinicalMedical.Dimension, Measure>> = {
     ...reference[params.kind ?? "stethoscope"],

@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix4,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieFilmView,
@@ -11,6 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieCameraImport } from "../../motion/IAutoMovieCameraImport";
+import type { ISplitNodeMatrix } from "../gltf/scene/ISplitNodeMatrix";
+import { splitNodeMatrix } from "../gltf/scene/splitNodeMatrix";
 
 /**
  * Evaluate an imported camera's world-space pose (metres, Y-up, -Z view axis),
@@ -40,10 +42,7 @@ export function sampleCameraTrack(
     }
   }
 
-  let worldPosition: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  let worldRotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-  let worldScale: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
-
+  let world: number[] = AutoMovieGeometryMatrix4.identity();
   for (const node of camera.parentChain) {
     const tTrack: IAutoMovieTrack | undefined = poseByKey?.get(
       `${node.id}:translation`,
@@ -62,24 +61,32 @@ export function sampleCameraTrack(
     const localScale: IAutoMovieVector3 =
       sTrack !== undefined ? sampleVec3(sTrack, seconds) : node.scale;
 
-    const scaledLocal: IAutoMovieVector3 = {
-      x: localPos.x * worldScale.x,
-      y: localPos.y * worldScale.y,
-      z: localPos.z * worldScale.z,
-    };
-    worldPosition = AutoMovieGeometryVector3.add(
-      worldPosition,
-      AutoMovieGeometryQuaternion.rotateVector(worldRotation, scaledLocal),
+    // An ancestor's nonuniform scale acts after each descendant rotation.
+    world = AutoMovieGeometryMatrix4.multiply(
+      world,
+      AutoMovieGeometryMatrix4.compose(localPos, localRot, localScale),
     );
-    worldRotation = AutoMovieGeometryQuaternion.normalize(
-      AutoMovieGeometryQuaternion.multiply(worldRotation, localRot),
-    );
-    worldScale = {
-      x: worldScale.x * localScale.x,
-      y: worldScale.y * localScale.y,
-      z: worldScale.z * localScale.z,
-    };
   }
+
+  // Discard magnitudes only after all offsets have been transformed. Preserve
+  // axis signs so a pair of negative scales still turns the camera.
+  // Products along a deep hierarchy can overflow the representable position.
+  for (let i: number = 12; i < 15; ++i) {
+    if (Math.abs(world[i]!) <= Number.MAX_VALUE) continue;
+    throw new RangeError("The camera position exceeds the world coordinate range.");
+  }
+  for (const column of [0, 4, 8]) {
+    const length: number = AutoMovieGeometryMath.hypot(
+      world[column]!, world[column + 1]!, world[column + 2]!,
+    );
+    if (length > 0 && length < Infinity) {
+      for (let row: number = 0; row < 3; ++row)
+        world[column + row]! /= length;
+    } else throw new RangeError("The camera has no finite view axis.");
+  }
+  const view: ISplitNodeMatrix = splitNodeMatrix(world);
+  if (!view.exact || view.transform.scale.x < 0)
+    throw new RangeError("A sheared or reflected camera cannot define a rigid view.");
 
   const base: IAutoMovieCameraImport.ILens = camera.restLens;
   let yfov: number | null = base.yfov;
@@ -94,7 +101,8 @@ export function sampleCameraTrack(
     if (track.property === "yfov" && value > 0 && value < Math.PI) yfov = value;
     else if (track.property === "aspectRatio" && value > 0 && value < Infinity)
       aspectRatio = value;
-    else if (track.property === "znear" && value > 0 && value < Infinity)
+    else if (track.property === "znear" && value < Infinity &&
+      (base.type === "orthographic" ? value >= 0 : value > 0))
       znear = value;
     else if (track.property === "zfar" && value > 0 && value < Infinity)
       zfar = value;
@@ -102,7 +110,10 @@ export function sampleCameraTrack(
       xmag = value;
     else if (track.property === "ymag" && value > 0 && value < Infinity)
       ymag = value;
+    else throw new RangeError(`Invalid sampled camera ${track.property}.`);
   }
+  if (zfar !== null && zfar <= znear)
+    throw new RangeError("The sampled far plane must exceed the near plane.");
 
   if (
     aspectRatio === null &&
@@ -122,8 +133,9 @@ export function sampleCameraTrack(
   }
   if (base.type === "orthographic" && xmag !== null && ymag !== null && ymag > 0) {
     const ratio: number = xmag / ymag;
-    // Guard orthographic aspect quotient overflow on tiny ymag.
-    if (ratio > 0 && ratio < Infinity) aspectRatio = ratio;
+    if (!(ratio > 0 && ratio < Infinity))
+      throw new RangeError("The sampled orthographic aspect ratio is outside the positive finite range.");
+    aspectRatio = ratio;
   }
 
   const sensorHeightMm: number | null =
@@ -196,9 +208,9 @@ export function sampleCameraTrack(
 
   return {
     seconds,
-    camera: { position: worldPosition, rotation: worldRotation },
+    camera: { position: view.transform.translation, rotation: view.transform.rotation },
     lens,
-    distortion: camera.distortion,
+    distortion: camera.distortion === null ? null : { ...camera.distortion },
     filmLens,
   };
 }
@@ -213,7 +225,7 @@ function findSpan(
   let lo: number = 0;
   let hi: number = n - 1;
   while (hi - lo > 1) {
-    const mid: number = (lo + hi) >> 1;
+    const mid: number = Math.floor((lo + hi) / 2);
     if (times[mid]! <= seconds) lo = mid;
     else hi = mid;
   }

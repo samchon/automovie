@@ -23,6 +23,9 @@ export interface IPlayedWay {
   /** Attitude over seconds, or `null` when the way asks for none. */
   readonly attitude: IAutoMovieStagedCurve | null;
 
+  /** A root carried by this path, laid from its local base before any correction. */
+  readonly carried?: Pick<IPlayedWay, "place" | "attitude">;
+
   /** Seconds at which its shape or its pace bends, with both ends, rising. */
   readonly bends: Float64Array;
 

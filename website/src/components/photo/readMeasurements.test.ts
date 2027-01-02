@@ -1,7 +1,10 @@
 import * as human from "@automovie/human";
 import type { IAutoMovieErrorBase, IAutoMovieRecoveryHumanPhotoMeasurement } from "@automovie/interface";
-import * as recovery from "@automovie/recovery";
-import { AutoMovieRecoveryHumanPhoto, compareMarks } from "@automovie/recovery/photo";
+import {
+  AutoMovieRecoveryHumanPhoto,
+  AutoMovieRecoveryPhoto as recovery,
+  compareMarks,
+} from "@automovie/recovery";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 

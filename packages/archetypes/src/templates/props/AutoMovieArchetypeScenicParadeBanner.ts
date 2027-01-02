@@ -1,3 +1,4 @@
+import { SCENIC_PARADE_BANNER_REFERENCE } from "../../internal/templates/props-equipment/hand-prop-parts/SCENIC_PARADE_BANNER_REFERENCE";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareScenicParadeBannerPart } from "../../internal/templates/props-equipment/hand-prop-parts/declareScenicParadeBannerPart";
 import { SCENIC_PARADE_BANNER_COLORS } from "../../internal/templates/props-equipment/handheld-accessories/SCENIC_PARADE_BANNER_COLORS";
@@ -32,14 +33,7 @@ export namespace AutoMovieArchetypeScenicParadeBanner {
    */
   export const REFERENCE: Readonly<
     Record<ScenicParadeBannerDimension, number>
-  > = {
-    width: 1.8,
-    panelHeight: 0.5,
-    depth: 0.012,
-    poleHeight: 1.4,
-    poleDiameter: 0.034,
-    mass: 1.5,
-  };
+  > = SCENIC_PARADE_BANNER_REFERENCE;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -63,7 +57,7 @@ export namespace AutoMovieArchetypeScenicParadeBanner {
    *
    * @param params What differs from {@link REFERENCE}.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareScenicParadeBannerPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareScenicParadeBannerPart(params);
   }
 }

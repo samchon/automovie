@@ -21,8 +21,14 @@ export function admitRoot(
       !ArrayBuffer.isView(item) && inputKind(item, brands, known) === null) {
     const prototype: unknown = Object.getPrototypeOf(item);
     if (prototype === null || prototype === Object.prototype ||
-        (typeof prototype === "object" && Object.getPrototypeOf(prototype) === null))
-      return { type: item.type, id: item.id };
+        (typeof prototype === "object" && Object.getPrototypeOf(prototype) === null)) {
+      const { type, id } = item;
+      if (typeof type === "string" && typeof id === "string") return { type, id };
+      const field = typeof type !== "string" ? "type" : "id";
+      errors.push(finding("range", [...path, field], [], null, "A string",
+        `The declaration's ${field} must be a string.`, "Supply a literal declaration type and id."));
+      return undefined;
+    }
   }
   errors.push(finding("unsupported", path, [], null, "A declaration record",
     "Only a record can own a declaration.", "Supply a plain record with a declaration type and id."));

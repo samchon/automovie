@@ -1,3 +1,6 @@
+import type { IAutoMovieArchetypeSolid } from "./IAutoMovieArchetypeSolid";
+import { AutoMovieArchetypeSoundAbsorption } from "../physics/AutoMovieArchetypeSoundAbsorption";
+import { AutoMovieArchetypeUnits } from "../physics/AutoMovieArchetypeUnits";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
@@ -627,6 +630,42 @@ test("turned vessel reports its source station out of order and keeps a valid so
       id.includes("good") && Math.abs(mass - 1) <= 1e-9),
     "valid solid sibling is compiled",
   );
+});
+
+test("one-foot wooden sphere binds a measured pound and its catalogued octave response", () => {
+  const solid: IAutoMovieArchetypeSolid = {
+    matter: { material: "wood", weight: { type: "measured", kg: 16 * AutoMovieArchetypeUnits.OUNCE } },
+  };
+  const sphere = AutoMovieArchetypeTurned.ball({ ...solid, radius: 6 * AutoMovieArchetypeUnits.INCH });
+  const product = readPartProducts(compiler, sphere);
+  assert.deepEqual(product.errors, []);
+  assertNear(product.bounds!.size.x, 0.3048, "one foot");
+  assertNear(product.weight!.mass, 0.45359237, "avoirdupois pound");
+  const material = sphere.element.material;
+  assert.equal(material, "wood");
+  const surface: AutoMovieArchetypeSoundAbsorption.Surface | null | undefined =
+    AutoMovieArchetypeSoundAbsorption.MATERIALS[material];
+  assert.equal(surface, "woodenDoor");
+  assert.deepEqual(AutoMovieArchetypeSoundAbsorption.SURFACES[surface].bands.map(({ hz, absorption }) => [hz, absorption]), [
+    [125, 0.14], [250, 0.1], [500, 0.06], [1000, 0.08], [2000, 0.1], [4000, 0.1], [8000, 0.1],
+  ]);
+  assert.equal(AutoMovieArchetypeSoundAbsorption.MATERIALS.steel, null);
+});
+
+test("translated vessel floors use thickness from the first station and the local free radius", () => {
+  for (const [upper, floorRadius, mouth] of [[0.05, 0.029, 0.047], [0.03, 0.027, 0.027], [0.02, 0.026, 0.017]] as const) {
+    const part = AutoMovieArchetypeTurned.vessel({
+      matter: MATTER,
+      stations: [{ y: 0.2, radius: 0.03 }, { y: 0.3, radius: upper }],
+      wall: 0.003,
+      floor: 0.01,
+    });
+    const product = readPartProducts(compiler, part);
+    assert.deepEqual(product.errors, []);
+    assertTriple(product.ports!.floor!.xyz, [0, 0.21, 0], "floor above foot");
+    assertNear(patchRadius(product, "inside"), floorRadius, "bore at floor");
+    assertNear(patchRadius(product, "mouth"), mouth, "opening at rim");
+  }
 });
 
 test("turned vessel reports a floor above the second station and keeps a valid solid sibling", (): void => {

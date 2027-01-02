@@ -29,7 +29,7 @@ const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0,
  * Declare a shower stall with its back at `Z = 0` and its entry toward `+Z`, a wall seat on `+X`
  * and the valve and the head on `-X`.
  */
-export function declareShowerPart(params: AutoMovieArchetypeShower.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareShowerPart(bands: typeof AutoMovieArchetypeShower.BANDS, params: AutoMovieArchetypeShower.IPartParams = {}): IAutoMoviePartAssembly {
   const { mass = 85, source, stream, build, drawings, ...stated } = params;
   const usePublished = (source ?? "published") === "published";
   const threads: number = build?.threads ?? 12;
@@ -286,6 +286,7 @@ export function declareShowerPart(params: AutoMovieArchetypeShower.IPartParams =
   uses.control = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(controlPorts, controlSites));
 
   const numeric: Record<string, number> = {};
+  const bindings: Record<string, Measure> = {};
   for (const [k, v] of Object.entries({
     interior: usePublished || stated.interior !== undefined ? interior : undefined,
     seat: usePublished || stated.seat !== undefined ? seatHeight : undefined,
@@ -296,12 +297,14 @@ export function declareShowerPart(params: AutoMovieArchetypeShower.IPartParams =
     headRadius, headThickness, armRadius, drainRadius, drainRise, mass,
   })) {
     if (typeof v === "number") numeric[k] = v;
+    else if (v !== undefined) bindings[k] = v;
   }
   const reqShower = (key: string) =>
     AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeShower.Dimension>("m", 0, null, `The specimen has a ${key}.`, { open: "minimum", required: true as const });
 
   return AutoMovieArchetypePart.assemble({
     base: "body",
+    bindings,
     draw: AutoMovieArchetypeDraw.draw<AutoMovieArchetypeShower.Dimension>({
       family: "shower",
       units: {
@@ -312,6 +315,7 @@ export function declareShowerPart(params: AutoMovieArchetypeShower.IPartParams =
         armRadius: "m", drainRadius: "m", drainRise: "m", mass: "kg",
       },
       fixed: numeric,
+      ...(usePublished ? { bands } : {}),
       choices: {
         source: {
           value: usePublished ? "published" : "specimen",
@@ -325,6 +329,8 @@ export function declareShowerPart(params: AutoMovieArchetypeShower.IPartParams =
             specimen: {
               limits: {
                 interior: reqShower("interior"),
+                threshold: reqShower("threshold"),
+                seatGap: AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeShower.Dimension>("m", 0, "interior", "The seat must have positive length inside the shower.", { open: "maximum" }),
                 seat: reqShower("seat"),
                 seatDepth: reqShower("seatDepth"),
                 control: reqShower("control"),

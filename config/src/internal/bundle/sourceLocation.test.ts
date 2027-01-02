@@ -1,3 +1,4 @@
+import * as esbuild from "esbuild";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -6,7 +7,6 @@ import { test } from "vitest";
 
 import { LOCATION_MARKERS } from "./LOCATION_MARKERS.ts";
 import { bundleTests } from "./bundleTests.ts";
-import { loadEsbuild } from "./loadEsbuild.ts";
 import { sourceLocation } from "./sourceLocation.ts";
 
 test("a bundled source reads its own location by every name it may use", async (): Promise<void> => {
@@ -16,7 +16,7 @@ test("a bundled source reads its own location by every name it may use", async (
     fs.writeFileSync(file, Object.keys(LOCATION_MARKERS)
       .map((name: string, index: number): string => `export const read${index}: string = ${name};`)
       .join("\n"));
-    const code: string = await sourceLocation(loadEsbuild(process.cwd()), file);
+    const code: string = await sourceLocation(esbuild, file);
     for (const [name, { value }] of Object.entries(LOCATION_MARKERS))
       assert.ok(code.includes(JSON.stringify(value(file))), name);
     const outdir: string = path.join(root, "out");

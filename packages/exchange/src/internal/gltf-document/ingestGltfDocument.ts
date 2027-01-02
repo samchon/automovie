@@ -17,8 +17,12 @@ import type {
 
 import type { AutoMovieIngestDocument } from "../../document/AutoMovieIngestDocument";
 import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
+import { ImportFault } from "../fault/ImportFault";
 import { takePart } from "../fault/takePart";
+import { findUnorderedGltfKeyframe } from "../gltf/animation/findUnorderedGltfKeyframe";
+import { prepareAnimationClock } from "../gltf/animation/prepareAnimationClock";
 import { readGltfClipDuration } from "../gltf/animation/readGltfClipDuration";
+import { accessorValues } from "./accessorValues";
 import { indexGltfParents } from "./indexGltfParents";
 import { indexIds } from "./indexIds";
 import { readGltfNodeTransform } from "./readGltfNodeTransform";
@@ -77,10 +81,21 @@ export function ingestGltfDocument(
     },
   );
 
+  const clock = prepareAnimationClock((input: Accessor, path: string): number[] => {
+    if (input.getType() !== "SCALAR" || input.getComponentType() !== 5126 || input.getNormalized())
+      throw new ImportFault(path, "Key times must be a float SCALAR accessor.");
+    const times: number[] | null = accessorValues(input);
+    if (!times?.length) throw new ImportFault(path, "Its sampler has no key times.");
+    const unordered: number = findUnorderedGltfKeyframe(times);
+    if (unordered !== -1)
+      throw new ImportFault(path,
+        `Key ${unordered} is at ${times[unordered]}, but key times must start from zero on and rise.`);
+    return times;
+  });
   const clips: IAutoMovieClip[] = root
     .listAnimations()
     .map((anim: Animation, i: number): IAutoMovieClip => {
-      const clocks: Map<Accessor, number[] | string> = new Map();
+      const moved: Set<string> = new Set();
       const tracks: IAutoMovieTrack[] = anim
         .listChannels()
         .flatMap((
@@ -93,7 +108,9 @@ export function ingestGltfDocument(
               toTrack(
                 channel,
                 idByNode,
-                clocks,
+                clock,
+                i,
+                moved,
                 `animations[${i}].channels[${place}]`,
                 findings,
               ),

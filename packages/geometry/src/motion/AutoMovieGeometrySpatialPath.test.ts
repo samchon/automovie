@@ -18,6 +18,13 @@ test("straight spans use metres and outgoing tangents at corners", () => {
     points: [a, b, c], join: "straight", tilt: [90, 0, 0],
   });
   assert.ok(path && nclose(path.length, 4, 0));
+  // Route distance control: a 3-4-5 turn followed by a 12 m rise is 5 + 12 = 17 m.
+  const route: IAutoMovieGeometryPath | null = AutoMovieGeometrySpatialPath.prepare({
+    points: [{ x: 0, y: 0, z: 0 }, { x: 3, y: 4, z: 0 }, { x: 3, y: 4, z: 12 }], join: "straight",
+  });
+  assert.ok(route && nclose(route.length, 17, 1e-12), `route length ${route?.length}`);
+  assert.deepEqual(route.at(5).position, { x: 3, y: 4, z: 0 });
+  assert.deepEqual(route.at(17).position, { x: 3, y: 4, z: 12 });
   assert.ok(nclose(Q.rotateVector(path.at(0).rotation, up).x, -1, 1e-6));
   assert.ok(nclose(Q.rotateVector(path.at(1).rotation, b).x, 1, 1e-6));
   assert.ok(nclose(path.at(2).position.x, 1, 1e-6));
@@ -198,6 +205,42 @@ test("the chords of a span follow its curve within a millimetre, and a straight 
     policyKnots.length < fineKnots.length / 4,
     `expected >4x fewer chords at 0.5% extent (${policyKnots.length - 1} vs ${fineKnots.length - 1})`,
   );
+});
+
+test("an analytic quadratic turn derives its chord step bound and the worst midpoint error on both sides", () => {
+  // p(t) = (t, 0.25 t^2, 0): p'' = (0, 0.5, 0), so a chord of width h misses by at most 0.5 h^2 / 8 = h^2 / 16.
+  const span = {
+    a: { x: 0, y: 0, z: 0 },
+    b: { x: 1, y: 0.25, z: 0 },
+    linear: { x: 1, y: 0, z: 0 },
+    quadratic: { x: 0, y: 0.25, z: 0 },
+    cubic: { x: 0, y: 0, z: 0 },
+    tilt: 0,
+    endTilt: 0,
+  };
+  const at = (t: number) => ({ x: t, y: 0.25 * t * t, z: 0 });
+  const tolerance: number = 1e-3;
+  const knots = AutoMovieGeometrySpatialPath.arcParameters(span, tolerance)!;
+  const expectedSteps: number = Math.ceil(Math.sqrt(0.5 / (8 * tolerance)));
+  assert.equal(expectedSteps, 8);
+  assert.ok(knots.length - 1 <= expectedSteps, `${knots.length - 1} chords vs ${expectedSteps}`);
+  assert.deepEqual([knots[0], knots.at(-1)], [0, 1]);
+  const worstOn = (params: readonly number[]): number => {
+    let worst: number = 0;
+    for (let i = 1; i < params.length; ++i) {
+      const low: number = params[i - 1]!;
+      const high: number = params[i]!;
+      // For a quadratic, the largest chord error is at the midpoint of each span.
+      const mid: number = (low + high) / 2;
+      const chordY: number = (at(low).y + at(high).y) / 2;
+      worst = Math.max(worst, Math.abs(at(mid).y - chordY));
+    }
+    return worst;
+  };
+  assert.ok(worstOn(knots) <= tolerance * (1 + 1e-9), `worst ${worstOn(knots)}`);
+  // Control: seven uniform chords exceed the tolerance at a midpoint.
+  const coarse: number[] = Array.from({ length: 8 }, (_, i) => i / 7);
+  assert.ok(worstOn(coarse) > tolerance, `coarse ${worstOn(coarse)}`);
 });
 
 test("a reflection-symmetric closed 3D banked loop keeps zero holonomy twist on its level boarding span", () => {

@@ -6,6 +6,16 @@ import type { IAutoMovieRig, IAutoMovieRigMass, IAutoMovieStagingBody } from "@a
  * One rig serves everyone who names its declaration, so it holds no place of theirs.
  */
 export interface IMadeRig extends Omit<IAutoMovieRig, "location"> {
+  /** Generated point site id to the published environment anchor path. */
+  readonly publishedPoints?: Readonly<Record<string, string>>;
+
+  /** Public environment frames and the exact sites carried by each collision shape. */
+  readonly surfaces?: Readonly<Record<string, {
+    readonly solid: string;
+    readonly ground: string;
+    readonly patch?: string;
+  }>>;
+
   /** Intrinsic mass in each releasable placement's axes, independent of the fixed ground link. */
   readonly releases?: readonly { placement: IAutoMovieStagingBody.IPlacement; mass: IAutoMovieRigMass }[];
 

@@ -150,7 +150,7 @@ function buildTrolley(
     "handle",
     { type: "tube", stations: [{ y: 0, outer: grip, inner: 0 }, { y: handleSpacing, outer: grip, inner: 0 }] },
     { ...steel, color: paint.handle },
-    AutoMovieArchetypeLocalFrame.facing([prod(-0.5, handleSpacing), handleHeight, bar], [1, 0, 0]),
+    AutoMovieArchetypeLocalFrame.facing([prod(-0.5, handleSpacing), handleHeight, bar], [1, 0, 0], [0, 0, 1]),
   );
   for (const [name, sign] of [["Left", 1], ["Right", -1]] as const) {
     const x = prod(sign, beside);
@@ -240,7 +240,7 @@ function buildTrolley(
   const along = rowOf("wiresUp", bRise, "along", "start");
   const west = neg(side);
   mountRow("floorAlong", rowOf("wiresAlong", bLength, "across", "between"), AutoMovieArchetypeLocalFrame.facing([wRight, wLow, back], [0, 0, 1]));
-  mountRow("floorAcross", rowOf("wiresAcross", bWidth, "along", "between"), AutoMovieArchetypeLocalFrame.facing([west, wLow, wRear], [1, 0, 0]));
+  mountRow("floorAcross", rowOf("wiresAcross", bWidth, "along", "between"), AutoMovieArchetypeLocalFrame.facing([west, wLow, wRear], [1, 0, 0], [0, 0, 1]));
   mountRow("leftWires", sides, AutoMovieArchetypeLocalFrame.facing([wLeft, wHigh, back], [0, 0, 1], [0, -1, 0]));
   mountRow("rightWires", sides, AutoMovieArchetypeLocalFrame.facing([wRight, wHigh, back], [0, 0, 1], [0, -1, 0]));
   mountRow("frontWires", ends, AutoMovieArchetypeLocalFrame.facing([west, wHigh, wFore], [1, 0, 0], [0, -1, 0]));

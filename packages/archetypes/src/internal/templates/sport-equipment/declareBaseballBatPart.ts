@@ -107,10 +107,10 @@ export function declareBaseballBatPart(input: {
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const ports: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    knobMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
-    handleMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, knobLength, 0], []), "base"),
-    taperMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, handleLength, 0], []), "base"),
-    barrelMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+    knobMount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
+    handleMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, knobLength, 0], []), "support"),
+    taperMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, handleLength, 0], []), "support"),
+    barrelMount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
     grip: AutoMovieArchetypeLocalFrame.port(grip.frame, "support"),
     primaryGrip: AutoMovieArchetypeLocalFrame.port(primaryGrip.frame, "support"),
     supportGrip: AutoMovieArchetypeLocalFrame.port(supportGrip.frame, "support"),

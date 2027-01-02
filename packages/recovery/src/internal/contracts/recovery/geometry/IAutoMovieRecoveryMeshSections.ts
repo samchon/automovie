@@ -56,7 +56,8 @@ export interface IAutoMovieRecoveryMeshSections {
 
   /**
    * Observation settings needed to compare or consume this saved bundle,
-   * excluding source triangles and positions.
+   * excluding source triangles and positions. Optional caller-attested source
+   * and selection identities are carried when the input supplied them.
    */
   policy: Omit<IAutoMovieRecoveryInput, "verticesMm" | "triangles">;
 

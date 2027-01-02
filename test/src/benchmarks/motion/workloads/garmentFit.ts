@@ -6,7 +6,6 @@ import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import type { ITiming } from "../internal/ITiming.ts";
 import { digest } from "../internal/digest.ts";
 import { measure } from "../internal/measure.ts";
-import { readGarmentApi } from "../internal/readGarmentApi.ts";
 import { traceGarment } from "../internal/traceGarment.ts";
 import { withCompiler } from "../internal/withCompiler.ts";
 
@@ -62,10 +61,10 @@ export const garmentFit: IMotionWorkload<ISource> = {
   ): Promise<void> {
     const {
       AutoMovieArchetypeDressing: Dressing,
+      AutoMovieArchetypeGarmentDraft: Garment,
       AutoMovieArchetypeGarmentFabric: Fabric,
       AutoMovieArchetypeShirt: Shirt,
     } = archetypes;
-    const Garment = readGarmentApi(archetypes);
     const knit = Fabric.declare({ preset: "interlock", thickness: 0.001 });
     const fabric = { ...knit, density: Number(input.weight) * knit.density };
     const garment = Garment.draft(undefined, {
@@ -95,12 +94,18 @@ export const garmentFit: IMotionWorkload<ISource> = {
       const trial = () => {
         const fit = measure(() => compiler.model.product(dressing, { type: "layers" }));
         const { value } = fit;
+        if (value.value === null)
+          return {
+            outcome: "refused" as const, inputHash: digest(dressing),
+            errors: [...(value.success ? [] : value.errors), ...(value.warnings ?? [])],
+            fit: fit.timing,
+          };
         return {
           outcome: "measured" as const,
           inputHash: digest(dressing),
-          outputHash: digest((value.value ?? []).map(({ surface }) => [...surface.mesh.positions])),
+          outputHash: digest(value.value.map(({ surface }) => [...surface.mesh.positions])),
           layersHash: digest(value),
-          particles: (value.value ?? []).map(({ cut }) => cut.topology!.masses.length),
+          particles: value.value.map(({ cut }) => cut.topology!.masses.length),
           findings: [
             ...(value.success ? [] : value.errors),
             ...(value.warnings ?? []),
@@ -110,7 +115,7 @@ export const garmentFit: IMotionWorkload<ISource> = {
         };
       };
       if (!observe) return report(trial());
-      const { value, stages } = traceGarment(trial);
+      const { value, stages } = traceGarment(trial, (row) => row.outcome === "refused");
       report({ ...value, stages });
     }, observe);
   },

@@ -1,3 +1,4 @@
+import { SCENIC_STANDARD_REFERENCE } from "./SCENIC_STANDARD_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicStandard } from "../../../../templates/props/AutoMovieArchetypeScenicStandard";
@@ -20,9 +21,9 @@ const { plus, less, times } = MEASURE;
 
 /** A processional standard standing on the origin along `+Y`, with a banner or roundel head. */
 export function declareScenicStandardPart(
-  params: AutoMovieArchetypeScenicStandard.IPartParams,
-  reference: typeof AutoMovieArchetypeScenicStandard.REFERENCE,
+  params: AutoMovieArchetypeScenicStandard.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeScenicStandard.REFERENCE = SCENIC_STANDARD_REFERENCE;
   const kind: AutoMovieArchetypeScenicStandard.Kind = params.kind ?? "banner";
   const crossbar: boolean = kind === "banner";
   const { size, kg } = ownSizes(reference, params, [

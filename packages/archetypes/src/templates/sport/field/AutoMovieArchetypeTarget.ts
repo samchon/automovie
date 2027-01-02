@@ -1,3 +1,4 @@
+import { TARGET_FORMS } from "../../../internal/templates/sport-field/TARGET_FORMS";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareTargetPart } from "../../../internal/templates/sport-field/declareTargetPart";
@@ -30,29 +31,8 @@ export namespace AutoMovieArchetypeTarget {
     readonly stand: Readonly<{ readonly apart: number; readonly thick: number; readonly back: number; readonly ledge: number }> | null;
     readonly material: string;
   }
-  const board = (radius: number): IRing["to"] => ({ operator: "/", left: radius, right: 0.17 });
-  export const FORMS: Readonly<Record<Kind, IForm>> = {
-    dartboard: {
-      name: "dartboard", round: true, sectors: 20,
-      rings: [
-        { to: board(0.00635), colors: ["red"] },
-        { to: board(0.0159), colors: ["green"] },
-        { to: board(0.099), colors: ["dark", "light"] },
-        { to: board(0.107), colors: ["red", "green"] },
-        { to: board(0.162), colors: ["dark", "light"] },
-        { to: 1, colors: ["red", "green"] },
-      ],
-      surround: true,
-      numbers: { order: [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5], height: 0.06, advance: 0.8, wire: 0.006 },
-      stand: null, material: "composite",
-    },
-    archery: {
-      name: "archery target", round: false, sectors: 0,
-      rings: [{ to: 0.2, colors: ["gold"] }, { to: 0.4, colors: ["red"] }, { to: 0.6, colors: ["blue"] }, { to: 0.8, colors: ["black"] }, { to: 1, colors: ["white"] }],
-      surround: false, numbers: null,
-      stand: { apart: 0.7, thick: 0.05, back: 0.6, ledge: 0.04 }, material: "foam",
-    },
-  };
+
+  export const FORMS: Readonly<Record<Kind, IForm>> = TARGET_FORMS;
   export type Colored = "body" | "surround" | "numbers" | "dark" | "light" | "red" | "green" | "white" | "black" | "blue" | "gold" | "stand";
   export const COLORS: Readonly<Record<Colored, string>> = {
     body: "#8d7a5a", surround: "#17181a", numbers: "#d5d8dc", dark: "#1d1d1d", light: "#e9dcb8",

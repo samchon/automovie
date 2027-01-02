@@ -227,7 +227,7 @@ export function declareDrumKitPart(params: AutoMovieArchetypeDrumKit.IPartParams
   addCymbal("body", "hiHatLower", hiHatDiameter, hiHatAt, lowerHat, -1);
   addUpright("body", "hiHatStand", STEEL, pole, bore, hiHatAt, sum(pedalHeight, mul(b.stand.overPedal, pedalLength)), sub(lowerHat, mul(crownShare, hiHatDiameter)), 1420);
   addLegs("hiHatStand", hiHatAt, standSpread, standSpread, b.headings.hiHat);
-  addUpright("hiHatRod", "hiHatRod", STEEL, spike, 0, hiHatAt, sum(pedalHeight, mul(0.5 * b.pedal.thickness, pedalLength)), sum(hiHatHeight, mul(b.stand.overHiHat, standDiameter)), 7850);
+  addUpright("hiHatRod", "hiHatRodShaft", STEEL, spike, 0, hiHatAt, sum(pedalHeight, mul(0.5 * b.pedal.thickness, pedalLength)), sum(hiHatHeight, mul(b.stand.overHiHat, standDiameter)), 7850);
 
   const hung = [
     { name: "rideCymbal", tilt: "rideTilt", at: [neg(rideSide), rideFront] as Place, y: rideHeight, headings: b.headings.rideCymbal },

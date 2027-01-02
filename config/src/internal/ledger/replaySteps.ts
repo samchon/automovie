@@ -11,7 +11,7 @@ replaySteps.finish = function ({ id, result, meta }: Task, name: string): Finish
   if (result?.state !== "pass" && result?.state !== "fail") return undefined;
   // Use the fork's representation. JSON would discard undefined fields and cannot carry cycles.
   try {
-    return { id, name, data: serialize({ result, meta }).toString("base64") };
+    return { id, name, state: result.state, data: serialize({ result, meta }).toString("base64") };
   } catch {
     // A custom non-transferable value requires another execution.
     return undefined;
@@ -38,10 +38,13 @@ export function replaySteps(
       if (!interrupted) {
         const stop = stops[next]!;
         if (stop.file !== file || stop.id === undefined || stop.id !== step.id ||
-          stop.name !== step.name || stop.at !== step.at) break;
+          stop.name !== step.name || stop.at !== step.at ||
+          stop.worker !== step.worker || stop.attempt !== step.attempt) break;
         stopped.add(JSON.stringify([stop.id, stop.name]));
         interrupted = true;
       }
+      const origin = stops[next]!;
+      if (step.worker !== origin.worker || step.attempt !== origin.attempt) break;
       if (step.id === undefined) {
         if (--next < 0) break;
         interrupted = false;

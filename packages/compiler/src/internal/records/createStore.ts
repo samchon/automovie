@@ -49,6 +49,7 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     environmentKinds !== undefined || !!props.generators?.length;
   return {
     capacity,
+    historyCapacity: Math.min(capacity, CAPACITY),
     ...(props.observe && { observe: props.observe }),
     ...(props.keep && !provided && { keep: props.keep }),
     ...(props.trial && { trial: props.trial }),

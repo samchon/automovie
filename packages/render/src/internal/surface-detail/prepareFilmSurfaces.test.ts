@@ -96,6 +96,15 @@ function mount(source: IAutoMovieProductionReader): {
 }
 
 describe("prepareFilmSurfaces", (): void => {
+  test("leaves a missing surface unbounded and frames every nonempty piece", (): void => {
+    assert.equal(boxOfPositions([]), null);
+    assert.equal(boxOfPositions([[], []]), null);
+    assert.deepEqual(boxOfPositions([[], [2, -3, 1, -1, 5, 0], [], [4, 1, -8], []]), {
+      min: { x: -1, y: -3, z: -8 },
+      max: { x: 4, y: 5, z: 1 },
+    });
+  });
+
   test("shows one level per second whatever was drawn before it", (): void => {
     const production: IAutoMovieProductionReader = createTestProduction([{ shot: "a", duration: 4 }]);
     const seconds: number[] = Array.from({ length: 96 }, (_, i: number): number => i / 24);

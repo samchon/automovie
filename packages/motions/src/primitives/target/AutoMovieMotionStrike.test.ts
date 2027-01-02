@@ -9,8 +9,10 @@ import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { armBase } from "../../internal/test/staging/armBase";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { assertOnlyMissed, drawForMisses } from "../../internal/test/staging/assertOnlyMissed";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
+import { listMissed } from "../../internal/test/staging/listMissed";
 import { onPart } from "../../internal/statement/onPart";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeExcavator } from "../../internal/test/staging/placeExcavator";
@@ -480,7 +482,7 @@ describe("Something that is met with speed", (): void => {
   });
 
   test("a grip on a thing that lies out of reach is told", (): void => {
-    const missed = drawActs({
+    const missed = drawForMisses({
       seconds: 1.5,
       bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN }), away("pad"), placeBox({ id: "club", half: small, mass: 0.5, at: { x: 0, y: 0.7, z: 3 } })],
       statements: [AutoMovieMotionStrike.swing({
@@ -492,6 +494,25 @@ describe("Something that is met with speed", (): void => {
       })],
     });
     assert.ok(isMissed(missed, "badGrip", "grip0"), "the grip is told");
+    // Only the unreachable grip is missed, with a measured residual and the nearest swing played.
+    assert.deepEqual(listMissed(missed.played), ["badGrip/grip0"], "only the unreachable grip is missed");
+    assertOnlyMissed(missed, "m", "error", "badGrip/grip0");
+    const grip = missed.played.report.statements.find(({ statement }) => statement.path.join("/") === "badGrip/grip0");
+    const miss = grip?.answers.find(({ outcome }) => outcome.type === "nearest" || outcome.type === "impossible");
+    assert.ok(miss && (miss.outcome.type === "nearest" || miss.outcome.type === "impossible"));
+    const worst = miss.worst;
+    assert.ok(typeof worst === "number", "the miss names its worst second");
+    assert.equal(miss.outcome.remains.unit, "m");
+    assert.ok(miss.outcome.remains.value > 0, `missed by ${miss.outcome.remains.value} m`);
+    const gap = distanceOf(missed.played.frame("arm", "tip", worst).position, missed.played.frame("club", "middle", worst).position);
+    assert.ok(gap > 0.001, `the tip is out of reach by ${gap} m`);
+    assert.ok(gap > miss.outcome.remains.value, `the measured gap ${gap} m exceeds the ${miss.outcome.remains.value} m residual`);
+    const target: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.6 };
+    const before = distanceOf(missed.played.frame("arm", "tip", 0).position, target);
+    const moved = distanceOf(missed.played.frame("arm", "tip", 0.9).position, missed.played.frame("arm", "tip", 0).position);
+    const after = distanceOf(missed.played.frame("arm", "tip", 0.9).position, target);
+    assert.ok(moved > 0.01, `the nearest swing still plays: the tip moves ${moved} m`);
+    assert.ok(after < before, `the nearest swing brings the tip toward the target: ${before} -> ${after}`);
   });
 
   test("a thing that another statement grips is let go at its place with its speed", (): void => {

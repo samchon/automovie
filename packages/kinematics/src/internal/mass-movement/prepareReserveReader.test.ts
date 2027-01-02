@@ -61,16 +61,22 @@ function readAll(props: IAsked): readonly IRead[] {
 /** Search for misses by more than 0.1 mm, with or without the proofs, and note where the reserve is read. */
 function search({ parts, read, within }: IReserveReader, proves: boolean, finest?: number) {
   const probes: number[] = [];
+  const proofs: (readonly [number, number, boolean | null])[] = [];
+  const bound: IReserveReader["within"] = proves && within ? (span) => {
+    const result = within(span);
+    proofs.push([span.start, span.end, result]);
+    return result;
+  } : undefined;
   const result: IFaults = searchFaults({
     parts, side: "right",
-    ...(proves && within && { within }),
+    ...(bound && { within: bound }),
     ...(finest !== undefined && { finest }),
     read: (second, side) => {
       probes.push(second);
       return weighRows(second, [sizeRow("", "m", acceptStaged(read(second, side, false)), [0, Infinity], 1e-4)]);
     },
   });
-  return { probes, result };
+  return { probes, proofs, result };
 }
 
 function leastOf(props: IAsked): number {
@@ -291,6 +297,8 @@ describe("The support of a movement at single seconds", (): void => {
       const fast = search(acceptStaged(prepareReserveReader(ask)), true);
       assert.deepEqual(fast.result, full.result);
       assert.equal(fast.result.faults.length, 0);
+      assert.deepEqual(full.proofs, []);
+      assert.deepEqual(fast.proofs, [[0, 1, true]]);
       worked += fast.probes.length;
       ordinary += full.probes.length;
     }
@@ -335,7 +343,9 @@ describe("The support of a movement at single seconds", (): void => {
       };
       const plain = search(prepare(asked), false);
       assert.deepEqual([plain.probes.length, plain.result.faults], [3, []]);
-      const { result } = search(prepare(asked), true, 1e-3);
+      const { result, probes, proofs } = search(prepare(asked), true, 1e-3);
+      assert.deepEqual(proofs[0], [0, end, false]);
+      assert.ok(probes.length > plain.probes.length);
       // One lies on each side of the middle, which holds. Both end there, so they are told as one.
       assert.ok(result.parts);
       const misses: readonly IFault[] = result.parts[0]!.faults;
@@ -1064,6 +1074,43 @@ describe("The support of a movement at single seconds", (): void => {
       assert.equal(acceptStaged(reader.read(1, "right")), -Infinity);
       assert.equal(reads, count + 3);
     }
+  });
+
+  test("a tied standing miss names its opening load without repeating either endpoint", (): void => {
+    const base = stand(chain([{ mass: point(1, ORIGIN.position) }], 0.3, 0.8), [], 2);
+    const push = curve("place", [[20], [0], [0]], 2);
+    const named = { body: "chain", part: "link-0" };
+    const fresh = prepare({ ...base, applied: [{ statement: 0, force: push, moment: null }] });
+    const expected = fresh.limits(0, "right", named);
+    assert.deepEqual(expected.map(({ field }) => field), ["friction"]);
+    let reads = 0;
+    const force: IAutoMovieStagedCurve = {
+      ...push,
+      get coefficients() { ++reads; return push.coefficients; },
+    };
+    const reader = prepare({ ...base, keepOpening: true, applied: [{ statement: 0, force, moment: null }] });
+    reads = 0;
+    assert.equal(acceptStaged(reader.read(0, "right", false)), -Infinity);
+    assert.equal(acceptStaged(reader.read(2, "left", false)), -Infinity);
+    assert.equal(reads, 2);
+    assert.deepEqual(reader.limits(0, "right", named), expected);
+    assert.deepEqual(reader.limits(2, "left", named), fresh.limits(2, "left", named));
+    assert.equal(reads, 2);
+    reader.limits(-0, "right", named);
+    reader.limits(0, "left", named);
+    assert.equal(reads, 4);
+    assert.equal(acceptStaged(reader.read(0, "right")), -Infinity);
+    assert.equal(reads, 5);
+  });
+
+  test("without permission to retain the opening load a later diagnosis reads the changed force", (): void => {
+    const base = stand(chain([{ mass: point(1, ORIGIN.position) }], 0.3, 0.8), [], 2);
+    const force = curve("place", [[20], [0], [0]], 2);
+    const reader = prepare({ ...base, applied: [{ statement: 0, force, moment: null }] });
+    assert.equal(acceptStaged(reader.read(0, "right", false)), -Infinity);
+    force.coefficients[0] = 0;
+    assert.ok(acceptStaged(reader.read(2, "left", false)) >= 0);
+    assert.deepEqual(reader.limits(0, "right", { body: "chain", part: "link-0" }), []);
   });
 
   test("an applied force lasting one clock step keeps both sides of its cuts", (): void => {

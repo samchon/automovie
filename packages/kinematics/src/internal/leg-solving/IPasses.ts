@@ -9,6 +9,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieSkinRig,
+  IAutoMovieStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import type {
@@ -56,6 +57,9 @@ import type { weighLinks } from "../tree-sweep/weighLinks";
  * that an edit replaces it. The others cost less than a record.
  */
 export interface IPasses {
+  /** Whether the declaration prescribes independent bases with no other motion to solve. */
+  readonly canPlayBase?: (staging: IAutoMovieResolvedStaging, check?: IPasses["checkBase"]) => boolean;
+
   /**
    * Staging second of a point request. Every fit of the played movement reads its law there on both sides,
    * through `requestedInstants`. Absent when a time is asked for.
@@ -70,14 +74,18 @@ export interface IPasses {
    */
   readonly debit?: (
     resource: "attempts" | "renewals" | "drafts" | "retimes" | "boundaries" |
-      "occurrences" | "dependencies" | "operations",
+      "occurrences" | "dependencies" | "operations" | "traversed",
     count?: number,
     unresolved?: () => string,
   ) => void;
+  /** Reserve live storage before allocation and return its release. */
+  readonly reserve?: (bytes: number) => () => void;
   /** Observe a switch to the conservative path before it starts. */
   readonly onFallback?: () => void;
 
   readonly admitRig: IPasses.IRecorded<typeof AutoMovieKinematicsRigAdmission.admit>;
+  /** Whether this admission ignores the named follower list for every rig in this declaration. */
+  readonly canOmitRigNames?: (admit: IPasses["admitRig"], staging: IAutoMovieStaging) => boolean;
   readonly readStaging: IPasses.IRecorded<typeof AutoMovieKinematicsStagingReading.read>;
   readonly findReads: IPasses.IRecorded<typeof AutoMovieKinematicsStatementReads.find>;
   readonly layWay: IPasses.IRecorded<typeof AutoMovieKinematicsPathLaying.lay>;
@@ -99,6 +107,8 @@ export interface IPasses {
   ) => IAutoMovieStagingResult<{
     readonly layer: IAutoMovieModelProducts.ILayer;
     readonly rig: IAutoMovieSkinRig;
+    /** Release the fitted output after each read, including a failed read. */
+    readonly release?: () => void;
     readonly read: (
       posed: AutoMovieGeometryRigPoseOperations.IPosedRig,
     ) => IAutoMovieStagingResult<Float32Array, null>;
@@ -116,7 +126,10 @@ export interface IPasses {
   readonly orderSolve: typeof AutoMovieKinematicsSolveOrder.order;
   /** Prepare an order reader for one play. Absent, use the local reader. */
   readonly bindOrder?: () => IPasses["orderSolve"];
-  readonly readContacts: typeof AutoMovieKinematicsContactReading.read;
+  readonly readContacts: typeof AutoMovieKinematicsContactReading.read & {
+    /** The stock reader's staging preparation when only the bearing at the anchor is needed. */
+    readonly prepareContactStage?: IPasses["prepareSurfaces"];
+  };
   readonly measureSupport: typeof AutoMovieKinematicsMassSupport.measure;
   readonly boundReach: typeof AutoMovieKinematicsReach.bound;
   readonly shapeStep: typeof AutoMovieKinematicsEasedStep.shape;

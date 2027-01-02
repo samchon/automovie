@@ -27,7 +27,7 @@ export function listStagedGroups(
   > = new Map();
   const byPass: Map<
     IAutoMovieStagingStatement,
-    Map<number | undefined, Map<string, IAutoMovieStagingStatement>>
+    Map<ReturnType<typeof listsOfPass.fieldOf>, Map<string, IAutoMovieStagingStatement>>
   > = new Map();
   const byChoice: Map<
     IAutoMovieStagingStatement,
@@ -55,13 +55,14 @@ export function listStagedGroups(
       passesMap = new Map();
       byPass.set(node, passesMap);
     }
-    let index = passesMap.get(pass);
+    const field = listsOfPass.fieldOf(pass);
+    let index = passesMap.get(field);
     if (index === undefined) {
       index = new Map();
       for (const list of listsOfPass(node, pass).lists)
         for (const one of list)
           if (!index.has(one.id)) index.set(one.id, one);
-      passesMap.set(pass, index);
+      passesMap.set(field, index);
     }
     return index;
   };

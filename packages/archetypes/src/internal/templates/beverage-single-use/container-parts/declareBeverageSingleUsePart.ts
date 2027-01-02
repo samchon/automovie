@@ -28,7 +28,7 @@ const STRAW_WALL_SHARE: number = 0.075;
 
 /** A takeaway cup, its lid alone or a drink can. */
 export function declareBeverageSingleUsePart(
-  params: AutoMovieArchetypeBeverageSingleUse.IPartParams,
+  params: AutoMovieArchetypeBeverageSingleUse.IPartParams = {},
 ): IAutoMoviePartAssembly {
   switch (params.kind) {
     case "takeawayCup":

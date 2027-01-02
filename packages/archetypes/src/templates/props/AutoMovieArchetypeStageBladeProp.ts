@@ -1,5 +1,7 @@
+import { STAGE_BLADE_PROP_KINDS } from "../../internal/templates/props-equipment/stage-prop-parts/STAGE_BLADE_PROP_KINDS";
+import { STAGE_BLADE_PROP_REFERENCE } from "../../internal/templates/props-equipment/stage-prop-parts/STAGE_BLADE_PROP_REFERENCE";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/props-equipment/authored-measures/kindsOf";
+
 import type { IStageBladeProfile } from "../../internal/templates/props-equipment/stage-prop-geometry/IStageBladeProfile";
 import { STAGE_BLADE_COLORS } from "../../internal/templates/props-equipment/stage-prop-geometry/STAGE_BLADE_COLORS";
 import { STAGE_BLADE_LENGTHS } from "../../internal/templates/props-equipment/stage-prop-geometry/STAGE_BLADE_LENGTHS";
@@ -16,13 +18,7 @@ import { declareStageBladePropPart } from "../../internal/templates/props-equipm
 export namespace AutoMovieArchetypeStageBladeProp {
 
   /** Ordered silhouette names in the digital prop catalogue. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    foil: true,
-    epee: true,
-    sabre: true,
-    shinai: true,
-    longsword: true,
-  });
+  export const KINDS: readonly Kind[] = STAGE_BLADE_PROP_KINDS;
 
   /** A foil, 梨븆梨뷷, sabre, shinai or longsword display silhouette. */
   export type Kind = "foil" | "epee" | "sabre" | "shinai" | "longsword";
@@ -144,13 +140,7 @@ export namespace AutoMovieArchetypeStageBladeProp {
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<"length" | "mass", number>>>
-  > = {
-    foil: { length: STAGE_BLADE_LENGTHS.foil, mass: 0.2 },
-    epee: { length: STAGE_BLADE_LENGTHS.epee, mass: 0.2 },
-    sabre: { length: STAGE_BLADE_LENGTHS.sabre, mass: 0.2 },
-    shinai: { length: STAGE_BLADE_LENGTHS.shinai, mass: 0.2 },
-    longsword: { length: STAGE_BLADE_LENGTHS.longsword, mass: 0.2 },
-  };
+  > = STAGE_BLADE_PROP_REFERENCE;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -172,7 +162,7 @@ export namespace AutoMovieArchetypeStageBladeProp {
   }
 
   /** Declare a padded stage blade standing along `+Y` with `grip`, `tip` and optional `edge`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareStageBladePropPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareStageBladePropPart(params);
   }
 }

@@ -105,6 +105,14 @@ test("keeps both sides of a cut and repeated source coordinates distinct", (): v
   assert.equal(result.value.display.duration, 4.5);
   assert.equal(activeSpans(result.value, exactSeconds(1), true)[0]?.entry.entryId, "a");
   assert.equal(activeSpans(result.value, exactSeconds(1), false)[0]?.entry.entryId, "b");
+  const d = 1n << 80n;
+  for (const delta of [-1n, 0n, 1n]) {
+    const at = { n: d + delta, d };
+    assert.equal(Number(at.n) / Number(d), 1);
+    for (const left of [true, false])
+      assert.deepEqual(activeSpans(result.value, at, left).map((span) => span.entry.entryId),
+        [delta < 0n || (left && delta === 0n) ? "a" : "b"]);
+  }
   const schedule: ReturnType<typeof scheduleEdit> = scheduleEdit(result.value);
   assert.ok(schedule.success);
   assert.equal(schedule.value.frames.length, 18);
@@ -391,6 +399,40 @@ test("activeLayers with precomputed layerRuns matches linear scan across multi-l
   );
   assert.ok(result.success);
   assert.ok(result.value.layerRuns && result.value.layerRuns.length === 2);
+  // Fractions separated by one unit in 2^80 round to the same display second.
+  // Each singleton run needs exactly one end comparison, even at the cut.
+  const denominator = 1n << 80n;
+  for (const count of [8, 16]) {
+    let reads = 0;
+    const clips = Array.from({ length: count }, () => ({
+      ...result.value.layers[0]!,
+      start: { n: 0n, d: 1n },
+      get end() {
+        ++reads;
+        return { n: 1n, d: 1n };
+      },
+    }));
+    const indexed = { layers: clips, layerRuns: clips.map((clip) => [clip]) };
+    for (const delta of [1n, 0n, -1n, 0n]) {
+      const time = { n: denominator + delta, d: denominator };
+      for (const left of [true, false]) {
+        reads = 0;
+        const found = activeLayers(indexed, time, left);
+        assert.ok(reads <= count);
+        const included = delta < 0n || (left && delta === 0n);
+        assert.equal(found.length, included ? count : 0);
+        found.forEach((clip, index) => assert.equal(clip, clips[index]));
+        if (included) {
+          for (const clip of found) {
+            const end = clip.end;
+            const difference = time.n * end.d - end.n * time.d;
+            assert.ok(left ? difference <= 0n : difference < 0n);
+          }
+          assert.ok(reads > count, "rechecking every accepted end exceeds the lookup bound");
+        }
+      }
+    }
+  }
   const bare = { layers: result.value.layers };
   for (const seconds of [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4]) {
     const t = exactSeconds(seconds);

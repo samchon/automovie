@@ -210,11 +210,15 @@ export function environmentInput(
         const rows = targetRows ?? drawn.get(node);
         const fresh: IAutoMovieCompilerFinding[] = [];
         for (const e of found) {
-          // An inline model reads its enclosing declaration again. Report
-          // that declaration's admission once, before any of its uses.
-          if (hasFinding(told, e) || (e.producer === "compiler" && hasFinding(errors, e))) continue;
+          if (hasFinding(told, e)) continue;
+          // An inline model can repeat the enclosing declaration's admission.
+          // A referenced model's rejected edit, however, was first reported
+          // by address lookup. Its publication depends on that same edit at
+          // the original compiler path, once across all the model's products.
+          if (e.producer === "compiler" && !root.success && hasFinding(root.errors, e)) continue;
           told.push(e);
-          fresh.push(e);
+          if (e.producer === "compiler" && hasFinding(errors, e)) dependency(e);
+          else fresh.push(e);
         }
         if (!fresh.length) return;
         if (rows) {
@@ -264,7 +268,8 @@ export function environmentInput(
         continue;
       }
       let base: IEnvironmentInput.IModel | undefined;
-      if ("part" in ref) {
+      const isPartUse = "part" in ref;
+      if (isPartUse) {
         const partUse = detachModelData<IAutoMoviePartUse>(ref);
         let partScope: readonly IAutoMovieCompilerOwner[] = owners;
         if (partUse.part.type === "reference") {
@@ -465,7 +470,11 @@ export function environmentInput(
       const drivePaths = new Map<string, IEnvironmentKind.Path>();
       const drivenRows: IEnvironmentKind.IStand[] = [];
       const { joints } = base;
-      const jointSet: ReadonlySet<string> = new Set(joints.map((joint) => joint.id));
+      // Only lent products guarantee stable joint records. Preserve the read
+      // order for joints supplied by a part-use resolver.
+      let jointSet: ReadonlySet<string> | undefined = isPartUse
+        ? new Set(joints.map((joint) => joint.id))
+        : undefined;
       for (const row of drawn.get(node) ?? []) {
         const { name, path, values, open } = row;
         if (!values && !open?.length) continue;
@@ -477,6 +486,7 @@ export function environmentInput(
         >();
         if (open?.length) {
           for (const openName of open) {
+            jointSet ??= new Set(joints.map((joint) => joint.id));
             const target: string | undefined = resolveModelControl(base, openName, jointSet);
             if (target === undefined || resolvedDrives.has(target)) continue;
             const joint = joints.find((j) => j.id === target);
@@ -492,6 +502,7 @@ export function environmentInput(
         }
         if (values) {
           for (const [valueName, askedVal] of Object.entries(values)) {
+            jointSet ??= new Set(joints.map((joint) => joint.id));
             const target: string | undefined = resolveModelControl(base, valueName, jointSet);
             if (target === undefined) continue;
             // Explicit `values` takes priority over `open` for the same resolved joint.
@@ -546,6 +557,7 @@ export function environmentInput(
       if (drives.size) {
         const reader = model.prepare(base.publication, {
           tables: ["pose"],
+          poseAffordances: "scene",
           sites: [],
         });
         if (!reader.success) hand(reader.errors, drivenRows);

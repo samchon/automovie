@@ -1,7 +1,7 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieStaging, IAutoMovieStagingBody } from "@automovie/interface";
+import type { IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingReport, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, onTestFinished, test } from "vitest";
 
 import { UNLIKE_PEOPLE } from "../../../internal/test/people/UNLIKE_PEOPLE";
 import { at } from "../../../internal/statement/at";
@@ -17,6 +17,7 @@ import { placeBox } from "../../../internal/test/staging/placeBox";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { misnamed } from "../../../internal/test/staging/misnamed";
 import { stageMoments } from "../../../internal/test/staging/stageMoments";
+import { stageWork } from "../../../internal/test/staging/stageWork";
 import { statesOutcome } from "../../../internal/test/staging/statesOutcome";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { withStageCompiler } from "../../../internal/test/staging/withStageCompiler";
@@ -85,10 +86,60 @@ test.each([8, 16])("directional flight stores no unused yaw in %i spans", async 
   assert.equal(marks.at(-1)!.at, 6);
 });
 
+/** Require an actual answer at every unconditional outcome, including each pass. */
+function requireOutcomes(statements: readonly IAutoMovieStagingStatement[], report: IAutoMovieStagingReport): void {
+  const key = (path: readonly string[], passes: readonly number[]) => JSON.stringify([path, passes]);
+  const answered = new Set<string>();
+  for (const { statement, answers, unread } of report.statements) {
+    assert.deepEqual(unread, [], statement.path.join("/"));
+    if (answers.length) answered.add(key(statement.path, statement.passes));
+  }
+  for (const { meeting } of report.pairs)
+    if (meeting) answered.add(key(meeting.path, meeting.passes));
+  const visit = (rows: readonly IAutoMovieStagingStatement[], prefix: string[], passes: number[]): void => {
+    for (const row of rows) {
+      const path = [...prefix, row.id];
+      if (row.type === "group") {
+        if (row.until === undefined) visit(row.statements, path, passes);
+      } else if (row.type === "cycle" && row.until.type === "passes") {
+        for (let pass = 0; pass < row.until.count; ++pass)
+          for (const member of row.members) visit(member.statements, path, [...passes, pass]);
+      } else if (row.type === "goal" || row.type === "path" || row.type === "meeting" ||
+        (row.type === "condition" && row.required) ||
+        (row.type === "relation" && !row.except?.length && (row.begin !== undefined || row.during.to !== null))) {
+        assert.ok(answered.has(key(path, passes)), "missing answer " + key(path, passes));
+      }
+    }
+  };
+  visit(statements, [], []);
+  assert.ok(answered.size > 0, "empty report");
+}
+
+test("an unrelated answer cannot conceal a missing or empty requirement", () => {
+  const statements = ["first", "second"].map((id) => ({
+    ...measured(id, during(STAGE_START, null), {
+      type: "distance", from: onPart("ground", "top"), to: onPart("box", "bottom"),
+    }, { most: 0.01 }, 0.001), required: true,
+  }));
+  const { report } = playActs({ seconds: 1, gravity: 0, statements, bodies: [GROUND, placeBox({
+    id: "box", mass: null, at: { x: 0, y: 0.05, z: 0 }, half: { x: 0.05, y: 0.05, z: 0.05 },
+  })] });
+  requireOutcomes(statements, report);
+  for (const empty of [false, true])
+    assert.throws(() => requireOutcomes(statements, { ...report, statements: report.statements.flatMap((row) =>
+      row.statement.path[0] !== "second" ? [row] : empty ? [{ ...row, answers: [] }] : []) }), /missing answer.*second/);
+});
+
 describe("Uses of the acts", (): void => {
   const families: readonly string[] = listStagedCases.families();
   const cases = gallery(listStagedCases.family);
-  const { compiler } = useStageCompiler();
+  // A synchronous compile may never yield to a timer. For an isolated case,
+  // forward the suite session's query boundaries to the case's own observer.
+  // The profiled runner already installs its observer before suite collection.
+  const trace = process.env.MOTION_CASE_PHASES === "1" && !stageWork.current();
+  const { compiler } = useStageCompiler(trace ? {
+    observe: (event, close) => stageWork.current()?.observe(event, close),
+  } : {});
   const inspected: AutoMovieCompiler = inspectStages(compiler);
 
   test("Qualify relative surface positions against a rescaled wipe", async () => {
@@ -214,6 +265,42 @@ describe("Uses of the acts", (): void => {
       return { rates, events };
     };
     assert.deepEqual(run(true), run(false));
+  });
+
+  test.each([
+    ["aerial-jump-up", "m-long-armed", "aerial"],
+    ["seated-mount-stool", "f-small", "seated"],
+    ["locomotion-travel-run", "m-large", "locomotion"],
+    ["climb-ladder-up", "f-small", "climb"],
+  ] as const)("%s by %s reaches what it states", async (name, person, family) => {
+    if (trace && !stageWork.current()) {
+      const local = stageWork(({ phase, active, request, detail }) => {
+        // Keep serialized queries and full reports out of the diagnostic stream.
+        const boundary = phase === "returned" ? detail : phase.startsWith("stagingCompilation.") &&
+          typeof detail === "object" && detail !== null && "type" in detail && "n" in detail
+          ? { type: detail.type, n: detail.n } : undefined;
+        process.stderr.write(JSON.stringify({ name, person, request, phase, active, boundary }) + "\n");
+      }, () => 0);
+      stageWork.bind(local);
+      onTestFinished(() => stageWork.bind());
+    }
+    const work = stageWork.current();
+    work?.mark("gallery family", { family, name, person });
+    const rows = await cases(family);
+    work?.mark("gallery loaded", { rows: rows.length });
+    const matches = rows.filter((row) => row.name === name);
+    assert.equal(matches.length, 1, name);
+    work?.mark("gallery stage");
+    const stage = matches[0]!.stage(person);
+    work?.mark("gallery declaration", { statements: stage.statements.length, bodies: stage.bodies.length });
+    assert.ok(statesOutcome(stage.statements), name);
+    const { report } = playActs(stage);
+    work?.mark("gallery report", { statements: report.statements.length, pairs: report.pairs.length });
+    requireOutcomes(stage.statements, report);
+    assert.deepEqual(report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), []);
+    assert.deepEqual(report.limits.filter(({ answer }) => answer.outcome.type !== "met"), []);
+    assert.deepEqual(report.pairs.filter(({ answer }) => answer.outcome.type !== "met"), []);
+    work?.mark("gallery checked");
   });
 
   test("each has a name of its own", async () => {

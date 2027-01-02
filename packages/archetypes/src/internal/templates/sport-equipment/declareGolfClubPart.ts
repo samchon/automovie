@@ -106,7 +106,7 @@ export function declareGolfClubPart(input: {
   const headFrame = AutoMovieArchetypePart.frame(
     {
       base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-      headMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([middle, 0, 0], SPORT_FRAMES.OUT_POS_Y_ALONG_POS_Z), "base"),
+      headMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([middle, 0, 0], SPORT_FRAMES.OUT_POS_Y_ALONG_POS_Z), "support"),
       head: AutoMovieArchetypeLocalFrame.port(headSite.frame, "support"),
       face: AutoMovieArchetypeLocalFrame.port(faceSite.frame, "support"),
     },
@@ -171,11 +171,11 @@ export function declareGolfClubPart(input: {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
     headMount: AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.turns(up(0), [{ axis: "z", degrees: AutoMovieArchetypeMeasure.product([-toe, lean]) }]),
-      "base",
+      "support",
     ),
-    hoselMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns(up(high), []), "base"),
-    shaftMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns(up(neck), []), "base"),
-    gripMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns(up(held), []), "base"),
+    hoselMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns(up(high), []), "support"),
+    shaftMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns(up(neck), []), "support"),
+    gripMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns(up(held), []), "support"),
     grip: AutoMovieArchetypeLocalFrame.port(gripSite.frame, "support"),
     primaryGrip: AutoMovieArchetypeLocalFrame.port(primaryGrip.frame, "support"),
     supportGrip: AutoMovieArchetypeLocalFrame.port(supportGrip.frame, "support"),

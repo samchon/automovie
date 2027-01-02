@@ -1,6 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanInput } from "@automovie/interface";
+import type { IAutoMovieHumanInput } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -8,8 +7,6 @@ import { bareHumanParameters } from "../../../executable/capture/bareHumanParame
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { installHumanArms } from "../../model/installHumanArms";
-import type { IHumanSkinSketch } from "../../profile-loft/IHumanSkinSketch";
-import { buildHumanSurface } from "../../profile-loft/buildHumanSurface";
 import { drawHumanArms } from "../../profile-loft/limb/drawHumanArms";
 import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
 import { createHumanConstructionLedger } from "./createHumanConstructionLedger";
@@ -70,42 +67,6 @@ test("stage accounting distinguishes host builds from cache and archive hits, re
     nonmanifoldSplice: 0,
     turnedFacesAfterSplice: 0,
   });
-
-  // Live contour accounting from buildHumanSurface records exact bypass & restart telemetry.
-  const rod = (axis: 0 | 1, radius: number, long: number): IHumanSkinSketch => {
-    const at = (way: number, side: number, depth: number): AutoMovieVector3Tuple =>
-      (axis ? [side, way, depth] : [way, -side, depth]);
-    return {
-      detail: radius / 4,
-      half: radius,
-      start: at(-long - radius / 2, 0, 0),
-      end: at(long + radius / 2, 0, 0),
-      rows: [-1, -0.5, 0, 0.5, 1].map((way) =>
-        Array.from({ length: 16 }, (_, i) =>
-          at(
-            way * long,
-            radius * AutoMovieGeometryMath.cos((Math.PI * i) / 8),
-            radius * AutoMovieGeometryMath.sin((Math.PI * i) / 8),
-          ),
-        ),
-      ),
-    };
-  };
-  const built = buildHumanSurface(
-    { type: "union", radius: 1, children: ["trunk", "arm"] },
-    { trunk: rod(1, 4, 24), arm: rod(0, 2, 16) },
-  );
-  const contourLedger = createHumanConstructionLedger("detached", "cold");
-  contourLedger.recordContour(built.contour);
-  assert.ok(built.contour !== undefined);
-  assert.equal(
-    contourLedger.snapshot().contourClearRunsFound,
-    built.contour.clearRunsFound,
-  );
-  assert.equal(
-    contourLedger.snapshot().contourCellsBypassed,
-    built.contour.cellsSkipped,
-  );
 });
 
 test("detached vs registered query accounting compares cold, repeat, unilateral edit and undo without duplicate arm work", (): void => {

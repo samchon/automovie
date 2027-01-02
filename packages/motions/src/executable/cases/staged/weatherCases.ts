@@ -73,7 +73,7 @@ function runs(from: IAutoMovieInstantReference, turn: 0 | 180): readonly IAutoMo
   return [
     propAct.drives({
       id: "runs", from, arrives: 0.5, values: [[TRAVEL, 0.7]], lasts: 0.2, joint: ["umbrella", "runner"],
-      join: barGrip.join("left", { on: onPart("umbrella", "runner#contact"), radius: AutoMovieArchetypeUmbrella.BUILD.runnerRadius, turn }),
+      join: barGrip.join("left", { on: onPart("umbrella", "runner"), radius: AutoMovieArchetypeUmbrella.BUILD.runnerRadius, turn }),
     }),
     propAct.shapes("takes", from, "left", barGrip.closed(AutoMovieArchetypeUmbrella.BUILD.runnerRadius), 0.5, at("runs/end")),
     propAct.home(at("runs/end"), "left", 0.5),

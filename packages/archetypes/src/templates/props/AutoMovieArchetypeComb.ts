@@ -1,3 +1,5 @@
+import { COMB_REFERENCE } from "../../internal/templates/comb/COMB_REFERENCE";
+import { COMB_COLORS } from "../../internal/templates/comb/COMB_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -19,7 +21,7 @@ export namespace AutoMovieArchetypeComb {
   export type Colored = "spine" | "teeth";
 
   /** Authored default colours. */
-  export const COLORS: Readonly<Record<Colored, string>> = { spine: "#3a3a3a", teeth: "#4a4a4a" };
+  export const COLORS: Readonly<Record<Colored, string>> = COMB_COLORS;
 
   /** Compatibility create-style parameters. */
   export interface IParams {
@@ -43,9 +45,7 @@ export namespace AutoMovieArchetypeComb {
   };
 
   /** Reference specimen measurements and mass. */
-  export const REFERENCE: Readonly<Pick<IParams, "length" | "width" | "thickness" | "mass">> = {
-    length: 0.133, width: 0.026, thickness: 0.0035, mass: 0.015,
-  };
+  export const REFERENCE: Readonly<Pick<IParams, "length" | "width" | "thickness" | "mass">> = COMB_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeComb {
   }
 
   /** Declare a pocket comb standing on its teeth along `+Z`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCombPart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCombPart(params);
   }
 }

@@ -2,7 +2,7 @@ import type { IAutoMovieGarmentSite } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGarmentClosure } from "../../../primitives/garment/AutoMovieArchetypeGarmentClosure";
 import { GARMENT_FASTENERS } from "./GARMENT_FASTENERS";
-import { declareHardware } from "./declareHardware";
+import { AutoMovieArchetypeGarmentFastening } from "../../../primitives/garment/AutoMovieArchetypeGarmentFastening";
 
 /**
  * Where fingers take the slider of a zipper: it rests at `rest`, climbs to each mark as its
@@ -34,7 +34,7 @@ export function pullPart({
       closure: top.closure ?? `${closure}.${marks.length}`,
       at: mark(top),
     });
-  const mount = declareHardware({
+  const mount = AutoMovieArchetypeGarmentFastening.hardware({
     site: { type: "ledge", id, at: mark(rest), stops },
     body: body ?? GARMENT_FASTENERS.slider,
   });

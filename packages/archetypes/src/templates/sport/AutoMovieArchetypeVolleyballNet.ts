@@ -1,3 +1,4 @@
+import { VOLLEYBALL_NET_BANDS } from "../../internal/templates/volleyball-net/VOLLEYBALL_NET_BANDS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
@@ -8,14 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareVolleyballNetPart } from "../../internal/templates/volleyball-net/declareVolleyballNetPart";
-import { AutoMovieArchetypeDraw } from "../../primitives/assembly/AutoMovieArchetypeDraw";
-
-const GOAL_FIVB_SOURCE = {
-  type: "web",
-  title: "FIVB Official Volleyball Rules 2025-2028, Rule 2",
-  address: "https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf",
-  reads: "net top 2.43 m for men and 2.24 m for women (2.1.1); 1 m wide, 9.50 to 10 m long with 25 to 50 cm each side of the side bands, top band 7 cm (2.2); antennae 1.80 m long, 10 mm across, the top 80 cm above the net (2.4); posts 2.55 m high, 0.50 to 1.00 m outside the side lines (2.5.1)",
-} as const;
 
 /** A volleyball net between two posts at the height of its class, with its antennae. */
 export namespace AutoMovieArchetypeVolleyballNet {
@@ -47,12 +40,7 @@ export namespace AutoMovieArchetypeVolleyballNet {
   };
 
   /** The sizes the rules give a volleyball net. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> = {
-    width: AutoMovieArchetypeDraw.band("m", 9.5, 10, { ...GOAL_FIVB_SOURCE, reads: `${GOAL_FIVB_SOURCE.reads}; the net's length` }),
-    board: AutoMovieArchetypeDraw.value("m", 1, { ...GOAL_FIVB_SOURCE, reads: `${GOAL_FIVB_SOURCE.reads}; the net's width` }),
-    offset: AutoMovieArchetypeDraw.band("m", 0.5, 1, { ...GOAL_FIVB_SOURCE, reads: `${GOAL_FIVB_SOURCE.reads}; posts outside the side lines` }),
-    post: AutoMovieArchetypeDraw.value("m", 2.55, GOAL_FIVB_SOURCE),
-  };
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> = VOLLEYBALL_NET_BANDS;
 
   /** Allowed discrete choice names. */
   export const CHOICES = {

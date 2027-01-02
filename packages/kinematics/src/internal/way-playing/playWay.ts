@@ -552,10 +552,10 @@ function solveMonotoneCubic(
     const disc: number = b * b - 4 * a * d;
     if (disc >= 0) {
       const root: number = Math.sqrt(disc);
-      const u1: number = (-b - root) / (2 * a);
-      const u2: number = (-b + root) / (2 * a);
-      if (u1 >= low && u1 <= high) return u1;
-      if (u2 >= low && u2 <= high) return u2;
+      // Choose the numerator without cancellation and recover the other root by its product.
+      const q: number = -0.5 * (b + (b < 0 ? -root : root));
+      for (const u of [q / a, d / q])
+        if (u >= low && u <= high && c0 + u * (c1 + u * c2) === target) return u;
     }
   }
   let lo: number = low;
@@ -588,7 +588,7 @@ function solveMonotoneCubic(
       }
     }
     const mid: number = (lo + hi) / 2;
-    if (mid === lo || mid === hi) return mid;
+    if (mid === lo || mid === hi) return [lo, hi];
     u = mid;
   }
   return hi - lo <= width ? (lo + hi) / 2 : [lo, hi];

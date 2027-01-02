@@ -200,7 +200,8 @@ export function inspectSample(
     }
     return { ...sample, result: "passed" };
   }
-  const result: ReturnType<typeof reader.read> = reader.read(filmSecond, side);
+  const receipt: NonNullable<Parameters<IShotReader["read"]>[2]> = {};
+  const result: ReturnType<typeof reader.read> = reader.read(filmSecond, side, receipt);
   const view: IAutoMovieFilmView | null = collectRead(result);
   if (!view) return sample;
   const bodies: IAutoMovieStagedSample = view.staged.sample;
@@ -227,8 +228,9 @@ export function inspectSample(
     for (const allow of check.occlusions) {
       if (
         allow.reason.trim() !== "" &&
-        time >= allow.interval[0] &&
-        time < allow.interval[1]
+        (side === "left"
+          ? time > allow.interval[0] && time <= allow.interval[1]
+          : time >= allow.interval[0] && time < allow.interval[1])
       ) {
         activeExcepted ??= new Set();
         activeExcepted.add(allow.blocker);
@@ -320,7 +322,7 @@ export function inspectSample(
     if (direct !== null) return direct;
   }
   if (check.check === "clearance") {
-    const push = reader.pushAt(filmSecond, side);
+    const push = "push" in receipt ? receipt.push : reader.pushAt(filmSecond, side);
     if (push !== undefined) sweep = push.sweep;
   }
   return {

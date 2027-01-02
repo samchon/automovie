@@ -116,7 +116,8 @@ async function bundle(
 
 type Hook = [
   options: { readonly filter: RegExp; readonly namespace?: string },
-  answer: (args: { path: string; importer: string }) => Partial<Record<"path" | "namespace" | "contents", string>>,
+  answer: (args: { path: string; importer: string; resolveDir: string }) =>
+    Partial<Record<"path" | "namespace" | "contents", string>> | undefined,
 ];
 
 /**
@@ -148,10 +149,16 @@ function esbuildOf(exports: readonly string[]): typeof Esbuild {
         onLoad: add(loads),
         onEnd: (end: (result: object) => void) => ends.push(end),
       } as unknown as Esbuild.PluginBuild);
-    const ask = (hooks: readonly Hook[], name: string, namespace?: string, importer: string = "") =>
-      hooks.find(([one]) => (one.namespace ?? namespace) === namespace && one.filter.test(name))![1]({
-        path: name, importer,
-      });
+    function ask(hooks: readonly Hook[], name: string, namespace?: string, importer: string = "") {
+      // An observer may match every path and still leave resolution to the next plugin.
+      for (const [rule, answer] of hooks) {
+        if (rule.namespace !== undefined && rule.namespace !== namespace) continue;
+        if (!rule.filter.test(name)) continue;
+        const result = answer({ path: name, importer, resolveDir: options.absWorkingDir ?? root });
+        if (hooks === resolves ? result?.path : result?.contents !== undefined) return result!;
+      }
+      assert.fail(`No plugin handled ${namespace ?? "file"}:${name}`);
+    }
     const load = (name: string, namespace?: string, importer?: string): { path: string; contents: string } => {
       const { path: found, namespace: owner } = ask(resolves, name, namespace, importer);
       return { path: found!, contents: ask(loads, found!, owner).contents! };

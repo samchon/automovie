@@ -18,9 +18,6 @@ test("keeps only the two-layer root entry without legacy garment subpath", (): v
     types: "lib/index.d.ts",
     exports: {
       ".": { types: "./lib/index.d.ts", default: "./lib/index.mjs" },
-      "./package.json": "./package.json",
-      "./AGENTS.md": "./AGENTS.md",
-      "./.agents/skills/*.md": "./.agents/skills/*.md",
     },
   };
   assert.deepEqual(packedEntryErrors(manifest, packed), []);
@@ -45,15 +42,26 @@ test("packing must keep declarations, executable paths and conditional precedenc
     types: "lib/index.d.ts",
     exports: {
       ".": { types: "./lib/index.d.ts", default: "./lib/index.mjs" },
+    },
+  };
+  assert.deepEqual(packedEntryErrors(places, packed), []);
+  assert.deepEqual(packedEntryErrors(places, { ...packed, exports: {} }), [
+    "Packed export . differs from publishConfig.exports",
+  ]);
+  // The tarball ships these files without exposing them as package subpaths.
+  assert.deepEqual(packedEntryErrors(places, {
+    ...packed,
+    exports: {
+      ...packed.exports,
       "./package.json": "./package.json",
       "./AGENTS.md": "./AGENTS.md",
       "./.agents/skills/*.md": "./.agents/skills/*.md",
     },
-  };
-  assert.deepEqual(packedEntryErrors(places, packed), []);
-  const { "./AGENTS.md": guide, ...exports } = packed.exports;
-  assert.deepEqual(packedEntryErrors(places, { ...packed, exports }),
-    [`Packed export ${guide} differs from publishConfig.exports`]);
+  }), [
+    "Packed export ./package.json differs from publishConfig.exports",
+    "Packed export ./AGENTS.md differs from publishConfig.exports",
+    "Packed export ./.agents/skills/*.md differs from publishConfig.exports",
+  ]);
   const manifest: ISdkManifest = {
     name: "sample",
     files: ["src", "lib"],

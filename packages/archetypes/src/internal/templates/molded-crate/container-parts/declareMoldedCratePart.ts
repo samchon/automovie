@@ -14,7 +14,7 @@ import { boxSites } from "../object-parts/boxSites";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
-import { forwarded } from "../../box/part-templates/mechanism/forwarded";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 

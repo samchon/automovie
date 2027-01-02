@@ -1,5 +1,6 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
+  IAutoMoviePartModel,
   IAutoMovieStaging,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -7,7 +8,6 @@ import assert from "node:assert/strict";
 import type { IMotionEvent } from "../IMotionEvent.ts";
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { compareEvents } from "../internal/compareEvents.ts";
-import type { IDeclaredArchetype } from "../internal/IDeclaredArchetype.ts";
 import { declareArchetype } from "../internal/declareArchetype.ts";
 import { digest } from "../internal/digest.ts";
 import { loadCast } from "../internal/loadCast.ts";
@@ -48,14 +48,13 @@ export const overlap: IMotionWorkload<loadCast.ISource> = {
         return { outcome: "unsupported", reason: "the compiler compiles no staging" };
       const depth: number = Number(input.depth);
       const aside: number = 2 * RADIUS - depth;
-      const model: IDeclaredArchetype = declareArchetype(source.archetypes, "Ball", "ball", {
-        create: { id: "ball", diameter: 2 * RADIUS, mass: 0.43 },
+      const model: IAutoMoviePartModel = declareArchetype(source.archetypes, "Ball", "ball", {
         part: { diameter: 2 * RADIUS, massKg: 0.43 },
       });
       const staging: IAutoMovieStaging = passBy(compiler, source, model, aside);
       const inputHash: string = digest([model, staging]);
       const { value: compiled, timing } = measure(() => compiler.staging.compile({ staging }));
-      const findings: readonly unknown[] = compiled.success ? [] : compiled.errors;
+      const findings: unknown[] = [...(compiled.success ? [] : compiled.errors), ...(compiled.warnings ?? [])];
       if (compiled.value === null)
         return { outcome: "refused", inputHash, errors: findings };
 
@@ -76,7 +75,7 @@ export const overlap: IMotionWorkload<loadCast.ISource> = {
         Math.abs(found - depth) <= staging.tolerance.distance,
         `The overlap is told to be ${found} m deep and is ${depth} m deep`,
       );
-      const told: string | undefined = [...findings as readonly { readonly reason: string }[], ...(compiled.warnings ?? [])]
+      const told: string | undefined = (findings as readonly { readonly reason: string }[])
         .map(({ reason }): string => reason)
         .find((reason: string): boolean => [LEFT, RIGHT, `${second} s`].every((
           part: string,
@@ -95,6 +94,7 @@ export const overlap: IMotionWorkload<loadCast.ISource> = {
     }, observe));
   },
   required: () => ["events", "found", "told", "compile"],
+  exact: true,
   compare: compareEvents,
 };
 
@@ -102,7 +102,7 @@ export const overlap: IMotionWorkload<loadCast.ISource> = {
 function passBy(
   compiler: AutoMovieCompiler,
   { sdkCruise, sdkFrames, sdkStage }: loadCast.ISource,
-  model: IDeclaredArchetype,
+  model: IAutoMoviePartModel,
   aside: number,
 ): IAutoMovieStaging {
   const seconds: number = 2 * MIDDLE;

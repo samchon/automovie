@@ -41,6 +41,7 @@ import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import { findRecoverySavedArcs } from "./findRecoverySavedArcs";
+import { invalidRecoveryOpenLevel } from "./invalidRecoveryOpenLevel";
 import { prepareRecoveryOpenSlabGraph } from "./prepareRecoveryOpenSlabGraph";
 
 /**
@@ -65,6 +66,7 @@ export function observeRecoveryOpenContinuation(
   const policy: IAutoMovieRecoveryMeshSections["policy"] = bundle.policy;
   for (const key of ["axis", "reference"] as const)
     if (
+      policy[key].length !== 3 || input[key].length !== 3 ||
       policy[key].some((value: number, index: number): boolean => value !== input[key][index])
     )
       return refusePolicy(key);
@@ -72,7 +74,8 @@ export function observeRecoveryOpenContinuation(
     const key of
     ["stepMm", "toleranceMm", "chordToleranceMm", "maxSections", "maxSpans", "exactCoordinateAliases", "sourceOrientationSign", "cornerDegrees"] as const
   )
-    if (policy[key] !== input[key]) return refusePolicy(key);
+    if ((key === "sourceOrientationSign" && policy[key] !== 1 && policy[key] !== -1) ||
+      policy[key] !== input[key]) return refusePolicy(key);
   function refusePolicy(
     key: "axis" | "reference" | "stepMm" | "toleranceMm" | "chordToleranceMm" | "maxSections" | "maxSpans" | "exactCoordinateAliases" | "sourceOrientationSign" | "cornerDegrees",
   ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
@@ -83,6 +86,26 @@ export function observeRecoveryOpenContinuation(
       "Saved fitting and station policy must remain unchanged",
       "Resume with the original policy or acquire a new section bundle.",
     );
+  }
+  for (const key of ["sourceIdentity", "sourceSelectionIdentity"] as const) {
+    const requested: string | undefined = input[key];
+    const saved: string | undefined = policy[key];
+    if (requested === undefined || requested.length === 0)
+      return refuseRecoveryAdmission(
+        `$input.${key}`,
+        requested,
+        "The caller-attested source identity verified before observation.",
+        "Open continuation requires a caller-attested source identity",
+        "Supply the verified source and selection identities of the section bundle.",
+      );
+    if (saved !== requested)
+      return refuseRecoveryAdmission(
+        `$input.bundle.policy.${key}`,
+        { saved, requested },
+        "The same caller-attested source identity as the section bundle.",
+        "Saved section bundle belongs to another source revision or selection",
+        "Use the section bundle from the supplied source revision and selection.",
+      );
   }
   const vertices: IAutoMovieRecoveryInput["verticesMm"] = input.verticesMm;
   const { canon, mesh, faceEdges, vertexFaces }: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
@@ -113,11 +136,24 @@ export function observeRecoveryOpenContinuation(
   // it is left above.
   const sides: Map<number, { heightMm: number; side: "below" | "above" }> = new Map();
   const levels: Map<number, IAutoMovieRecoveryLevel> = new Map();
-  for (const level of bundle.levels ?? []) {
+  for (const [i, level] of (bundle.levels ?? []).entries()) {
+    if (Object.is(level.beforeMm, level.afterMm) ||
+      sides.has(level.beforeMm) || sides.has(level.afterMm) || levels.has(level.afterMm))
+      return refuseRecoveryAdmission(`$input.bundle.levels[${i}]`,
+        { beforeMm: level.beforeMm, afterMm: level.afterMm, coordinateMm: level.coordinateMm },
+        "Unique before and after addresses for each saved level.",
+        "Saved level addresses overlap or repeat",
+        "Keep one cut side mapping for each saved station.");
     sides.set(level.beforeMm, { heightMm: level.coordinateMm, side: "below" });
     sides.set(level.afterMm, { heightMm: level.coordinateMm, side: "above" });
     levels.set(level.afterMm, level);
   }
+  const invalid: number | null = invalidRecoveryOpenLevel(bundle);
+  if (invalid !== null)
+    return refuseRecoveryAdmission(`$input.bundle.levels[${invalid}]`, invalid,
+      "Adjacent saved stations and distinct open arc ordinals.",
+      "A level does not match its saved sections or curves",
+      "Restore the level pieces from the same observation.");
   /** Each height is cut once from each side, and its curves are grouped once. */
   const cutLevels: Record<"below" | "above", Map<number, IRecoveryLevelContour[]>> = {
     below: new Map(),
@@ -129,11 +165,24 @@ export function observeRecoveryOpenContinuation(
     side: "below" | "above",
     faces?: readonly number[],
   ): IRecoveryLevelContour[] {
-    let contours: IRecoveryLevelContour[] | undefined = cutLevels[side].get(height);
-    if (!contours) {
-      contours = cutRecoveryMeshLevel(mesh, heights, faces ?? index.cut(height), height, side);
-      cutLevels[side].set(height, contours);
+    const cached: IRecoveryLevelContour[] | undefined = cutLevels[side].get(height);
+    if (cached) return cached;
+    const active: readonly number[] = faces ?? index.cut(height);
+    let vertexAtHeight: boolean = false;
+    for (const face of active) {
+      for (const address of mesh.triangles[face]!) {
+        if (heights[canon[address]!] === height) {
+          vertexAtHeight = true;
+          break;
+        }
+      }
+      if (vertexAtHeight) break;
     }
+    const contours: IRecoveryLevelContour[] = cutRecoveryMeshLevel(mesh, heights, active, height, side);
+    if (!vertexAtHeight) {
+      cutLevels.below.set(height, contours);
+      cutLevels.above.set(height, contours);
+    } else cutLevels[side].set(height, contours);
     return contours;
   }
   function meet(height: number): IMeeting {
@@ -255,7 +304,23 @@ export function observeRecoveryOpenContinuation(
         border && !flat && (lower === 0 || upper === 0) ? [vertex] : [],
     ),
   );
+  const sign: 1 | -1 = policy.sourceOrientationSign;
   const output: IAutoMovieRecoveryOpenContinuation = {
+    frame: {
+      axis: [...policy.axis],
+      reference: [...policy.reference],
+      sourceOrientationSign: sign,
+    },
+    sourceIdentity: input.sourceIdentity!,
+    sourceSelectionIdentity: input.sourceSelectionIdentity!,
+    stations: bundle.loft.sections.map((section) => {
+      const mapped: { heightMm: number; side: "below" | "above" } | undefined = sides.get(section.coordinateMm);
+      return {
+        coordinateMm: section.coordinateMm,
+        heightMm: mapped?.heightMm ?? section.coordinateMm,
+        side: mapped?.side ?? null,
+      };
+    }),
     intervals: [],
     orientations: [],
     diagnostics: [
@@ -270,8 +335,10 @@ export function observeRecoveryOpenContinuation(
     coordinateMm;
   for (let i: number = 0; i < bundle.loft.sections.length; i++) {
     const level: number = bundle.loft.sections[i]!.coordinateMm;
+    const representable: boolean = Math.abs(level) < Infinity;
     if (
-      bundle.reports[i]!.coordinateMm !== level ||
+      !Object.is(bundle.reports[i]!.coordinateMm, level) ||
+      !representable ||
       (i > 0 && level <= bundle.loft.sections[i - 1]!.coordinateMm)
     )
       return retain(refuseRecoveryAdmission(`$input.bundle.reports[${i}].coordinateMm`,
@@ -367,7 +434,7 @@ export function observeRecoveryOpenContinuation(
             (sum: number, x: number, j: number): number =>
               sum + (x - points[k - 1]!.p[j]!) * t[j]!,
             0,
-          ) * input.sourceOrientationSign;
+          ) * sign;
         // Only a resolved side, positive or negative, orients the arc.
         if (sense > 0) signs[ordinal] = 1;
         else if (sense < 0) signs[ordinal] = -1;

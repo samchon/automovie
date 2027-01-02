@@ -68,6 +68,7 @@ export function sphereSeparationGrid(
   const factor = centred ? 1n : square * inner;
   const linkA = turns?.length === 8 ? solidA + 4 : 12;
   const linkB = secondTurns?.length === 8 ? solidB + 4 : 19;
+  let x = 0n, y = 0n, z = 0n;
   if (!centred) {
     local(9, turns ? solidA : undefined);
     local(16, secondTurns ? solidB : undefined);
@@ -80,28 +81,55 @@ export function sphereSeparationGrid(
   grid[2] = grid[2]! * factor;
   const scale: number = 1 - (unit * factor).toString(2).length;
   let squared: bigint = 0n;
-  for (let axis: number = 0; axis < 3; ++axis) {
-    // Reuse the translation slots for the exact world centres.
-    grid[3 + axis] = grid[3 + axis]! * factor + (centred ? 0n : rotated(linkA, axis, 9));
-    grid[6 + axis] = grid[6 + axis]! * factor + (centred ? 0n : rotated(linkB, axis, 16));
-    const difference: bigint = grid[6 + axis]! - grid[3 + axis]!;
-    squared += difference * difference;
-  }
+  if (!centred) rotate(linkA, 9);
+  const ax = x, ay = y, az = z;
+  if (!centred) rotate(linkB, 16);
+  placeAxis(0, ax, x);
+  placeAxis(1, ay, y);
+  placeAxis(2, az, z);
   // Rotate the two sets of offsets independently, then add their exact
   // world centres. Two capsule axes need both on the same grid.
-  for (let at = start; at < grid.length; at += 3) {
+  if (!centred && !turns && !secondTurns && split === grid.length &&
+    split - start >= 24 && (split - start) % 3 === 0) {
+    placeFirstVertices();
+  } else for (let at = start; at < grid.length; at += 3) {
     const first = at < split;
     const link = first ? linkA : linkB;
     const centre = first ? 3 : 6;
     local(at, first ? (turns ? solidA : undefined) : (secondTurns ? solidB : undefined));
-    const x = rotated(link, 0, at);
-    const y = rotated(link, 1, at);
-    const z = rotated(link, 2, at);
+    rotate(link, at);
     grid[at] = grid[centre]! + x;
     grid[at + 1] = grid[centre + 1]! + y;
     grid[at + 2] = grid[centre + 2]! + z;
   }
   return { grid, radius: grid[1]! + grid[2]!, squared, scale, denominator: 1n };
+
+  function placeFirstVertices(): void {
+    // Expand the shared link turn once. Keep the grid unit squared on
+    // the diagonal even when the quaternion is not exactly unit length.
+    const qx = grid[linkA]!, qy = grid[linkA + 1]!, qz = grid[linkA + 2]!, w = grid[linkA + 3]!;
+    const dx = qx + qx, dy = qy + qy, dz = qz + qz;
+    const xx = dx * qx, yy = dy * qy, zz = dz * qz;
+    const xy = dx * qy, xz = dx * qz, yz = dy * qz;
+    const wx = w * dx, wy = w * dy, wz = w * dz;
+    const m00 = square - yy - zz, m01 = xy - wz, m02 = xz + wy;
+    const m10 = xy + wz, m11 = square - xx - zz, m12 = yz - wx;
+    const m20 = xz - wy, m21 = yz + wx, m22 = square - xx - yy;
+    for (let at = start; at < split; at += 3) {
+      const vx = grid[at]!, vy = grid[at + 1]!, vz = grid[at + 2]!;
+      grid[at] = grid[3]! + m00 * vx + m01 * vy + m02 * vz;
+      grid[at + 1] = grid[4]! + m10 * vx + m11 * vy + m12 * vz;
+      grid[at + 2] = grid[5]! + m20 * vx + m21 * vy + m22 * vz;
+    }
+  }
+
+  function placeAxis(axis: number, offsetA: bigint, offsetB: bigint): void {
+    // Reuse the translation slots for the exact world centres.
+    grid[3 + axis] = grid[3 + axis]! * factor + offsetA;
+    grid[6 + axis] = grid[6 + axis]! * factor + offsetB;
+    const difference: bigint = grid[6 + axis]! - grid[3 + axis]!;
+    squared += difference * difference;
+  }
 
   function local(at: number, q: number | undefined): void {
     if (q === undefined) {
@@ -109,24 +137,20 @@ export function sphereSeparationGrid(
         for (let k = 0; k < 3; ++k) grid[at + k] = grid[at + k]! * inner;
       return;
     }
-    const x = rotated(q, 0, at);
-    const y = rotated(q, 1, at);
-    const z = rotated(q, 2, at);
+    rotate(q, at);
     grid[at] = x;
     grid[at + 1] = y;
     grid[at + 2] = z;
   }
 
-  function rotated(q: number, axis: number, vector: number): bigint {
-    const next: number = (axis + 1) % 3;
-    const last: number = (axis + 2) % 3;
-    return grid[vector + axis]! * square + grid[q + 3]! * cross(axis) +
-      grid[q + next]! * cross(last) - grid[q + last]! * cross(next);
-
-    function cross(k: number): bigint {
-      const u: number = (k + 1) % 3;
-      const v: number = (k + 2) % 3;
-      return 2n * (grid[q + u]! * grid[vector + v]! - grid[q + v]! * grid[vector + u]!);
-    }
+  function rotate(q: number, vector: number): void {
+    const qx = grid[q]!, qy = grid[q + 1]!, qz = grid[q + 2]!, w = grid[q + 3]!;
+    const vx = grid[vector]!, vy = grid[vector + 1]!, vz = grid[vector + 2]!;
+    const cx = 2n * (qy * vz - qz * vy);
+    const cy = 2n * (qz * vx - qx * vz);
+    const cz = 2n * (qx * vy - qy * vx);
+    x = vx * square + w * cx + qy * cz - qz * cy;
+    y = vy * square + w * cy + qz * cx - qx * cz;
+    z = vz * square + w * cz + qx * cy - qy * cx;
   }
 }

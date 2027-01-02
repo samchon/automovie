@@ -1,3 +1,5 @@
+import { WOOD_STOCK_REFERENCE } from "../../../internal/templates/woodStock/WOOD_STOCK_REFERENCE";
+import { WOOD_STOCK_COLORS } from "../../../internal/templates/woodStock/WOOD_STOCK_COLORS";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareWoodStockPart } from "../../../internal/templates/woodStock/declareWoodStockPart";
@@ -55,10 +57,7 @@ export namespace AutoMovieArchetypeWoodStock {
   >;
 
   /** The authored color of each kind's wood. */
-  export const COLORS: Readonly<Record<Kind, string>> = {
-    board: "#c89f6a",
-    sawhorse: "#b98d58",
-  };
+  export const COLORS: Readonly<Record<Kind, string>> = WOOD_STOCK_COLORS;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -81,18 +80,7 @@ export namespace AutoMovieArchetypeWoodStock {
   export const REFERENCE: Readonly<{
     board: Readonly<Record<BoardDimension, number>>;
     sawhorse: ISawhorseMeasures;
-  }> = {
-    board: { length: 1.2, width: 0.14, thickness: 0.02, cut: 0.35, hold: 0.55, mass: 1.7 },
-    sawhorse: {
-      height: 0.62,
-      length: 0.8,
-      width: 0.09,
-      beamDepth: 0.045,
-      spread: 0.46,
-      legDiameter: 0.035,
-      mass: 5,
-    },
-  };
+  }> = WOOD_STOCK_REFERENCE;
 
   /** The names a caller may choose from. */
   export const CHOICES = { kind: ["board", "sawhorse"] as Kind[] } as const;
@@ -160,7 +148,7 @@ export namespace AutoMovieArchetypeWoodStock {
    *
    * @param params What differs from the reference object of its kind.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareWoodStockPart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareWoodStockPart(params);
   }
 }

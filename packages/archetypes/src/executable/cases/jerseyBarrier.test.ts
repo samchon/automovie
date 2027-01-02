@@ -20,11 +20,16 @@ const scene = requireArchetypeFixture(
 const affordances = requireArchetypeFixture(
   fixture.compiler.model.product(ref, { type: "affordances" }),
 );
+const features = requireArchetypeFixture(
+  fixture.compiler.model.product(ref, { type: "features" }),
+);
 
 /** A block's vertices as they stand in the model. */
 function vertices(id: "lower" | "upper"): IAutoMovieVector3[] {
-  const matched = scene.parts.filter((each) => each.id.includes(`/${id}`));
+  const ids = new Set(features.filter(({ source }) => source.path.at(-1) === id).map(({ partId }) => partId));
+  const matched = scene.parts.filter((each) => ids.has(each.id));
   assert.ok(matched.length > 0, `no scene part for ${id}`);
+  assert.equal(matched.length, ids.size, `every ${id} cell reaches the scene`);
   const points: IAutoMovieVector3[] = [];
   for (const part of matched) {
     assert.equal(part.geometry.type, "mesh");
@@ -86,10 +91,9 @@ function near(actual: number, expected: number, label: string): void {
 const IN: number = AutoMovieArchetypeUnits.INCH;
 
 describe("the Jersey barrier", (): void => {
-  const lower: IAutoMovieVector3[] = vertices("lower");
-  const upper: IAutoMovieVector3[] = vertices("upper");
-
   test("stands each corner of both faces at its figure", (): void => {
+    const lower = vertices("lower");
+    const upper = vertices("upper");
     const feet = span(ring(lower, "min"));
     const middle: number = (feet.front + feet.back) / 2;
     for (const [label, points, height, half] of [
@@ -117,6 +121,8 @@ describe("the Jersey barrier", (): void => {
   });
 
   test("runs its upper faces from the lower ones to the top and its front edge", (): void => {
+    const lower = vertices("lower");
+    const upper = vertices("upper");
     const joint = span(ring(lower, "max"));
     const foot = span(ring(upper, "min"));
     const head = span(ring(upper, "max"));
@@ -134,6 +140,7 @@ describe("the Jersey barrier", (): void => {
 
   // FHWA-RD-89-036, Figure 1: the lower face rises at 55 degrees from the ground.
   test("slopes both lower faces at 55 degrees", (): void => {
+    const lower = vertices("lower");
     const feet = span(ring(lower, "min"));
     const head = span(ring(lower, "max"));
     for (const [side, run] of [

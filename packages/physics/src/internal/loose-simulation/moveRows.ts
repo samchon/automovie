@@ -2,6 +2,9 @@ import type { ILooseSweep } from "./ILooseSweep";
 import { solveSmall } from "./solveSmall";
 import { turnRigid } from "./turnRigid";
 
+const NONE: readonly ICarrier[] = [];
+const NO_TURNS: readonly Float64Array[] = [];
+
 /**
  * Meet some conditions together by moving what they join, each side by its lightness.
  *
@@ -15,6 +18,7 @@ import { turnRigid } from "./turnRigid";
  * @param lag Share by which the stress runs ahead of the strain, the time by which it does over that of the step.
  *   The conditions then miss by that share of their present change too, which the caller adds.
  * @param carriers Rigid bodies that go with them.
+ * @param pivots With private pivot scratch and no carriers, consume the caller's disposable give matrix.
  * @returns The forces, against the direction in which each condition grows.
  * @reference Macklin, Storey, Lu, Terdiman, Chentanez, Jeschke and Müller, Small steps in physics simulation,
  *   SCA 2019: one solution of each condition in each of many short steps.
@@ -27,7 +31,8 @@ export function moveRows(
   misses: Float64Array,
   gives: Float64Array,
   lag: number = 0,
-  carriers: readonly ICarrier[] = [],
+  carriers: readonly ICarrier[] = NONE,
+  pivots?: Float64Array,
 ): Float64Array {
   const { length, places, lightness, forces } = sweep;
   const rows: number = misses.length;
@@ -175,6 +180,8 @@ export function moveRows(
     }
     return misses;
   }
+  if (pivots && carriers.length === 0)
+    return moveCoupled(sweep, points, moves, misses, gives, lag, carriers, pivots);
   const work = sweep.workspace?.work;
   // The matrix and its pivots, the response to each carrier row and one shared twist.
   const release = work?.reserve(Float64Array.BYTES_PER_ELEMENT *
@@ -196,21 +203,20 @@ function moveCoupled(
   gives: Float64Array,
   lag: number,
   carriers: readonly ICarrier[],
+  pivots?: Float64Array,
 ): Float64Array {
   const { length, places, lightness, forces, inerts, thrusts } = sweep;
   const rows = misses.length;
   const wide = 3 * points.length;
   const square = length * length;
-  const matrix: Float64Array = gives.slice();
+  const matrix: Float64Array = pivots ? gives : gives.slice();
   for (let k: number = 0; k < points.length; ++k) {
     const light: number = square * (1 + lag) * lightness[points[k]];
     if (light === 0) continue;
     for (let row: number = 0; row < rows; ++row)
       for (let column: number = row; column < rows; ++column) {
-        const [a, b]: [number, number] = [
-          wide * row + 3 * k,
-          wide * column + 3 * k,
-        ];
+        const a: number = wide * row + 3 * k;
+        const b: number = wide * column + 3 * k;
         matrix[rows * row +
           column] +=
           light * (moves[a] * moves[b] +
@@ -223,7 +229,7 @@ function moveCoupled(
       }
   }
   /** What each condition gives a rigid body for each newton. */
-  const turned: readonly Float64Array[] = carriers.map((
+  const turned: readonly Float64Array[] = carriers.length === 0 ? NO_TURNS : carriers.map((
     { rigid, moves: own },
   ) => {
     const out: Float64Array = new Float64Array(own.length);
@@ -231,7 +237,8 @@ function moveCoupled(
       out.set(turnRigid(inerts, rigid, own.subarray(6 * row, 6 * row + 6)), 6 * row);
     return out;
   });
-  for (const [k, { moves: own }] of carriers.entries())
+  for (let k = 0; k < carriers.length; ++k) {
+    const { moves: own } = carriers[k]!;
     for (let row: number = 0; row < rows; ++row)
       for (let column: number = row; column < rows; ++column)
         for (let at: number = 0; at < 6; ++at)
@@ -240,8 +247,8 @@ function moveCoupled(
           lag) * own[6 * row +
           at] * turned[k][6 * column +
           at];
-
-  solveSmall(matrix, misses);
+  }
+  solveSmall(matrix, misses, pivots);
   for (let k: number = 0; k < points.length; ++k)
     for (let axis: number = 0; axis < 3; ++axis) {
       let force: number = 0;

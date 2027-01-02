@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInspection";
+import { AutoMovieIngestMotion } from "../../../motion/AutoMovieIngestMotion";
+import { encodeGlbFixture } from "../../test/ingest/encodeGlbFixture";
 import type { IGltfStructure } from "../IGltfStructure";
 import { packAccessors } from "../../test/ingest/packAccessors";
 import { readGltfTakes } from "./readGltfTakes";
@@ -82,6 +84,120 @@ function single(
   return { track: readGltfTakes(structure, findings)[0]!.tracks[0]!, findings };
 }
 
+test("keeps an inexact matrix finding without exposing the inspection matrix on motion nodes", (): void => {
+  const bytes = new TextEncoder().encode(JSON.stringify({
+    asset: { version: "2.0" },
+    nodes: [
+      { name: "sheared", matrix: [1, 0, 0, 0, 0.5, 1, 0, 0, 0, 0, 1, 0, 2, 3, 4, 1], children: [1] },
+      { name: "child", translation: [1, 0, 0] },
+    ],
+  }));
+  const motion = AutoMovieIngestMotion.readGltf(bytes);
+  assert.deepEqual(motion.reading.findings.map(({ path }) => path), ["animations", "nodes[0].matrix"]);
+  assert.deepEqual(motion.takes, []);
+  assert.deepEqual(motion.nodes.map(({ id, name, parent, transform }) => [id, name, parent, transform.translation]), [
+    ["node_0", "sheared", null, { x: 2, y: 3, z: 4 }],
+    ["node_1", "child", "node_0", { x: 1, y: 0, z: 0 }],
+  ]);
+  assert.ok(motion.nodes.every((node) => !Object.hasOwn(node, "matrix")));
+});
+
+test("preserves sparse clock fault locations across samplers, takes, repair and undo", (): void => {
+  function file(takes: number, index: number): Uint8Array {
+    // The implicit first key is zero. The only sparse entry sets key 1 to one second.
+    const bin = new Uint8Array(32);
+    bin[0] = index;
+    const view = new DataView(bin.buffer);
+    view.setFloat32(4, 1, true);
+    view.setFloat32(20, 3, true);
+    return encodeGlbFixture(JSON.stringify({
+      asset: { version: "2.0" }, nodes: [{ name: "root", children: [1] }, { name: "tip" }],
+      buffers: [{ byteLength: 32 }],
+      bufferViews: [
+        { buffer: 0, byteLength: 1 },
+        { buffer: 0, byteOffset: 4, byteLength: 4 },
+        { buffer: 0, byteOffset: 8, byteLength: 24 },
+      ],
+      accessors: [
+        { type: "SCALAR", componentType: 5126, count: 2, min: [0], max: [1],
+          sparse: { count: 1, indices: { bufferView: 0, componentType: 5121 }, values: { bufferView: 1 } } },
+        { type: "VEC3", componentType: 5126, count: 2, bufferView: 2 },
+      ],
+      animations: Array.from({ length: takes }, () => ({
+        samplers: [0, 1].map(() => ({ input: 0, output: 1 })),
+        channels: [0, 1].map((node) => ({ sampler: node, target: { node, path: "translation" } })),
+      })),
+    }), bin);
+  }
+  const bytes = file(2, 2);
+  for (const index of [2, 2, 1, 2, 1]) {
+    bytes[bytes.length - 32] = index;
+    const result = AutoMovieIngestMotion.readGltf(bytes);
+    const fresh = AutoMovieIngestMotion.readGltf(file(1, index));
+    assert.equal(result.takes.length, 2);
+    assert.deepEqual(result.reading.findings, [...fresh.reading.findings, ...fresh.reading.findings]);
+    assert.deepEqual(result.nodes.map((node) => Object.keys(node).sort()),
+      Array.from({ length: 2 }, () => ["id", "index", "name", "parent", "transform"]));
+    assert.deepEqual(result.nodes.map(({ id, parent, name }) => [id, parent, name]),
+      [["node_0", null, "root"], ["node_1", "node_0", "tip"]]);
+    if (index === 2) {
+      assert.deepEqual(result.reading.findings, [0, 1, 0, 1].map((channel) => ({
+        path: "accessors[0].sparse.indices",
+        reason: `They must rise below 2, but entry 0 is 2. Channel ${channel} of the clip was left out.`,
+      })));
+      assert.ok(result.takes.every(({ tracks }) => tracks.length === 0));
+    } else {
+      assert.deepEqual(result.reading.findings, []);
+      for (const take of result.takes) {
+        assert.deepEqual(take.tracks, fresh.takes[0]!.tracks);
+        assert.equal(take.tracks.length, 2);
+        assert.equal(take.tracks[0]!.times, take.tracks[1]!.times);
+        assert.deepEqual(take.tracks[0]!.times, [0, 1]);
+        assert.deepEqual(take.tracks[1]!.values, [0, 0, 0, 3, 0, 0]);
+        take.tracks[0]!.times[1] = 9;
+      }
+    }
+  }
+});
+
+test.each([8, 16])("opens the sparse clock index once for %i takes even on a repeated fault", (count: number): void => {
+  const { structure, animation, payload, accessors } = fixture([
+    { type: "SCALAR", componentType: 5121, values: [2] },
+    { type: "SCALAR", componentType: 5126, values: [1] },
+  ]);
+  accessors[0] = {
+    type: "SCALAR", count: 2, componentType: 5126,
+    sparse: { count: 1, indices: { bufferView: 4, componentType: 5121 }, values: { bufferView: 5 } },
+  };
+  const views = structure.source.bufferViews;
+  const { byteOffset } = views[4] as { byteOffset: number };
+  let opens: number = 0;
+  structure.source.bufferViews = new Proxy(views, {
+    get(array, property): unknown {
+      if (property === "4") ++opens;
+      return Reflect.get(array, property, array);
+    },
+  });
+  structure.animations = Array.from({ length: count }, () => animation);
+  for (const index of [2, 1, 2]) {
+    payload.setUint8(byteOffset, index);
+    const findings: IAutoMovieGltfInspection.IFinding[] = [];
+    opens = 0;
+    const takes = readGltfTakes(structure, findings);
+    assert.equal(opens, 1);
+    assert.equal(takes.length, count);
+    assert.equal(findings.length, index === 2 ? 3 * count : 0);
+    assert.ok(findings.every(({ path }) => path === "accessors[0].sparse.indices"));
+    opens = 0;
+    for (const take of takes) {
+      const fresh = readGltfTakes({ ...structure, animations: [animation] }, [])[0]!;
+      assert.equal(take.tracks.length, index === 2 ? 0 : 3);
+      assert.deepEqual(take.tracks, fresh.tracks);
+    }
+    assert.equal(opens, count);
+  }
+});
+
 describe("readGltfTakes", (): void => {
   test("keeps cubic tangents and step samples detached from the file, and shares a clock among its tracks", (): void => {
     const { structure, payload }: ITakeFixture = fixture();
@@ -106,6 +222,24 @@ describe("readGltfTakes", (): void => {
     assert.deepEqual(takes.map(({ id, name }): [string, string | null] => [id, name]), [["clip_0", "Zulu"], ["clip_1", "Alpha"]]);
     takes[0]!.tracks[2]!.values[3] = 0;
     assert.deepEqual(takes[1]!.tracks[2]!.values, [0, 0, 0, 1, 0, 0, 0, 1]);
+  });
+
+  test("gives two channels that share an output accessor independent values and one clock", (): void => {
+    const { structure, animation }: ITakeFixture = fixture();
+    animation.samplers = [
+      { input: 0, output: 2, interpolation: "STEP" },
+      { input: 0, output: 2, interpolation: "STEP" },
+    ];
+    animation.channels = [
+      { sampler: 0, target: { node: 0, path: "translation" } },
+      { sampler: 1, target: { node: 1, path: "translation" } },
+    ];
+    const take: IAutoMovieClip = readGltfTakes(structure, [])[0]!;
+    assert.equal(take.tracks.length, 2);
+    assert.equal(take.tracks[0]!.times, take.tracks[1]!.times);
+    assert.notEqual(take.tracks[0]!.values, take.tracks[1]!.values);
+    take.tracks[0]!.values[0] = 99;
+    assert.deepEqual(take.tracks[1]!.values, [0, 0, 0, 1, 0, 0]);
   });
 
   test("reads rotations and weights from normalized integers", (): void => {
@@ -203,6 +337,17 @@ describe("readGltfTakes", (): void => {
     ["an unknown output", ({ animation }): void => { animation.samplers[0]!.output = 99; }, /samplers\[0\]\.output/u, 2],
     ["an unknown interpolation", ({ animation }): void => { animation.samplers[2]!.interpolation = "SPLINE"; }, /samplers\[2\]\.interpolation: "SPLINE"/u, 3],
     ["an integer clock", ({ accessors }): void => { accessors[0]!.componentType = 5123; }, /input: Key times must be a float SCALAR accessor/u, 0],
+    ["a nonfinite final cubic tangent", ({ payload }): void => {
+      payload.setFloat32((2 + 23) * 4, NaN, true);
+    }, /samplers\[0\]\.output: Animation component 23/u, 2],
+    ["a nonfinite translation key", ({ payload }): void => {
+      payload.setFloat32((2 + 24 + 4) * 4, Infinity, true);
+    }, /samplers\[1\]\.output: Animation component 4/u, 2],
+    ["a nonfinite weight", ({ animation, accessors, payload }): void => {
+      animation.channels[1]!.target.path = "weights";
+      accessors[2] = { ...accessors[2], type: "SCALAR", count: 6 };
+      payload.setFloat32((2 + 24 + 5) * 4, NaN, true);
+    }, /samplers\[1\]\.output: Animation component 5/u, 2],
     ["a clock of zeros alone", ({ accessors }): void => { accessors[0] = { type: "SCALAR", componentType: 5126, count: 2 ** 40 }; }, /each later than the one before/u, 0],
     ["a negative first key", ({ payload }): void => { payload.setFloat32(0, -1, true); }, /each later than the one before/u, 0],
     ["a repeated key", ({ payload }): void => { payload.setFloat32(4, 0, true); }, /each later than the one before/u, 0],
@@ -229,4 +374,46 @@ describe("readGltfTakes", (): void => {
       assert.equal(readGltfTakes(made.structure, findings)[0]!.tracks.length, tracks);
       assert.match(`${findings[0]!.path}: ${findings[0]!.reason}`, reason);
     });
+});
+
+test.each([8, 16])("opens a shared raw clock once across %i takes and discards faults between imports", (count: number): void => {
+  const { structure, animation, payload, accessors }: ITakeFixture = fixture();
+  let reads: number = 0;
+  structure.source.accessors = new Proxy(accessors, {
+    get(array, property): unknown {
+      if (property === "0") ++reads;
+      return Reflect.get(array, property, array);
+    },
+  });
+  structure.animations = Array.from({ length: count }, () => animation);
+  for (const end of [1, 0, 2, 1]) {
+    payload.setFloat32(4, end, true);
+    reads = 0;
+    const findings: IAutoMovieGltfInspection.IFinding[] = [];
+    const takes = readGltfTakes(structure, findings);
+    // Opening the link and decoding its bytes each visit accessor zero once.
+    assert.ok(reads > 0 && reads <= 2);
+    assert.equal(takes.length, count);
+    if (end === 0) {
+      assert.deepEqual(findings.map(({ path }) => path), Array.from({ length: count }, (_, i) =>
+        [0, 1, 2].map((j) => `animations[${i}].samplers[${j}].input`)).flat());
+      assert.ok(takes.every(({ tracks }) => tracks.length === 0));
+    } else {
+      assert.deepEqual(findings, []);
+      for (const take of takes) {
+        assert.equal(take.tracks.length, 3);
+        assert.deepEqual(take.tracks[0]!.times, [0, end]);
+        assert.ok(take.tracks.every(({ times }) => times === take.tracks[0]!.times));
+        take.tracks[0]!.times[1] = 99;
+      }
+      assert.equal(payload.getFloat32(4, true), end);
+    }
+    reads = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const fresh = readGltfTakes({ ...structure, animations: [animation] }, [])[0]!;
+      assert.equal(fresh.tracks.length, end === 0 ? 0 : 3);
+      if (end !== 0) assert.deepEqual(fresh.tracks[0]!.times, [0, end]);
+    }
+    assert.ok(reads >= count);
+  }
 });

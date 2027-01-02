@@ -21,7 +21,6 @@ const source = { archetypes, compiler, geometry, render, three, attributes };
 test.each([12, 24])("compiles one scene for %i repeated requests and replaces an edited source", (count) => {
   const id = "crowd-proxy";
   const box = (width: number) => declareArchetype(archetypes, "Box", id, {
-    create: { id, width, height: 0.3, depth: 0.3, mass: 0.6 },
     seed: 27,
     part: { width, height: 0.3, depth: 0.3, kg: 0.6 },
   });
@@ -29,13 +28,20 @@ test.each([12, 24])("compiles one scene for %i repeated requests and replaces an
   let scenes = 0;
   const session = new compiler.AutoMovieCompiler({ observe(event) {
     if (event.name === "model.scene" && event.type === "service") ++scenes;
-    if (event.name === "model.product" && (event.type === "execute" || event.type === "reuse"))
+    // Count surface realization independently of the painted product.
+    if (event.name === "partModel.surface" && event.type === "execute") ++scenes;
+    if ((event.name === "model.product" || event.name === "partModel.appearance") &&
+        (event.type === "execute" || event.type === "reuse"))
       events.push(event.type);
   } });
   const fresh = new compiler.AutoMovieCompiler({ capacity: 0 });
-  const read = (owner: compiler.AutoMovieCompiler) => owner.model.product(id, { type: "scene" });
+  const declaration = box(0.4);
+  const source = declaration.type === "part-model"
+    ? { target: "part-model" as const, id }
+    : id;
+  const read = (owner: compiler.AutoMovieCompiler) => owner.model.product(source, { type: "scene" });
   try {
-    for (const owner of [session, fresh]) assert.ok(owner.add(box(0.4)).success);
+    for (const owner of [session, fresh]) assert.ok(owner.add(declaration).success);
     const original = read(fresh);
     assert.ok(original.success);
     assert.deepEqual(read(session), original);
@@ -303,8 +309,10 @@ test.each([12, 24])("distinct prototypes keep the same places, slot edit, camera
     let products = 0;
     let scenes = 0;
     const { design, models, slotMotions } = formationInput(source, count, variant, 27, (event) => {
-      if (event.type === "execute" && event.name === "model.product") ++products;
+      if (event.type === "execute" &&
+          (event.name === "model.product" || event.name === "partModel.appearance")) ++products;
       if (event.type === "service" && event.name === "model.scene") ++scenes;
+      if (event.type === "execute" && event.name === "partModel.surface") ++scenes;
     });
     const runtime = geometry.AutoMovieGeometryPopulationRuntime;
     const compiled = runtime.materializeCompiledPopulation({ population: design, models });

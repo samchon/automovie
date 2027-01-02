@@ -13,6 +13,7 @@ import type {
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerKeepRequest } from "../../session";
+import type { IBinding } from "../records/IBinding";
 import type { IDatabase } from "../records/IDatabase";
 import type { IPlace } from "../records/IPlace";
 import { keepResult } from "../records/keepResult";
@@ -22,7 +23,7 @@ import { tellBeside } from "./tellBeside";
 
 /** Keep the compilation of a staging like any other result. The places in it are those of today. */
 export async function keepCompilation(props: {
-  readonly database: Pick<IDatabase, "seen" | "store">;
+  readonly database: Pick<IDatabase, "seen" | "store" | "snapshot">;
   readonly identity: AutoMovieCompiler.IProps["identity"];
 
   /** The request, with a staging that is used only here laid over it. */
@@ -59,12 +60,19 @@ export async function keepCompilation(props: {
     }));
   const begun: ReturnType<typeof look> = look();
   if (!begun.success) return begun;
+  const binding = request.run as Partial<IBinding>;
   const kept = await keepResult({
     store: database.store,
     identity,
     entry: begun.value.entry,
     segments: ["staging", id],
-    look: () => look().value?.base ?? null,
+    look: (source = begun.value.entry) => {
+      if (binding.isClosed?.()) return null;
+      const forest = database.snapshot(source);
+      if (!forest || binding.isClosed?.()) return null;
+      if (source === begun.value.entry && binding.pinned) return begun.value.base.stamp;
+      return forest.production ?? forest.stamp;
+    },
     request: {
       key: ["staging", scope, id],
       run: () =>

@@ -41,3 +41,5 @@ export * from "./AutoMovieArchetypeWheelFastener";
 export * from "./AutoMovieArchetypeWheelHub";
 export * from "./AutoMovieArchetypeWheelModule";
 export * from "./AutoMovieArchetypeWheelService";
+export * from "./AutoMovieArchetypeWheelAssembly";
+export * from "./AutoMovieArchetypeRunningWheel";

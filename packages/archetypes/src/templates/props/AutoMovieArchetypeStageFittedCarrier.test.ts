@@ -1,3 +1,4 @@
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -69,4 +70,21 @@ test("preserves distinct panel colors, mass alias and draw constraints", () => {
   assert.ok(baseUse?.type === "leaf" && baseUse.element.color === "#112233");
   assert.ok(leftUse?.type === "leaf" && leftUse.element.color === "#445566");
   assert.ok(frontUse?.type === "leaf" && frontUse.element.color === "#778899");
+});
+
+test("carrier binds display and mass in their parent units without consuming omitted defaults", () => {
+  const carrier = AutoMovieArchetypeStageFittedCarrier.part({ display: { dimension: "length" }, mass: { dimension: "empty" } });
+  assert.deepEqual(carrier.bindings, { display: { dimension: "length" }, mass: { dimension: "empty" } });
+  assert.equal(carrier.draw?.fixed?.display, undefined);
+  const wrapped = AutoMovieArchetypePart.assemble({
+    base: "carrier",
+    draw: { family: "stage", units: { length: "m", empty: "kg" }, fixed: { length: 1.2, empty: 0.3 } },
+    uses: { carrier: AutoMovieArchetypePart.use(carrier) },
+    joins: {},
+    sites: { mouth: AutoMovieArchetypePart.ref("carrier", "mouth") },
+  });
+  readObjects({ wrapped }, ({ weigh, site }) => {
+    assert.ok(Math.abs(weigh("wrapped").mass - 0.3) < 1e-9);
+    assertTriple(site("wrapped", "mouth").at, [0, 0.888, 0], "display less grip and guard plus floor");
+  });
 });

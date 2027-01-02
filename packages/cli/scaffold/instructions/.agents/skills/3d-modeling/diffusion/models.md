@@ -21,8 +21,8 @@ Use [model choice](../../production/model-choice.md) to check the exact endpoint
 
 ## Rigging models
 
-For a body without a skeleton, require predicted joints and skin weights. Check [UniRig](https://github.com/VAST-AI-Research/UniRig) for people, animals or objects, [Puppeteer](https://github.com/Seed3D/Puppeteer) for video-guided animation and RigAnything for nonhuman bodies. Verify support for the exact anatomy and hierarchy.
+For a body without a skeleton, require predicted joints and skin weights. Check [UniRig](https://github.com/VAST-AI-Research/UniRig) for people, animals or objects, [Puppeteer](https://github.com/Seed3D/Puppeteer) for video-guided animation and [RigAnything](https://github.com/Isabella98Liu/RigAnything) for nonhuman bodies. Verify support for the exact anatomy and hierarchy.
 
 ## Terms
 
-Check regional restrictions and commercial usage thresholds even for open weights. Reject Hunyuan3D and UltraShape where their license excludes the EU, UK or South Korea.
+Check regional restrictions and commercial usage thresholds even for open weights. Reject Hunyuan3D and UltraShape where their license excludes the EU, UK or South Korea. These version, license and jurisdiction claims are unverified until checked against the linked provider documentation.

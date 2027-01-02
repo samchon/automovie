@@ -29,8 +29,8 @@ export function prepareWays(
 ): (
   sources: Pick<IStatementSources, "compared" | "moved" | "lets">,
 ) => IReadWays {
-  /** The walks of each body by its link, the root by -1. */
-  const walked: Map<number, ILinkWalk>[] = staging.bodies.map(() => new Map());
+  /** Index only bodies asked for a walk, with the root at link -1. */
+  const walked: (Map<number, ILinkWalk> | undefined)[] = new Array(staging.bodies.length);
 
   return ({ compared, moved, lets }) => {
     const between: readonly ReadonlySet<number>[] = compared.map(readBetween);
@@ -105,9 +105,14 @@ export function prepareWays(
   function walk(
     { body, link }: Pick<IReadSource["ends"][number], "body" | "link">,
   ): ILinkWalk {
-    let found: ILinkWalk | undefined = walked[body]!.get(link);
+    let links: Map<number, ILinkWalk> | undefined = walked[body];
+    if (links === undefined || links === null) {
+      links = new Map<number, ILinkWalk>();
+      walked[body] = links;
+    }
+    let found: ILinkWalk | undefined = links.get(link);
     if (found === undefined)
-      walked[body]!.set(link, found = walkUp(staging, roots, holders, { body, link }));
+      links.set(link, found = walkUp(staging, roots, holders, { body, link }));
     return found;
   }
 }

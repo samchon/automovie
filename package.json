@@ -49,6 +49,7 @@
     "@types/node": "catalog:utils",
     "@types/pngjs": "catalog:media",
     "@wrtnlabs/evidence": "catalog:samchon",
+    "automovie": "workspace:^",
     "bumpp": "catalog:utils",
     "pngjs": "catalog:media",
     "ttsc": "catalog:samchon",

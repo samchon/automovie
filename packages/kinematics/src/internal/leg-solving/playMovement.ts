@@ -188,6 +188,7 @@ export function playMovement(
             ),
             movement.runs,
             false,
+            movement.resumed,
           )
         : stood;
     },
@@ -238,6 +239,7 @@ export function playMovement(
         layRuns(only(kept.value.pieces, bodies), [{ pieces: free }]),
         movement.runs,
         true,
+        movement.resumed,
       ),
   );
   if (!laid.success) return laid;

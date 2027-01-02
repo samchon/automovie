@@ -21,7 +21,7 @@ export function sampleBodies(
   playback: IPlayback,
   played: IPlayedMoment,
 ): readonly IAutoMovieStagedSampleBody[] {
-  return playback.motion.bodies.map((_, number): IAutoMovieStagedSampleBody => {
+  return playback.motion.bodies.map((staged, number): IAutoMovieStagedSampleBody => {
     const body: IPlacedBody | undefined = playback.asked[number] ? played.bodies.get(number) : undefined;
     if (!body) return { type: "absent" };
     const side: AutoMovieCompilerSide = body.entered ? "right" : played.side;
@@ -29,14 +29,12 @@ export function sampleBodies(
     const { links: { frames, velocities }, values, rates } = body;
     const parted: readonly number[] = section.partedLinks[number]!;
     const opened: readonly number[] = section.opened[number]!;
-    const changes = playback.motion.bodies[number]!.ties;
+    const { ties: changes } = staged;
     const ties = changes && tiesAt(changes, played.second, side);
     const looseBlocks = playback.loose[number]!;
-    if (looseBlocks.length === 0)
+    const count: number = looseBlocks.length;
+    if (count === 0 && !ties && !parted.length && !opened.length)
       return {
-        ...(ties && { ties }),
-        ...(parted.length > 0 ? { parted: parted.slice() } : {}),
-        ...(opened.length > 0 ? { opened: opened.slice() } : {}),
         type: "present",
         frames,
         velocities,
@@ -46,31 +44,42 @@ export function sampleBodies(
         looseSpeeds: velocities && [],
         cells: [],
       };
-    const spans: readonly (ILooseSpan | null)[] = looseBlocks.map(
-      (blocks) => findLooseSpan(blocks, played.second, side),
-    );
-    const loose = spans.map((span) => (span
-      ? placeLoose(span.block, played.second, side, frames, velocities)
-      : { places: new Float32Array(0), speeds: velocities && new Float32Array(0) }));
-    // A block keeps both for its end alone, so between two steps nobody can go on with them.
-    const ends: readonly (IAutoMovieStagedLoose | null)[] = spans.map((span) => (span && played.second === span.block.interval.end ? span.block : null));
-    const memory: readonly (IAutoMovieStagedLooseMemory | null)[] = ends.map(
-      (block) =>
-        block?.memory === undefined
-          ? null
-          : { format: block.memory.format, data: block.memory.data.slice() },
-    );
-    const rest: readonly (Float64Array | null)[] = ends.map((block) => block?.rest?.slice() ?? null);
+    const loose: Float32Array[] = new Array<Float32Array>(count);
+    const looseSpeeds: Float32Array[] | null = velocities && new Array<Float32Array>(count);
+    const cells: (Uint32Array | null)[] = new Array<Uint32Array | null>(count);
+    let memory: (IAutoMovieStagedLooseMemory | null)[] | undefined;
+    let rest: (Float64Array | null)[] | undefined;
+    for (let i: number = 0; i < count; ++i) {
+      const span: ILooseSpan | null = findLooseSpan(looseBlocks[i]!, played.second, side);
+      cells[i] = span?.cells?.slice() ?? null;
+      if (!span) {
+        loose[i] = new Float32Array(0);
+        if (looseSpeeds) looseSpeeds[i] = new Float32Array(0);
+        continue;
+      }
+      const block: IAutoMovieStagedLoose = span.block;
+      const placed: ReturnType<typeof placeLoose> = placeLoose(block, played.second, side, frames, velocities);
+      loose[i] = placed.places;
+      if (looseSpeeds) looseSpeeds[i] = placed.speeds!;
+      // Only a block's final sample can resume the simulation.
+      if (played.second !== block.interval.end) continue;
+      if (block.memory !== undefined) {
+        memory ??= new Array<IAutoMovieStagedLooseMemory | null>(count).fill(null);
+        memory[i] = { format: block.memory.format, data: block.memory.data.slice() };
+      }
+      if (block.rest !== undefined) {
+        rest ??= new Array<Float64Array | null>(count).fill(null);
+        rest[i] = block.rest.slice();
+      }
+    }
     return {
       ...(ties && { ties }),
-      ...(memory.some((one) => one !== null) ? { memory } : {}),
-      ...(rest.some((one) => one !== null) ? { rest } : {}),
+      ...(memory && { memory }),
+      ...(rest && { rest }),
       ...(parted.length > 0 ? { parted: parted.slice() } : {}),
       ...(opened.length > 0 ? { opened: opened.slice() } : {}),
       type: "present", frames, velocities, values, rates,
-      loose: loose.map(({ places }) => places),
-      looseSpeeds: velocities && loose.flatMap(({ speeds }) => (speeds ? [speeds] : [])),
-      cells: spans.map((span) => span?.cells?.slice() ?? null),
+      loose, looseSpeeds, cells,
     };
   });
 }

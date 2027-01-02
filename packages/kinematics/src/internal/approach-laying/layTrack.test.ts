@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
+import { countPassed } from "./countPassed";
 import { layTrack } from "./layTrack";
 import { placeRate } from "./placeRate";
 import { placeStep } from "./placeStep";
@@ -15,6 +16,31 @@ import { solveSizes } from "./solveSizes";
 import { stepProduct } from "./stepProduct";
 import { sumTerms } from "./sumTerms";
 import { writeSum } from "./writeSum";
+
+test("curve limits keep both flags and the full debit in either piece order", () => {
+  const fast = [0, 0, 3, -2]; // Speed peaks at 1.5 halfway through.
+  const outside = [2, 0, 0, 0];
+  const still = [0, 0, 0, 0];
+  const limits = { least: -1, most: 1, speed: 1, acceleration: 6 };
+  const check = (first: number[], second: number[], expected: number, speed = 1): void => {
+    const debits: unknown[] = [];
+    const flags = countPassed({
+      kind: "scalar", width: 1, times: Float64Array.of(0, 1, 2, 3),
+      coefficients: Float64Array.from([...first, ...second, ...still]),
+    }, { ...limits, speed }, 0, {
+      debit: (resource, count) => debits.push([resource, count]),
+      reserve: () => assert.fail("No temporary buffer is needed."),
+    });
+    assert.equal(flags, expected);
+    assert.deepEqual(debits, [["operations", 3]]);
+  };
+  check(still, still, 0);
+  check(fast, still, 1);
+  check([0, 0, 4, -4], still, 1, 4); // Acceleration alone exceeds its limit.
+  check(still, outside, 2);
+  check(outside, fast, 3);
+  check(fast, outside, 3);
+});
 
 test.each([16, 32])("one coordinate with %i adjoining contributions reads each a bounded number of times", (count) => {
   let reads = 0;
@@ -168,6 +194,61 @@ test.each([
   assert.deepEqual([...times].filter((at) => Math.abs(at - second) < 1e-9), [second], [...times].join());
   const [value, left] = readTerm(curve, second, "left");
   assert.ok(Math.abs(value - 1) <= 1e-9 && Math.abs(left - rate) <= 1e-9, `${value}, ${left}`);
+});
+
+test("the glass elbow approach meets its slow opposing rate without a jump at either bend", () => {
+  const step = prepareUnitStep(0.5);
+  const end = 2.36;
+  const target = -32.68603466297289;
+  const rate = 4.54082661293227e-8;
+  const { curve } = layTrack({
+    name: "roll", kind: "scalar", start: 0, value: Float64Array.of(61.06375414561824),
+    rate: Float64Array.of(0), over: [], tolerance: 1,
+    targets: [{
+      number: 0, second: end, value: Float64Array.of(target), rate: Float64Array.of(rate),
+      time: { begin: 0, peak: 0.5, share: null, stop: null }, step, through: [], bows: false, beside: [],
+    }],
+  }, new Set(), []);
+  assert.ok(curve);
+  for (const bend of [0.42434192022139505, 1.935658079778605]) {
+    const knots: readonly number[] = [...curve.times].filter((t) => Math.abs(t - bend) < 1e-9);
+    assert.equal(knots.length, 1);
+    const [left, incoming] = readTerm(curve, knots[0]!, "left");
+    const [right, outgoing] = readTerm(curve, knots[0]!, "right");
+    assert.ok(Math.abs(left - right) <= 1e-10, String(bend));
+    assert.ok(Math.abs(incoming - outgoing) <= 1e-10, String(bend));
+  }
+  const [value, speed] = readTerm(curve, end, "left");
+  assert.ok(Math.abs(value - target) <= 1e-10);
+  assert.ok(Math.abs(speed - rate) <= 1e-10);
+});
+
+test.each([-1, 1])("joined cubic origins preserve values and rates through a stop, direction %d", (direction) => {
+  // Write t(t+1)^2 in three local clocks. The second and third pieces
+  // start on opposite sides of the anchors, by more than one float.
+  const starts = [0, 1 + direction * 2 ** -33, 2 - direction * 2 ** -32];
+  const value = (t: number) => t * (t + 1) ** 2;
+  const rate = (t: number) => (t + 1) * (3 * t + 1);
+  const anchors = [0, 1, 2].map((second) => ({ second, value: Float64Array.of(value(second)) }));
+  const term = {
+    times: Float64Array.of(...starts, 4),
+    sizes: Float64Array.of(1),
+    coefficients: Float64Array.from(starts.flatMap((t) => [value(t), rate(t), 3 * t + 2, 1])),
+  };
+  const original = term.coefficients.slice();
+  const curve = writeSum("scalar", anchors, [term], 1);
+  assert.deepEqual(term.coefficients, original);
+  assert.deepEqual([...term.times], [...starts, 4]);
+  assert.deepEqual([...curve.times], [0, 1, 2, 2.5, 3]);
+  for (const t of [0.5, 1, 1.5, 2])
+    for (const side of ["left", "right"] as const) {
+      const [position, speed] = readTerm(curve, t, side);
+      assert.ok(Math.abs(position - value(t)) <= 1e-12, `${side} value at ${t}`);
+      assert.ok(Math.abs(speed - rate(t)) <= 1e-12, `${side} rate at ${t}`);
+    }
+  const [rest, stopped] = readTerm(curve, 3, "left");
+  assert.ok(Math.abs(rest - (value(2) + rate(2) / 2)) <= 1e-12);
+  assert.ok(Math.abs(stopped) <= 1e-12);
 });
 
 test("bends that name one instant share one knot, and bends farther apart keep theirs", () => {

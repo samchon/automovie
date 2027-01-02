@@ -5,3 +5,4 @@ export * from "./AutoMovieArchetypeFit";
 export * from "./AutoMovieArchetypeMatter";
 export * from "./AutoMovieArchetypeSoundAbsorption";
 export * from "./AutoMovieArchetypeUnits";
+export * from "./AutoMovieArchetypeContactSurface";

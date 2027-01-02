@@ -192,13 +192,15 @@ for (const method of ["linear", "dual-quaternion"] as const)
     const source = fan();
     const mesh = { ...source, skin: { ...source.skin!, method } };
     const posed = bones("z", 1.5);
+    const requests: (number[] | null)[] = [];
     const work = { builds: 0, poses: 0 };
     const evaluate = prepareSkinBlend(mesh, REST, (skin, rest) => {
       ++work.builds;
-      const offsets = prepareSkinOffsets(skin, rest);
-      return (bones) => {
+      const offsets = prepareFoldOffsets(skin, rest);
+      return (bones, transforms, requested) => {
         ++work.poses;
-        return offsets(bones);
+        requests.push(requested === undefined ? null : Array.from(requested));
+        return offsets.evaluate(bones, transforms, requested);
       };
     });
     const out = new Float64Array(mesh.positions.length);
@@ -210,15 +212,21 @@ for (const method of ["linear", "dual-quaternion"] as const)
     const read = evaluate(posed);
     out.fill(0);
     read([0], undefined, out);
+    assert.deepEqual(out.slice(0, 3), full.slice(0, 3));
+    assert.deepEqual(out.slice(3), new Float64Array(out.length - 3));
+    assert.deepEqual(work, { builds: 1, poses: 1 });
     read([1, 2, 3, 4, 5, 6, 7], undefined, out);
     assert.deepEqual(out, full);
     assert.deepEqual(out.slice(0, 3), out.slice(3, 6));
-    assert.deepEqual(work, { builds: 1, poses: 1 });
+    assert.deepEqual(requests, [[0], [1, 2, 3, 4, 5, 6, 7]]);
+    assert.deepEqual(work, { builds: 1, poses: 2 });
     evaluate(REST)(undefined, undefined, out);
     assert.notDeepEqual(out, full);
+    assert.deepEqual(work, { builds: 1, poses: 3 });
     evaluate(posed)(undefined, undefined, out);
     assert.deepEqual(out, full);
-    assert.deepEqual(work, { builds: 1, poses: 3 });
+    assert.deepEqual(requests, [[0], [1, 2, 3, 4, 5, 6, 7], null, null]);
+    assert.deepEqual(work, { builds: 1, poses: 4 });
   });
 
 /** The posed skin without its folds. */
@@ -384,9 +392,9 @@ describe("prepareSkinOffsets", (): void => {
     const way: number[] = [0, 1, 2].map((k): number =>
       (1 - 0.6 ** 3) * ([2, 3, 4, 5, 6, 7].reduce((sum, v): number => sum + before[3 * v + k]! / 6, 0) - before[k]!));
     const left: number = Math.hypot(...way.map((x, k): number => before[k]! + x - after[k]!));
-    // The blend shrinks this way by sin(0.05 deg). The damping is a quarter of the square of sin(0.25 deg).
-    const ratio: number = Math.sin(0.05 * degree) / Math.sin(0.25 * degree);
-    const expected: number = Math.hypot(way[0]!, way[1]!) * 0.25 / (ratio * ratio + 0.25);
+    // The blend shrinks this way by sin(0.05 deg). The default gain peaks at scale 1/32.
+    const ratio: number = 32 * Math.sin(0.05 * degree);
+    const expected: number = Math.hypot(way[0]!, way[1]!) / (ratio * ratio + 1);
     assert.ok(expected > 0.1);
     folds.offsets(posed);
     assert.ok(Math.abs(folds.short - left) < 1e-9, `${folds.short} instead of ${left}`);
@@ -399,8 +407,15 @@ describe("prepareSkinOffsets", (): void => {
     assert.equal(skin(posed, new Float64Array(24))!.short, folds.short);
     assert.equal(project(posed, new Float64Array(24))!.short, folds.short);
     assert.equal(instantiate()(posed).missed!.short, folds.short);
-    // Half a degree before the half turn the way back is whole, and the evaluator forgets the pose before.
-    for (const clear of [bones("z", 179.4 * degree), REST]) {
+    const near = bones("z", 179.4 * degree);
+    folds.offsets(near);
+    const across = 32 * Math.sin(0.3 * degree);
+    const ring = bare(near);
+    const transverse = [0, 1].map((k) =>
+      (1 - 0.6 ** 3) * ([2, 3, 4, 5, 6, 7].reduce((sum, v) => sum + ring[3 * v + k]! / 6, 0) - ring[k]!));
+    assert.ok(Math.abs(folds.short - Math.hypot(...transverse) / (1 + across * across)) < 1e-9);
+    assert.equal(missAt(near)!.short, folds.short);
+    for (const clear of [bones("z", 170 * degree), REST]) {
       folds.offsets(clear);
       assert.equal(folds.short, 0);
       assert.equal(missAt(clear), undefined);
@@ -612,4 +627,32 @@ test("one ordered source run needs one reference read per vertex and no spatial 
     assert.equal(reads, count);
     assert.deepEqual([...groups], Array.from({ length: count }, (_, i: number) => i));
   }
+});
+
+test("a folded vertex inverts a realizable 33 to 31 half turn blend before the next rest pose", () => {
+  const surface = oppositeFans([0]);
+  const rest: IAutoMovieResolvedBone[] = ["chassis", "mast", "turn"].map((bone) => ({
+    bone, localRotation: STILL, worldRotation: STILL, worldPosition: { x: 0, y: 0, z: 0 },
+  }));
+  const quarter = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+  const half = { x: 1, y: 0, z: 0, w: 0 };
+  const pose = [rest[0]!, { ...rest[1]!, localRotation: quarter, worldRotation: quarter },
+    { ...rest[2]!, localRotation: half, worldRotation: half }];
+  const skin: IAutoMovieMesh = {
+    ...surface, skin: {
+      ...surface.skin!, method: "linear", joints: ["chassis", "mast", "turn"], influences: 2,
+      boneIndices: [0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2],
+      weights: [33 / 64, 31 / 64, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+    },
+  };
+  // The half-share umbrella step is (1/4,1/4,0). Only y is compressed in this plane.
+  const expected = new Float64Array(18);
+  expected[0] = 0.25;
+  expected[1] = 4;
+  const fold = AutoMovieGeometrySkinning.prepareFoldOffsets(skin, rest);
+  assert.deepEqual(fold.offsets(pose), expected);
+  assert.equal(fold.short, 0.125);
+  assert.deepEqual(fold.offsets(rest), new Float64Array(18));
+  assert.deepEqual(fold.offsets(pose), expected);
+  assert.deepEqual(AutoMovieGeometrySkinning.prepareSkinOffsets(skin, rest)(pose), expected);
 });

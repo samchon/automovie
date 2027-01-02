@@ -226,6 +226,7 @@ export function declareVendingMachinePart(
         ports: { origin: { frame: place([0, 0, 0]), accepts: "base" } },
         ...(drawing === undefined ? {} : { drawing }),
       }),
+      { copies: [] },
     );
   }
 

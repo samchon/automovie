@@ -264,7 +264,8 @@ export function GalleryDetails(props: {
                     </p>,
                   ]
                 : axes.map((axis: IGalleryView.IAxis): ReactElement => {
-                    const value: number = request.state[axis.key] ?? axis.home ?? 0;
+                    const value: number = Object.hasOwn(request.state, axis.key)
+                      ? request.state[axis.key]! : (axis.home ?? 0);
                     return (
                       <label key={axis.key} className="am-field">
                         <span className="am-label">

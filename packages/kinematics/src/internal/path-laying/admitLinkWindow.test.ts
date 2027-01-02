@@ -10,6 +10,31 @@ import { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematic
 import { admitLinkWindow } from "./admitLinkWindow";
 
 describe("Interval crossing admissibility over moving portals and obstructions (#8813)", (): void => {
+  test("an isolated blocked instant splits both clocks even inside an unknown bracket", () => {
+    const domain = { start: 0, end: 2 };
+    const points = [2, 1, 1].map((start) => ({ start, end: start }));
+    const admit = AutoMovieKinematicsPathLaying.admitLink;
+    const split = admit({ domain, points, crossingSeconds: 1 });
+    assert.deepEqual(split.certainSpans, [{ start: 0, end: 1 }, { start: 1 + Number.EPSILON, end: 2 }]);
+    assert.deepEqual(split.windows, [{ start: 0, end: 1 }]);
+    const result = admit({ domain, points, crossingSeconds: 1, undecided: [{ start: 0.75, end: 1.25 }] });
+    assert.equal(result.verdict, "undecided");
+    assert.deepEqual(result.possibleSpans, split.certainSpans);
+    assert.deepEqual(result.possibleWindows, split.windows);
+    assert.deepEqual(result.certainSpans, [{ start: 0, end: 0.75 }, { start: 1.25, end: 2 }]);
+    assert.deepEqual([result.longestCertain, result.longestPossible], [0.75, 1]);
+  });
+
+  test("rounding a duration up to one second cannot admit either crossing", () => {
+    const domain = { start: 2 ** -54, end: 1 };
+    const below = 1 - 2 ** -53;
+    assert.equal(domain.end - domain.start, 1);
+    const answer = AutoMovieKinematicsPathLaying.admitLink({ domain, crossingSeconds: 1 });
+    assert.deepEqual([answer.verdict, answer.windows, answer.possibleWindows], ["refused", [], []]);
+    assert.deepEqual([answer.longestCertain, answer.longestPossible], [below, below]);
+    assert.deepEqual(AutoMovieKinematicsPathLaying.admitLink({ domain, crossingSeconds: below }).windows, [domain]);
+  });
+
   test("complements Physics continuous clearance breach spans over [0, 4) without static timestamp sampling", (): void => {
     const identity = AutoMovieGeometryQuaternion.identity();
     const sphere = {

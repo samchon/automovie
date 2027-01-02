@@ -35,6 +35,7 @@ export function walkCollisionScene(
   const meshes: ICollisionSceneMesh[] = [];
   const declarations: ICollisionSceneDeclaration[] = [];
   const assemblies: ICollisionSceneAssembly[] = [];
+  const ordinals = new Map<THREE.Object3D, number>();
   const frontiers: Map<
     THREE.Object3D,
     ReadonlyMap<string, readonly THREE.Object3D[]>
@@ -92,7 +93,7 @@ export function walkCollisionScene(
         continue;
       }
       if (child.name !== "") {
-        const segment: string = segmentOf(anchor, child, frontiers);
+        const segment: string = segmentOf(anchor, child, frontiers, ordinals);
         pending.push({
           object: child,
           anchor: child,

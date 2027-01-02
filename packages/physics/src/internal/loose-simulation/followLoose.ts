@@ -112,15 +112,19 @@ export function followLoose(
 function follow(one: ILooseCase, lag: ILooseLag): ReturnType<typeof followLoose> {
   const { work } = one;
   const size: number = 7 * one.masses.length;
-  const release = size > 0 ? work?.reserve(size * Float64Array.BYTES_PER_ELEMENT) : undefined;
-  let spans: ILooseFrame[][];
-  let state: ILooseState;
-  try {
-    ({ spans, state } = integrate(one, lag, new Float64Array(size)));
-  } finally {
-    release?.();
+  let release = size > 0 ? work?.reserve(size * Float64Array.BYTES_PER_ELEMENT) : undefined;
+  function retire(): void {
+    const finish = release;
+    release = undefined;
+    finish?.();
   }
-  return store(one, spans, state);
+  try {
+    const scratch = new Float64Array(size);
+    const { spans, state } = integrate(one, lag, scratch);
+    return store(one, spans, state, scratch, retire);
+  } finally {
+    retire();
+  }
 }
 
 /** Carry seven disjoint error rows through accepted steps only. */
@@ -264,17 +268,19 @@ function integrate(
   return { spans, state };
 }
 
-/** Fit the accepted motion after the integration workspace has been released. */
+/** The seven error rows are dead after integration and can stage a standing knot. */
 function store(
   one: ILooseCase,
   spans: readonly (readonly ILooseFrame[])[],
   state: ILooseState,
+  scratch: Float64Array,
+  retire: () => void,
 ): ReturnType<typeof followLoose> {
   const { report, props: { bodies, interval } } = one;
   const rootOf = prepareRootReads(one, state.rigids, interval.end, "left");
   const still = one.carried.map((matter) => carryMatter(one, matter, rootOf));
   const end = packMemory(one, state, interval.end);
-  const stored = storeStates(one, spans, one, null).map((blocks, matter) => blocks.map((
+  const stored = storeStates(one, spans, one, null, { scratch, retire }).map((blocks, matter) => blocks.map((
     block,
     number,
   ) => (number < blocks.length - 1

@@ -19,14 +19,15 @@ export function withGuideExports(
   const settings: { catalogs: { automovie: Record<string, string> } } =
     parse(files["pnpm-workspace.yaml"]!);
   const production: {
-    dependencies: Record<string, string>;
-    devDependencies: Record<string, string>;
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
   } = JSON.parse(files["package.json"]!);
   const cwd = path.resolve(__dirname, "../../../..");
   const entries = new Map<string, string>();
   for (const name of Object.keys(settings.catalogs.automovie)) {
-    if (!name.startsWith("@automovie/")) continue;
-    const root = path.resolve(cwd, "..", name.slice("@automovie/".length));
+    const automoviePackage: boolean = name === "automovie";
+    if (!automoviePackage && !name.startsWith("@automovie/")) continue;
+    const root = automoviePackage ? cwd : path.resolve(cwd, "..", name.slice("@automovie/".length));
     const manifest: {
       name: string;
       files: string[];
@@ -37,8 +38,8 @@ export function withGuideExports(
     const source = types.replace(/^\.\/lib\//u, "src/").replace(/\.d\.ts$/u, ".ts");
     entries.set(name, path.join(root, source));
     // A catalog also offers optional packages that the starter does not install.
-    if (!Object.hasOwn(production.dependencies, name) &&
-        !Object.hasOwn(production.devDependencies, name)) continue;
+    if (!Object.hasOwn(production.dependencies ?? {}, name) &&
+        !Object.hasOwn(production.devDependencies ?? {}, name)) continue;
     if (!manifest.files.includes("AGENTS.md")) continue;
     for (const page of fs.globSync(["AGENTS.md", ".agents/skills/**/*.md"], { cwd: root })) {
       const relative = page.replaceAll("\\", "/");

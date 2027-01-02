@@ -145,6 +145,7 @@ export function aimBounce(
     let speed: IAutoMovieVector3 = first;
     let [least, best]: [number, IAutoMovieVector3] = [Infinity, first];
     for (let round: number = 0; round < ROUNDS && least > distance; ++round) {
+      if (correct.visit(speed.x, speed.y, speed.z) >= 0) break;
       given.work?.debit("attempts");
       if (round > 0) given.work?.debit("renewals");
       readWays(
@@ -221,13 +222,19 @@ export function aimBounce(
       gravity,
       -time / 2,
     );
-    // The cubic over the time and in parts of it, in the basis of Bernstein.
-    return AutoMovieGeometryCurve.rootsCubicBernstein64([
-      restitution * above,
-      (2 * restitution * above - fall - below) / 3,
-      (restitution * (above + fall) - 2 * below) / 3,
-      -below,
-    ]).flatMap((part) => {
+    // Without a normal pull, the equation is linear in the time fraction.
+    // Solving it directly avoids rounding the two interior Bernstein controls.
+    const raised: number = restitution * above;
+    const total: number = raised + below;
+    const roots = pull === 0 && raised > 0 && below > 0 && Number.isFinite(total)
+      ? [raised / total]
+      : AutoMovieGeometryCurve.rootsCubicBernstein64([
+          raised,
+          (2 * restitution * above - fall - below) / 3,
+          (restitution * (above + fall) - 2 * below) / 3,
+          -below,
+        ]);
+    return roots.flatMap((part) => {
       const second: number = time * part;
       if (part <= 0 || part >= 1 - 1 / 1_048_576) return [];
       return [{
@@ -269,6 +276,8 @@ export function aimBounce(
     let aim: IAutoMovieVector3 = to;
     let shot: (typeof guesses)[number] | undefined = guess;
     for (let round: number = 0; round < ROUNDS && shot; ++round) {
+      const { speed, second } = shot;
+      if (correct.visit(aim.x, aim.y, aim.z, second, speed.x, speed.y, speed.z) >= 0) break;
       given.work?.debit("attempts");
       if (round > 0) given.work?.debit("renewals");
       const state: Float64Array = launch(shot.speed);

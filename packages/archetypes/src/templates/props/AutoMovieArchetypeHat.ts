@@ -1,3 +1,4 @@
+import { HAT_REFERENCE } from "../../internal/templates/hat/hat-style/HAT_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { HAT_BUILD } from "../../internal/templates/hat/hat-style/HAT_BUILD";
@@ -7,7 +8,6 @@ import { declareHatPart } from "../../internal/templates/hat/hat-style/declareHa
 import { WORN_PROP_DRAW_BANDS } from "../../internal/templates/hat/wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_UNITS } from "../../internal/templates/hat/wearable-geometry/WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawDimension } from "../../internal/templates/hat/wearable-geometry/WornPropDrawDimension";
-
 
 export namespace AutoMovieArchetypeHat {
 /**
@@ -237,29 +237,7 @@ export namespace AutoMovieArchetypeHat {
     beanie: Readonly<
       Pick<IBeanie, "depth" | "height" | "thickness" | "cuffHeight" | "mass">
     >;
-  }> = {
-    brimHat: {
-      headRound: 0.58,
-      brim: 0.07,
-      height: 0.11,
-      thickness: 0.003,
-      mass: 0.14,
-    },
-    baseballCap: {
-      depth: 0.176,
-      height: 0.11,
-      thickness: 0.003,
-      visorLength: 0.07,
-      mass: 0.09,
-    },
-    beanie: {
-      depth: 0.176,
-      height: 0.19,
-      thickness: 0.004,
-      cuffHeight: 0.05,
-      mass: 0.08,
-    },
-  };
+  }> = HAT_REFERENCE;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -297,7 +275,7 @@ export namespace AutoMovieArchetypeHat {
       });
 
   /** Declare a brimmed hat, baseball cap or knitted beanie standing on `y = 0`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareHatPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHatPart(params);
   }
 }

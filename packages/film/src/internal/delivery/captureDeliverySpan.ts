@@ -25,7 +25,11 @@ import { deliveryTrackError } from "./deliveryTrackError";
  * the capture: its sample limit, a changed revision or a cancellation.
  */
 export function captureDeliverySpan(
-  { span, bindings, options, writer, remaining, prior = 0, spatial = false }: IDeliveryMatch & {
+  { span, bindings, options, writer, remaining, unread, warnings = [], prior = 0, spatial = false }: IDeliveryMatch & {
+    /** Shared in capture order so a throwing reader cannot erase preceding findings. */
+    readonly warnings?: IAutoMovieCompilerLocated<IAutoMovieExportError>[];
+    /** A failed clip stays at rest in later spans of the same capture. */
+    readonly unread?: Set<IAutoMovieExportSource.IClip>;
     readonly options: Omit<IAutoMovieExportOptions, "revision">;
     readonly writer: IAutoMovieFilmDeliveryCapture.IWriter;
     /** Samples that this span may still read. */
@@ -41,7 +45,6 @@ export function captureDeliverySpan(
   null
 > {
   const { clip, entryId, scene = null } = span;
-  const warnings: IAutoMovieCompilerLocated<IAutoMovieExportError>[] = [];
   const told: Set<string> = new Set();
   const seen: Map<string, readonly (Float64Array | null)[]> = new Map();
   const rates: Map<string, ArrayLike<number>> = new Map();
@@ -103,11 +106,19 @@ export function captureDeliverySpan(
       time,
       side,
     );
-    if ("domain" in values) return values;
+    if ("domain" in values) {
+      unread?.add(clip!);
+      return values;
+    }
     const row: (Float64Array | null)[] = readers.map(
       (reader, slot): Float64Array | null => {
         const value: ArrayLike<number> | undefined = values[slot];
-        return reader && value ? reader(value) : null;
+        if (!reader || !value) return null;
+        const tuple = reader(value);
+        // A pass-through writer can return a view of the borrowed sample.
+        return tuple && ArrayBuffer.isView(value) && tuple.buffer === value.buffer
+          ? tuple.slice()
+          : tuple;
       },
     );
     seen.set(key, row);
@@ -131,7 +142,7 @@ export function captureDeliverySpan(
   }
 
   let kept: IDeliveryTarget[] = [];
-  if (clip) {
+  if (clip && !unread?.has(clip)) {
     const { channels } = clip;
     if (
       !channels?.length ||
@@ -178,10 +189,11 @@ export function captureDeliverySpan(
       const failure: ReturnType<typeof deliveryFailure> = deliveryFailure(
         ...taken.problem,
       );
-      return { ...failure, errors: [...failure.errors, ...warnings] };
+      return warnings.length ? { ...failure, warnings } : failure;
     }
     tell(...taken.problem);
     const { target } = taken;
+    if (!target && clip) unread?.add(clip);
     kept = target ? kept.filter((item): boolean => item !== target) : [];
   }
   return result(capture([]) as IAutoMovieFilmDeliveryCapture.ITake);

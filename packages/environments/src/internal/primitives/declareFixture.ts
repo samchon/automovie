@@ -7,9 +7,10 @@ export function declareFixture(
   props: AutoMovieEnvironmentFixture.IProps,
 ): IAutoMovieEnvironmentPiece {
   const { model, ...piece } = props;
+  const source: unknown = model;
   return {
     ...piece,
-    model: asPartUse(model),
+    model: (source === null || source === undefined ? source : asPartUse(model)) as IAutoMovieEnvironmentPiece["model"],
     prop: piece.prop ?? {},
   };
 }

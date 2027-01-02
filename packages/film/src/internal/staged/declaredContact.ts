@@ -72,9 +72,9 @@ export function declaredContact(
   const asked: ReadonlySet<string> = new Set(motion.relations.filter((
     { a, b },
   ): boolean => joins([...owners(a), ...owners(b)]))
-    .map(({ statement }): string => addressText(statement)));
+    .map(({ statement }): string => JSON.stringify([statement.path, statement.passes])));
   for (const { statement, answers } of report?.statements ?? [])
-    for (const { outcome } of asked.has(addressText(statement)) ? answers : [])
+    for (const { outcome } of asked.has(JSON.stringify([statement.path, statement.passes])) ? answers : [])
       if (outcome.type !== "met")
         missed.push(`${addressText(statement)} was answered with ${outcome.type}${
           outcome.type === "nearest" ? `, ${outcome.remains.value} ${outcome.remains.unit} short` : ""}`);

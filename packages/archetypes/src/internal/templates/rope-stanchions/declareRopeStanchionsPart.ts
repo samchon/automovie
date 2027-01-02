@@ -137,7 +137,7 @@ export function declareRopeStanchionsPart(
         color: colors.rope,
         shape: { type: "tube", stations: [{ y: 0, outer: ropeRadius }, { y: run, outer: ropeRadius }] },
         at: [mul([-0.5, run]), ropeY, baseRadius],
-        turn: { out: [1, 0, 0] },
+        turn: { out: [1, 0, 0], along: [0, 1, 0] },
       };
   sites.rope = AutoMovieArchetypeContact.of({
     frame: place([0, slack ? diff(ropeY, sag) : ropeY, baseRadius], { out: [0, 1, 0], along: [1, 0, 0] }),

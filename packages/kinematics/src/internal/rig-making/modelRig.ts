@@ -34,6 +34,7 @@ import { partCords } from "./partCords";
 import { placeEnds } from "./placeEnds";
 import { rigAnswer } from "./rigAnswer";
 import { siteId } from "./siteId";
+import { siteNames } from "./siteNames";
 import { withoutParts } from "./withoutParts";
 
 /**
@@ -46,10 +47,14 @@ export function modelRig(
   products: IModelSource,
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   const whole: IModelSource = ownSurface(products);
-  const tree: IModelTree = AutoMovieGeometryRigReadingOperations.modelTree(
+  const model = AutoMovieGeometryRigReadingOperations.modelTree(
     whole,
     coupledJoints(whole),
   );
+  const tree: IModelTree = {
+    ...model,
+    sitesByName: siteNames(model.frames.keys(), whole.affordances.map(({ id }) => id)),
+  };
   const report: IRigFinding[] = [];
   const contacts: readonly IAutoMovieRigSite[] = modelSites(
     whole,

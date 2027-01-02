@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import { upperHypot3 } from "../clearance/upperHypot3";
 import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import type { IFlightBody } from "./IFlightBody";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
@@ -96,14 +97,39 @@ export function cutWay(
         if (root.acceleration < Infinity && rate < Infinity)
           fit = seconds * (Math.sqrt(root.acceleration / (4 * distance)) + rate / (4 * distance));
         else uncertain?.();
+        // Hermite reproduces the carrier translation and the midpoint
+        // quadratic of the rotating offset. The two value remainders
+        // cost J h³/24 together and the endpoint slopes another J h³/32.
+        if (fit > 1 && still && lever === 0 && error === 0 && way.offsetJerk) {
+          const jerk = way.offsetJerk(from, to);
+          const h = upperSum(to, -from);
+          // Round 7/96 up to 1/8. Keep the acceleration subdivision
+          // unless the entire span fits without a cut.
+          if (jerk < Infinity) {
+            const change = upperProduct(h, upperProduct(h, upperProduct(h, jerk)));
+            if (change < Infinity && change <= 8 * distance) fit = 0;
+          }
+        }
       }
       // A unit quaternion has |q''| <= |angular acceleration|/2 + |angular speed|²/4.
       // Normalising a vector within e of q costs at most pi e radians of rotation.
       const bend = pace.twist / 2 + pace.turning * pace.turning / 4;
       if (pace.twist > 0) {
-        if (bend < Infinity && error < Infinity)
-          fit = Math.max(fit, seconds * (Math.sqrt(Math.PI * bend / (4 * angle)) + Math.PI * error / (8 * angle)));
-        else uncertain?.();
+        if (bend < Infinity && error < Infinity) {
+          const angular = seconds * (Math.sqrt(Math.PI * bend / (4 * angle)) + Math.PI * error / (8 * angle));
+          // At most two radians keeps the same quaternion hemisphere.
+          // Hermite's fourth derivative remainder is M h^4 / 384.
+          // Use 4 in place of pi for the rotation after normalization.
+          let fits = false;
+          if (angular > 1 && fit <= 1 && turn <= 2 && error === 0 && way.attitudeFourth) {
+            const fourth = way.attitudeFourth(from, to);
+            const h = upperSum(to, -from);
+            const square = upperProduct(h, h);
+            const change = upperProduct(fourth, upperProduct(square, square));
+            fits = fourth < Infinity && change < Infinity && change <= 64 * angle && change < 384;
+          }
+          if (!fits) fit = Math.max(fit, angular);
+        } else uncertain?.();
       }
     }
     const count: number = Math.ceil(

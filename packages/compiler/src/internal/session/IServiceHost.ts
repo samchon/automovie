@@ -7,10 +7,11 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieResult,
-  IAutoMovieStagingRidingSupport,
+  IAutoMovieStaging,
 } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
+import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import type { IDatabase } from "../records/IDatabase";
 import type { IRegisteredKind } from "./IRegisteredKind";
 import type { IPartModelQueries } from "./part-model/IPartModelQueries";
@@ -45,20 +46,17 @@ export interface IServiceHost {
   /** Whether any installed model provider or generator declares `product` for `target`. */
   readonly hasModelProduct: (target: string, product: string) => boolean;
 
-  /** Synchronously scope `partSpace.play` riding supports for one staging id within this session (#8811). */
+  /** Scope private bindings to the exact inline staging during compilation. */
   readonly withPartSceneRidingSupports?: <T>(
-    stagingId: string,
-    supports: readonly IAutoMovieStagingRidingSupport[],
+    staging: IAutoMovieStaging,
+    bindings: IServiceHost.PartSceneBindings,
     fn: () => T,
   ) => T;
-
-  /** Read active `partSpace.play` riding supports for `stagingId` within this session (#8811). */
-  readonly readPartSceneRidingSupports?: (
-    stagingId: string,
-  ) => readonly IAutoMovieStagingRidingSupport[] | undefined;
+  readonly readPartSceneRidingSupports?: (staging: IAutoMovieStaging) => IServiceHost.PartSceneBindings | undefined;
 }
 
 export namespace IServiceHost {
+  export type PartSceneBindings = Pick<ICompilationInput, "ridingSupports" | "attachmentPairs">;
   export type Waters = Parameters<typeof AutoMovieGeometryEnvironment.prepareWaterQuery>[0]["waters"];
   export type ReadWaters = (
     request: IAutoMovieCompilerRequest,

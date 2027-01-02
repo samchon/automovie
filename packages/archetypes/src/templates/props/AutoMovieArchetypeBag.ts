@@ -1,5 +1,7 @@
+import { BAG_KINDS } from "../../internal/templates/bag/container-parts/BAG_KINDS";
+import { BAG_REFERENCE } from "../../internal/templates/bag/container-parts/BAG_REFERENCE";
 import type { AutoMovieAcousticMaterial, AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelLine, IAutoMovieModelValue, IAutoMovieModelYieldSheet, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/bag/authored-measures/kindsOf";
+
 import { BAG_BUILDS } from "../../internal/templates/bag/container-geometry/BAG_BUILDS";
 import { BAG_COLORS } from "../../internal/templates/bag/container-geometry/BAG_COLORS";
 import { BAG_FORMS } from "../../internal/templates/bag/container-geometry/BAG_FORMS";
@@ -237,15 +239,7 @@ export namespace AutoMovieArchetypeBag {
     | "duffel";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({
-    tote: true,
-    backpack: true,
-    suitcase: true,
-    briefcase: true,
-    toolbox: true,
-    handbag: true,
-    duffel: true,
-  });
+  export const KINDS: readonly Kind[] = BAG_KINDS;
 
   /**
    * The Revised NIOSH Lifting Equation's optimal handle's length and clearance,
@@ -676,51 +670,7 @@ export namespace AutoMovieArchetypeBag {
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    tote: {
-      width: 0.34,
-      height: 0.32,
-      depth: 0.16,
-      handleDrop: 0.18,
-      strapDrop: 0.58,
-      handleDiameter: 0.025,
-      mass: 0.6,
-    },
-    backpack: {
-      width: 0.3,
-      height: 0.42,
-      depth: 0.18,
-      handleDiameter: 0.025,
-      mass: 0.45,
-    },
-    suitcase: {
-      handleDiameter: 0.028,
-      mass: 3.6,
-    },
-    briefcase: {
-      width: 0.43,
-      height: 0.37,
-      depth: 0.11,
-      handleDiameter: 0.028,
-      mass: 2.6,
-    },
-    toolbox: {
-      handleDiameter: 0.028,
-      mass: 1.5,
-    },
-    handbag: {
-      handleDrop: 0.115,
-      handleDiameter: 0.024,
-      mass: 0.3,
-    },
-    duffel: {
-      width: 0.635,
-      height: 0.355,
-      depth: 0.355,
-      handleDiameter: 0.028,
-      mass: 1.62,
-    },
-  };
+  > = BAG_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -818,7 +768,7 @@ export namespace AutoMovieArchetypeBag {
    *
    * @param params What differs from the reference bag of its kind.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareBagPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBagPart(params);
   }
 }

@@ -116,6 +116,68 @@ describe("A free body", (): void => {
       return { work, counts, scratch };
     };
 
+    function replay(props: AutoMoviePhysicsFlight.IProps): void {
+      const baseline = observe();
+      const expected = AutoMoviePhysicsFlight.fly(props, baseline.work);
+      const n = baseline.counts.renewals;
+      assert.ok(n > 0);
+      assert.equal(baseline.scratch.live, 0);
+      const refused = new Error("renewal refused");
+      for (const limit of [n - 1, n]) {
+        const { counts, scratch, work } = observe();
+        const run = () => AutoMoviePhysicsFlight.fly(props, {
+          ...work,
+          debit(resource, count) {
+            work.debit(resource, count);
+            if (counts.renewals > limit) throw refused;
+          },
+        });
+        if (limit < n) assert.throws(run, (error) => error === refused);
+        else {
+          assert.deepEqual(run(), expected);
+          assert.deepEqual(counts, baseline.counts);
+        }
+        assert.equal(counts.renewals, n);
+        assert.equal(scratch.live, 0);
+      }
+    }
+
+    test("the aimed flight and both sticking and rebounding shots release refused retries", () => {
+      const outside: AutoMoviePhysicsInfluencePreparing.IReader = {
+        even: false, jumps: [], pushes: [], limits: [], release: () => outside,
+        read: (_t, state, out) => out.set([-0.2 * state[7]!, -0.2 * state[8]!, 0, 0, 0, 0]),
+      };
+      const goal: AutoMoviePhysicsFlight.IWish = {
+        type: "place", statement: 1, second: 0.8, at: line("place", [2, 1.1, 0], []),
+      };
+      for (const solid of [null, floor(), floor({ response: "sticks" })])
+        replay({
+          ...request, outside, start: open(vector(0, 1.1)), gravity: vector(0, -9.81),
+          interval: { start: 0, end: 0.8 }, solids: solid ? [solid] : [],
+          wishes: solid ? [{ type: "touch", statement: 2, solid: 0 }, goal] : [goal],
+        });
+    });
+
+    test("a ramp from rest coasts with the integrated world momentum and energy", () => {
+      const outside: AutoMoviePhysicsInfluencePreparing.IReader = {
+        even: false, jumps: [1], pushes: [], limits: [], freeFrom: 1, release: () => outside,
+        read: (t, _state, out) => out.set([0, 0, t < 1 ? -6 * t : 0, 0, 0, 0]),
+      };
+      const result = AutoMoviePhysicsFlight.fly({
+        ...request, start: closed(zero, zero), outside, interval: { start: 0, end: 2 },
+      });
+      assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+      for (const t of [0.25, 0.5, 1, 1.25, 2]) {
+        const sample = read(result.value, t);
+        const speed = 3 * Math.min(1, t) ** 2;
+        near(sample.place.z, t <= 1 ? -(t ** 3) : -1 - 3 * (t - 1), tolerance.distance);
+        near(sample.speed.z, -speed, 0.001);
+        near(sample.place.x, 0, tolerance.distance);
+        near(sample.place.y, 0, tolerance.distance);
+        near(sample.speed.z ** 2 / 2, speed ** 2 / 2, 0.003);
+      }
+    });
+
     test("counts one free step for weight alone, independent of duration", () => {
       for (const end of [1 / 60, 10]) {
         const props = { ...request, gravity: vector(0, -9.81), interval: { start: 0, end } };
@@ -123,6 +185,27 @@ describe("A free body", (): void => {
         assert.deepEqual(AutoMoviePhysicsFlight.fly(props, work), AutoMoviePhysicsFlight.fly(props));
         assert.deepEqual(counts, { operations: 1, attempts: 2, renewals: 0 });
         assert.deepEqual(scratch, { live: 0, peak: 0, reserved: 0 });
+      }
+    });
+
+    test("counts analytic free movement at two length scales", () => {
+      for (const scale of [1, 1e-3]) {
+        const props = {
+          ...request,
+          gravity: vector(0, -10 * scale),
+          start: closed(vector(0, 1 * scale), vector(2 * scale)),
+          interval: { start: 0, end: 2 },
+        };
+        const { work, counts, scratch } = observe();
+        const flown = AutoMoviePhysicsFlight.fly(props, work);
+        assert.deepEqual(flown, AutoMoviePhysicsFlight.fly(props));
+        assert.deepEqual(counts, { operations: 1, attempts: 2, renewals: 0 });
+        assert.deepEqual(scratch, { live: 0, peak: 0, reserved: 0 });
+        const end = read(flown.value!, 2);
+        near(end.place.x, 4 * scale, 1e-9 * scale);
+        near(end.place.y, (1 - 20) * scale, 1e-8 * scale);
+        near(end.speed.x, 2 * scale, 1e-12);
+        near(end.speed.y, -20 * scale, 1e-12);
       }
     });
 
@@ -243,6 +326,7 @@ describe("A free body", (): void => {
       const result = AutoMoviePhysicsFlight.fly(props, work);
       assert.deepEqual(result, AutoMoviePhysicsFlight.fly(props));
       assert.ok(counts.attempts > 3 && counts.renewals > 0);
+      replay(props);
       assert.equal(scratch.live, 0);
       const { x, y } = read(result.value, props.interval.end).place;
       assert.ok(x > 1 && y < 0.1);
@@ -265,6 +349,7 @@ describe("A free body", (): void => {
       assert.deepEqual(scratch, { live: 0, peak: 448, reserved: 5 * counts.operations });
       assert.deepEqual(flight, AutoMoviePhysicsFlight.fly(props));
       assert.equal(reads, 2 * observed);
+      replay(props);
     });
   });
 
@@ -353,6 +438,97 @@ describe("A free body", (): void => {
     near(stopped.second, 0.5, tolerance.time);
     assert.equal(stopped.impulse, null);
   });
+
+  test.each([
+    { height: 1 / 512, end: 19 / 512, hits: 1 },
+    { height: 1 / 512, end: 7 / 128, hits: 2 },
+    { height: 9 / 4096, end: 7 / 128, hits: 2 },
+  ].flatMap((row) => [-1, 0, 1].map((ulp) => ({ ...row, ulp }))))(
+    "an exact outgoing contact returns from a low hop at the ballistic time and energy h=$height end=$end ulp=$ulp",
+    ({ height, end, hits, ulp }) => {
+      const radius = 1 / 8, mass = 2, g = 8, e = 1 / 2;
+      const centre = radius + height;
+      // The drops take sqrt(2)/64 and 3/128 seconds. The original
+      // 19/512 horizon ends between the first peak and the second hit.
+      const start = ulp === 0 ? centre : AutoMovieGeometryMath.adjacentFloat64(centre, ulp > 0);
+      const flight = fly({
+        body: ball(radius, mass, 0.4), gravity: vector(0, -g),
+        interval: { start: 0, end },
+        start: closed(vector(0, start), zero), solids: [floor({}, 0, e)],
+      });
+      assert.equal(flight.touches.length, hits, JSON.stringify(flight.touches));
+      let incoming = Math.sqrt(2 * g * (start - radius));
+      let impact = incoming / g;
+      for (const [i, touch] of flight.touches.entries()) {
+        assert.ok(touch.second > (flight.touches[i - 1]?.second ?? 0));
+        near(touch.second, impact, tolerance.time);
+        const outgoing = e * incoming;
+        const rise = outgoing * outgoing / (2 * g);
+        assert.ok(rise > tolerance.distance / 10 && rise < tolerance.distance);
+        assert.ok(impact + outgoing / g < end);
+        const apex = read(flight, impact + outgoing / g);
+        near(apex.place.y - radius, rise, tolerance.distance / 10);
+        // Energy per unit mass at the apex is e² times the incoming energy.
+        near(g * (apex.place.y - radius) + apex.speed.y ** 2 / 2,
+          e * e * incoming ** 2 / 2, g * tolerance.distance / 10);
+        near(touch.impulse?.y ?? Infinity, mass * (incoming + outgoing), mass * g * tolerance.time);
+        impact += 2 * outgoing / g;
+        incoming = outgoing;
+      }
+      assert.ok(impact > end);
+    },
+  );
+
+  test("a rounded radius sum at departure does not create an extra impact", () => {
+    const other = floor({ solid: {
+      kind: "sphere", id: "other", material: "stone", radius: 1,
+      transform: { position: zero, rotation: still },
+    } });
+    const centre = 9 / 8, end = 1 / 64;
+    // At this centre the rounded sum hides both signs of the true gap.
+    for (const delta of [-(2 ** -55), 0, 2 ** -55]) {
+      const radius = 1 / 8 + delta;
+      assert.equal(1 + radius, centre);
+      assert.equal(centre - 1 - radius, delta === 0 ? 0 : -delta);
+      const flight = fly({
+        body: ball(radius, 2, 0.4), gravity: zero, solids: [other],
+        start: closed(vector(0, centre), vector(0, 1)), interval: { start: 0, end },
+      });
+      assert.deepEqual(flight.touches, []);
+      const final = read(flight, end);
+      near(final.place.y, centre + end, tolerance.distance / 10);
+      near(final.speed.y, 1, tolerance.distance / (10 * end));
+    }
+  });
+
+  const contactEnd = 1 / 32;
+  const threshold = (0.1 * tolerance.distance) / contactEnd;
+  const around = [AutoMovieGeometryMath.adjacentFloat64(threshold, false), threshold,
+    AutoMovieGeometryMath.adjacentFloat64(threshold, true)];
+  test.each([0, 8].flatMap((g) =>
+    [0, 2 ** -20, -(2 ** -20), -1, 1, ...around, ...around.map((v) => -v)].map((vertical) => ({ g, vertical }))))(
+    "a tangent or slow initial contact never counts twice at the origin g=$g vy=$vertical",
+    ({ g, vertical }) => {
+      const radius = 1 / 8;
+      const flight = fly({
+        body: ball(radius, 2, 0.4), gravity: vector(0, -g),
+        start: closed(vector(0, radius), vector(1, vertical)),
+        interval: { start: 0, end: contactEnd }, solids: [floor()],
+      });
+      const times = flight.touches.map(({ second }) => second);
+      assert.ok(times.every((t, i) => t >= 0 && (!i || t > times[i - 1]!)), JSON.stringify(times));
+      if (vertical < -threshold) {
+        assert.deepEqual(times, [0]);
+        near(flight.touches[0]!.impulse?.y ?? Infinity, -3 * vertical, 16 * Number.EPSILON * Math.abs(vertical));
+      } else assert.deepEqual(times, []);
+      if (Math.abs(vertical) === 1) {
+        const outgoing = vertical < 0 ? -vertical / 2 : vertical;
+        const final = read(flight, contactEnd);
+        near(final.place.y, radius + outgoing * contactEnd - g * contactEnd ** 2 / 2, tolerance.distance / 10);
+        near(final.speed.y, outgoing - g * contactEnd, tolerance.distance / (10 * contactEnd));
+      }
+    },
+  );
 
   test("under any weight the way obeys the fall and gets to its place", (): void => {
     const next = draw(7);
@@ -687,6 +863,59 @@ describe("A free body", (): void => {
     // It is 1 cm deep where its energy is spent, and is carried along from there.
     near(read(inside, 1).place.x, 2, 5e-4);
     near(read(inside, 1).speed.z, 0.5, 1e-6);
+  });
+
+  test("analytic flight uses minimal pieces while spin, twist and changed force split explicitly", (): void => {
+    // No spin and constant gravity: one quadratic centre is one cubic.
+    const straight = fly({ body: ball(0.1, 1, 0.4), gravity: vector(0, -10, 0), interval: { start: 0, end: 1 }, start: closed(vector(0, 1), vector(1)) });
+    const straightPlace = straight.pieces.place;
+    const straightAttitude = straight.pieces.attitude;
+    assert.ok(straightPlace && straightAttitude);
+    assert.equal(straightPlace.times.length, 2);
+    assert.equal(straightAttitude.times.length, 2);
+    // One and two whole turns split at WIDEST = 2π/3 (turning is stated in degrees/s).
+    for (const turns of [1, 2]) {
+      const omega = 360 * turns;
+      const spun = fly({
+        body: ball(0.1, 1, 0.4), gravity: zero, interval: { start: 0, end: 1 },
+        start: closed(vector(0, 1), zero, vector(0, 0, omega)),
+      });
+      const spunPlace = spun.pieces.place;
+      assert.ok(spunPlace);
+      const pieces = spunPlace.times.length - 1;
+      assert.ok(pieces >= Math.ceil((2 * Math.PI * turns) / ((2 * Math.PI) / 3)), `turns=${turns}, pieces=${pieces}`);
+    }
+  });
+
+  test("a ballistic ceiling approach meets at the smaller root, with clear sides and a miss above the apex", (): void => {
+    const radius = 0.1;
+    const ceiling = floor({
+      solid: block(vector(60, 0.5, 60), vector(0, 2.5, 0)),
+      response: { friction: 0, restitution: 0.5, stated: true, compliance: null },
+    });
+    const flight = fly({
+      body: ball(radius, 1, 0.4), gravity: vector(0, -10, 0), interval: { start: 0, end: 1 },
+      start: closed(vector(0, 1), vector(0, 5)), solids: [ceiling],
+    });
+    const smaller = (5 - Math.sqrt(7)) / 10;
+    const larger = (5 + Math.sqrt(7)) / 10;
+    assert.equal(flight.touches.length, 1);
+    near(flight.touches[0]!.second, smaller, tolerance.time);
+    assert.ok(larger > smaller && larger < 1);
+    const before = read(flight, smaller - 1e-3);
+    const after = read(flight, smaller + 1e-3);
+    assert.ok(2 - radius - before.place.y > 0, "clear before the first root");
+    assert.ok(2 - radius - after.place.y > -1e-3, "not inside after the bounce");
+    near(before.speed.y, 5 - 10 * smaller, 0.02);
+    assert.ok(after.speed.y < -1, `outgoing speed ${after.speed.y}`);
+    near(after.speed.y, -0.5 * (5 - 10 * smaller) - 0.01, 0.02);
+    // Above the apex the same launch never reaches the ceiling.
+    const miss = fly({
+      body: ball(radius, 1, 0.4), gravity: vector(0, -10, 0), interval: { start: 0, end: 1 },
+      start: closed(vector(0, 1), vector(0, 3)), solids: [ceiling],
+    });
+    assert.equal(miss.touches.length, 0);
+    assert.equal(miss.stopped, null);
   });
 
   test("a ball meets a side at the root of its way, an edge behind it, and another ball at their radii", (): void => {

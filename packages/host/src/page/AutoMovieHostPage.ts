@@ -1,7 +1,7 @@
+import type { IAutoMovieCompilerJobRequest } from "@automovie/compiler";
 import type { IAutoMovieRenderDrawFrameTransport } from "@automovie/render";
 
 import { findAvailableLoopbackPort } from "../internal/page/findAvailableLoopbackPort";
-import { serveProductionDrawPage } from "../internal/page/serveProductionDrawPage";
 
 /** Public page-serving operations for the CLI. */
 export namespace AutoMovieHostPage {
@@ -15,6 +15,9 @@ export namespace AutoMovieHostPage {
 
   /** Input for serving a subject draw page. */
   export interface IServeDrawPageInput {
+    /** Supply a separate trial for each resolved archive request through final delivery. */
+    beginArchiveTrial?: () => IAutoMovieCompilerJobRequest.ITrial;
+
     /** Production directory used to resolve the subject module. */
     root: string;
 
@@ -74,6 +77,9 @@ export namespace AutoMovieHostPage {
   export async function serveDrawPage(
     props: AutoMovieHostPage.IServeDrawPageInput,
   ): Promise<AutoMovieHostPage.IServeDrawPageHandle> {
+    const { serveProductionDrawPage } = await import(
+      "../internal/page/serveProductionDrawPage"
+    );
     return serveProductionDrawPage(props);
   }
 }

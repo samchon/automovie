@@ -28,12 +28,14 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * What carries a seat later moves its member as one rigid piece.
  *
  * @param tell Takes what the seating could not follow.
+ * @param prepareGround Shares the environment's ground reader across designs.
  * @returns Null for a design that names no anchor, which keeps its own layout.
  */
 export function seatScenePopulation(
   design: IAutoMoviePopulationDesign,
   place: readPopulationPlace.IPlace,
   tell: (reason: string) => void,
+  prepareGround = AutoMovieGeometryWorld.prepareGroundSample,
 ): seatScenePopulation.IResult | null {
   const { place: binding, anchor, facingDeg, lean = 0 } = design;
   const named: boolean =
@@ -51,17 +53,16 @@ export function seatScenePopulation(
         .map(([, { path }]) => path);
   const grounded: boolean = binding.ground === true || design.grounded === true;
   const surfaces = grounded ? place.ground().surfaces : [];
-  const sample = surfaces.length === 0
-    ? undefined
-    : AutoMovieGeometryWorld.prepareGroundSample(surfaces);
+  let sample: ReturnType<typeof prepareGround> | undefined;
   const { members, findings } = preparePlacePopulation({
     // A hero stands at its own seat. The inventory takes that seat out of the crowd.
     design: { ...design, heroes: [], place: { ...binding, ...(sites && { sites }) } },
     second: 0,
     resolveAnchor: (path): IAutoMovieRigidTransform | null =>
       anchors.get(ridingPathId(path))?.frame ?? null,
-    ...(sample && {
+    ...(surfaces.length > 0 && {
       sampleGround: ({ x, y, z }) => {
+        sample ??= prepareGround(surfaces);
         // A seat under a balcony stays on its own floor.
         const hit = sample({ x, z, below: y }) ?? sample({ x, z });
         return hit && {

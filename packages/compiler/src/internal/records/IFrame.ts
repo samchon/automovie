@@ -23,6 +23,8 @@ export interface IFrame extends IPlace {
   readonly reads: {
     /** Whether the computation used the request to dispatch into session providers. */
     used: boolean;
+    /** Observe direct reads of a live local entry while collecting a trace. */
+    edition?: ((address: string, version?: string) => void) | undefined;
     /** A discarded child supplied reads, but no portable dependency identity. */
     caught?: true;
     /** This computation called trace and can return the observed identity itself. */

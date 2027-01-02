@@ -230,11 +230,8 @@ describe("what the folds add to the normals of a skin", (): void => {
     const offsets: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 0, 1 / scale, 0);
     const dulled: number = read(pivot(179.9 * degree), offsets, new Float64Array(9));
     // The unit normal changes by 1 - 1 / sqrt(2) across the axis and by 1 / sqrt(2) along it.
-    const damping: number = Math.sin(0.25 * degree) ** 2 / 4;
-    const expected: number = Math.hypot(
-      (1 - Math.SQRT1_2) * damping / (scale * scale + damping),
-      Math.SQRT1_2 * damping / (1 + damping),
-    );
+    // The axial component is recovered in full.
+    const expected = (1 - Math.SQRT1_2) / (1 + 1024 * scale * scale);
     assert.ok(Math.abs(dulled - expected) < 1e-9, `${dulled} instead of ${expected}`);
     const small: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0.2, 0);
     for (const angle of [90, 0]) assert.equal(read(pivot(angle * degree), small, new Float64Array(9)), 0);
@@ -279,4 +276,62 @@ describe("what the folds add to the normals of a skin", (): void => {
     out.forEach((x, i): void =>
       assert.ok(Math.abs(x - (i < 9 ? face[i % 3]! : 0)) < 1e-12, `component ${i}`));
   });
+
+  test.each(["linear", "dual-quaternion"] as const)(
+    "a changed pose matches a full rebuild at every listed and untouched vertex under %s blending",
+    (method): void => {
+      const mesh: IAutoMovieMesh = pipe(method);
+      const all: Int32Array = Int32Array.from({ length: COUNT }, (_, v): number => v);
+      const offsets: Float64Array = folding();
+      const middle: number = 4 * SIDES + 1;
+      const subsets: readonly (readonly number[])[] = [
+        [middle],
+        [middle, middle + SIDES],
+        [middle + SIDES, middle],
+        Array.from({ length: COUNT }, (_, v): number => v),
+      ];
+      for (const flexion of [0, 0.4, 2.1]) {
+        const posed: IAutoMovieResolvedBone[] = bones(flexion);
+        const whole: Float64Array = new Float64Array(3 * COUNT);
+        prepareSkinNormals(mesh, all, bones(0))(posed, offsets, whole);
+        for (const listed of subsets) {
+          const out: Float64Array = new Float64Array(3 * COUNT).fill(7);
+          prepareSkinNormals(mesh, Int32Array.from(listed), bones(0))(posed, offsets, out);
+          for (let i: number = 0; i < out.length; ++i) {
+            if (listed.includes(Math.floor(i / 3)))
+              assert.ok(Object.is(out[i], whole[i]), `${method} ${flexion} ${listed.length}: ${i}`);
+            else assert.equal(out[i], 7);
+          }
+        }
+      }
+    },
+  );
+
+  test.each(["linear", "dual-quaternion"] as const)(
+    "mirrored texture coordinates do not split smooth copies at a seam under %s blending",
+    (method): void => {
+      const whole: IAutoMovieMesh = pipe(method);
+      whole.normals = shade(whole.positions, whole.indices!).flat();
+      const { mesh, sources } = seam(whole);
+      const uvs: number[] = new Array<number>(2 * sources.length).fill(0);
+      sources.forEach((v, i): void => {
+        uvs[2 * i] = i >= COUNT ? -0.25 * v : 0.25 * v;
+        uvs[2 * i + 1] = 0.125 * v;
+      });
+      const all = (n: number): Int32Array => Int32Array.from({ length: n }, (_, v): number => v);
+      const offsets: Float64Array = folding();
+      const spread: Float64Array = Float64Array.from(
+        sources.flatMap((v): number[] => [0, 1, 2].map((k): number => offsets[3 * v + k]!)),
+      );
+      const posed: IAutoMovieResolvedBone[] = bones(2.1);
+      const expected: Float64Array = new Float64Array(3 * COUNT);
+      prepareSkinNormals(whole, all(COUNT), bones(0))(posed, offsets, expected);
+      const joined: Float64Array = new Float64Array(3 * sources.length);
+      prepareSkinNormals({ ...mesh, uvs }, all(sources.length), bones(0))(posed, spread, joined);
+      for (let v: number = 0; v < sources.length; ++v)
+        for (let k: number = 0; k < 3; ++k)
+          assert.ok(Math.abs(joined[3 * v + k]! - expected[3 * sources[v]! + k]!) < 1e-9,
+            `${method} vertex ${v} component ${k}`);
+    },
+  );
 });

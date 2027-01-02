@@ -1686,9 +1686,12 @@ export namespace AutoMovieGeometryMath {
   }
 
   /**
-   * Twice the signed area of a planar triangle, in ordinary binary64: positive
-   * when `a`, `b`, `c` turn counterclockwise, zero when they are collinear to
-   * rounding.
+   * Twice the signed area of a triangle with finite planar coordinates.
+   * Counterclockwise turns are positive. Ordinary binary64 cancellation can
+   * round a turn to zero. On overflow or product underflow, round the exact
+   * determinant instead. This fallback returns signed infinity on overflow
+   * and uses signed `Number.MIN_VALUE` as a direction indicator when a
+   * nonzero magnitude rounds to zero.
    *
    * @param a The first point, `[x, y]`.
    * @param b The second point, `[x, y]`.

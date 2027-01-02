@@ -1,13 +1,12 @@
+import { INHALER_PUBLIC_REFERENCE } from "../../internal/templates/inhaler/inhaler/INHALER_PUBLIC_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { INHALER_BUILD } from "../../internal/templates/inhaler/inhaler/INHALER_BUILD";
 import { INHALER_COLORS } from "../../internal/templates/inhaler/inhaler/INHALER_COLORS";
 
-import { INHALER_REFERENCE } from "../../internal/templates/inhaler/inhaler/INHALER_REFERENCE";
 import { INHALER_UNITS } from "../../internal/templates/inhaler/inhaler/INHALER_UNITS";
 
 import { declareInhalerPart } from "../../internal/templates/inhaler/inhaler/declareInhalerPart";
-
 
 export namespace AutoMovieArchetypeInhaler {
   /** Detail level shared by this template's authored parameter records. */
@@ -43,10 +42,7 @@ export namespace AutoMovieArchetypeInhaler {
    * One complete layout for display and for callers without a measured
    * inhaler. Its sizes are estimates that an author can state over.
    */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    ...INHALER_REFERENCE,
-    mass: 0.03,
-  };
+  export const REFERENCE: Readonly<Record<Dimension, number>> = INHALER_PUBLIC_REFERENCE;
 
   /** How an inhaler is made, beside its sizes. */
   export interface IBuild {
@@ -110,7 +106,7 @@ export namespace AutoMovieArchetypeInhaler {
   }
 
   /** Declare a metered-dose inhaler standing on its foot with `canister` slider and `mouthpiece`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareInhalerPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareInhalerPart(params);
   }
 }

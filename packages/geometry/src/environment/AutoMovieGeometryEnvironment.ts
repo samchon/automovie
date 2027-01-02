@@ -43,7 +43,8 @@ import * as reconcileTerrainBordersModule from "../internal/environment-runtime/
 import { resolveEnvironmentCoupling } from "../internal/environment-runtime/resolveEnvironmentCoupling";
 import * as resolveSpaceStationsModule from "../internal/environment-runtime/resolveSpaceStations";
 import * as roomOfPointModule from "../internal/environment-runtime/roomOfPoint";
-import { routeJoinedSpaces } from "../internal/environment-runtime/routeJoinedSpaces";
+import type * as joinedGraph from "../internal/environment-runtime/IJoinedRouteGraph";
+import * as routeJoinedSpacesModule from "../internal/environment-runtime/routeJoinedSpaces";
 import * as bindPartSpaceQuantitiesModule from "../internal/part-model/bindPartSpaceQuantities";
 import * as expandPartSpaceRepeatModule from "../internal/part-model/expandPartSpaceRepeat";
 import * as prepareReplacementPathsModule from "../internal/part-model/prepareReplacementPaths";
@@ -488,10 +489,11 @@ export namespace AutoMovieGeometryEnvironment {
     readonly height?: number | null;
   }
 
-  /** Reason an inter-space link was refused at the asked instant (#8813). */
+  /** Reason a link or joined route was refused at the asked instant (#8813). */
   export interface IJoinedLinkRefusal {
+    /** Empty for a route length overflow, which has no single responsible link. */
     readonly linkId: string;
-    readonly kind: "missing-port" | "reach" | "control" | "sill" | "width" | "height" | "gap" | "one-way";
+    readonly kind: "length" | "missing-port" | "reach" | "control" | "sill" | "width" | "height" | "gap" | "one-way";
     readonly measured: number | null;
     readonly limit: number | null;
     readonly message: string;
@@ -533,7 +535,27 @@ export namespace AutoMovieGeometryEnvironment {
   }
 
   /** Once-prepared qualified adjacency across separately declared spaces (#8813). */
+  export type IJoinedRouteGraph = joinedGraph.IJoinedRouteGraph;
+
+  /** Route through an indexed graph, including its active inter-space links. */
+  export function routeJoinedSpaces(
+    props: Parameters<typeof routeJoinedSpacesModule.routeJoinedSpaces>[0],
+  ): ReturnType<typeof routeJoinedSpacesModule.routeJoinedSpaces> {
+    return routeJoinedSpacesModule.routeJoinedSpaces(props);
+  }
+
+  /** Prepared qualified adjacency and instant queries. */
   export interface IPreparedJoinedEnvironmentLinks {
+    /** Resolve a literal declared pair, including inactive moving endpoints. */
+    readonly portalId: (occurrenceId: string, portalId: string) => string | undefined;
+    /** Whether a legacy spelling names more than one pair in this preparation. */
+    readonly isAmbiguousPortalId: (id: string) => boolean;
+    /** Read the demanded components without evaluating unrelated inter-space links. */
+    readonly graphAt: (props: {
+      readonly from: string;
+      readonly to: string;
+      readonly state: IJoinedLinkState;
+    }) => IJoinedRouteGraph;
     /**
      * Evaluate all declared inter-space links at one instant without rebuilding static space adjacency.
      */
@@ -566,6 +588,8 @@ export namespace AutoMovieGeometryEnvironment {
   }): IPreparedJoinedEnvironmentLinks {
     const prepared = prepareJoinedEnvironmentLinksModule.prepareJoinedEnvironmentLinks(props);
     return {
+      portalId: prepared.portalId,
+      isAmbiguousPortalId: prepared.isAmbiguousPortalId,
       at: (state) => {
         const joined = prepared.at(state);
         return {
@@ -574,6 +598,7 @@ export namespace AutoMovieGeometryEnvironment {
           route: (from, to) => routeJoinedSpaces({ joined, from, to }),
         };
       },
+      graphAt: (routeProps) => prepared.graphAt(routeProps),
       routeAt: (routeProps) => prepared.routeAt(routeProps),
     };
   }

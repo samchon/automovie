@@ -36,9 +36,8 @@ export function pairCaptureRows(
       row.stage ?? null,
       match === "cell" ? row.view : null,
       row.selection.kind,
-      ...(row.selection.kind === "whole"
-        ? row.selection.parts
-        : [row.selection.unit]),
+      row.selection.kind === "whole" ? null : row.selection.unit,
+      ...row.selection.parts,
     ],
   );
   function clocks(

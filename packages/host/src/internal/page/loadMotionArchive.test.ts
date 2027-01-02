@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readlink, rm, symlink, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { test, vi } from "vitest";
@@ -43,6 +43,46 @@ test("only one host publishes against a given object generation", async (): Prom
 /** No module here may ask for a compile. */
 const NO_COMPILER: Parameters<typeof loadMotionArchive>[0]["load"] = (): never =>
   assert.fail("A plain value needs no compiler.");
+
+test.each(["globSync", "readlinkSync"])("%s follows change and undo without publishing an unwitnessed answer", async (method) => {
+  const root = await mkdtemp(path.join(tmpdir(), "motion-observation-"));
+  const entry = path.join(root, "reader.ts");
+  const link = path.join(root, "selected");
+  const storage = createCompilerStorage(root);
+  const stores = vi.spyOn(storage, "store");
+  const bundle = method === "globSync"
+    ? `exports.default = require("node:fs").globSync("*.txt", { cwd: ${JSON.stringify(root)} }).sort();`
+    : `exports.default = require("node:fs").readlinkSync(${JSON.stringify(link)});`;
+  try {
+    for (const target of ["a", "b"]) await mkdir(path.join(root, target));
+    let first: Buffer | undefined;
+    for (const [index, target] of ["a", "b", "a"].entries()) {
+      if (index) await unlink(link);
+      await symlink(path.join(root, target), link, "junction");
+      const file = path.join(root, "b.txt");
+      if (index === 1) await writeFile(file, "b");
+      if (index === 2) await unlink(file);
+      const expected = method === "globSync" ? (index === 1 ? ["b.txt"] : []) : await readlink(link);
+      for (let attempt = 0; attempt < 2; ++attempt) {
+        const lines: string[] = [];
+        const result = await loadMotionArchive({
+          load: NO_COMPILER, entry, program: "one", storage, bundle,
+          write: (line) => { lines.push(line); },
+        });
+        assert.equal(result.cache, "miss");
+        assert.deepEqual(AutoMovieCompiler.decode(new Uint8Array(result.bytes)), expected);
+        assert.deepEqual(lines, ["The external inputs of " + entry + " cannot be verified; the module is prepared again."]);
+        first ??= Buffer.from(result.bytes);
+        if (index === 1) assert.notDeepEqual(Buffer.from(result.bytes), first);
+        else assert.deepEqual(Buffer.from(result.bytes), first);
+      }
+    }
+    assert.equal(stores.mock.calls.length, 0);
+  } finally {
+    stores.mockRestore();
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 test("only the bytes of the same text and program come back", async (): Promise<void> => {
   const files: Map<string, IAutoMovieCompilerStorage.IStored> = new Map();
@@ -209,6 +249,103 @@ const MISSED: IAutoMovieCompilerFinding<"storage"> = {
   segments: ["flight"], path: "$input.flight", value: 1, expected: "The declared height",
   reason: "The ball does not reach it.", fix: "Give it more speed.", sources: [], iterations: [],
 };
+
+test.each(["lost", "failed"])("a %s value write cannot certify old bytes against new external inputs", async (mode) => {
+  const root = await mkdtemp(path.join(tmpdir(), "motion-atomic-"));
+  const data = path.join(root, "value.json");
+  const storage = createCompilerStorage(root);
+  const warnings: string[] = [];
+  const writes: string[] = [];
+  let reject = false;
+  const load = () => loadMotionArchive({
+    load: NO_COMPILER, program: "one", entry: path.join(root, "entry.ts"),
+    bundle: `exports.default = JSON.parse(require("node:fs").readFileSync(${JSON.stringify(data)}, "utf8"));`,
+    storage: {
+      read: storage.read,
+      async store(request) {
+        writes.push(request.address);
+        if (reject && request.address.startsWith("prepared-value:")) {
+          if (mode === "failed") throw new Error("disk full");
+          return false;
+        }
+        return storage.store(request);
+      },
+    },
+    write: (line) => warnings.push(line),
+  });
+  try {
+    await writeFile(data, "1");
+    const a = await load();
+    assert.equal(a.cache, "miss");
+    assert.equal(AutoMovieCompiler.decode(new Uint8Array(a.bytes)), 1);
+    assert.equal(writes.length, 1);
+    reject = true;
+    await writeFile(data, "2");
+    const b = await load();
+    assert.equal(b.cache, "miss");
+    assert.equal(AutoMovieCompiler.decode(new Uint8Array(b.bytes)), 2);
+    reject = false;
+    const retry = await load();
+    assert.equal(retry.cache, "miss");
+    assert.deepEqual(retry.bytes, b.bytes);
+    assert.equal((await load()).cache, "hit");
+    assert.equal(writes.length, 3);
+    assert.equal(new Set(writes).size, 1);
+    assert.equal(warnings.length, mode === "failed" ? 1 : 0);
+    if (mode === "failed") assert.match(warnings[0]!, /disk full/u);
+    await writeFile(data, "1");
+    assert.deepEqual((await load()).bytes, a.bytes);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("binds external files read at runtime to the stored result, including linked retargets", async (): Promise<void> => {
+  const root: string = await mkdtemp(path.join(tmpdir(), "motion-external-"));
+  const storage: IAutoMovieCompilerStorage = createCompilerStorage(root);
+  const runs: string = path.join(root, "runs.txt");
+  const firstDir: string = path.join(root, "first");
+  const secondDir: string = path.join(root, "second");
+  const link: string = path.join(root, "data");
+  await mkdir(firstDir);
+  await mkdir(secondDir);
+  await (await import("node:fs/promises")).writeFile(path.join(firstDir, "value.json"), "1");
+  await (await import("node:fs/promises")).writeFile(path.join(secondDir, "value.json"), "1");
+  await (await import("node:fs")).promises.symlink(firstDir, link, "junction");
+  const data: string = path.join(link, "value.json");
+  const bundle: string = `require("node:fs").appendFileSync(${JSON.stringify(runs)}, "x");
+    const fs = require("node:fs");
+    exports.default = { value: JSON.parse(fs.readFileSync(${JSON.stringify(data)}, "utf8")) };`;
+  const load = (): Promise<IMotionArchive> =>
+    loadMotionArchive({
+      load: NO_COMPILER, program: "one", storage,
+      entry: path.join(root, "external.ts"), bundle,
+      write: (line: string): never => assert.fail(line),
+    });
+  try {
+    const first: IMotionArchive = await load();
+    assert.equal(first.cache, "miss");
+    assert.deepEqual(AutoMovieCompiler.decode(new Uint8Array(first.bytes)), { value: 1 });
+    const second: IMotionArchive = await load();
+    assert.equal(second.cache, "hit");
+    assert.deepEqual(AutoMovieCompiler.decode(new Uint8Array(second.bytes)), { value: 1 });
+    assert.equal(await readFile(runs, "utf8"), "x");
+    await (await import("node:fs/promises")).writeFile(data, "2");
+    const edited: IMotionArchive = await load();
+    assert.equal(edited.cache, "miss");
+    assert.deepEqual(AutoMovieCompiler.decode(new Uint8Array(edited.bytes)), { value: 2 });
+    assert.equal(await readFile(runs, "utf8"), "xx");
+    await (await import("node:fs/promises")).writeFile(data, "1");
+    await (await import("node:fs/promises")).unlink(link);
+    await (await import("node:fs")).promises.symlink(secondDir, link, "junction");
+    const retargeted: IMotionArchive = await load();
+    assert.equal(retargeted.cache, "miss");
+    assert.deepEqual(AutoMovieCompiler.decode(new Uint8Array(retargeted.bytes)), { value: 1 });
+    assert.equal(await readFile(runs, "utf8"), "xxx");
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
 
 test("Reuse held page loads across equal edits and limit directive discovery", async (): Promise<void> => {
   const root: string = await mkdtemp(path.join(tmpdir(), "motion-staging-"));

@@ -36,6 +36,14 @@ export function followDelays(
   side: AutoMovieCompilerSide,
 ): ITimed {
   const { staging } = timed;
+  // Several statements can contribute tracks. Keep declaration order even
+  // when the caller asks twice or supplies only a subset in another order.
+  let delayed: Set<number> | undefined;
+  for (const number of statements)
+    if (staging.statements[number]?.frames.some(needsTrack))
+      (delayed ??= new Set()).add(number);
+  if (!delayed) return timed;
+  const samples = new Set(seconds);
   const tracks: AutoMovieKinematicsFrameReading.ITrack[] = [];
   const follow = (frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrame => {
     if (frame.type !== "derived" || frame.rule.type === "base") return frame;
@@ -51,7 +59,7 @@ export function followDelays(
       rule: { type: "base", frame: { type: "body", body: "" } },
       of: [frame],
     };
-    for (const second of new Set(seconds)) {
+    for (const second of samples) {
       if (second === Infinity) continue;
       const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
         timed,
@@ -72,23 +80,22 @@ export function followDelays(
     return own;
   };
 
-  const asked: ReadonlySet<number> = new Set(statements);
-  const followed: ITimed["staging"]["statements"] = staging.statements.map(
-    (one, number) => {
-      if (!asked.has(number)) return one;
-      const frames: readonly IAutoMovieResolvedFrame[] = one.frames.map(follow);
-      return frames.every((frame, index) => frame === one.frames[index])
-        ? one
-        : { ...one, frames };
-    },
-  );
-  return followed.every((one, number) => one === staging.statements[number])
-    ? timed
-    : {
-        ...timed,
-        staging: { ...staging, statements: followed },
-        tracks: [...timed.tracks, ...tracks],
-      };
+  const followed = staging.statements.slice();
+  for (const number of [...delayed].sort((a, b) => a - b)) {
+    const one = staging.statements[number]!;
+    followed[number] = { ...one, frames: one.frames.map(follow) };
+  }
+  return {
+    ...timed,
+    staging: { ...staging, statements: followed },
+    tracks: [...timed.tracks, ...tracks],
+  };
+}
+
+/** A base already owns its track. A held frame can still read a delay. */
+function needsTrack(frame: IAutoMovieResolvedFrame): boolean {
+  return frame.type === "derived" && frame.rule.type !== "base" &&
+    (frame.rule.type === "delayed" || frame.of.some(needsTrack));
 }
 
 /** A curve that has some values and rates at its first second, which alone is read. */

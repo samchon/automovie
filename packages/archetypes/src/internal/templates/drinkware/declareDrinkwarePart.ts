@@ -1,3 +1,4 @@
+import { DRINKWARE_REFERENCE } from "./DRINKWARE_REFERENCE";
 import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
@@ -397,9 +398,9 @@ function vesselMatter(
  * cavity filling, optional fracture/fragments, and declarative draw laws.
  */
 export function declareDrinkwarePart(
-  params: AutoMovieArchetypeDrinkware.IPartParams,
-  referenceTable: typeof AutoMovieArchetypeDrinkware.REFERENCE,
+  params: AutoMovieArchetypeDrinkware.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const referenceTable: typeof AutoMovieArchetypeDrinkware.REFERENCE = DRINKWARE_REFERENCE;
   const hasForm = params.form !== undefined;
   const kind: AutoMovieArchetypeDrinkware.Kind = params.kind ?? "mug";
   const form: Form = params.form ?? DRINKWARE_FORMS[kind];

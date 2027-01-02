@@ -34,6 +34,52 @@ function refine(
 }
 
 describe("refineDeliveryTrack", (): void => {
+  // The even endpoint wins a binary32 tie on either side of 1.25.
+  it.each([-1, 1])("keeps both distinct keys at a midpoint tie on side %i", (side): void => {
+    const origin: number = 8;
+    const even: number = origin + 1.25;
+    const odd: number = even + side * 2 ** -23;
+    const left: number = Math.min(even, odd);
+    const right: number = Math.max(even, odd);
+    const middle: number = even + side * 2 ** -24;
+    const endpoints = [[left, 0], [right, 1]] as const;
+    const target: IDeliveryTrack = track(endpoints);
+    const result = refine(target, origin, 0.01, () => 0);
+    assert.equal(result.failure, null);
+    assert.deepEqual(result.reads, [left + 2 ** -25, middle, right - 2 ** -25]);
+    assert.deepEqual(result.told.map(({ kind, value }) => [kind, value]), [["interval", middle]]);
+    assert.deepEqual([...target.keys], [[left, [0]], [right, [1]]]);
+
+    for (const centered of [true, false]) {
+      const borrowed: IDeliveryTrack = track(endpoints);
+      const pivot: number = centered ? middle : even + side * 2 ** -25;
+      const told: IAutoMovieExportError[] = [];
+      assert.equal(refineDeliveryTrack(borrowed, origin, 0.01,
+        () => assert.fail("A rejected pivot must not acquire another pose"),
+        "transfer", (error) => told.push(error), () => assert.fail("No child exists"),
+        [left, pivot, right, centered]), null);
+      assert.deepEqual(told.map(({ kind, value }) => [kind, value]), [["interval", pivot]]);
+      assert.deepEqual([...borrowed.keys], [[left, [0]], [right, [1]]]);
+    }
+  });
+
+  it("rejects a foreign cut at an endpoint but retains a distinct excursion and its encodable shoulder", (): void => {
+    const unit: number = 2 ** -23;
+    const left: number = 9.25;
+    const right: number = left + 4 * unit;
+    const rejected: number = left + unit / 4;
+    const cut: number = left + 1.25 * unit;
+    const target: IDeliveryTrack = track([[left, 0], [right, 0]]);
+    const told: IAutoMovieExportError[] = [];
+    assert.equal(refineDeliveryTrack(target, 8, 0.01,
+      (time) => [time === rejected ? 2 : time === cut ? 1 : 0],
+      "transfer", (error) => told.push(error), undefined, undefined, [rejected, cut]), null);
+    assert.deepEqual(told.slice(0, 2).map(({ kind, value }) => [kind, value]),
+      [["interval", rejected], ["interval", left + unit]]);
+    assert.deepEqual([...target.keys].sort(([a], [b]) => a - b),
+      [[left, [0]], [cut, [1]], [left + 2 * unit, [0]], [right, [0]]]);
+  });
+
   it("keeps the pivot of an unrepresentable borrowed child and tells it", (): void => {
     const left: number = 1;
     const right: number = 1 + 2 ** -24;

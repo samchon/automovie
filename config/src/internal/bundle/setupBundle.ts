@@ -1,7 +1,7 @@
+import { stop } from "esbuild";
 import type { TestProject } from "vitest/node";
 
 import type { IBundledTests } from "./IBundledTests";
-import { loadEsbuild } from "./loadEsbuild.ts";
 
 /**
  * Bundle the run's test files before Vitest starts a worker.
@@ -23,7 +23,7 @@ export default async function setupBundle(project: TestProject): Promise<void> {
       } finally {
         // Release the one-shot build graph before starting workers. A Vite
         // transform requested later starts the service again on demand.
-        await loadEsbuild(project.config.root).stop();
+        await stop();
       }
     }
 }

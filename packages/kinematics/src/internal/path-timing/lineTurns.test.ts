@@ -19,6 +19,21 @@ describe("lineTurns", () => {
     assert.deepEqual(lineTurns(curve), [[0.5]]);
   });
 
+  test("keeps a near reversal off the line while an exact reversal turns at a half", () => {
+    const exact = curveOf([0, 1], [
+      0, 1, -1, 0,
+      0, 1, -1, 0,
+      0, 0, 0, 0,
+    ]);
+    assert.deepEqual(lineTurns(exact), [[0.5]]);
+    const near = curveOf([0, 1], [
+      0, 1, -1, 0,
+      0, 1, -1 + 2 ** -50, 0,
+      0, 0, 0, 0,
+    ]);
+    assert.equal(lineTurns(near)[0], undefined);
+  });
+
   test("leaves out a turn that lies outside its piece", () => {
     // The speed 1 - 2s would turn at a half, behind a piece of 0.25.
     const curve = curveOf([0, 0.25], [

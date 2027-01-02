@@ -1,15 +1,8 @@
 {
-  "extends": "./tsconfig.build.json",
+  "extends": "./tsconfig.json",
   "compilerOptions": {
     "rootDir": "..",
-    "noEmit": true,
-    "allowImportingTsExtensions": true,
-    "paths": {
-      "@automovie/interface": ["../interface/lib/index.d.ts"],
-      "@automovie/interface/src/*": ["../interface/src/*"],
-      "@automovie/interface/lib/*": ["../interface/lib/*"],
-      "automovie/lib/*": ["../cli/lib/*"]
-    }
+    "noEmit": true
   },
   "include": ["fixtures/boundaries/PublicInputs.ts"]
 }

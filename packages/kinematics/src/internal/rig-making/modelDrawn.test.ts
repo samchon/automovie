@@ -106,22 +106,29 @@ describe("How far a link is drawn outside its solids", (): void => {
       axes: [{ channel: "roll", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: [0, 90] }],
     }] });
     let probes = 0;
+    let preparations = 0;
     let radius = 1;
     const links = [link("root"), link("axle", {
       kind: "cylinder", id: "shell", transform: still, material: "tin",
       halfLength: 2,
       get radius() {
-        ++probes;
+        ++preparations;
         return radius;
       },
     })];
     const positions = [4, 0, 0, 5.25, 0, 0, 5.25, 1, 0, 4, 0, 0, 5.25, 1, 0, 4, 1, 0];
-    function read(project: boolean) {
+    function read(project: boolean, placement = source, count = false) {
       probes = 0;
+      preparations = 0;
       const answer = AutoMovieKinematicsRigMaking.drawn({
-        source, rig: { links },
+        source: placement, rig: { links },
         scene: { parts: [{
-          id: "sleeve", name: null, attachedBone: null, material: null, transform: null,
+          id: "sleeve", name: null, attachedBone: null, material: null,
+          // The cylinder reads its radius once. The bind transform still runs per measured corner.
+          transform: count ? {
+            translation: still.position, rotation: upright,
+            scale: { get x() { ++probes; return 1; }, y: 1, z: 1 },
+          } : null,
           geometry: { type: "mesh", mesh: {
             positions, normals: null, indices: [0, 1, 2, 3, 4, 5],
             uvs: [0, 0, 0.5, 0, 0.5, 1, 0.5, 0, 1, 1, 0.5, 1],
@@ -136,16 +143,28 @@ describe("How far a link is drawn outside its solids", (): void => {
           } },
         }] },
       });
+      assert.equal(preparations, 1);
       return { answer, probes };
     }
     function check(excess: number, limit: number) {
-      const full = read(false);
-      const reduced = read(true);
+      const full = read(false, source, true);
+      const reduced = read(true, source, true);
+      assert.deepEqual(read(false).answer, full.answer);
+      assert.deepEqual(read(true).answer, reduced.answer);
       assert.deepEqual(full.answer, { root: 0, axle: excess });
       assert.deepEqual(reduced.answer, full.answer);
       assert.equal(full.probes, 6);
+      assert.equal(reduced.probes, limit);
       assert.ok(reduced.probes <= limit);
     }
+    check(0.25, 4);
+    const shifted = modelSource({ joints: [{
+      id: "axle", kind: "hinge", parent: null, parts: [],
+      rest: { translation: { x: 3.5, y: 0, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } },
+      axes: [{ channel: "roll", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: [0, 90] }],
+    }] });
+    assert.deepEqual(read(true, shifted).answer, { root: 0, axle: 0.75 });
+    assert.deepEqual(read(false, shifted).answer, read(true, shifted).answer);
     check(0.25, 4);
     radius = 0.75;
     check(0.5, 4);

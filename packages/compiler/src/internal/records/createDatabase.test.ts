@@ -385,7 +385,8 @@ test.each([16, 32])("an inline edit keeps unchanged fields and bounds comparison
     }
     return { success: true, value: null };
   });
-  assert.deepEqual({ fields: rates.size, reads }, { fields: 1, reads: 2 * count - 1 });
+  // Speculative equality must leave each accessor for its one snapshot read.
+  assert.deepEqual({ fields: rates.size, reads }, { fields: 1, reads: count });
   db.close();
 });
 
@@ -651,13 +652,15 @@ test("inline copies and comparisons share the trial of the enclosing request", (
     const usage = owner.usage();
     assert.equal(usage.spent.traversed, traversed);
     assert.equal(usage.exceeded, null);
-    assert.equal(usage.allocated, 4);
+    const listBytes = 8 * local.uses.length;
+    assert.equal(listBytes, 16);
+    assert.equal(usage.allocated - listBytes, 4);
     assert.equal(usage.live, 0);
     assert.equal(peer.usage().spent.traversed, 0);
     const invalid = { ...local, z: Symbol("invalid") };
     const failed = run({ local: invalid }, () => assert.fail("Invalid input must stop the read"));
     assert.ok(!failed.success);
-    assert.equal(peer.usage().allocated, 4);
+    assert.equal(peer.usage().allocated - listBytes, 4);
     assert.equal(peer.usage().live, 0);
   } finally {
     db.close();
@@ -1191,6 +1194,81 @@ test("independent wanted edit stops at the first changed choice and replaces the
   } finally {
     db.close();
   }
+});
+
+test.each([8, 16])("retains %i selector chains through equal, unused, edit and undo with and without charges", (count) => {
+  const ids = Array.from({ length: count }, (_, i) => "selector" + i);
+  const fresh = (target: string, left: string, right: string) => {
+    const db = createDatabase();
+    try {
+      assert.ok(db.submit("", [...ids.map((id) => sequence(id, target)),
+        sequence("left", left), sequence("right", right)]).success);
+      const selected = query(db, "selected", (context, id) => nameOf(context, nameOf(context, id)!)!);
+      const label = query(db, "label", (context, id) => selected(context, id).toUpperCase());
+      return ids.map((id) => read(db, (context) => label(context, id)));
+    } finally {
+      db.close();
+    }
+  };
+  const controls = {
+    cold: fresh("left", "red", "red"), warm: fresh("left", "red", "red"),
+    equal: fresh("right", "red", "red"), unused: fresh("right", "green", "red"),
+    edit: fresh("right", "green", "blue"), undo: fresh("right", "green", "red"),
+  };
+  const run = (metered: boolean) => {
+    const trial = AutoMovieCompiler.createJobTrial();
+    const events: string[] = [];
+    const db = createDatabase({
+      ...(metered && { trial: () => trial }),
+      observe(event) { events.push(event.type + "/" + event.name); },
+    });
+    let selections = 0;
+    let labels = 0;
+    const selected = query(db, "selected", (context, id) => {
+      ++selections;
+      return nameOf(context, nameOf(context, id)!)!;
+    });
+    const label = query(db, "label", (context, id) => {
+      ++labels;
+      return selected(context, id).toUpperCase();
+    });
+    const phases: string[][] = [];
+    try {
+      assert.ok(db.submit("", [...ids.map((id) => sequence(id, "left")),
+        sequence("left", "red"), sequence("right", "red")]).success);
+      for (const [phase, change, answer, reads, formats] of [
+        ["cold", [], "RED", count, count],
+        ["warm", [], "RED", 0, 0],
+        ["equal", ids.map((id) => sequence(id, "right")), "RED", count, 0],
+        ["unused", [sequence("left", "green")], "RED", 0, 0],
+        ["edit", [sequence("right", "blue")], "BLUE", count, count],
+        ["undo", [sequence("right", "red")], "RED", count, count],
+      ] as const) {
+        selections = labels = 0;
+        if (change.length) assert.ok(db.submit("", { update: change }).success);
+        for (const [index, id] of ids.entries()) {
+          const actual = read(db, (context) => label(context, id));
+          assert.equal(actual, answer, phase);
+          assert.equal(actual, controls[phase][index], phase);
+        }
+        assert.deepEqual([selections, labels], [reads, formats], phase);
+        phases.push(events.splice(0));
+        const usage = trial.usage();
+        assert.deepEqual([usage.live, usage.reserved, usage.exceeded], [0, 0, null], phase);
+      }
+      if (metered) {
+        const usage = trial.usage();
+        assert.ok(usage.spent.dependencies >= count * 2);
+        assert.ok(usage.allocated >= 8 * count * 2);
+        assert.ok(usage.peak.retained >= db.store.bytes && db.store.bytes > 0);
+      }
+    } finally {
+      db.close();
+    }
+    assert.deepEqual([db.store.records.size, db.store.charges.size, db.store.bytes], [0, 0, 0]);
+    return phases;
+  };
+  assert.deepEqual(run(true), run(false));
 });
 
 test("another source with an equal answer is read from then on, and the reader stays", (): void => {
@@ -1864,5 +1942,48 @@ test("retained declaration rejection surfaces on live dependent reads, keep/rest
     live.db.close();
     cold.db.close();
     cleanReload.db.close();
+  }
+});
+
+test.each(["exact", "short", "unknown"])("a frozen trial guards aggregate owner index retention, %s", (mode) => {
+  let active: ReturnType<typeof AutoMovieCompiler.createJobTrial> | undefined;
+  const db = createDatabase({ trial: () => active });
+  try {
+    assert.ok(db.submit("", [sequence("a", "A"), sequence("b", "B")]).success);
+    const lookup = query(db, "indexed-name", (context, id) =>
+      context.member("sequence", id)?.field("name")?.value);
+    const names = () => read(db, (context) => [lookup(context, "a"), lookup(context, "b")]);
+    assert.deepEqual(names(), ["A", "B"]);
+    const { store } = db;
+    const forest = db.snapshot("")!;
+    assert.equal(store.records.size, 2);
+    const local = db.memory().inputs + db.memory().retained;
+    const index = 24 + 2 * 40 + 2 * 24;
+    const other = 500;
+    const trial = AutoMovieCompiler.createJobTrial({
+      retained: local + other + index - Number(mode === "short"),
+    }, "bounded");
+    trial.sample("retained", other, {});
+    const { wouldExceedRetained, ...methods } = trial;
+    const probes: number[] = [];
+    active = Object.freeze({
+      ...methods,
+      ...(mode !== "unknown" && {
+        wouldExceedRetained(owner: object | undefined, projected: number) {
+          probes.push(projected);
+          return wouldExceedRetained!(owner, projected);
+        },
+      }),
+    });
+    read(db, () => indexOwners(store, () => [forest]));
+    assert.deepEqual(probes, mode === "unknown" ? [] : [local + index]);
+    assert.equal(store.ownerIndex !== undefined, mode === "exact");
+    assert.equal(trial.usage().exceeded, null);
+    assert.equal(trial.usage().live, 0);
+    active = undefined;
+    assert.ok(db.submit("", { update: [sequence("a", "new")] }).success);
+    assert.deepEqual(names(), ["new", "B"]);
+  } finally {
+    db.close();
   }
 });

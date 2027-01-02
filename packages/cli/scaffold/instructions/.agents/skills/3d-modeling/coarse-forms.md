@@ -12,4 +12,4 @@ During verification, use the scene cameras to check the coarse silhouette beside
 
 At the depth of the part's nearest visible point, measure the detail's smallest feature and adjacent gap together in pixels.
 
-Choose segments that meet the [construction limits on deviation, turn and final spatial error](crafting/construction.md#representation). Keep round edges within one pixel of the curve in the closest view and meet all contact and clearance requirements.
+Choose segments that meet the [construction limits on deviation, turn and final spatial error](crafting/construction.md#representation). Keep round edges within one pixel of the curve in the closest view. Meet all contact and clearance requirements.

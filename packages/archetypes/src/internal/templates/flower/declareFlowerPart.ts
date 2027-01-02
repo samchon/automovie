@@ -1,3 +1,7 @@
+import { FLOWER_REFERENCE } from "./FLOWER_REFERENCE";
+import { FLOWER_FORM } from "./FLOWER_FORM";
+import { FLOWER_COLORS } from "./FLOWER_COLORS";
+import { FLOWER_UNITS } from "./FLOWER_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -20,12 +24,12 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** An oxeye daisy whose segmented stem bends through coupled hinges, with stem leaves and raised disc. */
 export function declareFlowerPart(
-  params: AutoMovieArchetypeFlower.IPartParams,
-  reference: typeof AutoMovieArchetypeFlower.REFERENCE,
-  defaultForm: typeof AutoMovieArchetypeFlower.FORM,
-  defaultColors: typeof AutoMovieArchetypeFlower.COLORS,
-  units: typeof AutoMovieArchetypeFlower.UNITS,
+  params: AutoMovieArchetypeFlower.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeFlower.REFERENCE = FLOWER_REFERENCE;
+  const defaultForm: typeof AutoMovieArchetypeFlower.FORM = FLOWER_FORM;
+  const defaultColors: typeof AutoMovieArchetypeFlower.COLORS = FLOWER_COLORS;
+  const units: typeof AutoMovieArchetypeFlower.UNITS = FLOWER_UNITS;
   const form = { ...defaultForm, ...params.form };
   const colors = { ...defaultColors, ...params.colors };
   const height: M = params.height ?? 0.6096;
@@ -75,7 +79,7 @@ export function declareFlowerPart(
 
   const rootPorts: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    stemMount: { frame: identity, accepts: "base" },
+    stemMount: { frame: identity, accepts: "support" },
   };
   const root = AutoMovieArchetypePart.frame(rootPorts);
 
@@ -145,7 +149,7 @@ export function declareFlowerPart(
           { axis: "y", degrees: bearing },
           { axis: "x", degrees: -form.leafRise },
         ]),
-        accepts: "base",
+        accepts: "support",
       };
       uses[`leaf${i}`] = AutoMovieArchetypePart.use(bladeLeaf);
       joins[`leaf${i}`] = AutoMovieArchetypePart.fixed(

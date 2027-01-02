@@ -1,3 +1,7 @@
+import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFERENCE";
+import { TABLETOP_SOCIAL_PROPS_COLORS } from "./TABLETOP_SOCIAL_PROPS_COLORS";
+import { TABLETOP_SOCIAL_PROPS_HEAD } from "./TABLETOP_SOCIAL_PROPS_HEAD";
+import { TABLETOP_SOCIAL_PROPS_SIGN } from "./TABLETOP_SOCIAL_PROPS_SIGN";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -216,12 +220,12 @@ function matchPart(
 
 /** Declare a card deck, card hand, single card, matchbox, match stick or chess clock on the origin. */
 export function declareTabletopSocialPropsPart(
-  params: AutoMovieArchetypeTabletopSocialProps.IPartParams,
-  reference: typeof AutoMovieArchetypeTabletopSocialProps.REFERENCE,
-  defaultColors: typeof AutoMovieArchetypeTabletopSocialProps.COLORS,
-  headProfile: readonly AutoMovieArchetypeTabletopSocialProps.IHeadStation[],
-  signStock: AutoMovieArchetypeTabletopSocialProps.ISign,
+  params: AutoMovieArchetypeTabletopSocialProps.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeTabletopSocialProps.REFERENCE = TABLETOP_SOCIAL_PROPS_REFERENCE;
+  const defaultColors: typeof AutoMovieArchetypeTabletopSocialProps.COLORS = TABLETOP_SOCIAL_PROPS_COLORS;
+  const headProfile: readonly AutoMovieArchetypeTabletopSocialProps.IHeadStation[] = TABLETOP_SOCIAL_PROPS_HEAD;
+  const signStock: AutoMovieArchetypeTabletopSocialProps.ISign = TABLETOP_SOCIAL_PROPS_SIGN;
   const colors = { ...defaultColors, ...params.colors };
 
   if (params.kind === "singleCard") {

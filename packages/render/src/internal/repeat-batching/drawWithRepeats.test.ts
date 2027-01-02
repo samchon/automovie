@@ -10,6 +10,7 @@ import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { createModel } from "../test/engine/createModel";
 import { renderFixtureNode } from "../test/engine/renderFixtureNode";
+import { REPEAT_POOLS } from "./REPEAT_POOLS";
 import { disposeRepeatPool } from "./disposeRepeatPool";
 
 /** What three.js would list for a camera on layer 0, seen from inside a beauty draw. */
@@ -383,6 +384,101 @@ describe("repeated meshes of a beauty picture", (): void => {
         new THREE.PerspectiveCamera(),
       );
       assert.equal(seenSphere, null);
+    } finally {
+      disposeRepeatPool(renderer as THREE.WebGLRenderer);
+    }
+  });
+
+  test.each([16, 32])("limits pending slot visits across a shrinking group of %i", (count) => {
+    const { scene, posts } = row(count);
+    const renderer = {} as THREE.WebGLRenderer;
+    try {
+      const [batch] = draw(scene, renderer);
+      assert.ok(batch instanceof THREE.InstancedMesh);
+      const matrices = batch.instanceMatrix;
+      matrices.onUploadCallback();
+      const state = REPEAT_POOLS.get(renderer)!.states[0]!;
+      const flags = state.dirty;
+      let reads = 0;
+      let cleared = 0;
+      const observed = new Proxy(flags, {
+        get(array, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          if (key === "fill")
+            return (value: number, start = 0, end = array.length) => {
+              cleared += end - start;
+              return array.fill(value, start, end);
+            };
+          return Reflect.get(array, key, array);
+        },
+      });
+      Object.defineProperty(state, "dirty", { value: observed });
+      const high = count - 1;
+      posts[high]!.position.y = 7;
+      draw(scene, renderer);
+      assert.ok(reads <= 1);
+      assert.deepEqual(matrices.updateRanges, [{ start: high * 16, count: 16 }]);
+      posts[high]!.visible = false;
+      posts[high - 2]!.position.y = 3;
+      reads = 0;
+      draw(scene, renderer);
+      assert.equal(batch.count, count - 1);
+      assert.ok(reads <= 3);
+      assert.deepEqual(matrices.updateRanges, [
+        { start: (high - 2) * 16, count: 16 },
+        { start: high * 16, count: 16 },
+      ]);
+      posts[high]!.visible = true;
+      posts[high - 1]!.position.y = 5;
+      draw(scene, renderer);
+      assert.deepEqual(matrices.updateRanges, [{ start: (high - 2) * 16, count: 48 }]);
+      assert.deepEqual(places(batch).slice(-3).map((matrix) => matrix[13]), [3, 5, 7]);
+      matrices.onUploadCallback();
+      assert.ok(cleared <= 3);
+      posts[0]!.position.y = 1;
+      draw(scene, renderer);
+      assert.deepEqual(matrices.updateRanges, [{ start: 0, count: 16 }]);
+      matrices.onUploadCallback();
+      assert.ok(cleared <= 4);
+      for (const post of posts) post.position.z = 2;
+      reads = 0;
+      draw(scene, renderer);
+      assert.ok(reads > 3);
+      assert.deepEqual(matrices.updateRanges, []);
+      assert.ok(places(batch).every((matrix) => matrix[14] === 2));
+    } finally {
+      disposeRepeatPool(renderer);
+    }
+  });
+
+  test("bounds pending uploads by changed slots and keeps a pending full rewrite whole", (): void => {
+    const { scene, posts } = row(8);
+    const renderer = {};
+    const first = draw(scene, renderer);
+    const batch = first[0];
+    assert.ok(batch instanceof THREE.InstancedMesh);
+    const matrices: THREE.InstancedBufferAttribute = batch.instanceMatrix;
+    try {
+      // Simulate the first GPU upload through the attribute's upload callback.
+      matrices.onUploadCallback();
+      // Withhold the next upload while repeatedly changing two distinct slots.
+      posts[1]!.position.y = 2;
+      draw(scene, renderer);
+      posts[5]!.position.y = 3;
+      draw(scene, renderer);
+      posts[1]!.position.y = 4;
+      draw(scene, renderer);
+      assert.deepEqual(matrices.updateRanges, [
+        { start: 16, count: 16 },
+        { start: 80, count: 16 },
+      ]);
+      // A pending full rewrite stays the whole buffer after a later partial edit.
+      for (const post of posts) post.position.x += 1;
+      draw(scene, renderer);
+      assert.deepEqual(matrices.updateRanges, []);
+      posts[3]!.position.y = 9;
+      draw(scene, renderer);
+      assert.deepEqual(matrices.updateRanges, []);
     } finally {
       disposeRepeatPool(renderer as THREE.WebGLRenderer);
     }

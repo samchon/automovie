@@ -1,3 +1,4 @@
+import { ACCESSORY_WEARABLE_REFERENCE } from "./ACCESSORY_WEARABLE_REFERENCE";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelOutlinePoint,
@@ -49,9 +50,9 @@ const PIN_DRAWING = turnedForm([
 
 /** A belt lying flat along `X` on `y = 0`, buckle toward `+X` and tongue toward `-X`. */
 export function declareBeltPart(
-  params: AutoMovieArchetypeAccessoryWearable.IPartParams,
-  reference: typeof AutoMovieArchetypeAccessoryWearable.REFERENCE,
+  params: AutoMovieArchetypeAccessoryWearable.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeAccessoryWearable.REFERENCE = ACCESSORY_WEARABLE_REFERENCE;
   const { size, kg } = ownSizes(reference, params, [
     params.buckle,
     params.loop,

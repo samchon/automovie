@@ -1,3 +1,4 @@
+// Kept identical to packages/exchange/src/internal/text/formatCount.ts: each package formats its own counts without a shared runtime dependency.
 /**
  * A count followed by its noun in number agreement, as the CLI prints it:
  * `1 file`, but `0 files` and `2 files`.

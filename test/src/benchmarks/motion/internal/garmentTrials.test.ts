@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { channel } from "node:diagnostics_channel";
 import { test } from "vitest";
 
@@ -92,5 +94,28 @@ test("failed and truncated trials release their subscriptions and cannot pass as
     /Mismatched/u,
   );
   assert.throws(() => traceGarment(() => 0), /No garment/u);
+  assert.deepEqual(traceGarment(() => null, (value) => value === null), { value: null, stages: [] });
+  assert.throws(() => traceGarment(() => {
+    marks.publish({ kind: "begin", phase: "sewing" });
+    return null;
+  }, (value) => value === null), /Unfinished/u);
   assert.equal(marks.hasSubscribers, false);
+});
+
+test("the counted garment bundle reaches all seven current Physics owners once", () => {
+  const marker = markGarment();
+  for (const path of [
+    "garment-wear/wearGarment", "garment-carry/prepareGarmentCarrying", "dressing/createDressingFit",
+    "garment-carry/prepareGarmentSettle", "loose-simulation/solveSheetRest",
+    "loose-simulation/sweepMeshes", "loose-simulation/stepFrame",
+  ]) {
+    const file = "packages/physics/src/internal/" + path + ".ts";
+    const text = readFileSync(resolve(__dirname, "../../../../..", file), "utf8");
+    const marked = marker.instrument(file, text);
+    assert.match(marked, /garmentMarks\.publish/u);
+    for (const operation of ["goneFrom(", "measureGarmentExtension("])
+      assert.equal(marked.split(operation).length, text.split(operation).length, path + " " + operation);
+    assert.throws(() => markGarment().instrument(file, text + "\n" + text), /Expected one/u);
+  }
+  assert.deepEqual(marker.finish(), { garment: true });
 });

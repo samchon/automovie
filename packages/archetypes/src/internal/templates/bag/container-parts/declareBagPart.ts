@@ -1,3 +1,4 @@
+import { BAG_REFERENCE } from "./BAG_REFERENCE";
 import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelLimit,
@@ -41,9 +42,9 @@ type Fragment = Pick<IObjectPart, "pieces" | "moves" | "sites">;
 
 /** A bag from the parts of its kind: a hollow shell, its handles and what its author adds. */
 export function declareBagPart(
-  params: AutoMovieArchetypeBag.IPartParams,
-  reference: typeof AutoMovieArchetypeBag.REFERENCE,
+  params: AutoMovieArchetypeBag.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeBag.REFERENCE = BAG_REFERENCE;
   const kind: AutoMovieArchetypeBag.Kind = params.kind ?? "suitcase";
   const form: AutoMovieArchetypeBag.IForm = params.form ?? BAG_FORMS[kind];
   const isSpecimen: boolean = params.sizes === "specimen" || params.form !== undefined;

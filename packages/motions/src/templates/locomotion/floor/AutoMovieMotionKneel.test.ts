@@ -123,6 +123,19 @@ test("a slower step back brings the knee and all that follows it later", (): voi
   // It stands for 0.3 s and loads for as long. The second knee takes 0.6 s behind the first one.
   near(timed(0.4), [0.6, 0.8, 1, 1.5, 2.1, 2.4, 3]);
   near(timed(0.8), [0.6, 1, 1.4, 1.9, 2.5, 2.8, 3.4]);
+  // The midpoint `out` and the `back` that counts from `load` form a cycle. Every query
+  // order, a repeated read and both step lengths give the same settled times.
+  for (const [step, load, out, back] of [[0.4, 0.6, 0.8, 1], [0.8, 0.6, 1, 1.4]] as const) {
+    for (const order of [["out", "back", "load"], ["back", "out", "load"], ["load", "back", "out"]] as const) {
+      const clock = secondsOf(AutoMovieMotionKneel.kneel({
+        ...WHO, ...STAYS, id: "kneels", side: "right", on: "both", seconds: { ...SHIFTS, step, lower: 0.5, settle: 0.3, hold: 0.6 },
+      }));
+      const values = { load, out, back } as const;
+      for (const name of order) assertNear(clock(name), values[name], `${name} at step ${step} in order ${order.join(",")}`, 1e-9);
+      assertNear(clock("out"), out, `repeated out at step ${step}`, 1e-9);
+      assertNear(clock("back"), back, `repeated back at step ${step}`, 1e-9);
+    }
+  }
 });
 
 test("the hands lie on the thighs only where a crouch is braced", (): void => {

@@ -519,6 +519,10 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
     assert.equal(keptGaps.length, 0, "distant inexact kept pair and missing pair produce no gaps");
     assert.equal(moveAccesses, 0, "distant inexact kept pair must trigger 0 moveFrameColumns/Jacobians");
     assert.equal(keptFindings.length, 1, "missing body finding must be preserved");
+    const reversed: unknown[] = [];
+    assert.deepEqual(readSolids(scene, solids, [3, 2], 0.2, reversed as never[]), []);
+    assert.deepEqual(reversed, keptFindings);
+    assert.equal(moveAccesses, 0);
 
     // 2. Two exact bounded buckets sharing a pair trigger 1 physics batch and 1 Jacobian for that pair.
     const shared = solids.pairs[0]!.pair;
@@ -531,6 +535,17 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
     };
     const [links, second] = batch([shared]);
     assert.ok(links > 0 && batch([shared, shared])[1] > second);
+    assert.equal(links, 2);
+    // The kept batch screens the distant pair before it gathers any solids.
+    const distant = solids.pairs[2]!.pair;
+    gathered = 0;
+    AutoMoviePhysicsClearanceReading.read({ bodies, places, pairs: [distant], near: 0.2 });
+    assert.equal(gathered, 0);
+    const close = places.slice();
+    close[14] = 0.25;
+    AutoMoviePhysicsClearanceReading.read({ bodies, places, pairs: [shared] });
+    AutoMoviePhysicsClearanceReading.read({ bodies, places: close, pairs: [distant], near: 0.2 });
+    assert.equal(gathered, 2 * links);
     gathered = 0;
     asks.fill(0);
     moveAccesses = 0;
@@ -560,8 +575,8 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
     const prFindings: unknown[] = [];
     const rows = pairRows(problem as never, scene, prFindings as never[]);
     assert.equal(rows.length, 2, "both exact bounded statements receive their row");
-    // 1 batch for both bounded statements (deduplicated to 1 unique pair) + 1 batch for kept pairs.
-    assert.equal(gathered, 2 * links);
+    // Only the exact batch gathers links. Neither the missing pose nor the far bound needs a core.
+    assert.equal(gathered, links);
     // Only the bounded pair has the second link.
     assert.equal(asks[1], second, "shared directed pair deduplicated across statements");
     assert.equal(moveAccesses, 1, "one Jacobian for the shared pair, by the one of its two links that an unknown moves");

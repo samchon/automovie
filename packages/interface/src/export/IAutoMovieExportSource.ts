@@ -123,10 +123,12 @@ export namespace IAutoMovieExportSource {
 
     /**
      * Evaluate every channel at one source time. Return arrays in channel
-     * order, borrowed until the next call. The two limits are distinct from
+     * order, borrowed until the next call. Retain an owned copy of any values
+     * needed later, including the opening frame. The two limits are distinct from
      * the value at the cut and must use the exact cut, never a time offset.
      * Return a located export error when the selected hierarchy cannot
-     * represent the evaluated frame. This stops subsequent reads.
+     * represent the evaluated frame. The first such error stops all further
+     * sampling, including reads for default values.
      */
     readonly sample?: (
       seconds: number,

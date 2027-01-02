@@ -1,6 +1,8 @@
+import type { IEliminatedRows } from "./IEliminatedRows";
 import type { IImpactSystem } from "./IImpactSystem";
 import type { IJoinConflictState } from "./IJoinConflictState";
 import type { IProjectedJoins } from "./IProjectedJoins";
+import type { ISpareRow } from "./ISpareRow";
 import { findJoinConflicts } from "./findJoinConflicts";
 
 /**
@@ -8,7 +10,8 @@ import { findJoinConflicts } from "./findJoinConflicts";
  *
  * @param free Number of the rows that are not held. The held ones follow them.
  * @param wanted Speed that each held row shall have.
- * @param resolved Elimination for these rows after any pivot changes.
+ * @param resolved Elimination for these rows after any pivot changes. Without it the
+ * held rows are eliminated here, and their spare rows are checked for conflicts.
  */
 export function projectJoins(
   whole: IImpactSystem,
@@ -27,7 +30,19 @@ export function projectJoins(
       conflict: null,
     };
   }
-  const { solution, conflict } = resolved ?? findJoinConflicts(whole, free, wanted);
+  const state = resolved?.factor ? resolved : findJoinConflicts(whole, free, wanted);
+  const factor: IEliminatedRows = state.factor!;
+  const given = factor.solution;
+  let answer: Float64Array = new Float64Array(held * free);
+  if (free > 0) {
+    for (let row = 0; row < held; ++row) {
+      const begin = (free + row) * size;
+      for (let k = 0; k < free; ++k)
+        answer[row * free + k] = inverse[begin + k]!;
+    }
+    answer = factor.solveMore!(answer, free);
+  }
+  const conflict: ISpareRow | null = state.conflict;
 
   const left: Float64Array = new Float64Array(free * free);
   const after: Float64Array = speeds.slice(0, free);
@@ -38,11 +53,11 @@ export function projectJoins(
     for (let row: number = 0; row < held; ++row) {
       const gain: number = inverse[l * size + free + row]!;
       if (gain === 0) continue;
-      const term: number = gain * solution[row * (free + 1)]!;
+      const term: number = gain * given[row]!;
       after[l] += term;
       terms[l] = Math.max(terms[l]!, Math.abs(term));
       for (let k: number = 0; k < free; ++k)
-        left[l * free + k] -= gain * solution[row * (free + 1) + k + 1]!;
+        left[l * free + k] -= gain * answer[row * free + k]!;
     }
   }
   return {
@@ -52,11 +67,8 @@ export function projectJoins(
       speeds: after,
       scales: terms,
     },
-    given: Float64Array.from(
-      { length: held },
-      (_, row) => solution[row * (free + 1)]!,
-    ),
-    answer: solution.filter((_, at) => at % (free + 1) > 0),
+    given,
+    answer,
     conflict,
   };
 }

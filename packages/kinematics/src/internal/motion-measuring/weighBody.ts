@@ -29,6 +29,7 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * recursion of Newton and Euler, written in the axes of the world. The mass and its centre
  * are those of what still hangs on the root.
  *
+ * @param fixed Declared masses in parent order when the reader has excluded vessels.
  * @returns What is missing, where a link states no mass or a part moves by its own
  * mechanics.
  */
@@ -37,15 +38,16 @@ export function weighBody(
   { id, rig }: IAutoMovieResolvedBody,
   moved: IMovedBody,
   gravity: IAutoMovieVector3,
+  fixed?: readonly IAutoMovieRigMass[] | string,
 ): IWeighedBody | string {
   const { add, addScaled, cross, scale, subtract } = AutoMovieGeometryVector3;
   const [loose] = rig.rig.loose ?? [];
   if (loose) return `movement of the mass of ${loose.id} of ${id}`;
-  const rested: readonly IAutoMovieRigMass[] | string = declaredMasses(rig);
+  const rested: readonly IAutoMovieRigMass[] | string = fixed ?? declaredMasses(rig);
   if (typeof rested === "string") return `mass of ${rested} of ${id}`;
-  const masses: readonly IAutoMovieRigMass[] = AutoMoviePhysicsContentsWeighing.weigh(
-    { rig, masses: rested, read: moved.value },
-  );
+  const masses: readonly IAutoMovieRigMass[] = fixed === undefined
+    ? AutoMoviePhysicsContentsWeighing.weigh({ rig, masses: rested, read: moved.value })
+    : rested;
   const centres: readonly IMovingFrame[] = masses.map(({ centre }, link) =>
     shiftMoving(moved.links[link]!, centre),
   );

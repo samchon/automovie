@@ -111,7 +111,7 @@ export function declareBeerTapPart(params: AutoMovieArchetypeBeerTap.IPartParams
           color: colors.faucets,
           weight: { type: "allocated", share: 0.05 },
         },
-        ports: { hinge: { frame: place([0, mul([-1, bar]), 0], [1, 0, 0], [0, 1, 0]), accepts: "base" } },
+        ports: { hinge: { frame: place([0, mul([-1, bar]), 0], [1, 0, 0], [0, 1, 0]), accepts: "base" }, [`${side}Tap`]: { frame: tapSite.frame, accepts: "support" } },
         sites: { [`${side}Tap`]: tapSite },
       }),
     );

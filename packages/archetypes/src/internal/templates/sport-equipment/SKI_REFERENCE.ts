@@ -1,0 +1,1 @@
+export const SKI_REFERENCE = { tip: 0.129, waist: 0.098, tail: 0.12, stance: 0.02, tipLength: 0.2, tipRise: 0.06, tailLength: 0.12, tailRise: 0.03, endWidth: 0.05, endThickness: 0.008, camber: 0.005, contact: 0.04, soleLength: 0.305, bindingLength: 0.09, bindingWidth: 0.07, bindingHeight: 0.045, heelLift: 50, linearMass: 1.84 / 1.75 } as const;

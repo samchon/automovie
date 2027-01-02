@@ -21,6 +21,7 @@ import { flyFrame } from "./flyFrame";
 import { layStart } from "./layStart";
 import { measurePassing } from "./measurePassing";
 import { placeLooseLinks } from "./placeLooseLinks";
+import { prepareLagMover } from "./prepareLagMover";
 import { prepareLoose } from "./prepareLoose";
 import { prepareNearing } from "./prepareNearing";
 import { preparePointTravel } from "./preparePointTravel";
@@ -145,6 +146,114 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     };
   }
 
+  test.each(["standing", "speed", "rounding"])("single carried frame matches ordinary storage after %s", (mode) => {
+    const end = 1 / 1024;
+    const place = stillCurve("place", [0, 0, 0]);
+    place.coefficients[1] = 1;
+    const one = prepareLoose(createFindingReport("standing-frame"), {
+      bodies: [{
+        body: 0, rig: makePinnedTriangleRig(Uint32Array.of(0)), loose: [0], shape: [],
+        pieces: {
+          body: 0, interval: { start: 0, end }, holder: -1, place,
+          attitude: stillCurve("attitude", [0, 0, 1, 0]), coordinates: [], still: new Float64Array(0),
+        },
+      }],
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end }, start: [], most: 1e9,
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    const span = prepareSpan(one, 0, end, state);
+    const frame = stepFrame(one, span, state, 0, end, false, { left: 1e9 });
+    assert.ok(frame && !frame.fault);
+    const states = [0, end].map((second) => {
+      const places = Float64Array.of(second, -0, 0, second - 1, 0, 0, second, 0, 1);
+      const speeds = Float64Array.of(1, 0, 0, 1, 0, 0, 1, 0, 0);
+      // The last point alone rejects the rest test or the rounded knot.
+      if (mode === "rounding") places[8] = 2 ** 15 + 2 ** -9;
+      else if (second === end) {
+        places[8]! += 2 ** -20;
+        if (mode === "speed") speeds[8] = 1;
+      }
+      return { ...frame.states[0]!, second, places, speeds };
+    });
+    const spans = [[{ ...frame, states }]];
+    const original = states.map(({ places, speeds }) => [places.slice(), speeds.slice()]);
+    const expected = storeStates(one, spans, one, null);
+    const reads: [number, string][] = [];
+    const movers = one.movers.map((mover) => {
+      const reader = prepareLagMover(mover, new Float64Array(32));
+      return { ...reader, readFrame(t: number, side: "left" | "right", out: Float64Array) {
+        reads.push([t, side]);
+        reader.readFrame!(t, side, out);
+      } };
+    });
+    const scratch = new Float64Array(21).fill(Infinity);
+    let retired = 0;
+    const actual = storeStates({ ...one, movers }, spans, one, null, {
+      scratch, retire: () => { ++retired; },
+    });
+    scratch.fill(-1);
+    assert.deepEqual(reads, [[0, "right"], [end, "left"]]);
+    assert.equal(retired, mode === "standing" ? 0 : 1);
+    assert.deepEqual(actual, expected);
+    assert.deepEqual(states.map(({ places, speeds }) => [places, speeds]), original);
+    const block = actual[0]![0]!;
+    assert.equal(block.places.length, mode === "standing" ? 9 : 18);
+    if (mode === "standing") {
+      assert.equal(block.places[8], 1 + 2 ** -20);
+      assert.ok(block.error >= 2 ** -20);
+      assert.ok(block.speeds.every((x) => Object.is(x, 0)));
+    }
+  });
+
+  test("shared world rows reuse a local knot only when both carrier frames agree", () => {
+    const end = 1 / 1024;
+    for (const speed of [0, 1, 0]) {
+      const place = stillCurve("place", [0, 0, 0]);
+      place.coefficients[1] = speed;
+      const one = prepareLoose(createFindingReport("shared-frame"), {
+        bodies: [{
+          body: 0, rig: makePinnedTriangleRig(Uint32Array.of(0)), loose: [0], shape: [],
+          pieces: {
+            body: 0, interval: { start: 0, end }, holder: -1, place,
+            attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0),
+          },
+        }],
+        led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end }, start: [], most: 1e9,
+      });
+      const state = createState(one, layStart(one, 0), 0, one.rest);
+      const frame = stepFrame(one, prepareSpan(one, 0, end, state), state, 0, end, false, { left: 1e9 });
+      assert.ok(frame && !frame.fault);
+      const places = Float64Array.of(0, -0, 0, 1, 0, 0, 0, 0, 1);
+      const speeds = new Float64Array(9);
+      const first = { ...frame.states[0]!, second: 0, places, speeds };
+      const last = { ...first, second: end };
+      const independent = { ...last, places: places.slice(), speeds: speeds.slice() };
+      const expected = storeStates(one, [[{ ...frame, states: [first, independent] }]], one, null);
+      let operations = 0, retired = 0;
+      const work: IAutoMovieWorkObserver = {
+        reserve: () => () => {},
+        debit(resource, amount = 1) {
+          if (resource === "operations") operations += amount;
+        },
+      };
+      const scratch = new Float64Array(21);
+      const actual = storeStates({ ...one, work }, [[{ ...frame, states: [first, last] }]], one, null, {
+        scratch, retire: () => { ++retired; },
+      });
+      scratch.fill(Infinity);
+      assert.deepEqual(actual, expected);
+      assert.equal(retired, speed);
+      assert.equal(actual[0]![0]!.places.length, speed === 0 ? 9 : 18);
+      if (speed === 0) assert.equal(operations, 2 + places.length / 3);
+      assert.deepEqual(places, independent.places);
+      assert.deepEqual(speeds, independent.speeds);
+    }
+  });
+
   test.each([8, 16])("retains all %i mesh steps of a translating clamp before fitting", (count): void => {
     const end: number = count / 960;
     const place = stillCurve("place", [0, 0, 0]);
@@ -267,6 +376,23 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     const surfaces = new Float64Array(2);
     assert.ok(findRigidCrossing(one, gaps, [], rows, after, 0, 1, surfaces, { left: 0 }));
     assert.equal(findRigidCrossing(one, gaps, [], rows, after, 0, 1, surfaces), null);
+    // A 0.1 mm gap grows by 80 mm/s with 160 mm/s tangential motion.
+    // The speed bound on the first sixteenth still reaches the surface,
+    // while its later siblings are clear. Only the start needs finer cuts.
+    const begin = rows.slice();
+    begin[STATE] = 0.2001;
+    begin[STATE + 7] = 0.08;
+    begin[STATE + 8] = 0.16;
+    const finish = begin.slice();
+    finish[STATE] += 0.08;
+    finish[STATE + 1] += 0.16;
+    const opening = readMeetGaps(one, span.meets, placeLooseLinks(one, state.places, begin, 0));
+    assert.equal(opening.length, 1);
+    const budget = { left: 31 * 4000 };
+    assert.equal(findRigidCrossing(one, opening, [], begin, finish, 0, 1, surfaces, budget), null);
+    const probes = 31 - budget.left / 4000;
+    assert.ok(probes > 4 && probes <= 31);
+    assert.ok(findRigidCrossing(one, opening, [], begin, finish, 0, 1, surfaces, { left: (probes - 1) * 4000 }));
     // x(t) = 0.201 - 0.016 t (1 - t) penetrates by 3 mm halfway.
     rows[STATE + 7] = -0.016;
     after[STATE + 7] = 0.016;

@@ -10,6 +10,7 @@ import * as path from "node:path";
 
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { hashBytes } from "../file/hashBytes";
+import { hashPlainContent } from "../file/hashPlainContent";
 import { readErrorCode } from "../file/readErrorCode";
 import { touchFile } from "../file/touchFile";
 import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
@@ -57,6 +58,7 @@ export async function openRenderCheckpoint(
   if (folder.trim() === "")
     throw new Error("Render checkpoint directory is blank");
   const directory: string = path.resolve(props.root, folder);
+  const recoveryFile: string = path.join(directory, RECOVERY_FILE);
   async function fresh(refusal: string): Promise<IOpenRenderCheckpointResult> {
     signal?.throwIfAborted();
     return {
@@ -78,18 +80,18 @@ export async function openRenderCheckpoint(
   // first would silently strip the behaviour of a class-valued property.
   let request: readonly string[];
   try {
-    request = [hashBytes(AutoMovieCompiler.encode([
+    request = [hashPlainContent([
       rendererIdentity, props.subject, props.props, props.background ?? "scene",
       props.passes ?? [], props.tracks ?? [], props.pose ?? "bone-segments",
       props.flow === true, profile,
-    ]))];
+    ])];
   } catch (cause) {
     if (!(cause instanceof TypeError)) throw cause;
     return fresh("The render request contains opaque values. Drawing live without a checkpoint.");
   }
-  const signature: string = hashBytes(AutoMovieCompiler.encode([
+  const signature: string = hashPlainContent([
     4, identity, inputs?.environment, inputs?.sdk, inputs && [...inputs.files], ...request,
-  ]));
+  ]);
   await fs.mkdir(directory, { recursive: true });
   const staging: string = await fs.mkdtemp(path.join(directory, ".render-"));
   const lock: string = path.join(directory, ".render-checkpoint");
@@ -97,16 +99,42 @@ export async function openRenderCheckpoint(
   let previous: IPreviousFrames | undefined;
   // Keep output from mutable inputs private until their last read. A crashed
   // or superseded attempt cannot publish its writes into a later retry.
-  const pending = new Map<string, string>();
+  const pending = new Map<string, { file: string; next: number | undefined }>();
+  const deferred: boolean = Boolean(inputs?.current || mounted);
   let serial = 0;
   let admitted = false;
-  async function retain(target: string, parts: readonly Uint8Array[]): Promise<void> {
+  let stagedRecovery: string | undefined;
+  async function stageFile(target: string, parts: readonly Uint8Array[]): Promise<string> {
     const file = path.join(staging, `${++serial}-${path.basename(target)}`);
     await fs.writeFile(file, parts, { signal, flag: "wx" });
     signal?.throwIfAborted();
     checkMount();
-    if (inputs?.current || mounted) pending.set(target, file);
+    return file;
+  }
+  async function retain(target: string, parts: readonly Uint8Array[], next?: number): Promise<void> {
+    const file = await stageFile(target, parts);
+    if (deferred) pending.set(target, { file, next });
     else await fs.rename(file, target);
+  }
+  async function removeRecovery(): Promise<void> {
+    await fs.unlink(recoveryFile).catch((error: unknown): void => {
+      if (readErrorCode(error) !== "ENOENT") throw error;
+    });
+  }
+  async function readRecovery(): Promise<IRecovery | null> {
+    try {
+      if (!(await fs.lstat(recoveryFile)).isFile()) return null;
+      const bytes: Buffer = await fs.readFile(recoveryFile, { signal });
+      signal?.throwIfAborted();
+      const { metadata, pixels }: IUnpackResult<unknown> = unpack<unknown>(bytes, recoveryFile);
+      if (pixels.length || !validRecovery(metadata) || metadata.signature !== signature)
+        return null;
+      return metadata;
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (readErrorCode(error) === "ENOENT") return null;
+      return null;
+    }
   }
   // The draw session's open, once begun.
   let opening: Promise<AutoMovieHostRender.IRenderVideoSession> | undefined;
@@ -135,8 +163,14 @@ export async function openRenderCheckpoint(
         // A new generation is discoverable only after its frames are in place.
         // Cancellation can prevent installation, but cannot interrupt it
         // between a frame and the manifest that names its generation.
-        for (const [target, file] of [...pending].reverse())
+        const recovery = stagedRecovery;
+        if (recovery !== undefined) await removeRecovery();
+        for (const [target, { file }] of [...pending].reverse())
           await fs.rename(file, target);
+        if (recovery !== undefined) {
+          await fs.rename(recovery, recoveryFile);
+          stagedRecovery = undefined;
+        }
       }
     });
     const sibling = previous;
@@ -203,6 +237,7 @@ export async function openRenderCheckpoint(
   try {
     ticket = await reserveRenderOutput(staging, lock, directory);
     const manifestFile: string = path.join(directory, "manifest.bin");
+    const redrawnBefore: number = receipt.redrawn.length;
     const stored: IManifest | null = await readKept(
       manifestFile,
       (bytes: Buffer): IManifest => {
@@ -215,25 +250,35 @@ export async function openRenderCheckpoint(
         return metadata;
       },
     );
+    const manifestDamaged: boolean = receipt.redrawn.length > redrawnBefore;
     if (stored !== null && stored.signature !== signature)
       throw new Error(`Render checkpoint identity changed in ${directory}`);
     let manifest: IManifest;
     if (stored === null) {
+      const recovery: IRecovery | null = manifestDamaged ? await readRecovery() : null;
       opening = open();
       const session: AutoMovieHostRender.IRenderVideoSession = await opening;
       const snapshot = structuredClone(session.subject);
       const keys = inputs !== undefined
         ? await renderSpanKeys(props.root, inputs, request, session.backend, snapshot)
         : undefined;
-      manifest = {
+      const candidate = (generation: string): IManifest => ({
         version: 4,
-        generation: ticket,
+        generation,
         signature,
         backend: session.backend,
         subject: snapshot,
         depth: session.depth !== undefined,
         ...(keys === undefined ? {} : { keys }),
-      };
+      });
+      manifest = candidate(ticket);
+      if (recovery !== null && recovery.signature === signature) {
+        const recovered: IManifest = candidate(recovery.generation);
+        if (validManifest(recovered) &&
+            (props.subject === null || recovered.subject.name === props.subject) &&
+            hashPlainContent(recovered) === recovery.manifestDigest)
+          manifest = recovered;
+      }
       if (!validManifest(manifest) ||
           (props.subject !== null && manifest.subject.name !== props.subject))
         throw new Error("Invalid render checkpoint subject");
@@ -248,7 +293,7 @@ export async function openRenderCheckpoint(
     checkMount();
     const { subject, backend }: IManifest = manifest;
     if (mounted && (mounted.backend !== backend || mounted.depth !== manifest.depth ||
-        mounted.subject !== hashBytes(AutoMovieCompiler.encode(subject))))
+        mounted.subject !== hashPlainContent(subject)))
       throw new Error(`The mounted renderer does not match the checkpoint in ${directory}`);
     // A complete local replay needs no sibling directory or lease. All
     // simultaneous misses share the same acquisition and source generation.
@@ -263,9 +308,20 @@ export async function openRenderCheckpoint(
     const clock = AutoMovieCompiler.statelessFilm().clock;
     const rate = subject.schedule?.rate ?? clock.rate(subject.fps).value;
     if (!rate) throw new Error("Invalid checkpoint frame rate");
-    if (stored === null) await retain(manifestFile, pack(manifest));
-    else await touchFile(manifestFile);
-    const frameIdentity: string = hashBytes(AutoMovieCompiler.encode(manifest));
+    if (stored === null) {
+      // A new generation replaces older recovery evidence before its manifest
+      // is published, then publishes its own record after it.
+      const file: string = await stageFile(recoveryFile, pack(recoveryOf(manifest)));
+      if (deferred) stagedRecovery = file;
+      else await removeRecovery();
+      await retain(manifestFile, pack(manifest));
+      if (!deferred) await fs.rename(file, recoveryFile);
+    } else {
+      await touchFile(manifestFile);
+      const file: string = await stageFile(recoveryFile, pack(recoveryOf(manifest)));
+      await fs.rename(file, recoveryFile);
+    }
+    const frameIdentity: string = hashPlainContent(manifest);
     // The frames earlier attempts retained, listed once: a frame the
     // checkpoint lacks then reaches the draw session with no disk probe ahead
     // of it, so frames asked for together reach it in the order asked.
@@ -317,7 +373,7 @@ export async function openRenderCheckpoint(
               await opening;
             if (
               session.backend !== backend ||
-              hashBytes(AutoMovieCompiler.encode({ ...manifest, subject: session.subject })) !== frameIdentity ||
+              hashPlainContent({ ...manifest, subject: session.subject }) !== frameIdentity ||
               (manifest.depth !== undefined &&
                 (session.depth !== undefined) !== manifest.depth)
             )
@@ -401,15 +457,13 @@ export async function openRenderCheckpoint(
                 return draw(await turn.session());
               owned = target;
               active.add(target);
-              call = hashBytes(
-                AutoMovieCompiler.encode([seconds, passes, inspectionDiagnostics, background, diagnosticPass, options]),
-              );
+              call = hashPlainContent([seconds, passes, inspectionDiagnostics, background, diagnosticPass, options]);
               if (kept.has(index)) {
                 const staged = pending.get(target);
                 const decode = (bytes: Buffer) =>
                   decodeFrame(bytes, target, subject, index, passes, frameIdentity, call, deep);
                 const pictures = staged
-                  ? decode(await fs.readFile(staged, { signal }))
+                  ? decode(await fs.readFile(staged.file, { signal }))
                   : await readKept(target, decode);
                 // A different pass list or diagnostic request is a valid
                 // drawing of this index. Leave its slot intact for its owner.
@@ -493,10 +547,15 @@ export async function openRenderCheckpoint(
           try {
             let target: string;
             let metadata: IFlow;
-            let inherited: Float32Array | undefined;
+            let inherited: Float32Array | null | undefined;
             let drawing: Promise<Float32Array> | undefined;
             try {
-              if (index === null || following === null || following !== index + 1 ||
+              if (index === null)
+                throw new Error(`Render checkpoint time ${seconds} is outside the native clock`);
+              // Files are keyed by start index alone. Only a native forward
+              // interval with this raster may consult or retain one; decodeFlow
+              // validates the exact endpoint, identity, raster and padding.
+              if (following === null || following <= index ||
                   width !== subject.width || height !== subject.height) {
                 return (await turn.session()).flow({ seconds, next, width, height }, what);
               }
@@ -508,14 +567,19 @@ export async function openRenderCheckpoint(
               metadata = { index, identity: frameIdentity, seconds, next, width, height, aligned: true };
               if (keptFlows.has(index)) {
                 const staged = pending.get(target);
-                const kept = staged
-                  ? decodeFlow(await fs.readFile(staged, { signal }), target, metadata)
-                  : await readKept(target, (bytes) => decodeFlow(bytes, target, metadata));
+                // A private slot may hold a valid flow for a different endpoint.
+                // Replace it only after the new drawing succeeds.
+                const kept = !staged
+                  ? await readKept(target, (bytes) => decodeFlow(bytes, target, metadata))
+                  : Object.is(staged.next, next)
+                    ? decodeFlow(await fs.readFile(staged.file, { signal }), target, metadata)
+                    : null;
                 if (kept !== null) {
                   checkMount();
                   return kept;
                 }
-                keptFlows.delete(index);
+                // Keep the index until a new flow commits. A different endpoint
+                // may still be readable if drawing or publication fails.
               }
               const source = manifest.keys && await borrow();
               if (source?.covers(index, seconds) && source.covers(following, next)) {
@@ -543,6 +607,7 @@ export async function openRenderCheckpoint(
               pack(metadata, [
                 new Uint8Array(flow.buffer, flow.byteOffset, flow.byteLength),
               ]),
+              next,
             );
             keptFlows.add(index);
             return flow;
@@ -567,6 +632,35 @@ export async function openRenderCheckpoint(
 
 /** The name of a retained frame or flow, with its frame index. */
 const KEPT_FILE: RegExp = /^(frame|flow)-(0|[1-9]\d*)\.bin$/u;
+
+/** Evidence of the last committed manifest generation, tied to its digest and inputs. */
+const RECOVERY_FILE: string = "manifest.recovery";
+
+interface IRecovery {
+  version: 1;
+  generation: string;
+  signature: string;
+  manifestDigest: string;
+}
+
+function recoveryOf(manifest: IManifest): IRecovery {
+  return {
+    version: 1,
+    generation: manifest.generation,
+    signature: manifest.signature,
+    manifestDigest: hashPlainContent(manifest),
+  };
+}
+
+function validRecovery(recovery: unknown): recovery is IRecovery {
+  if (recovery === null || typeof recovery !== "object") return false;
+  const { version, generation, signature, manifestDigest } = recovery as Partial<IRecovery>;
+  return version === 1 &&
+    typeof generation === "string" &&
+    /^owner-\d+-\.render-[a-z0-9]+$/iu.test(generation) &&
+    typeof signature === "string" && /^[a-f0-9]{64}$/u.test(signature) &&
+    typeof manifestDigest === "string" && /^[a-f0-9]{64}$/u.test(manifestDigest);
+}
 
 interface IRenderTurn {
   session(): Promise<AutoMovieHostRender.IRenderVideoSession>;
@@ -648,7 +742,7 @@ function validManifest(manifest: IManifest): boolean {
   });
 }
 
-function decodeFlow(bytes: Buffer, target: string, metadata: IFlow): Float32Array {
+function decodeFlow(bytes: Buffer, target: string, metadata: IFlow): Float32Array | null {
   const stored = unpack<IFlow>(bytes, target);
   const padding = stored.metadata.aligned === true
     ? flowPadding(bytes.length - stored.pixels.length)
@@ -657,13 +751,15 @@ function decodeFlow(bytes: Buffer, target: string, metadata: IFlow): Float32Arra
     stored.metadata.identity !== metadata.identity ||
     stored.metadata.index !== metadata.index ||
     !Object.is(stored.metadata.seconds, metadata.seconds) ||
-    !Object.is(stored.metadata.next, metadata.next) ||
+    !Number.isFinite(stored.metadata.next) || stored.metadata.next <= stored.metadata.seconds ||
     stored.metadata.width !== metadata.width ||
     stored.metadata.height !== metadata.height ||
     stored.pixels.length !== padding + metadata.width * metadata.height * 8 ||
     stored.pixels.subarray(0, padding).some((value) => value !== 0)
   )
     throw new Error(`Render checkpoint flow identity mismatch in ${target}`);
+  // A valid flow for another interval stays committed until replacement succeeds.
+  if (!Object.is(stored.metadata.next, metadata.next)) return null;
   // Each read owns its bytes. An unaligned header still needs an aligned copy.
   const pixels = stored.pixels.subarray(padding);
   return pixels.byteOffset % Float32Array.BYTES_PER_ELEMENT === 0
@@ -744,7 +840,7 @@ async function previousFrames(
       }
       return false;
     }
-    const identity = hashBytes(AutoMovieCompiler.encode(metadata));
+    const identity = hashPlainContent(metadata);
     held = true;
     return { directory: latest, lock, ticket, covers, identity };
   } catch {

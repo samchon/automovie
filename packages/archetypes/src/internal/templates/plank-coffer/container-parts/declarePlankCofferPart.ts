@@ -1,3 +1,4 @@
+import { PLANK_COFFER_REFERENCE } from "./PLANK_COFFER_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeMeasure } from "../../../../primitives/assembly/AutoMovieArchetypeMeasure";
@@ -22,9 +23,9 @@ type Measure = IObjectPart.Measure;
 
 /** A chest of boards under a lid that overhangs it all round and turns up about its back. */
 export function declarePlankCofferPart(
-  params: AutoMovieArchetypePlankCoffer.IPartParams,
-  reference: Readonly<Record<AutoMovieArchetypePlankCoffer.Dimension, number>>,
+  params: AutoMovieArchetypePlankCoffer.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: Readonly<Record<AutoMovieArchetypePlankCoffer.Dimension, number>> = PLANK_COFFER_REFERENCE;
   const build: AutoMovieArchetypePlankCoffer.IBuild = {
     ...PLANK_COFFER_BUILD,
     ...params.build,

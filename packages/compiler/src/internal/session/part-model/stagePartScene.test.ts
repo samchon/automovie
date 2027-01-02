@@ -7,6 +7,7 @@ import type {
   IAutoMoviePartScene,
   IAutoMovieRig,
   IAutoMovieStagedMotion,
+  IAutoMovieStaging,
   IAutoMovieStagingDemand,
 } from "@automovie/interface";
 import {
@@ -28,6 +29,7 @@ import { productionServices } from "../productionServices";
 import type { IPartModelQueries } from "./IPartModelQueries";
 import { compileOpeningWalls } from "./compileOpeningWalls";
 import { evaluateSpaceControlLimits } from "./evaluateSpaceControlLimits";
+import { readLayoutControlModels } from "./readLayoutControlModels";
 import { stagePartScene } from "./stagePartScene";
 
 function coupledPartModel(): IAutoMoviePartModel {
@@ -52,6 +54,46 @@ function coupledPartModel(): IAutoMoviePartModel {
 }
 
 describe("stagePartScene request validation without discarded pose-reader builds", () => {
+  test("a malformed layout sibling cannot hide selected keyed control models", () => {
+    const model = coupledPartModel();
+    const compiled = AutoMovieGeometryModel.assemblePart({ id: model.id, root: model.root });
+    assert.ok(compiled.success);
+    const calls: unknown[] = [];
+    const queries = {
+      partUse(_context, key) {
+        calls.push([key.id, key.scope, key.use.values]);
+        return { success: true, value: compiled.value };
+      },
+    } satisfies Pick<IPartModelQueries, "partUse">;
+    const frame = { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] };
+    const layout = {
+      id: "hall", type: "environment",
+      entries: [
+        null, { type: "place", id: "empty", content: null },
+        ...[null, 4, {}, { part: null }].map((model) => ({
+          type: "place", id: "bad", content: { type: "object", model },
+        })),
+        { type: "place", id: "lever", content: { type: "object", model: {
+          ...model.root,
+          copies: [null, { key: "unused", frame }, { key: "b", frame, values: { lift: 2 } },
+            { key: "a", frame, values: { lift: 1 } }],
+        } } },
+      ],
+    };
+    type Args = Parameters<typeof readLayoutControlModels>;
+    const models = readLayoutControlModels({} as Args[0], queries as IPartModelQueries, [{
+      segments: [], limit: {
+        id: "both", maxActive: 1,
+        members: ["a", "b"].map((key) => ({
+          thing: ["wing", "lever", key], control: "lift", active: [0, 1],
+        })),
+      },
+    }], [{ path: ["wing"], layout }] as unknown as Args[3]);
+    const owners = [{ type: "environment", id: "hall" }, { type: "place", id: "lever" }];
+    assert.deepEqual(calls, [["lever", owners, { lift: 2 }], ["lever", owners, { lift: 1 }]]);
+    assert.deepEqual([...models.keys()], ['["wing","lever","b"]', '["wing","lever","a"]']);
+  });
+
   test.each([8, 16])("without openings none of %i layouts is read for a wall", (size) => {
     using compiler = new AutoMovieCompiler();
     let reads = 0;
@@ -295,6 +337,98 @@ describe("stagePartScene request validation without discarded pose-reader builds
       assert.deepEqual(runs, []);
     } finally {
       valid.value.close();
+    }
+  });
+
+  test("part attachment returns keep scoped provenance across authored replay and undo", () => {
+    let captured: IAutoMovieStaging | undefined;
+    const session = createSession({}, {
+      ...productionServices,
+      staging(registry, host) {
+        const open = productionServices.staging(registry, host);
+        return (request) => {
+          const staging = open(request);
+          return {
+            ...staging,
+            compile(props) {
+              if (typeof props.staging === "object" && "type" in props.staging &&
+                props.staging.type === "staging") captured = props.staging;
+              return staging.compile(props);
+            },
+          };
+        };
+      },
+    });
+    try {
+      const { parts, staging } = session.open("");
+      assert.ok(parts.replace([coupledPartModel()]).success);
+      const at = (second: number) => ({ type: "instant", id: "cue/t" + second }) as const;
+      for (const reversed of [false, true]) {
+        const play = (holds: readonly (readonly [string, number, number])[]) => parts.scene({
+          space: { type: "space", id: "bay", places: [] },
+          body: "B", seconds: 4, bindings: [], gravity: { x: 0, y: 0, z: 0 },
+          request: { ports: ["middle"], controls: [] },
+          bodies: ["A", "U", "B"].map((id): IAutoMoviePartScene["bodies"][number] => ({
+            id, fixed: id !== "B",
+            rig: { type: "reference", target: "part-model", id: "lever" },
+            start: {
+              in: { type: "world" },
+              place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          } as const)),
+          statements: [{
+            type: "group", id: "cue",
+            statements: [0, 1, 2, 3, 4].map((second) => ({
+              type: "instant", id: "t" + second, at: { type: "second", second },
+            } as const)),
+          }],
+          attachments: (reversed ? [...holds].reverse() : holds).map(([body, from, to]) => ({
+            during: { type: "interval", from: at(from), to: at(to) },
+            support: { body, port: "middle" }, base: { body: "B", port: "middle" },
+          } as const)),
+        });
+        const held = (end: number) => {
+          const answer = play([["A", 0, end], ["A", 2, 4]]);
+          assert.ok(answer.success, JSON.stringify(answer.success ? [] : answer.errors));
+          try {
+            for (const second of [2, 1, 1.5, 0, 3, 2]) {
+              const pose = answer.value.world("B", second);
+              assert.ok(pose.success);
+              assert.deepEqual(pose.value.frame.xyz, [0, 0, 0]);
+            }
+          } finally {
+            answer.value.close();
+          }
+        };
+        held(1);
+        assert.ok(captured);
+        const relations = captured.statements.filter((statement) => statement.type === "relation");
+        assert.equal(relations.length, 2);
+        assert.equal(new Set(relations.map(({ id }) => id)).size, 2);
+        for (const relation of relations) {
+          assert.equal(Object.hasOwn(relation, "begin"), false);
+          assert.equal(Object.hasOwn(relation, "attachmentPairs"), false);
+          assert.equal(relation.lead, 1);
+        }
+        const replay = staging.compile({ staging: captured });
+        assert.ok(!replay.success);
+        assert.deepEqual(replay.errors.filter((e) =>
+          e.kind === "missing" && e.reason.includes('Nothing holds body "B"')).map((e) => e.value), [1]);
+        held(1);
+        for (const holds of [
+          [["U", 0, 1], ["A", 2, 3], ["A", 3, 4]],
+          [["A", 0, 1], ["U", 1, 2], ["A", 3, 4]],
+        ] as const) {
+          const answer = play(holds);
+          assert.ok(!answer.success);
+          assert.deepEqual(answer.errors.filter((e) =>
+            e.kind === "missing" && e.reason.includes('Nothing holds body "B"')).map((e) => e.value), [1]);
+        }
+        held(2);
+        held(1);
+      }
+    } finally {
+      session.database.close();
     }
   });
 

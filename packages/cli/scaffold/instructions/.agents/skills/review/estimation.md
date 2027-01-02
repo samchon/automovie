@@ -8,7 +8,9 @@ Never share estimates with approval reviewers or present them as human judgment 
 
 Use at least two authorized [fresh contexts](../multi-agent/assignments.md#independent-review), or one disclosed judge on request. Have each judge assess twice independently. Limit the coordinator to assignment and aggregation.
 
-Supply only scope, method, unannotated material and up to two central experience axes from [project context](../production/project-context.md). State when no axis applies. Withhold author identity, generation method, planning notes and other judgments.
+Supply only scope, method, unannotated material and up to two central experience axes from [project context](../production/project-context.md). State when no axis applies.
+
+Withhold author identity, generation method, planning notes and other judgments.
 
 Unless the user narrows the scope, assess all selected [layers](../story/document-layout.md). Read each unit once per judgment [as its recipient](narrative.md#reading-as-the-recipient). Judge pace and rhythm from [continuous viewing](delivery-review.md#video).
 
@@ -43,7 +45,9 @@ Assign each assessed axis an anchor.
 
 Require two supported effects for 80 or 100 and two supported losses for 20 or 40. Otherwise score 60.
 
-Average judgments by axis, then axes by card, reporting judge range beside each mean. On the final layer, also average each judge's single final-experience score separately. Never rank editions by these scores.
+Average judgments by axis, then axes by card, reporting judge range beside each mean. On the final layer, also average each judge's single final-experience score separately.
+
+Never rank editions by these scores.
 
 ## Comparison and report
 

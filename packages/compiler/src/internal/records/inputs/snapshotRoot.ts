@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { finding } from "../../diagnostics/finding";
+import { TrialExhausted } from "../../job/TrialExhausted";
 import { comparePairs } from "../comparePairs";
 import { freezePlain } from "../freezePlain";
 import { setOwnProperty } from "../setOwnProperty";
@@ -21,7 +22,6 @@ import { bufferByteLength } from "./bufferByteLength";
 import { choiceOf } from "./choiceOf";
 import { collectionKey } from "./collectionKey";
 import type { InputKinds } from "./InputKinds";
-import { inputKind } from "./inputKind";
 import { digestPositions } from "./digestPositions";
 import { excludes } from "./excludes";
 import { isArrayBuffer } from "./isArrayBuffer";
@@ -31,6 +31,7 @@ import { readView } from "./readView";
 import { reviseFields } from "./reviseFields";
 import { rootKey } from "./rootKey";
 import { samePlainValue } from "./samePlainValue";
+import { slotKind } from "./slotKind";
 
 /** Distinct from a hole, an explicit undefined and a value refused with a hard error. */
 const OMITTED_ROW = Symbol("omitted row");
@@ -129,8 +130,13 @@ export function snapshotRoot(
     // Keep the result of the slot checks. A map with a record prototype is
     // still a map, even if its own fields match the previous declaration.
     const list = Array.isArray(value);
-    const kind = list ? null : inputKind(value, brands, known);
-    if (kind === "buffer") return copyBinary(value as ArrayBuffer);
+    let kind = list ? null : known.get(value);
+    const slot = kind === undefined ? slotKind(value, brands, false, false) : undefined;
+    if (slot) {
+      kind = slot.kind === "none" ? null : slot.kind;
+      known.set(value, kind);
+    }
+    if (kind === "buffer") return copyBinary(value as ArrayBuffer, slot?.kind === "buffer" ? slot.length : undefined);
     const proto: unknown = list || kind !== null ? null : Object.getPrototypeOf(value);
     const local = proto === null || proto === Object.prototype;
     if (!local && brands && isArrayBuffer(value))
@@ -179,7 +185,7 @@ export function snapshotRoot(
 
   // Copy only the visible intrinsic bytes into a tight local-realm ArrayBuffer so
   // shadowed view properties, cross-realm buffers/views, and slices are normalized safely.
-  function copyBinary(value: ArrayBuffer | ArrayBufferView): unknown {
+  function copyBinary(value: ArrayBuffer | ArrayBufferView, length?: number): unknown {
     ++placed;
     let copied: ArrayBuffer | ArrayBufferView | null;
     try {
@@ -191,10 +197,11 @@ export function snapshotRoot(
         copied =
           copyViewSlice(view.brand, view.buffer, view.byteOffset, view.byteLength);
       } else {
-        meter?.copy(bufferByteLength(value, "ordinary") ?? NaN);
+        meter?.copy(length ?? bufferByteLength(value, "ordinary") ?? NaN);
         copied = new Uint8Array(new Uint8Array(value)).buffer;
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof TrialExhausted) throw error;
       return unreadable();
     }
     if (copied === null)
@@ -233,10 +240,12 @@ export function snapshotRoot(
       ? undefined
       : held?.rows;
     const ids: Map<string, ISiblings> = held?.siblings ?? new Map();
+    meter?.reserve(8 * value.length);
     const result: unknown[] = new Array(value.length);
     let left: number = 0;
     for (let index: number = 0; index < value.length; ++index) {
       if (!Object.hasOwn(value, index)) continue;
+      meter?.debit("operations");
       path.push(index);
       const copy: unknown = rows
         ? visit(value[index], { rows, row: true })
@@ -448,7 +457,13 @@ export function snapshotRoot(
           "The row cannot be told from the others of its list, so it is left out.",
           "State it on the row."));
       });
-    else if (!naming) owner = ownerOf(kinds, record, id, type, undefined);
+    else if (!naming) {
+      if (typeof type === "string" && kinds.has(type) && Object.hasOwn(record, "id") && typeof id !== "string")
+        errors.push(finding("range", [...segments, ...path, "id"], [...sources], null,
+          "A string declaration identifier", "A nested declaration has a non-string id.",
+          "Supply a literal declaration id."));
+      else owner = ownerOf(kinds, record, id, type, undefined);
+    }
     if (nameless) return OMITTED_ROW;
     const source: unknown = record.location;
     // A keyed dictionary has authored names, including "location". Its entries
@@ -519,6 +534,7 @@ export function snapshotRoot(
         shared.set(rows.ids, siblings);
       }
       const keyed = held?.rows.keyed;
+      meter?.debit("operations");
       const field = !named && name === "type" ? type
         : namedHere && name === nameField ? id
         : name === "location" ? source

@@ -1,5 +1,7 @@
+import { LAPTOP_CHOICES } from "../../internal/templates/laptop/device-forms/LAPTOP_CHOICES";
+import { LAPTOP_REFERENCE } from "../../internal/templates/laptop/device-forms/LAPTOP_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/laptop/authored-measures/kindsOf";
+
 import { declareLaptopPart } from "../../internal/templates/laptop/device-forms/declareLaptopPart";
 import { KEYBOARD_HARDWARE_UNITS } from "../../internal/templates/laptop/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
 import { LAPTOP_BUILD } from "../../internal/templates/laptop/handheld-electronics/LAPTOP_BUILD";
@@ -20,8 +22,8 @@ export namespace AutoMovieArchetypeLaptop {
    * themselves, by the names of {@link Affordance}. A laptop of the author's own sizes weighs
    * by its matter unless `kg` states its mass.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareLaptopPart(params, MODELS, REFERENCE, { ...BUILD, ...params.build });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLaptopPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -224,7 +226,7 @@ export namespace AutoMovieArchetypeLaptop {
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {};
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
+  export const CHOICES = LAPTOP_CHOICES;
 
   /**
    * Reference lid and margin measurements in metres, degrees and kilograms,
@@ -232,10 +234,5 @@ export namespace AutoMovieArchetypeLaptop {
    */
   export const REFERENCE: Readonly<
     Pick<ICommonParams, "margin" | "opening" | "lidThickness" | "lidMass">
-  > = {
-    margin: 0.008,
-    opening: 110,
-    lidThickness: 0.006,
-    lidMass: 0.39,
-  };
+  > = LAPTOP_REFERENCE;
 }

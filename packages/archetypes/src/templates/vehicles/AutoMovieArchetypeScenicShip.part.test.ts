@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeFinish } from "../../primitives/shapes/AutoMovieArchetypeFinish";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { AutoMovieArchetypeScenicShip } from "./AutoMovieArchetypeScenicShip";
 
@@ -58,4 +59,93 @@ test("ScenicShip responds to length and binds symbolic length", () => {
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
   }
+});
+
+test("rail posts retain both ends at rounded multiples and reject invalid spacings", () => {
+  const ship = (postSpacing: number, straight = 3 * 1.1) =>
+    AutoMovieArchetypeScenicShip.part({ kind: "squareSail", postSpacing, straight });
+  for (const [span, posts] of [[3 * 1.1, 4], [3 * 1.1 + 1e-12, 5]] as const) {
+    const hull = ship(1.1, span).uses.drawn!.part;
+    assert.ok(hull.type === "assembly");
+    assert.equal(Object.keys(hull.uses).filter((id) => /^post-starboard-\d+$/.test(id)).length, posts);
+    const helm = hull.uses["helm-spoke"]!.part;
+    assert.ok(helm.type === "assembly");
+    assert.ok(helm.ports?.origin);
+    assert.ok(helm.uses.spoke);
+  }
+  for (const postSpacing of [0, -1, Infinity, Number.NaN, Number.MIN_VALUE]) {
+    const bad = AutoMovieArchetypeScenicShip.part({ kind: "squareSail", postSpacing });
+    const errors = readPartProducts(compiler, bad).errors;
+    assert.ok(errors.some(({ path }) => /postSpacing|post-starboard|groups/.test(path)), String(postSpacing));
+    assert.deepEqual(readPartProducts(compiler, bad).errors, errors);
+  }
+});
+
+test("eight helm spokes turn the rudder through both ends and back to zero", () => {
+  const ship = AutoMovieArchetypeScenicShip.part({ kind: "squareSail", wheelTurn: 540, rudderTurn: 35 });
+  const rest = read(ship);
+  assert.ok(rest.controls && rest.ports?.rudderEdge);
+  const oared = read(AutoMovieArchetypeScenicShip.part({ kind: "oared", benches: 2 }));
+  assert.ok(oared.controls);
+  assert.equal(Object.hasOwn(oared.controls, "helmWheel"), false);
+  assert.ok(Object.hasOwn(oared.controls, "rudder"));
+  assert.equal(oared.controls.rudder, 0);
+  for (const name of ["helmWheel", "rudder"]) {
+    assert.ok(Object.hasOwn(rest.controls, name), name + " missing");
+    assert.equal(rest.controls[name], 0, name + " home");
+  }
+  const inner = ship.uses.drawn!.part;
+  assert.ok(inner.type === "assembly");
+  const wheel = inner.uses["helm-spoke"]!.part;
+  assert.ok(wheel.type === "assembly");
+  assert.equal(wheel.uses.spoke!.course?.count, 8);
+  for (const helmWheel of [-540, 270, 540, 0]) {
+    const product = readPartProducts(compiler, ship, { helmWheel });
+    assert.deepEqual(product.errors, []);
+    assert.equal(product.controls?.helmWheel, helmWheel);
+    assert.ok(Math.abs(product.controls!.rudder! - 35 * helmWheel / 540) < 1e-9);
+    const edge = product.ports!.rudderEdge!.xyz;
+    if (helmWheel === 0) assert.deepEqual(edge, rest.ports.rudderEdge.xyz);
+    else assert.ok(Math.abs(edge[0] - rest.ports.rudderEdge.xyz[0]) > 0.001);
+  }
+  const broken = AutoMovieArchetypeScenicShip.part({
+    kind: "squareSail", build: { helm: { ...AutoMovieArchetypeScenicShip.BUILD.helm, spokes: 2 } },
+  });
+  assert.ok(readPartProducts(compiler, broken).errors.some(({ value }) => value === 2));
+});
+
+test("bound post spacing changes the actual rail copies and returns to the original run", () => {
+  const ship = AutoMovieArchetypeScenicShip.part({
+    kind: "squareSail", straight: { dimension: "run" }, postSpacing: { dimension: "pitch" },
+  });
+  const use = (pitch: number) => AutoMovieArchetypePart.use(ship, {
+    draw: { family: "deck", units: { run: "m", pitch: "m" }, fixed: { run: 24, pitch } },
+  });
+  const count = (pitch: number) => Object.keys(read(use(pitch)).solids!)
+    .filter((id) => id.split(":").includes("post-starboard")).length;
+  assert.equal(count(2), 13);
+  assert.equal(count(3), 9);
+  const bad = readPartProducts(compiler, use(0)).errors;
+  assert.ok(bad.length > 0);
+  assert.deepEqual(readPartProducts(compiler, use(0)).errors, bad);
+  assert.equal(count(2), 13);
+});
+
+test("explicit rail posts retain their drawing and each yard and bench fits its keyed outputs", () => {
+  const drawing = AutoMovieArchetypeFinish.eased({ edge: 0.03 });
+  const part = AutoMovieArchetypeScenicShip.part({
+    kind: "squareSail", drawings: { "post-starboard-1": drawing }, masts: [{ at: 0, height: 12, yards: -1 }],
+  }).uses.drawn!.part;
+  assert.ok(part.type === "assembly");
+  const post = part.uses["post-starboard-1"]!.part;
+  assert.ok(post.type === "leaf");
+  assert.deepEqual(post.drawing, drawing);
+  const yards = part.groups!.find(({ index }) => index === "yard")!.count;
+  assert.equal(yards.value, -1);
+  assert.ok(yards.most! * 3 <= 0xffff_ffff);
+  const oared = AutoMovieArchetypeScenicShip.part({ kind: "oared", benches: -1 }).uses.drawn!.part;
+  assert.ok(oared.type === "assembly");
+  const benches = oared.groups!.find(({ index }) => index === "bench")!.count;
+  assert.equal(benches.value, -1);
+  assert.ok(benches.most! * 22 <= 0xffff_ffff);
 });

@@ -1,3 +1,6 @@
+import { FOLDING_KNIFE_SHAPE } from "../../../internal/templates/foldingKnife/FOLDING_KNIFE_SHAPE";
+import { FOLDING_KNIFE_COLORS } from "../../../internal/templates/foldingKnife/FOLDING_KNIFE_COLORS";
+import { FOLDING_KNIFE_UNITS } from "../../../internal/templates/foldingKnife/FOLDING_KNIFE_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import { declareFoldingKnifePart } from "../../../internal/templates/foldingKnife/declareFoldingKnifePart";
@@ -14,9 +17,7 @@ export namespace AutoMovieArchetypeFoldingKnife {
   export type Colored = "blade" | "pivot" | "handle";
 
   /** The authored colors of a folding knife. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    blade: "#c9ccd0", pivot: "#c9ccd0", handle: "#3b3430",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = FOLDING_KNIFE_COLORS;
 
   /** The blade's outline toward its point. */
   export interface IShape {
@@ -29,9 +30,7 @@ export namespace AutoMovieArchetypeFoldingKnife {
   }
 
   /** The estimated outline of a blade. */
-  export const SHAPE: Readonly<IShape> = {
-    shoulder: 0.63, spine: 0.55, edge: 0.75, tip: 0, blunt: 0.02, grind: 1 / 3,
-  };
+  export const SHAPE: Readonly<IShape> = FOLDING_KNIFE_SHAPE;
 
   /** The knife's size, metres and kilograms. */
   export interface ISize {
@@ -59,11 +58,7 @@ export namespace AutoMovieArchetypeFoldingKnife {
   }
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    blade: "m", handle: "m", width: "m", thickness: "m", bladeThickness: "m", setback: "m",
-    stud: "m", studRadius: "m", mass: "kg", bladeWidth: "m", slot: "m", pinRadius: "m",
-    spacerHeight: "m", edgeThickness: "m", ricasso: "m", pointLength: "m", studStand: "m",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = FOLDING_KNIFE_UNITS;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -82,7 +77,7 @@ export namespace AutoMovieArchetypeFoldingKnife {
    *
    * @param params What differs from the estimated knife.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareFoldingKnifePart(params, SHAPE, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFoldingKnifePart(params);
   }
 }

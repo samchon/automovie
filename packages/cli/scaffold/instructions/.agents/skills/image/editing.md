@@ -4,7 +4,9 @@ Edit a copy of the accepted image. Record the original as input and preserve its
 
 ## Instruction edits
 
-Apply each inspection's edits in one [round](../development/workflow.md#rounds). Name the base, the change and which traits, pose, framing and lighting to preserve. Restore frozen references if detail drifts.
+Apply each inspection's edits in one [round](../development/workflow.md#rounds). Name the base, the change and which traits, pose, framing and lighting to preserve.
+
+Restore frozen references if detail drifts.
 
 ## Masks and markup
 

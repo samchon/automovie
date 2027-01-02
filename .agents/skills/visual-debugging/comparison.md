@@ -14,4 +14,4 @@ If another factor differs, name it and judge each picture separately. Leave caus
 
 Judge stills side by side. Overlay them to detect shifts in placement, silhouette, horizon or facing.
 
-Inspect even identical output, prioritizing measured differences. Treat unexplained changes outside the target region as regressions.
+Even when output looks identical, inspect the measured differences first. Treat unexplained changes outside the target region as regressions.

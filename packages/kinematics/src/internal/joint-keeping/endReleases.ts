@@ -26,6 +26,7 @@ import { isReleasedUntil } from "./isReleasedUntil";
  *
  * @param pieces The movement with the runs in it.
  * @param runs What ran in it. A release whose end no run has reached yet ends nothing.
+ * @param resumed Finished curves on the incoming side of a decision within a release fade.
  * @param root Whether the roots are led back, or the joints.
  */
 export function endReleases(
@@ -33,6 +34,7 @@ export function endReleases(
   pieces: readonly IAutoMovieResolvedPieces[],
   runs: IMovement["runs"],
   root: boolean,
+  resumed?: readonly IAutoMovieResolvedPieces[],
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
   const {
     staging,
@@ -51,6 +53,15 @@ export function endReleases(
     if (known === undefined) own.set(one.body, [one]);
     else known.push(one);
   }
+  const cut = timed.begin === 0 ? -Infinity : seconds[timed.begin]!;
+  const incoming = new Map<number, IAutoMovieResolvedPieces>();
+  if (resumed)
+    for (const one of resumed)
+      if (
+        one.interval.start < cut && cut <= one.interval.end &&
+        !incoming.has(one.body)
+      )
+        incoming.set(one.body, one);
   const fades: readonly IAutoMovieResolvedPieces[] = members.flatMap(
     (member) => {
       const { body } = member.part;
@@ -86,7 +97,12 @@ export function endReleases(
     next: IAutoMovieResolvedPieces,
   ): readonly IAutoMovieResolvedPieces[] {
     /** The curves of the joints that run out until the same second. */
-    const fades: Map<number, (IAutoMovieStagedCurve | null)[]> = new Map();
+    type Fades = Map<number, (IAutoMovieStagedCurve | null)[]>;
+    const original: Fades = new Map();
+    const remaining: Fades = new Map();
+    const atCut = second < cut
+      ? own.get(body)?.find(({ interval }) => interval.start <= cut && cut < interval.end)
+      : undefined;
     for (
       const [coordinate, { of }] of
       staging.bodies[body]!.rig.coordinates.entries()
@@ -108,10 +124,17 @@ export function endReleases(
         second,
         begins,
       );
+      // A previous leg can end during the fade. Only the remaining offset from the
+      // newly solved curve belongs to this layer, including its rate at the cut.
+      const source = atCut && cut < end ? incoming.get(body)?.coordinates[coordinate] : null;
+      const target = atCut?.coordinates[coordinate];
+      const resume = !!source && !!target;
+      const at = resume ? cut : second;
+      const fades = resume ? remaining : original;
       const fade: IAutoMovieStagedCurve | null = fadeCurve(
         "scalar",
-        awayAt(before, behind, second),
-        second,
+        resume ? awayAt(source, target, at) : awayAt(before, behind, at),
+        at,
         end,
       );
       if (fade === null) continue;
@@ -120,18 +143,29 @@ export function endReleases(
         fades.set(end, (curves = next.coordinates.map(() => null)));
       curves[coordinate] = fade;
     }
-    return Array.from(
-      fades,
-      ([end, coordinates]): IAutoMovieResolvedPieces => ({
-        body,
-        interval: { start: second, end },
-        holder: next.holder,
-        place: null,
-        attitude: null,
-        coordinates,
-        still: new Float64Array(next.still.length),
-      }),
-    );
+    return [
+      ...piecesFrom(original, second, next),
+      ...(atCut ? piecesFrom(remaining, cut, atCut) : []),
+    ];
+
+    function piecesFrom(
+      group: Fades,
+      start: number,
+      base: IAutoMovieResolvedPieces,
+    ): IAutoMovieResolvedPieces[] {
+      return Array.from(
+        group,
+        ([end, coordinates]): IAutoMovieResolvedPieces => ({
+          body,
+          interval: { start, end },
+          holder: base.holder,
+          place: null,
+          attitude: null,
+          coordinates,
+          still: new Float64Array(base.still.length),
+        }),
+      );
+    }
   }
 
   function rootBack(
@@ -170,11 +204,21 @@ export function endReleases(
       second,
       Math.min(until, ...begins),
     );
+    if (second < cut && cut < end) {
+      const source = incoming.get(body);
+      const target = own.get(body)?.find(({ interval }) => interval.start <= cut && cut < interval.end);
+      if (source && target && source.holder === target.holder &&
+        source.place && source.attitude && target.place && target.attitude) {
+        second = cut;
+        last = source;
+        next = target;
+      }
+    }
     const [place, attitude] = [
-      fadeCurve("place", awayAt(last.place, next.place, second), second, end),
+      fadeCurve("place", awayAt(last.place!, next.place!, second), second, end),
       fadeCurve(
         "attitude",
-        awayAt(last.attitude, next.attitude, second),
+        awayAt(last.attitude!, next.attitude!, second),
         second,
         end,
       ),

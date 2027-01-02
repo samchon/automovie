@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { readErrorCode } from "../file/readErrorCode";
 import { isProcessAlive } from "../file/isProcessAlive";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
@@ -51,18 +52,31 @@ export function writeLinkedDrawProgram(
   fs.mkdirSync(packages, { recursive: true });
   let taken: string | undefined;
   for (const name of fs.readdirSync(packages)) {
+    if (!name.startsWith(NAME)) continue;
     const folder: string = path.join(packages, name);
-    const programText: string | undefined = readProgramText(folder);
-    if (programText === text) {
-      if (taken === undefined && hasBundleInputs(folder)) {
-        fs.writeFileSync(path.join(folder, `${USER}${run}`), "");
-        taken = name;
-      } else if (!isUsed(folder)) removeFolder(folder);
-    } else if (
-      !isUsed(folder) &&
-      (programText === undefined || !hasBundleInputs(folder))
-    ) {
-      removeFolder(folder);
+    const lock = path.join(packages, `.claim-${name}`);
+    try {
+      fs.mkdirSync(lock);
+    } catch (error) {
+      if (readErrorCode(error) === "EEXIST") continue;
+      throw error;
+    }
+    try {
+      if (!fs.existsSync(folder) || !fs.lstatSync(folder).isDirectory()) continue;
+      const programText: string | undefined = readProgramText(folder);
+      if (programText === text) {
+        if (taken === undefined && hasBundleInputs(folder)) {
+          fs.writeFileSync(path.join(folder, `${USER}${run}`), "");
+          taken = name;
+        } else if (!isUsed(folder)) removeFolder(folder);
+      } else if (
+        !isUsed(folder) &&
+        (programText === undefined || !hasBundleInputs(folder))
+      ) {
+        removeFolder(folder);
+      }
+    } finally {
+      fs.rmdirSync(lock);
     }
   }
 
@@ -83,10 +97,16 @@ export function writeLinkedDrawProgram(
     keep: (files: readonly string[]): void => {
       // The program itself is compared by its text.
       const own: string = fs.realpathSync.native(folder) + path.sep;
+      const outputs = listFiles(path.join(folder, ".vite"));
+      if (outputs === null) {
+        kept = false;
+        return;
+      }
       kept = recordBundleInputs(
         folder,
         files.filter((file: string): boolean => !file.startsWith(own)),
         started,
+        outputs,
       );
     },
     remove: (): void => {
@@ -105,6 +125,29 @@ const USER: string = "run-";
 
 /** The module of the package. */
 const PROGRAM: string = "index.js";
+
+/** List every file below a folder, in a stable order. */
+function listFiles(folder: string): string[] | null {
+  const found: string[] = [];
+  function walk(current: string): void {
+    const entries = fs.readdirSync(current, { withFileTypes: true });
+    for (const entry of entries.sort((a: fs.Dirent, b: fs.Dirent): number =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+    )) {
+      const file: string = path.join(current, entry.name);
+      if (entry.isDirectory()) walk(file);
+      else if (entry.isFile()) found.push(file);
+      else throw new Error(`Unexpected linked draw output at ${file}`);
+    }
+  }
+  try {
+    if (fs.existsSync(folder)) walk(folder);
+    return found;
+  } catch {
+    // Never retain a partial inventory after a failed directory walk.
+    return null;
+  }
+}
 
 /** Read the program text of a kept folder, or `undefined` when absent. */
 function readProgramText(folder: string): string | undefined {

@@ -9,8 +9,11 @@ import { translateState } from "./translateState.ts";
 /** Write an ended or pending test as a ledger line. */
 export function createTestRow(test: TestCase): IUnitRow {
   const { state, errors }: ReturnType<TestCase["result"]> = test.result();
+  const meta = test.meta();
+  const { unitAttempt } = meta as { unitAttempt?: IUnitRow["reporter"] };
   return {
     file: relativeFile(test.project.config.root, test.module.moduleId),
+    ...(unitAttempt && { reporter: unitAttempt }),
     id: test.id,
     test: test.fullName,
     ...readUnitOutcome(
@@ -19,6 +22,6 @@ export function createTestRow(test: TestCase): IUnitRow {
       test.diagnostic()?.duration,
       test.options.timeout ?? 0,
     ),
-    ...heapOf(test.meta()),
+    ...heapOf(meta),
   };
 }

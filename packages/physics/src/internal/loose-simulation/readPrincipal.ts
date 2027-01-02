@@ -3,14 +3,18 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 /**
  * Read the principal values and axes of a symmetric matrix of three rows.
  *
- * Reads only the 6 upper-triangle entries. Nearly diagonal tensors return the identity axes
- * directly; general symmetric tensors are diagonalized in closed form (0 Jacobi sweeps) via
+ * Reads only the 6 upper-triangle entries. A caller bounding the residual can accept
+ * identity axes for nearly diagonal tensors. Material decisions need the shear even
+ * there. General symmetric tensors are diagonalized in closed form via
  * Smith's trigonometric eigenvalues followed by exact 2x2 orthogonal deflation.
  *
  * @reference Smith, Eigenvalues of a symmetric 3x3 matrix, Comm. ACM 4(4), 1961.
  * @reference Kopp, Efficient numerical diagonalization of hermitian 3x3 matrices, Int. J. Mod. Phys. C 19(3), 2008.
  */
-export function readPrincipal(given: ArrayLike<number>): IPrincipal {
+export function readPrincipal(
+  given: ArrayLike<number>,
+  relativeTolerance: number = OFF_TOLERANCE,
+): IPrincipal {
   const a00: number = given[0]!;
   const a01: number = given[1]!;
   const a02: number = given[2]!;
@@ -19,20 +23,27 @@ export function readPrincipal(given: ArrayLike<number>): IPrincipal {
   const a22: number = given[8]!;
   const diagScale: number = Math.max(Math.abs(a00), Math.abs(a11), Math.abs(a22));
   const maxOff: number = Math.max(Math.abs(a01), Math.abs(a02), Math.abs(a12));
-  if (maxOff <= OFF_TOLERANCE * diagScale) {
+  if (maxOff <= relativeTolerance * diagScale) {
     return {
       values: [a00, a11, a22],
       axes: Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1),
     };
   }
-  const fullScale: number = Math.max(diagScale, maxOff);
+  // A scalar shift preserves the axes. Resolve the splitting of a nearly
+  // isotropic stretch before adding its common part back to the values.
+  const shift: number = maxOff <= OFF_TOLERANCE * diagScale
+    ? Math.min(a00, a11, a22) : 0;
+  const fullScale: number = shift === 0
+    ? Math.max(diagScale, maxOff)
+    : Math.max(a00 - shift, a11 - shift, a22 - shift, maxOff);
   const invScale: number = 1 / fullScale;
-  const m00: number = a00 * invScale;
-  const m01: number = a01 * invScale;
-  const m02: number = a02 * invScale;
-  const m11: number = a11 * invScale;
-  const m12: number = a12 * invScale;
-  const m22: number = a22 * invScale;
+  // The reciprocal can overflow for a subnormal splitting.
+  const m00: number = invScale === Infinity ? (a00 - shift) / fullScale : (a00 - shift) * invScale;
+  const m01: number = invScale === Infinity ? a01 / fullScale : a01 * invScale;
+  const m02: number = invScale === Infinity ? a02 / fullScale : a02 * invScale;
+  const m11: number = invScale === Infinity ? (a11 - shift) / fullScale : (a11 - shift) * invScale;
+  const m12: number = invScale === Infinity ? a12 / fullScale : a12 * invScale;
+  const m22: number = invScale === Infinity ? (a22 - shift) / fullScale : (a22 - shift) * invScale;
 
   // Closed-form Smith trigonometric eigenvalues of scaled symmetric matrix M.
   const q: number = (m00 + m11 + m22) / 3;
@@ -184,7 +195,7 @@ export function readPrincipal(given: ArrayLike<number>): IPrincipal {
   const l0: number = e0x * me0x + e0y * me0y + e0z * me0z;
 
   return {
-    values: [l0 * fullScale, l1 * fullScale, l2 * fullScale],
+    values: [l0 * fullScale + shift, l1 * fullScale + shift, l2 * fullScale + shift],
     axes: Float64Array.of(e0x, e1x, e2x, e0y, e1y, e2y, e0z, e1z, e2z),
   };
 }

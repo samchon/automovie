@@ -85,6 +85,68 @@ describe("prepareFitRigidMeshTransform", () => {
       { x: 4, y: 5, z: 6 },
     );
   });
+  test("derives the least-squares residual for an asymmetric reflected fixture and checks the returned transform", () => {
+    // Reference points are a chiral tetrahedron with diagonal centred covariance
+    // (variance 4a^2, 4b^2, 4c^2 for a=1, b=2, c=3) and zero centroid.
+    const reference: number[] = [1, 2, 3, 1, -2, -3, -1, 2, -3, -1, -2, 3];
+    const reflected: number[] = reference.map((value, index): number => (index % 3 === 0 ? -value : value));
+    const fit = prepareFitRigidMeshTransform(reference, corners)(reflected);
+    // Horn's matrix is diag(-4, 16, 36); its largest eigenvector is (1,0,0,0),
+    // so the unique best proper rotation is the identity and the translation is zero.
+    const q = fit.rotation;
+    assert.ok(Math.abs(q.x) <= 1e-12 && Math.abs(q.y) <= 1e-12 && Math.abs(q.z) <= 1e-12, JSON.stringify(q));
+    assert.ok(Math.abs(Math.abs(q.w) - 1) <= 1e-12);
+    assert.ok(Math.abs(fit.referenceCenter.x) <= 1e-12 && Math.abs(fit.targetCenter.x) <= 1e-12);
+    // Independent least-squares residual: identity maps each point to itself while the
+    // reflected target differs by -2x, so SSE = sum (2x)^2 = 4 * sum x^2 = 16 and max = 2.
+    let sse: number = 0;
+    let maxError: number = 0;
+    const mapped = transformed(reference, reflected);
+    for (let i = 0; i < mapped.length; ++i) {
+      const error = Math.abs(mapped[i]! - reflected[i]!);
+      sse += error * error;
+      maxError = Math.max(maxError, error);
+    }
+    assert.ok(Math.abs(sse - 16) <= 1e-9, `sse ${sse}`);
+    assert.ok(Math.abs(maxError - 2) <= 1e-9, `max ${maxError}`);
+  });
+
+  test("fits an off-diagonal reflected tetrahedron with proper quaternion norm and determinant", () => {
+    const reference: number[] = [0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3];
+    const reflected: number[] = reference.map((value, index): number => (index % 3 === 0 ? -value : value));
+    const fit = prepareFitRigidMeshTransform(reference, corners)(reflected);
+    const q = fit.rotation;
+    assert.ok(Math.abs(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w - 1) <= 1e-12);
+    const xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
+    const xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
+    const wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
+    const r = [
+      1 - 2 * (yy + zz), 2 * (xy - wz), 2 * (xz + wy),
+      2 * (xy + wz), 1 - 2 * (xx + zz), 2 * (yz - wx),
+      2 * (xz - wy), 2 * (yz + wx), 1 - 2 * (xx + yy),
+    ];
+    const det = r[0]! * (r[4]! * r[8]! - r[5]! * r[7]!) -
+      r[1]! * (r[3]! * r[8]! - r[5]! * r[6]!) +
+      r[2]! * (r[3]! * r[7]! - r[4]! * r[6]!);
+    assert.ok(Math.abs(det - 1) <= 1e-9, `determinant ${det}`);
+    const mapped = transformed(reference, reflected);
+    let residual = 0;
+    for (let i = 0; i < mapped.length; ++i) residual = Math.max(residual, Math.abs(mapped[i]! - reflected[i]!));
+    assert.ok(residual > 1e-6, `residual ${residual}`);
+  });
+
+  test("recovers an optimal nonidentity quarter-turn with unit quaternion and zero residual", () => {
+    const reference: number[] = [0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3];
+    const target: number[] = [4, 5, 6, 4, 6, 6, 2, 5, 6, 4, 5, 9];
+    const fit = prepareFitRigidMeshTransform(reference, corners)(target);
+    rotationNear(fit.rotation, { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 });
+    const q = fit.rotation;
+    assert.ok(Math.abs(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w - 1) <= 1e-12);
+    assert.ok(Math.abs(fit.targetCenter.x - 3.5) <= 1e-12 && Math.abs(fit.targetCenter.y - 5.25) <= 1e-12 && Math.abs(fit.targetCenter.z - 6.75) <= 1e-12);
+    const mapped = transformed(reference, target);
+    for (let i = 0; i < mapped.length; ++i)
+      assert.ok(Math.abs(mapped[i]! - target[i]!) <= 1e-12, `residual at ${i}: ${mapped[i]} vs ${target[i]}`);
+  });
 });
 
 function transformed(reference: number[], target: number[]): number[] {

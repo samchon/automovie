@@ -22,6 +22,34 @@ test("the third shot meets what loses an even share of its way", (): void => {
   assert.equal(shoot([1, 2], (aim) => Array.from(aim, (one) => 2.5 * one), 1e-9), 3);
 });
 
+test("a cycle needs the complete correction history, including contact order and rollback", () => {
+  for (const dimensions of [3, 10]) {
+    const shot = prepareAiming(new Array<number>(dimensions).fill(1));
+    const a = new Array<number>(dimensions).fill(0);
+    const b = a.slice();
+    b[0] = 1;
+    assert.equal(shot.visit(...a), -1);
+    assert.equal(shot.visit(...b), -1);
+    assert.equal(shot.visit(...a), 0);
+    assert.equal(shot.visit(...b), 1);
+    const hits = [{ solid: 4 }, { solid: 2 }];
+    shot(a, b, hits);
+    assert.equal(shot.visit(...a), -1);
+    assert.equal(shot.visit(...a), 2);
+    shot(a, b, [...hits].reverse());
+    assert.equal(shot.visit(...a), -1);
+    shot(a, b, hits);
+    assert.equal(shot.visit(...a), 2);
+    // A changed residual at the same aim supplies new secant information.
+    const half = b.map((x) => x / 2);
+    assert.equal(shot(b, half, hits)[0], 2);
+    assert.equal(shot.visit(...a), -1);
+    assert.equal(shot(a, b, hits)[0], 1.5);
+    assert.equal(shot.visit(...a), 0);
+    assert.equal(shot.visit(-0, ...a.slice(1)), -1);
+    assert.equal(prepareAiming([1]).visit(0), -1);
+  }
+});
 test("a drag that grows with the speed is met in a few shots", (): void => {
   // The way is met at 13.82, where only 45 % of a further correction arrive. By the miss alone it takes 16 shots.
   assert.ok(shoot([10, 0], (aim) => Array.from(aim, (one) => one - 0.02 * one * Math.abs(one)), 1e-3) <= 6);

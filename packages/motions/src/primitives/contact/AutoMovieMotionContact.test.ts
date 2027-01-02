@@ -840,7 +840,32 @@ describe("Frames that meet and stay together", (): void => {
     assertNear(played.second("pulls/contact"), 0.4, "contact");
     assertNear(played.value("drawer", "slide", 0.8, "pull"), 0.1, "half way at half its time", 0.005);
     assertNear(played.value("drawer", "slide", 1.2, "pull"), 0.2, "pulled", 0.005);
+    assertNear(played.value("drawer", "slide", 0.8, "tilt"), 0, "tilt stays at rest", 1e-9);
+    assertNear(played.value("drawer", "slide", 1.2, "tilt"), 0, "tilt stays at rest", 1e-9);
     assertNear(distanceOf(played.frame("arm", "tip", 1.8).position, played.frame("drawer", "knob", 1.8).position), 0, "kept");
+    // A control that drives `tilt` alone leaves `pull` at rest.
+    const tilted = playActs({
+      seconds: 2,
+      bodies: [
+        placeReacher({ id: "arm", length: 0.6, at: ORIGIN }),
+        { id: "drawer", rig: drawerRig, fixed: true, start: { in: { type: "world" }, place: { position: startKnob, rotation: STILL } } },
+      ],
+      statements: [
+        AutoMovieMotionReach.bring({ id: "meets", from: STAGE_START, end: tip, target: onPart("drawer", "knob"), arrives: 0.4, stance: UNSTATED }),
+        AutoMovieMotionContact.drive({
+          id: "tilts", from: { type: "instant", id: "meets/arrival" }, a: tip, b: onPart("drawer", "knob"), hold: OPEN, lasts: null, stance: UNSTATED,
+          coordinate: { body: "drawer", of: "slide", axis: "tilt" },
+          values: [{ value: 0, when: 0 }, { value: 5, when: 0.8 }],
+          pace: { type: "even", ramp: 0.1 },
+        }),
+      ],
+    });
+    assertNear(tilted.second("tilts/contact"), 0.4, "contact");
+    assertNear(tilted.value("drawer", "slide", 0.8, "tilt"), 2.5, "half way at half its time", 0.005);
+    assertNear(tilted.value("drawer", "slide", 1.2, "tilt"), 5, "tilted", 0.005);
+    assertNear(tilted.value("drawer", "slide", 0.8, "pull"), 0, "pull stays at rest", 1e-9);
+    assertNear(tilted.value("drawer", "slide", 1.2, "pull"), 0, "pull stays at rest", 1e-9);
+    assertNear(distanceOf(tilted.frame("arm", "tip", 1.8).position, tilted.frame("drawer", "knob", 1.8).position), 0, "kept");
   });
 
   test("a handle that an end cannot follow is told as missed", (): void => {

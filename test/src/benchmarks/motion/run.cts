@@ -8,8 +8,8 @@ const fs: typeof import("node:fs") = require("node:fs");
 const os: typeof import("node:os") = require("node:os");
 const path: typeof import("node:path") = require("node:path");
 const { parseArgs }: typeof import("node:util") = require("node:util");
-const { nodeTarget }: typeof import("@automovie/config/node-target") = require(
-  "@automovie/config/node-target",
+const { nodeTarget }: typeof import("@automovie/config") = require(
+  "@automovie/config",
 );
 
 const { loadSources }: {
@@ -188,7 +188,7 @@ async function prepareInputs(
   const target: string = nodeTarget(path.join(benchmarkRoot, "test"));
   const expanded = await expandOverlay(
     workload.name === "reach"
-      ? [...overlay, "b6195a79fa1^:packages/compiler/src/internal/test/trial/"]
+      ? [...overlay, "b6195a79fa1e7477da4c2ed200d2f7224de0aa7d^:packages/compiler/src/internal/test/trial/"]
       : overlay,
   );
   const { markWorkload } = await import("./internal/markWorkload.ts");
@@ -226,6 +226,7 @@ async function prepareInputs(
     for (const plan of inputs) {
       const { input } = plan;
       try {
+        let modes: Readonly<Record<string, string>> | undefined;
         const work = await runInput(
           workload,
           load.value,
@@ -248,8 +249,9 @@ async function prepareInputs(
                   elapsedMs: performance.now() - before,
                 })
             : undefined,
+          (observed) => { modes = observed; },
         );
-        if (work) print("work-total", { workload: workload.name, input, work });
+        if (work) print("work-total", { workload: workload.name, input, work, modes });
       } catch (error: unknown) {
         printError(
           {
@@ -296,9 +298,10 @@ async function main(): Promise<void> {
     ["sessions", "plan", "footing", "loose"].includes(values.workload),
   );
   const audit = values.workload === "walk-audit" ? (await import("./internal/walkAudit.ts")).walkAudit : undefined;
+  const flat = values.workload === "flat-walk" ? (await import("./internal/flatWalk.ts")).flatWalk : undefined;
   const workload: IMotionWorkload | undefined = values.workload === "reach"
     ? (await import("./internal/reach.ts")).reach
-    : audit ?? workloads.get(values.workload);
+    : audit ?? flat ?? workloads.get(values.workload);
   if (workload === undefined)
     throw new Error(`Unknown workload ${values.workload}. There are ${[...workloads.keys()].join(", ")}.`);
   const castCounts = values["cast-counts"];
@@ -325,7 +328,9 @@ async function main(): Promise<void> {
   const { summarizeCpuProfile } = await import(
     "./internal/summarizeCpuProfile.ts"
   );
-  const folder = values.profile || audit || workload.name === "cast" ? process.env.MOTION_PROFILE_DIRECTORY : undefined;
+  const folder = values.profile || audit || flat || workload.name === "cast" ? process.env.MOTION_PROFILE_DIRECTORY : undefined;
+  if (flat && (!folder || counted || values.profile))
+    throw new Error("Run a single flat walk in a fresh capture directory without sampling or counters");
   if (audit && (!folder || !values["owner-counts"]))
     throw new Error("Use --owner-counts and an empty MOTION_PROFILE_DIRECTORY for walk-audit");
   const { work, locate, sourceMaps } = await prepareInputs(run, folder, audit?.instrumentBundle);

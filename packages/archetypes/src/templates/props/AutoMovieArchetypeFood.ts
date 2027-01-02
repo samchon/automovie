@@ -1,3 +1,7 @@
+import { FOOD_MODELS } from "../../internal/templates/food/FOOD_MODELS";
+import { FOOD_REFERENCE } from "../../internal/templates/food/FOOD_REFERENCE";
+import { FOOD_SIZES } from "../../internal/templates/food/FOOD_SIZES";
+import { FOOD_COLORS } from "../../internal/templates/food/FOOD_COLORS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareFoodPart } from "../../internal/templates/food/declareFoodPart";
@@ -25,44 +29,23 @@ export namespace AutoMovieArchetypeFood {
   /** Coloured parts. */
   export type Colored = "bread" | "apple" | "stalk" | "drumstick" | "knuckle";
   /** Default colours. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    bread: "#c98f4e",
-    apple: "#b8322a",
-    stalk: "#5a3d22",
-    drumstick: "#b5703a",
-    knuckle: "#ece3d0",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = FOOD_COLORS;
   /** USDA apple portion models (inches converted to metres, kg). */
   export const MODELS: Readonly<{
     apple: Readonly<Record<AppleModel, Readonly<{ diameter: number; mass: number }>>>;
-  }> = {
-    apple: {
-      extraSmall: { diameter: 2.5 * 0.0254, mass: 0.101 },
-      small: { diameter: 2.75 * 0.0254, mass: 0.149 },
-      medium: { diameter: 3 * 0.0254, mass: 0.182 },
-      large: { diameter: 3.25 * 0.0254, mass: 0.223 },
-    },
-  };
+  }> = FOOD_MODELS;
   /** Estimated auxiliary sizes. */
   export const SIZES: Readonly<{
     bread: Readonly<Record<string, never>>;
     apple: Readonly<{ stalkLength: number; stalkDiameter: number }>;
     drumstick: Readonly<{ knuckleLength: number; knuckleDiameter: number }>;
-  }> = {
-    bread: {},
-    apple: { stalkLength: 0.015, stalkDiameter: 0.004 },
-    drumstick: { knuckleLength: 0.03, knuckleDiameter: 0.015 },
-  };
+  }> = FOOD_SIZES;
   /** Reference specimen sizes. */
   export const REFERENCE: Readonly<{
     bread: Readonly<{ length: number; width: number; height: number; tearTravel: number; mass: number }>;
     apple: Readonly<Record<string, never>>;
     drumstick: Readonly<{ length: number; diameter: number }>;
-  }> = {
-    bread: { length: 0.3, width: 0.11, height: 0.08, tearTravel: 0.13, mass: 0.6 },
-    apple: {},
-    drumstick: { length: 0.12, diameter: 0.045 },
-  };
+  }> = FOOD_REFERENCE;
   /** Choices. */
   export const CHOICES = { kind: ["bread", "apple", "drumstick"] as const } as const;
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
@@ -76,7 +59,7 @@ export namespace AutoMovieArchetypeFood {
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
   /** Declare food lying on the origin. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareFoodPart(params, REFERENCE, SIZES, MODELS, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFoodPart(params);
   }
 }

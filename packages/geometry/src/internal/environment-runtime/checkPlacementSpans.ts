@@ -6,15 +6,18 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 
 /** Report dimensions lost to translation while preserving the drawable placement. */
 export function checkPlacementSpans(
-  placements: readonly IAutoMovieEnvironment.IPlacement[],
+  placements: readonly Pick<IAutoMovieEnvironment.IPlacement, "bounds" | "id" | "entryId" | "frame">[],
   extents: IEnvironmentState["extents"],
   report: (fault: EnvironmentFault) => void,
   prefix: readonly string[] = [],
+  start: number = 0,
+  end: number = placements.length,
 ): void {
   if (!extents?.size) return;
   const axes = ["x", "y", "z"] as const;
   let matrix: Float64Array | undefined;
-  for (const { bounds, id, entryId, frame } of placements) {
+  for (let index = start; index < end; ++index) {
+    const { bounds, id, entryId, frame } = placements[index]!;
     if (!bounds) continue;
     const { min, max } = bounds;
     if (min.x !== max.x && min.y !== max.y && min.z !== max.z) continue;

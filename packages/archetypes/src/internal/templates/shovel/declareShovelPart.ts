@@ -1,3 +1,6 @@
+import { SHOVEL_REFERENCE } from "./SHOVEL_REFERENCE";
+import { SHOVEL_COLORS } from "./SHOVEL_COLORS";
+import { SHOVEL_UNITS } from "./SHOVEL_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -18,11 +21,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A shovel on its blade edge with a dished blade loft, shaft slot and D-grip arms. */
 export function declareShovelPart(
-  params: AutoMovieArchetypeShovel.IPartParams,
-  reference: typeof AutoMovieArchetypeShovel.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeShovel.COLORS,
-  units: typeof AutoMovieArchetypeShovel.UNITS,
+  params: AutoMovieArchetypeShovel.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeShovel.REFERENCE = SHOVEL_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeShovel.COLORS = SHOVEL_COLORS;
+  const units: typeof AutoMovieArchetypeShovel.UNITS = SHOVEL_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const keys = [
     "width",
@@ -105,10 +108,10 @@ export function declareShovelPart(
 
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    bladeMount: { frame: identity, accepts: "base" },
-    shaftMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, shaftBottom, 0], []), accepts: "base" },
-    forkMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, forkBottom, 0], []), accepts: "base" },
-    barMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, barY, 0], []), accepts: "base" },
+    bladeMount: { frame: identity, accepts: "support" },
+    shaftMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, shaftBottom, 0], []), accepts: "support" },
+    forkMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, forkBottom, 0], []), accepts: "support" },
+    barMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, barY, 0], []), accepts: "support" },
   };
   const face = AutoMovieArchetypeContact.rest({
     frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "x", degrees: 180 }]),
@@ -166,7 +169,7 @@ export function declareShovelPart(
         : ("part" in params.handle
             ? AutoMovieArchetypePart.use(params.handle.part, {
                 ...params.handle,
-                slot: { ...(params.handle.slot ?? {}), demand: handleDemand },
+                slot: AutoMovieArchetypePart.slot(params.handle.slot, handleDemand),
               })
             : AutoMovieArchetypePart.use(params.handle, { slot: { demand: handleDemand } })),
       leftArm: AutoMovieArchetypePart.use(leftArm),

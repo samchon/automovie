@@ -1,4 +1,4 @@
-import * as testInputs from "@automovie/config/test-inputs";
+import * as testInputs from "@automovie/config";
 import type {
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,

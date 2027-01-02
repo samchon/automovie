@@ -1,4 +1,4 @@
-import type { AutoMovieBodySide, IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMoviePartModel, IAutoMovieStagingGroup, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -22,14 +22,14 @@ export namespace inHand {
   }
 
   /** The declared thing without a place of its own, with its joints at some values. */
-  export function loose(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel, values?: readonly IAutoMovieStagingValue[]): IPlacedModel {
+  export function loose(declaration: IAutoMoviePartModel, values?: readonly IAutoMovieStagingValue[]): IPlacedModel {
     // A state of joints belongs to a start, so the thing gets one that nothing keeps.
     const thing: IPlacedModel = lying(declaration, { at: ORIGIN, ...(values === undefined ? {} : { values }) });
     return values === undefined ? placed(thing) : thing;
   }
 
   /** The declared thing at a place, with its joints at some values. */
-  export function lying(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel, { values, ...place }: ILies): IPlacedModel {
+  export function lying(declaration: IAutoMoviePartModel, { values, ...place }: ILies): IPlacedModel {
     const { body, ...model }: IPlacedModel = placeModel({ declaration, ...place });
     return { ...model, body: { ...body, ...(body.start === undefined || values === undefined ? {} : { start: { ...body.start, values } }) } };
   }

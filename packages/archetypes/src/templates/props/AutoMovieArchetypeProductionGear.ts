@@ -1,11 +1,12 @@
+import { PRODUCTION_GEAR_CHOICES } from "../../internal/templates/production-gear/stand-forms/PRODUCTION_GEAR_CHOICES";
+import { PRODUCTION_GEAR_REFERENCE } from "../../internal/templates/production-gear/stand-forms/PRODUCTION_GEAR_REFERENCE";
+import { selectProductionGearPart } from "../../internal/templates/production-gear/stand-forms/selectProductionGearPart";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/production-gear/authored-measures/kindsOf";
+
 import { PRODUCTION_BUILD } from "../../internal/templates/production-gear/production-gear/PRODUCTION_BUILD";
 import { PRODUCTION_COLORS } from "../../internal/templates/production-gear/production-gear/PRODUCTION_COLORS";
 import { PRODUCTION_UNITS } from "../../internal/templates/production-gear/production-gear/PRODUCTION_UNITS";
-import { declareBoomPolePart } from "../../internal/templates/production-gear/stand-forms/declareBoomPolePart";
-import { declareCameraRigPart } from "../../internal/templates/production-gear/stand-forms/declareCameraRigPart";
-import { declareClapperboardPart } from "../../internal/templates/production-gear/stand-forms/declareClapperboardPart";
+
 import type { IDetailOptions } from "../../internal/templates/production-gear/IDetailOptions";
 
 /** Declares the equipment of a film crew: slate, boom pole and camera rig. */
@@ -22,15 +23,7 @@ export namespace AutoMovieArchetypeProductionGear {
    * states it.
    */
   export function part(params: IPartParams): IAutoMoviePartAssembly {
-    const build: IBuild = { ...BUILD, ...params.build };
-    switch (params.kind) {
-      case "clapperboard":
-        return declareClapperboardPart(params, REFERENCE.clapperboard, build);
-      case "boomPole":
-        return declareBoomPolePart(params, REFERENCE.boomPole, build);
-      case "tripodCameraRig":
-        return declareCameraRigPart(params, REFERENCE.tripodCameraRig, build);
-    }
+    return selectProductionGearPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -366,52 +359,8 @@ export namespace AutoMovieArchetypeProductionGear {
   > = { clapperboard: {}, boomPole: {}, tripodCameraRig: {} };
 
   /** One size of each kind; an estimate. */
-  export const REFERENCE = {
-    clapperboard: {
-      width: 0.28,
-      height: 0.22,
-      thickness: 0.008,
-      stickHeight: 0.035,
-      clapTravel: 60,
-      mass: 0.35,
-    },
-    boomPole: {
-      diameter: 0.035,
-      outerLength: 1.2,
-      innerDiameter: 0.028,
-      innerLength: 1.1,
-      extension: 0.9,
-      micDiameter: 0.05,
-      micLength: 0.2,
-      mass: 1.1,
-    },
-    tripodCameraRig: {
-      headHeight: 1.25,
-      spread: 0.9,
-      legDiameter: 0.03,
-      columnDiameter: 0.06,
-      cameraWidth: 0.16,
-      cameraHeight: 0.16,
-      cameraDepth: 0.3,
-      lensDiameter: 0.11,
-      lensLength: 0.18,
-      handleLength: 0.35,
-      panTravel: 180,
-      tiltDown: 45,
-      tiltUp: 60,
-      focusTravel: 135,
-      mass: 7,
-    },
-  } as const satisfies Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  >;
+  export const REFERENCE = PRODUCTION_GEAR_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      clapperboard: true,
-      boomPole: true,
-      tripodCameraRig: true,
-    }),
-  } as const;
+  export const CHOICES = PRODUCTION_GEAR_CHOICES;
 }

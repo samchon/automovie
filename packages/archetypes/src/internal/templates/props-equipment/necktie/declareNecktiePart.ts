@@ -1,3 +1,4 @@
+import { NECKTIE_REFERENCE } from "./NECKTIE_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeNecktie } from "../../../../templates/props/AutoMovieArchetypeNecktie";
@@ -19,9 +20,9 @@ const BULGE_DEFAULT: number = 3;
 
 /** Declare a necktie or bow tie standing on its lowest point, front toward `+Z`. */
 export function declareNecktiePart(
-  params: AutoMovieArchetypeNecktie.IPartParams,
-  reference: typeof AutoMovieArchetypeNecktie.REFERENCE,
+  params: AutoMovieArchetypeNecktie.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeNecktie.REFERENCE = NECKTIE_REFERENCE;
   const kind: AutoMovieArchetypeNecktie.Kind = params.kind ?? "necktie";
   if (kind === "bowtie") {
     return declareBowtiePart(

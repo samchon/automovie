@@ -42,12 +42,22 @@ function place(at: P, out?: P, along?: P): IAutoMoviePartPort["frame"] {
 export function declareLadderPart(params: AutoMovieArchetypeLadder.IPartParams = {}): IAutoMoviePartAssembly {
   const kind = params.kind ?? "fixed";
   const color = params.color ?? LADDER_COLOR;
-  const rungs: M = params.rungs ?? 8;
-  const spacing: M = params.spacing ?? 0.305;
-  const width: M = params.width ?? (kind === "fixed" ? 0.41 : 0.35);
-  const rungDiameter: M = params.rungDiameter ?? 0.03;
-  const mass: M = params.mass ?? (kind === "fixed" ? 1.5 : 1);
-  const lean: M = params.lean ?? LADDER_LEANS[kind];
+  const numeric: Partial<Record<Dimension, number>> = {};
+  const bindings: Partial<Record<Dimension, M>> = {};
+  function input(name: Dimension, value: M): M {
+    if (typeof value === "number") {
+      numeric[name] = value;
+      return value;
+    }
+    bindings[name] = value;
+    return { dimension: name };
+  }
+  const rungs = input("rungs", params.rungs ?? 8);
+  const spacing = input("spacing", params.spacing ?? 0.305);
+  const width = input("width", params.width ?? (kind === "fixed" ? 0.41 : 0.35));
+  const rungDiameter = input("rungDiameter", params.rungDiameter ?? 0.03);
+  const mass = input("mass", params.mass ?? (kind === "fixed" ? 1.5 : 1));
+  const lean = input("lean", params.lean ?? LADDER_LEANS[kind]);
 
   const length: M = mul([sum([rungs, 1]), spacing]);
   const radius: M = mul([0.5, rungDiameter]);
@@ -78,14 +88,30 @@ export function declareLadderPart(params: AutoMovieArchetypeLadder.IPartParams =
     rungs: { frame: place([0, spacing, 0], [1, 0, 0], [0, 1, 0]), accepts: "support" },
   };
   const bodySites: Record<string, ReturnType<typeof AutoMovieArchetypeContact.of>> = {};
+  // Mount the complete course. Its local X rises up the rails and Y spans the gap.
+  const course = AutoMovieArchetypePart.assemble({
+    base: "start",
+    uses: {
+      start: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+        origin: { frame: place([0, 0, 0]), accepts: "base" },
+      })),
+      bar: AutoMovieArchetypePart.course(AutoMovieArchetypePart.use(rungLeaf), {
+        shape: { type: "line", along: "x", align: "min" },
+        count: rungs,
+        least: 1,
+        spacing,
+        first: 1,
+      }),
+    },
+    joins: {},
+    ports: {
+      origin: AutoMovieArchetypePart.ref("start", "origin"),
+      rung: { use: "bar", name: "rung", each: "copy" },
+    },
+    sites: { rung: { use: "bar", name: "rung", each: "copy" } },
+  });
   const uses: Record<string, IAutoMoviePartUse> = {
-    rungs: AutoMovieArchetypePart.course(AutoMovieArchetypePart.use(rungLeaf), {
-      shape: { type: "line", along: "x", align: "min" },
-      count: rungs,
-      least: 0,
-      spacing,
-      first: 1,
-    }),
+    rungs: AutoMovieArchetypePart.use(course),
   };
   const joins: Record<string, IAutoMoviePartFixed> = {
     rungs: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("ladder", "rungs"), AutoMovieArchetypePart.ref("rungs", "origin")),
@@ -135,14 +161,11 @@ export function declareLadderPart(params: AutoMovieArchetypeLadder.IPartParams =
     },
   });
 
-  const numeric: Record<string, number> = {};
-  for (const [k, v] of Object.entries({ rungs, spacing, width, rungDiameter, mass, lean })) {
-    if (typeof v === "number") numeric[k] = v;
-  }
   const leanDeg: M = AutoMovieArchetypeMeasure.product([-1, AutoMovieArchetypeMeasure.asin(lean)]);
 
   return AutoMovieArchetypePart.assemble({
     base: "root",
+    ...(Object.keys(bindings).length === 0 ? {} : { bindings }),
     draw: AutoMovieArchetypeDraw.draw<Dimension>({
       family: "ladder",
       units: LADDER_UNITS,

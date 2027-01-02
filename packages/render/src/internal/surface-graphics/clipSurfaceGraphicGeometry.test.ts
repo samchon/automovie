@@ -169,4 +169,40 @@ describe("clipSurfaceGraphicGeometry", (): void => {
     // Old code accessed `cell.a` 4x per triangle x cell (160 reads for 20 triangles x 2 cells).
     assert.equal(cellVertexReads, baseCells.length);
   });
+
+  test("reuses one planar index across two keys", (): void => {
+    const cells: ISurfaceOutlineCell[] = cutSurfaceOutline([
+      { x: -1, z: -1 },
+      { x: 1, z: -1 },
+      { x: 1, z: 1 },
+      { x: -1, z: 1 },
+    ]);
+    const clip: ISurfaceClip = prepareSurfaceClip(cells);
+    const tree = clip.tree;
+    const first: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
+      createSurfaceGraphicQuad(2, 2, { x: 0, y: 0, width: 2, height: 2 }),
+      clip,
+    );
+    const second: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
+      createSurfaceGraphicQuad(2, 2, { x: -0.25, y: 0, width: 1, height: 1 }),
+      clip,
+    );
+    assert.equal(clip.tree, tree);
+    const firstFresh: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
+      createSurfaceGraphicQuad(2, 2, { x: 0, y: 0, width: 2, height: 2 }),
+      prepareSurfaceClip(cells),
+    );
+    const secondFresh: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
+      createSurfaceGraphicQuad(2, 2, { x: -0.25, y: 0, width: 1, height: 1 }),
+      prepareSurfaceClip(cells),
+    );
+    assert.deepEqual(
+      Array.from(first.getAttribute("position").array),
+      Array.from(firstFresh.getAttribute("position").array),
+    );
+    assert.deepEqual(
+      Array.from(second.getAttribute("position").array),
+      Array.from(secondFresh.getAttribute("position").array),
+    );
+  });
 });

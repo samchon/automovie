@@ -368,3 +368,32 @@ it("rejects a thumb root above the palm", () => {
   const cut = cutGarment(AutoMovieArchetypeHandwear.draft(undefined, { ...params, thumbBase: 0.08 }));
   assert.ok(!cut.success && cut.errors.some((e) => e.path.includes("thumbBase")));
 });
+
+it("routes explicit hand and digit ring overrides to custom wearer rings", () => {
+  const fingers = params.fingers.map((digit, index) => ({ ...digit, ring: `customFinger${index}` }));
+  const custom = AutoMovieArchetypeHandwear.draft(undefined, {
+    ...params,
+    side: "left",
+    hand: "customHand",
+    thumb: { ...params.thumb, ring: "customThumb" },
+    fingers,
+  });
+  const cut = cutGarment(custom);
+  assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+  assert.deepEqual(cut.value.holds.map(({ opening, around }) => [opening, around]), [["wrist", "customHand"]]);
+  assert.equal(cut.value.placements.palm!.around, "customHand");
+  assert.equal(cut.value.placements.back!.around, "customHand");
+  assert.equal(cut.value.placements["thumb.palm"]!.around, "customThumb");
+  for (let index = 0; index < 4; index++) {
+    assert.equal(cut.value.placements[`finger${index}.palm`]!.around, `customFinger${index}`);
+    assert.equal(cut.value.placements[`finger${index}.back`]!.around, `customFinger${index}`);
+  }
+  for (const side of ["left", "right"] as const) {
+    const standard = cutGarment(AutoMovieArchetypeHandwear.draft(undefined, { ...params, side }));
+    assert.ok(standard.success);
+    assert.deepEqual(standard.value.holds.map(({ opening, around }) => [opening, around]), [["wrist", `${side}Hand`]]);
+    assert.equal(standard.value.placements["thumb.palm"]!.around, `${side}Thumb`);
+    assert.equal(standard.value.placements["finger0.palm"]!.around, `${side}Index`);
+    assert.equal(standard.value.placements["finger3.palm"]!.around, `${side}Little`);
+  }
+});

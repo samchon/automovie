@@ -1,3 +1,6 @@
+import { TISSUE_BOX_REFERENCE } from "./TISSUE_BOX_REFERENCE";
+import { TISSUE_BOX_COLORS } from "./TISSUE_BOX_COLORS";
+import { TISSUE_BOX_UNITS } from "./TISSUE_BOX_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -19,11 +22,11 @@ const PACKED = { carton: 215, tissue: 160 } as const;
 
 /** A carton with a stack of tissues and the top one standing through its slot. */
 export function declareTissueBoxPart(
-  params: AutoMovieArchetypeTissueBox.IPartParams,
-  reference: typeof AutoMovieArchetypeTissueBox.REFERENCE,
-  colors: typeof AutoMovieArchetypeTissueBox.COLORS,
-  units: typeof AutoMovieArchetypeTissueBox.UNITS,
+  params: AutoMovieArchetypeTissueBox.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeTissueBox.REFERENCE = TISSUE_BOX_REFERENCE;
+  const colors: typeof AutoMovieArchetypeTissueBox.COLORS = TISSUE_BOX_COLORS;
+  const units: typeof AutoMovieArchetypeTissueBox.UNITS = TISSUE_BOX_UNITS;
   const kind = params.kind ?? "rectangular";
   const row = kind === "cube" ? reference.cube : reference.rectangular;
   const sizeOf = (key: string): M | undefined =>
@@ -86,7 +89,7 @@ export function declareTissueBoxPart(
   const box = (name: string, w: M, h: M, d: M, at: readonly [M, M, M], m: SolidMatter): void => {
     ports[`${name}Mount`] = {
       frame: AutoMovieArchetypeLocalFrame.turns(at, []),
-      accepts: "base",
+      accepts: "support",
     };
     const leaf = AutoMovieArchetypePart.leaf({
       element: { ...m, shape: { type: "box", width: w, height: h, depth: d } },
@@ -199,7 +202,7 @@ export function declareTissueBoxPart(
   const stroke: M = AutoMovieArchetypeMeasure.difference(height, stackTop);
   ports.tipMount = {
     frame: AutoMovieArchetypeLocalFrame.turns([0, tipBase, 0], []),
-    accepts: "base",
+    accepts: "support",
   };
   const leftGrip = AutoMovieArchetypeContact.pad({
     frame: AutoMovieArchetypeLocalFrame.facing([halfLength, AutoMovieArchetypeMeasure.product([0.5, height]), 0], [1, 0, 0], [0, 0, 1]),

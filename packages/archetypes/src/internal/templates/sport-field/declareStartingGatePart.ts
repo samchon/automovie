@@ -88,7 +88,7 @@ export function declareStartingGatePart(input: {
     const gatePorts: Record<string, IAutoMoviePartPort> = {};
     for (const [end, z] of ends) {
       const name = `${end}Beam`;
-      gatePorts[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns([0, beamY, z], []), accepts: "base" };
+      gatePorts[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns([0, beamY, z], []), accepts: "support" };
       uses[name] = AutoMovieArchetypePart.use(makeLeaf({ type: "box", width: beamW, height: partition, depth: partition }, colors.frame, SPORT_FIELD_DRAWINGS.tubeX));
       joins[name] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("gate", `${name}Mount`), AutoMovieArchetypePart.ref(name, "base"));
     }
@@ -100,12 +100,12 @@ export function declareStartingGatePart(input: {
     const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
     const gatePorts: Record<string, IAutoMoviePartPort> = {};
     const pName = `partition${suffix}`;
-    gatePorts[`${pName}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns([atX, midDoor, halfDepth], []), accepts: "base" };
+    gatePorts[`${pName}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns([atX, midDoor, halfDepth], []), accepts: "support" };
     uses[pName] = AutoMovieArchetypePart.use(makeLeaf({ type: "box", width: partition, height: doorHeight, depth }, colors.partition, SPORT_FIELD_DRAWINGS.matX));
     joins[pName] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("gate", `${pName}Mount`), AutoMovieArchetypePart.ref(pName, "base"));
     for (const [end, z] of ends) {
       const postName = `${end}Post${suffix}`;
-      gatePorts[`${postName}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns([atX, 0, z], []), accepts: "base" };
+      gatePorts[`${postName}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns([atX, 0, z], []), accepts: "support" };
       uses[postName] = AutoMovieArchetypePart.use(makeLeaf({ type: "tube", stations: [{ y: 0, outer: halfPart }, { y: height, outer: halfPart }] }, colors.frame, SPORT_FIELD_DRAWINGS.cappedPost));
       joins[postName] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("gate", `${postName}Mount`), AutoMovieArchetypePart.ref(postName, "base"));
     }

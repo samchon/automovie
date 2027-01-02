@@ -1,9 +1,10 @@
-/** Reason an inter-space link was refused at the asked instant (#8813). */
+/** Reason a link or joined route was refused at the asked instant (#8813). */
 export interface IJoinedLinkRefusal {
-  /** Identifier of the refused inter-space link. */
+  /** Identifier of the refused link, empty for a route length overflow. */
   readonly linkId: string;
-  /** Category of physical or directional limit that blocked traversal. */
+  /** Limit that blocked traversal or representation of the total length. */
   readonly kind:
+    | "length"
     | "missing-port"
     | "reach"
     | "control"
@@ -16,6 +17,6 @@ export interface IJoinedLinkRefusal {
   readonly measured: number | null;
   /** Allowed limit when applicable. */
   readonly limit: number | null;
-  /** Human-readable diagnostic naming the link and measured value. */
+  /** Diagnostic naming the link or route endpoints. */
   readonly message: string;
 }

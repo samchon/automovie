@@ -96,23 +96,26 @@ export function prepareFramePlayer(
       ...new Set(asked.flatMap(presentParts)),
     ];
     const based = basedFrames(asked);
-    const delayed: readonly IAutoMovieResolvedFrameDerived[] = asked
-      .flatMap(liveParts)
-      .filter((part): part is IAutoMovieResolvedFrameDerived =>
-        part.type === "derived" && part.rule.type === "delayed");
+    // Held and delayed frames read their masses in their own recursive call.
+    const live = asked.flatMap(liveParts);
+    const needsMass = live.some((part) => part.type === "derived" && part.rule.type === "mass");
+    const delayed: readonly IAutoMovieResolvedFrameDerived[] = live.filter(
+      (part): part is IAutoMovieResolvedFrameDerived =>
+        part.type === "derived" && part.rule.type === "delayed",
+    );
     const held: readonly IAutoMovieResolvedFrameDerived[] = own.filter(
       (part): part is IAutoMovieResolvedFrameDerived =>
         part.type === "derived" && part.rule.type === "held",
     );
     const hasLoose: boolean = own.some((part) => part.type === "loose");
-    return { present, based, delayed, held, own, hasLoose };
+    return { present, based, delayed, held, own, hasLoose, needsMass };
   };
   const defaultTable: IPreparedAsked = buildAskedTable(frames);
   const canonicalHeld: ReadonlySet<IAutoMovieResolvedFrameDerived> = new Set(
     defaultTable.held,
   );
   // Reusable 1-element scratch buffer; only used after recursive `place` calls complete.
-  const shareBuf: Float64Array = new Float64Array(1);
+  let shareBuf: Float64Array | undefined;
   // Memoize only canonical `held` frames from the prepared graph so ad-hoc asked arrays never grow memory.
   const heldCache: Map<
     IAutoMovieResolvedFrameDerived,
@@ -125,7 +128,7 @@ export function prepareFramePlayer(
     reader: IFrameReader,
     ...[asked, second, side]: Parameters<IFramePlayer["place"]>
   ): ReturnType<IFramePlayer["place"]> => {
-    const { present, based, delayed, held, own, hasLoose } =
+    const { present, based, delayed, held, own, hasLoose, needsMass } =
       asked === frames ? defaultTable : buildAskedTable(asked);
     for (let i: number = 0; i < present.length; ++i) {
       const absent: IMeasureOpen | null = missingBody(
@@ -228,24 +231,24 @@ export function prepareFramePlayer(
     }
     const sweptLinks: IFrameReading = reader(second, side);
     const sweptBases: IFrameReading | undefined = laid?.(second, side);
-    // Reuse section-precomputed active relation indices and evaluate each lead share curve.
-    const activeRelations: AutoMovieKinematicsFrameReading.IRelation[] = [];
-    for (let i: number = 0; i < sweptLinks.relations.length; ++i) {
+    // Only a mass frame follows the active shares to find carried bodies.
+    const count = needsMass ? sweptLinks.relations.length : 0;
+    let activeRelations: AutoMovieKinematicsFrameReading.IRelation[] | undefined;
+    for (let i: number = 0; i < count; ++i) {
       const relation = context.motion.relations[sweptLinks.relations[i]!]!;
       if (!holdsAt(relation.interval, second, side)) continue;
-      shareBuf[0] = 1;
-      if (relation.lead >= 0)
+      let lead = 1;
+      if (relation.lead >= 0) {
+        shareBuf ??= new Float64Array(1);
         AutoMovieGeometryCubicPieceOperations.readStagedCurve(
           context.motion.curves[relation.lead]!,
           second,
           side,
           shareBuf,
         );
-      activeRelations.push({
-        a: relation.a,
-        b: relation.b,
-        lead: shareBuf[0]!,
-      });
+        lead = shareBuf[0]!;
+      }
+      (activeRelations ??= []).push({ a: relation.a, b: relation.b, lead });
     }
     const looseTracks: readonly ILooseTrack[] =
       !hasLoose || reader.playback === undefined
@@ -259,7 +262,7 @@ export function prepareFramePlayer(
         : [];
     const answer = AutoMovieKinematicsFrameReading.place({
       bodies,
-      relations: activeRelations,
+      relations: activeRelations ?? NO_RELATIONS,
       loose,
       frames: asked,
       links: sweptLinks.sweeps,
@@ -273,6 +276,9 @@ export function prepareFramePlayer(
     place: (asked, second, side) => placeIn(played, asked, second, side),
   };
 }
+
+const NO_RELATIONS: readonly AutoMovieKinematicsFrameReading.IRelation[] = [];
+
 interface IPreparedAsked {
   readonly present: readonly number[];
   readonly based: ReturnType<typeof basedFrames>;
@@ -280,6 +286,7 @@ interface IPreparedAsked {
   readonly held: readonly IAutoMovieResolvedFrameDerived[];
   readonly own: readonly IAutoMovieResolvedFrame[];
   readonly hasLoose: boolean;
+  readonly needsMass: boolean;
 }
 
 /** Bodies that a frame reads at its own second in this motion, so not those of another moment or of another movement. */

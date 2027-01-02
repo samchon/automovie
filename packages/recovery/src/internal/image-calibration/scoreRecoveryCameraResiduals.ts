@@ -15,7 +15,8 @@ export function scoreRecoveryCameraResiduals(
     const residual: number | null = residuals[at]!;
     if (residual === null) continue;
     const magnitude: number = Math.abs(residual);
-    if (magnitude <= thresholdPx) {
+    // An unbounded cutoff still requires a representable residual.
+    if (magnitude < Infinity && magnitude <= thresholdPx) {
       indices.push(at);
       values.push(magnitude);
     }

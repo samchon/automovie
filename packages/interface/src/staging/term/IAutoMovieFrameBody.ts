@@ -9,18 +9,22 @@ export interface IAutoMovieFrameBody {
   readonly body: string;
 
   /**
-   * A public site or public link of the body. Absent, it is the root link.
+   * A public site or public link of the body, or the place named by
+   * {@link surface}. Omitting both fields selects the root link.
    *
    * On a hand-written rig, links and sites share one namespace. On a body made
    * of parts, only what the outermost part publishes (its public sites, its
-   * root link and the links of its own joints) is reachable here; nested
-   * internal paths and synthetic suffixes are never public names.
+   * root link and the links of its own joints) is reachable here. Resolve
+   * the entire published name literally, including any trailing `#contact`.
+   * Neither nested internal paths nor generated suffixes publish a frame.
    */
   readonly frame?: string;
 
   /**
-   * Explicitly addresses a place's ground or surface patch without synthetic
-   * suffixes on {@link frame}. Absent addresses the named site or link directly.
+   * Select a place's ground or its flat, hole-free patch. Give the same
+   * `spaceId/surfaceId` in {@link frame} for either role. A missing frame or
+   * unavailable role gives a finding, even if a site has the same spelling.
+   * Omit this field to address the named site or link directly.
    */
   readonly surface?: "ground" | "patch";
 

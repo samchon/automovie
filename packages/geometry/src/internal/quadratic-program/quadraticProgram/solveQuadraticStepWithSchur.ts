@@ -1,5 +1,8 @@
 import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
 import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
+import { SAFE_OPERAND_BOUND } from "../SAFE_OPERAND_BOUND";
+import { SPLIT_FACTOR } from "../SPLIT_FACTOR";
+import { addCompensatedProduct } from "../addCompensatedProduct";
 import type { IQuadraticStepSchur } from "./IQuadraticStepSchur";
 import type { IQuadraticStepWorkspace } from "./IQuadraticStepWorkspace";
 import type { QuadraticData } from "./QuadraticData";
@@ -21,7 +24,7 @@ export function solveQuadraticStepWithSchur(
   mu: number,
   damping: number,
   prepareSchur: () => IQuadraticStepSchur,
-  { rhs, offset, direction }: IQuadraticStepWorkspace,
+  { rhs, offset, direction, sum }: IQuadraticStepWorkspace,
   affine?: IAutoMovieQuadraticState,
   precomputed?: Float64Array,
 ): IAutoMovieQuadraticState | undefined {
@@ -73,24 +76,59 @@ export function solveQuadraticStepWithSchur(
   if (affine !== undefined) rk += damping * affine.tau * affine.kappa;
   const { normalizedHessian, denominator }: IQuadraticStepSchur = prepareSchur();
 
-  let num: number = contraction * reading.rt - rk / state.tau;
+  // As in the denominator, opposing bound multipliers can dwarf the
+  // homogeneous residual. Keep the product tails through the whole dot.
+  sum[0] = -rk / state.tau;
+  sum[1] = 0;
+  addCompensatedProduct(sum, 0, contraction, reading.rt);
   const dataQ: Float64Array = data.q;
   const dataB: Float64Array = data.b;
   for (let column: number = 0; column < n; column++) {
     const vCol: number = variable[column]!;
-    num += (dataQ[column]! + 2 * normalizedHessian[column]!) * vCol;
+    addCompensatedProduct(sum, 0, dataQ[column]!, vCol);
+    addCompensatedProduct(sum, 0, 2 * normalizedHessian[column]!, vCol);
   }
   for (let row: number = 0; row < m; row++)
-    num += dataB[row]! * variable[n + row]!;
-  const tau: number = num / denominator;
+    addCompensatedProduct(sum, 0, dataB[row]!, variable[n + row]!);
+  const tau: number = (sum[0]! + sum[1]!) / denominator;
   const kappa: number = -(rk + state.kappa * tau) / state.tau;
 
   // All affine components have now been read into the combined RHS.
   const { x, z, s }: IAutoMovieQuadraticState = direction;
   for (let column: number = 0; column < n; column++)
     x[column] = variable[column]! + tau * constant[column]!;
+  // The paired predictor and the in-place corrector can share one
+  // split of this step's tau across the bounded row products.
+  const bounded: boolean =
+    (precomputed !== undefined || affine === direction) &&
+    typeof m === "number" &&
+    m > 1 &&
+    Math.abs(tau) <= SAFE_OPERAND_BOUND;
+  let tauHigh: number = 0;
+  let tauLow: number = 0;
+  if (bounded) {
+    const splitTau: number = SPLIT_FACTOR * tau;
+    tauHigh = splitTau - (splitTau - tau);
+    tauLow = tau - tauHigh;
+  }
   for (let row: number = 0; row < m; row++) {
-    const zRow: number = variable[n + row]! + tau * constant[n + row]!;
+    sum[0] = variable[n + row]!;
+    sum[1] = 0;
+    const c: number = constant[n + row]!;
+    if (bounded && typeof c === "number" && Math.abs(c) <= SAFE_OPERAND_BOUND) {
+      const splitC: number = SPLIT_FACTOR * c;
+      const cHigh: number = splitC - (splitC - c);
+      const cLow: number = c - cHigh;
+      const product: number = tau * c;
+      const productError: number =
+        tauLow * cLow - (product - tauHigh * cHigh - tauLow * cHigh - tauHigh * cLow);
+      const high: number = sum[0]!;
+      const whole: number = high + product;
+      const virtual: number = whole - high;
+      sum[0] = whole;
+      sum[1] += high - (whole - virtual) + (product - virtual) + productError;
+    } else addCompensatedProduct(sum, 0, tau, c);
+    const zRow: number = sum[0]! + sum[1]!;
     z[row] = zRow;
     if (row >= equalities)
       s[row] = -offset[row]! - (stateS[row]! / stateZ[row]!) * zRow;

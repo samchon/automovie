@@ -496,6 +496,7 @@ export function prepareRidingPlaces(
         baseStage.placements.slice();
       const nextSpaces: IAutoMovieEnvironment.ISpace[] =
         baseStage.spaces.slice();
+      let remainingSpaces: Map<string, number> | undefined;
       let remaining: Map<string, number> | undefined;
       for (const [rideId, delta] of deltas) {
         const binding: IRidingPlaceBinding = bindingById.get(rideId)!;
@@ -516,10 +517,18 @@ export function prepareRidingPlaces(
             frame: applyDelta(prev.frame),
           };
         }
-        for (const index of binding.spaceIndices) {
-          const prev: IAutoMovieEnvironment.ISpace | undefined =
-            nextSpaces[index];
-          if (prev === undefined) continue;
+        for (const original of binding.spaceIndices) {
+          const rest = stage.spaces[original]!;
+          let index: number | undefined = original;
+          const current = nextSpaces[index];
+          if (current?.id !== rest.id || current.path.length !== rest.path.length ||
+              current.path.some((part, i) => part !== rest.path[i])) {
+            remainingSpaces ??= new Map(nextSpaces.map(({ id, path }, i) =>
+              [JSON.stringify([id, path]), i] as const));
+            index = remainingSpaces.get(JSON.stringify([rest.id, rest.path]));
+            if (index === undefined) continue;
+          }
+          const prev = nextSpaces[index]!;
           nextSpaces[index] = {
             ...prev,
             frame: applyDelta(prev.frame ?? IDENTITY_FRAME),

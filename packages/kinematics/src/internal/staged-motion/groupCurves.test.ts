@@ -153,6 +153,25 @@ test("one piece gives both sides of a repeated curve without copying its other k
   }
 });
 
+test("a single pass with finite pieces keeps both sides when its total duration overflows", () => {
+  const half = 2 ** 1023;
+  const slope = 1 / half;
+  const curve: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(-half, 0, half),
+    coefficients: Float64Array.of(2, slope, 0, 0, 5, -slope, 0, 0),
+  };
+  for (const side of ["left", "right"] as const)
+    for (const only of [null, { second: 0, side }]) {
+      const value = new Float64Array(1);
+      const rate = new Float64Array(1);
+      const groups = groupCurves([curve], Int32Array.of(0), value, only);
+      for (const cursor of [undefined, Int32Array.of(0), Int32Array.of(1)]) {
+        evaluateGroups(groups, 0, side, value, rate, cursor);
+        assert.deepEqual([value[0], rate[0]], side === "left" ? [3, slope] : [5, -slope]);
+      }
+    }
+});
+
 test("the final safe pass keeps the incoming and outgoing pieces distinct", () => {
   const period = Number.EPSILON / 4;
   const unsafe = 1 / period;

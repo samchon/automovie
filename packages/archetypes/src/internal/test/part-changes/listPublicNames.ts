@@ -10,11 +10,13 @@ type Entry =
  * The names that a part publishes under one map, whichever of its choices hold.
  *
  * An entry that names every copy of a use gives one name per copy, where the use states its
- * copies as numbers. The copies that only the draw decides are left out.
+ * copies as numbers. When the draw decides a nested course count, paired sites
+ * provide the public suffixes to request alongside the statically named ports.
  */
 export function listPublicNames(
   source: IAutoMoviePart,
   field: "ports" | "controls",
+  sites: readonly string[] = [],
 ): readonly string[] {
   if (source.type !== "assembly")
     return field === "ports" && source.type !== "import" ? Object.keys(source.ports) : [];
@@ -57,9 +59,18 @@ export function listPublicNames(
           ? Array.from({ length: count }, (_, i) => first + i)
           : []);
       for (const key of keys) names.add(`${name}${String(key)}`);
-      if (keys.length === 0 && use.part.type !== "reference")
-        for (const inner of listPublicNames(use.part, field))
+      if (keys.length === 0 && use.part.type !== "reference") {
+        const paired = field === "ports" ? row.sites?.[name] : undefined;
+        const resolved = paired && "each" in paired && paired.each === "copy" &&
+          paired.use === ref.use && paired.name === ref.name
+          ? sites.filter((id) => id.startsWith(name) && /^\d+$/.test(id.slice(name.length)))
+          : [];
+        for (const id of resolved) names.add(id);
+        for (const inner of listPublicNames(use.part, field)) {
+          if (resolved.length && inner === ref.name) continue;
           if (inner.startsWith(ref.name)) names.add(`${name}${inner.slice(ref.name.length)}`);
+        }
+      }
     }
   }
   return [...names];

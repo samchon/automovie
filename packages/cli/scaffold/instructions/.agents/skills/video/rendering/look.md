@@ -1,6 +1,8 @@
 # Direct film look
 
-Complete [coarse staging and commissioned detail](../../development/entities.md#detail) across the full assignment. In verification, inspect coarse staging first, then the detailed look in the decisive passage and the rest of the film.
+Complete [coarse staging and commissioned detail](../../development/entities.md#detail) across the full assignment.
+
+In verification, inspect coarse staging first, then the detailed look in the decisive passage and the rest of the film.
 
 Choose forms for the nearest required view. [Source, generate or build](../../3d-modeling/SKILL.md) required detail and finish [materials](../../3d-modeling/parts.md#materials) under scene light.
 
@@ -22,12 +24,16 @@ Keep walkable surfaces, openings and handholds where staging expects them. Repla
 
 Motivate key light from the set. Stage a light whenever a [flame or screen](../../development/entities.md#flames-screens-and-lettering) must cast direct light. Follow [asset sources](../../3d-modeling/sources.md) for environment maps.
 
-Light one representative shot first. Match neighbors in cut order. Adjust competing contrast before overall exposure. Diagnose losses by comparing [clay and beauty](../../visual-debugging/capture.md#conditions) from one camera.
+Light one representative shot first. Match neighbors in cut order. Adjust competing contrast before overall exposure.
+
+Diagnose losses by comparing [clay and beauty](../../visual-debugging/capture.md#conditions) from one camera.
 
 For missing shadows, verify `environment.shadows.enabled`, `castShadow` on directional, point or spot lights and shadow bounds around the caster.
 
 Set `shading.occlusion` with a radius at the gap's scale when indirect light obscures contacts.
 
-For diffuse bounce, put static geometry and lights on the probes' layer. Exclude moving actors. Place probes in lit open space. Increment the revision on changes and check for leaks or halos.
+For diffuse bounce, put static geometry and lights on the probes' layer. Exclude moving actors.
+
+Place probes in lit open space. Increment the revision on changes and check for leaks or halos.
 
 Add a medium to the scene's `media` when haze, smoke or steam should catch light or attenuate depth. Check what it obscures throughout the camera move.

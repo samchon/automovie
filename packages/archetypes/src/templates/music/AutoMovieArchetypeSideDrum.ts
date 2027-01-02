@@ -1,3 +1,5 @@
+import { SIDE_DRUM_BANDS } from "../../internal/templates/side-drum/SIDE_DRUM_BANDS";
+import { SIDE_DRUM_REFERENCE } from "../../internal/templates/side-drum/SIDE_DRUM_REFERENCE";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -6,14 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareSideDrumPart } from "../../internal/templates/side-drum/declareSideDrumPart";
-import { AutoMovieArchetypeDraw } from "../../primitives/assembly/AutoMovieArchetypeDraw";
-import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
-
-const SONOR_SOURCE = {
-  type: "web" as const,
-  title: "Sonor marching snare drum specification",
-  address: "https://www.sonor.com/",
-} as const;
 
 /** Declares a side drum with its two skins, hoops and snares. */
 export namespace AutoMovieArchetypeSideDrum {
@@ -31,18 +25,10 @@ export namespace AutoMovieArchetypeSideDrum {
   };
 
   /** The published figures of a side drum. */
-  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> = {
-    diameter: AutoMovieArchetypeDraw.value("m", 14 * AutoMovieArchetypeUnits.INCH, SONOR_SOURCE),
-    depth: AutoMovieArchetypeDraw.value("m", AutoMovieArchetypeUnits.FOOT, SONOR_SOURCE),
-    mass: AutoMovieArchetypeDraw.value("kg", 6, SONOR_SOURCE),
-  };
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> = SIDE_DRUM_BANDS;
 
   /** One drum in metres and kilograms. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    diameter: 14 * AutoMovieArchetypeUnits.INCH,
-    depth: AutoMovieArchetypeUnits.FOOT,
-    mass: 6,
-  };
+  export const REFERENCE: Readonly<Record<Dimension, number>> = SIDE_DRUM_REFERENCE;
 
   /** The affordance ids. */
   export type Affordance = "head" | "sling";

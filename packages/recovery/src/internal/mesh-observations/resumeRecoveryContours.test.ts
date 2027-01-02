@@ -1,3 +1,4 @@
+import { AutoMovieRecoveryObservation } from "../../observation/AutoMovieRecoveryObservation";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -55,6 +56,23 @@ describe("resumeRecoveryContours", (): void => {
     fitPolicies: [policy],
     targets: [{ coordinateMm: 1, contourIndex: 0 }],
   };
+
+  test("publishes one patch per original failure and names duplicate policies and requests", () => {
+    const resume = AutoMovieRecoveryObservation.resumeContours;
+    const options = { curveFormat: "bezier" as const };
+    const baseline = resume(input, options);
+    assert.ok(baseline.success);
+    const duplicate = resume({
+      ...input, fitPolicies: [policy, { ...policy, sourceOrientationSign: -1 }],
+      targets: [...input.targets, ...input.targets, { coordinateMm: 1, contourIndex: 0.5 }],
+    }, options);
+    assert.ok(!duplicate.success && duplicate.value);
+    assert.deepEqual(duplicate.errors.map(({ path }) => path),
+      ["$input.fitPolicies[1]", "$input.targets[1]", "$input.targets[2]"]);
+    assert.deepEqual(duplicate.value.targets, baseline.value.targets);
+    assert.deepEqual(duplicate.value.fits, baseline.value.fits);
+    assert.deepEqual(resume(input, options), baseline);
+  });
 
   test("refits a failed raw contour with one span per actual raw edge", (): void => {
     const phases: string[] = [];
@@ -118,6 +136,55 @@ describe("resumeRecoveryContours", (): void => {
         assert.equal(outcome.patchCurveIndex, 0);
       }
     }
+  });
+
+  test("refuses duplicate saved planes before recutting and keeps the first admissible section", (): void => {
+    let reads = 0;
+    const measured: IAutoMovieRecoveryContourResumeInput = {
+      ...input,
+      triangles: input.triangles.map((triangle) => new Proxy(triangle, {
+        get(target, key, receiver): unknown {
+          ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      })),
+    };
+    const single = resumeRecoveryContours(measured, { curveFormat: "bezier" });
+    const singleReads = reads;
+    assert.ok(singleReads > 0);
+    reads = 0;
+    const duplicate = resumeRecoveryContours({
+      ...measured,
+      savedSections: [saved, { ...saved, observationIdentity: "other" }],
+    }, { curveFormat: "bezier" });
+    assert.equal(duplicate.type, "partial");
+    assert.equal(duplicate.success, false);
+    assert.deepEqual(duplicate.errors.map(({ path }) => path), ["$input.savedSections[1]"]);
+    assert.match(duplicate.errors[0]!.reason, /repeats an earlier admitted plane/u);
+    assert.deepEqual(duplicate.value?.sections.map(({ coordinateMm }) => coordinateMm), [1]);
+    assert.equal(duplicate.value?.fits.length, single.value?.fits.length);
+    assert.equal(reads, singleReads, "the duplicate plane must not be recut");
+    const failedFirst: IAutoMovieRecoverySavedSection = { ...saved, sourceLineage: [] };
+    reads = 0;
+    const recovered = resumeRecoveryContours({
+      ...measured,
+      savedSections: [failedFirst, saved],
+    }, { curveFormat: "bezier" });
+    assert.equal(recovered.type, "partial");
+    if (recovered.success) assert.fail("expected a partial failure");
+    assert.deepEqual(recovered.errors.map(({ path }) => path), ["$input.savedSections[0]"]);
+    assert.equal(recovered.value?.fits.length, single.value?.fits.length);
+    assert.equal(reads, singleReads, "the failed plane must not be cut again for the valid retry");
+    assert.deepEqual(recovered.value?.fits, single.value?.fits);
+    reads = 0;
+    const moved = { ...measured, verticesMm: measured.verticesMm.map(
+      ([x, y, z]): [number, number, number] => [x * 2, y, z],
+    ) };
+    const changed = resumeRecoveryContours(moved, { curveFormat: "bezier" });
+    assert.ok(changed.success && reads > 0);
+    assert.notDeepEqual(changed.value.fits, single.value?.fits);
+    assert.deepEqual(changed, resumeRecoveryContours({ ...moved, triangles: input.triangles }, { curveFormat: "bezier" }));
+    assert.deepEqual(resumeRecoveryContours(input, { curveFormat: "bezier" }), single);
   });
 
   test("leaves out foreign sections, unfailed targets and unused policies and cancels before work", (): void => {

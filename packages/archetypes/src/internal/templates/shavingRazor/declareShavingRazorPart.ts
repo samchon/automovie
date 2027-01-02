@@ -1,3 +1,7 @@
+import { SHAVING_RAZOR_MODELS } from "./SHAVING_RAZOR_MODELS";
+import { SHAVING_RAZOR_REFERENCE } from "./SHAVING_RAZOR_REFERENCE";
+import { SHAVING_RAZOR_COLORS } from "./SHAVING_RAZOR_COLORS";
+import { SHAVING_RAZOR_UNITS } from "./SHAVING_RAZOR_UNITS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
@@ -12,13 +16,12 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A razor along +Z with a handle grip and a hinged pivoting cartridge head. */
 export function declareShavingRazorPart(
-  params: AutoMovieArchetypeShavingRazor.IPartParams,
-  models: typeof AutoMovieArchetypeShavingRazor.MODELS,
-  reference: typeof AutoMovieArchetypeShavingRazor.REFERENCE,
-  _buildInput: typeof AutoMovieArchetypeShavingRazor.BUILD,
-  colorsInput: typeof AutoMovieArchetypeShavingRazor.COLORS,
-  units: typeof AutoMovieArchetypeShavingRazor.UNITS,
+  params: AutoMovieArchetypeShavingRazor.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const models: typeof AutoMovieArchetypeShavingRazor.MODELS = SHAVING_RAZOR_MODELS;
+  const reference: typeof AutoMovieArchetypeShavingRazor.REFERENCE = SHAVING_RAZOR_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeShavingRazor.COLORS = SHAVING_RAZOR_COLORS;
+  const units: typeof AutoMovieArchetypeShavingRazor.UNITS = SHAVING_RAZOR_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const model = params.model ?? "gilletteMach3";
   const row = models[model];
@@ -71,13 +74,13 @@ export function declareShavingRazorPart(
   const suppliedHandle = params.handle !== undefined;
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    handleMount: { frame: alongZ, accepts: "base" },
+    handleMount: { frame: alongZ, accepts: "support" },
     cartridgeMount: {
       frame: AutoMovieArchetypeLocalFrame.turns(
         [0, 0, AutoMovieArchetypeMeasure.sum([handleLength, AutoMovieArchetypeMeasure.product([0.5, headLength])])],
         [{ axis: "z", degrees: 90 }],
       ),
-      accepts: "base",
+      accepts: "support",
     },
   };
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = suppliedHandle
@@ -110,10 +113,7 @@ export function declareShavingRazorPart(
         : ("part" in params.handle
             ? AutoMovieArchetypePart.use(params.handle.part, {
                 ...params.handle,
-                slot: {
-                  ...(params.handle.slot ?? {}),
-                  demand: { mount: "base", sites: { grip: { surface: "point" } } },
-                },
+                slot: AutoMovieArchetypePart.slot(params.handle.slot, { mount: "base", sites: { grip: { surface: "point" } } }),
               })
             : AutoMovieArchetypePart.use(params.handle, {
                 slot: { demand: { mount: "base", sites: { grip: { surface: "point" } } } },

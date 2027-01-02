@@ -65,13 +65,32 @@ export function keepValue(
     const trial = store.activeTrial;
     const drop = trial?.hold(bytes.buffer);
     const small = bytes.length < AutoMovieGeometryPlainContentOperations.PLAIN_LARGE;
-    trial?.debit("operations", bytes.length);
-    trial?.debit("traversed", bytes.length);
-    const release = small ? trial?.reserve(bytes.length) : undefined;
+    let release: (() => void) | undefined;
+    let digestBytes = 0;
     try {
-      kept.prepared = small
-        ? { digest: null, bytes: bytes.slice(), named: parts }
-        : { digest: AutoMovieGeometryPicture.digestAutoMovieBytes(bytes), bytes: undefined, named: [] };
+      trial?.debit("operations", bytes.length);
+      trial?.debit("traversed", bytes.length);
+      release = small ? trial?.reserve(bytes.length) : undefined;
+      if (small) kept.prepared = { digest: null, bytes: bytes.slice(), named: parts };
+      else {
+        // A projected key can ask for a rig's links without the enclosing
+        // rig. Keep the digests already computed for those children, never
+        // the large buffer or the inline ranges that would require it.
+        const named: AutoMovieGeometryPlainContentOperations.IPart[] = [];
+        const seen = new Set<object>();
+        for (const part of parts) {
+          trial?.debit("dependencies");
+          if (part.digest === null || store.kept.has(part.item) || seen.has(part.item)) continue;
+          seen.add(part.item);
+          digestBytes += 2 * part.digest.length;
+          named.push({ ...part, first: named.length });
+        }
+        kept.prepared = {
+          digest: AutoMovieGeometryPicture.digestAutoMovieBytes(bytes),
+          bytes: undefined,
+          named,
+        };
+      }
     } finally {
       release?.();
       drop?.();
@@ -82,7 +101,7 @@ export function keepValue(
       chargeMetadata(store, kept.encoding, kept.encoding.byteLength);
     }
     // Each named part has an item, a digest, two offsets and a child range.
-    retain(3 * 8 + 2 * (named.digest?.length ?? 0) + named.named.length * 6 * 8);
+    retain(3 * 8 + 2 * (named.digest?.length ?? 0) + named.named.length * 6 * 8 + digestBytes);
     return named;
   }
   const kept: IKept = {

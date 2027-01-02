@@ -1,9 +1,9 @@
+import { DEER_CHOICES } from "../../internal/templates/fauna/animal-parts/DEER_CHOICES";
 import type { IAutoMovieCompilerLocation, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/fauna/authored-measures/kindsOf";
 import { DEER_ANTLERS } from "../../internal/templates/fauna/quadruped-anatomy/DEER_ANTLERS";
 import { DEER_ANTLER_FORM } from "../../internal/templates/fauna/quadruped-anatomy/DEER_ANTLER_FORM";
-import { DEER_COHORTS_MEASURES } from "../../internal/templates/fauna/quadruped-anatomy/DEER_COHORTS_MEASURES";
+
 import { DEER_COLORS } from "../../internal/templates/fauna/quadruped-anatomy/DEER_COLORS";
 import { DEER_CONSTRUCTION } from "../../internal/templates/fauna/quadruped-anatomy/DEER_CONSTRUCTION";
 import type { DeerCohortsName } from "../../internal/templates/fauna/quadruped-anatomy/DeerCohortsName";
@@ -136,9 +136,7 @@ export namespace AutoMovieArchetypeDeer {
   }
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    cohort: kindsOf<DeerCohortsName>(DEER_COHORTS_MEASURES),
-  } as const;
+  export const CHOICES = DEER_CHOICES;
 
   /** What an author may state of a deer that is one part. */
   export interface IPartParams

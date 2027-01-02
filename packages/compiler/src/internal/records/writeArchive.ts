@@ -19,17 +19,22 @@ export function writeArchive(
   const indexed = rows.map(({ reads, ...row }) => {
     trial?.debit("dependencies", 1 + reads.length);
     trial?.debit("traversed", row.answer.byteLength);
+    trial?.checkpoint?.("indexing archive reads");
     return { ...row, reads: reads.map(table.index) };
   });
   const encoded: Uint8Array = AutoMovieGeometryPlainContentOperations.encodePlainContent({
     format: 2, reads: table.reads, rows: indexed,
   }, undefined, undefined, trial).bytes;
+  const size: number = 32 + encoded.length;
+  trial?.checkpoint?.("writing an archive", size);
   const release = trial?.hold(encoded.buffer);
-  const drop = trial?.reserve(32 + encoded.length);
+  let drop: (() => void) | undefined;
   try {
-    const bytes: Uint8Array = new Uint8Array(32 + encoded.length);
     trial?.debit("operations", 2 * encoded.length);
     trial?.debit("traversed", 2 * encoded.length);
+    trial?.checkpoint?.("hashing an archive", size);
+    drop = trial?.reserve(size);
+    const bytes: Uint8Array = new Uint8Array(size);
     writeDigest(bytes, 0, AutoMovieGeometryPicture.digestAutoMovieBytes(encoded));
     bytes.set(encoded, 32);
     return bytes;

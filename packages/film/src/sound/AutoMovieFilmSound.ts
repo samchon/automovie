@@ -31,6 +31,7 @@ import type { IFilmRecordings } from "../internal/film-sound/IFilmRecordings";
 import type * as iMeasureDialogueLipSyncProps from "../internal/film-sound/IMeasureDialogueLipSyncProps";
 import type * as iMixFilmProps from "../internal/film-sound/IMixFilmProps";
 import type * as iMixedFilm from "../internal/film-sound/IMixedFilm";
+import * as filmSoundFindingModule from "../internal/film-sound/filmSoundFinding";
 import { listFilmRecordings } from "../internal/film-sound/listFilmRecordings";
 import * as measureDialogueLipSyncModule from "../internal/film-sound/measureDialogueLipSync";
 import * as mixFilmModule from "../internal/film-sound/mixFilm";
@@ -315,6 +316,25 @@ export namespace AutoMovieFilmSound {
 
   /** A film's sound list on its clock, with the recordings it names. */
   export type IMixFilmProps = iMixFilmProps.IMixFilmProps;
+
+  /** Report the authored or host failure at a film sound input that caused it. */
+  export function filmSoundFinding(
+    path: string,
+    value: unknown,
+    expected: string,
+    reason: string,
+    fix: string,
+    filmTime?: number,
+  ): IAutoMovieVideoEncodingError {
+    return filmSoundFindingModule.filmSoundFinding(
+      path,
+      value,
+      expected,
+      reason,
+      fix,
+      filmTime,
+    );
+  }
 
   /** Decoded recordings, each with the findings of its reader. */
   export type IRecordings = IFilmRecordings;

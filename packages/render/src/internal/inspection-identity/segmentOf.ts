@@ -12,13 +12,16 @@ export function segmentOf(
   frontiers:
     | Map<THREE.Object3D, ReadonlyMap<string, readonly THREE.Object3D[]>>
     | undefined,
+  ordinals?: Map<THREE.Object3D, number>,
 ): string {
   let frontier: ReadonlyMap<string, readonly THREE.Object3D[]> | undefined =
     frontiers?.get(anchor);
   if (frontier === undefined) {
-    frontier = frontierOf(anchor);
+    frontier = frontierOf(anchor, ordinals);
     frontiers?.set(anchor, frontier);
   }
-  const same: readonly THREE.Object3D[] = frontier.get(node.name) ?? [node];
-  return same.length <= 1 ? node.name : `${node.name}#${same.indexOf(node)}`;
+  const same = frontier.get(node.name);
+  if (!same || same.length <= 1) return node.name;
+  const index = ordinals?.get(node);
+  return `${node.name}#${index !== undefined && same[index] === node ? index : same.indexOf(node)}`;
 }

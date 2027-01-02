@@ -1,5 +1,6 @@
+import { PHONE_CHOICES } from "../../internal/templates/phone/device-forms/PHONE_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/phone/authored-measures/kindsOf";
+
 import { declarePhonePart } from "../../internal/templates/phone/device-forms/declarePhonePart";
 import { HANDHELD_DEVICE_UNITS } from "../../internal/templates/phone/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import { PHONE_BUILD } from "../../internal/templates/phone/handheld-electronics/PHONE_BUILD";
@@ -44,8 +45,8 @@ export namespace AutoMovieArchetypePhone {
    *
    * @param params What differs from the maker's phone.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declarePhonePart(params, MODELS, { ...BUILD, ...params.build });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePhonePart(params);
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypePhone}. */
@@ -203,5 +204,5 @@ export namespace AutoMovieArchetypePhone {
   > = PHONE_MODELS;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
+  export const CHOICES = PHONE_CHOICES;
 }

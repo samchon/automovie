@@ -448,16 +448,46 @@ describe("the trees of a wood, each its own", (): void => {
     assert.ok(planting !== undefined);
     return new Map(
       planting.species.map(({ id, model }) => {
-        assert.ok(!("part" in model) && model.type === "model");
+        assert.ok("part" in model);
         const { height, dbh } = requireFixture(
-          environmentCompiler.model.product(model, { type: "dimensions" }),
+          environmentCompiler.model.product(
+            AutoMovieArchetypePart.model(id, model),
+            { type: "dimensions" },
+          ),
         );
+        assert.ok(Number.isFinite(height) && Number.isFinite(dbh), id);
         return [id, { height: height!, dbh: dbh! }];
       }),
     );
   }
   const alike = plants(compile(stand({ variation: 0, species: trees(5, false) })));
   const varied = plants(compile(stand()));
+
+  test.each(["whiteOak", "douglasFir"] as const)("keeps %s branch sites scoped through replacement and undo", (kind) => {
+    for (const branches of [0, 2, 0]) {
+      const model = AutoMovieArchetypePart.model(kind, AutoMovieArchetypePart.use(
+        AutoMovieArchetypeTree.part({ kind, branches }), { seed: 5 },
+      ));
+      const sites = requireFixture(environmentCompiler.model.product(model, { type: "affordances" }));
+      const actual = sites.filter(({ id }) => /^(?:branch|seat)[0-9]+$/.test(id)).map(({ id }) => id);
+      assert.equal(actual.length, 2 * branches);
+      assert.ok(!sites.some(({ id }) => /^branch[0-9]+Tip$/.test(id)));
+      requireFixture(environmentCompiler.parts.replace([model]));
+      const tips = Array.from({ length: branches }, (_, i) => `branch${i}Tip`);
+      const reader = requireFixture(environmentCompiler.parts.prepare(kind, { ports: ["base", ...tips], controls: [] }));
+      try {
+        const pose = requireFixture(reader.pose({}));
+        for (let i = 0; i < branches; ++i) {
+          assert.ok(actual.includes("branch" + i));
+          assert.ok(actual.includes("seat" + i));
+          const tip = pose.ports[tips[i]!];
+          assert.ok(tip && tip.xyz.every(Number.isFinite));
+        }
+      } finally {
+        reader.close();
+      }
+    }
+  });
 
   test("plants every tree alike and unturned at no variation", (): void => {
     for (const { rotation, scale } of alike) {

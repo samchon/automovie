@@ -242,6 +242,197 @@ describe("createAudioSource", (): void => {
       audio.dispose();
     });
 
+  test("one-shot resume hears the admitted revision and the next play agrees with a fresh source", async () => {
+    const device = new AudioRecording.Context();
+    const gate = AudioRecording.hold();
+    device.resume = () => gate.promise;
+    const original = AudioRecording.buffer(4);
+    const decoded = { voice: { buffer: original, digest: "one" } };
+    const voice = { ...cue };
+    const request = { context: device.context, cues: [voice], decoded };
+    const audio = AutoMovieViewerAudio.createSource(request);
+    const playing = audio.play(1, 1);
+    voice.offset = 0.5;
+    voice.pan = -0.5;
+    decoded.voice = { buffer: AudioRecording.buffer(5), digest: "two" };
+    voice.digest = "two";
+    gate.release();
+    await playing;
+    assert.equal(device.sources[0]!.buffer, original);
+    assert.deepEqual(device.sources[0]!.start, [0, 0, 4]);
+    assert.equal(device.panners[0]!.pan, 0);
+    await audio.play(1, 1);
+    const fresh = AutoMovieViewerAudio.createSource(request);
+    await fresh.play(1, 1);
+    for (const index of [1, 2]) {
+      assert.equal(device.sources[index]!.buffer, decoded.voice.buffer);
+      assert.deepEqual(device.sources[index]!.start, [0, 0.5, 4.5]);
+      assert.equal(device.panners[index]!.pan, -0.5);
+    }
+    fresh.dispose();
+    audio.dispose();
+    assert.equal(device.closed, 0);
+    assert.ok(device.sources.every(({ stopped, disconnected }) => stopped === 1 && disconnected === 1));
+  });
+
+  test("a pending mix ignores unused buffers and a superseded rejection cannot evict its replacement", async () => {
+    const device = new AudioRecording.Context();
+    const gate = AudioRecording.hold();
+    const second = AudioRecording.hold();
+    const passes: AudioRecording.Context[] = [];
+    const decoded = {
+      voice: { buffer: AudioRecording.buffer(4), digest: "one" },
+      other: { buffer: AudioRecording.buffer(1), digest: "unused" },
+    };
+    const audio = createAudioSource({
+      context: device.context, cues: [{ ...cue, gain: 0.25 }], decoded,
+    }, {
+      createOfflineContext: (channels, length) => {
+        const pass = new AudioRecording.Context(channels, length);
+        passes.push(pass);
+        const position = passes.length;
+        const render = pass.startRendering.bind(pass);
+        pass.startRendering = async () => {
+          if (position === 1) {
+            await gate.promise;
+            throw new Error("obsolete mix");
+          }
+          await second.promise;
+          return render();
+        };
+        return pass as unknown as OfflineAudioContext;
+      },
+    });
+    const range = { start: 1, end: 3 };
+    const first = audio.play(1, 1, range);
+    await Promise.resolve();
+    decoded.other.buffer = AudioRecording.buffer(2);
+    const reused = audio.play(1.25, 1, range);
+    await Promise.resolve();
+    assert.equal(passes.length, 1);
+    decoded.voice.buffer = AudioRecording.buffer(4);
+    const latest = audio.play(1.5, 1, range);
+    await Promise.resolve();
+    assert.equal(passes.length, 2);
+    second.release();
+    await latest;
+    gate.release();
+    await Promise.all([first, reused]);
+    assert.equal(device.sources.length, 1);
+    assert.deepEqual(device.sources[0]!.start, [0, 0.5]);
+    assert.equal(passes[1]!.sources[0]!.buffer, decoded.voice.buffer);
+    Object.defineProperty(decoded, "other", { get: () => { throw new Error("unused asset read"); } });
+    await audio.play(2, 1, range);
+    assert.equal(passes.length, 2);
+    assert.equal(device.sources[1]!.buffer, device.sources[0]!.buffer);
+    audio.dispose();
+    assert.deepEqual(passes.map((pass) => pass.sources[0]!.disconnected), [1, 1]);
+  });
+
+  test("settles same-range revisions in reverse order and reuses only the current mix", async () => {
+    const gates = [AudioRecording.hold(), AudioRecording.hold()];
+    const passes: AudioRecording.Context[] = [];
+    const device = new AudioRecording.Context();
+    const voice = { ...cue, gain: 0.5 };
+    const original = AudioRecording.buffer(4);
+    const decoded = { voice: { buffer: original, digest: "one" } };
+    const reports: string[][] = [];
+    const audio = createAudioSource({
+      context: device.context, decoded, cues: [voice, { ...cue, id: "bad", offset: -1 }],
+      report: (items) => { reports.push(items.map(({ path }) => path)); },
+    }, {
+      createOfflineContext: (channels, length) => {
+        const pass = new AudioRecording.Context(channels, length);
+        const gate = gates[passes.length];
+        passes.push(pass);
+        const render = pass.startRendering.bind(pass);
+        pass.startRendering = async () => {
+          if (gate) await gate.promise;
+          return render();
+        };
+        return pass as unknown as OfflineAudioContext;
+      },
+    });
+    const range = { start: 1, end: 3 };
+    const older = audio.play(1, 1, range);
+    const replacement = AudioRecording.buffer(4);
+    decoded.voice.buffer = replacement;
+    await Promise.resolve();
+    assert.equal(passes[0]!.sources[0]!.buffer, original);
+    const newer = audio.play(1.5, 1, range);
+    await Promise.resolve();
+    assert.equal(passes.length, 2);
+    assert.equal(passes[1]!.sources[0]!.buffer, replacement);
+    gates[1]!.release();
+    await newer;
+    gates[0]!.release();
+    await older;
+    assert.equal(device.sources.length, 1);
+    assert.deepEqual(device.sources[0]!.start, [0, 0.5]);
+    assert.deepEqual(reports, [["$input.cues[1]"]]);
+    assert.deepEqual(passes.map((pass) => pass.sources[0]!.disconnected), [1, 1]);
+    await audio.play(2, 1, range);
+    assert.equal(device.sources[1]!.buffer, device.sources[0]!.buffer);
+    assert.equal(passes.length, 2);
+    voice.gain = 0.25;
+    await audio.play(2, 1, range);
+    assert.equal(passes.length, 3);
+    voice.gain = 0.5;
+    await audio.play(2, 1, range);
+    assert.equal(passes.length, 4);
+    decoded.voice.digest = voice.digest = "two";
+    await audio.play(2, 1, range);
+    assert.equal(passes.length, 5);
+    audio.dispose();
+    assert.ok(device.sources.every(({ disconnected, stopped }) => disconnected === 1 && stopped === 1));
+  });
+
+  test("releases a native source when panner creation fails and retries cleanly", async () => {
+    const device = new AudioRecording.Context();
+    const audio = open(device);
+    const create = device.createStereoPanner.bind(device);
+    const fault = new Error("panner unavailable");
+    device.createStereoPanner = () => { throw fault; };
+    const range = { start: 1, end: 3 };
+    await assert.rejects(audio.play(1, 1, range), (error) => error === fault);
+    assert.equal(device.sources[0]!.disconnected, 1);
+    assert.equal(device.sources[0]!.stopped, 1);
+    assert.ok(audio.elapsed() < 0);
+    device.createStereoPanner = create;
+    await audio.play(1, 1, range);
+    audio.dispose();
+    assert.equal(device.panners[0]!.disconnected, 1);
+    assert.equal(device.sources[1]!.disconnected, 1);
+  });
+
+  test("a rejected offline mix releases every node and cannot satisfy a retry", async () => {
+    const device = new AudioRecording.Context();
+    const passes: AudioRecording.Context[] = [];
+    const fault = new Error("render refused");
+    const audio = createAudioSource({
+      context: device.context, decoded: { voice: { buffer: AudioRecording.buffer(4), digest: "one" } },
+      cues: [{ ...cue, gain: 0.5 }],
+    }, {
+      createOfflineContext: (channels, length) => {
+        const pass = new AudioRecording.Context(channels, length);
+        if (!passes.length) pass.startRendering = () => Promise.reject(fault);
+        passes.push(pass);
+        return pass as unknown as OfflineAudioContext;
+      },
+    });
+    const range = { start: 1, end: 3 };
+    await assert.rejects(audio.play(1, 1, range), (error) => error === fault);
+    assert.equal(device.sources.length, 0);
+    await audio.play(1, 1, range);
+    assert.equal(passes.length, 2);
+    for (const pass of passes) {
+      assert.equal(pass.sources[0]!.stopped, 1);
+      assert.equal(pass.sources[0]!.disconnected, 1);
+      assert.equal(pass.panners[0]!.disconnected, 1);
+    }
+    audio.dispose();
+  });
+
   test("does not cache or report a superseded loop render that finishes late", async (): Promise<void> => {
     let releaseFirst!: () => void;
     const firstBlocked: Promise<void> = new Promise<void>((resolve): void => {

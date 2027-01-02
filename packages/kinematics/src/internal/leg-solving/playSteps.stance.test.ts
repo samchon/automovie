@@ -93,10 +93,20 @@ const stage = (behind: TrialSide): IAutoMovieStaging => {
 test.each(["left", "right"] as const)("a person who steps across behind keeps the weight on the feet, with the %s foot behind", (behind) => {
   const { timed, movement, violations } = playRounds(stage(behind));
   assert.ok(movement.masses.length > 0);
+  for (const second of [0.2, 0.55, 0.6, 1.1, 1.4, 1.9, 2.3]) {
+    const samples = supportsAt(timed, movement, second);
+    assert.ok(samples.length > 0, `missing support at ${second}`);
+    for (const { support } of samples)
+      assert.ok(support.reserve >= -TRIAL_SETTING.tolerance.distance, `${second}: ${support.reserve}`);
+  }
   const lost = violations.filter(({ of }) => of.type === "limit" && of.field === "support")
     .map(({ interval, worst, remains }) => ({
       interval, worst, posed: remains.value,
-      planned: supportsAt(timed, movement, worst).map(({ support }) => support.reserve),
+      planned: supportsAt(timed, movement, worst).map(({ record, support, centre }) => ({
+        reserve: support.reserve, centre, phase: record.phase, interval: record.interval,
+        side: worst === record.interval.end && record.interval.start < worst ? "left" : "right",
+        bodies: [...record.bodies], contacts: record.load === null ? [] : [...record.bearing],
+      })),
     }));
   assert.deepEqual(lost, []);
 });

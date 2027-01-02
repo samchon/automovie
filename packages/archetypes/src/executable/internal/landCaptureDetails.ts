@@ -1,9 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartUse } from "@automovie/interface";
+import type { IAutoMoviePartUse } from "@automovie/interface";
 
 import type { IArchetypeCase } from "../cases/IArchetypeCase";
 import { CART_INPUTS } from "../cases/internal/CART_INPUTS";
 import { CART_SPECIMENS } from "../cases/internal/CART_SPECIMENS";
-import type { IArchetypeFamily } from "../cases/internal/IArchetypeFamily";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCarriage } from "../../templates/vehicles/AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeCart } from "../../templates/vehicles/AutoMovieArchetypeCart";
@@ -25,20 +24,13 @@ import { AutoMovieArchetypeWheelchair } from "../../templates/vehicles/AutoMovie
 type DetailOptions = Pick<IAutoMoviePartUse, "detail">;
 
 interface ISpecimen {
-  readonly create: (options: DetailOptions) => IAutoMovieModelDeclaration | IAutoMoviePartUse;
+  readonly create: (options: DetailOptions) => IAutoMoviePartUse;
   readonly state?: IArchetypeCase.IBase["state"];
 }
 
 /** Keep the seed-one catalog views and pair both surfaces at each moving pose. */
-export function landCaptureDetails(
-  families: Readonly<Record<string, IArchetypeFamily>>,
-): Readonly<Record<string, ISpecimen>> {
+export function landCaptureDetails(): Readonly<Record<string, ISpecimen>> {
   const paired: Record<string, ISpecimen> = {};
-  for (const [name, family] of Object.entries(families))
-    if (name.startsWith("AutoMovieArchetypeCart/"))
-      paired[name.replace("/", "-")] = {
-        create: (options: DetailOptions): IAutoMovieModelDeclaration => family.create({ ...options }, 1),
-      };
 
   /** The first sample is the specimen's own rest pose. */
   function add(name: string, create: ISpecimen["create"], middle?: ISpecimen["state"], end?: ISpecimen["state"]): void {

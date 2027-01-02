@@ -1,5 +1,14 @@
+import { type AutoMovieArchetypeContact, AutoMovieArchetypeLocalFrame, AutoMovieArchetypePart } from "@automovie/archetypes";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieBodySide, IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieBodySide,
+  IAutoMoviePartAxis,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartModel,
+  IAutoMoviePartPort,
+  IAutoMoviePartUse,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { OPEN_PLACE } from "../../../internal/statement/OPEN_PLACE";
@@ -105,7 +114,7 @@ function below(placing: IAutoMovieMotionPlacing): IAutoMovieMotionPlacing {
 }
 
 /** The dome over the middle of the shoulders, and its lines, which hang through as soon as it sinks. A hand holds one low on it. */
-function canopy(): IAutoMovieModelDeclaration {
+function canopy(): IAutoMoviePartModel {
   const { radius } = softMatter.CORDS.canopyLine;
   const [middle, look] = [ABOVE - ROUND, { color: "#d9603b", roughness: 0.8 }] as const;
   const lines = LINES.map((line) => {
@@ -113,21 +122,83 @@ function canopy(): IAutoMovieModelDeclaration {
     const up: IAutoMovieVector3 = { x: rim.x - low.x, y: rim.y + middle, z: rim.z };
     return { ...line, low, rim, up, length: AutoMovieGeometryMath.hypot(up.x, up.y, up.z) };
   });
-  return {
-    type: "model", location: here(), id: "canopy", name: "open canopy", draw: { family: "canopy", units: {} },
-    parts: [{
-      id: "dome", drawn: true, ...look,
-      shape: { type: "dome", radii: { x: ROUND, y: ROUND, z: ROUND }, wall: 0.002, latitude: { from: 90 - SPREAD, to: 90 }, latitudes: 4, longitudes: 360 / GORE },
-    }],
-    connections: [{ parent: { part: null, offset: { y: middle } }, child: { part: "dome" } }],
-    joints: [{ id: "sinks", kind: "slider", at: { part: null, facing: { out: AXES.ahead, along: AXES.down } }, travel: SINKS, carries: ["dome"], rides: null }],
-    sites: [
-      { id: "harness", at: { part: null }, surface: { type: "point" } }, { id: "middle", at: { part: "dome", offset: { y: ROUND } }, surface: { type: "point" } },
-      ...lines.map(({ id, low, up }) => ({ id: `${id} held`, at: { part: null, offset: { x: low.x + 0.05 * up.x, y: 0.05 * up.y, z: 0.05 * up.z } }, surface: { type: "point" as const } })),
-    ],
-    lines: lines.map(({ id, low, rim, length }) => ({ id, color: "#e8e4da", roughness: 0.8, radius, length, from: { part: null, offset: low }, to: { part: "dome", offset: rim } })),
-    physics: null,
+  const xyz = ({ x, y, z }: IAutoMovieVector3): AutoMovieArchetypeLocalFrame.Point => [x, y, z];
+  const at = (point: IAutoMovieVector3): AutoMovieArchetypeContact.Site["frame"] =>
+    AutoMovieArchetypeLocalFrame.turns(xyz(point), []);
+  const site = (frame: AutoMovieArchetypeContact.Site["frame"]): AutoMovieArchetypeContact.Site => ({
+    frame,
+    surface: { type: "point" },
+  });
+  const rootPorts: Record<string, IAutoMoviePartPort> = {
+    sink: { frame: AutoMovieArchetypeLocalFrame.facing([0, middle, 0], xyz(AXES.down), xyz(AXES.ahead)), accepts: "support" },
+    ...Object.fromEntries(lines.map(({ id, low }) => [
+      `line-${id}-low`,
+      { frame: at(low), accepts: "both" as const },
+    ])),
   };
+  const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
+    harness: site(at({ x: 0, y: 0, z: 0 })),
+    ...Object.fromEntries(lines.map(({ id, low, up }) => [
+      `${id} held`,
+      site(at({ x: low.x + 0.05 * up.x, y: 0.05 * up.y, z: 0.05 * up.z })),
+    ])),
+  };
+  const domePorts: Record<string, IAutoMoviePartPort> = {
+    sink: { frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], xyz(AXES.down), xyz(AXES.ahead)), accepts: "base" },
+    ...Object.fromEntries(lines.map(({ id, rim }) => [
+      `line-${id}-rim`,
+      { frame: at(rim), accepts: "both" as const },
+    ])),
+  };
+  const domeSites: Record<string, AutoMovieArchetypeContact.Site> = {
+    middle: site(at({ x: 0, y: ROUND, z: 0 })),
+  };
+  const uses: Record<string, IAutoMoviePartUse> = {
+    root: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(rootPorts, rootSites)),
+    dome: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+      element: {
+        shape: { type: "dome", radii: { x: ROUND, y: ROUND, z: ROUND }, wall: 0.002, latitude: { from: 90 - SPREAD, to: 90 }, latitudes: 4, longitudes: 360 / GORE },
+        color: look.color,
+        roughness: look.roughness,
+        weight: { type: "drawing" },
+      } as IAutoMoviePartLeaf["element"],
+      ports: domePorts,
+      sites: domeSites,
+    })),
+  };
+  const joins: Record<string, IAutoMoviePartAxis> = {
+    sinks: AutoMovieArchetypePart.slide(
+      AutoMovieArchetypePart.ref("root", "sink"),
+      AutoMovieArchetypePart.ref("dome", "sink"),
+      [0, SINKS],
+    ),
+  };
+  const linesMap = Object.fromEntries(lines.map(({ id, length }) => [
+    id,
+    {
+      color: "#e8e4da",
+      roughness: 0.8,
+      radius,
+      length,
+      from: { at: AutoMovieArchetypePart.ref("root", `line-${id}-low`) },
+      to: { at: AutoMovieArchetypePart.ref("dome", `line-${id}-rim`) },
+    },
+  ]));
+  return AutoMovieArchetypePart.model("canopy", AutoMovieArchetypePart.use(AutoMovieArchetypePart.assemble({
+    base: "root",
+    uses,
+    joins,
+    controls: { sinks: { joint: "sinks" } },
+    sites: {
+      harness: AutoMovieArchetypePart.ref("root", "harness"),
+      middle: AutoMovieArchetypePart.ref("dome", "middle"),
+      ...Object.fromEntries(lines.map(({ id }) => [
+        `${id} held`,
+        AutoMovieArchetypePart.ref("root", `${id} held`),
+      ])),
+    },
+    lines: linesMap,
+  })), here());
 }
 
 /** Where a line is fast, metres from the middle of the ball. */

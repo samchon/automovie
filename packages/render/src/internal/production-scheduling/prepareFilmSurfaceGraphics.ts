@@ -366,9 +366,9 @@ export function prepareFilmSurfaceGraphics(
         setActive(null);
         return;
       }
-      emptyAt.delete(entryId);
       const layerResult = fetchLayer(entryId, seconds);
       if (!layerResult.success || layerResult.value === null) {
+        // A refused seek leaves the last successful empty placement reusable.
         setActive(null);
         return;
       }
@@ -376,12 +376,14 @@ export function prepareFilmSurfaceGraphics(
       const surfaceGraphicsList = view.surfaceGraphics;
       if (!surfaceGraphicsList?.length) {
         const fixed = !(view.environmentChanges ?? Boolean(view.environment));
+        // A fresh shared read can replace the models behind a fixed layout.
         const noDisplays = fixed && view.draws?.length > 0 &&
-          (empty === null || view.draws.every(({ model }) => !model.affordances?.length));
+          view.draws.every(({ model }) => !model.affordances?.length);
         emptyAt.set(entryId, noDisplays ? null : seconds);
         setActive(null);
         return;
       }
+      emptyAt.delete(entryId);
 
       // Ids may contain delimiters. A mounted key belongs to one retained
       // entry and its ordered choices of graphic tracks.
@@ -602,6 +604,7 @@ export function prepareFilmSurfaceGraphics(
       active = null;
       lastDiagnostics = EMPTY_DIAGNOSTICS;
       lastPlacement = null;
+      emptyAt.clear();
       const releases: (() => void)[] = [];
       for (const mount of mounts.values())
         releases.push(() => mount.graphics.dispose());

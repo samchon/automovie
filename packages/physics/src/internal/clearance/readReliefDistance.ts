@@ -45,6 +45,8 @@ export function readReliefDistance(
   const isNearer: boolean = readSurfaceDistance(
     "apart", a, 0, deep, 7, local, upperSum(within, spread), work, out,
   );
+  // The exact projection belongs to the triangles, whose heights may differ from the rule.
+  if (spread > 0) work.trialGap = undefined;
   out.near = lowerSum(out.near, -spread);
   if (!isNearer) return false;
   out.far = upperSum(out.far, spread);

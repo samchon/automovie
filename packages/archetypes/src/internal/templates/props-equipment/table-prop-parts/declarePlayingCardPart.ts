@@ -1,3 +1,4 @@
+import { PLAYING_CARD_REFERENCE } from "./PLAYING_CARD_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypePlayingCard } from "../../../../templates/props/AutoMovieArchetypePlayingCard";
@@ -28,9 +29,9 @@ const COATED: number = 1063;
  * its underside.
  */
 export function declarePlayingCardPart(
-  params: AutoMovieArchetypePlayingCard.IPartParams,
-  reference: Readonly<Record<"thickness" | "mass", number>>,
+  params: AutoMovieArchetypePlayingCard.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: Readonly<Record<"thickness" | "mass", number>> = PLAYING_CARD_REFERENCE;
   const { size, kg } = ownSizes({ ...PLAYING_CARD, ...reference }, params);
   const { width, length, thickness } = size;
   const middle: Measure = times(0.5, thickness);

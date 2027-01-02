@@ -241,3 +241,36 @@ describe("AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership", ():
     }
   });
 });
+
+test("one lazy height snapshot serves samples, bounds and vertical rays across edits", () => {
+  let value = 1;
+  let reads = 0;
+  const ground = makeGround("deck", rect(0, 0, 4, 4), {
+    kind: "constant", get value() { ++reads; return value; },
+  });
+  const prepare = () => AutoMovieGeometrySurfaceGroundOperations.prepareGroundMembership([ground]);
+  const held = prepare();
+  assert.equal(reads, 0);
+  const check = (reader: ReturnType<typeof prepare>, height: number): void => {
+    const point = reader.at(2, 2);
+    assert.equal(point.status, "inside");
+    assert.equal(point.height, height);
+    assert.equal(point.normal?.y, 1);
+    const plane = reader.boundBox(1, 3, 1, 3);
+    assert.equal(plane.status, "single_plane");
+    assert.ok(plane.minHeight <= height && plane.maxHeight >= height);
+    const hit = reader.projectRay({ x: 2, y: 4, z: 2 }, { x: 0, y: -1, z: 0 }, 0, 5);
+    assert.equal(hit.status, "hit");
+    assert.equal(hit.lambda, 4 - height);
+  };
+  check(held, 1);
+  value = 2;
+  check(held, 1);
+  assert.equal(reads, 1);
+  const changed = prepare();
+  check(changed, 2);
+  value = 1;
+  check(changed, 2);
+  check(prepare(), 1);
+  assert.equal(reads, 3);
+});

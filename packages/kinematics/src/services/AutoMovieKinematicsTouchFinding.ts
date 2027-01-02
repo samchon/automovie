@@ -59,6 +59,8 @@ export namespace AutoMovieKinematicsTouchFinding {
     readonly begin: number;
     readonly ends: () => Float64Array;
     readonly write: () => IAutoMovieStagedMotion | null;
+    /** Loose link identities collected by the draft writer, when available. */
+    readonly impactLinks?: ReadonlyMap<Int32Array, readonly [number | null, number | null]>;
     readonly exhausted?: boolean;
   }): ReturnType<typeof findTouches> {
     return findTouches(timed, props);

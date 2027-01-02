@@ -6,7 +6,9 @@ Keep the base motion and correct only unmet constraints.
 2. Work backward to the displayed entry pose.
 3. Replace infeasible keys with the nearest feasible ones before [fitting the path](paths.md).
 
-Apply joint and contact limits during the solve. Read joint ranges from Geometry at the current values of the other coordinates. Check the two swing coordinates of a ball joint against their shared boundary.
+Apply joint and contact limits during the solve. Read joint ranges from Geometry at the current values of the other coordinates.
+
+Check the two swing coordinates of a ball joint against their shared boundary.
 
 For a target beyond reach, extend the chain toward it. Move free joints outside the chain if they improve reach. Report the remaining distance.
 
@@ -19,4 +21,4 @@ Derive contacts from posed surfaces, never from bounding spheres.
 - Read a known partner's pose at the event. When both paths are free, solve for a shared meeting frame and time.
 - Split corrections only in proportions specified by the declaration or a cited source. Assign no correction to a fixed role.
 
-For the [active staging demand](../compiler/reads.md), request [Physics simulation](../../../../physics/.agents/skills/mission/solvers.md#choose-the-response) only when [simpler methods](../../../../../.agents/skills/optimization/work.md#method) cannot supply the required response, passing prescribed carrier motion and all coupled participants.
+For the [active staging demand](../compiler/reads.md), request [Physics simulation](../../../../physics/.agents/skills/mission/solvers.md#choose-the-response) only when [simpler methods](../../../../../.agents/skills/optimization/work.md#method) cannot supply the required response. Pass prescribed carrier motion and all coupled participants.

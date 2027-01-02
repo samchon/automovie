@@ -1,3 +1,6 @@
+import { COMPACT_MIRROR_REFERENCE } from "../../internal/templates/compactmirror/COMPACT_MIRROR_REFERENCE";
+import { COMPACT_MIRROR_BUILDS } from "../../internal/templates/compactmirror/COMPACT_MIRROR_BUILDS";
+import { COMPACT_MIRROR_COLORS } from "../../internal/templates/compactmirror/COMPACT_MIRROR_COLORS";
 import type {
   IAutoMovieColor,
   IAutoMovieModelDeclaration,
@@ -57,43 +60,17 @@ export namespace AutoMovieArchetypeCompactMirror {
   export const COLORS: Readonly<{
     clamshellCompact: Readonly<Record<ClamshellColored, string>>;
     handMirror: Readonly<Record<HandMirrorColored, string>>;
-  }> = {
-    clamshellCompact: { case: "#3a3a3a", pan: "#d8c8b8", glass: "#cfd8dc" },
-    handMirror: { frame: "#2c2f33", glass: "#cfd8dc" },
-  };
+  }> = COMPACT_MIRROR_COLORS;
   /** Default builds per kind. */
   export const BUILDS: Readonly<{
     clamshellCompact: IClamshellBuild;
     handMirror: IHandMirrorBuild;
-  }> = {
-    clamshellCompact: {
-      chamfer: 0.1,
-      opening: 150,
-      tab: 0.25,
-      tabDepth: 0.3,
-      tabRoot: 0.04,
-      pan: 0.2,
-      glass: 0.05,
-      knuckle: { width: 0.13, play: 0.005, behind: 1.2, leaf: 0.03 },
-    },
-    handMirror: { bevel: 0.15, back: 0.75, glass: 0.05 },
-  };
+  }> = COMPACT_MIRROR_BUILDS;
   /** Reference sizes per kind. */
   export const REFERENCE: Readonly<{
     clamshellCompact: Readonly<Record<CompactDimension, number>>;
     handMirror: Readonly<Record<HandMirrorDimension, number>>;
-  }> = {
-    clamshellCompact: { diameter: 0.082, thickness: 0.0228, mass: 0.09 },
-    handMirror: {
-      diameter: 0.15,
-      thickness: 0.012,
-      frameWidth: 0.012,
-      handleLength: 0.11,
-      handleWidth: 0.028,
-      handleThickness: 0.012,
-      mass: 0.25,
-    },
-  };
+  }> = COMPACT_MIRROR_REFERENCE;
   /** Names a caller may choose from. */
   export const CHOICES = { kind: ["clamshellCompact", "handMirror"] as const } as const;
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
@@ -118,7 +95,7 @@ export namespace AutoMovieArchetypeCompactMirror {
   /** Either mirror's part parameters. */
   export type IPartParams = ICompactPartParams | IHandMirrorPartParams;
   /** Declare a mirror lying on the origin. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCompactMirrorPart(params, REFERENCE, BUILDS, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCompactMirrorPart(params);
   }
 }

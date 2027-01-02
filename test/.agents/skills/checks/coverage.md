@@ -6,4 +6,4 @@ Verify that each affected package test exists and that the [no-emit program](../
 
 Check execution separately against the [CI results](../../../../.agents/skills/development/testing/running.md#ci) for the owning package and every affected consumer. Never count test authoring or type checking as a passing run.
 
-Leave type checking of the website to its own CI job.
+Leave type checking of the website to its own CI job, as under [type checking](../../../../.agents/skills/development/testing/running.md#type-checking).

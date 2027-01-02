@@ -31,6 +31,27 @@ const caller = (own: Readonly<Record<string, number>>, act: IAutoMovieStagingGro
 });
 
 describe("Names of a builder beside those of its caller", (): void => {
+  test("reusing a plan keeps each source and cancellation on its own act", () => {
+    const { act } = labelled("Plan");
+    const moments = Object.freeze([after("ready", at("start"), 1)]);
+    const lasting = Object.freeze([after("rest", at("start"), 2)]);
+    const way = Object.freeze([after("moves", at("start"), 0.5)]);
+    const write = () => ({ moments, lasting, way });
+    const location = { file: "plan.ts", line: 7, column: 3 };
+    const first = act({ id: "first", from: at("start"), location, until: at("stop") }, write);
+    const second = act({ id: "second", from: at("start") }, write);
+    assert.notEqual(first.statements, second.statements);
+    for (const group of [first, second]) {
+      assert.deepEqual(group.statements.map(({ id }) => id), ["begin", "ready", "rest", "way"]);
+      const inner = findStatement(group, "way", "group");
+      assert.deepEqual(inner.statements.map(({ id }) => id), ["moves"]);
+      assert.deepEqual(inner.until, group === first ? at("stop") : undefined);
+      for (const one of [group, ...group.statements, ...inner.statements])
+        assert.deepEqual(one.location, group === first ? location : undefined);
+    }
+    assert.notEqual(findStatement(first, "way", "group").statements, findStatement(second, "way", "group").statements);
+  });
+
   test("what the caller gives is handed on as it is and never read", (): void => {
     let reads: number = 0;
     const from: IAutoMovieInstantNamed = { type: "instant", get id(): string { ++reads; return "begin"; } };

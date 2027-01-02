@@ -10,4 +10,4 @@ Load each command's modules only when it runs. Keep no state between calls.
 
 Give setup instructions only when the host entry itself cannot be resolved. Rethrow every other failure to the launcher's error handler.
 
-Change the launcher and host error formatters together. Keep the launcher usable without the host.
+Follow the [host formatter rule](../../../../host/.agents/skills/commands/define.md) when changing error formatters. Keep the launcher usable without the host.

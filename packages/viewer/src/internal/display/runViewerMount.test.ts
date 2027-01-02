@@ -96,6 +96,46 @@ describe("runViewerMount", (): void => {
     };
   }
 
+  for (const count of [8, 16])
+    test(`a hidden mount coalesces ${count} invalidations and redraws once when visible`, () => {
+      const shown = Object.assign(new EventTarget(), {
+        getAttribute: (): null => null,
+      }) as unknown as HTMLCanvasElement;
+      let dirty = false;
+      const { frame, lay, log, handle, waiting } = bench({
+        shouldDraw: () => dirty,
+        onDrawn: () => { dirty = false; },
+      }, () => undefined, () => true, { canvas: shown });
+      const draws = () => log.filter((line) => line === "render").length;
+      try {
+        lay(0);
+        frame(0);
+        assert.equal(draws(), 0);
+        lay(100);
+        frame(1);
+        assert.equal(draws(), 1);
+        lay(0);
+        for (let i = 0; i < count; ++i) {
+          dirty = true;
+          shown.dispatchEvent(new Event("webglcontextrestored"));
+          frame(2 + i);
+        }
+        assert.equal(draws(), 1);
+        lay(100);
+        frame(count + 2);
+        frame(count + 3);
+        assert.equal(draws(), 2);
+        assert.equal(log.filter((line) => line.startsWith("frame ")).length, 2);
+        dirty = true;
+        frame(count + 4);
+        frame(count + 5);
+        assert.equal(draws(), 3);
+      } finally {
+        handle.stop();
+      }
+      assert.equal(waiting(), false);
+    });
+
   test("keeps completed static pixels until an edit, redraw, resize or context restoration", (): void => {
     const totals: number[] = [];
     const times: number[] = [];

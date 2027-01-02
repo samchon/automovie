@@ -86,7 +86,7 @@ export function declareKendoTarePart(input: {
 
   const framePorts: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    beltMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, 0, halfDepth], []), "base"),
+    beltMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, 0, halfDepth], []), "support"),
     hangMiddleMount: AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.quaternion([0, 0, depth], SPORT_FRAMES.Y_TO_NEG_X),
       "both",
@@ -123,7 +123,7 @@ export function declareKendoTarePart(input: {
       ),
       panelMount: AutoMovieArchetypeLocalFrame.port(
         AutoMovieArchetypeLocalFrame.turns([seamX, 0, halfDepth], []),
-        "base",
+        "support",
       ),
       frontHinge: AutoMovieArchetypeLocalFrame.port(
         AutoMovieArchetypeLocalFrame.quaternion(frontPoint, SPORT_FRAMES.Y_TO_NEG_X),
@@ -172,6 +172,7 @@ export function declareKendoTarePart(input: {
           { drive: "follower" },
         ),
       },
+      ports: { base: AutoMovieArchetypePart.ref("frame", "base") },
       controls: {
         hang: { joint: "hang" },
       },

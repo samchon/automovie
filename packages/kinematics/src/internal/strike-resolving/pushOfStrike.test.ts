@@ -427,6 +427,13 @@ describe("What a strike has to give", (): void => {
             assert.equal(met.length, 2);
             const actual = met.reduce((sum, one) => sum + one.impulse!.y, 0);
             near(actual, 2 * (1 + direction), 1e-6, "sum of both contact impulses");
+            // The first body slows from 3 to the common velocity. The second
+            // approaches at signed speed 3 * direction in the same world axis.
+            const common = (3 + 3 * direction) / 3;
+            const impulses = met.map((one) => one.impulse!.y).sort((a, b) => a - b);
+            const expected = [2 * (3 - common), 2 * (3 * direction - common)].sort((a, b) => a - b);
+            for (const [index, value] of impulses.entries())
+              near(value, expected[index]!, 1e-6, "individual momentum transfer");
             near(gains.find(({ body }) => body === 1)?.impulse.y ?? 0, 2 * velocity, 1e-6, "declared departure");
             const findings = findingsOf(answer);
             const goal = staging.statements.findIndex(({ id }) => id === "launch");
@@ -482,6 +489,7 @@ describe("What a strike has to give", (): void => {
   });
 
   test("a push that the flying block shares with another body is calculated like one that it has alone, and nothing is told", (): void => {
+    const observed: unknown[] = [];
     const kindsOf = (other: string): readonly string[] => {
       const pushes: IAutoMovieStagingStatement = {
         type: "influence", id: "pushes", when: spanOf(atMoment("hit"), atMoment("lands")),
@@ -490,9 +498,14 @@ describe("What a strike has to give", (): void => {
           at: { type: "between", members: [{ frame: onBody("block", "middle"), weight: 1 }, { frame: onBody(other, "side"), weight: 1 }] },
         },
       };
-      return playBlow({ law: { type: "solid", rebound: 0 }, leaves: [4, 0, 0], more: [LANDS, pushes] }, (timed, pieces) =>
-        findingsOf(pushOfStrike(timed, { pieces }, strikesAt(timed).get(1)![0]!.statement)).map(({ kind }) => kind));
+      return playBlow({ law: { type: "solid", rebound: 0 }, leaves: [4, 0, 0], more: [LANDS, pushes] }, (timed, pieces) => {
+        const strike = strikesAt(timed).get(1)![0]!;
+        const answer = pushOfStrike(timed, { pieces }, strike.statement);
+        const findings = findingsOf(answer);
+        observed.push({ other, statement: strike.statement, second: strike.second, findings, departure: answer.value });
+        return findings.map(({ kind }) => kind);
+      });
     };
-    assert.deepEqual([kindsOf("hand"), kindsOf("block")], [[], []]);
+    assert.deepEqual([kindsOf("hand"), kindsOf("block")], [[], []], JSON.stringify(observed));
   });
 });

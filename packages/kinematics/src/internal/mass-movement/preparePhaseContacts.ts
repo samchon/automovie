@@ -136,27 +136,23 @@ export function preparePhaseContacts(
     const { statement, frames }: IAutoMovieResolvedStatement = resolved;
     if (statement.type !== "relation") continue;
     const staticFindings: StagedFinding[] = [];
-    const a: IRelationSide | null = takeStaged(
-      takeRelationSide(staging, frames[0]!),
-      staticFindings,
-    );
-    const b: IRelationSide | null = takeStaged(
-      takeRelationSide(staging, frames[1]!),
-      staticFindings,
-    );
-    if (!a || !b) {
+    const left: takeRelationSide.Pending | null = takeRelationSide.prepare(staging, frames[0]!, staticFindings);
+    const right: takeRelationSide.Pending | null = takeRelationSide.prepare(staging, frames[1]!, staticFindings);
+    if (!left || !right) {
       if (staticFindings.length > 0)
         entries.push({ kind: "findings", findings: staticFindings });
       continue;
     }
-    const sides: readonly [IRelationSide, IRelationSide] = [a, b];
-    const first: boolean = a.bodies.some((body) => bodySet.has(body));
-    const last: boolean = b.bodies.some((body) => bodySet.has(body));
+    const first: boolean = left.bodies.some((body) => bodySet.has(body));
+    const last: boolean = right.bodies.some((body) => bodySet.has(body));
     if (first === last) {
       if (staticFindings.length > 0)
         entries.push({ kind: "findings", findings: staticFindings });
       continue;
     }
+    const a: IRelationSide = takeRelationSide.complete(left);
+    const b: IRelationSide = takeRelationSide.complete(right);
+    const sides: readonly [IRelationSide, IRelationSide] = [a, b];
     const borne: 0 | 1 = first ? 0 : 1;
     if (sides[borne].bodies.some((body) => !bodySet.has(body))) {
       staticFindings.push(

@@ -8,9 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieGeometryPartSpaceCompiled } from "../../model/IAutoMovieGeometryPartSpaceCompiled";
+import { hypotBinary64 } from "../binary64/binary64Operations";
+import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { invertFrame } from "../model-runtime/invertFrame";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
+import { planarRounding } from "../planar-area/planarRounding";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { preparePartReader } from "./preparePartReader";
 import { projectPhysicalShapeToXY } from "./projectPhysicalShapeToXY";
@@ -58,7 +61,7 @@ export function preparePartOpeningPassage(
       const projected = projectPhysicalShapeToXY(shape, modelToWall, window);
       fixedNear = Math.min(fixedNear, projected.near);
       fixedFar = Math.max(fixedFar, projected.far);
-      if (projected.ring.length >= 3) fixedBlockers.push({ outer: projected.ring });
+      if (projected.ring.length >= 3) fixedBlockers.push(blocker(projected.ring));
     }
   }
   const fixed: ModelIssues = new ModelIssues();
@@ -103,11 +106,11 @@ export function preparePartOpeningPassage(
       const shape = projectPhysicalShapeToXY(solid, modelToWall, window);
       near = Math.min(near, shape.near);
       far = Math.max(far, shape.far);
-      if (shape.ring.length >= 3) blockers.push({ outer: shape.ring });
+      if (shape.ring.length >= 3) blockers.push(blocker(shape.ring));
     }
     for (const shape of carried)
       if (shape.near < far && shape.far > near && shape.ring.length >= 3)
-        blockers.push({ outer: shape.ring });
+        blockers.push(blocker(shape.ring));
 
     const clipIssues: ModelIssues = new ModelIssues();
     const free = blockers.length > 0 && passage.length > 0
@@ -138,6 +141,43 @@ export function preparePartOpeningPassage(
       issues.tell("model.space", "range", ["passage"], reason);
     return first;
   }
+}
+
+const outline = prepareVertices("x", "y");
+
+/**
+ * Corners separated along the viewing axis may project to two roundings of
+ * one tip. Enclose the short edge with an outward point at the clipping
+ * resolution. Keeping the original vertices in the hull prevents a narrower
+ * shadow. If the edge survives, the ordinary ring check still reports it.
+ */
+function blocker(ring: readonly IAutoMovieVector2[]): IAutoMoviePlanarRegion {
+  const rounding = planarRounding(ring, "x", "y");
+  let points: IAutoMovieVector2[] | undefined;
+  for (let i = 0; i < ring.length; ++i) {
+    const a = ring[i]!;
+    const b = ring[(i + 1) % ring.length]!;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const length = hypotBinary64(dx, dy);
+    if (length === 0 || length > rounding) continue;
+    // The short edge itself may point in a rounding-dependent direction.
+    // Bisect the outward normals of the two adjoining sides instead.
+    const previous = ring[(i + ring.length - 1) % ring.length]!;
+    const next = ring[(i + 2) % ring.length]!;
+    const incoming = hypotBinary64(a.x - previous.x, a.y - previous.y);
+    const outgoing = hypotBinary64(next.x - b.x, next.y - b.y);
+    if (incoming <= rounding || outgoing <= rounding) continue;
+    const nx = (a.y - previous.y) / incoming + (next.y - b.y) / outgoing;
+    const ny = (previous.x - a.x) / incoming + (b.x - next.x) / outgoing;
+    const norm = hypotBinary64(nx, ny);
+    if (norm === 0) continue;
+    (points ??= [...ring]).push({
+      x: a.x + dx / 2 + (nx / norm) * rounding,
+      y: a.y + dy / 2 + (ny / norm) * rounding,
+    });
+  }
+  return { outer: points ? outline(points) : ring };
 }
 
 function point([x, y]: readonly [number, number]): IAutoMovieVector2 {

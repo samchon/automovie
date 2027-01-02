@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryBernsteinSubdivision64,
   AutoMovieGeometryCurveMath64,
   AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieBernsteinPolynomial64,
@@ -17,6 +18,8 @@ import type { IAutoMovieRecoveryError } from "../contracts";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
+
+const { distance, dot } = AutoMovieGeometrySolidVector;
 
 /**
  * Fits a millimetre polyline within tolerance and a span budget.
@@ -643,23 +646,6 @@ function error(
   if (sample + bound === Infinity) return null;
   // Direct endpoint evaluations and restricted controls can round apart.
   return { sample, bound: Math.max(sample, bound), split };
-}
-
-/**
- * Dot product for the physical least-squares and Newton equations.
- */
-function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-/**
- * Euclidean point distance in millimetres.
- */
-function distance(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): number {
-  return AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
 /**

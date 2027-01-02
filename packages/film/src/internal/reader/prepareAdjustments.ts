@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryAnimationChannelsOperations,
   AutoMovieGeometryKeyframesOperations,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -119,6 +120,8 @@ export function prepareAdjustments(
     acceptedTracks.push(track);
     acceptedTargets.push(target);
   }
+  const hasSteps = acceptedTracks.some((track) => track.interpolation === "step");
+  const onlySteps = hasSteps && acceptedTracks.every((track) => track.interpolation === "step");
   const combined: ReturnType<typeof prepareSampleClip> | null =
     acceptedTracks.length > 0
       ? prepareSampleClip({
@@ -132,13 +135,17 @@ export function prepareAdjustments(
   return conclude<IReader | null>(
     combined
       ? (second, side) => {
-          // The limit from the left is read at the number right before the second.
-          const at: number = side === "left" ? second * (1 - Number.EPSILON) : second;
-          const samples = combined.sample(at);
+          // Continuous tracks reach the exact key even when the prior double is another key.
+          const before = hasSteps && side === "left" && second > 0
+            ? combined.sample(AutoMovieGeometryMath.adjacentFloat64(second, false))
+            : null;
+          const samples = before && onlySteps ? before : combined.sample(second);
           const write = prepareChannelWriter(rest);
           let state: IState = rest;
-          for (let i: number = 0; i < acceptedTargets.length; ++i)
-            state = write(acceptedTargets[i]!, samples[i]!.value);
+          for (let i: number = 0; i < acceptedTargets.length; ++i) {
+            const row = before && acceptedTracks[i]!.interpolation === "step" ? before : samples;
+            state = write(acceptedTargets[i]!, row[i]!.value);
+          }
           return state;
         }
       : null,

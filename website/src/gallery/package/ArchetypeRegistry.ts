@@ -72,34 +72,26 @@ export namespace ArchetypeRegistry {
     call: InstalledFactory;
   }
 
-  /** Installed roots under one family ID. */
-  interface IFamilyRoots {
-    id: string;
-    roots: IRoot[];
+  /** One package's families and saved addresses, sharing the same callables. */
+  export interface IRegistry {
+    families(): readonly IFamily[];
+    get(id: string): IFactory | undefined;
+    rootIds(): string[];
   }
 
-  /** Registration order and direct lookup of the same installed producers. */
-  interface IRegistration {
-    families: IFamilyRoots[];
-    byId: ReadonlyMap<string, IRoot>;
-    ids: readonly string[];
-    /** Each owner's public name by its installed factory, which dispatcher tables cite. */
-    owners: ReadonlyMap<InstalledFactory, string>;
-    /** Dispatcher references to the same callable as the owner's public ID. */
-    byPartSource: ReadonlyMap<unknown, InstalledFactory>;
+  let registration: IRegistry | undefined;
+
+  /** Bind the installed package on first use. */
+  function registered(): IRegistry {
+    return registration ??= register(archetypes);
   }
 
-  let registration: IRegistration | undefined;
-
-  /** Register the installed function bindings when a factory is first requested. */
-  function registered(): IRegistration {
-    if (registration !== undefined) return registration;
+  /** Index owners before resolving dispatchers, regardless of export order. */
+  export function register(bindings: Readonly<Record<string, unknown>>): IRegistry {
     const byId: Map<string, IRoot> = new Map();
-    const owners: Map<InstalledFactory, string> = new Map();
+    const owners: Map<InstalledFactory, object> = new Map();
     const byPartSource: Map<unknown, InstalledFactory> = new Map();
-    const ids: string[] = [];
-    const roots: IRoot[] = [];
-    for (const [name, owner] of Object.entries<unknown>(archetypes)) {
+    for (const [name, owner] of Object.entries(bindings)) {
       if (!name.startsWith(OWNER_PREFIX) || !isRecord(owner)) continue;
       const part: unknown = owner["part"];
       if (!isPartFactory(part)) continue;
@@ -114,50 +106,71 @@ export namespace ArchetypeRegistry {
         id,
         call: factory,
       };
-      roots.push(root);
-      ids.push(id);
-      if (!byId.has(id)) byId.set(id, root);
-      owners.set(factory, name);
+      byId.set(id, root);
+      owners.set(factory, owner);
     }
-    const families: IFamilyRoots[] = roots.length > 0 ? [{ id: "templates", roots }] : [];
-    return (registration = {
-      families,
-      byId,
-      ids,
-      owners,
-      byPartSource,
-    });
+    return {
+      families: (): readonly IFamily[] => byId.size === 0 ? [] : [{
+        id: "templates",
+        factories: Array.from(byId.values(), ({ id, call }) => record(id, call)),
+      }],
+      get: (id: string): IFactory | undefined => {
+        const [name, ...path] = id.split(".");
+        const root = byId.get(name!);
+        if (root === undefined) return undefined;
+        let found: IFactory = record(root.id, root.call);
+        for (const part of path) {
+          if (!Object.hasOwn(found.producers, part)) return undefined;
+          found = found.producers[part]!;
+        }
+        return found;
+      },
+      rootIds: (): string[] => [...byId.keys()],
+    };
+
+    /** Resolve both namespace and part aliases to the same installed factory. */
+    function record(
+      id: string,
+      factory: InstalledFactory,
+      ancestors?: Set<InstalledFactory>,
+    ): IFactory {
+      const metadata = factoryMetadata(owners.get(factory)!);
+      const [key, values]: readonly [string, readonly string[]] =
+        Object.entries(metadata.CHOICES ?? {})[0] ?? ["", []];
+      const producers: Record<string, IFactory> = Object.create(null);
+      if (metadata.PRODUCERS !== undefined) {
+        const path = ancestors ?? new Set<InstalledFactory>();
+        path.add(factory);
+        for (const [name, child] of Object.entries(metadata.PRODUCERS)) {
+          const installed = byPartSource.get(child);
+          if (installed !== undefined && !path.has(installed))
+            producers[name] = record(`${id}.${name}`, installed, path);
+        }
+        path.delete(factory);
+      }
+      return {
+        id,
+        call: factory,
+        variant: { key, values },
+        ...(metadata.REFERENCE === undefined ? {} : { reference: metadata.REFERENCE }),
+        producers,
+      };
+    }
   }
 
   /** Resolves the package's model-producing exports by their source family. */
   export function families(): readonly IFamily[] {
-    return registered().families.map(
-      ({ id, roots }): IFamily => ({
-        id,
-        factories: roots.map(({ id, call }): IFactory => record(id, call)),
-      }),
-    );
+    return registered().families();
   }
 
   /** Resolves a saved producer ID against the installed package and aliases. */
   export function get(id: string): IFactory | undefined {
-    const separator: number = id.indexOf(".");
-    if (separator !== -1) {
-      let found: IFactory | undefined = get(id.slice(0, separator));
-      for (const part of id.slice(separator + 1).split(".")) {
-        if (found === undefined || !Object.hasOwn(found.producers, part))
-          return undefined;
-        found = found.producers[part];
-      }
-      return found;
-    }
-    const root: IRoot | undefined = registered().byId.get(id);
-    return root === undefined ? undefined : record(root.id, root.call);
+    return registered().get(id);
   }
 
   /** Stable top-level producer IDs available through the installed package. */
   export function rootIds(): string[] {
-    return [...registered().ids];
+    return registered().rootIds();
   }
 
   /** What is told of an id that no producer of the package has. */
@@ -199,7 +212,7 @@ export namespace ArchetypeRegistry {
     seed?: number,
   ): IAutoMovieResult<IAutoMoviePartModel, IAutoMovieError, null> {
     const { key, values } = producer.variant;
-    const variant: unknown = params[key];
+    const variant: unknown = Object.hasOwn(params, key) ? params[key] : undefined;
     if (key !== "" && variant !== undefined) {
       if (typeof variant !== "string" || !values.includes(variant))
         return { success: false, value: null, errors: [{
@@ -223,34 +236,6 @@ export namespace ArchetypeRegistry {
       if (!isArchetypeError(error)) throw error;
       return { success: false, value: null, errors: [error] };
     }
-  }
-
-  /** Reads exact producer metadata and child factory references. */
-  function record(
-    id: string,
-    factory: InstalledFactory,
-  ): IFactory {
-    const reg: IRegistration = registered();
-    const owner: string | undefined = reg.owners.get(factory);
-    const metadata: IFactoryMetadata = factoryMetadata(
-      owner === undefined ? factory : Reflect.get(archetypes, owner),
-    );
-    const [key, values]: readonly [string, readonly string[]] = Object.entries(metadata.CHOICES ?? {})[0] ?? ["", []];
-    const producers: Record<string, IFactory> = {};
-    for (const [name, child] of Object.entries(metadata.PRODUCERS ?? {})) {
-      const installed: InstalledFactory | undefined = reg.byPartSource.get(child);
-      if (installed !== undefined)
-        producers[name] = record(`${id}.${name}`, installed);
-    }
-    return {
-      id,
-      call: factory,
-      variant: { key, values },
-      ...(metadata.REFERENCE === undefined
-        ? {}
-        : { reference: metadata.REFERENCE }),
-      producers,
-    };
   }
 
   /** A part producer the registry can wrap as a part-model declaration. */

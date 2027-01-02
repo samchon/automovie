@@ -140,7 +140,7 @@ export function declareKayakPaddlePart(params: IKayakPaddlePartInput = {}): IAut
         radius,
       }),
       [`${name}Tip`]: AutoMovieArchetypeContact.pad({
-        frame: AutoMovieArchetypeLocalFrame.facing([prod(0.5, way, length), 0, 0], [way > 0 ? 1 : -1, 0, 0]),
+        frame: AutoMovieArchetypeLocalFrame.facing([prod(0.5, way, length), 0, 0], [way > 0 ? 1 : -1, 0, 0], [0, 0, 1]),
         width: prod(2 * blade.tip.half, bladeWidth),
         depth: bladeThickness,
       }),
@@ -186,10 +186,11 @@ export function declareKayakPaddlePart(params: IKayakPaddlePartInput = {}): IAut
     ...(drawings?.["feather-shaft"] === undefined ? {} : { drawing: drawings["feather-shaft"] }),
   });
 
+  const featherAxis = AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [-1, 0, 0], [0, 0, 1]);
   const bodyPorts: Record<string, IAutoMoviePartPort> = {
     base: port(idFrame(), "both"),
-    ferruleMount: port(AutoMovieArchetypeLocalFrame.facing([neg(sleeve), 0, 0], [1, 0, 0]), "support"),
-    featherPivot: port(AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [-1, 0, 0]), "support"),
+    ferruleMount: port(AutoMovieArchetypeLocalFrame.facing([neg(sleeve), 0, 0], [1, 0, 0], [0, 0, 1]), "support"),
+    featherPivot: port(featherAxis, "support"),
   };
   const bodySites = halfSites("left", 1);
   const featherSites = halfSites("right", -1);
@@ -202,7 +203,10 @@ export function declareKayakPaddlePart(params: IKayakPaddlePartInput = {}): IAut
       leftBladeFront: AutoMovieArchetypePart.use(bladeHalf(colors.blade, blade, { root: leftRoot, bladeLength, bladeWidth, bladeThickness, bladeRidge, shaftDiameter }, 1, 1, drawings?.["body-bladeFront"])),
       leftBladeBack: AutoMovieArchetypePart.use(bladeHalf(colors.blade, blade, { root: leftRoot, bladeLength, bladeWidth, bladeThickness, bladeRidge, shaftDiameter }, 1, -1, drawings?.["body-bladeBack"])),
       ferrule: AutoMovieArchetypePart.use(ferruleLeaf),
-      feather: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ base: port(idFrame(), "base") }, featherSites)),
+      feather: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+        pivot: port(featherAxis, "base"),
+        base: port(idFrame(), "support"),
+      }, featherSites)),
       rightShaft: AutoMovieArchetypePart.use(rightShaft),
       rightBladeFront: AutoMovieArchetypePart.use(bladeHalf(colors.blade, blade, { root: rightRoot, bladeLength, bladeWidth, bladeThickness, bladeRidge, shaftDiameter }, -1, 1, drawings?.["feather-bladeFront"])),
       rightBladeBack: AutoMovieArchetypePart.use(bladeHalf(colors.blade, blade, { root: rightRoot, bladeLength, bladeWidth, bladeThickness, bladeRidge, shaftDiameter }, -1, -1, drawings?.["feather-bladeBack"])),
@@ -214,7 +218,7 @@ export function declareKayakPaddlePart(params: IKayakPaddlePartInput = {}): IAut
       ferrule: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "ferruleMount"), AutoMovieArchetypePart.ref("ferrule", "base")),
       feather: AutoMovieArchetypePart.hinge(
         AutoMovieArchetypePart.ref("body", "featherPivot"),
-        AutoMovieArchetypePart.ref("feather", "base"),
+        AutoMovieArchetypePart.ref("feather", "pivot"),
         [neg(featherTurn), featherTurn],
         { home: 0 },
       ),

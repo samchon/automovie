@@ -4,10 +4,11 @@ import {
   AutoMovieRenderCaptureFolder,
 } from "@automovie/render";
 import assert from "node:assert/strict";
-import * as fs from "node:fs/promises";
+import fsDefault, * as fs from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { capturePreparedSession } from "../internal/capture/capturePreparedSession";
 import { captureRecordPath } from "../internal/capture/captureRecordPath";
@@ -105,6 +106,54 @@ describe("AutoMovieHostCapture.capture resource release", () => {
         assert.deepEqual(closed, ["browser", "server"]);
       },
     );
+  });
+
+  test("reads capture props once before sealing and delivers the same read without a seal", async () => {
+    for (const worldRoot of [
+      undefined,
+      { role: "hero", path: "hero/root", frame: "world" },
+    ]) {
+      let reads: number = 0;
+      const readFile = fsDefault.readFile;
+      const spy = vi.spyOn(fsDefault, "readFile").mockImplementation(((
+        ...args: Parameters<typeof readFile>
+      ) => {
+        if (path.basename(String(args[0])) === "props.json") ++reads;
+        return readFile(...args);
+      }) as typeof readFile);
+      syncBuiltinESMExports();
+      try {
+        const closed: string[] = [];
+        await withCaptureProduction({
+          closed,
+          newPage: async (): Promise<never> => {
+            throw new Error("page refused");
+          },
+        }, async ({ root, module }) => {
+          await fs.writeFile(path.join(root, "props.json"), "{}\n");
+          await assert.rejects(
+            AutoMovieHostCapture.capture({
+              root,
+              env: {},
+              request: AT_REQUEST,
+              out: "out",
+              source: {
+                type: "draw",
+                module,
+                props: "props.json",
+                ...(worldRoot === undefined ? {} : { worldRoot }),
+              },
+            }),
+            /page refused/u,
+          );
+          assert.equal(reads, 1);
+          assert.deepEqual(closed, ["browser", "server"]);
+        });
+      } finally {
+        spy.mockRestore();
+        syncBuiltinESMExports();
+      }
+    }
   });
 
   test("an interrupted draw rejects with the interruption and leaves its record unfinished", async () => {

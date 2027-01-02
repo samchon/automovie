@@ -1,17 +1,14 @@
+import type { OnResolveArgs, OnResolveResult, PluginBuild } from "esbuild";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type { EsbuildPluginBuild } from "./EsbuildPluginBuild";
-import type { EsbuildResolveArgs } from "./EsbuildResolveArgs";
-import type { EsbuildResolveResult } from "./EsbuildResolveResult";
-
 /** Resolve one import as its source would. */
 export async function resolveImport(
-  build: EsbuildPluginBuild,
-  args: EsbuildResolveArgs,
+  build: PluginBuild,
+  args: OnResolveArgs,
   nested: symbol,
-): Promise<EsbuildResolveResult> {
-  const found: Awaited<ReturnType<EsbuildPluginBuild["resolve"]>> = await build.resolve(
+): Promise<OnResolveResult> {
+  const found: Awaited<ReturnType<PluginBuild["resolve"]>> = await build.resolve(
     args.path,
     {
       kind: args.kind,

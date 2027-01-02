@@ -3,6 +3,9 @@
   "version": "0.5.1",
   "description": "AutoMovie type contracts for code-native authoring, deterministic film data, production evidence, review, and delivery.",
   "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "test": "vitest run",
     "build": "rimraf lib && ttsc && rolldown -c",
@@ -41,8 +44,7 @@
       ".": {
         "types": "./lib/index.d.ts",
         "default": "./lib/index.mjs"
-      },
-      "./package.json": "./package.json"
+      }
     }
   },
   "devDependencies": {

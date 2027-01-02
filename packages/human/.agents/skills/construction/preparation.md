@@ -2,9 +2,11 @@
 
 Prepare joint frames, section curves and contact sites separately from mesh, binding and appearance.
 
-Start every realistic construction from the person's parameters, never from a previous result, prebuilt figure or cached region, including repeats, edits and undo. Recompute anthropometry, complete and reconcile measurements, admit parameters and rebuild the anatomical skeleton on each request, including standalone `skinPreparation`. When archive creation receives an explicit calibration, build the skin afresh from those values. Share calculations within one call only; reuse cross-call results only in separate measurement and rig queries, limited to the work they need.
+Start every realistic construction from the person's parameters, never from a previous result, prebuilt figure or cached region, including repeats, edits and undo. Recompute anthropometry, complete and reconcile measurements, admit parameters and rebuild the anatomical skeleton on each request, including standalone `skinPreparation`. When archive creation receives an explicit calibration, build the skin afresh from those values. Share calculations within one call only. Reuse cross-call results only in separate measurement and rig queries, limited to the work they need.
 
-For each surface request, construct and register the [complete anatomical surface](regions.md#construction) from every part, independent of any viewer or capture. Stop at the registered surface and upright cuts for `bodySections`. For finished skin, continue through trimming to full-density positions, indices and final normals before binding. Decode existing archives separately.
+For each surface request, construct and register the [complete anatomical surface](regions.md#construction) from every part, independent of any viewer or capture. Stop at the registered surface and upright cuts for `bodySections`.
+
+For finished skin, continue through trimming to full-density positions, indices and final normals before binding. Decode existing archives separately.
 
 ## Joint frames
 

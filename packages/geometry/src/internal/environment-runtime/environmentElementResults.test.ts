@@ -10,10 +10,47 @@ import { pathNode } from "../path-tree/pathNode";
 import { digestTestContent } from "../test/model/digestTestContent";
 import { saloonSpace } from "../test/part-model/saloonSpace";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
+import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentElementResults } from "./environmentElementResults";
 import { environmentGround } from "./environmentGround";
 import { environmentLayout } from "./environmentLayout";
 import { placedModelPath } from "./placedModelPath";
+
+// Each independent lowering creates its own bound readers. Compare the
+// geometry keys and their incidence as well as the readings in both frames.
+function comparableState(state: IEnvironmentState) {
+  if (!state.shapeBounds) return state;
+  const shapeBounds = [...state.shapeBounds].map(([geometry, measure]) => {
+    const owners = state.collisions.filter((row) => row.geometry === geometry);
+    assert.ok(owners.length);
+    return {
+      geometry,
+      owners: owners.map(({ id, frame }) => ({
+        id, bounds: measure(frame.position, frame.rotation),
+      })),
+      turned: measure({ x: 3, y: -1, z: 2 }, { x: 0, y: 0.6, z: 0, w: 0.8 }),
+    };
+  });
+  return { ...state, shapeBounds };
+}
+
+function compareChild(
+  actual: environmentElementResults.ISnapshot,
+  expected: environmentElementResults.ISnapshot,
+  key: string,
+): void {
+  const child = actual.children.get(key);
+  const single = expected.children.get(key);
+  assert.ok(child && single, key);
+  const compare = (row: NonNullable<typeof child>) => ({
+    ...row, localState: comparableState(row.localState), worldState: comparableState(row.worldState),
+  });
+  const got = compare(child);
+  const wanted = compare(single);
+  for (const [field, value] of Object.entries(wanted))
+    assert.deepEqual(Reflect.get(got, field), value, `${key}.${field}`);
+  assert.deepEqual(got, wanted);
+}
 
 function massEntry(
   id: string,
@@ -343,12 +380,25 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
     for (const [id, record] of elements) {
       elements.set(id, {
         ...record,
-        worldPlacements: record.worldPlacements.map((row) => ({
-          ...row, get bounds() { ++reads; return row.bounds; },
-        })),
+        worldPlacements: record.worldPlacements.map((row) => {
+          // Only the last box has a new identity. The index must compare
+          // both bounds before it knows whether it can reuse the old tree.
+          const bounds = id === "b" && row.bounds ? { ...row.bounds } : row.bounds;
+          return { ...row, get bounds() { ++reads; return bounds; } };
+        }),
       });
     }
-    const retained = environmentElementResults.evaluate(input, digestTestContent, { ...first, elements });
+    // An unchanged independent layout reuses its original index, including
+    // the rows it closed over. Exercise that path before rebuilding from
+    // the instrumented elements without the independent-order shortcut.
+    const unchanged = environmentElementResults.evaluate(input, digestTestContent, { ...first, elements });
+    assert.equal(unchanged.overlapIndex, first.overlapIndex);
+    assert.deepEqual(unchanged.overlapsOf(first.placements[0]!.id), [first.placements[1]!.id]);
+    assert.equal(reads, 0);
+    const { independentOrder, ...prior } = first;
+    assert.ok(independentOrder);
+    const retained = environmentElementResults.evaluate(input, digestTestContent, { ...prior, elements });
+    assert.notEqual(retained.overlapIndex, first.overlapIndex);
     const before = reads;
     const [a, b] = retained.placements;
     assert.deepEqual(retained.overlapsOf(a!.id), [b!.id]);
@@ -591,7 +641,7 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
     for (const row of moved.layouts) {
       const single = environmentElementResults.evaluate({ ...site, layouts: [row] }, digestTestContent);
       const path = JSON.stringify(row.path);
-      assert.deepEqual(edit.children.get(path), single.children.get(path));
+      compareChild(edit, single, path);
       assert.equal(digestTestContent(edit.children.get(path)!.worldState),
         digestTestContent(single.children.get(path)!.worldState));
       assert.deepEqual(edit.placements.filter((p) => p.path[1] === row.path[1]), single.placements);
@@ -644,7 +694,7 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
         for (const row of next.layouts!) {
           const single = environmentElementResults.evaluate({ ...next, layouts: [row] }, digestTestContent);
           const key = JSON.stringify(row.path);
-          assert.deepEqual(previous.children.get(key), single.children.get(key));
+          compareChild(previous, single, key);
         }
         work.push(previous.counts.childSpacesLowered, fresh.counts.childSpacesLowered);
       }
@@ -1143,6 +1193,69 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
       assert.equal(previous.state.instanceModels?.length, 1);
       assertMatchesProductionLayout(input, previous);
     }
+  });
+
+  it("shares planted prototypes across repeated child layouts and qualifies instance paths", () => {
+    const pine = { type: "reference", target: "model", id: "pine" } as const;
+    const child = (): IEnvironmentInput => {
+      const models: IEnvironmentInput["models"] = { next: new Map() };
+      const { publication, ...rest } = makeObjectModel(0.6, "pine");
+      const model = {
+        ...rest,
+        publication: {
+          ...publication,
+          model: {
+            ...publication.model,
+            parts: [{ id: "body" }],
+            dimensions: { dbh: 0.6, height: 1 },
+            provenance: { units: { dbh: "m", height: "m" } },
+          },
+        },
+      } as unknown as IEnvironmentInput.IModel;
+      pathNode(models, placedModelPath("land", pine)).value = model;
+      return {
+        scope: [], models,
+        source: {
+          type: "environment", id: "grove", seed: 17,
+          entries: [{
+            type: "place", id: "land",
+            content: {
+              type: "terrain", width: 20, depth: 20, tolerance: 0.01, finish: { color: "#778899" },
+              relief: { type: "plane" },
+              plantings: [{
+                id: "wood", area: { type: "rectangle", x: 2, z: 2, width: 15, depth: 15 },
+                spacing: 3, count: 4, species: [{ id: "pine", model: pine, trunk: 0.6 }],
+              }],
+            },
+          }],
+        },
+      };
+    };
+    const input: IEnvironmentInput = {
+      scope: [], models: { next: new Map() },
+      source: { type: "environment", id: "park", seed: 17, entries: [] },
+      layouts: [0, 1].map((i) => ({
+        path: ["row", String(i)],
+        input: child(),
+        frame: { position: { x: 40 * i, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      })),
+    };
+    const snapshot = environmentElementResults.evaluate(input, digestTestContent);
+    assert.deepEqual(snapshot.faults.map((fault) => fault.message), []);
+    assert.equal(snapshot.state.instances.length, 2);
+    assert.equal(snapshot.state.instanceModels?.length, 1);
+    assert.deepEqual(snapshot.state.instances.map((set) => set.path.join("/")), [
+      "row/0/land/plantings/wood", "row/1/land/plantings/wood",
+    ]);
+    const keys = snapshot.state.instanceModels!.map(({ key }) => key);
+    assert.equal(new Set(keys).size, 1);
+    for (const set of snapshot.state.instances) {
+      assert.equal(set.prototypes.length, 1);
+      assert.equal(set.prototypes[0]!.model.key, keys[0]);
+      assert.ok(set.transforms.length > 0);
+      for (const transform of set.transforms) assert.equal(transform.prototype, set.prototypes[0]!.id);
+    }
+    assertMatchesProductionLayout(input, snapshot);
   });
 
   it("lays names together when one placement path runs through another", () => {

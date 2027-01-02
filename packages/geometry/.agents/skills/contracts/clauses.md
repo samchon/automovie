@@ -12,9 +12,13 @@ Keep static measurements and support loads in Geometry. Leave motion compilation
 
 Give one list item per [optimization](../../../../../.agents/skills/optimization/SKILL.md) category below. Write the category title followed by a colon and your answer.
 
-State whether you reviewed and applied each optimization. Explain both decisions, including skipped reviews, rejections and inapplicable cases. Cite the production paths and symbols that establish each conclusion. Identify gaps and their causes.
+State whether you reviewed and applied each optimization. Explain both decisions, including skipped reviews, rejections and inapplicable cases.
 
-Derive results, invariants and ordered findings from the implementation and compare them with the governing law. For each saving, derive the total work and error bounds of both methods on identical inputs at equal accuracy. Give an input-derived work bound the optimized operation meets and the unoptimized method exceeds.
+Cite the production paths and symbols that establish each conclusion. Identify gaps and their causes.
+
+Derive results, invariants and ordered findings from the implementation and compare them with the governing law. For each saving, derive the total work and error bounds of both methods on identical inputs at equal accuracy.
+
+Give an input-derived work bound the optimized operation meets and the unoptimized method exceeds.
 
 - [ ] Requested properties: Derive shape build and mass aggregation counts from demand. Show zero work exclusive to a skipped property and positive work for a required calculation unless a valid result is reused.
 - [ ] Shape construction: Count evaluations and faces saved by simpler formulas or representations. Check the final shape against its generating law. Trace faces through joins and trims.

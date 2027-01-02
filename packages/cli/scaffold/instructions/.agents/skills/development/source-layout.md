@@ -31,7 +31,7 @@ Build cameras, lights and look from cinematography records. Keep weather and atm
 
 Set scene order, transitions, titles and subtitles in the film. For direct 3D, also set camera response, grade, sound list and loudness record there.
 
-Register every film in `src/composition/films/index.ts`. Derive `<film>` from the folder path under `docs/body/screenplay/` by replacing `/` with `--`. Use the scene filename without `.md` for `<scene>`.
+Register every film in `src/composition/films/index.ts`. Name `<film>` from the folder path under `docs/body/screenplay/` by replacing `/` with `--`, and name `<scene>` from the scene filename without `.md`.
 
 Export each catalog case as a parameterized function from its implementation module.
 

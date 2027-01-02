@@ -13,13 +13,17 @@ Apply shared changes to all affected scenes and films.
 
 ## Cause rounds
 
-Complete the route's inspection before editing, then repair findings by cause under [workflow](../development/workflow.md#rounds). Rewrite passages that would lose meaning if cut. Update dependent text, quotations and values together. Reread changed passages and the full progression for uniformity, fidelity and continuity.
+Complete the route's inspection before editing, then repair findings by cause under [workflow](../development/workflow.md#rounds). Rewrite passages that would lose meaning if cut. Update dependent text, quotations and values together.
+
+Reread changed passages and the full progression for uniformity, fidelity and continuity.
 
 ## Closed passes
 
 Limit each verdict to the revision inspected. Reopen affected decisions when performance exposes a defect, a source or requirement changes or the user requests revision. Withdraw affected verdicts before using dependent work.
 
-Carry forward a unit review only if its body, context, requirements and cited sources are unchanged. Replace expired classifications and readings under the original route. Recheck dependent manuscripts and consumers through the final output. Close only on a reviewed revision with no unresolved defects.
+Carry forward a unit review only if its body, context, requirements and cited sources are unchanged. Replace expired classifications and readings under the original route.
+
+Recheck dependent manuscripts and consumers through the final output. Close only on a reviewed revision with no unresolved defects.
 
 As director, reread affected passages or the whole screenplay if causal order or rhythm changed. Inspect any rebuilt film.
 

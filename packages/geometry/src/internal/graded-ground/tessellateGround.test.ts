@@ -222,15 +222,18 @@ describe("tessellateGround", (): void => {
     const tight: IGradedGround = prepareGradedGround({
       ...rule, extent: { x, z: 5, width: 40, depth: 40, along }, tolerance: 1e-9,
     });
-    // A bound asks the relief at the middle of the triangle's long side (when beds exist), and a turn starts at the extent's corner.
+    // Every bound needs the bend. Only triangles with candidate beds or
+    // border error need the slope at the midpoint of the long side.
     const bounds: Map<string, number> = new Map();
     let turns: number = 0;
     const { corners, cell, miss } = divideGround({
       ...tight,
-      relief: { ...tight.relief, at: (x, z) => {
-        const key: string = `${x.toFixed(6)}/${z.toFixed(6)}`;
+      relief: { ...tight.relief, bend: (triangle, radius) => {
+        const midX = (triangle[0]! + triangle[2]!) / 2;
+        const midZ = (triangle[1]! + triangle[3]!) / 2;
+        const key = `${midX.toFixed(6)}/${midZ.toFixed(6)}`;
         bounds.set(key, (bounds.get(key) ?? 0) + 1);
-        return tight.relief.at(x, z);
+        return tight.relief.bend?.(triangle, radius) ?? tight.relief.curvature * radius;
       } },
       extent: { z: 5, width: 40, depth: 40, along, get x() { ++turns; return x; } },
     }, 1_000);

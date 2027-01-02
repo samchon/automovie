@@ -13,7 +13,7 @@ description: Guides glTF, GLB and OpenTimelineIO delivery and recipient checks.
 ## Encode time
 
 - [Encode animation tracks](time.md)
-- [Write an OpenTimelineIO cut](../../../docs/export.md#hand-the-cut-to-an-editing-application)
+- [Write an OpenTimelineIO cut](outcome.md#opentimelineio)
 
 ## Qualify a recipient
 

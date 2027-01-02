@@ -80,9 +80,10 @@ export namespace GalleryCatalogue {
    * @returns The displayed producers and aliases for dispatchers they
    *   represent.
    */
-  export function catalogue(): IGalleryCatalogue {
+  export function catalogue(
+    families: readonly ArchetypeRegistry.IFamily[] = ArchetypeRegistry.families(),
+  ): IGalleryCatalogue {
     const aliases: IGalleryCatalogue.IAlias[] = [];
-    const families = ArchetypeRegistry.families();
     const subjects = new Map<IProducer["call"], string>();
     for (const family of families)
       for (const factory of family.factories) subjects.set(factory.call, factory.id);
@@ -120,6 +121,7 @@ export namespace GalleryCatalogue {
     const replacements: IGalleryCatalogue.IAliasVariant[] = [];
     const used: Map<string, Set<string>> = new Map();
     for (const id of list) {
+      if (!Object.hasOwn(made.producers, id)) return undefined;
       const selected: IProducer | undefined = made.producers[id];
       if (selected === undefined || selected.call === made.call) return undefined;
       const subject: string | undefined = subjects.get(selected.call);

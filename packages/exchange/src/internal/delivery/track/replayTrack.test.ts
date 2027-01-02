@@ -144,8 +144,8 @@ describe("playing a written channel at the observed instants", (): void => {
     const plain: IMeasuredTrack = track("distance", "LINEAR", 0, keys, samples);
     let timeReads: number = 0;
     let secondReads: number = 0;
-    const times: Float32Array = new Proxy(plain.times, {
-      get(target: Float32Array, prop: string | symbol): unknown {
+    const times: IMeasuredTrack["times"] = new Proxy(plain.times, {
+      get(target: IMeasuredTrack["times"], prop: string | symbol): unknown {
         if (typeof prop === "string" && /^\d+$/u.test(prop)) ++timeReads;
         return Reflect.get(target, prop);
       },

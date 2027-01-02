@@ -1,3 +1,5 @@
+import { SPECTACLES_REFERENCE } from "./SPECTACLES_REFERENCE";
+import { SPECTACLES_READING_REFERENCE } from "./SPECTACLES_READING_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSpectacles } from "../../../../templates/props/AutoMovieArchetypeSpectacles";
@@ -40,10 +42,10 @@ const SIDES = [
  * and a hinged temple back from each end of it.
  */
 export function declareSpectaclesPart(
-  params: AutoMovieArchetypeSpectacles.IPartParams,
-  reference: typeof AutoMovieArchetypeSpectacles.REFERENCE,
-  reading: typeof AutoMovieArchetypeSpectacles.READING_REFERENCE,
+  params: AutoMovieArchetypeSpectacles.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeSpectacles.REFERENCE = SPECTACLES_REFERENCE;
+  const reading: typeof AutoMovieArchetypeSpectacles.READING_REFERENCE = SPECTACLES_READING_REFERENCE;
   const colors = { ...SPECTACLES_COLORS, ...params.colors };
   const { spectacles } = WORN_PROP_DRAW_BANDS;
   const low: Measure | undefined =

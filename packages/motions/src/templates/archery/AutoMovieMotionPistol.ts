@@ -156,8 +156,7 @@ export namespace AutoMovieMotionPistol {
         after("end", at("shown"), 0),
       ],
       way: [
-        ...raised({ ...given, location }, placeOf(given, how), null),
-        shapes({ ...given, location }, "index", ALONG, null),
+        ...raised({ ...given, location }, placeOf(given, how), null, null),
         AutoMovieMotionPosture.show({
           id: "trigger",
           location,
@@ -247,8 +246,7 @@ export namespace AutoMovieMotionPistol {
             ): StatementDraft => after(name, at(`way/fires/${name}`), 0)),
           ],
           way: [
-            ...raised({ ...given, location }, sights, at("fires/launch")),
-            shapes({ ...given, location }, "index", ALONG, at("fires/begin")),
+            ...raised({ ...given, location }, sights, at("fires/launch"), at("fires/begin")),
             AutoMovieMotionPosture.play({
               id: "trigger",
               location,
@@ -320,6 +318,7 @@ function raised(
   given: IRaised,
   { back, eye, toward }: ReturnType<typeof placeOf>,
   until: IAutoMovieInstantReference | null,
+  indexUntil: IAutoMovieInstantReference | null,
 ): readonly StatementDraft[] {
   const { body, gun, grips, side, arrives, closing, location } = given;
   const hands = { location, from: at("begin"), lasts: null, stance: UNSTATED };
@@ -395,6 +394,7 @@ function raised(
       follows: 0,
       lasts: null,
     })]),
+    shapes(given, "index", ALONG, indexUntil),
   ];
 }
 

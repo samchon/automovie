@@ -1,3 +1,4 @@
+import { LONG_GUN_REFERENCE } from "../../internal/templates/weapons/LONG_GUN_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareLongGunPart } from "../../internal/templates/weapons/declareLongGunPart";
@@ -40,13 +41,7 @@ export namespace AutoMovieArchetypeLongGun {
   export const MODELS = { carbine: {}, shotgun: {}, musket: {}, rifle: {}, leverAction: {} } as const;
   export const BANDS = { carbine: {}, shotgun: {}, musket: {}, rifle: {}, leverAction: {} } as const;
   export const CHOICES = { kind: KINDS } as const;
-  export const REFERENCE = {
-    carbine: { mass: 3.13, length: 30.5 * 0.0254 },
-    shotgun: { mass: 3.18, length: 39.5 * 0.0254 },
-    musket: { mass: 4.54, length: 1.473 },
-    rifle: { mass: 9 * 0.45359237, length: 43.5 * 0.0254 },
-    leverAction: { mass: 7.5 * 0.45359237, length: 38.625 * 0.0254 },
-  } as const;
+  export const REFERENCE = LONG_GUN_REFERENCE;
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
   export interface IPartParams {
     readonly kind?: Kind;

@@ -6,6 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
+import { AutoMovieRecoveryCameraGeometry } from "../../geometry/AutoMovieRecoveryCameraGeometry";
 import { decideRecoveryConicError } from "../compact-approximation/decideRecoveryConicError";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { factorRecoveryDesignStep } from "../least-squares/factorRecoveryDesignStep";
@@ -16,6 +17,22 @@ import { FISHEYE_PHOTO_LENS_MODEL } from "../photo-recovery/FISHEYE_PHOTO_LENS_M
 import { scoreRecoveryCameraResiduals } from "./scoreRecoveryCameraResiduals";
 
 describe("scoreRecoveryCameraResiduals", (): void => {
+  test("an infinite cutoff retains only finite magnitudes in either getter order", () => {
+    const score = AutoMovieRecoveryCameraGeometry.scoreCameraResiduals;
+    for (const tailFirst of [false, true]) {
+      const raw = [Infinity, -Infinity, Number.NaN, null, -0, -4, 4, 1, -2, 9];
+      const result = score(raw, Infinity);
+      raw.fill(99);
+      assert.deepEqual(result.indices, [4, 5, 6, 7, 8, 9]);
+      // Sorted magnitudes 0, 1, 2, 4, 4, 9.
+      if (tailFirst) assert.equal(result.p90Px, 6.5);
+      assert.equal(result.medianPx, 3);
+      assert.equal(result.p90Px, 6.5);
+    }
+    assert.deepEqual(score([Infinity], Infinity), { indices: [], medianPx: null, p90Px: null });
+    assert.deepEqual(score([-1, 1 + Number.EPSILON, 1], 1).indices, [0, 2]);
+  });
+
   test("takes one magnitude and selects only the requested ranks on an owned snapshot", (): void => {
     const counts: number[][] = [];
     for (const size of [128, 256]) {
@@ -165,6 +182,13 @@ describe("scoreRecoveryCameraResiduals", (): void => {
       [{ start: 0, end: 1, residual: 0, x: [0, 5, 10], y: [0, 10, 0] }],
       0.01,
     );
+    // The observed midpoint has y=5.05 while every point on the conic has y<=5.
+    const displaced = decideRecoveryConicError(
+      { kind: "conic", domain: [0, 1], controls: [[0, 0], [5, 10], [10, 0]], weight: 1, maximumSampleErrorMm: 0 },
+      [{ start: 0, end: 1, residual: 0, x: [0, 5, 10], y: [0, 10.1, 0] }],
+      0.01,
+    );
+    assert.equal(displaced.accepted, false);
     assert.equal(conicVerdict.accepted, true);
     assert.ok(conicVerdict.bound <= 0.01);
 

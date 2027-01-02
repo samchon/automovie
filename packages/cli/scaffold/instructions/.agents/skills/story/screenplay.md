@@ -37,7 +37,7 @@ Anchor every heading below H1 explicitly.
 | Script | Episode | Scene | |
 | Screenplay | Scene | Section | Beat |
 
-Never reuse or renumber anchors or scene numbers. Leave gaps (`010-`, `020-`), suffix insertions (`{#s03-b04a}`) and replace removed headings' bodies with `OMITTED`.
+Never reuse or renumber anchors or scene numbers. Leave gaps (`010-`, `020-`) and suffix insertions (`{#s03-b04a}`). Replace removed headings' bodies with `OMITTED`.
 
 ### Scene elements
 

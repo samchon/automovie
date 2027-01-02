@@ -7,6 +7,42 @@ import { test } from "vitest";
 import { AutoMovieEnvironmentGate, AutoMovieEnvironmentLayout, AutoMovieEnvironmentSpace } from "../../index";
 import { plainDoor } from "../../internal/test/place-changes/plainDoor";
 
+test("pairs thresholds once and distinguishes absent copies from an empty list", () => {
+  for (const keys of [undefined, [], ["a/b", "a"], ["a", "a/b"]] as const) {
+    const reads: string[] = [];
+    const places: AutoMovieEnvironmentGate.IThreshold["placement"][] = [
+      {
+        name: "pair", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        use: {
+          part: plainDoor(),
+          ...(keys === undefined ? {} : { copies: keys.map((key, i) => ({
+            key, frame: { xyz: [i * 2, 0, 0], xyzw: [0, 0, 0, 1] } as const,
+          })) }),
+        },
+      },
+      { name: "side", frame: { xyz: [4, 0, 0], xyzw: [0, 0, 0, 1] }, use: { part: plainDoor() } },
+    ];
+    const threshold = (i: number): AutoMovieEnvironmentGate.IThreshold => ({
+      get placement() {
+        const placement = places[i]!;
+        reads.push(placement.name);
+        return placement;
+      },
+      control: i ? "second" : "first", active: i ? [5, 45] : [10, 90],
+    });
+    const gate = AutoMovieEnvironmentGate.compose({
+      id: "doors", maxActive: 1, thresholds: [threshold(0), threshold(1)],
+    });
+    assert.deepEqual(reads, ["pair", "side"]);
+    assert.deepEqual(gate.places, places);
+    const paths = keys === undefined ? [["pair"]] : keys.map((key) => ["pair", key]);
+    assert.deepEqual(gate.controlLimits, [{ id: "doors", maxActive: 1, members: [
+      ...paths.map((thing) => ({ thing, control: "first", active: [10, 90] })),
+      { thing: ["side"], control: "second", active: [5, 45] },
+    ] }]);
+  }
+});
+
 function gateScenes(compiler: AutoMovieCompiler) {
   const rig = { type: "reference", target: "part-model", id: "gate" } as const;
   assert.ok(compiler.parts.replace([{ type: "part-model", id: rig.id, root: { part: plainDoor({}) } }]).success);
@@ -116,7 +152,16 @@ test("Gate.compose reports an unsupported threshold course and preserves its sib
   const result = compiler.environment.compile({ type: "environment", id: "hall", entries: [], space: gate });
   assert.ok(!result.success && result.errors.some(({ segments }) => segments.includes("course")),
     JSON.stringify(!result.success && result.errors));
-  assert.ok(result.value?.placements.some(({ path }) => path[0] === "side"));
+  const sideOnly = compiler.environment.compile({
+    type: "environment", id: "hall", entries: [],
+    space: AutoMovieEnvironmentGate.compose({
+      id: "doors", maxActive: 1, thresholds: [threshold("side", 5), threshold("other", 7)],
+    }),
+  });
+  assert.ok(sideOnly.success, JSON.stringify(!sideOnly.success && sideOnly.errors));
+  const side = result.value?.placements.find(({ path }) => path[0] === "side");
+  assert.ok(side);
+  assert.deepEqual(side, sideOnly.value.placements.find(({ path }) => path[0] === "side"));
 });
 
 test("binds the active copies of a gate threshold", () => {

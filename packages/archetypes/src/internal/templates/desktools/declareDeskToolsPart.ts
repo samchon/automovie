@@ -1,3 +1,7 @@
+import { DESK_TOOLS_REFERENCE } from "./DESK_TOOLS_REFERENCE";
+import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
+import { DESK_TOOLS_COLORS } from "./DESK_TOOLS_COLORS";
+import { DESK_TOOLS_COLOR } from "./DESK_TOOLS_COLOR";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -84,12 +88,12 @@ function rectRing(w: Measure, d: Measure) {
 
 /** Declare a stapler, rubber stamp, ink pad or file folder on the origin. */
 export function declareDeskToolsPart(
-  params: AutoMovieArchetypeDeskTools.IPartParams,
-  reference: typeof AutoMovieArchetypeDeskTools.REFERENCE,
-  builds: typeof AutoMovieArchetypeDeskTools.BUILDS,
-  defaultColors: typeof AutoMovieArchetypeDeskTools.COLORS,
-  folderColor: string,
+  params: AutoMovieArchetypeDeskTools.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeDeskTools.REFERENCE = DESK_TOOLS_REFERENCE;
+  const builds: typeof AutoMovieArchetypeDeskTools.BUILDS = DESK_TOOLS_BUILDS;
+  const defaultColors: typeof AutoMovieArchetypeDeskTools.COLORS = DESK_TOOLS_COLORS;
+  const folderColor: string = DESK_TOOLS_COLOR;
   if (params.kind === "rubberStamp") {
     const ref = reference.rubberStamp;
     const build = { ...builds.rubberStamp, ...params.build };

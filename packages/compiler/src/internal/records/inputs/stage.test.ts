@@ -271,6 +271,34 @@ test("buffers are copied and map keys are ordered without a change of what was h
   assert.deepEqual(saved.get(10), new Uint8Array([1, 2, 3]));
 });
 
+test("map path snapshots preserve holes and reject only the repeated structural key", () => {
+  const hole = new Array<unknown>(1);
+  const own = [undefined];
+  const payload = new Map<unknown[], string>([[own, "present"], [hole, "absent"]]);
+  const input = { ...sequence, payload };
+  const start = emptyForest(DECLARATION_KINDS, 1);
+  const first = stage(start, [input], 2);
+  assert.ok(first.success);
+  const saved = [...first.value.roots.values()][0]!.node.data.payload;
+  assert.ok(saved instanceof Map);
+  assert.deepEqual([...saved], [[Array(1), "absent"], [[undefined], "present"]]);
+  hole[0] = undefined;
+  const duplicate = stage(first.value, { update: [input] }, 3);
+  assert.ok(!duplicate.success);
+  assert.deepEqual(duplicate.errors.map(({ kind, segments }) => [kind, segments]),
+    [["duplicate", ["update", 0, "payload", 1]]]);
+  assert.deepEqual([...saved], [[Array(1), "absent"], [[undefined], "present"]]);
+  delete hole[0];
+  const restored = stage(first.value, { update: [input] }, 4);
+  const fresh = stage(start, [input], 4);
+  assert.ok(restored.success && fresh.success);
+  for (const result of [restored, fresh]) {
+    const current = [...result.value.roots.values()][0]!.node.data.payload;
+    assert.ok(current instanceof Map);
+    assert.deepEqual([...current], [...saved]);
+  }
+});
+
 test("replacing transferred bytes with an empty view revises the field and its digest", () => {
   const input = (payload: Float32Array) => ({ ...sequence, payload });
   const start = emptyForest(DECLARATION_KINDS, 1);
@@ -1065,4 +1093,30 @@ test("rejected edit with invalid symbol preserves prior revision while attaching
   assert.ok(acceptedNext.success);
   assert.equal(acceptedNext.value.revision, rev1 + 1);
   assert.equal(acceptedNext.value.admissions.size, 0);
+});
+
+test("refused edits retain diagnostic bytes exactly once until repair or removal", () => {
+  const initial = stage(emptyForest(DECLARATION_KINDS, 1), [sequence], 2);
+  assert.ok(initial.success);
+  const key = [...initial.value.roots.keys()][0]!;
+  const bad = { ...sequence, payload: { build: () => 1 } };
+  const failed = stage(initial.value, { update: [bad] }, 3);
+  assert.ok(!failed.success);
+  const forest = failed.value;
+  assert.equal(forest.roots.get(key), initial.value.roots.get(key));
+  assert.deepEqual(forest.admissions.get(key)?.map(({ kind, segments }) => [kind, segments]),
+    [["function", ["update", 0, "payload", "build"]]]);
+  assert.ok(forest.bytes > initial.value.bytes);
+  const repeated = stage(forest, { update: [bad] }, 4);
+  assert.ok(!repeated.success);
+  assert.equal(repeated.value.bytes, forest.bytes);
+  const repaired = stage(repeated.value, { update: [sequence] }, 5);
+  assert.ok(repaired.success);
+  assert.equal(repaired.value.admissions.size, 0);
+  assert.equal(repaired.value.bytes, initial.value.bytes);
+  const removed = stage(forest, { remove: [{ type: "sequence", id: sequence.id }] }, 6);
+  assert.ok(removed.success);
+  assert.equal(removed.value.bytes, emptyForest(DECLARATION_KINDS, 7).bytes);
+  assert.equal(removed.value.admissions.size, 0);
+  assert.equal(forest.admissions.size, 1);
 });

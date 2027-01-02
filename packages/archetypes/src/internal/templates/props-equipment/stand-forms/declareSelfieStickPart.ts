@@ -1,3 +1,4 @@
+import { SELFIE_STICK_REFERENCE } from "./SELFIE_STICK_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSelfieStick } from "../../../../templates/props/AutoMovieArchetypeSelfieStick";
@@ -31,9 +32,9 @@ const { plus, less, times } = MEASURE;
  * and each other one slides in the one before it by an equal share of the whole draw.
  */
 export function declareSelfieStickPart(
-  params: AutoMovieArchetypeSelfieStick.IPartParams,
-  reference: typeof AutoMovieArchetypeSelfieStick.REFERENCE,
+  params: AutoMovieArchetypeSelfieStick.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeSelfieStick.REFERENCE = SELFIE_STICK_REFERENCE;
   const colors = { ...SELFIE_COLORS, ...params.colors };
   const { size, kg } = ownSizes(reference, params, [
     params.tubes, params.tubeWall, params.tubePlay, params.gripFloor, params.headDiameter,

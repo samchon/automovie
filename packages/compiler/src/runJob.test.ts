@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieCompiler, type IAutoMovieCompilerJobRequest } from "./index";
+import { createJobQueue } from "./internal/job/createJobQueue";
+import { TrialExhausted } from "./internal/job/TrialExhausted";
+import { createDatabase } from "./internal/records/createDatabase";
 import { createStorage } from "./internal/test/createStorage";
 
 test("queued work keeps its admitted producer, verifier and session limits", async () => {
@@ -1000,4 +1003,275 @@ test("closing while verifying detaches callers and prevents late publication", a
   assert.equal(spent.builds, 1);
   assert.equal(spent.publications, 0);
   assert.equal(spent.handouts, 0);
+});
+
+test.each(["abort", "close", "conflict", "install"])("job storage checks current after matching generation, %s", async (action) => {
+  using compiler = new AutoMovieCompiler();
+  const controller = new AbortController();
+  const decisions: boolean[] = [];
+  const installed: number[] = [];
+  const result = await compiler.runJob({
+    name: "guard", identity: "input", sdkIdentity: "sdk", maximumBytes: 1,
+    signal: controller.signal,
+    storage: {
+      read: async () => null,
+      async store({ expected, bytes, current }) {
+        assert.equal(expected, null);
+        assert.ok(current);
+        decisions.push(current());
+        if (action === "abort") controller.abort();
+        if (action === "close") compiler.close();
+        decisions.push(current(), current());
+        if (!current() || action === "conflict") return false;
+        installed.push(...bytes);
+        return true;
+      },
+    },
+    run: async () => ({ identity: "input", bytes: Uint8Array.of(3) }),
+    verify: () => null,
+  });
+  const valid = action === "install" || action === "conflict";
+  assert.deepEqual(decisions, [true, valid, valid]);
+  assert.deepEqual(installed, action === "install" ? [3] : []);
+  assert.deepEqual(result.success ? [] : result.errors.map(({ kind }) => kind),
+    action === "install" ? [] : ["stale"]);
+});
+
+test.each([1, 2])("detached verifier shares a %i byte aggregate limit until settlement", async (maximumBytes) => {
+  using compiler = new AutoMovieCompiler({ jobs: { concurrency: 1, maximumBytes } });
+  const trial = AutoMovieCompiler.createJobTrial();
+  const storage = createStorage();
+  const started = createBarrier();
+  const finish = createBarrier();
+  const abort = new AbortController();
+  const runs: string[] = [];
+  const job = (identity: string): IAutoMovieCompilerJobRequest => ({
+    trial, storage, name: "aggregate", identity, sdkIdentity: "sdk", maximumBytes: 1,
+    async run() {
+      runs.push(identity);
+      return { identity, bytes: Uint8Array.of(3) };
+    },
+    verify: () => null,
+  });
+  const first = compiler.runJob({
+    ...job("a"), signal: abort.signal,
+    async verify() {
+      started.release();
+      await finish.wait;
+      return null;
+    },
+  });
+  await started.wait;
+  abort.abort();
+  const cancelled = await first;
+  assert.ok(!cancelled.success && cancelled.errors[0]?.kind === "stale");
+  try {
+    const second = await compiler.runJob(job("b"));
+    assert.equal(second.success, maximumBytes === 2);
+    if (!second.success) assert.equal(second.errors[0]?.kind, "result");
+    assert.equal(trial.usage().live, 1);
+  } finally {
+    finish.release();
+  }
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(trial.usage().live, 0);
+  if (maximumBytes === 1) assert.ok((await compiler.runJob(job("b"))).success);
+  assert.deepEqual(runs, maximumBytes === 1 ? ["a", "b", "b"] : ["a", "b"]);
+  assert.equal(trial.usage().reserved, 0);
+  assert.equal(storage.calls.filter((call) => call === "store").length, 1);
+});
+
+test.each([false, true])("joined jobs count entry snapshots independently of private identity work, host=%s", async (host) => {
+  async function capture(tracked: boolean) {
+    const trial = AutoMovieCompiler.createJobTrial();
+    const entries: string[] = [];
+    const identities: string[] = [];
+    const database = createDatabase(host ? {
+      identity(entry) {
+        identities.push(entry);
+        return {
+          productionDigest: entry, compilerDigest: "compiler", runtime: "node",
+          platform: "win32", architecture: "x64",
+        };
+      },
+    } : {});
+    try {
+      const queue = createJobQueue({
+        ...database,
+        snapshot(entry) {
+          entries.push(entry);
+          return database.snapshot(entry);
+        },
+      });
+      const storage = createStorage();
+      const request: IAutoMovieCompilerJobRequest = {
+        name: "cohort", identity: "same", sdkIdentity: "compiler", storage, maximumBytes: 1,
+        ...(tracked && { trial }),
+        run: async () => ({ identity: "same", bytes: Uint8Array.of(8) }),
+        verify: () => null,
+      };
+      const callers = ["left", "right", "left", "right"];
+      const answers = await Promise.all(callers.map((entry) => queue(entry, request)));
+      assert.ok(answers.every((answer) => answer.success));
+      assert.deepEqual(entries.slice(0, callers.length), callers);
+      assert.deepEqual(identities, host ? entries : []);
+      if (host) assert.ok(entries.length > callers.length);
+      else assert.deepEqual(entries, callers);
+      assert.deepEqual(storage.calls, ["read", "store"]);
+      const { spent } = trial.usage();
+      assert.equal(spent.joins, tracked ? callers.length - 1 : 0);
+      assert.equal(spent.dependencies, tracked ? entries.length + callers.length : 0);
+      return entries;
+    } finally {
+      database.close();
+    }
+  }
+  assert.deepEqual(await capture(true), await capture(false));
+});
+
+test("a refused generation lookup cannot reach storage, production or verification", async () => {
+  using compiler = new AutoMovieCompiler();
+  const trial = AutoMovieCompiler.createJobTrial({ dependencies: 0 }, "bounded");
+  const calls: string[] = [];
+  const result = await compiler.runJob({
+    trial, name: "refused", identity: "input", sdkIdentity: "sdk", maximumBytes: 1,
+    storage: {
+      get read() {
+        calls.push("read");
+        return async () => null;
+      },
+      async store() { calls.push("store"); return false; },
+    },
+    get run() {
+      calls.push("get run");
+      return async () => { calls.push("run"); return { identity: "input", bytes: Uint8Array.of(1) }; };
+    },
+    get verify() {
+      calls.push("get verify");
+      return () => { calls.push("verify"); return null; };
+    },
+  });
+  assert.ok(!result.success && result.errors[0]?.kind === "result");
+  assert.deepEqual(calls, []);
+  assert.equal(trial.usage().exceeded, "dependencies");
+  assert.equal(trial.usage().reserved, 0);
+});
+
+test.each(["delivery", "registration", "verification", "refusal", "abort"])(
+  "a caller settles once across reentrant detach and failed cleanup (%s)", async (stage) => {
+    const database = createDatabase();
+    const trial = AutoMovieCompiler.createJobTrial();
+    const controller = new AbortController();
+    const failure = new Error(stage);
+    const refusal = new TrialExhausted("live", "verification");
+    let callerDrops = 0;
+    let sessionDrops = 0;
+    let verified = 0;
+    let finished!: () => void;
+    const detached = new Promise<void>((resolve) => { finished = resolve; });
+    const caller = new Proxy(controller.signal, {
+      get(target, key) {
+        if (key === "addEventListener") return (...args: Parameters<AbortSignal["addEventListener"]>) => {
+          target.addEventListener(...args);
+          if (stage === "registration") throw failure;
+          if (stage === "abort") controller.abort();
+        };
+        if (key === "removeEventListener") return (...args: Parameters<AbortSignal["removeEventListener"]>) => {
+          ++callerDrops;
+          target.dispatchEvent(new Event("abort"));
+          target.removeEventListener(...args);
+          const reason: unknown = undefined;
+          throw reason;
+        };
+        const value = Reflect.get(target, key, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const signal = new Proxy(database.signal, {
+      get(target, key) {
+        if (key === "removeEventListener") return (...args: Parameters<AbortSignal["removeEventListener"]>) => {
+          target.removeEventListener(...args);
+          if (++sessionDrops === 1) {
+            finished();
+            if (stage === "registration" || stage === "verification" || stage === "abort")
+              throw new Error("session cleanup");
+          }
+        };
+        const value = Reflect.get(target, key, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    try {
+      const source = database.snapshot("")!;
+      source.jobs = Object.defineProperty(controller, "signal", { value: caller });
+      const queue = createJobQueue({ ...database, signal }, { concurrency: 1, maximumBytes: 1 });
+      const job: IAutoMovieCompilerJobRequest = {
+        trial, storage: createStorage(), name: "settle", identity: "input", sdkIdentity: "sdk", maximumBytes: 1,
+        run: async () => ({ identity: "input", bytes: Uint8Array.of(7) }),
+        verify() {
+          ++verified;
+          if (stage === "verification") throw failure;
+          if (stage === "refusal") throw refusal;
+          return null;
+        },
+      };
+      const [answer] = await Promise.allSettled([queue("", job)]);
+      await detached;
+      if (stage === "refusal") {
+        assert.ok(answer.status === "fulfilled" && !answer.value.success);
+        assert.equal(answer.value.errors[0]?.kind, "result");
+        assert.equal(answer.value.errors[0]?.reason, refusal.message);
+      } else {
+        assert.equal(answer.status, "rejected");
+        assert.equal(answer.reason, stage === "verification" || stage === "registration" ? failure : undefined);
+      }
+      assert.equal(verified, stage === "registration" || stage === "abort" ? 0 : 1);
+      assert.deepEqual([callerDrops, sessionDrops, trial.usage().live, trial.usage().reserved], [1, 1, 0, 0]);
+      source.jobs = new AbortController();
+      const retry = await queue("", { ...job, verify: () => null });
+      assert.ok(retry.success);
+      assert.deepEqual(retry.value.bytes, Uint8Array.of(7));
+      assert.deepEqual([callerDrops, sessionDrops, trial.usage().live, trial.usage().reserved], [1, 2, 0, 0]);
+    } finally {
+      database.close();
+    }
+  },
+);
+
+test("a throwing session detach releases the only queue slot and byte before retry", async () => {
+  const database = createDatabase();
+  const trial = AutoMovieCompiler.createJobTrial();
+  let detaches = 0;
+  const failure = new Error("session detach");
+  const signal = new Proxy(database.signal, {
+    get(target, key) {
+      if (key === "removeEventListener") return (...args: Parameters<AbortSignal["removeEventListener"]>) => {
+        target.removeEventListener(...args);
+        if (++detaches === 1) throw failure;
+      };
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  try {
+    const queue = createJobQueue({ ...database, signal }, { concurrency: 1, maximumBytes: 1 });
+    const storage = createStorage();
+    const job: IAutoMovieCompilerJobRequest = {
+      trial, storage, name: "detach", identity: "input", sdkIdentity: "sdk", maximumBytes: 1,
+      run: async () => ({ identity: "input", bytes: Uint8Array.of(7) }),
+      verify: () => null,
+    };
+    await assert.rejects(queue("", job), (error) => error === failure);
+    assert.equal(trial.usage().reserved, 0);
+    assert.equal(trial.usage().live, 0);
+    const retry = await queue("", job);
+    assert.ok(retry.success);
+    assert.deepEqual(retry.value.bytes, Uint8Array.of(7));
+    assert.deepEqual(storage.calls, ["read", "store", "read"]);
+    assert.equal(detaches, 2);
+    assert.equal(trial.usage().reserved, 0);
+    assert.equal(trial.usage().live, 0);
+  } finally {
+    database.close();
+  }
 });

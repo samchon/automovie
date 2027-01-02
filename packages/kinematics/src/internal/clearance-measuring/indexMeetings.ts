@@ -3,13 +3,14 @@ import type { ISolidUnit } from "../staging-reporting/ISolidUnit";
 import { containsUnit } from "../staging-reporting/containsUnit";
 
 /**
- * Without a shared gap or rig rules, touches alone cannot impose a gap. Only meetings
- * other than passages can. Keep both directions and let the full law decide precedence.
+ * Without a shared gap, touches can only modify a rig rule. Index those rules
+ * and non-passage meetings in both directions. The full law decides precedence.
  * Each side shares one list, so even two large groups need no table of their product.
  */
 export function indexMeetings(
   units: readonly ISolidUnit[],
   meetings: IPairRules["meetings"],
+  rigPairs?: (append: (from: number[], to: number[]) => void) => void,
 ): (unit: number) => readonly number[] {
   const rows: Map<number, number[][]> = new Map<number, number[][]>();
   function append(from: number[], to: number[]): void {
@@ -20,6 +21,7 @@ export function indexMeetings(
       else lists.push(to);
     }
   }
+  rigPairs?.(append);
   for (const { a, b, bodiesA, bodiesB, law } of meetings) {
     if (law.type === "pass") continue;
     const first: number[] = [];

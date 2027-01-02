@@ -133,7 +133,7 @@ export function declareKayakPart(params: IKayakPartInput = {}): IAutoMoviePartAs
       ];
       return pts.map(([px, py]) => ({ x: px, y: py, z }));
     });
-  addLeaf("body", "side", { type: "loft", closed: true, outer: wallStations(1, 0), inner: wallStations(section.inner, wall) }, hullM);
+  addLeaf("body", "side", { type: "loft", closed: false, outer: wallStations(1, 0), inner: wallStations(section.inner, wall) }, hullM);
   for (const [sideName, sign] of [["leftDeck", 1], ["rightDeck", -1]] as const) {
     addLeaf(
       "body",

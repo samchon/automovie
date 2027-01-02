@@ -24,7 +24,11 @@ import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3"
  * given together with `light` or missing without it.
  */
 export interface IAutoMovieFlameCue {
-  /** Id unique within the shot; the mask names the flame `flame:<node>/<id>`. */
+  /**
+   * Id unique within the shot. The mask name starts with `flame:`, the
+   * unchanged node path and a slash. Append the cue id after replacing
+   * every `%` with `%25`, then every `/` with `%2F`.
+   */
   id: string;
 
   /** Stable id of the placed prop in the shot's scene. */

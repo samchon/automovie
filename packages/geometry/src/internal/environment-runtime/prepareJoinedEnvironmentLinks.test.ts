@@ -30,6 +30,12 @@ it("checks internal sections behind wide portals and routes around a blocked ais
     const prepared = prepare({ spaces: [{ occurrenceId: "room", graph }], links: [], body });
     const joined = prepared.at(state);
     const result = joined.route("room/a", "room/c");
+    const request = { from: "room/a", to: "room/c", state };
+    const indexed = prepared.graphAt(request);
+    assert.equal(prepared.graphAt(request).outgoing, indexed.outgoing);
+    assert.deepEqual(AutoMovieGeometryEnvironment.routeJoinedSpaces({
+      joined: indexed, from: request.from, to: request.to,
+    }), prepared.routeAt(request));
     assert.deepEqual(result.connectors, reason ? ["room/01", "room/12"] : ["room/02"]);
     assert.deepEqual(result.refusals.map((r) => [r.linkId, r.kind]), reason ? [["room/02", reason]] : []);
     assert.deepEqual(prepared.routeAt({ from: "room/a", to: "room/c", state }), result);
@@ -148,6 +154,18 @@ it("counts independent route pairs beyond 64, reversed, repeated and joined", ()
       }
     }
     assert.equal(reads, n * 3 * 2);
+    reads = 0;
+    const path = { from: "a0/door", to: "b0/door" };
+    const open = prepared.graphAt({ ...path, state });
+    assert.equal(reads, 2);
+    assert.deepEqual([...open.dynamicOutgoing!.keys()].sort(), [path.from, path.to]);
+    const closed = prepared.graphAt({ ...path, state: { ...state, controlValue: () => 0 } });
+    assert.equal(open.outgoing, closed.outgoing);
+    assert.equal(closed.dynamicOutgoing!.size, 0);
+    assert.deepEqual(closed.refusals.map(({ linkId, kind }) => [linkId, kind]), [["0", "control"]]);
+    assert.equal(AutoMovieGeometryEnvironment.routeJoinedSpaces({ joined: closed, ...path }).reachable, false);
+    assert.deepEqual(AutoMovieGeometryEnvironment.routeJoinedSpaces({ joined: open, ...path }).connectors, ["0"]);
+    assert.deepEqual(prepared.graphAt({ ...path, state }).dynamicOutgoing, open.dynamicOutgoing);
     const from: string = "a0/door";
     const to: string = "b1/door";
     const blocked = { ...state, controlValue: () => 0 };
@@ -238,4 +256,256 @@ it("rejects a removed equal route endpoint and keeps a declared equal endpoint f
   assert.deepEqual(prepared.routeAt({
     from: "gone/door", to: "gone/door", state, includeGlobalRefusals: true,
   }), instant.route("gone/door", "gone/door"));
+});
+
+it("graphAt refuses nonfinite and adjacent closed controls without poisoning the next instant", () => {
+  const props = { spaces: [], links: [link("gate", "a", "b")] };
+  const prepared = prepare(props);
+  const path = { from: "a/door", to: "b/door" };
+  for (const value of [1, NaN, -Infinity, Infinity, 1 - Number.EPSILON / 2, 1 + Number.EPSILON, 1]) {
+    let reads = 0;
+    const state = {
+      portFrame: (id: string) => frame(id === "a" ? 0 : 1),
+      controlValue: () => { ++reads; return value; },
+    };
+    const joined = prepared.graphAt({ ...path, state });
+    assert.equal(reads, 1);
+    assert.deepEqual(joined.refusals.map(({ linkId, kind, measured }) => [linkId, kind, measured]),
+      value === 1 ? [] : [["gate", "control", Number.isFinite(value) ? value : null]]);
+    assert.equal(AutoMovieGeometryEnvironment.routeJoinedSpaces({ joined, ...path }).reachable, value === 1);
+    assert.deepEqual(joined, prepare(props).graphAt({ ...path, state }));
+  }
+});
+
+it("graphAt separates exact reach from a sub-ulp excess in either direction", () => {
+  const props = { spaces: [], links: [{ ...link("gate", "a", "b"), reach: 1 }] };
+  const prepared = prepare(props);
+  // A transverse component of 2^-30 adds 2^-60 to the square, even when the length rounds to one.
+  for (const [x, z, open] of [
+    [1, 0, true], [1, 2 ** -30, false], [1 - 2 ** -53, 2 ** -30, true], [1 + 2 ** -52, 0, false], [1, 0, true],
+  ] as const) {
+    const state = {
+      portFrame: (id: string) => id === "a" ? frame(0) : environmentFrame({ x, y: 0, z }),
+      controlValue: () => 1,
+    };
+    for (const [from, to] of [["a/door", "b/door"], ["b/door", "a/door"]] as const) {
+      const request = { state, from, to, includeGlobalRefusals: true };
+      const joined = prepared.graphAt(request);
+      assert.deepEqual(joined.refusals.map(({ linkId, kind, limit }) => [linkId, kind, limit]),
+        open ? [] : [["gate", "reach", 1]]);
+      assert.equal(AutoMovieGeometryEnvironment.routeJoinedSpaces({ joined, from, to }).reachable, open);
+      assert.equal(prepared.routeAt(request).reachable, open);
+      assert.equal(prepare(props).at(state).route(from, to).reachable, open);
+    }
+  }
+});
+
+it("graphAt distinguishes rounded sill and horizontal gap excesses in refusal order", () => {
+  const props = {
+    spaces: [], links: [link("gate", "a", "b")],
+    body: { width: 0.5, height: 1, maxStepHeight: 1, maxGap: 1 },
+  };
+  const prepared = prepare(props);
+  for (const [dy, z, reasons] of [
+    [0, 0, []], [2 ** -55, 0, ["sill"]], [0, 2 ** -30, ["gap"]],
+    [2 ** -55, 2 ** -30, ["sill", "gap"]], [0, 0, []],
+  ] as const) {
+    // The exact rise is 1 + dy. The horizontal square is 1 + z².
+    const state = {
+      portFrame: (id: string) => environmentFrame(id === "a" ? { x: 0, y: -dy, z: 0 } : { x: 1, y: 1, z }),
+      controlValue: () => 1,
+    };
+    for (const [from, to] of [["a/door", "b/door"], ["b/door", "a/door"]] as const) {
+      const request = { state, from, to, includeGlobalRefusals: true };
+      const joined = prepared.graphAt(request);
+      assert.deepEqual(joined.refusals.map(({ linkId, kind, limit }) => [linkId, kind, limit]),
+        reasons.map((kind) => ["gate", kind, 1]));
+      assert.equal(AutoMovieGeometryEnvironment.routeJoinedSpaces({ joined, from, to }).reachable, !reasons.length);
+      assert.deepEqual(prepared.routeAt(request), prepare(props).at(state).route(from, to));
+    }
+  }
+});
+
+it("graphAt keeps literal occurrence and portal pairs distinct across a slash", () => {
+  for (const same of [true, false, true]) for (const reversed of [false, true]) {
+    const first = link("first", "start", "ship/deck");
+    const second = same ? link("second", "ship/deck", "end") :
+      { ...link("second", "ship", "end"), fromPortal: "deck/door" };
+    const links = reversed ? [second, first] : [first, second];
+    const prepared = prepare({ spaces: [], links });
+    const reads: string[][] = [];
+    const state = {
+      portFrame(occurrence: string, portal: string) {
+        reads.push([occurrence, portal]);
+        return frame(occurrence === "start" ? 0 : occurrence === "end" ? 3 : occurrence === "ship" ? 2 : 1);
+      },
+      controlValue: () => 1,
+    };
+    for (const [from, to] of [["start/door", "end/door"], ["end/door", "start/door"]] as const) {
+      reads.length = 0;
+      const joined = prepared.graphAt({ from, to, state });
+      const result = AutoMovieGeometryEnvironment.routeJoinedSpaces({ joined, from, to });
+      const expected = same ? ["first", "second"] : [];
+      assert.deepEqual(result.connectors, from === "start/door" ? expected : expected.reverse());
+      assert.equal(result.reachable, same);
+      assert.deepEqual(result.refusals, []);
+      const pairs = [["start", "door"], ["ship/deck", "door"], ["end", "door"]];
+      if (!same) pairs.push(["ship", "deck/door"]);
+      assert.deepEqual(reads.sort(), pairs.sort());
+      assert.deepEqual(prepared.at(state).route(from, to), result);
+    }
+  }
+});
+
+it("graphAt refuses ambiguous raw endpoints before state reads and preserves global refusal order", () => {
+  const raw = "ship/deck/door";
+  const portal = { id: "door", spaceId: "room", kind: "opening" as const, frame: frame(1), width: 2, height: 3 };
+  const prepared = prepare({
+    spaces: [{ occurrenceId: "ship/deck", graph: { portals: [portal], links: [] } }],
+    links: [link("first", "start", "ship/deck"),
+      { ...link("second", "ship", "end"), fromPortal: "deck/door" },
+      link("last", "ship%00", "end")],
+  });
+  const first = prepared.portalId("ship/deck", "door");
+  const second = prepared.portalId("ship", "deck/door");
+  assert.ok(first && second);
+  assert.notEqual(first, second);
+  assert.equal(prepared.portalId("ship%00", "door"), "ship%00/door");
+  assert.equal(prepared.portalId("unknown", "door"), undefined);
+  assert.equal(prepared.isAmbiguousPortalId(raw), true);
+  for (const id of [first, second, "start/door", "missing"]) assert.equal(prepared.isAmbiguousPortalId(id), false);
+  const state = { portFrame: () => frame(2), controlValue: () => 0 };
+  for (const [from, to] of [[raw, raw], [raw, "end/door"], ["start/door", raw]] as const) {
+    const request = { from, to, get state(): typeof state { return assert.fail("read ambiguous state"); } };
+    assert.equal(prepared.routeAt(request).reachable, false);
+    const joined = prepared.graphAt(request);
+    assert.deepEqual(joined.refusals, []);
+    assert.equal(AutoMovieGeometryEnvironment.routeJoinedSpaces({ joined, from, to }).reachable, false);
+    const global = prepared.routeAt({ from, to, state, includeGlobalRefusals: true });
+    assert.deepEqual(global, prepared.at(state).route(from, to));
+    assert.deepEqual(global.refusals.map((r) => r.linkId), ["first", "second", "last"]);
+  }
+  const open = { ...state, controlValue: () => 1 };
+  assert.equal(prepared.routeAt({ from: "start/door", to: first, state: open }).reachable, true);
+  assert.equal(prepared.routeAt({ from: "start/door", to: second, state: open }).reachable, false);
+});
+
+it("routeJoinedSpaces distinguishes overflow-only travel from disconnection and takes a finite alternative", () => {
+  const limit = Number.MAX_VALUE;
+  const state = {
+    portFrame: (id: string) => frame(id === "a" ? 0 : id === "b" ? limit * 0.75 : limit / 4),
+    controlValue: () => 1,
+  };
+  const from = "a/door", to = "c/door";
+  const first = link("first", "a", "b");
+  const second = link("second", "b", "c");
+  const read = (links: AutoMovieGeometryEnvironment.IJoinedLinkDeclaration[]) => {
+    const prepared = prepare({ spaces: [], links });
+    const joined = prepared.graphAt({ state, from, to });
+    const answer = AutoMovieGeometryEnvironment.routeJoinedSpaces({ joined, from, to });
+    assert.deepEqual(answer, prepared.routeAt({ state, from, to }));
+    assert.deepEqual(answer, prepared.at(state).route(from, to));
+    const instant = AutoMovieGeometryEnvironment.joinEnvironmentLinks({ spaces: [], links, state });
+    assert.deepEqual(instant.route(from, to), answer);
+    assert.deepEqual(instant.refusals, []);
+    return answer;
+  };
+  const isolated = read([first, link("other", "d", "c")]);
+  assert.equal(isolated.reachable, false);
+  assert.deepEqual(isolated.refusals, []);
+  const finite = read([first, second, link("short", "a", "c")]);
+  assert.equal(finite.reachable, true);
+  assert.deepEqual(finite.connectors, ["short"]);
+  assert.equal(finite.length, limit / 4);
+  assert.deepEqual(finite.refusals, []);
+  // The two open legs total 5/4 of the largest finite length. The graph
+  // still connects both ends even though no binary64 distance can express it.
+  const over = read([first, second]);
+  assert.deepEqual(over.refusals.map(({ kind, measured, limit }) => [kind, measured, limit]),
+    [["length", null, Number.MAX_VALUE]]);
+});
+
+it("routeJoinedSpaces replaces an overflowing predecessor before settling the goal", () => {
+  // The path through b reaches the queue first at 2U + 7U. The path through
+  // d costs 4U + U and must replace it before the goal leaves the queue.
+  const unit = 2 ** 1021;
+  const units: Record<string, number> = { a: 0, b: 2, c: -5, d: -4 };
+  const state = {
+    portFrame: (id: string) => frame(units[id]! * unit),
+    controlValue: () => 1,
+  };
+  const prepared = prepare({ spaces: [], links: [
+    link("ab", "a", "b"), link("bc", "b", "c"),
+    link("ad", "a", "d"), link("dc", "d", "c"),
+  ] });
+  const from = "a/door", to = "c/door";
+  const joined = prepared.graphAt({ state, from, to });
+  const result = AutoMovieGeometryEnvironment.routeJoinedSpaces({ joined, from, to });
+  assert.deepEqual(result, {
+    reachable: true, portals: [from, "d/door", to], connectors: ["ad", "dc"],
+    length: 5 * unit, edgesRead: 6, refusals: [],
+  });
+  assert.deepEqual(prepared.routeAt({ state, from, to }), result);
+  assert.deepEqual(prepared.at(state).route(from, to), result);
+});
+
+it("routeJoinedSpaces separates a dead-end overflow from global link refusals", () => {
+  const prepared = prepare({ spaces: [], links: [
+    link("ab", "a", "b"), link("bc", "b", "c"), link("de", "d", "e"),
+    link("absent", "x", "y"),
+  ] });
+  const reads: string[] = [];
+  const state = {
+    portFrame: (id: string) => {
+      reads.push(id);
+      return id === "x" ? undefined : frame(id === "b" ? Number.MAX_VALUE : 0);
+    },
+    controlValue: () => 1,
+  };
+  const request = { state, from: "a/door", to: "e/door" };
+  const disconnected = {
+    reachable: false, portals: [], connectors: [], length: 0, edgesRead: 4, refusals: [],
+  };
+  assert.deepEqual(prepared.routeAt(request), disconnected);
+  assert.deepEqual(reads, ["a", "b", "c", "d", "e"]);
+  const global = prepared.routeAt({ ...request, includeGlobalRefusals: true });
+  assert.deepEqual(global, prepared.at(state).route(request.from, request.to));
+  assert.deepEqual(global.refusals.map((row) => [row.linkId, row.kind]), [["absent", "missing-port"]]);
+  assert.deepEqual(prepared.routeAt(request), disconnected);
+});
+
+it("routeJoinedSpaces keeps MAX finite and isolates overflow findings on reuse", () => {
+  const state = {
+    portFrame: (id: string) => frame(id === "b" ? Number.MAX_VALUE : 0),
+    controlValue: () => 1,
+  };
+  const prepared = prepare({ spaces: [], links: [
+    link("ab", "a", "b"), link("bc", "b", "c"),
+    { ...link("closed", "a", "c"), control: { name: "open", min: 0, max: 0 } },
+  ] });
+  const from = "a/door", to = "c/door";
+  const joined = prepared.graphAt({ state, from, to });
+  const original = joined.refusals.slice();
+  assert.deepEqual(original.map((row) => [row.linkId, row.kind]), [["closed", "control"]]);
+  const instant = prepared.at(state);
+  for (const goal of [to, "b/door", to]) {
+    const result = AutoMovieGeometryEnvironment.routeJoinedSpaces({ joined, from, to: goal });
+    assert.deepEqual(result, instant.route(from, goal));
+    if (goal === to) {
+      assert.deepEqual(result, {
+        reachable: false, portals: [], connectors: [], length: 0, edgesRead: 3,
+        refusals: [...original, {
+          linkId: "", kind: "length", measured: null, limit: Number.MAX_VALUE,
+          message: "Travel from a/door to c/door exceeds the representable length.",
+        }],
+      });
+      assert.deepEqual(prepared.routeAt({ state, from, to }), result);
+    } else {
+      assert.deepEqual(result, {
+        reachable: true, portals: [from, goal], connectors: ["ab"],
+        length: Number.MAX_VALUE, edgesRead: 1, refusals: original,
+      });
+    }
+    assert.deepEqual(joined.refusals, original);
+  }
 });

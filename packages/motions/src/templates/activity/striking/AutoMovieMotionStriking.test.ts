@@ -472,6 +472,10 @@ describe("Bodies that fight", (): void => {
     assertNear(distanceOf(played.frame("arm", "tip", 1.4).position, { x: 0, y: 0.8, z: 0.6 }), 0, "lasts: null holds guard to end");
     assertNear(played.value("swayer", "turn", 0.6), 5, "sway peak at quarter period after arrival", 0.501);
     assertNear(played.value("swayer", "turn", 1), -5, "sway trough at three-quarter period after arrival", 0.501);
+    // The same 0.8 s sine that starts at 0.4 s, sampled on opposite sides at 0.7 s and 1.1 s.
+    const sway = 5 / Math.sqrt(2);
+    assertNear(played.value("swayer", "turn", 0.7), sway, "sway at 0.7 s", 0.5);
+    assertNear(played.value("swayer", "turn", 1.1), -sway, "sway at 1.1 s", 0.5);
     // The guard comes to rest, and the sway grows out of that rest.
     for (const body of ["arm", "swayer"]) for (const side of ["left", "right"] as const)
       assertNear(distanceOf(velocityAt(played, body, "tip", played.second("guards/arrival"), side), ORIGIN), 0, `${body} rests at the arrival from the ${side}`);

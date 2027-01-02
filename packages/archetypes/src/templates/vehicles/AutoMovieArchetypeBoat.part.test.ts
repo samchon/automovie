@@ -5,10 +5,35 @@ import { afterAll, test } from "vitest";
 
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeFinish } from "../../primitives/shapes/AutoMovieArchetypeFinish";
 import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
+
+test("Boat snapshots hull and lock drawings once without crossing sides", () => {
+  const stem = AutoMovieArchetypeFinish.turned({ meridian: [[1, 0], [1, 1]] });
+  const shank = AutoMovieArchetypeFinish.turned({ meridian: [[0.9, 0], [1, 1]] });
+  const reads: string[] = [];
+  const drawings = {
+    get "body-stem"() { reads.push("stem"); return stem; },
+    get "leftOarlock-shank"() { reads.push("shank"); return shank; },
+    get [Symbol.iterator](): never { throw new Error("drawing names must be strings"); },
+  };
+  const boat = AutoMovieArchetypeBoat.part({ kind: "rowboat", drawings });
+  assert.deepEqual(reads, ["stem", "shank"]);
+  const drawn = boat.uses.drawn!.part;
+  assert.ok(drawn.type === "assembly");
+  const hull = drawn.uses.hull!.part;
+  assert.ok(hull.type === "assembly");
+  const base = hull.uses.stem!.part;
+  const left = drawn.uses.leftOarlock_shank!.part;
+  const right = drawn.uses.rightOarlock_shank!.part;
+  assert.ok(base.type === "leaf" && left.type === "leaf" && right.type === "leaf");
+  assert.equal(base.drawing, stem);
+  assert.equal(left.drawing, shank);
+  assert.equal(right.drawing, undefined);
+});
 
 function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   const product = readPartProducts(compiler, part);

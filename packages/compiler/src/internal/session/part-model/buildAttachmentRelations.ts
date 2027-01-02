@@ -34,6 +34,8 @@ export function buildAttachmentRelations(
     string,
     { readonly support: string; readonly base: string }
   > = new Map();
+  const firstByPair = new Map<string, number>();
+  const pairs: { id: string; pair: string; base: string }[] = [];
   let bodyById: Map<string, IAutoMovieStagingBody> | undefined;
 
   for (let i: number = 0; i < attachments.length; ++i) {
@@ -217,19 +219,32 @@ export function buildAttachmentRelations(
     // list: inserting or reordering another pair must not rename this one.
     // A slash separates a group from its statement, so a name carries it as the
     // JSON escape, which still tells one value from every other.
-    const identity: string = JSON.stringify([
+    const pair = [
       attachment.support.body,
       attachment.support.site ?? null,
       attachment.support.port,
       attachment.base.body,
       attachment.base.port,
-      attachment.during,
-    ]).replaceAll("/", "\\u002f");
+    ];
+    const identity: string = JSON.stringify([...pair, attachment.during]).replaceAll("/", "\\u002f");
     const relationId: string = internalId(`__part_attachment_${identity}`);
     metadataById.set(relationId, {
       support: attachment.support.body,
       base: attachment.base.body,
     });
+    // The solved order belongs to the phase cutter. A repeated pair carries
+    // provenance beside the staging, without changing any authored edge.
+    const key = JSON.stringify(pair);
+    const first = firstByPair.get(key);
+    if (first === undefined) firstByPair.set(key, relations.length);
+    else {
+      const base = attachment.base.body;
+      if (first >= 0) {
+        pairs.push({ id: relations[first]!.id, pair: key, base });
+        firstByPair.set(key, -1);
+      }
+      pairs.push({ id: relationId, pair: key, base });
+    }
     relations.push({
       type: "relation",
       id: relationId,
@@ -242,7 +257,7 @@ export function buildAttachmentRelations(
     });
   }
 
-  return { relations, metadataById };
+  return { relations, metadataById, ...(pairs.length > 0 && { attachmentPairs: pairs }) };
 }
 
 const IDENTITY_ROTATION = { x: 0, y: 0, z: 0, w: 1 } as const;

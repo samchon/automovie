@@ -1,3 +1,6 @@
+import { PILLOW_REFERENCE } from "./PILLOW_REFERENCE";
+import { PILLOW_BUILD } from "./PILLOW_BUILD";
+import { PILLOW_COLORS } from "./PILLOW_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -16,11 +19,11 @@ type Surface = IAutoMovieModelDeclaration.IBind<IAutoMoviePartSurface, string>;
 
 /** A stuffed pillow as one fabric block with broad faces and corner pinches. */
 export function declarePillowPart(
-  params: AutoMovieArchetypePillow.IPartParams,
-  reference: typeof AutoMovieArchetypePillow.REFERENCE,
-  stock: AutoMovieArchetypePillow.IBuild,
-  colors: typeof AutoMovieArchetypePillow.COLORS,
+  params: AutoMovieArchetypePillow.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypePillow.REFERENCE = PILLOW_REFERENCE;
+  const stock: AutoMovieArchetypePillow.IBuild = PILLOW_BUILD;
+  const colors: typeof AutoMovieArchetypePillow.COLORS = PILLOW_COLORS;
   const kind = params.kind ?? "bed";
   const own = reference[kind];
   const width: Measure = params.width ?? own.width;

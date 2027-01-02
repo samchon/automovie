@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartFixed,
@@ -68,22 +69,28 @@ function makeSolidLeaf(
 }
 
 function makeDraw(
+  params: AutoMovieArchetypeAccessHardware.IPartParams,
   fixed: Record<string, M>,
-  dimensions: readonly Dimension[],
-  units: Readonly<Record<Dimension, AutoMovieArchetypeAccessHardware.IKeyPartParams extends never ? never : (typeof ACCESS_HARDWARE_UNITS)[Dimension]>>,
+  constraints: readonly IAutoMovieModelConstraint<Dimension>[] = [],
 ) {
   const numeric: Record<string, number> = {};
-  const limits: Record<string, ReturnType<typeof AutoMovieArchetypeDraw.limitPositive>> = {};
-  for (const dim of dimensions) {
-    const val = fixed[dim];
-    if (typeof val === "number") numeric[dim] = val;
-    limits[dim] = AutoMovieArchetypeDraw.limitPositive(units[dim], `Positive ${dim}.`);
-  }
+  // Preserve dimensions from other kinds so the draw can report them at their own paths.
+  for (const [name, value] of Object.entries({ ...params, ...fixed }))
+    if (Object.hasOwn(ACCESS_HARDWARE_UNITS, name) && typeof value === "number")
+      numeric[name] = value;
+  const options = Object.fromEntries(Object.entries(ACCESS_HARDWARE_REFERENCE).map(([kind, reference]) => {
+    const limits = Object.fromEntries((Object.keys(reference) as Dimension[]).map((name) => [
+      name,
+      AutoMovieArchetypeDraw.limitPositive<Dimension>(ACCESS_HARDWARE_UNITS[name], `Positive ${name}.`),
+    ]));
+    return [kind, { limits }];
+  }));
   return AutoMovieArchetypeDraw.draw<Dimension>({
     family: "accessHardware",
-    units,
+    units: ACCESS_HARDWARE_UNITS,
     fixed: numeric,
-    limits,
+    choices: { kind: { value: params.kind, options } },
+    constraints,
   });
 }
 
@@ -151,16 +158,15 @@ function declareKey(params: AutoMovieArchetypeAccessHardware.IKeyPartParams): IA
   return AutoMovieArchetypePart.assemble({
     base: "frame",
     draw: makeDraw(
+      params,
       { bowSize, bladeLength, bladeWidth, keyThickness, mass },
-      ["bowSize", "bladeLength", "bladeWidth", "keyThickness", "mass"],
-      ACCESS_HARDWARE_UNITS,
     ),
     uses: {
       frame: AutoMovieArchetypePart.use(
         AutoMovieArchetypePart.frame(
           {
             base: { frame: place([0, 0, 0]), accepts: "both" },
-            bow: { frame: place([0, midY, 0], [0, 1, 0], [1, 0, 0]), accepts: "support" },
+            bow: { frame: place([0, midY, 0], [0, 0, 1], [1, 0, 0]), accepts: "support" },
             blade: { frame: place([halfBow, midY, 0], [0, 0, 1], [1, 0, 0]), accepts: "support" },
             bowGrip: { frame: sites.bowGrip.frame, accepts: "support" },
             bladeAxis: { frame: sites.bladeAxis.frame, accepts: "support" },
@@ -233,9 +239,8 @@ function declareKeycard(params: AutoMovieArchetypeAccessHardware.IKeycardPartPar
   return AutoMovieArchetypePart.assemble({
     base: "frame",
     draw: makeDraw(
+      params,
       { cardWidth, cardHeight, cardThickness, mass },
-      ["cardWidth", "cardHeight", "cardThickness", "mass"],
-      ACCESS_HARDWARE_UNITS,
     ),
     uses: {
       frame: AutoMovieArchetypePart.use(
@@ -350,6 +355,11 @@ function declareKeypad(params: AutoMovieArchetypeAccessHardware.IKeypadPartParam
     const y: M = mul([row, keyPitch]);
     const faceZ: M = sum([plateDepth, keyD]);
     const capSite = `${name}Face`;
+    const face = AutoMovieArchetypeContact.pad({
+      width: keySize,
+      depth: keySize,
+      frame: place([0, 0, mul([0.5, keyD])], [0, 0, 1], [1, 0, 0]),
+    });
     const capColor = name === "enterKey" ? colors.enter : colors.key;
     framePorts[name] = { frame: place([x, y, faceZ], [0, 0, -1], [1, 0, 0]), accepts: "support" };
     uses[name] = AutoMovieArchetypePart.use(
@@ -362,14 +372,9 @@ function declareKeypad(params: AutoMovieArchetypeAccessHardware.IKeypadPartParam
         },
         ports: {
           press: { frame: place([0, 0, mul([0.5, keyD])], [0, 0, -1], [1, 0, 0]), accepts: "base" },
+          [capSite]: { frame: face.frame, accepts: "support" },
         },
-        sites: {
-          [capSite]: AutoMovieArchetypeContact.pad({
-            width: keySize,
-            depth: keySize,
-            frame: place([0, 0, mul([0.5, keyD])], [0, 0, 1], [1, 0, 0]),
-          }),
-        },
+        sites: { [capSite]: face },
         drawing: params.drawings?.[`${name}-cap`] ?? keyDrawing,
       }),
     );
@@ -386,9 +391,14 @@ function declareKeypad(params: AutoMovieArchetypeAccessHardware.IKeypadPartParam
   return AutoMovieArchetypePart.assemble({
     base: "frame",
     draw: makeDraw(
+      params,
       { plateWidth, plateHeight, plateDepth, keySize, keyPitch, travel, mass },
-      ["plateWidth", "plateHeight", "plateDepth", "keySize", "keyPitch", "travel", "mass"],
-      ACCESS_HARDWARE_UNITS,
+      [
+        { terms: { keyPitch: 1, keySize: -1 }, minimum: 0, open: "minimum", reason: "Adjacent keys need a gap." },
+        { terms: { plateWidth: 1, keyPitch: -2, keySize: -1 }, minimum: 0, reason: "Three columns of keys fit the plate." },
+        { terms: { plateHeight: 1, keyPitch: -4, keySize: -1 }, minimum: 0, reason: "Four rows of keys and the card zone fit the plate." },
+        { terms: { keySize: build.keyHeight, travel: -1 }, minimum: 0, open: "minimum", reason: "A pressed key stays proud of the plate." },
+      ],
     ),
     uses,
     joins,
@@ -420,6 +430,10 @@ function declareDoorbell(params: AutoMovieArchetypeAccessHardware.IDoorbellPartP
       frame: place([0, 0, 0], [0, 0, -1], [1, 0, 0]),
     }),
   };
+  const buttonFace = AutoMovieArchetypeContact.round({
+    radius,
+    frame: place([0, mul([0.5, buttonDepth]), 0], [0, 1, 0], [1, 0, 0]),
+  });
   const buttonLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "cylinder", radius, height: buttonDepth },
@@ -429,13 +443,9 @@ function declareDoorbell(params: AutoMovieArchetypeAccessHardware.IDoorbellPartP
     },
     ports: {
       press: { frame: place([0, mul([0.5, buttonDepth]), 0], [0, -1, 0], [1, 0, 0]), accepts: "base" },
+      buttonFace: { frame: buttonFace.frame, accepts: "support" },
     },
-    sites: {
-      buttonFace: AutoMovieArchetypeContact.round({
-        radius,
-        frame: place([0, mul([0.5, buttonDepth]), 0], [0, 1, 0], [1, 0, 0]),
-      }),
-    },
+    sites: { buttonFace },
     drawing: params.drawings?.["button-cap"] ?? AutoMovieArchetypeFinish.turned({
       meridian: [[1, 0], [1, 0.85], [0.9, 1], [0, 1]],
     }),
@@ -443,9 +453,13 @@ function declareDoorbell(params: AutoMovieArchetypeAccessHardware.IDoorbellPartP
   return AutoMovieArchetypePart.assemble({
     base: "frame",
     draw: makeDraw(
+      params,
       { plateWidth, plateHeight, plateDepth, buttonDiameter, buttonDepth, travel, mass },
-      ["plateWidth", "plateHeight", "plateDepth", "buttonDiameter", "buttonDepth", "travel", "mass"],
-      ACCESS_HARDWARE_UNITS,
+      [
+        { terms: { plateWidth: 1, buttonDiameter: -build.collarOuter }, minimum: 0, reason: "The collar fits across the plate." },
+        { terms: { plateHeight: 1, buttonDiameter: -build.collarOuter }, minimum: 0, reason: "The collar fits within the plate height." },
+        { terms: { buttonDepth: 1, travel: -1 }, minimum: 0, open: "minimum", reason: "The pressed button stays proud of the plate." },
+      ],
     ),
     uses: {
       frame: AutoMovieArchetypePart.use(

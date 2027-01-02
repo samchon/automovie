@@ -1,11 +1,13 @@
 import type { ChangeEvent, MouseEvent, ReactElement } from "react";
 import { useEffect, useMemo, useState } from "react";
 
-import { PhotoSilhouette } from "@automovie/recovery/photo";
-import type { IPhotoDetection } from "@automovie/recovery/photo";
-import type { IPhotoRegion } from "@automovie/recovery/photo";
-import type { IPhotoSilhouetteExtent } from "@automovie/recovery/photo";
-import type { IPhotoSilhouetteRun } from "@automovie/recovery/photo";
+import {
+  PhotoSilhouette,
+  type IPhotoDetection,
+  type IPhotoRegion,
+  type IPhotoSilhouetteExtent,
+  type IPhotoSilhouetteRun,
+} from "@automovie/recovery";
 import { PhotoGuides } from "./PhotoGuides";
 import { column, isSpan, LABELS, place, sites } from "./photoMarks";
 import type { IEdges, IMarks, IPhotoSheet, Site } from "./photoMarks";

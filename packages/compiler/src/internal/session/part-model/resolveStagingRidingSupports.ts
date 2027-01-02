@@ -22,7 +22,7 @@ export function resolveStagingRidingSupports(props: {
   readonly readEnvironment: (
     id: string,
     scope?: readonly IAutoMovieCompilerOwner[],
-  ) => IAutoMovieEnvironmentDeclaration | undefined;
+  ) => Pick<IAutoMovieEnvironmentDeclaration, "space"> | undefined;
   readonly resolveSpace: (
     space: IAutoMoviePartSpace,
   ) => IAutoMovieGeometryPartSpaceCompiled | null;

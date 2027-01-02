@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieModelDeclaration,
   IAutoMovieModelReader,
   IAutoMoviePart,
   IAutoMoviePartModel,
@@ -29,14 +28,12 @@ export function checkArchetypeCase(
   one: IArchetypeCase,
   compiler: Pick<AutoMovieCompiler, "model"> = archetypeFamilyCompiler,
 ): string[] {
-  const declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel =
-    declaredCase(one.create());
+  const declaration: IAutoMoviePartModel = declaredCase(one.create());
   const built = compiler.model.compile(declaration);
   const publication =
     one.faults === undefined ? requireArchetypeFixture(built) : built.value;
   if (publication === null)
     return [`nothing is drawn: ${explainArchetypeFaults(built)}`];
-  const state = readCaseState(one, publication.model);
   const prepared = compiler.model.prepare(publication, {
     tables: requestedTables(one.promises ?? [], one.faults === undefined),
     sites: publication.model.affordances.map(({ id }) => id),
@@ -45,9 +42,11 @@ export function checkArchetypeCase(
     one.faults === undefined ? requireArchetypeFixture(prepared) : prepared.value;
   if (reader === null)
     return [`nothing can be read: ${explainArchetypeFaults(prepared)}`];
+  const state = readCaseState(one, reader);
   const posed = reader.read({ type: "pose", state });
   const observation = {
     compiler, publication, reader, state, faulty: one.faults !== undefined,
+    drawPath: soleDrawPath(declaration.root),
   };
   if (one.faults === undefined) requireArchetypeFixture(posed);
   else if (posed.value === null)
@@ -72,6 +71,25 @@ export function checkArchetypeCase(
   ];
 }
 
+/** Follow only transparent single-use wrappers. Never guess among sibling draws. */
+function soleDrawPath(root: IAutoMoviePartModel["root"]): string {
+  let use = root;
+  let path = "";
+  const seen = new Set<IAutoMoviePart>();
+  while (use.draw === undefined && "type" in use.part && use.part.type === "assembly") {
+    const part = use.part;
+    if (part.draw !== undefined || seen.has(part)) break;
+    seen.add(part);
+    const child = part.uses[part.base];
+    if (!child || Object.keys(part.uses).length !== 1 || child.course || child.copies ||
+        part.groups?.length || part.totalKg !== undefined || !part.joins ||
+        Object.keys(part.joins).length) return "";
+    path += part.base + "/";
+    use = child;
+  }
+  return path;
+}
+
 /**
  * A faulty model holds when one of its findings states the case's reason, at
  * the statement the case names.
@@ -82,7 +100,7 @@ function compareFaults(
     readonly reason: string;
     readonly segments: readonly (string | number)[];
   }[],
-  declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel,
+  declaration: IAutoMoviePartModel,
 ): string[] {
   if (found.length === 0) return ["the model names no fault"];
   if (expected === true) return [];
@@ -107,7 +125,7 @@ function compareFaults(
 
 /** The ids of the declared entries a finding's path runs through. */
 function listPassedIds(
-  declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel,
+  declaration: IAutoMoviePartModel,
   segments: readonly (string | number)[],
 ): string[] {
   const ids: string[] = [];
@@ -167,6 +185,7 @@ function requestedTables(
         tables.add(read.type);
         break;
       case "dimension":
+      case "stop":
       case "mass":
       case "size":
         break;
@@ -175,8 +194,8 @@ function requestedTables(
 }
 
 function declaredCase(
-  built: IAutoMovieModelDeclaration | IAutoMoviePartModel | IAutoMoviePart,
-): IAutoMovieModelDeclaration | IAutoMoviePartModel {
+  built: IAutoMoviePartModel | IAutoMoviePart,
+): IAutoMoviePartModel {
   if (
     typeof built === "object" &&
     built !== null &&

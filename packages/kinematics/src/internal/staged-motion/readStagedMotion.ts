@@ -20,7 +20,7 @@ export function readStagedMotion(
   return {
     second,
     side,
-    relations: Int32Array.from(played.section.relations),
+    relations: played.section.relations.slice(),
     bodies: sampleBodies(playback, played),
   };
 }

@@ -1,6 +1,5 @@
+import { CLIPBOARD_CHOICES } from "../../internal/templates/clipboard/hand-prop-parts/CLIPBOARD_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-
-import { kindsOf } from "../../internal/templates/clipboard/authored-measures/kindsOf";
 
 import { declareClipboardPart } from "../../internal/templates/clipboard/hand-prop-parts/declareClipboardPart";
 import { CLIPBOARD_COLORS } from "../../internal/templates/clipboard/handheld-accessories/CLIPBOARD_COLORS";
@@ -10,7 +9,6 @@ import { STATIONERY_DRAW_UNITS } from "../../internal/templates/clipboard/handhe
 
 import type { StationeryDrawFigures } from "../../internal/templates/clipboard/handheld-accessories/StationeryDrawFigures";
 import type { StationeryDrawModel } from "../../internal/templates/clipboard/handheld-accessories/StationeryDrawModel";
-
 
 export namespace AutoMovieArchetypeClipboard {
   /** Detail level shared by this template's authored parameter records. */
@@ -108,9 +106,7 @@ export namespace AutoMovieArchetypeClipboard {
   export type Dimension = keyof IClip | keyof ISize;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    model: kindsOf<StationeryDrawModel>(STATIONERY_DRAW_MODELS.clipboard),
-  } as const;
+  export const CHOICES = CLIPBOARD_CHOICES;
 
   /** Esselte's boards with their shared A4 size and their own masses. */
   export const MODELS: Readonly<Record<StationeryDrawModel, StationeryDrawFigures>> =

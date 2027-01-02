@@ -4,7 +4,9 @@ Keep the subject root in its own frame and give each view one rigid transform.
 
 Without a metric anchor, use the initial view pair's baseline as the unit. Report all remaining gauge freedoms, including changes of frame or scale that the observations cannot distinguish.
 
-Treat each unverified intrinsic as a nuisance column, even in a trial that holds it fixed. Share a camera block only across views with evidence of common calibration.
+Treat each unverified intrinsic as a nuisance column, even in a trial that holds it fixed.
+
+Share a camera block only across views with evidence of common calibration.
 
 Record the reason for each rejected corner and view. Once refinement starts, never remove an observation to improve a trial.
 

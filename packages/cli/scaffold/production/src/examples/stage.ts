@@ -4,7 +4,6 @@ import type {
   IAutoMovieFrameReference,
   IAutoMovieHumanInput,
   IAutoMovieInstantReference,
-  IAutoMovieModelDeclaration,
   IAutoMoviePartModel,
   IAutoMovieRigidTransform,
   IAutoMovieStaging,
@@ -99,7 +98,7 @@ export interface IPerson {
 
 /** A thing and where it lies at first. */
 export interface IThing {
-  readonly model: IAutoMovieModelDeclaration | IAutoMoviePartModel;
+  readonly model: IAutoMoviePartModel;
 
   /** Its origin in the world or on another body. With `null` an act holds it from the start. */
   readonly at: (ISpot & { readonly y: number }) | IAutoMovieFrameReference | null;

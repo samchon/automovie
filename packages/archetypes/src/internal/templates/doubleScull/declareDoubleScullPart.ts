@@ -237,7 +237,7 @@ export function declareDoubleScullPart(params: IDoubleScullPartInput = {}): IAut
       ];
       return pts.map(([px, py]) => ({ x: px, y: py, z }));
     });
-  addLeaf("body", "shell", { type: "loft", closed: true, outer: hullLoop(1, 0), inner: hullLoop(section.inner, wall) }, hullM);
+  addLeaf("body", "shell", { type: "loft", closed: false, outer: hullLoop(1, 0), inner: hullLoop(section.inner, wall) }, hullM);
   addLeaf("body", "aftDeck", deckShape(stern), deckM);
   addLeaf("body", "foreDeck", deckShape(bow), deckM);
   addLeaf(

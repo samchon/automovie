@@ -1,3 +1,6 @@
+import { SCREWDRIVER_REFERENCE } from "../../../internal/templates/screwdriver/SCREWDRIVER_REFERENCE";
+import { SCREWDRIVER_COLORS } from "../../../internal/templates/screwdriver/SCREWDRIVER_COLORS";
+import { SCREWDRIVER_UNITS } from "../../../internal/templates/screwdriver/SCREWDRIVER_UNITS";
 import type { IAutoMovieModelBand, AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import { declareScrewdriverPart } from "../../../internal/templates/screwdriver/declareScrewdriverPart";
@@ -13,10 +16,7 @@ export namespace AutoMovieArchetypeScrewdriver {
     | "gripDiameter" | "gripLength" | "length" | "mass";
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    blade: "m", shankDiameter: "m", tipLength: "m", tipThickness: "m", tipWidth: "m",
-    tipEdge: "m", gripDiameter: "m", gripLength: "m", length: "m", mass: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = SCREWDRIVER_UNITS;
 
   /** The published figures of a screwdriver. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> = {};
@@ -25,12 +25,10 @@ export namespace AutoMovieArchetypeScrewdriver {
   export type Colored = "shank" | "handle";
 
   /** The authored colors of a screwdriver. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    shank: "#b9bcc0", handle: "#8a5a35",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = SCREWDRIVER_COLORS;
 
   /** Reference handle grip diameter. */
-  export const REFERENCE: Readonly<Record<"gripDiameter", number>> = { gripDiameter: 0.035 };
+  export const REFERENCE: Readonly<Record<"gripDiameter", number>> = SCREWDRIVER_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -49,7 +47,7 @@ export namespace AutoMovieArchetypeScrewdriver {
    *
    * @param params What differs from the reference screwdriver.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareScrewdriverPart(params, REFERENCE, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareScrewdriverPart(params);
   }
 }

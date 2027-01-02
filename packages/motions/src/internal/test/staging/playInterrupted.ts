@@ -23,6 +23,19 @@ export function playInterrupted(
     ...(seconds === undefined ? {} : { seconds }),
     statements: [{ type: "instant", id: "cut", at: { type: "second", second } }, act],
   });
+  assertInterrupted(played, act, body, part, second, contacts);
+  return played;
+}
+
+/** Check the planned clock and release even when the outgoing motion has a finding. */
+export function assertInterrupted(
+  played: Required<IPlayedActs>,
+  act: IAutoMovieStagingGroup,
+  body: string,
+  part: string,
+  second: number,
+  contacts: readonly string[],
+): void {
   assert.ok(played.second(act.id + "/end") > second, "the planned end must survive cancellation");
   const beats = act.statements.filter(({ type }) => type === "instant").map(({ id }) => id);
   const cues = played.motion.events.filter(({ kind, statement }) =>
@@ -36,5 +49,4 @@ export function playInterrupted(
   assertRelationChange(played, second, contacts.map((path) => act.id + "/way/" + path), []);
   for (const { interval, statement } of played.motion.relations)
     assert.ok(interval.end <= second, statement.path.join("/") + " outlasted cancellation");
-  return played;
 }

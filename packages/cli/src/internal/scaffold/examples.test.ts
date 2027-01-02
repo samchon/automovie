@@ -7,7 +7,7 @@ import { describe, test, vi } from "vitest";
 
 import { lives } from "../../../scaffold/production/src/examples/lives";
 import { both, passing, rest } from "../../../scaffold/production/src/examples/postures";
-import { type ILine, speaks } from "../../../scaffold/production/src/examples/speaks";
+import { type ILine, prepareSpeech, speaks } from "../../../scaffold/production/src/examples/speaks";
 import { START } from "../../../scaffold/production/src/examples/stage";
 import { walks } from "../../../scaffold/production/src/examples/walks";
 import { AutoMovieCliScaffold } from "../../scaffold/AutoMovieCliScaffold";
@@ -56,16 +56,23 @@ describe("the examples of a new production", (): void => {
 
   // The commands of a production load its modules through Node, which removes
   // types and compiles nothing. The transform of this test would hide the fault.
-  for (const file of readdirSync(SOURCES, {
-    encoding: "utf8",
-    recursive: true,
-  }).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)))
-    if (file.endsWith(".ts"))
-      test(`Node loads ${file} by removing its types`, (): void => {
-        assert.doesNotThrow((): void => {
+  test("Node loads every source file by removing its types", (): void => {
+    const sources: string[] = readdirSync(SOURCES, { encoding: "utf8", recursive: true })
+      .filter((file: string): boolean => file.endsWith(".ts"))
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    for (const [name] of SCENES)
+      assert.ok(sources.some((file) => resolve(SOURCES, file) === resolve(EXAMPLES, name + ".ts")), name);
+    const failures: string[] = sources
+      .flatMap((file: string): string[] => {
+        try {
           stripTypeScriptTypes(readFileSync(resolve(SOURCES, file), "utf8"));
-        });
+          return [];
+        } catch (error) {
+          return [`${file}: ${error instanceof Error ? error.message : String(error)}`];
+        }
       });
+    assert.deepEqual(failures, []);
+  });
 });
 
 describe("the helpers of the examples", (): void => {
@@ -150,6 +157,15 @@ describe("the helpers of the examples", (): void => {
   });
 
   test("dialogue cue keeps the readable sounds and reports a line without a sound", (): void => {
+    const cue = (phonemes: string) => prepareSpeech({ ...line, words: [{ ...line.words[0]!, phonemes }] });
+    const mixed = cue("7a");
+    assert.ok(!mixed.success && mixed.value !== null);
+    assert.deepEqual(mixed.errors.map(({ path }) => path), ["$input.chunks[0].phonemes"]);
+    const refused = cue("7");
+    assert.ok(!refused.success && refused.value === null);
+    assert.deepEqual(refused.errors.map(({ path }) => path), ["$input.chunks[0].phonemes", "$input.words"]);
+    assert.deepEqual(refused.warnings?.map(({ path }) => path), ["$input.visemes"]);
+    assert.deepEqual(cue("7a"), mixed);
     const warn = vi.spyOn(console, "warn").mockImplementation((): void => {});
     try {
       const { tracks } = speaks({ ...line, words: [{ ...line.words[0]!, phonemes: "7a" }] });

@@ -159,7 +159,7 @@ test("preserves independent swing and passage", () => {
     const opening: IAutoMoviePartOpening = {
       path: ["hallway", "ground", "portal"],
       use: AutoMovieArchetypePart.use(openingRef),
-      mount: "mount",
+      mount: "base",
       cut: AutoMovieArchetypePanel.cutProfile(1.2, 2.1),
       passage: "passage",
       controls: ["leftSwing", "rightSwing"],
@@ -265,7 +265,7 @@ test("evaluates opposite-signed saloon leaf swing, changing clear passage polygo
     const opening: IAutoMoviePartOpening = {
       path: ["hallway", "ground", "portal"],
       use: AutoMovieArchetypePart.use(openingRef),
-      mount: "mount",
+      mount: "base",
       cut: AutoMovieArchetypePanel.cutProfile(1.2, 2.1),
       passage: "passage",
       controls: ["leftSwing", "rightSwing"],

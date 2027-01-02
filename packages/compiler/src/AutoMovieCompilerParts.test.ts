@@ -2123,3 +2123,72 @@ describe("compiler.parts AC24 staged playback, exposed controls and timed attach
     assert.equal(afterClose.errors[0]?.kind, "stale");
   });
 });
+
+test("interleaved part replacements keep original indexes and first locations through undo", () => {
+  const part = (id: string, width: number, line: number): IAutoMoviePartModel => ({
+    type: "part-model", id, location: { file: "mixed.ts", line, column: 1 },
+    root: { part: block(width, 1, 1, { p: port(0, 0, 0) }) },
+  });
+  using compiler = new AutoMovieCompiler();
+  const initial = [part("old", 1, 1), part("removed", 2, 2)];
+  assert.ok(compiler.replace([box(4), ...initial]).success);
+  const pin = compiler.pin();
+  const mass = (id: string) => ({ target: "part-model", id } as const);
+  const product = { type: "properties" } as const;
+  try {
+    const before = pin.model.product(mass("old"), product);
+    assert.ok(before.success && before.value?.mass === 500);
+    const next = [part("new", 3, 3), part("old", 4, 4)];
+    const duplicates = [part("new", 5, 5), part("old", 6, 6), part("new", 7, 7)];
+    const result = compiler.parts.replace([...next, ...duplicates]);
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors.map((error) => {
+      assert.ok(error.domain === "compiler");
+      return [error.kind, error.segments, error.sources];
+    }),
+      duplicates.map((item, i) => ["duplicate", [i + 2, "id"], [next[i % 2]!.location, item.location]]));
+    using fresh = new AutoMovieCompiler();
+    assert.ok(fresh.replace([box(4), ...next]).success);
+    for (const id of ["new", "old", "removed"]) {
+      const actual = compiler.model.product(mass(id), product);
+      assert.deepEqual(actual, fresh.model.product(mass(id), product));
+      if (id === "removed") assert.ok(!actual.success);
+      else assert.ok(actual.success && actual.value?.mass === (id === "old" ? 2000 : 1500));
+    }
+    assert.deepEqual(compiler.model.product("box", product), fresh.model.product("box", product));
+    assert.deepEqual(pin.model.product(mass("old"), product), before);
+    assert.ok(compiler.parts.replace(initial).success);
+    assert.deepEqual(compiler.model.product(mass("old"), product), before);
+    assert.ok(!compiler.model.product(mass("new"), product).success);
+  } finally {
+    pin.release();
+  }
+});
+
+test("invalid identities and mixed insert and update failures retain input order", () => {
+  using compiler = new AutoMovieCompiler();
+  const make = (id: string): IAutoMoviePartModel => ({
+    type: "part-model", id, root: { part: block(1, 1, 1, {}) },
+  });
+  assert.ok(compiler.parts.replace([make("b")]).success);
+  const bad = (id: string) => ({ ...make(id), unsupported: Symbol(id) });
+  const invalid = { ...make("a"), id: { toString() { assert.fail("an object is not an id"); } } };
+  const result = compiler.parts.replace([
+    bad("a"), bad("b"), make(""), invalid as unknown as IAutoMoviePartModel, make("a"), make("b"), make("c"),
+  ]);
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map((error) => {
+    assert.ok(error.domain === "compiler");
+    return [error.kind, error.segments];
+  }), [
+    ["unsupported", [0, "unsupported"]], ["unsupported", [1, "unsupported"]],
+    ["range", [2, "id"]], ["range", [3, "id"]], ["duplicate", [4, "id"]], ["duplicate", [5, "id"]],
+  ]);
+  const read = (id: string) => compiler.model.product({ target: "part-model", id }, { type: "properties" });
+  assert.ok(!read("a").success);
+  const refused = read("b");
+  assert.ok(!refused.success && refused.value?.mass === 500);
+  assert.equal(read("c").value?.mass, 500);
+  assert.ok(compiler.parts.replace([make("b"), make("c")]).success);
+  assert.ok(read("b").success);
+});

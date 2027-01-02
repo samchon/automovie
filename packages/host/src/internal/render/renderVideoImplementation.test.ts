@@ -174,6 +174,91 @@ describe("render progress", () => {
     });
   });
 
+  test("retains a frame time until its frame and all associated passes are acknowledged", async () => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
+      const observed: [string, number | undefined, number, string | undefined][] = [];
+      let frame0Acked!: () => void;
+      const frame0Acknowledged = new Promise<void>((resolve) => { frame0Acked = resolve; });
+      let frame0Written!: () => void;
+      const frame0WriteAcknowledged = new Promise<void>((resolve) => { frame0Written = resolve; });
+      const result = await renderVideoImplementation(
+        {
+          ...host.input,
+          observe(activity) {
+            if (activity.stage === "draw-pass")
+              observed.push([activity.type, activity.frame, activity.seconds!, activity.pass]);
+            if (
+              activity.type === "acknowledged" &&
+              activity.stage === "draw-frame" &&
+              activity.frame === 0
+            )
+              frame0Acked();
+            if (
+              activity.type === "acknowledged" &&
+              activity.stage === "write-frame" &&
+              activity.frame === 0
+            )
+              frame0Written();
+          },
+          host: {
+            ...host.input.host,
+            async session(props) {
+              const session = await host.input.host.session(props);
+              let chain: Promise<void> = Promise.resolve();
+              return {
+                ...session,
+                async frame(seconds, ...rest) {
+                  const previous: Promise<void> = chain;
+                  let release!: () => void;
+                  chain = new Promise<void>((resolve) => { release = resolve; });
+                  await previous;
+                  try {
+                    if (seconds === 0) {
+                      props.observe?.({ type: "requested", stage: "draw-pass", seconds: 0, pass: "probe-a" });
+                      props.observe?.({ type: "requested", stage: "draw-pass", seconds: 0, pass: "probe-b" });
+                    } else if (seconds === 0.25) {
+                      await frame0Acknowledged;
+                      props.observe?.({ type: "acknowledged", stage: "draw-pass", seconds: 0, pass: "probe-a", elapsedMilliseconds: 0 });
+                      props.observe?.({ type: "requested", stage: "draw-pass", seconds: 0, pass: "late" });
+                    } else if (seconds === 0.5) {
+                      props.observe?.({ type: "acknowledged", stage: "draw-pass", seconds: 0, pass: "probe-b", elapsedMilliseconds: 0 });
+                      props.observe?.({ type: "acknowledged", stage: "draw-pass", seconds: 0, pass: "late", elapsedMilliseconds: 0 });
+                    } else if (seconds === 0.75) {
+                      await frame0WriteAcknowledged;
+                      props.observe?.({ type: "requested", stage: "draw-pass", seconds: 0, pass: "after" });
+                    }
+                    return await session.frame(seconds, ...rest);
+                  } finally {
+                    release();
+                  }
+                },
+              };
+            },
+          },
+        },
+        host.run,
+      );
+      assert.equal(result.success, true);
+      assert.deepEqual(
+        observed.filter(([type]) => type === "acknowledged"),
+        [
+          ["acknowledged", 0, 0, "probe-a"],
+          ["acknowledged", 0, 0, "probe-b"],
+          ["acknowledged", 0, 0, "late"],
+        ],
+      );
+      assert.deepEqual(
+        observed.filter(([type]) => type === "requested"),
+        [
+          ["requested", 0, 0, "probe-a"],
+          ["requested", 0, 0, "probe-b"],
+          ["requested", 0, 0, "late"],
+          ["requested", undefined, 0, "after"],
+        ],
+      );
+    });
+  });
+
   test("names the mount request with no acknowledgement or frame count when the session cannot mount", async () => {
     await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await host.render();
@@ -499,9 +584,11 @@ describe("render checkpoint resume", () => {
       assert.deepEqual(attempted, [0, 0.25, 0.5]);
       assert.equal(failed.failure.phase, "draw");
       assert.deepEqual(failed.checkpoint.retainedFrames, [0, 1]);
-      const { elapsedMilliseconds, ...lastWrite } =
-        failed.progress.acknowledged;
-      assert.ok(elapsedMilliseconds >= 0);
+      const lastWrite: Partial<typeof failed.progress.acknowledged> =
+        { ...failed.progress.acknowledged };
+      assert.ok(typeof lastWrite.elapsedMilliseconds === "number" &&
+        Number.isFinite(lastWrite.elapsedMilliseconds) && lastWrite.elapsedMilliseconds >= 0);
+      delete lastWrite.elapsedMilliseconds;
       assert.deepEqual(lastWrite, {
         type: "acknowledged",
         stage: "write-frame",
@@ -839,7 +926,7 @@ describe("render delivery", () => {
     });
   });
 
-  for (const fault of ["omitted", "altered", "repeated"] as const)
+  for (const fault of ["complete", "omitted", "altered", "repeated", "omitted all"] as const)
     test(`reports every drawn frame once when the writer leaves ${fault} receipts`, async () => {
       await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
         const input: AutoMovieHostRender.IRenderVideoInput = {
@@ -853,7 +940,9 @@ describe("render delivery", () => {
                   AutoMovieRenderVideo.renderDrawnVideo({
                     ...props,
                     frameWritten(receipt) {
-                      if (fault === "repeated") {
+                      if (fault === "complete") props.frameWritten?.(receipt);
+                      else if (fault === "omitted all") return;
+                      else if (fault === "repeated") {
                         props.frameWritten?.(receipt);
                         props.frameWritten?.(receipt);
                       } else if (receipt.index !== 1)

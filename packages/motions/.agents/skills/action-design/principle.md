@@ -10,9 +10,11 @@ Use one function when only values differ and include alternative names as search
 
 ## Source layout
 
-Group package primitives by moved subject under `src/primitives/` and templates by activity under `src/templates/`, placing each public function and its builder-specific parameter types in a namespace. Keep production-specific declarations in the production's source.
+Group package primitives by moved subject under `src/primitives/` and templates by activity under `src/templates/`. Place each public function and its builder-specific parameter types in a namespace. Keep production-specific declarations in the production's source.
 
-Delegate each public builder to its own implementation. Declare reusable outcomes through public primitives and combine public primitives and public templates on one clock in a template. Never reach another builder's private implementation, even through a helper, alias or re-export that only forwards fields.
+Delegate each public builder to its own implementation. Declare reusable outcomes through public primitives and combine public primitives and public templates on one clock in a template.
+
+Never reach another builder's private implementation, even through a helper, alias or re-export that only forwards fields.
 
 ## What a template or primitive never holds
 

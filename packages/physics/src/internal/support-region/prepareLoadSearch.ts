@@ -12,7 +12,7 @@ const ROWS: number = 4;
 /** Rounding of a few hundred four-term updates, below which a share is zero. */
 const ROUNDING: number = 256 * Number.EPSILON;
 
-const { factor4x4, solve4x4 } = SupportLoadSolver4x4;
+const { factor4x4, factorLastColumn, solve4x4 } = SupportLoadSolver4x4;
 
 /**
  * Prepare the search over the loads that contacts put on a body.
@@ -47,8 +47,7 @@ export function prepareLoadSearch(
   /** The basis in terms of an earlier one, which orders equal shares. */
   const order: Float64Array = new Float64Array(ROWS * ROWS);
   /** Flat row-major 4x4 basis matrix (row * 4 + col) and its LU factor + row pivot. */
-  let basis: Float64Array = new Float64Array(16);
-  let trialBasis: Float64Array = new Float64Array(16);
+  const basis: Float64Array = new Float64Array(16);
   let lu: Float64Array = new Float64Array(16);
   let trialLu: Float64Array = new Float64Array(16);
   let piv: Int32Array = new Int32Array(4);
@@ -74,14 +73,14 @@ export function prepareLoadSearch(
       const mx: number = arm.y * fz - arm.z * fy;
       const my: number = arm.z * fx - arm.x * fz;
       const mz: number = arm.x * fy - arm.y * fx;
-      trialBasis[col] = fx;
-      trialBasis[4 + col] = fy;
-      trialBasis[8 + col] = fz;
-      trialBasis[12 + col] = (mx * push.x + my * push.y + mz * push.z) / extent;
+      basis[col] = fx;
+      basis[4 + col] = fy;
+      basis[8 + col] = fz;
+      basis[12 + col] = (mx * push.x + my * push.y + mz * push.z) / extent;
       places[2 * col] = mz;
       places[2 * col + 1] = -mx;
     }
-    if (ok && factor4x4(trialBasis, trialLu, trialPiv)) {
+    if (ok && factor4x4(basis, trialLu, trialPiv)) {
       const sameQuery: boolean =
         warm.push[0] === push.x &&
         warm.push[1] === push.y &&
@@ -113,19 +112,16 @@ export function prepareLoadSearch(
         let res: number = 0;
         for (let r: number = 0; r < ROWS; ++r) {
           const sum: number =
-            trialBasis[r * 4]! * shares[0]! +
-            trialBasis[r * 4 + 1]! * shares[1]! +
-            trialBasis[r * 4 + 2]! * shares[2]! +
-            trialBasis[r * 4 + 3]! * shares[3]!;
+            basis[r * 4]! * shares[0]! +
+            basis[r * 4 + 1]! * shares[1]! +
+            basis[r * 4 + 2]! * shares[2]! +
+            basis[r * 4 + 3]! * shares[3]!;
           res += Math.abs(sum - demand[r]!);
         }
         if (res > ROUNDING * Math.max(1, wholeDemand)) feasible = false;
       }
       if (feasible) {
-        for (let i: number = 0; i < 16; ++i) {
-          basis[i] = trialBasis[i]!;
-          lu[i] = trialLu[i]!;
-        }
+        for (let i: number = 0; i < 16; ++i) lu[i] = trialLu[i]!;
         for (let row: number = 0; row < ROWS; ++row) {
           piv[row] = trialPiv[row]!;
           owners[row] = warm.owners[row]!;
@@ -137,6 +133,8 @@ export function prepareLoadSearch(
     }
   }
   if (!warmFeasible) {
+    // A rejected warm start may have filled only part of the basis.
+    if (warm !== undefined) basis.fill(0);
     places.fill(0);
     for (let row: number = 0; row < ROWS; ++row) {
       const sign: number = demand[row]! < 0 ? -1 : 1;
@@ -148,12 +146,18 @@ export function prepareLoadSearch(
     }
   }
 
+  // A cold signed diagonal has not undergone elimination, including its signed zeros.
+  let prefixValid: boolean = warmFeasible;
+
   // The entering force: its contact, its column, its place and its trade against the basis.
   let entering: number = -1;
   const force: Float64Array = new Float64Array(3);
   const column: Float64Array = new Float64Array(ROWS);
   const trade: Float64Array = new Float64Array(ROWS);
   const prices: Float64Array = new Float64Array(ROWS);
+  // Refining the same direction changes the stopping limit, not the dual system.
+  let pricedX: number | undefined;
+  let pricedZ: number | undefined;
   const place: Float64Array = new Float64Array(2);
   const pushX: number = push.x;
   const pushY: number = push.y;
@@ -184,9 +188,9 @@ export function prepareLoadSearch(
     for (let index: number = 0; index < bearingCount; ++index) {
       const bearing: IBearing = bearings[index]!;
       const { arm, normal, cosine, sine } = bearing;
-      const dx: number = my * arm.z - mz * arm.y - x;
-      const dy: number = mz * arm.x - mx * arm.z - y;
-      const dz: number = mx * arm.y - my * arm.x - z;
+      let dx: number = my * arm.z - mz * arm.y - x;
+      let dy: number = mz * arm.x - mx * arm.z - y;
+      let dz: number = mx * arm.y - my * arm.x - z;
       const nx: number = normal.x;
       const ny: number = normal.y;
       const nz: number = normal.z;
@@ -207,14 +211,15 @@ export function prepareLoadSearch(
         mode = 0;
         aux = 0;
       } else {
-        const lenSq: number = dx * dx + dy * dy + dz * dz;
+        const lenSq: number =
+          kind === 2 || along >= 0 ? dx * dx + dy * dy + dz * dz : 0;
         let insideCone: boolean = false;
         let len: number = 0;
         if (lenSq > 0) {
           if (kind === 2) {
             len = Math.sqrt(lenSq);
             insideCone = true;
-          } else if (along >= 0) {
+          } else {
             if (lenSq < 1e290 && lenSq > 1e-290) {
               const cosSq: number =
                 bearing.cosineSq !== undefined
@@ -234,11 +239,18 @@ export function prepareLoadSearch(
           value = len;
           mode = 1;
           aux = len;
+        } else if (nx === 0 && ny === 1 && nz === 0 && dy - along === 0) {
+          // The horizontal components can change only in the sign of zero.
+          const side: number = Math.sqrt(dx * dx + dz * dz);
+          value = cosine * along + sine * side;
+          mode = 3;
+          aux = side;
         } else {
-          const sx: number = dx - along * nx;
-          const sy: number = dy - along * ny;
-          const sz: number = dz - along * nz;
-          const side: number = Math.sqrt(sx * sx + sy * sy + sz * sz);
+          // A winning cone side needs this same tangential direction.
+          dx -= along * nx;
+          dy -= along * ny;
+          dz -= along * nz;
+          const side: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
           value = cosine * along + sine * side;
           mode = 2;
           aux = side;
@@ -270,15 +282,18 @@ export function prepareLoadSearch(
         force[1] = bestDy / bestAux;
         force[2] = bestDz / bestAux;
       } else {
+        if (bestMode === 3) {
+          // Restore the winning tangent with the original signed zeros.
+          bestDx -= bestAlong * bestNx;
+          bestDy -= bestAlong * bestNy;
+          bestDz -= bestAlong * bestNz;
+        }
         const { tangent, cosine, sine } = bearings[bestIdx]!;
-        const sx: number = bestDx - bestAlong * bestNx;
-        const sy: number = bestDy - bestAlong * bestNy;
-        const sz: number = bestDz - bestAlong * bestNz;
         const share: number = bestAux > 0 ? sine / bestAux : 0;
         const rest: number = bestAux > 0 ? 0 : sine;
-        force[0] = cosine * bestNx + share * sx + rest * tangent.x;
-        force[1] = cosine * bestNy + share * sy + rest * tangent.y;
-        force[2] = cosine * bestNz + share * sz + rest * tangent.z;
+        force[0] = cosine * bestNx + share * bestDx + rest * tangent.x;
+        force[1] = cosine * bestNy + share * bestDy + rest * tangent.y;
+        force[2] = cosine * bestNz + share * bestDz + rest * tangent.z;
       }
     }
     return best;
@@ -318,11 +333,10 @@ export function prepareLoadSearch(
   }
 
   /** Whether one basic force runs out before another as the entering one grows. */
-  function precedes(row: number, other: number): boolean {
+  function precedes(row: number, other: number, gap: number): boolean {
+    if (Math.abs(gap) > ROUNDING) return gap < 0;
     const trRow: number = trade[row]!;
     const trOther: number = trade[other]!;
-    const gap: number = shares[row]! / trRow - shares[other]! / trOther;
-    if (Math.abs(gap) > ROUNDING) return gap < 0;
     const rowOff: number = row * ROWS;
     const otherOff: number = other * ROWS;
     for (let i: number = 0; i < ROWS; ++i) {
@@ -339,39 +353,47 @@ export function prepareLoadSearch(
    * @returns False where the forces would be too parallel to be told apart, and
    *   the basis stays as it is.
    */
-  function exchange(leaving: number): boolean {
-    trialBasis[0] = basis[0]!;
-    trialBasis[1] = basis[1]!;
-    trialBasis[2] = basis[2]!;
-    trialBasis[3] = basis[3]!;
-    trialBasis[4] = basis[4]!;
-    trialBasis[5] = basis[5]!;
-    trialBasis[6] = basis[6]!;
-    trialBasis[7] = basis[7]!;
-    trialBasis[8] = basis[8]!;
-    trialBasis[9] = basis[9]!;
-    trialBasis[10] = basis[10]!;
-    trialBasis[11] = basis[11]!;
-    trialBasis[12] = basis[12]!;
-    trialBasis[13] = basis[13]!;
-    trialBasis[14] = basis[14]!;
-    trialBasis[15] = basis[15]!;
-    trialBasis[leaving] = column[0]!;
-    trialBasis[4 + leaving] = column[1]!;
-    trialBasis[8 + leaving] = column[2]!;
-    trialBasis[12 + leaving] = column[3]!;
-    if (!factor4x4(trialBasis, trialLu, trialPiv)) return false;
-    let tmpF: Float64Array = basis;
-    basis = trialBasis;
-    trialBasis = tmpF;
-    tmpF = lu;
-    lu = trialLu;
-    trialLu = tmpF;
-    const tmpP: Int32Array = piv;
-    piv = trialPiv;
-    trialPiv = tmpP;
+  function exchange(leaving: number, leavingRatio?: number): boolean {
+    pricedX = undefined;
+    if (leaving === 3 && prefixValid) {
+      // The last pivot can be tested before touching the accepted basis.
+      if (!factorLastColumn(column, lu, piv)) return false;
+      basis[3] = column[0]!;
+      basis[7] = column[1]!;
+      basis[11] = column[2]!;
+      basis[15] = column[3]!;
+    } else {
+      // A rejected exchange must leave the next trial all four old entries.
+      const old0: number = basis[leaving]!;
+      const old1: number = basis[4 + leaving]!;
+      const old2: number = basis[8 + leaving]!;
+      const old3: number = basis[12 + leaving]!;
+      let accepted: boolean = false;
+      try {
+        basis[leaving] = column[0]!;
+        basis[4 + leaving] = column[1]!;
+        basis[8 + leaving] = column[2]!;
+        basis[12 + leaving] = column[3]!;
+        accepted = factor4x4(basis, trialLu, trialPiv);
+      } finally {
+        if (!accepted) {
+          basis[leaving] = old0;
+          basis[4 + leaving] = old1;
+          basis[8 + leaving] = old2;
+          basis[12 + leaving] = old3;
+        }
+      }
+      if (!accepted) return false;
+      const tmpF: Float64Array = lu;
+      lu = trialLu;
+      trialLu = tmpF;
+      const tmpP: Int32Array = piv;
+      piv = trialPiv;
+      trialPiv = tmpP;
+      prefixValid = true;
+    }
     const pivot: number = trade[leaving]!;
-    const leaveShare: number = shares[leaving]! / pivot;
+    const leaveShare: number = leavingRatio ?? shares[leaving]! / pivot;
     shares[leaving] = leaveShare;
     const leaveOff: number = leaving * ROWS;
     const lo0: number = order[leaveOff]! / pivot;
@@ -402,6 +424,9 @@ export function prepareLoadSearch(
     return true;
   }
 
+  // A nested climb can replace other columns even if its caller catches a throw.
+  let generation: number = 0;
+
   /**
    * Raise a goal until it is as good as asked for, or has no end.
    *
@@ -417,6 +442,29 @@ export function prepareLoadSearch(
     missing: number,
     stopLimit: number,
   ): ILoadOutcome {
+    if (generation < Number.MAX_SAFE_INTEGER) ++generation;
+    const id: number = generation;
+    const eligible: boolean =
+      warm === undefined && typeof toX === "number" && typeof toZ === "number" &&
+      id < Number.MAX_SAFE_INTEGER;
+    let reusePrices: boolean = eligible && missing === 0 &&
+      Object.is(pricedX, toX) && Object.is(pricedZ, toZ);
+    pricedX = undefined;
+    let mask: number = 15;
+    let w0: number = 0;
+    let w1: number = 0;
+    let w2: number = 0;
+    let w3: number = 0;
+    // Each exchange writes only the leaving column. Reload its two coordinates
+    // with its weight. A nested climb invalidates the whole snapshot.
+    let p0x: number = 0;
+    let p0z: number = 0;
+    let p1x: number = 0;
+    let p1z: number = 0;
+    let p2x: number = 0;
+    let p2z: number = 0;
+    let p3x: number = 0;
+    let p3z: number = 0;
     const isReach: boolean = missing === 0;
     const maxExcessOpen: number = SUPPORT_RESOLUTION * extent;
     for (let left: number = DIGITS * (bearingCount + ROWS);; --left) {
@@ -424,35 +472,44 @@ export function prepareLoadSearch(
       const s1: number = shares[1]!;
       const s2: number = shares[2]!;
       const s3: number = shares[3]!;
-      const p0x: number = places[0]!;
-      const p0z: number = places[1]!;
-      const p1x: number = places[2]!;
-      const p1z: number = places[3]!;
-      const p2x: number = places[4]!;
-      const p2z: number = places[5]!;
-      const p3x: number = places[6]!;
-      const p3z: number = places[7]!;
-      const w0: number = owners[0]! < 0 ? missing : toX * p0x + toZ * p0z;
-      const w1: number = owners[1]! < 0 ? missing : toX * p1x + toZ * p1z;
-      const w2: number = owners[2]! < 0 ? missing : toX * p2x + toZ * p2z;
-      const w3: number = owners[3]! < 0 ? missing : toX * p3x + toZ * p3z;
-      const value: number = w0 * s0 + w1 * s1 + w2 * s2 + w3 * s3;
+      if (mask & 1) {
+        p0x = places[0]!;
+        p0z = places[1]!;
+        w0 = owners[0]! < 0 ? missing : toX * p0x + toZ * p0z;
+      }
+      if (mask & 2) {
+        p1x = places[2]!;
+        p1z = places[3]!;
+        w1 = owners[1]! < 0 ? missing : toX * p1x + toZ * p1z;
+      }
+      if (mask & 4) {
+        p2x = places[4]!;
+        p2z = places[5]!;
+        w2 = owners[2]! < 0 ? missing : toX * p2x + toZ * p2z;
+      }
+      if (mask & 8) {
+        p3x = places[6]!;
+        p3z = places[7]!;
+        w3 = owners[3]! < 0 ? missing : toX * p3x + toZ * p3z;
+      }
+      const value: number = isReach ? 0 : w0 * s0 + w1 * s1 + w2 * s2 + w3 * s3;
       const held: number = s0 + s1 + s2 + s3;
-      const x: number = s0 * p0x + s1 * p1x + s2 * p2x + s3 * p3x;
-      const z: number = s0 * p0z + s1 * p1z + s2 * p2z + s3 * p3z;
-      const c0: number = w0 / lu[0]!;
-      const c1: number = (w1 - lu[1]! * c0) / lu[5]!;
-      const c2: number = (w2 - lu[2]! * c0 - lu[6]! * c1) / lu[10]!;
-      const c3: number =
-        (w3 - lu[3]! * c0 - lu[7]! * c1 - lu[11]! * c2) / lu[15]!;
-      const t3: number = c3;
-      const t2: number = c2 - lu[14]! * t3;
-      const t1: number = c1 - lu[13]! * t3 - lu[9]! * t2;
-      const t0: number = c0 - lu[12]! * t3 - lu[8]! * t2 - lu[4]! * t1;
-      prices[piv[0]!] = t0;
-      prices[piv[1]!] = t1;
-      prices[piv[2]!] = t2;
-      prices[piv[3]!] = t3;
+      if (reusePrices) reusePrices = false;
+      else {
+        const c0: number = w0 / lu[0]!;
+        const c1: number = (w1 - lu[1]! * c0) / lu[5]!;
+        const c2: number = (w2 - lu[2]! * c0 - lu[6]! * c1) / lu[10]!;
+        const c3: number =
+          (w3 - lu[3]! * c0 - lu[7]! * c1 - lu[11]! * c2) / lu[15]!;
+        const t3: number = c3;
+        const t2: number = c2 - lu[14]! * t3;
+        const t1: number = c1 - lu[13]! * t3 - lu[9]! * t2;
+        const t0: number = c0 - lu[12]! * t3 - lu[8]! * t2 - lu[4]! * t1;
+        prices[piv[0]!] = t0;
+        prices[piv[1]!] = t1;
+        prices[piv[2]!] = t2;
+        prices[piv[3]!] = t3;
+      }
       const forceX: number = prices[0]!;
       const forceY: number = prices[1]!;
       const forceZ: number = prices[2]!;
@@ -465,73 +522,65 @@ export function prepareLoadSearch(
         ? excess * Math.max(1, held) <= stopLimit
         : -value <= ROUNDING * stopLimit ||
           excess <= Math.max(ROUNDING, -SUPPORT_RESOLUTION * value);
-      if (entering < 0 || left === 0 || enough)
-        return {
-          value,
-          open: false,
-          x,
-          z,
-          held,
-          excess,
-          moment: { x: mmx, y: mmy, z: mmz },
-          force: { x: forceX, y: forceY, z: forceZ },
-        };
-      weigh();
-      let leaving: number = -1;
-      for (let row: number = 0; row < ROWS; ++row)
-        if (
-          trade[row]! > SUPPORT_RESOLUTION &&
-          (leaving < 0 || precedes(row, leaving))
-        )
-          leaving = row;
-      if (leaving < 0) {
-        // Contacts that squeeze without moving the place gain nothing but rounding.
-        if (excess <= maxExcessOpen)
-          return {
-            value,
-            open: false,
-            x,
-            z,
-            held,
-            excess,
-            moment: { x: mmx, y: mmy, z: mmz },
-            force: { x: forceX, y: forceY, z: forceZ },
-          };
-        const openX: number =
-          place[0]! -
+      let closed: boolean = entering < 0 || left === 0 || enough;
+      if (!closed) {
+        weigh();
+        let leaving: number = -1;
+        let leavingRatio: number | undefined;
+        for (let row: number = 0; row < ROWS; ++row)
+          if (trade[row]! > SUPPORT_RESOLUTION) {
+            if (leaving < 0) {
+              leaving = row;
+              continue;
+            }
+            const candidate: number = shares[row]! / trade[row]!;
+            leavingRatio ??= shares[leaving]! / trade[leaving]!;
+            if (precedes(row, leaving, candidate - leavingRatio)) {
+              leaving = row;
+              leavingRatio = candidate;
+            }
+          }
+        if (leaving < 0) {
+          // Contacts that squeeze without moving the place gain nothing but rounding.
+          closed = excess <= maxExcessOpen;
+        } else {
+          if (exchange(leaving, leavingRatio)) {
+            mask = eligible && generation === id ? 1 << leaving : 15;
+            continue;
+          }
+          // A failed pivot leaves the current basis and its excess intact.
+          closed = true;
+        }
+      }
+      // Only the final basis contributes a place to the answer.
+      if (eligible && isReach && generation === id) {
+        pricedX = toX;
+        pricedZ = toZ;
+      }
+      const x: number = closed
+        ? s0 * p0x + s1 * p1x + s2 * p2x + s3 * p3x
+        : place[0]! -
           trade[0]! * p0x -
           trade[1]! * p1x -
           trade[2]! * p2x -
           trade[3]! * p3x;
-        const openZ: number =
-          place[1]! -
+      const z: number = closed
+        ? s0 * p0z + s1 * p1z + s2 * p2z + s3 * p3z
+        : place[1]! -
           trade[0]! * p0z -
           trade[1]! * p1z -
           trade[2]! * p2z -
           trade[3]! * p3z;
-        return {
-          value,
-          open: true,
-          x: openX,
-          z: openZ,
-          held,
-          excess,
-          moment: { x: mmx, y: mmy, z: mmz },
-          force: { x: forceX, y: forceY, z: forceZ },
-        };
-      }
-      // The excess then says what the plane leaves unproven.
-      if (!exchange(leaving))
-        return {
-          value,
-          open: false,
-          x,
-          z,
-          held,
-          excess,
-          moment: { x: mmx, y: mmy, z: mmz },
-          force: { x: forceX, y: forceY, z: forceZ },
-        };
+      return {
+        value: isReach ? w0 * s0 + w1 * s1 + w2 * s2 + w3 * s3 : value,
+        open: !closed,
+        x,
+        z,
+        held,
+        excess,
+        moment: { x: mmx, y: mmy, z: mmz },
+        force: { x: forceX, y: forceY, z: forceZ },
+      };
     }
   }
 
@@ -541,6 +590,7 @@ export function prepareLoadSearch(
       if (owners[row]! >= 0) continue;
       shares[row] = 0;
       for (let s: number = 0; s < 2; ++s) {
+        pricedX = undefined;
         const sign: number = s === 0 ? 1 : -1;
         const w0: number = row === 0 ? sign : 0;
         const w1: number = row === 1 ? sign : 0;

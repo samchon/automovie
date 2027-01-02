@@ -1,3 +1,5 @@
+import { CLAY_WORKPIECE_REFERENCE } from "./CLAY_WORKPIECE_REFERENCE";
+import { CLAY_WORKPIECE_PROFILES } from "./CLAY_WORKPIECE_PROFILES";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -124,10 +126,10 @@ function buildStage(
 
 /** Wet clay at a throwing stage composed from profiled floor and wall leaves with optional morphing. */
 export function declareClayWorkpiecePart(
-  params: AutoMovieArchetypeClayWorkpiece.IPartParams,
-  reference: typeof AutoMovieArchetypeClayWorkpiece.REFERENCE,
-  profiles: typeof AutoMovieArchetypeClayWorkpiece.PROFILES,
+  params: AutoMovieArchetypeClayWorkpiece.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeClayWorkpiece.REFERENCE = CLAY_WORKPIECE_REFERENCE;
+  const profiles: typeof AutoMovieArchetypeClayWorkpiece.PROFILES = CLAY_WORKPIECE_PROFILES;
   const kind: AutoMovieArchetypeClayWorkpiece.Kind = params.kind ?? "mound";
   const own = reference[kind];
   const initial: Readonly<Record<SizeKey, Measure>> = {

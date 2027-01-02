@@ -27,7 +27,9 @@ Copy the closest available starter beat from `src/examples/` and its imported he
 | `socialDuet.ts` | Hugging, whispering and walking hand in hand |
 | `dialogueShot.ts` | A two-person conversation in a film shot |
 
-Declare the action and let the compiler solve it. Compile all performers and props in one staging with `compiler.staging.compile({ staging })` on the [compiler session](../development/sdk.md#compiler).
+Declare the action and let the compiler solve it.
+
+Compile all performers and props in one staging with `compiler.staging.compile({ staging })` on the [compiler session](../development/sdk.md#compiler).
 
 - Name both meeting sites. Never substitute hand coordinates.
 - Anchor opening acts to `start`. For dependent acts, name the `<act>/<event>` moment in another act or line. Never compute start times.

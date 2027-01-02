@@ -1,3 +1,5 @@
+import { TABLE_SIZES } from "../../internal/templates/table/TABLE_SIZES";
+import { TABLE_REFERENCE } from "../../internal/templates/table/TABLE_REFERENCE";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -6,11 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareTablePart } from "../../internal/templates/table/declareTablePart";
-import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
-
-const INCH: number = AutoMovieArchetypeUnits.INCH;
-const TOP = { top: 0.04, perchDepth: 0.15 } as const;
-const LEGS = { ...TOP, leg: 0.05, legInset: 0.05, gripInset: 0.03, gripOffset: 0.1 } as const;
 
 /** Creates tables and counters with named work surfaces and edges. */
 export namespace AutoMovieArchetypeTable {
@@ -104,28 +101,7 @@ export namespace AutoMovieArchetypeTable {
     [K in Kind]?: Readonly<
       Record<Exclude<IKindSizes[K], "specimen">, Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = {
-    serviceCounter: {
-      length30: { length: 30 * INCH },
-      length36: { length: 36 * INCH },
-      length50: { length: 50 * INCH },
-    },
-    pupilDesk: {
-      height19: { height: 19 * INCH },
-      height20: { height: 20 * INCH },
-      height21: { height: 21 * INCH },
-      height22: { height: 22 * INCH },
-      height23: { height: 23 * INCH },
-      height24: { height: 24 * INCH },
-      height25: { height: 25 * INCH },
-      height26: { height: 26 * INCH },
-      height27: { height: 27 * INCH },
-      height28: { height: 28 * INCH },
-      height29: { height: 29 * INCH },
-      height30: { height: 30 * INCH },
-      height31: { height: 31 * INCH },
-    },
-  };
+  }> = TABLE_SIZES;
 
   /** The affordance ids. */
   export type Affordance =
@@ -181,35 +157,7 @@ export namespace AutoMovieArchetypeTable {
   /** The sizes each kind has until its author states others. */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    dining: { ...LEGS, height: 29 * INCH, length: 1.2, depth: 0.8, mass: 34 },
-    desk: { ...LEGS, height: 0.74, depth: 0.8, length: 1.2, mass: 30 },
-    counter: { ...TOP, height: 0.914, depth: 0.635, knee: 0.05, panel: 0.018, length: 1.8, mass: 65 },
-    coffee: { ...LEGS, length: 1.05, depth: 0.5, height: 0.45, mass: 18 },
-    bar: { ...TOP, height: 1.067, depth: 0.94, knee: 0.305, panel: 0.018, length: 1.8, mass: 79 },
-    serviceCounter: { ...TOP, height: 36 * INCH, depth: 30 * INCH, knee: 0.05, panel: 0.018, mass: 90 },
-    workbench: { ...LEGS, height: 0.92, length: 1.2, depth: 0.635, mass: 50 },
-    pupilDesk: {
-      ...LEGS,
-      top: (5 / 8) * INCH,
-      length: 24 * INCH,
-      depth: 18 * INCH,
-      mass: 33 * AutoMovieArchetypeUnits.POUND,
-    },
-    altar: {
-      ...TOP,
-      height: 40 * INCH,
-      length: 72 * INCH,
-      depth: 30 * INCH,
-      pedestalWidth: 0.36,
-      pedestalDepth: 0.53,
-      pedestalInset: 0.05,
-      panel: 0.025,
-      gripInset: 0.03,
-      gripOffset: 0.1,
-      mass: 145,
-    },
-  };
+  > = TABLE_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;

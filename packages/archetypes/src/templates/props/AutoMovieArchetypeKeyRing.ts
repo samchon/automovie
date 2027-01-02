@@ -1,10 +1,10 @@
+import { KEY_RING_REFERENCE } from "../../internal/templates/key-ring/hand-prop-parts/KEY_RING_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import { declareKeyRingPart } from "../../internal/templates/key-ring/hand-prop-parts/declareKeyRingPart";
 import { KEY_RING_COLORS } from "../../internal/templates/key-ring/key-ring/KEY_RING_COLORS";
 
 import { KEY_RING_UNITS } from "../../internal/templates/key-ring/key-ring/KEY_RING_UNITS";
-
 
 export namespace AutoMovieArchetypeKeyRing {
   /** Detail level shared by this template's authored parameter records. */
@@ -20,8 +20,8 @@ export namespace AutoMovieArchetypeKeyRing {
    * The reference mass holds for the reference bunch, and any other weighs
    * by its matter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareKeyRingPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareKeyRingPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -174,14 +174,5 @@ export namespace AutoMovieArchetypeKeyRing {
   > = {};
 
   /** One bunch. Its sizes are estimates. */
-  export const REFERENCE = {
-    ringDiameter: 0.03,
-    wireDiameter: 0.002,
-    keyLength: 0.055,
-    keyWidth: 0.022,
-    keyThickness: 0.002,
-    keyStep: 20,
-    swingTravel: 60,
-    mass: 0.04,
-  } as const satisfies Readonly<Record<AuthoredDimension, number>>;
+  export const REFERENCE = KEY_RING_REFERENCE;
 }

@@ -2,6 +2,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`draft` delegates once to `src/internal/templates/garments/AutoMovieArchetypeDress/garment-dress/declareDress.ts#declareDress`, which composes `@automovie/interface`, public garment primitives (`AutoMovieArchetypeGarmentSeam`, `AutoMovieArchetypeGarmentDraft`) and public garment templates (`AutoMovieArchetypeShirt.block`, `AutoMovieArchetypeSkirt.block`) with no top-level cycle reads. Bodice and skirt measures, allowance, fabric, density, spacing and style fields are mapped into pieces, figures, seams, closures, sites and limits; no fit, clearance, drape, mass or geometry is evaluated locally. Geometry and Physics evaluate the cut, fit and findings.
+`draft` delegates to `src/internal/templates/garment-compositions/AutoMovieArchetypeDress/garment-dress/declareDress.ts#declareDress`. It calls `AutoMovieArchetypeShirt.block` with an attached waist and `AutoMovieArchetypeSkirt.block` with quarter widths from the bodice and the stated gather. The garment primitives join corresponding waist arcs and carry the authored allowances, fabric, density, spacing and dart measures into the draft. Geometry and Physics evaluate cut, fit and drape.
 
 - satisfied: true

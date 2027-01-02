@@ -248,10 +248,36 @@ describe("Shewchuk adaptive-precision predicates", (): void => {
     ] as const)
       assert.deepEqual(countExpansions(run), still, name);
 
+    // A nested call during cleanup needs independent storage even when
+    // another query has already warmed the spare. The next call reuses it.
+    const occupied = (run: () => number) => (): number => {
+      const fill = Float64Array.prototype.fill;
+      const prior = Object.getOwnPropertyDescriptor(Float64Array.prototype, "fill");
+      const samples: ReturnType<typeof countExpansions>[] = [];
+      let inside = false;
+      try {
+        Float64Array.prototype.fill = function (value, start, end) {
+          if (!inside) {
+            inside = true;
+            samples.push(countExpansions(run));
+          }
+          return fill.call(this, value, start, end);
+        };
+        assert.equal(run(), 0);
+      } finally {
+        if (prior) Object.defineProperty(Float64Array.prototype, "fill", prior);
+        else Reflect.deleteProperty(Float64Array.prototype, "fill");
+      }
+      const [nested] = samples;
+      assert.ok(nested && nested.arrays > 0);
+      assert.deepEqual([nested.value, nested.integers], [0, 0]);
+      assert.deepEqual(countExpansions(run), still);
+      return nested.value;
+    };
     for (const [name, run] of [
       ["a leaning plane", () => orient3d(0, 0, 0, 1, 0, 1, 0, 1, 1, 1, 1, 2)],
-      ["a sphere", () => insphere(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1)],
-      ["a circle", () => incircle(0.25, 0.25, 1.25, 0.25, 1.25, 1.25, 0.25, 1.25)],
+      ["a sphere", occupied(() => insphere(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1))],
+      ["a circle with the spare in use", occupied(() => incircle(0.25, 0.25, 1.25, 0.25, 1.25, 1.25, 0.25, 1.25))],
       ["a leaning line", () => orient2d(0.5, 0.5, 12, 12, 24, 24)],
     ] as const) {
       const { value, arrays, integers } = countExpansions(run);

@@ -1,3 +1,6 @@
+import { SPINNING_ROD_REFERENCE } from "../../../internal/templates/spinningRod/SPINNING_ROD_REFERENCE";
+import { SPINNING_ROD_COLORS } from "../../../internal/templates/spinningRod/SPINNING_ROD_COLORS";
+import { SPINNING_ROD_UNITS } from "../../../internal/templates/spinningRod/SPINNING_ROD_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import { declareSpinningRodPart } from "../../../internal/templates/spinningRod/declareSpinningRodPart";
@@ -20,22 +23,13 @@ export namespace AutoMovieArchetypeSpinningRod {
   export type Dimension = StatedDimension | BuildDimension | "maximumLength" | "reelTop" | "crankRoom";
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    length: "m", gripDiameter: "m", maximumLength: "m", mass: "kg", retrieve: "m", crank: "m",
-    gripLength: "m", blankDiameter: "m", tipDiameter: "m", reelDrop: "m", spool: "m",
-    spoolLength: "m", handleReach: "m", knobDiameter: "m", knobLength: "m", guide: "m",
-    guideWire: "m", line: "m", reelWidth: "m", reelHeight: "m", reelDepth: "m",
-    reelRise: "m", reelRod: "m", rotorWire: "m", reelTop: "m", crankRoom: "m",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = SPINNING_ROD_UNITS;
 
   /** What of the rod and its reel has a colour of its own. */
   export type Colored = "blank" | "grip" | "reel" | "spool" | "fittings" | "knob" | "guides" | "line";
 
   /** The authored colours of the rod and reel. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    blank: "#2c2f33", grip: "#b08a5a", reel: "#7d8288", spool: "#d9dde0",
-    fittings: "#4a4e53", knob: "#1d1f22", guides: "#aeb4b9", line: "#cfe3ea",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = SPINNING_ROD_COLORS;
 
   /** The measured dimensions and optional build overrides. */
   export interface IParams extends Record<StatedDimension, number> {
@@ -48,9 +42,7 @@ export namespace AutoMovieArchetypeSpinningRod {
   }
 
   /** Reference specimen measurements. */
-  export const REFERENCE: Readonly<Pick<IParams, StatedDimension | "maximumLength">> = {
-    length: 2.1, maximumLength: 2.4, mass: 0.4, gripDiameter: 0.025, retrieve: 0.75, crank: 0.05,
-  };
+  export const REFERENCE: Readonly<Pick<IParams, StatedDimension | "maximumLength">> = SPINNING_ROD_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -71,7 +63,7 @@ export namespace AutoMovieArchetypeSpinningRod {
    *
    * @param params What differs from the reference rod.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareSpinningRodPart(params, REFERENCE, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSpinningRodPart(params);
   }
 }

@@ -1,3 +1,4 @@
+import { CYCLING_HELMET_REFERENCE } from "../../internal/templates/cycling-helmet/wearable-geometry/CYCLING_HELMET_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { CYCLING_HELMET_COLORS } from "../../internal/templates/cycling-helmet/wearable-geometry/CYCLING_HELMET_COLORS";
@@ -5,7 +6,6 @@ import { WORN_PROP_DRAW_UNITS } from "../../internal/templates/cycling-helmet/we
 import type { WornPropDrawDimension } from "../../internal/templates/cycling-helmet/wearable-geometry/WornPropDrawDimension";
 
 import { declareCyclingHelmetPart } from "../../internal/templates/cycling-helmet/wearable-geometry/declareCyclingHelmetPart";
-
 
 export namespace AutoMovieArchetypeCyclingHelmet {
   /** Detail level shared by this template's authored parameter records. */
@@ -65,14 +65,7 @@ export namespace AutoMovieArchetypeCyclingHelmet {
       IParams,
       "width" | "height" | "depth" | "mass" | "thickness" | "holdShare"
     >
-  > = {
-    width: 0.21,
-    height: 0.15,
-    depth: 0.27,
-    mass: 0.26,
-    thickness: 0.02,
-    holdShare: 0.6,
-  };
+  > = CYCLING_HELMET_REFERENCE;
 
   /** A size of a part in metres or ratio, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -94,7 +87,7 @@ export namespace AutoMovieArchetypeCyclingHelmet {
   }
 
   /** Declare a cycling helmet standing on its rim at `y = 0` with side grips and `wear`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCyclingHelmetPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCyclingHelmetPart(params);
   }
 }

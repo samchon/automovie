@@ -188,7 +188,7 @@ export function declareKendoKotePart(input: {
   const cuffFrame = AutoMovieArchetypePart.frame(
     {
       base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-      cuffMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+      cuffMount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
       wristMount: AutoMovieArchetypeLocalFrame.port(
         AutoMovieArchetypeLocalFrame.quaternion([0, cuffLength, AutoMovieArchetypeMeasure.product([0.5, depth])], SPORT_FRAMES.Y_TO_POS_X),
         "both",
@@ -204,24 +204,24 @@ export function declareKendoKotePart(input: {
   );
   const mittenPorts: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(wristRefFrame, "both"),
-    palmMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0, thumbBaseY, 0], SPORT_FRAMES.Y_TO_POS_Z), "base"),
+    palmMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0, thumbBaseY, 0], SPORT_FRAMES.Y_TO_POS_Z), "support"),
     mittenMount: AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.quaternion(
         [0, AutoMovieArchetypeMeasure.sum([cuffLength, opening, AutoMovieArchetypeMeasure.product([0.5, closed])]), 0],
         SPORT_FRAMES.Y_TO_POS_Z,
       ),
-      "base",
+      "support",
     ),
     tipMount: AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.quaternion(
         [0, AutoMovieArchetypeMeasure.difference(height, AutoMovieArchetypeMeasure.product([0.5, pad])), 0],
         SPORT_FRAMES.Y_TO_POS_Z,
       ),
-      "base",
+      "support",
     ),
     thumbMount: AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.turns([thumbX, thumbBaseY, 0], [{ axis: "z", degrees: thumbAngle }]),
-      "base",
+      "support",
     ),
     wear: AutoMovieArchetypeLocalFrame.port(wearSite.frame, "support"),
   };

@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeJavelin, AutoMovieArchetypeProjectile } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieFrameReference, IAutoMoviePartModel, IAutoMovieStagingBody, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -51,7 +51,7 @@ export function missileCases(): readonly IStagedCase[] {
 
 /** What is thrown, how it lies in the hand, and how it leaves. All places are stated for the right hand. */
 interface IMissile {
-  readonly declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel;
+  readonly declaration: IAutoMoviePartModel;
 
   /** Its site in the hand. */
   readonly held: IAutoMovieFrameReference;

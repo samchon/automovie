@@ -1,3 +1,4 @@
+import { PARALLEL_BARS_CHOICES } from "../../internal/templates/gym/gym-parts/PARALLEL_BARS_CHOICES";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -6,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { PartMeasure } from "../../internal/templates/gym/animal-parts/PartMeasure";
-import { kindsOf } from "../../internal/templates/gym/authored-measures/kindsOf";
 
 import { declareParallelBarsPart } from "../../internal/templates/gym/gym-parts/declareParallelBarsPart";
 import { PARALLEL_BARS_BANDS } from "../../internal/templates/gym/suspended-apparatus/PARALLEL_BARS_BANDS";
@@ -96,12 +96,7 @@ export namespace AutoMovieArchetypeParallelBars {
   > = PARALLEL_BARS_BANDS;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      dipStation: true,
-      parallelBars: true,
-    }),
-  } as const;
+  export const CHOICES = PARALLEL_BARS_CHOICES;
 
   /** Reference measurements for each kind, in metres and kilograms. */
   export const REFERENCE = {

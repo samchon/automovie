@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import type { IMotionRow } from "../IMotionRow.ts";
 import { compareSessions } from "./compareSessions.ts";
+import { comparedFields } from "./comparedFields.ts";
 import { compareTrials } from "./compareTrials.ts";
 import { digest } from "./digest.ts";
 import { groupCases } from "./groupCases.ts";
@@ -488,5 +489,76 @@ test("matched timings require the same store state and actual witnesses on both 
     assert.ok(verdict.faults.includes("base, trial 1 has no session witness"));
     assert.ok(verdict.faults.includes("head, trial 1 has no session witness"));
     assert.deepEqual(columns, {});
+  }
+});
+
+test("identical counting errors on both versions still differ from each version's clean result", () => {
+  const plans = [{ input, labels: [undefined] }];
+  const task = { exact: true, required: () => ["outputHash", "events"] };
+  function pair(counted: boolean, findings: string[], found = 1) {
+    return groupCases("overlap", plans, (["base", "head"] as const).map((version) => ({
+      version, repeat: 1, rows: [{
+        workload: "overlap", input, outcome: "measured" as const, inputHash: "i", outputHash: "o",
+        events: [{ second: 1 }], found, findings, ...(counted && { work: { visits: 1 } }),
+      }],
+    })), 1);
+  }
+  const clean = pair(false, ["first", "second", "first"]);
+  const ok = compareTrials(task, pair(true, ["first", "second", "first"]), clean, false, read);
+  assert.equal(ok[0]!.verdict.status, "equal");
+  const changed = compareTrials(task, pair(true, ["first", "second", "first"], 0), clean, false, read)[0]!;
+  assert.deepEqual(changed.verdict.faults, [
+    "base, trial 1 against clean: found differs", "head, trial 1 against clean: found differs",
+  ]);
+  assert.deepEqual(changed.ratios, {});
+  for (const altered of [["first", "second"], ["first", "first", "second"]]) {
+    const failed = compareTrials(task, pair(true, altered), clean, false, read)[0]!;
+    assert.deepEqual(failed.verdict.faults, [
+      "base, trial 1 against clean: findings differs", "head, trial 1 against clean: findings differs",
+    ]);
+    assert.deepEqual(failed.ratios, {});
+  }
+});
+
+test("profile and count controls retain the search reference, contacts and workload-specific hashes", () => {
+  const clean: IMotionRow = {
+    workload: "first-touch", input, outcome: "measured", links: 3, reference: 0.75, margin: 0.01,
+  };
+  const fields = comparedFields(clean, { ...clean, contactHash: "later", work: { visits: 3 } });
+  for (const name of ["links", "reference", "margin", "contactHash", "events", "findings"])
+    assert.ok(fields.has(name), name);
+  for (const name of ["work", "timing", "search"]) assert.ok(!fields.has(name), name);
+});
+
+test("formation comparisons keep the old and new roles while bounding repeat comparisons", () => {
+  for (const size of [8, 16]) {
+    const plans = [{ input, labels: [undefined] }];
+    const trials = Array.from({ length: size }, (_, i) =>
+      (["head", "base"] as const).map((version) => ({
+        version, repeat: i + 1,
+        rows: [{ workload: "formations", input, inputHash: "request", outcome: "measured" as const,
+          role: version, ordinal: i, buffers: version === "head" && i === size - 1 ? 2 : 1 }],
+      }))).flat();
+    const cases = groupCases("formations", plans, trials, size);
+    let calls = 0;
+    const result = compareTrials({
+      comparesByEquality: true,
+      required: () => ["buffers"],
+      compare(base, head) {
+        ++calls;
+        assert.equal(base.role, "base");
+        assert.equal(head.role, "head");
+        return base.buffers === head.buffers ? [] : ["buffer mismatch"];
+      },
+    }, cases, undefined, false, read)[0]!;
+    assert.deepEqual(result.verdict.faults, ["buffer mismatch"]);
+    assert.equal(calls, 2 * size - 1);
+    const pairwise = compareTrials({
+      required: () => ["buffers"],
+      compare: (base, head) => base.ordinal === size - 1 && head.ordinal === size - 1
+        ? ["last pair differs"] : [],
+    }, cases, undefined, false, read)[0]!;
+    assert.deepEqual(pairwise.verdict.faults, ["last pair differs"]);
+    assert.deepEqual(result.ratios, {});
   }
 });

@@ -1,3 +1,6 @@
+import { PILLOW_REFERENCE } from "../../internal/templates/pillow/PILLOW_REFERENCE";
+import { PILLOW_BUILD } from "../../internal/templates/pillow/PILLOW_BUILD";
+import { PILLOW_COLORS } from "../../internal/templates/pillow/PILLOW_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -34,15 +37,10 @@ export namespace AutoMovieArchetypePillow {
   };
 
   /** Reference measurements and masses for each kind. */
-  export const REFERENCE: Readonly<Record<Kind, Readonly<Record<Dimension, number>>>> = {
-    bed: { width: 0.6, length: 0.4, thickness: 0.14, seam: 0.012, mass: 0.9 },
-    throwCushion: { width: 0.45, length: 0.45, thickness: 0.15, seam: 0.01, mass: 0.6 },
-  };
+  export const REFERENCE: Readonly<Record<Kind, Readonly<Record<Dimension, number>>>> = PILLOW_REFERENCE;
 
   /** Default colours of each kind. */
-  export const COLORS: Readonly<Record<Kind, string>> = {
-    bed: "#eef0f4", throwCushion: "#8f6f9f",
-  };
+  export const COLORS: Readonly<Record<Kind, string>> = PILLOW_COLORS;
 
   /** The names a caller may choose from. */
   export const CHOICES = { kind: KINDS } as const;
@@ -63,10 +61,7 @@ export namespace AutoMovieArchetypePillow {
   export interface ISwellingRow { at: number; rise: number }
 
   /** The build where the author states none. */
-  export const BUILD: Readonly<IBuild> = {
-    swelling: { rows: [{ at: 0, rise: 1 }, { at: 0.5, rise: 0.9 }, { at: 1, rise: 0.5 }], side: 0.85 },
-    corner: 0.46,
-  };
+  export const BUILD: Readonly<IBuild> = PILLOW_BUILD;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -93,7 +88,7 @@ export namespace AutoMovieArchetypePillow {
   }
 
   /** Declare a stuffed pillow lying on its broad face at the origin. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declarePillowPart(params, REFERENCE, BUILD, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePillowPart(params);
   }
 }

@@ -1,8 +1,6 @@
 import type { IAutoMovieProductionCheck } from "@automovie/interface";
 
-import { runProductionCheck } from "../internal/production/check/runProductionCheck";
 import { importProductionModule } from "../internal/production/imports/importProductionModule";
-import { loadProductionCheckModule } from "../internal/production/imports/loadProductionCheckModule";
 import { loadProductionDependency } from "../internal/production/imports/loadProductionDependency";
 import { readProductionRevision } from "../internal/production/readProductionRevision";
 
@@ -157,7 +155,10 @@ export namespace AutoMovieHostProduction {
   }
 
   /** Read an authored check module without running its targets. */
-  export function loadChecks(root: string, file: string): Promise<IChecks> {
+  export async function loadChecks(root: string, file: string): Promise<IChecks> {
+    const { loadProductionCheckModule } = await import(
+      "../internal/production/imports/loadProductionCheckModule"
+    );
     return loadProductionCheckModule(root, file);
   }
 
@@ -247,6 +248,9 @@ export namespace AutoMovieHostProduction {
   export async function runCheck(
     props: AutoMovieHostProduction.IRunCheckInput,
   ): Promise<IAutoMovieProductionCheck.IReport> {
+    const { runProductionCheck } = await import(
+      "../internal/production/check/runProductionCheck"
+    );
     return runProductionCheck(props);
   }
 

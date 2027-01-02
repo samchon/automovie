@@ -11,6 +11,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`attach` delegates once to `src/internal/templates/fauna/animal-parts/attachQuadrupedLead.ts#attachQuadrupedLead`, which composes `AutoMovieArchetypePart.use`, `AutoMovieArchetypePart.attach`, `AutoMovieArchetypeLocalFrame.turns` and `declareQuadrupedLeadPart`. It passes the authored wearer reference, site id (default `"poll"`), frame, clearance parts (default `["neck"]`), outward approach direction (default `[0, 0, -1]`), gap (default `0.002`) and optional location unchanged into the public mount declaration without local solving or clearance checks. Placement and clearance settling belong to Compiler, Geometry and Physics.
+`attach` delegates once to `src/internal/templates/animal-mounts/attachQuadrupedLead.ts#attachQuadrupedLead`, which composes `AutoMovieArchetypePart.use`, `AutoMovieArchetypePart.attach`, `AutoMovieArchetypeLocalFrame.turns` and `AutoMovieArchetypeAnimalTack.lead`. It passes the authored wearer reference, site id (default `"poll"`), frame, clearance parts (default `["neck"]`), outward approach direction (default `[0, 0, -1]`), gap (default `0.002`) and optional location unchanged into the public mount declaration without local solving or clearance checks. Placement and clearance settling belong to Compiler, Geometry and Physics.
 
 - satisfied: true

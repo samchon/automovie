@@ -1,7 +1,10 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { buildPart } from "../../internal/test/archetypes/buildPart";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -34,10 +37,15 @@ test("draws the endpin of the cello part in and leaves its strings", () =>
     assertTriple(site("cello", "endpin").at, [0, 0, 0], "endpin out");
     const drawn = { ...LOOSE, endpinDraw: 0.27 };
     assertTriple(site("cello", "endpin", drawn).at, [0, 0.27, 0], "endpin in");
-    const octave = [0.014880517, 1, 0.11212056] as const;
+    // On the open string halfway between bridge center [0.018, 0.655, 0.15096] and nut-face center
+    // [0.0117, 1.345, 0.07446]: x = 0.01485, y = 1, z = 0.11271.
+    const octave = [0.01485, 1, 0.11271] as const;
+    assertTriple(site("cello", "string1").at, octave, "first string center");
+    assertTriple(site("cello", "string1").along, [-0.009074457, 0.993869133, -0.110189839], "first string along");
+    assertTriple(site("cello", "string1").out, [0, 0.110194376, 0.993910056], "first string out");
     assertTriple(site("cello", "string1Stop12").at, octave, "octave");
     assertTriple(site("cello", "string1Stop12", drawn).at, octave, "octave with the pin in");
-    assertTriple([0, site("cello", "string4Bow").at[1], 0], [0, 0.71, 0], "bow");
+    assertTriple(site("cello", "string4Bow").at, [-0.017497826, 0.71, 0.144862174], "bow on the string line");
   }));
 
 test("turns each peg of the cello part alone", () =>
@@ -226,4 +234,21 @@ test("exposes cello and bow build defaults and enforces legacy fit constraints",
     AutoMovieArchetypeCello.part({ kind: "cello", ...{ hairDrop: 0.02 } /* an extra dimension from an inactive option must reach the compiler */ }),
     /Only an option that is not chosen has this measurement\./,
   );
+});
+
+test("gives the first cello string grip its full Euclidean length", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const built = buildPart(compiler, AutoMovieArchetypeCello.part({ kind: "cello" }));
+    const grip = built.model.affordances.find(({ id }) => id === "string1" || id.endsWith(":string1"));
+    assert.ok(grip?.surface?.type === "line", JSON.stringify(grip));
+    const length = grip.surface.points.reduce((sum, { x, y, z }, index) => {
+      const before = grip.surface!.type === "line" ? grip.surface!.points[index - 1] : undefined;
+      return before === undefined ? 0 : sum + AutoMovieGeometryMath.hypot(x - before.x, y - before.y, z - before.z);
+    }, 0);
+    const expected = AutoMovieGeometryMath.hypot(0.0063, 0.69, 0.0765);
+    assert.ok(Math.abs(length - expected) < 1e-9, `${length} vs ${expected}`);
+  } finally {
+    compiler.close();
+  }
 });

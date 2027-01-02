@@ -29,6 +29,8 @@ export function prepareSheetFall(
   boxes: Float64Array,
   near: number,
 ) => boolean {
+  // An anchored component rules out free fall before any shortest paths are needed.
+  if (weights.some((weight) => weight === 0)) return () => false;
   const pull: number = longOf(...gravity);
   const [dx, dy, dz]: readonly number[] = gravity.map((value) => value / pull);
   const nodeCount: number = weights.length;
@@ -107,9 +109,7 @@ export function prepareSheetFall(
     own.sort((a, b) => a - b);
     parts.push({ own, reach });
   }
-  const held: boolean = weights.some((weight) => weight === 0);
   return (places, speeds, boxes, near) => {
-    if (held) return false;
     let stretch: number = 1;
     for (const { a, b, long } of sides) {
       const [p, q]: [number, number] = [3 * a, 3 * b];

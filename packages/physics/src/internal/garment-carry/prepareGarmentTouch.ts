@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMeshFollow, AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
+import { AutoMovieGeometryBinary64Operations, AutoMovieGeometryMeshFollow, AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentSolver,
   IAutoMovieMeshQueryHierarchy,
@@ -19,7 +19,7 @@ export function prepareGarmentTouch(
     sheet,
     neutral,
   ),
-): IGarmentTouch {
+): INeutralTouch {
   const { indices, starts, faces, rim, free, ordinals } = sheet;
   const offsets: Float64Array | undefined = thickness?.faces
     ? Float64Array.from(
@@ -33,7 +33,6 @@ export function prepareGarmentTouch(
   let positions: ArrayLike<number> = neutral;
   let snapshot: Float64Array | undefined;
   const normals: Float64Array = new Float64Array(neutral.length);
-  const shares: Float64Array = new Float64Array(3);
   const marks: Uint32Array = new Uint32Array(indices.length / 3);
   let stamp: number = 0;
   pose(neutral);
@@ -43,6 +42,9 @@ export function prepareGarmentTouch(
   return {
     pose,
     own,
+    initial,
+    fixed,
+    remeasure,
     near,
     any,
     extra,
@@ -166,6 +168,10 @@ export function prepareGarmentTouch(
   }
 
   function own(x: number, y: number, z: number): number {
+    return owner(x, y, z).face;
+  }
+
+  function owner(x: number, y: number, z: number): AutoMovieGeometryMeshFollow.IPlace {
     return AutoMovieGeometryMeshFollow.find(
       root,
       indices,
@@ -174,7 +180,41 @@ export function prepareGarmentTouch(
       Infinity,
       offsets,
       extra,
-    )!.face;
+    )!;
+  }
+
+  function initial(x: number, y: number, z: number, place: Float64Array): readonly [number, number] {
+    const found: AutoMovieGeometryMeshFollow.IPlace = owner(x, y, z);
+    // On the same neutral mesh no neighbour can beat the global winner under the same offset and ordinal order.
+    return [found.face, positions === neutral
+      ? read(found.face, ...found.shares, found.distance, x, y, z, place)
+      : near(found.face, x, y, z, place)];
+  }
+
+  /** Only indexed reads from fixed, nonshared storage are stable through synchronous projection. */
+  function fixed(): boolean {
+    if (!ArrayBuffer.isView(positions) || Object.getPrototypeOf(positions) !== Float64Array.prototype)
+      return false;
+    // Read intrinsic slots instead of trusting a shadowed buffer or a shared buffer's prototype.
+    if (Reflect.get(Float64Array.prototype, Symbol.toStringTag, positions) !== "Float64Array")
+      return false;
+    const buffer: ArrayBufferLike = Reflect.get(Float64Array.prototype, "buffer", positions);
+    try {
+      return Reflect.get(ArrayBuffer.prototype, "byteLength", buffer) > 0 &&
+        !Reflect.get(ArrayBuffer.prototype, "resizable", buffer) &&
+        Reflect.get(Float64Array.prototype, "length", positions) === normals.length;
+    } catch (error) {
+      // The ArrayBuffer byteLength getter refuses SharedArrayBuffer receivers.
+      if (error instanceof TypeError) return false;
+      throw error;
+    }
+  }
+
+  function remeasure(
+    face: number, x: number, y: number, z: number, weights: Float64Array, place: Float64Array,
+  ): number {
+    const square: number = AutoMovieGeometryMeshFollow.measure(indices, positions, face, x, y, z, weights);
+    return read(face, weights[0]!, weights[1]!, weights[2]!, square, x, y, z, place);
   }
 
   function near(
@@ -184,41 +224,11 @@ export function prepareGarmentTouch(
     z: number,
     place: Float64Array,
   ): number {
-    let [face, least] = [
-      from,
-      AutoMovieGeometryMeshFollow.measure(indices, positions, from, x, y, z, shares),
-    ];
-    let [a, b, c] = [shares[0]!, shares[1]!, shares[2]!];
     beginVisit();
-    marks[from] = stamp;
-    for (let last: number = -1; last !== face;) {
-      last = face;
-      for (let corner: number = 0; corner < 3; ++corner) {
-        const row: number = indices[3 * last + corner]!;
-        for (let i: number = starts[row]!; i < starts[row + 1]!; ++i) {
-          const next: number = faces[i]!;
-          if (marks[next] === stamp) continue;
-          marks[next] = stamp;
-          const distance: number = AutoMovieGeometryMeshFollow.measure(
-            indices,
-            positions,
-            next,
-            x,
-            y,
-            z,
-            shares,
-          );
-          if (offsets) {
-            const gap: number = Math.sqrt(distance) - offsets[next]!;
-            const best: number = Math.sqrt(least) - offsets[face]!;
-            if (gap > best || (gap === best && next >= face)) continue;
-          } else if (distance > least || (distance === least && next >= face)) continue;
-          [face, least] = [next, distance];
-          [a, b, c] = [shares[0]!, shares[1]!, shares[2]!];
-        }
-      }
-    }
-    return read(face, a, b, c, least, x, y, z, place);
+    const found = AutoMovieGeometryMeshFollow.local(
+      sheet, positions, from, [x, y, z], marks, stamp, offsets,
+    );
+    return read(found.face, ...found.shares, found.distance, x, y, z, place);
   }
 
   function any(
@@ -233,9 +243,13 @@ export function prepareGarmentTouch(
       indices,
       positions,
       [x, y, z],
-      reach * reach,
+      // This is the search radius. A downward-rounded square must not
+      // exclude a support inside the watch before its distance is read.
+      AutoMovieGeometryBinary64Operations.upperProduct(reach, reach),
       offsets,
       extra,
+      0,
+      reach,
     );
     return found
       ? read(found.face, ...found.shares, found.distance, x, y, z, place)
@@ -283,4 +297,13 @@ export function prepareGarmentTouch(
       place[2]!) * place[5]!;
     return (side < 0 ? -1 : 1) * Math.sqrt(distance);
   }
+}
+
+interface INeutralTouch extends IGarmentTouch {
+  /** Read the owner and signed room together on the carrier's private neutral skin. */
+  readonly initial: (x: number, y: number, z: number, place: Float64Array) => readonly [number, number];
+  readonly fixed: () => boolean;
+  readonly remeasure: (
+    face: number, x: number, y: number, z: number, weights: Float64Array, place: Float64Array,
+  ) => number;
 }

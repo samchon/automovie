@@ -6,6 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsLoadReading } from "../../services/AutoMovieKinematicsLoadReading";
 import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { GROUND_RIG } from "../test/GROUND_RIG";
 import { acceptStaged } from "../test/acceptStaged";
@@ -62,6 +63,74 @@ function buildDisjointMotion(count: number) {
   return { staging, schedule, motion };
 }
 
+test("the occurrence index distinguishes pass numbers and keeps the first duplicate", () => {
+  const { staging, schedule, motion } = buildDisjointMotion(3);
+  const addresses = [9, 2, 9].map((pass) => ({ path: ["a/b", "hold"], passes: [pass] }));
+  const props = {
+    staging: { ...staging, statements: staging.statements.map((one, i) => ({ ...one, address: addresses[i]! })) },
+    schedule,
+    motion: { ...motion, relations: motion.relations.map((one, i) => ({ ...one, statement: addresses[i]! })) },
+  };
+  const reader = AutoMovieKinematicsLoadReading.prepare(props, "occurrences");
+  for (const second of [4.5, 2.5, 0.5, 4.5])
+    assert.deepEqual(reader.read(second, "right"), readRelationLoads({ ...props, second, side: "right" }));
+  assert.ok(reader.index);
+  // One-based statement slots distinguish an uncached zero from the first statement.
+  assert.deepEqual([...reader.index.slice(-3)], [1, 2, 1]);
+});
+
+test("successive holds of the same pair switch exactly at the 0.55 s boundary", () => {
+  const frame = (body: number) => ({
+    type: "fixed" as const, body, link: 0, site: -1,
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  });
+  const { staging, schedule } = relateBodies({
+    end: 2, bodies: [{ rig: GROUND_RIG, fixed: true }, { rig: TWO_KG_RIG }],
+    relations: [
+      { id: "first", a: frame(0), b: frame(1), lead: 1, from: 0, to: 0.55 },
+      { id: "second", a: frame(0), b: frame(1), lead: 1, from: 0.55, to: 1 },
+    ],
+  });
+  const motion = acceptStaged(AutoMovieKinematicsMotionWriting.write({
+    staging, schedule, pieces: standBodies({ staging, schedule }), loose: [], events: [],
+  }));
+  const props = { staging, schedule, motion };
+  const reader = AutoMovieKinematicsLoadReading.prepare(props);
+  for (const [second, side, slot] of [
+    [0.15, "right", 0], [0.55, "left", 0], [0.55, "right", 1], [0.85, "right", 1],
+    [1, "left", 1], [1, "right", -1], [0.55, "left", 0],
+  ] as const) {
+    const row = reader.read(second, side);
+    assert.deepEqual(row, AutoMovieKinematicsLoadReading.read({ ...props, second, side }));
+    assert.deepEqual(row.flatMap((load, i) => load ? [i] : []), slot === -1 ? [] : [slot]);
+    if (slot !== -1) {
+      const answer = row[slot];
+      assert.ok(answer?.type === "loaded");
+      assert.ok(Math.abs(answer.force.y - 19.62) < 1e-6);
+    }
+  }
+});
+
+test.each([16, 32])("%i repeated holds keep sparse relation slots and independent sided answers", (count) => {
+  const props = buildDisjointMotion(count);
+  const reader = AutoMovieKinematicsLoadReading.prepare(props);
+  for (const index of [0, count - 1, 1, 0]) {
+    const second = 2 * index + 1;
+    const left = reader.read(second, "left");
+    const loaded = left[index];
+    assert.ok(loaded?.type === "loaded");
+    assert.equal(left.length, count);
+    assert.deepEqual(left.flatMap((entry, i) => entry === null ? [] : [i]), [index]);
+    assert.ok(Math.abs(loaded.force.y - 19.62) < 1e-6);
+    const warm = reader.read(second - 0.5, "right")[index];
+    assert.ok(warm?.type === "loaded");
+    for (const key of ["force", "point", "moment"] as const) assert.notEqual(warm[key], loaded[key]);
+    assert.deepEqual(warm, loaded);
+    assert.deepEqual(reader.read(second, "right"), Array(count).fill(null));
+    assert.deepEqual(left, AutoMovieKinematicsLoadReading.read({ ...props, second, side: "left" }));
+  }
+});
+
 describe("Relation load preparation lazy occurrence and inactive-load work bounds (#8535)", (): void => {
   test.each([16, 32])("resolves only active relation occurrences among %i disjoint relations on reader and instant reads", (count): void => {
     const base = buildDisjointMotion(count);
@@ -81,6 +150,24 @@ describe("Relation load preparation lazy occurrence and inactive-load work bound
       });
       return { props: { ...base, motion: { ...base.motion, relations } }, statementReads };
     };
+
+    const indexed = makeObserved();
+    const reader = AutoMovieKinematicsLoadReading.prepare(indexed.props, "occurrences");
+    const index = reader.index;
+    assert.ok(index && Object.keys(reader).includes("index"));
+    assert.equal(index.byteLength, 4 * (count + base.staging.statements.length));
+    assert.ok(reader.read(1.5, "right").every((row) => row === null));
+    assert.ok(index.every((slot) => slot === 0));
+    assert.ok(indexed.statementReads.every((reads) => reads === 0));
+    for (const slot of [count - 1, 0, count - 1]) {
+      for (const [second, side] of [[2 * slot, "right"], [2 * slot + 1, "left"], [2 * slot + 1, "right"]] as const) {
+        const loads = reader.read(second, side);
+        assert.deepEqual(loads, readRelationLoads({ ...base, second, side }));
+        assert.equal(indexed.statementReads[slot], 1);
+        assert.equal(reader.index, index);
+      }
+    }
+    assert.ok(indexed.statementReads.slice(1, -1).every((reads) => reads === 0));
 
     // 1. All-inactive instant before any active query: zero staging/body/gravity/tolerance/statement reads.
     let stagingStatements = 0;

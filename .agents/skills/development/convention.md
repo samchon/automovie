@@ -14,7 +14,7 @@ Prefix public top-level names with `AutoMovie` and the singular PascalCase packa
 - Import workspace packages only through their public package roots or explicitly exported subpaths for their intended purpose. Never reach into another package's source tree. Promote helpers needed by higher layers to the lower package's public API.
 - Export all SDK operations and their types at the package entry point. Group public declarations by topic under `src/` and operations in classes or namespaces, one block per owner.
 - Keep one exported identity per non-test file outside `index.ts` barrels. Delegate all public operation logic to package-private functions.
-- Write package-private code in `src/internal/` as plain functions, constants and types, one declaration per file, never grouped in namespaces, classes or exported objects; use required declaration-layer directories, otherwise group by shared algorithms and data without mirroring the public tree.
+- Write package-private code in `src/internal/` as plain functions, constants and types, one declaration per file, never grouped in namespaces, classes or exported objects. Use the declaration-layer directories a package requires, such as `src/internal/primitives/` and `src/internal/templates/`, and otherwise group by shared algorithms and data without mirroring the public tree.
 - Route re-exports between folders through their `index.ts` files.
 
 ## Declarations
@@ -24,11 +24,13 @@ Prefix public top-level names with `AutoMovie` and the singular PascalCase packa
 - Name object types. Give each object variant in a union a named interface with a literal discriminant, in its own file for a public union.
 - Discriminate success and failure by a `success` boolean. Use `type` for all other variant tags, including distinctions within a single `success` branch, except for [existing Interface discriminants](../../../packages/interface/.agents/skills/types/ownership.md#public-declarations).
 - Refer to an exported type by its own declaration, and write a string-literal union plainly, never derived from a tuple.
-- Place default parameters last, merge duplicate imports from one module and parenthesize a non-null assertion before `===` or `==`.
+- Place default parameters last.
+- Merge duplicate imports from one module.
+- Parenthesize a non-null assertion before `===` or `==`.
 
 ## Results and errors
 
-- Return findings with the result. Withhold a result only when none exists or when the author requires strictness.
+- Return findings with the result. Withhold a result only when none exists or when the caller requires strictness.
 - Draw even imperfect results with their findings in views permitted by the [capture safeguards](../visual-debugging/capture.md#human-subjects). Continue computing and reporting results when omitting a view.
 - Report missed targets or limits with measured errors.
 - Expose missing design choices as authored parameters.

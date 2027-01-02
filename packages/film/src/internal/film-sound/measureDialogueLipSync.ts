@@ -1,5 +1,6 @@
 import type {
   IAutoMovieDialogueLipSync,
+  IAutoMovieDialogueSpeakerBinding,
   IAutoMovieMixFilmSound,
 } from "@automovie/interface";
 
@@ -9,9 +10,9 @@ import { lipSyncWindowFrames } from "../lip-sync/lipSyncWindowFrames";
 import { measureLipSyncLag } from "../lip-sync/measureLipSyncLag";
 import { dialogueFrameLevels } from "../sound-mixing/dialogueFrameLevels";
 import { prepareSoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
-import type { IBoundSpeaker } from "./IBoundSpeaker";
+import type { IBoundSpeakerWindow } from "./IBoundSpeakerWindow";
+import type { IIndexedSpeakerBinding } from "./IIndexedSpeakerBinding";
 import type { IMeasureDialogueLipSyncProps } from "./IMeasureDialogueLipSyncProps";
-import { bindDialogueSpeakers } from "./bindDialogueSpeakers";
 
 /**
  * Measure the lip-sync of every actor that speaks a dialogue line, each from its own body
@@ -33,11 +34,41 @@ export function measureDialogueLipSync(
     plan.fps,
     LIP_SYNC_WINDOW_SECONDS,
   );
+  if (lines.length === 0) return [];
+  const speakerIndex: Map<string | undefined, IIndexedSpeakerBinding[]> =
+    new Map();
+  const firstOwn: Map<IAutoMovieDialogueSpeakerBinding, number> = new Map();
+  for (let position: number = 0; position < speakers.length; ++position) {
+    const binding: IAutoMovieDialogueSpeakerBinding = speakers[position]!;
+    let own: number | undefined = firstOwn.get(binding);
+    if (own === undefined) {
+      own = position;
+      firstOwn.set(binding, own);
+    }
+    const key: string | undefined = binding.speaker;
+    let bucket: IIndexedSpeakerBinding[] | undefined = speakerIndex.get(key);
+    if (bucket === undefined) {
+      bucket = [];
+      speakerIndex.set(key, bucket);
+    }
+    bucket.push({ binding, own });
+  }
   let sampleClock: ReturnType<typeof prepareSoundSampleClock> | null = null;
   return lines.flatMap(
     (entry: IAutoMovieMixFilmSound.ILine): IAutoMovieDialogueLipSync[] => {
       const { line } = entry;
-      const bound: readonly IBoundSpeaker[] = bindDialogueSpeakers(line, speakers);
+      const bound: readonly IBoundSpeakerWindow[] = (
+        speakerIndex.get(line.speaker) ?? []
+      )
+        .map(({ binding, own }) => ({
+          binding,
+          own,
+          startFrame: Math.max(line.startFrame, binding.startFrame ?? 0),
+          endFrame: Math.min(line.endFrame, binding.endFrame ?? line.endFrame),
+        }))
+        .filter(
+          ({ startFrame, endFrame }): boolean => startFrame < endFrame,
+        );
       if (bound.length === 0)
         return [{ line: line.id, actor: null, status: "unmeasured", reason: "speaker-not-bound" }];
       // Preserve sample-clock and frame-boundary validation for bound lines
@@ -53,9 +84,8 @@ export function measureDialogueLipSync(
         readonly last: number;
         readonly channel: (number | null)[];
         readonly staged: boolean;
-      }[] = bound.map(({ binding, startFrame, endFrame }) => {
+      }[] = bound.map(({ binding, own, startFrame, endFrame }) => {
         const { actor } = binding;
-        const own: number = speakers.indexOf(binding);
         const channel: (number | null)[] = [];
         let staged: boolean = false;
         const first: number = Math.max(0, startFrame - reach);
@@ -67,30 +97,35 @@ export function measureDialogueLipSync(
         }
         return { actor, first, last, channel, staged };
       });
-      let minUsed: number = line.endFrame;
-      let maxUsed: number = line.startFrame;
-      for (const item of collected) {
-        if (!item.staged) continue;
-        if (item.first < minUsed) minUsed = item.first;
-        if (item.last > maxUsed) maxUsed = item.last;
+      // Combine overlapping windows without reading intervening unstaged PCM.
+      // Keep the original order and occurrence of each actor in the result.
+      type Window = { start: number; end: number; levels?: Float64Array };
+      const windows: Window[] = [];
+      const byActor = new Map<(typeof collected)[number], Window>();
+      for (const item of collected.filter((row) => row.staged).sort((a, b) => a.first - b.first)) {
+        const start = Math.max(line.startFrame, item.first);
+        const end = Math.min(line.endFrame, item.last);
+        let window = windows.at(-1);
+        if (!window || start > window.end) {
+          window = { start, end };
+          windows.push(window);
+        } else window.end = Math.max(window.end, end);
+        byActor.set(item, window);
       }
-      const levels: Float64Array | null =
-        maxUsed > minUsed
-          ? dialogueFrameLevels(
-              plan,
-              line,
-              entry.samples,
-              Math.max(line.startFrame, minUsed),
-              Math.min(line.endFrame, maxUsed),
-            )
-          : null;
+      if (windows.length) {
+        const samples = entry.samples;
+        for (const window of windows)
+          window.levels = dialogueFrameLevels(plan, line, samples, window.start, window.end, true);
+      }
       return collected.map(
-        ({ actor, first, last, channel, staged }): IAutoMovieDialogueLipSync => {
-          if (!staged || levels === null)
+        (item): IAutoMovieDialogueLipSync => {
+          const { actor, first, last, channel } = item;
+          const window = byActor.get(item);
+          if (!window?.levels)
             return { line: line.id, actor, status: "unmeasured", reason: "voice-not-staged" };
           const level: number[] = new Array<number>(last - first);
           for (let frame: number = first; frame < last; ++frame)
-            level[frame - first] = levels[frame - line.startFrame] ?? 0;
+            level[frame - first] = window.levels[frame - window.start] ?? 0;
           return {
             line: line.id,
             actor,

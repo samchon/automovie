@@ -62,9 +62,11 @@ export function settleMoments(
       ? staging.statements
       : staging.statements.map((declared) => {
           if (isNever(declared.from)) {
-            // Keep the number of an unreached instant for the motion's
-            // clock table. A cancelled action has no instant of its own.
-            const from = declared.statement.type === "instant" ? declared.from : -1;
+            // Keep the number of an unreached event instant for the motion's clock table.
+            // A cancelled action or a beat that a cut or the end left out has no instant of its own.
+            const from = declared.statement.type === "instant" && declared.statement.at?.type === "event"
+              ? declared.from
+              : -1;
             return { ...muteStatement(declared), from, to: from, cuts: empty, moments: empty };
           }
           const one = taken === undefined || declared.cuts.length === 0

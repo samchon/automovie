@@ -10,7 +10,7 @@
 ## Support
 
 - Give each unsupported piece a support or document its flight.
-- Name each support the report does not measure and [measure](inspection.md#measures) its contact.
+- Name each support the motion audit does not measure and [measure](inspection.md#measures) its contact.
 
 ## Clearance
 

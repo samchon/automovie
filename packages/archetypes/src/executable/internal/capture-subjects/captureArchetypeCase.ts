@@ -40,20 +40,23 @@ export function captureArchetypeCase(
           ? asPartCase(name, built)
           : built;
     const publication = takeDrawn(name, compiler.compile(declaration), faults);
-    const { affordances } = publication.model;
     const member = {
       name,
       scene: takeDrawn(name, compiler.product(publication, { type: "scene" }), faults),
       publication,
     };
-    const rest: IArchetypeCaptureSubject = { members: [{ ...member, affordances }], faults };
+    const rest: IArchetypeCaptureSubject = {
+      members: [{ ...member, affordances: member.scene.affordances ?? publication.model.affordances }],
+      faults,
+    };
     if (one.state === undefined) return rest;
     const reader = noteFaults(name, compiler.prepare(publication, {
-      tables: ["pose"], sites: affordances.map(({ id }) => id),
+      tables: ["pose"], sites: publication.model.affordances.map(({ id }) => id),
+      poseAffordances: "scene",
     }), faults);
     if (reader === null) return rest;
     const pose = noteFaults(name, reader.read({
-      type: "pose", state: readCaseState(one, publication.model),
+      type: "pose", state: readCaseState(one, reader),
     }), faults);
     if (pose === null) return rest;
     return { members: [{ ...member, pose, affordances: pose.affordances }], faults };

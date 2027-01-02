@@ -79,6 +79,91 @@ function located(input: AutoMovieRecoveryPhotoCalibration.ILocation, expected: R
 }
 
 describe("locatePhotoCamera with a known orientation", (): void => {
+  test("localizes overflow to the independent site without dropping the supplied pose", () => {
+    const c = Math.SQRT1_2;
+    const turn = [c, -c, 0, c, c, 0, 0, 0, 1];
+    // At a depth of ten units, a two-unit displacement projects to
+    // 200 pixels, split equally between the two axes by the 45 degree turn.
+    for (const scale of [1, 1e307]) {
+      const anchors: AutoMovieRecoveryPhotoCalibration.IAnchor[] = [-1, 1].map(
+        (sign): AutoMovieRecoveryPhotoCalibration.IAnchor => ({
+          site: [sign * 2 * scale, 0, 0], pixel: [500 + sign * 200 * c, 300 + sign * 200 * c],
+        }),
+      );
+      const good: AutoMovieRecoveryPhotoCalibration.IAnchor = {
+        site: [0, 2 * scale, 0], pixel: [500 - 200 * c, 300 + 200 * c],
+      };
+      // First overflow a rotation row, then the translated depth. Dividing
+      // by infinite depth would falsely confirm the principal point.
+      const bad: AutoMovieRecoveryPhotoCalibration.IAnchor = {
+        site: scale === 1 ? [Number.MAX_VALUE, Number.MAX_VALUE, 1] : [0, 0, Number.MAX_VALUE],
+        pixel: [500, 300],
+      };
+      const locate = (validation: AutoMovieRecoveryPhotoCalibration.IAnchor[]) =>
+        AutoMovieRecoveryPhotoCalibration.locate(standing({ rotation: turn, anchors, validation }));
+      const baseline = requireRecoveryValue(locate([good]));
+      assert.deepEqual(baseline.pose.rotation, turn);
+      assert.ok(nclose(baseline.pose.translation[2] / scale, 10, 5e-12));
+      assert.ok(baseline.validationErrorPx! <= tolerancePx);
+      for (const validation of [[good, bad], [bad, good]]) {
+        const result = locate(validation);
+        assert.ok(!result.success && result.value);
+        assert.deepEqual(result.errors.map(({ path }) => path), [`$input.validation[${validation.indexOf(bad)}]`]);
+        assert.match(result.errors[0]!.reason, /miss the independent site/u);
+        assert.deepEqual(result.value, { ...baseline, validationErrorPx: null });
+      }
+      assert.deepEqual(requireRecoveryValue(locate([good])), baseline);
+      const failure = new Error("caller site unavailable");
+      assert.throws(() => locate([{ ...good, get site(): AutoMovieVector3Tuple { throw failure; } }]),
+        (error: unknown) => error === failure);
+    }
+  });
+
+  test("scores the rounded site-unit translation at the anchors and independent site", () => {
+    const origin = 9007199254740992;
+    // In camera coordinates x = 0.4 at both anchors and z = 4.
+    // At this origin the published translation loses the 0.4 correction.
+    const anchors: AutoMovieRecoveryPhotoCalibration.IAnchor[] = [
+      { site: [origin, 1.6, 0], pixel: [600, 100] },
+      { site: [origin, 0, 0], pixel: [600, 500] },
+    ];
+    const check: AutoMovieRecoveryPhotoCalibration.IAnchor = { site: [origin - 2, 0.8, 0], pixel: [100, 300] };
+    const result = AutoMovieRecoveryPhotoCalibration.locate(standing({ anchors, validation: [check] }));
+    assert.ok(!result.success && result.value);
+    const { pose, maximumErrorPx, validationErrorPx } = result.value;
+    const [tx, ty, tz] = pose.translation;
+    const residual = ({ site: [x, y], pixel: [u, v] }: AutoMovieRecoveryPhotoCalibration.IAnchor): number =>
+      Math.hypot(500 + 1000 * (x + tx) / tz - u, 300 + 1000 * (ty - y) / tz - v);
+    assert.ok(nclose(maximumErrorPx, 100, tolerancePx));
+    assert.ok(nclose(validationErrorPx!, residual(check), tolerancePx));
+    for (const [i, anchor] of anchors.entries())
+      assert.ok(nclose(result.value.anchors[i]!.errorPx, residual(anchor), tolerancePx));
+    assert.deepEqual(result.errors.map(({ path }) => path),
+      ["$input.anchors[0]", "$input.validation[0]"]);
+  });
+
+  test("contains overflowing rotation rows and applies measurement bounds before division", () => {
+    const refused = AutoMovieRecoveryPhotoCalibration.locate(standing({
+      rotation: [1e308, 1e308, 0, -1e308, 1e308, 0, 0, 0, 1],
+    }));
+    assert.ok(!refused.success && refused.value === null);
+    assert.deepEqual(refused.errors.map(({ path }) => path), ["$input.rotation", "$input.anchors"]);
+    const distance: AutoMovieRecoveryPhotoCalibration.IDistance = {
+      source: "ruler", between: [[0, 0, 0], [3, 0, 0]], distanceM: 1, uncertaintyM: 1 - Number.EPSILON / 2,
+    };
+    const measured = requireRecoveryValue(AutoMovieRecoveryPhotoCalibration.locate(standing({ distances: [distance] })));
+    assert.equal(measured.scale!.minimum, Number.EPSILON / 6);
+    const unit: AutoMovieRecoveryPhotoCalibration.IDistance = {
+      ...distance, between: [[0, 0, 0], [1, 0, 0]], uncertaintyM: 0,
+    };
+    const conflict = AutoMovieRecoveryPhotoCalibration.locate(standing({
+      distances: [unit, { ...unit, source: "other", distanceM: 1 + Number.EPSILON }],
+    }));
+    assert.ok(!conflict.success && conflict.value?.scale);
+    assert.deepEqual(conflict.errors.map(({ path }) => path), ["$input.distances"]);
+    assert.deepEqual([conflict.value.scale.minimum, conflict.value.scale.maximum], [null, null]);
+  });
+
   test("places two points and checks a third in whatever unit the sites have", (): void => {
     // At f = 1000 px and h = 400 px, the distance is 2.5 times the height.
     const found: AutoMovieRecoveryPhotoCalibration.ISeed = requireRecoveryValue(AutoMovieRecoveryPhotoCalibration.locate(standing()));
@@ -142,6 +227,173 @@ describe("locatePhotoCamera with a known orientation", (): void => {
     assert.match(reason(standing({ anchors: [head] })), /at least 2/u);
   });
 
+  test("keeps measurable out-of-chart validation residuals and original indices", (): void => {
+    const outside: AutoMovieRecoveryPhotoCalibration.IAnchor = { site: [0.4, 0.8, 0], pixel: [1000, 300] };
+    const single = AutoMovieRecoveryPhotoCalibration.locate(standing({ validation: [outside] }));
+    assert.equal(single.success, false);
+    assert.ok(single.value);
+    assert.deepEqual(single.errors.map(({ path }) => path), [
+      "$input.validation[0].pixel",
+      "$input.validation[0]",
+    ]);
+    assert.ok(nclose(single.value.validationErrorPx!, 400, 1e-9));
+    assert.deepEqual(single.value.pose.translation, [0, 0.8, 4]);
+    const mixed = AutoMovieRecoveryPhotoCalibration.locate(standing({
+      validation: [
+        { site: [0.4, 0.8, 0], pixel: [600, 300] },
+        outside,
+        { site: [0.4, 0.8, 0], pixel: [Number.NaN, 300] },
+      ],
+    }));
+    assert.equal(mixed.success, false);
+    assert.ok(mixed.value);
+    assert.deepEqual(mixed.errors.map(({ path }) => path), [
+      "$input.validation[1].pixel",
+      "$input.validation[2].pixel",
+      "$input.validation[1]",
+    ]);
+    assert.ok(nclose(mixed.value.validationErrorPx!, 400, 1e-9));
+    // Ambiguous poses still select through a measurable outside site, ignoring an unusable one.
+    const three: AutoMovieRecoveryPhotoCalibration.IAnchor[] = [CAR[0]!, CAR[3]!, CAR[5]!].map((site: AutoMovieVector3Tuple): AutoMovieRecoveryPhotoCalibration.IAnchor => see(site));
+    const ambiguous = AutoMovieRecoveryPhotoCalibration.locate(standing({
+      rotation: undefined, anchors: three, tolerancePx: 1e-6, minimumRatio: 1e-4,
+      validation: [see(CAR[6]!), { site: [0.4, 0.8, 0], pixel: [Number.NaN, 300] }],
+    }));
+    assert.equal(ambiguous.success, false);
+    assert.ok(ambiguous.value);
+    assert.ok(ambiguous.value.validationErrorPx === null || Number.isFinite(ambiguous.value.validationErrorPx));
+    assert.ok(ambiguous.errors.some(({ path }) => path === "$input.validation[1].pixel"));
+  });
+
+  test("names invalid pixels, uncertainties, sites and distances without returning NaN", (): void => {
+    function assertNoNaN(seed: AutoMovieRecoveryPhotoCalibration.ISeed): void {
+      for (const value of [...seed.pose.translation, ...seed.pose.rotation])
+        assert.ok(Number.isFinite(value), `non-finite pose value ${value}`);
+      for (const anchor of seed.anchors) {
+        assert.ok(Number.isFinite(anchor.errorPx));
+        if (anchor.heldOutErrorPx !== null) assert.ok(Number.isFinite(anchor.heldOutErrorPx));
+      }
+      if (seed.validationErrorPx !== null) assert.ok(Number.isFinite(seed.validationErrorPx));
+      if (seed.sensorUncertaintyPx !== null) assert.ok(Number.isFinite(seed.sensorUncertaintyPx));
+      if (seed.covariance !== null)
+        for (const row of seed.covariance)
+          for (const entry of row) assert.ok(Number.isFinite(entry));
+      if (seed.scale !== null) {
+        assert.ok(Number.isFinite(seed.scale.metresPerUnit));
+        for (const limit of [seed.scale.minimum, seed.scale.maximum])
+          if (limit !== null) assert.ok(Number.isFinite(limit));
+        for (const difference of seed.scale.differencesM)
+          if (difference !== null) assert.ok(Number.isFinite(difference));
+      }
+    }
+    const validationPixel = located(standing({
+      validation: [{ site: [0.4, 0.8, 0], pixel: [Number.NaN, 300] }],
+    }), /validation\[0\]\.pixel/u);
+    assertNoNaN(validationPixel);
+    assert.equal(validationPixel.validationErrorPx, null);
+    const validationUncertainty = located(standing({
+      validation: [{ site: [0.4, 0.8, 0], pixel: [600, 300], uncertaintyPx: Number.NaN }],
+    }), /validation\[0\]\.uncertaintyPx/u);
+    assertNoNaN(validationUncertainty);
+    const anchorUncertainty = located(standing({
+      anchors: [{ ...head, uncertaintyPx: Infinity }, foot], validation: [],
+    }), /anchors\[0\]\.uncertaintyPx/u);
+    assertNoNaN(anchorUncertainty);
+    for (const badPixel of [[Number.NaN, 100], [Infinity, 100]] as const) {
+      const result = AutoMovieRecoveryPhotoCalibration.locate(standing({
+        anchors: [{ ...head, pixel: badPixel }, foot], validation: [],
+      }));
+      assert.equal(result.success, false);
+      assert.ok(result.errors.some(({ path }) => path === "$input.anchors[0].pixel"));
+      if (result.value !== null) assertNoNaN(result.value);
+    }
+    for (const badSite of [[Number.NaN, 1.6, 0], [Infinity, 1.6, 0]] as const) {
+      const result = AutoMovieRecoveryPhotoCalibration.locate(standing({
+        anchors: [{ ...head, site: badSite }, foot], validation: [],
+      }));
+      assert.equal(result.success, false);
+      assert.equal(result.value, null);
+      assert.match(`${result.errors[0]!.path} ${result.errors[0]!.reason}`, /Unrepresentable/u);
+    }
+    const door: AutoMovieRecoveryPhotoCalibration.IDistance = {
+      source: "door frame", between: [[0, 0, 0], [0, 1.6, 0]], distanceM: 2, uncertaintyM: 0.01,
+    };
+    for (const [bad, path] of [
+      [{ ...door, distanceM: Number.NaN }, "$input.distances[0]"],
+      [{ ...door, distanceM: Infinity }, "$input.distances[0]"],
+      [{ ...door, between: [[0, 0, 0], [Number.NaN, 1.6, 0]] }, "$input.distances[0].between"],
+    ] as const) {
+      const seed = located(standing({ distances: [bad] }), new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u"));
+      assert.equal(seed.scale, null);
+      assertNoNaN(seed);
+    }
+    const badUnit = located(standing({ siteUnitM: Infinity }), /\$input\.siteUnitM/u);
+    assert.equal(badUnit.scale, null);
+    assertNoNaN(badUnit);
+    for (const [badLooseness, expected] of [
+      [Infinity, /\$input\.rotationUncertaintyRadians/u],
+      [Number.MIN_VALUE, /\$input\.rotationUncertaintyRadians/u],
+      [Number.NaN, /\$input\.rotationUncertaintyRadians/u],
+    ] as const) {
+      const seed = located(standing({ rotationUncertaintyRadians: badLooseness }), expected);
+      assertNoNaN(seed);
+    }
+    for (const [viewUncertainty, expected, sensor] of [
+      [Number.MIN_VALUE, /\$input\.view\.camera\.uncertaintyPx/u, null],
+      [1e-200, /\$input\.view\.camera\.uncertaintyPx/u, 1e-200],
+    ] as const) {
+      const seed = located(standing({ view: chart({ uncertaintyPx: viewUncertainty }) }), expected);
+      assert.equal(seed.sensorUncertaintyPx, sensor);
+      assert.equal(seed.covariance, null);
+      assertNoNaN(seed);
+    }
+    for (const uncertainty of [Number.MIN_VALUE, Number.NaN]) {
+      const result = AutoMovieRecoveryPhotoCalibration.locate(standing({
+        anchors: [{ ...head, uncertaintyPx: uncertainty }, foot], validation: [],
+      }));
+      assert.equal(result.success, false);
+      assert.ok(result.errors.some(({ path }) => path === "$input.anchors[0].uncertaintyPx"));
+      if (result.value !== null) assertNoNaN(result.value);
+    }
+  });
+
+  test("reprojects weighted poses and validation sites independently", (): void => {
+    const input: AutoMovieRecoveryPhotoCalibration.ILocation = standing();
+    const base: AutoMovieRecoveryPhotoCalibration.ISeed = requireRecoveryValue(AutoMovieRecoveryPhotoCalibration.locate(input));
+    function project(pose: AutoMovieRecoveryPhotoCalibration.ISeed["pose"], site: Readonly<AutoMovieVector3Tuple>): [number, number] {
+      const camera: number[] = [0, 1, 2].map((row: number): number =>
+        pose.rotation[3 * row]! * site[0] + pose.rotation[3 * row + 1]! * site[1] +
+        pose.rotation[3 * row + 2]! * site[2] + pose.translation[row]!);
+      return [500 + 1000 * camera[0]! / camera[2]!, 300 + 1000 * camera[1]! / camera[2]!];
+    }
+    for (const [i, anchor] of input.anchors.entries()) {
+      const seen = project(base.pose, anchor.site);
+      assert.ok(nclose(base.anchors[i]!.errorPx, Math.hypot(seen[0] - anchor.pixel[0], seen[1] - anchor.pixel[1]), 1e-9));
+    }
+    const validation = input.validation![0]!;
+    const seen = project(base.pose, validation.site);
+    assert.ok(nclose(base.validationErrorPx!, Math.hypot(seen[0] - validation.pixel[0], seen[1] - validation.pixel[1]), 1e-9));
+    // Shifting only the validation site leaves the pose and anchors unchanged.
+    const shifted = requireRecoveryValue(AutoMovieRecoveryPhotoCalibration.locate(standing({
+      tolerancePx: 20,
+      validation: [{ site: validation.site, pixel: [validation.pixel[0] + 10, validation.pixel[1]] }],
+    })));
+    assert.deepEqual(shifted.pose, base.pose);
+    assert.deepEqual(shifted.anchors, base.anchors);
+    assert.ok(nclose(shifted.validationErrorPx!, 10, tolerancePx));
+    // Weighted anchors change the pose; their reported residuals still match independent projection.
+    const weighted = requireRecoveryValue(AutoMovieRecoveryPhotoCalibration.locate(standing({
+      view: chart({ uncertaintyPx: 0.5 }), rotation: TRUE.rotation, validation: [], tolerancePx: 4,
+      anchors: CAR.map((site: AutoMovieVector3Tuple, i: number): AutoMovieRecoveryPhotoCalibration.IAnchor =>
+        ({ ...see(site, i === 3 ? [3, 0] : [0, 0]), uncertaintyPx: i === 3 ? 10 : 0.5 })),
+    })));
+    for (const [i, anchor] of CAR.entries()) {
+      const pixel = project(weighted.pose, anchor);
+      const observed = see(anchor, i === 3 ? [3, 0] : [0, 0]).pixel;
+      assert.ok(nclose(weighted.anchors[i]!.errorPx, Math.hypot(pixel[0] - observed[0], pixel[1] - observed[1]), 1e-9));
+    }
+  });
+
   test("places the camera with an assumed limit where the stated one has no meaning", (): void => {
     const sound: AutoMovieRecoveryPhotoCalibration.ISeed = requireRecoveryValue(AutoMovieRecoveryPhotoCalibration.locate(standing()));
     for (const [patch, path] of [
@@ -193,6 +445,13 @@ describe("locatePhotoCamera without a certain orientation", (): void => {
     const three: AutoMovieRecoveryPhotoCalibration.IAnchor[] = [CAR[0]!, CAR[3]!, CAR[5]!].map((site: AutoMovieVector3Tuple): AutoMovieRecoveryPhotoCalibration.IAnchor => see(site));
     const input: AutoMovieRecoveryPhotoCalibration.ILocation = standing({ rotation: undefined, anchors: three, validation: [], tolerancePx: 1e-6, minimumRatio: 1e-4 });
     const open: AutoMovieRecoveryPhotoCalibration.ISeed = requireRecoveryValue(AutoMovieRecoveryPhotoCalibration.locate(input));
+    for (const pose of [open.pose, ...open.alternatives])
+      for (const { site, pixel } of three) {
+        const [x, y, z] = pose.translation.map((shift, i) =>
+          shift + site.reduce((sum, v, j) => sum + v * pose.rotation[3 * i + j]!, 0));
+        assert.ok(z! > 0);
+        assert.ok(Math.hypot(500 + 1000 * x! / z! - pixel[0], 300 + 1000 * y! / z! - pixel[1]) <= input.tolerancePx);
+      }
     assert.ok([open.pose, ...open.alternatives].some((pose): boolean => distance(pose.translation, TRUE.translation) <= 1e-6));
     const decided: AutoMovieRecoveryPhotoCalibration.ISeed = requireRecoveryValue(AutoMovieRecoveryPhotoCalibration.locate({ ...input, validation: [see(CAR[6]!)] }));
     assert.deepEqual(decided.alternatives, []);
@@ -273,6 +532,44 @@ describe("the scale of a located camera", (): void => {
     })));
     assert.ok(nclose(three.scale!.minimum!, 1.25, 1e-12) && nclose(three.scale!.maximum!, 2.01 / 1.6, 1e-12));
     assert.ok(Math.abs(three.scale!.differencesM[2]! + 0.746) < 0.001);
+  });
+
+  test("keeps useful scale with missing residuals and extreme valid lengths", (): void => {
+    const metric: AutoMovieRecoveryPhotoCalibration.ILocation = standing({
+      siteUnitM: 1,
+      distances: [
+        { ...door, distanceM: 1.6, uncertaintyM: 0.005 },
+        { ...door, source: "broken", distanceM: Number.NaN, uncertaintyM: null },
+      ],
+    });
+    const result = AutoMovieRecoveryPhotoCalibration.locate(metric);
+    assert.equal(result.success, false);
+    assert.ok(result.value?.scale);
+    assert.equal(result.value.scale.metresPerUnit, 1);
+    assert.ok(nclose(result.value.scale.minimum!, 1.595 / 1.6, 1e-12));
+    assert.ok(nclose(result.value.scale.maximum!, 1.605 / 1.6, 1e-12));
+    assert.equal(result.value.scale.differencesM[0], 0);
+    assert.equal(result.value.scale.differencesM[1], null);
+    assert.ok(result.errors.some(({ path }) => path === "$input.distances[1]"));
+    const extreme: AutoMovieRecoveryPhotoCalibration.IDistance = {
+      source: "extreme", between: [[0, 0, 0], [1, 0, 0]], distanceM: 1e308, uncertaintyM: 0,
+    };
+    const found: AutoMovieRecoveryPhotoCalibration.ISeed = requireRecoveryValue(
+      AutoMovieRecoveryPhotoCalibration.locate(standing({ distances: [extreme] })),
+    );
+    assert.equal(found.scale!.metresPerUnit, 1e308);
+    assert.equal(found.scale!.minimum, 1e308);
+    assert.equal(found.scale!.maximum, 1e308);
+    assert.equal(found.scale!.differencesM[0], 0);
+    const overflowing = AutoMovieRecoveryPhotoCalibration.locate(standing({
+      siteUnitM: 1e308,
+      distances: [{ source: "wide", between: [[0, 0, 0], [2, 0, 0]], distanceM: 1e308, uncertaintyM: null }],
+    }));
+    assert.equal(overflowing.success, false);
+    assert.ok(overflowing.value?.scale);
+    assert.equal(overflowing.value.scale.metresPerUnit, 1e308);
+    assert.equal(overflowing.value.scale.differencesM[0], null);
+    assert.ok(overflowing.errors.some(({ path }) => path === "$input.distances[0]"));
   });
 
   test("names lengths that contradict each other or the unit of the sites", (): void => {

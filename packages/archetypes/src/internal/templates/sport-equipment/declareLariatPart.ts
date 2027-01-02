@@ -155,7 +155,7 @@ export function declareLariatPart(input: {
   const hondoFrame = AutoMovieArchetypePart.frame(
     {
       base: { frame: AutoMovieArchetypeLocalFrame.turns([0, hondoY, loopRadius], [{ axis: "x", degrees: -90 }]), accepts: "base" },
-      meshMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, hondoY, loopRadius], [{ axis: "z", degrees: -90 }]), accepts: "base" },
+      meshMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, hondoY, loopRadius], [{ axis: "z", degrees: -90 }]), accepts: "support" },
       tail: { frame: tailSite.frame, accepts: "support" },
     },
     { hondo: hondoSite, eye: eyeSite, tail: tailSite },
@@ -164,7 +164,7 @@ export function declareLariatPart(input: {
     {
       base: { frame: AutoMovieArchetypeLocalFrame.turns([0, radius, handZ], [{ axis: "x", degrees: 90 }]), accepts: "base" },
       spoke: { frame: spokeSite.frame, accepts: "support" },
-      "mount/coils": { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, coilZ], []), accepts: "base" },
+      "mount/coils": { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, coilZ], []), accepts: "support" },
       coils: coilPort,
     },
     { spoke: spokeSite, coils: coilSite },

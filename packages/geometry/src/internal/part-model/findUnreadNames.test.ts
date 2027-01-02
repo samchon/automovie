@@ -1391,6 +1391,26 @@ describe("Unread names across referenced models", (): void => {
     ]);
   });
 
+  test("a replacement draw forwards width without hiding a plain sibling's default", (): void => {
+    const draw: IAutoMovieModelDraw = { family: "outer", units: { width: "m" }, fixed: { width: 0.3 } };
+    const changed = reference("panel", { draw });
+    const plain = reference("panel");
+    const panel: IAutoMoviePartUse = {
+      draw: { family: "panel", units: { width: "m" } }, values: { width: 0.2 }, part: boxLeaf(),
+    };
+    const original = size("references", "panel", "root", "values", "width");
+    const replacement = size("root", "part", "uses", "changed", "draw", "fixed", "width");
+    assert.deepEqual(unreadOf({ part: around({ changed }) }, { panel }), [replacement]);
+    for (const [uses, expected] of [
+      [{ changed, plain }, [replacement, original]],
+      [{ plain, changed }, [original, replacement]],
+    ] as const) {
+      const root = { part: around(uses) };
+      assert.deepEqual(unreadOf(root, { panel }), expected);
+      assert.deepEqual(unreadOf(root, { panel: { ...panel, part: boxLeaf({ dimension: "width" }) } }), []);
+    }
+  });
+
   test("a size with a unit or a limit alone is not handed on and makes no row active", (): void => {
     const unit: IAutoMovieModelDraw = { family: "outer", units: { width: "m" } };
     const limited: IAutoMovieModelDraw = {
@@ -1412,29 +1432,40 @@ describe("Unread names across referenced models", (): void => {
       assert.deepEqual(unreadOf(house("panel", draw), models), [
         size("references", "panel", "root", "values", "width"),
       ]);
-      assert.deepEqual(unreadOf(house("paired", draw), models), [
-        size("references", "paired", "root", "draw", "fixed", "depth"),
+      // An occurrence draw replaces the whole target draw, including depth.
+      assert.deepEqual(unreadOf(house("paired", draw), models), []);
+      const paired = { ...models.paired!.draw!, ...draw, units: { width: "m", depth: "m" } } as const;
+      assert.deepEqual(unreadOf(house("paired", paired), models), [
+        size("root", "part", "uses", "panel", "draw", "fixed", "depth"),
       ]);
     }
+    // With no replacement the original constraint is present, but width
+    // is still absent until an occurrence states or binds it.
+    assert.deepEqual(unreadOf({ part: around({ panel: reference("paired") }) }, models), [
+      size("references", "paired", "root", "draw", "fixed", "depth"),
+    ]);
     const given: IAutoMovieModelDraw = { ...unit, fixed: { width: 0.3 } };
     assert.deepEqual(unreadOf(house("panel", given), models), [
       size("root", "part", "uses", "panel", "draw", "fixed", "width"),
     ]);
-    assert.deepEqual(unreadOf(house("paired", given), models), []);
+    assert.deepEqual(unreadOf(house("paired", given), models), [
+      size("root", "part", "uses", "panel", "draw", "fixed", "width"),
+    ]);
+    assert.deepEqual(unreadOf(stating("paired"), models), []);
     // A bound size makes the row active like a stated one.
     assert.deepEqual(unreadOf(binding("paired"), models), []);
   });
 
-  test("the share and course of a reference read the assembly around it, and its slot the use first", (): void => {
+  test("the share, course and receiver size of a reference read the enclosing assembly first", (): void => {
     const amount = { dimension: "amount" } as const;
     const rows: readonly {
-      readonly unit: "" | "m"; readonly own: boolean; readonly extra: Omit<IAutoMoviePartUse, "part">;
+      readonly unit: "" | "m"; readonly extra: Omit<IAutoMoviePartUse, "part">;
     }[] = [
-      { unit: "", own: false, extra: { share: amount } },
-      { unit: "", own: false, extra: { course: { shape: { type: "line", along: "x", align: "min", length: 2 }, count: amount } } },
-      { unit: "m", own: true, extra: { slot: { demand: { maxSize: { x: amount } } } } },
+      { unit: "", extra: { share: amount } },
+      { unit: "", extra: { course: { shape: { type: "line", along: "x", align: "min", length: 2 }, count: amount } } },
+      { unit: "m", extra: { slot: { demand: { maxSize: { x: amount } } } } },
     ];
-    for (const { unit, own, extra } of rows) {
+    for (const { unit, extra } of rows) {
       const house = (values: Pick<IAutoMoviePartUse, "values">): IAutoMoviePartUse => ({
         draw: { family: "house", units: { amount: unit }, fixed: { amount: 3 } },
         part: around({ tile: reference("tile", { ...extra, ...values }) }),
@@ -1442,7 +1473,7 @@ describe("Unread names across referenced models", (): void => {
       const models = { tile: { part: boxLeaf() } };
       assert.deepEqual(unreadOf(house({}), models), []);
       assert.deepEqual(unreadOf(house({ values: { amount: 2 } }), models), [
-        own ? size("root", "draw", "fixed", "amount") : size("root", "part", "uses", "tile", "values", "amount"),
+        size("root", "part", "uses", "tile", "values", "amount"),
       ]);
     }
   });
@@ -1840,4 +1871,19 @@ describe("Unread names against controls written by hand", (): void => {
     assert.deepEqual(names(edited), names(read(0.2, false, true)));
     assert.deepEqual(read(width, false, false), first);
   });
+});
+
+test("a slot expression consumes its enclosing name and falls back only without that name", () => {
+  const models = { tile: { part: boxLeaf() } };
+  for (const [parent, local] of [[0.1, 0.3], [0.3, 0.1], [undefined, 0.3]] as const) {
+    const root: IAutoMoviePartUse = {
+      ...(parent !== undefined && { draw: { family: "house", units: { amount: "m" }, fixed: { amount: parent } } }),
+      part: around({ tile: reference("tile", {
+        values: { amount: local },
+        slot: { demand: { maxSize: { x: { dimension: "amount" } } } },
+      }) }),
+    };
+    assert.deepEqual(unreadOf(root, models), parent === undefined ? [] :
+      [size("root", "part", "uses", "tile", "values", "amount")]);
+  }
 });

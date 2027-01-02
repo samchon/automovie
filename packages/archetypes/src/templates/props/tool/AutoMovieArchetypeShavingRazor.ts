@@ -1,3 +1,8 @@
+import { SHAVING_RAZOR_MODELS } from "../../../internal/templates/shavingRazor/SHAVING_RAZOR_MODELS";
+import { SHAVING_RAZOR_REFERENCE } from "../../../internal/templates/shavingRazor/SHAVING_RAZOR_REFERENCE";
+import { SHAVING_RAZOR_BUILD } from "../../../internal/templates/shavingRazor/SHAVING_RAZOR_BUILD";
+import { SHAVING_RAZOR_COLORS } from "../../../internal/templates/shavingRazor/SHAVING_RAZOR_COLORS";
+import { SHAVING_RAZOR_UNITS } from "../../../internal/templates/shavingRazor/SHAVING_RAZOR_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import { declareShavingRazorPart } from "../../../internal/templates/shavingRazor/declareShavingRazorPart";
@@ -19,40 +24,28 @@ export namespace AutoMovieArchetypeShavingRazor {
   }
 
   /** The build of a cartridge. */
-  export const BUILD: Readonly<IBuild> = {
-    bladeLength: 0.92, bladeDepth: 0.05, bladeField: 0.7,
-  };
+  export const BUILD: Readonly<IBuild> = SHAVING_RAZOR_BUILD;
 
   /** What of a razor has a colour of its own. */
   export type Colored = "handle" | "cartridge" | "blades";
 
   /** The authored colours of a razor. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    handle: "#2c2f33", cartridge: "#2c2f33", blades: "#d5d9dd",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = SHAVING_RAZOR_COLORS;
 
   /** Metres for lengths, kilograms for the mass and degrees for a turn. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    width: "m", headLength: "m", headHeight: "m", headWidth: "m", length: "m",
-    mass: "kg", pivot: "degrees", bladeRise: "m",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = SHAVING_RAZOR_UNITS;
 
   /** The read razors. */
   export type Model = "edwinJagger" | "gilletteMach3";
 
   /** The read razors' lengths and masses. */
-  export const MODELS: Readonly<Record<Model, Readonly<Record<"length" | "mass", number>>>> = {
-    edwinJagger: { length: 0.129, mass: 0.087 },
-    gilletteMach3: { length: 5.4 * 0.0254, mass: 0.035 },
-  };
+  export const MODELS: Readonly<Record<Model, Readonly<Record<"length" | "mass", number>>>> = SHAVING_RAZOR_MODELS;
 
   /** The names a caller may choose from. */
   export const CHOICES = { model: ["edwinJagger", "gilletteMach3"] as const } as const;
 
   /** Reference handle and cartridge measurements. */
-  export const REFERENCE: Readonly<Record<"width" | "headWidth" | "headHeight" | "headLength", number>> = {
-    width: 0.014, headWidth: 0.04, headHeight: 0.0224, headLength: 0.015,
-  };
+  export const REFERENCE: Readonly<Record<"width" | "headWidth" | "headHeight" | "headLength", number>> = SHAVING_RAZOR_REFERENCE;
 
   /** Measured inputs for a specimen. */
   export interface IParams {
@@ -91,7 +84,7 @@ export namespace AutoMovieArchetypeShavingRazor {
    *
    * @param params What differs from the read razor.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareShavingRazorPart(params, MODELS, REFERENCE, BUILD, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareShavingRazorPart(params);
   }
 }

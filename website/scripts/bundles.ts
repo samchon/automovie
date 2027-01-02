@@ -20,10 +20,7 @@ const ALLOWED: ReadonlySet<string> = new Set([
 
 /** What one route may load at once besides: the page that measures a photo. */
 const ROUTE_ALLOWED: Readonly<Record<string, readonly string[]>> = {
-  "/(docs)/human/photo/page": [
-    "@automovie/recovery",
-    "@automovie/recovery/photo",
-  ],
+  "/(docs)/human/photo/page": ["@automovie/recovery"],
 };
 
 const site: string = path.resolve(__dirname, "..");

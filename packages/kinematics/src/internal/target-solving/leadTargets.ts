@@ -69,12 +69,13 @@ export function leadTargets(
   earlier: readonly ISolvedKnot[] = [],
   heard: ReadonlyMap<number, readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> = new Map(),
   times?: prepareTargetTimes.ITimes,
+  givenTargets?: readonly ITarget[],
 ): ILed {
   const { movement: start, targets: found } = layWayJoints(
     declared,
     initial,
     step,
-    findTargets(declared, step, times),
+    givenTargets ?? findTargets(declared, step, times),
   );
   if (found.length === 0)
     return {

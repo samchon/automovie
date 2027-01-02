@@ -1,3 +1,6 @@
+import { LAPTOP_MODELS } from "../handheld-electronics/LAPTOP_MODELS";
+import { LAPTOP_REFERENCE } from "./LAPTOP_REFERENCE";
+import { LAPTOP_BUILD } from "../handheld-electronics/LAPTOP_BUILD";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLaptop } from "../../../../templates/props/AutoMovieArchetypeLaptop";
@@ -24,11 +27,11 @@ const RELIEF: number = 0.00005;
  * the rear top edge, and the display and its grips go with it.
  */
 export function declareLaptopPart(
-  params: AutoMovieArchetypeLaptop.IPartParams,
-  models: typeof AutoMovieArchetypeLaptop.MODELS,
-  reference: typeof AutoMovieArchetypeLaptop.REFERENCE,
-  build: AutoMovieArchetypeLaptop.IBuild,
+  params: AutoMovieArchetypeLaptop.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const models: typeof AutoMovieArchetypeLaptop.MODELS = LAPTOP_MODELS;
+  const reference: typeof AutoMovieArchetypeLaptop.REFERENCE = LAPTOP_REFERENCE;
+  const build: AutoMovieArchetypeLaptop.IBuild = { ...LAPTOP_BUILD, ...params.build };
   const { size, kg } = ownSizes(
     models[params.model ?? "air13"] as Readonly<
       Record<"width" | "depth" | "closedHeight" | "mass", number>

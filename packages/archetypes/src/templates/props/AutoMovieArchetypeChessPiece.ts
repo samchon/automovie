@@ -1,3 +1,4 @@
+import { CHESS_PIECE_REFERENCE } from "../../internal/templates/chess-piece/table-prop-parts/CHESS_PIECE_REFERENCE";
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { CHESS_PIECE_BUILD } from "../../internal/templates/chess-piece/handheld-accessories/CHESS_PIECE_BUILD";
@@ -8,7 +9,6 @@ import { CHESS_PIECE_KINDS } from "../../internal/templates/chess-piece/handheld
 import { CHESS_PIECE_SIDES } from "../../internal/templates/chess-piece/handheld-accessories/CHESS_PIECE_SIDES";
 
 import { declareChessPiecePart } from "../../internal/templates/chess-piece/table-prop-parts/declareChessPiecePart";
-
 
 export namespace AutoMovieArchetypeChessPiece {
   /** Detail level shared by this template's authored parameter records. */
@@ -217,14 +217,7 @@ export namespace AutoMovieArchetypeChessPiece {
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Pick<IParams, "side" | "mass">>>
-  > = {
-    king: { side: "white", mass: 0.048 },
-    queen: { side: "white", mass: 0.043 },
-    bishop: { side: "white", mass: 0.035 },
-    knight: { side: "white", mass: 0.031 },
-    rook: { side: "white", mass: 0.028 },
-    pawn: { side: "white", mass: 0.025 },
-  };
+  > = CHESS_PIECE_REFERENCE;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -275,7 +268,7 @@ export namespace AutoMovieArchetypeChessPiece {
    *
    * @param params The kind, side and what differs from the tournament set.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareChessPiecePart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareChessPiecePart(params);
   }
 }

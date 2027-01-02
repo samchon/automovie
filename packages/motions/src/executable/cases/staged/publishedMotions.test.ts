@@ -5,9 +5,6 @@ import { SyntaxKind } from "typescript/ast";
 import { createScanner } from "typescript/ast/scanner";
 import { test } from "vitest";
 
-/** The folder `src` of this package. */
-const SOURCE: string = resolve(__dirname, "../../..");
-
 /** Tokens of the code, including expressions in templates. A literal never names a motion. */
 function tokensOf(code: string): readonly string[] {
   const scanner = createScanner(true, undefined, code);
@@ -89,11 +86,12 @@ test.each([8, 16])("Require an invoked public motion for every advertised catalo
   }
 });
 
-test("every published motion has a staged use", (): void => {
-  const paths = readdirSync(SOURCE, { recursive: true, encoding: "utf8" })
+test("every published motion has a staged use", () => {
+  const source = resolve(__dirname, "../../..");
+  const paths = readdirSync(source, { recursive: true, encoding: "utf8" })
     .map((path) => path.replaceAll("\\", "/"))
     .filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts"));
-  assert.deepEqual(unstaged(paths, (path) => readFileSync(resolve(SOURCE, path), "utf8")), []);
+  assert.deepEqual(unstaged(paths, (path) => readFileSync(resolve(source, path), "utf8")), []);
 });
 
 test("a use belongs to a different module, also under an alias and inside an expression", (): void => {

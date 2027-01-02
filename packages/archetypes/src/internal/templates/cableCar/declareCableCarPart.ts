@@ -93,7 +93,7 @@ export function declareCableCarPart(params: ICableCarPartInput = {}): IAutoMovie
   const frames: Record<string, Record<string, IAutoMoviePartPort>> = {
     body: { base: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
     hanger: {
-      root: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [1, 0, 0]), "base"),
+      root: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [1, 0, 0], [0, 0, 1]), "base"),
     },
   };
   const frameSites: Record<string, Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>>> = {
@@ -174,7 +174,7 @@ export function declareCableCarPart(params: ICableCarPartInput = {}): IAutoMovie
     pubPorts[k] = AutoMovieArchetypePart.ref("hanger", k);
   }
 
-  frames.body!.hangerPivot = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [1, 0, 0]), "support");
+  frames.body!.hangerPivot = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [1, 0, 0], [0, 0, 1]), "support");
   joins.hanger = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", "hangerPivot"), AutoMovieArchetypePart.ref("hanger", "root"), [neg(swing), swing]);
 
   for (const m of Object.keys(frames)) uses[m] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(frames[m]!, frameSites[m]));

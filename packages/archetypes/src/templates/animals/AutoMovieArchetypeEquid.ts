@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import { HORSE_BODY } from "../../internal/templates/equid/quadruped-anatomy/HORSE_BODY";
 import { HORSE_COLORS } from "../../internal/templates/equid/quadruped-anatomy/HORSE_COLORS";
 import { HORSE_JENSEN_MEANS } from "../../internal/templates/equid/quadruped-anatomy/HORSE_JENSEN_MEANS";
 import { EQUID_AIMS } from "../../internal/templates/equid/tack/EQUID_AIMS";
@@ -11,6 +12,9 @@ import { declareEquidPart } from "../../internal/templates/equid/animal-parts/de
 
 /** Equids face +Z with their left on +X. Lengths are metres and masses kilograms. */
 export namespace AutoMovieArchetypeEquid {
+  /** Shared proportions before an individual overrides its measurements. */
+  export const BODY = HORSE_BODY;
+
   /** Body proportions belong to this specimen, including its distal limbs and ears. */
   export interface IBody {
     location?: IAutoMovieCompilerLocation;

@@ -1,3 +1,5 @@
+import { FOOD_PORTION_SIZES } from "../../internal/templates/foodportion/FOOD_PORTION_SIZES";
+import { FOOD_PORTION_COLORS } from "../../internal/templates/foodportion/FOOD_PORTION_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
@@ -33,18 +35,10 @@ export namespace AutoMovieArchetypeFoodPortion {
   }
 
   /** Estimated size and mass of each kind, metres and kilograms. */
-  export const SIZES: Readonly<Record<Kind, Readonly<ISize>>> = {
-    steak: { width: 0.12, height: 0.02, depth: 0.08, mass: 0.2 },
-    piece: { width: 0.025, height: 0.02, depth: 0.025, mass: 0.012 },
-    morsel: { width: 0.025, height: 0.02, depth: 0.025, mass: 0.01 },
-  };
+  export const SIZES: Readonly<Record<Kind, Readonly<ISize>>> = FOOD_PORTION_SIZES;
 
   /** Default colour of each kind. */
-  export const COLORS: Readonly<Record<Kind, string>> = {
-    steak: "#7a3b2a",
-    piece: "#7a3b2a",
-    morsel: "#e8d9b0",
-  };
+  export const COLORS: Readonly<Record<Kind, string>> = FOOD_PORTION_COLORS;
 
   /** The names a caller may choose from. */
   export const CHOICES = { kind: KINDS } as const;
@@ -70,7 +64,7 @@ export namespace AutoMovieArchetypeFoodPortion {
    *
    * It has `top`, `pick` at the middle of it, and `rest`, its underside.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareFoodPortionPart(params, SIZES, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFoodPortionPart(params);
   }
 }

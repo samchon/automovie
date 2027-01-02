@@ -252,7 +252,7 @@ The result is a headless record that a digest reads, and Geometry owns those cod
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The call keeps nothing, and the encoded texts belong to one call. The buffer at least doubles when it is full, so all copies together stay below twice the final size. The cited case describes an edited and a restored value and gets the first bytes again. What a digest over the bytes keeps, and when, is decided by its owner.
+The encoded texts belong to one call. The buffer at least doubles when it is full, so all growth copies together stay below the final capacity. [writePlainBytes](../../src/internal/plain-content/writePlainBytes.ts) optionally reserves the initial 4096 bytes, then holds the old and new backing together through each copy. Each distinct well-formed text reserves its UTF-8 length once. Numeric lists hold eight bytes per entry through the copy. A refusal releases acquired scratch. Host's [keepStageResults](../../../host/src/internal/page/keepStageResults.ts) holds the remaining store through the digest and drops outstanding reservations in its cleanup. These charges describe backing stores, excluding the JavaScript object graph.
 
 - satisfied: true
 

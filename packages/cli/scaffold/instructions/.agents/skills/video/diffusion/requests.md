@@ -2,7 +2,9 @@
 
 ## Intervals
 
-Start with one continuous shot per request. Disable automatic cuts where supported. Cut to exact frames in finishing. For duration limits or drift, split where contact, speech and reaction hold. Include recorded transition handles.
+Start with one continuous shot per request. Disable automatic cuts where supported. Cut to exact frames in finishing.
+
+For duration limits or drift, split where contact, speech and reaction hold. Include recorded transition handles.
 
 ## Adherence
 
@@ -15,7 +17,9 @@ Choose the simplest guide that preserves each cue. Never rely on a guide for an 
 | Opening or ending state | Matched frame in its supported anchor role |
 | Exact result on a specific frame | Verified take, cut or rendered element |
 
-Add detail or a [control channel](../../motion/shot.md#preserve-the-cue) only when a simpler hint loses the cue. If the hint succeeds but the take fails, adjust inputs, switch endpoints or supply the cue in finishing. Keep it pending until verified.
+Add detail or a [control channel](../../motion/shot.md#preserve-the-cue) only when a simpler hint loses the cue.
+
+If the hint succeeds but the take fails, adjust inputs, switch endpoints or supply the cue in finishing. Keep it pending until verified.
 
 ## Inputs
 
@@ -42,4 +46,6 @@ Consider a [LoRA](../../image/prompting.md#consistency) trained on accepted fram
 
 Log the scene file, hint interval, input roles and controls in the [request record](../../production/media-records.md#records). Cite guide passes and `controls/record.json` in `IAutoMovieGeneratedAcquisition.inputs`.
 
-Locate cues by beat address or passage and `cut` intervals in the [verified render report](../../production/media-records.md#render-reports). Map each required cue to its input, prompt or finishing source. Verify entry and exit states across requests.
+Locate cues by beat address or passage and `cut` intervals in the [verified render report](../../production/media-records.md#render-reports). Map each required cue to its input, prompt or finishing source.
+
+Verify entry and exit states across requests.

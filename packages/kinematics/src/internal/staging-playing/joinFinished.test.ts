@@ -62,6 +62,31 @@ describe("Finished movement in front of a new leg", (): void => {
     assert.deepEqual([...curve.coefficients], [5, 1, 0, 0, 6, -1, 0, 0]);
   });
 
+  test("a clipped incoming cubic keeps its holder and coefficients across a decision", () => {
+    const second = 0.55;
+    const bodies = new Set([BOX]);
+    const start = 0.4404563271397517;
+    const end = 0.5845436728602483;
+    const input = pieces(BOX, start, end, -28, -80);
+    const coefficients = Float64Array.of(-28, -80, -30, 15);
+    const curve = { ...input.coordinates[0]!, coefficients };
+    for (const holder of [8, 9]) {
+      const source = finishedOf([{ ...input, holder, coordinates: [curve] }]);
+      const clipped = cutFinished(source, plan, bodies, second);
+      const prefix = clipped.movement.pieces[0]!;
+      assert.equal(prefix.holder, holder);
+      assert.deepEqual(prefix.coordinates[0]!.times, Float64Array.of(start, second));
+      assert.deepEqual(prefix.coordinates[0]!.coefficients, coefficients);
+      const tail = finishedOf([{ ...pieces(BOX, second, 1, -40, 2), holder }]);
+      const joined = joinFinished({ front: clipped, behind: tail, timed: plan, bodies, second });
+      const [result] = joined.movement.pieces;
+      assert.equal(result!.holder, holder);
+      assert.deepEqual(result!.coordinates[0]!.times, Float64Array.of(start, second, 1));
+      assert.deepEqual(result!.coordinates[0]!.coefficients.slice(0, 4), coefficients);
+      assert.deepEqual(curve.times, Float64Array.of(start, end));
+    }
+  });
+
   test("a body that nothing concerns keeps what was finished", (): void => {
     assert.equal(joined[0], whole.movement.pieces[0]);
   });

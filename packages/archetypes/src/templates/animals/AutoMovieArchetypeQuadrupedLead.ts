@@ -10,7 +10,7 @@ import type {
 
 import { QUADRUPED_LEAD_COLORS } from "../../internal/templates/fauna/quadruped-anatomy/QUADRUPED_LEAD_COLORS";
 import type { PartMeasure } from "../../internal/templates/fauna/animal-parts/PartMeasure";
-import { attachQuadrupedLead } from "../../internal/templates/fauna/animal-parts/attachQuadrupedLead";
+import { attachQuadrupedLead } from "../../internal/templates/animal-mounts/attachQuadrupedLead";
 import { declareQuadrupedLeadPart } from "../../internal/templates/fauna/animal-parts/declareQuadrupedLeadPart";
 
 /** A collar round a four-legged animal's neck and the lead from it. */

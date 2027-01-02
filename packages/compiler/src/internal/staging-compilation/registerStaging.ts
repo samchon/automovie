@@ -1,6 +1,9 @@
 import type {
+  AutoMovieCompilerSide,
   AutoMovieStagingFindingKind,
+  IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerOwner,
+  IAutoMovieEnvironment,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerStaging,
@@ -13,6 +16,7 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieStagingRidingSupport,
   IAutoMovieTolerance,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsFindingPlacing,
@@ -24,10 +28,14 @@ import {
 import type { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { findStaging } from "../motion-archive/findStaging";
+import type { IWorkspaceContext } from "../records/IWorkspaceContext";
+import { RESERVE_COPY } from "../records/RESERVE_COPY";
 import { equalValues } from "../records/equalValues";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { withLocalEdition } from "../records/withLocalEdition";
 import { readStaging } from "../staging/readStaging";
+import { prepareReplacementPaths } from "../session/part-model/prepareReplacementPaths";
+import { rigFinding } from "../rig-reading/rigFinding";
 import { mapPlayback } from "./mapPlayback";
 import { registerPasses } from "./registerPasses";
 import { withReport } from "./withReport";
@@ -72,9 +80,18 @@ export function registerStaging(
     motion: IAutoMovieStagedMotion,
     continues: IAutoMovieStagedState | null | undefined,
     timed: Pick<AutoMovieKinematicsStepPlaying.ITimed, "staging" | "schedule">,
+    replacements?: readonly IAutoMovieStagedMotion.IReplacement[],
+    scope?: readonly IAutoMovieCompilerOwner[],
   ) => {
     readonly motion: IAutoMovieStagedMotion;
     readonly findings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[];
+    readonly timedLayouts?: boolean;
+    readonly layoutOf?: (
+      bodyId: string,
+      second: number,
+      side?: AutoMovieCompilerSide,
+    ) => IAutoMovieCompiledEnvironment | null;
+    readonly baseLayoutOf?: (bodyId: string) => IAutoMovieCompiledEnvironment | null;
   } | undefined,
   resolveRidingSupports?: (
     context: IAutoMovieCompilerQueryContext,
@@ -139,6 +156,7 @@ export function registerStaging(
   // completely on `database.close()` with zero closure-retained payloads and zero
   // cross-session sharing (`opaque: true`, non-shareable).
   interface IPlayedContentInput {
+    readonly attachmentPairs?: ICompilationInput["attachmentPairs"];
     readonly unit: string;
     readonly staging: IAutoMovieStaging;
     readonly continues: IAutoMovieStagedState | null;
@@ -163,10 +181,12 @@ export function registerStaging(
     }) => plan);
   type Played = ReturnType<typeof save>;
   interface IEdition {
+    readonly attachmentPairs?: ICompilationInput["attachmentPairs"];
     readonly number: number;
     readonly supports?: readonly IAutoMovieStagingRidingSupport[];
     readonly decorated?: true;
     readonly fitted?: true;
+    readonly lostRig?: true;
   }
   // A checked report names this session's exact play, including its support graph.
   let edition = 0;
@@ -175,27 +195,45 @@ export function registerStaging(
     context: IAutoMovieCompilerQueryContext,
     before: Played | null | undefined,
     input: Omit<AutoMovieKinematicsStagingPlaying.IProps, "passes" | "before" | "rig" | "inspect">,
+    attachmentPairs?: ICompilationInput["attachmentPairs"],
   ): IAutoMovieStagingResult<Played, Played | null> => {
-    const services = passes(context);
+    const services = passes(context, attachmentPairs);
     // A binding can disappear when a request returns to the inline path.
     // Check both directions before lending any legs, looks or solved targets.
     const previous = before ? editions.get(before) : undefined;
     const prior = previous?.supports;
     const supports = input.ridingSupports;
     const compatible = prior === supports ||
-      (prior !== undefined && supports !== undefined && equalValues(prior, supports));
+      (prior !== undefined && supports !== undefined && equalValues(prior, supports, false, services.debit));
     // An edit can change the fitted targets without changing the neutral rig.
     // Only the database can certify the old fit through its recorded reads.
     const fitted = input.staging.bodies.some((body) => body.fittings?.length);
-    const answer = AutoMovieKinematicsStagingPlaying.play({
+    const samePairs = previous?.attachmentPairs === attachmentPairs ||
+      (previous?.attachmentPairs !== undefined && attachmentPairs !== undefined &&
+        equalValues(previous.attachmentPairs, attachmentPairs, false, services.debit));
+    const lent = before && samePairs && compatible && !fitted && !previous?.fitted && !previous?.lostRig
+      ? mapPlayback(before, (plan) => ({ ...plan, passes: services }))
+      : null;
+    let missingRig = false;
+    const runPlay = () => AutoMovieKinematicsStagingPlaying.play({
       ...input,
-      before: before && compatible && !fitted && !previous?.fitted
-        ? mapPlayback(before, (plan) => ({ ...plan, passes: services }))
-        : null,
+      before: lent,
       passes: services,
-      rig: (reference, options) => props.rig(context, reference, options),
+      rig: (reference, options) => {
+        const rig = props.rig(context, reference, options);
+        if (rig.value === null) missingRig = true;
+        return rig;
+      },
       inspect: props.inspect ? (seen) => props.inspect!(context, seen) : undefined,
     });
+    const answer = lent !== null && context.observe
+      ? context.observe("stagingCompilation.playLent", runPlay)
+      : runPlay();
+    // A null answer keeps the previous play as a hint. After a rig disappears
+    // its admission must read the base and motion passes again on restoration,
+    // even when the restored declaration matches the hint exactly.
+    if (missingRig && answer.value === null && before && previous && !previous.lostRig)
+      editions.set(before, { ...previous, lostRig: true });
     // Inline and declaration-backed plays both supply an exact report basis.
     // Give the basis an edition only after stripping the request's callbacks.
     const retain = (played: AutoMovieKinematicsStagingPlaying.IPlayed): Played => {
@@ -204,6 +242,7 @@ export function registerStaging(
         number: ++edition,
         ...(fitted && { fitted }),
         ...(supports?.length && { supports }),
+        ...(attachmentPairs && { attachmentPairs }),
       });
       return value;
     };
@@ -262,7 +301,7 @@ export function registerStaging(
         ...(input.ridingSupports !== undefined && input.ridingSupports.length > 0
           ? { ridingSupports: input.ridingSupports }
           : {}),
-      });
+      }, input.attachmentPairs);
     },
   });
 
@@ -391,11 +430,12 @@ export function registerStaging(
             ...(named.warnings ? { warnings: named.warnings } : {}),
           };
         const resolvedStaging = named?.value ?? staging;
-        const placementStarts = replacements?.length
+        let placementStarts = replacements?.length
           ? staging.bodies.filter((body, i) => body.replaces && !body.start &&
               resolvedStaging.bodies[i]?.start !== undefined).map(({ id }) => id)
           : undefined;
         const normalizedContinues = continues ?? null;
+        const attachmentPairs = installed && "id" in request ? request.attachmentPairs : undefined;
         const boundRiding = ("id" in request ? request.ridingSupports : undefined) ??
           resolveRidingSupports?.(context, resolvedStaging);
         const ridingSupports =
@@ -419,6 +459,7 @@ export function registerStaging(
               demand,
               ...(placementStarts?.length && { placementStarts }),
               ...(ridingSupports !== undefined ? { ridingSupports } : {}),
+              ...(attachmentPairs && { attachmentPairs }),
             }, before)
           : play(context, before, {
               staging: resolvedStaging,
@@ -427,35 +468,315 @@ export function registerStaging(
             });
 
         let finalValue = result.value;
+        let resultErrors: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] =
+          result.success ? [] : result.errors;
+        let resultWarnings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] =
+          result.warnings ?? [];
         let axisFindings: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-        if (finalValue !== null && resolveEnvironmentAxes) {
-          const basis = finalValue.reportBasis;
+        const extraFindings: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+        let currentStaging = resolvedStaging;
+        let currentAxes: ReturnType<NonNullable<typeof resolveEnvironmentAxes>> | undefined;
+        const applyAxes = (
+          value: Played,
+          stagingForAxes: IAutoMovieStaging,
+        ): {
+          readonly value: Played;
+          readonly axes: ReturnType<NonNullable<typeof resolveEnvironmentAxes>> | undefined;
+        } => {
+          if (!resolveEnvironmentAxes) return { value, axes: undefined };
+          const basis = value.reportBasis;
           const timed = basis.type === "played" ? basis.timed : basis;
           const hasSets = timed.staging.statements.some(({ statement }) => statement.type === "set");
           const hasInherited: boolean =
             continues?.environmentStates !== undefined &&
             Object.keys(continues.environmentStates).length > 0;
-          if (hasSets || hasInherited || resolvedStaging.bodies.some(
+          if (!(hasSets || hasInherited || stagingForAxes.bodies.some(
             ({ rig }) => rig.type === "reference" && rig.target === "environment",
-          )) {
-            const axes = resolveEnvironmentAxes(context, resolvedStaging, finalValue.motion, continues, timed);
-            if (axes) {
-              if (axes.motion !== finalValue.motion) {
-                const prior = editions.get(finalValue);
-                // Kinematics names the movement before the selected layouts are known.
-                // Both the report and the archived play must identify the completed timeline.
-                const motion: IAutoMovieStagedMotion = axes.motion.environmentStates === undefined ||
-                    !axes.motion.digest || axes.motion.digest !== finalValue.motion.digest
-                  ? axes.motion
-                  : {
-                      ...axes.motion,
-                      digest: context.digest([axes.motion.digest, axes.motion.environmentStates]),
-                    };
-                finalValue = { ...finalValue, motion };
-                if (prior) editions.set(finalValue, { ...prior, number: ++edition, decorated: true });
+          ))) return { value, axes: undefined };
+          const axes = resolveEnvironmentAxes(
+            context, stagingForAxes, value.motion, continues, timed, replacements,
+            "id" in request ? request.scope : undefined,
+          );
+          if (!axes) return { value, axes: undefined };
+          let next = value;
+          if (axes.motion !== value.motion) {
+            const prior = editions.get(value);
+            // Kinematics names the movement before the selected layouts are known.
+            // Both the report and the archived play must identify the completed timeline.
+            const motion: IAutoMovieStagedMotion = axes.motion.environmentStates === undefined ||
+                !axes.motion.digest || axes.motion.digest !== value.motion.digest
+              ? axes.motion
+              : {
+                  ...axes.motion,
+                  digest: context.digest([axes.motion.digest, axes.motion.environmentStates]),
+                };
+            next = { ...value, motion };
+            if (prior) editions.set(next, { ...prior, number: ++edition, decorated: true });
+          }
+          return { value: next, axes };
+        };
+        if (finalValue !== null) {
+          const applied = applyAxes(finalValue, currentStaging);
+          finalValue = applied.value;
+          currentAxes = applied.axes;
+          axisFindings = applied.axes?.findings ?? [];
+        }
+        if (finalValue !== null && resolveEnvironmentAxes && replacements?.length) {
+          const originalStarts = new Map<string, IAutoMovieStaging["bodies"][number]["start"]>();
+          for (const body of staging.bodies)
+            if (!originalStarts.has(body.id)) originalStarts.set(body.id, body.start);
+          const groundInfos = currentStaging.bodies
+            .filter(({ id, rig }) =>
+              rig.type === "reference" && rig.target === "environment" &&
+              !replacements.some((claim) => claim.body === id))
+            .map((body) => {
+              const rig = body.rig as Extract<typeof body.rig, { type: "reference" }>;
+              const declaration = context.member("environment", rig.id, rig.scope);
+              let expand: ReturnType<typeof prepareReplacementPaths> | undefined;
+              return {
+                body: body.id,
+                expanded: (claim: IAutoMovieStagedMotion.IReplacement): readonly string[] => {
+                  if (!claim.iterations.length) return claim.path;
+                  expand ??= prepareReplacementPaths(declaration?.field("space")?.value);
+                  return expand({ path: claim.path, iterations: claim.iterations });
+                },
+              };
+            });
+          const matchActive = (claim: IAutoMovieStagedMotion.IReplacement, referenceSecond: number) => {
+            const matches: { readonly ground: string; readonly placement: IAutoMovieEnvironment.IPlacement }[] = [];
+            const axes = currentAxes;
+            if (axes === undefined) return { failed: true, matches };
+            let failed = false;
+            for (const ground of groundInfos) {
+              let layout = axes.layoutOf?.(ground.body, referenceSecond, "right") ?? null;
+              if (layout === null && axes.timedLayouts) {
+                failed = true;
+                continue;
               }
-              axisFindings = axes.findings;
+              if (layout === null) {
+                const base = axes.baseLayoutOf?.(ground.body) ?? null;
+                if (base === null) {
+                  failed = true;
+                  continue;
+                }
+                layout = base;
+              }
+              const expanded = ground.expanded(claim);
+              const paths: readonly (readonly string[])[] =
+                expanded === claim.path ? [claim.path] : [expanded, claim.path];
+              for (const path of paths) {
+                const before = matches.length;
+                for (const placement of layout.placements) {
+                  if (path.length !== placement.path.length ||
+                      !path.every((segment, i) => segment === placement.path[i])) continue;
+                  if (placement.iterations.length !== claim.iterations.length ||
+                      !placement.iterations.every((iteration, i) => iteration === claim.iterations[i])) continue;
+                  matches.push({ ground: ground.body, placement });
+                }
+                if (matches.length !== before) break;
+              }
             }
+            return { failed, matches };
+          };
+          const upstreamErrors = result.success ? [] : result.errors;
+          const upstreamWarnings = result.warnings ?? [];
+          const mergeFindings = <T extends IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>>(
+            first: readonly T[],
+            second: readonly T[],
+          ): readonly T[] => {
+            const known = new Set(first.map((finding) => JSON.stringify(finding)));
+            return [...first, ...second.filter((finding) => !known.has(JSON.stringify(finding)))];
+          };
+          const seen = new Set<string>();
+          const maxPasses = Math.max(
+            2,
+            replacements.filter((claim) => originalStarts.get(claim.body) === undefined).length + 1,
+          );
+          let pass = 0;
+          while (true) {
+            const bodies = [...currentStaging.bodies];
+            const nextReplacements: IAutoMovieStagedMotion.IReplacement[] = [];
+            const candidateFindings: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
+            const participants = new Set<string>();
+            let nextPlacementStarts = placementStarts;
+            let changed = false;
+            const reject = (
+              claim: IAutoMovieStagedMotion.IReplacement,
+              kind: "reference" | "ambiguous" | "conflict",
+              reason: string,
+            ): void => {
+              const bodyIndex = bodies.findIndex(({ id }) => id === claim.body);
+              candidateFindings.push(rigFinding({
+                kind,
+                segments: ["bodies", bodyIndex < 0 ? claim.body : bodyIndex, "replaces", "path"],
+                value: JSON.stringify([claim.path, claim.iterations]),
+                expected: "One active ground placement for a unique replacement claim at takeover",
+                reason,
+                fix: "Keep the replaced placement active at takeover, or remove the claim so the body stands independently.",
+              }));
+              if (bodyIndex >= 0) {
+                const body = bodies[bodyIndex]!;
+                const { replaces: _ignored, start: _ignoredStart, ...rest } = body;
+                const originalStart = originalStarts.get(claim.body);
+                bodies[bodyIndex] = originalStart === undefined ? rest : { ...rest, start: originalStart };
+                nextPlacementStarts = nextPlacementStarts?.filter((id) => id !== claim.body);
+                participants.add(claim.body);
+              }
+              changed = true;
+            };
+            const claimedActive = new Map<string, string>();
+            for (const claim of replacements) {
+              const motionBody = finalValue.motion.bodies.find(({ id }) => id === claim.body);
+              const referenceSecond: number =
+                motionBody !== undefined && typeof motionBody.pickup === "number"
+                  ? motionBody.pickup
+                  : finalValue.motion.interval.start;
+              const found = matchActive(claim, referenceSecond);
+              if (found.failed) {
+                reject(
+                  claim,
+                  "reference",
+                  `An active environment layout could not be compiled, so replacement body "${claim.body}" cannot be resolved at ${referenceSecond} s.`,
+                );
+                continue;
+              }
+              if (found.matches.length === 0) {
+                reject(
+                  claim,
+                  "reference",
+                  `No active placement ${JSON.stringify(claim.path)} exists at ${referenceSecond} s for replacement body "${claim.body}".`,
+                );
+                continue;
+              }
+              if (found.matches.length > 1) {
+                reject(
+                  claim,
+                  "ambiguous",
+                  `Several active placements match ${JSON.stringify(claim.path)} at ${referenceSecond} s for replacement body "${claim.body}".`,
+                );
+                continue;
+              }
+              const match = found.matches[0]!;
+              const key = JSON.stringify([match.ground, match.placement.path, match.placement.iterations]);
+              const prior = claimedActive.get(key);
+              if (prior !== undefined) {
+                reject(
+                  claim,
+                  "conflict",
+                  `The body "${prior}" already replaces this active placement at ${referenceSecond} s.`,
+                );
+                continue;
+              }
+              claimedActive.set(key, claim.body);
+              const nextClaim: IAutoMovieStagedMotion.IReplacement = {
+                ...claim,
+                ground: match.ground,
+                path: match.placement.path,
+                iterations: match.placement.iterations,
+              };
+              if (JSON.stringify(nextClaim) !== JSON.stringify(claim)) {
+                changed = true;
+                participants.add(claim.body);
+              }
+              nextReplacements.push(nextClaim);
+              const bodyIndex = bodies.findIndex(({ id }) => id === claim.body);
+              if (bodyIndex >= 0) {
+                const body = bodies[bodyIndex]!;
+                const originalStart = originalStarts.get(claim.body);
+                let nextBody = body;
+                if (body.replaces) {
+                  const nextReplaces = {
+                    ...body.replaces,
+                    path: match.placement.path,
+                    iterations: match.placement.iterations,
+                  };
+                  if (JSON.stringify(nextReplaces) !== JSON.stringify(body.replaces))
+                    nextBody = { ...nextBody, replaces: nextReplaces };
+                }
+                if (
+                  originalStart === undefined &&
+                  body.start !== undefined &&
+                  !sameRigidFrame(match.placement.frame, body.start.place)
+                ) nextBody = { ...nextBody, start: { ...body.start, place: match.placement.frame } };
+                if (nextBody !== body) {
+                  bodies[bodyIndex] = nextBody;
+                  changed = true;
+                  participants.add(claim.body);
+                }
+              }
+            }
+            if (JSON.stringify(nextReplacements) !== JSON.stringify(replacements)) changed = true;
+            if (!changed) break;
+            const signature = JSON.stringify({
+              starts: bodies.map(({ id, start }) => [id, start?.place ?? null]),
+              claims: nextReplacements,
+            });
+            const participantIds: readonly string[] = participants.size > 0
+              ? [...participants]
+              : nextReplacements.map(({ body }) => body);
+            const firstParticipant = participantIds[0] ?? nextReplacements[0]?.body ?? "";
+            const firstParticipantIndex = bodies.findIndex(({ id }) => id === firstParticipant);
+            const participantSegments = [
+              "bodies", firstParticipantIndex < 0 ? firstParticipant : firstParticipantIndex,
+              "replaces", "path",
+            ] as const;
+            if (seen.has(signature)) {
+              extraFindings.push(rigFinding({
+                kind: "conflict",
+                segments: participantSegments,
+                value: participantIds.join(","),
+                expected: "Replacement default starts that settle across dependent placements",
+                reason: `Replacement default starts form a dependency cycle among bodies ${participantIds.map((id) => `"${id}"`).join(", ")}.`,
+                fix: "Make the replaced placement's active frame independent of the replacement body, or give the body an explicit start.",
+              }));
+              break;
+            }
+            seen.add(signature);
+            if (pass >= maxPasses) {
+              extraFindings.push(rigFinding({
+                kind: "conflict",
+                segments: participantSegments,
+                value: participantIds.join(","),
+                expected: "Replacement default starts resolved within the dependency chain",
+                reason: `Replacement default starts did not settle after the dependency chain among bodies ${participantIds.map((id) => `"${id}"`).join(", ")}.`,
+                fix: "Remove the circular placement dependency or give the body an explicit start.",
+              }));
+              break;
+            }
+            const nextStaging: IAutoMovieStaging = { ...currentStaging, bodies };
+            const replaySupports = resolveRidingSupports?.(context, nextStaging);
+            const replay = play(context, undefined, {
+              staging: nextStaging,
+              continues: normalizedContinues,
+              demand,
+              ...(nextPlacementStarts?.length ? { placementStarts: nextPlacementStarts } : {}),
+              ...(replaySupports?.length ? { ridingSupports: replaySupports } : {}),
+            }, attachmentPairs);
+            if (replay.value === null) {
+              replacements.splice(0, replacements.length, ...nextReplacements);
+              placementStarts = nextPlacementStarts;
+              currentStaging = nextStaging;
+              finalValue = null;
+              resultErrors = mergeFindings(upstreamErrors, replay.success ? [] : replay.errors);
+              resultWarnings = mergeFindings(upstreamWarnings, replay.warnings ?? []);
+              currentAxes = undefined;
+              axisFindings = [];
+              extraFindings.push(...candidateFindings);
+              break;
+            }
+            replacements.splice(0, replacements.length, ...nextReplacements);
+            placementStarts = nextPlacementStarts;
+            currentStaging = nextStaging;
+            extraFindings.push(...candidateFindings);
+            finalValue = replay.value;
+            resultErrors = replay.success ? [] : replay.errors;
+            resultWarnings = replay.warnings ?? [];
+            const applied = applyAxes(finalValue, currentStaging);
+            finalValue = applied.value;
+            currentAxes = applied.axes;
+            axisFindings = applied.axes?.findings ?? [];
+            ++pass;
+            if (!currentAxes?.layoutOf) break;
           }
         }
         if (finalValue && replacements) {
@@ -471,21 +792,37 @@ export function registerStaging(
           };
           if (prior) editions.set(finalValue, { ...prior, number: ++edition, decorated: true });
         }
+        const allAxisFindings = [...axisFindings, ...extraFindings];
         // Forward the inspected play and its findings together when resolution added nothing.
-        if (finalValue === result.value && axisFindings.length === 0 &&
+        if (finalValue === result.value && allAxisFindings.length === 0 &&
             !named?.warnings?.length && (!named || named.success))
           return result;
-        const axisErrors = axisFindings.filter((f) => f.severity === "error");
-        const axisWarnings = axisFindings.filter((f) => f.severity !== "error");
+        const isReplacementFinding = (
+          finding: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>,
+        ): boolean =>
+          finding.segments[0] === "bodies" &&
+          typeof finding.segments[1] === "number" &&
+          finding.segments[2] === "replaces";
+        const namedErrors = named && !named.success ? named.errors : [];
+        const replacementErrors = [
+          ...namedErrors.filter(isReplacementFinding),
+          ...extraFindings.filter(isReplacementFinding),
+        ].sort((a, b) => Number(a.segments[1]) - Number(b.segments[1]));
+        const otherNamedErrors = namedErrors.filter((finding) => !isReplacementFinding(finding));
+        const otherExtra = extraFindings.filter((finding) => !isReplacementFinding(finding));
+        const axisErrors = allAxisFindings.filter((f) => f.severity === "error" && !extraFindings.includes(f));
+        const axisWarnings = allAxisFindings.filter((f) => f.severity !== "error" && !extraFindings.includes(f));
         const warnings = [
           ...(named?.warnings ?? []),
-          ...(result.warnings ?? []),
+          ...resultWarnings,
           ...axisWarnings,
         ];
         const errors = [
-          ...(named && !named.success ? named.errors : []),
-          ...(result.success ? [] : result.errors),
+          ...otherNamedErrors,
+          ...replacementErrors,
+          ...resultErrors,
           ...axisErrors,
+          ...otherExtra,
         ];
         if (errors.length === 0 && finalValue !== null) {
           return warnings.length > 0
@@ -502,11 +839,15 @@ export function registerStaging(
     },
   });
 
+  type LoadSnapshot = {
+    readonly source: AutoMovieKinematicsLoadReading.IPrepareProps | null;
+    readonly direct: AutoMovieKinematicsLoadReading.IReader | null;
+  };
   const loadReader = props.records.record<
     Request,
-    IAutoMovieCompilerStaging.ILoadReader,
+    LoadSnapshot,
     AutoMovieStagingFindingKind,
-    IAutoMovieCompilerStaging.ILoadReader | null
+    LoadSnapshot | null
   >({
     name: "stagingCompilation.loadReader",
     opaque: true,
@@ -525,18 +866,15 @@ export function registerStaging(
       const { motion, timed } = value;
       const source = timed === undefined || motion.relations.length === 0
         ? null
-        : { ...timed, motion };
-      const prepared = source && AutoMovieKinematicsLoadReading.prepare(source);
-      const reader: IAutoMovieCompilerStaging.ILoadReader = {
-        read: ({ second, side }) =>
-          prepared === null ? [] : prepared.read(second, side),
-      };
-      // Charge the reader's actual inputs. Keeping the whole played answer
-      // here would pin its correction rounds and previous edition after eviction.
-      if (source) Object.defineProperty(reader, LOAD_SOURCE, {
-        value: source,
-        enumerable: false,
-      });
+        : { staging: timed.staging, schedule: timed.schedule, motion };
+      // Keep the fixed occurrence index visible to the store. Bearing work
+      // belongs to one instant and must never outlive the request.
+      const adopt = source && (context as IWorkspaceContext)[RESERVE_COPY]?.(
+        Int32Array.BYTES_PER_ELEMENT * (source.staging.statements.length + motion.relations.length), true,
+      );
+      const direct = source && AutoMovieKinematicsLoadReading.prepare(source, "occurrences");
+      adopt?.(direct?.index?.buffer);
+      const reader: LoadSnapshot = { source, direct };
       return drawn.success
         ? {
             success: true,
@@ -563,7 +901,18 @@ export function registerStaging(
       const found = findStaging(context, request, producer);
       if (!found.success) return found;
     }
-    return reader;
+    if (!reader.value) return {
+      success: false, value: null, errors: reader.success ? [] : reader.errors,
+      ...(reader.warnings && { warnings: reader.warnings }),
+    };
+    // A published reader owns its workspace independently of session lifetime.
+    const { source, direct } = reader.value;
+    const prepared = source && producer !== "staging.loads"
+      ? AutoMovieKinematicsLoadReading.prepare(source) : direct;
+    const value: IAutoMovieCompilerStaging.ILoadReader = {
+      read: ({ second, side }) => prepared ? prepared.read(second, side) : [],
+    };
+    return { ...reader, value };
   };
 
   const playedRequestOf = (
@@ -800,5 +1149,12 @@ export function registerStaging(
   };
 }
 
-/** Attach the retained load inputs to their reader for opaque byte accounting. */
-const LOAD_SOURCE: unique symbol = Symbol("loadSource");
+function sameRigidFrame(a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform): boolean {
+  return Object.is(a.position.x, b.position.x) &&
+    Object.is(a.position.y, b.position.y) &&
+    Object.is(a.position.z, b.position.z) &&
+    Object.is(a.rotation.x, b.rotation.x) &&
+    Object.is(a.rotation.y, b.rotation.y) &&
+    Object.is(a.rotation.z, b.rotation.z) &&
+    Object.is(a.rotation.w, b.rotation.w);
+}

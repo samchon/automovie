@@ -1,4 +1,4 @@
-import type { IAutoMovieRig, IAutoMovieStaging } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -95,6 +95,31 @@ describe("AutoMovieKinematicsRigAdmission.named", (): void => {
       assert.equal(full.links.length, 3);
       assert.equal(pruned.links.length, 2);
       assert.ok(pruned.whole !== undefined);
+
+      // Even text omitted from the digest can name a follower or its joint.
+      for (const id of ["follower-unused", "j-follow"]) {
+        const extended: IAutoMovieRig & { extra: { location: string } } = {
+          ...rig,
+          extra: { location: id },
+        };
+        const whole: IAutoMovieResolvedRig = acceptStaged(
+          AutoMovieKinematicsRigAdmission.admit({ rig: extended }),
+        );
+        assert.equal(whole.links.length, 3);
+        assert.deepEqual(
+          acceptStaged(AutoMovieKinematicsRigAdmission.project(whole, kept)),
+          whole,
+        );
+        assert.deepEqual(
+          acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: extended, keep: kept })),
+          whole,
+        );
+        const scene: IAutoMovieStaging & { extra: { location: string } } = {
+          ...staging,
+          extra: { location: id },
+        };
+        assert.deepEqual(AutoMovieKinematicsRigAdmission.named(scene)(rig), [id, "j-lead"]);
+      }
 
       // project skips full rig validation completely (zero link-mass inertia reads) and matches admit across edit/restore.
       let momentReads = 0;

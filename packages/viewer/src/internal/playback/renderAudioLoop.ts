@@ -1,3 +1,5 @@
+import { AutoMovieRenderSceneRenderMode } from "@automovie/render";
+
 import type { AutoMovieViewerAudio } from "../../audio/AutoMovieViewerAudio";
 import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
 import { playAudioCues } from "./playAudioCues";
@@ -37,6 +39,18 @@ export async function renderAudioLoop(
       ...(playing.success ? [] : playing.errors),
       ...(playing.warnings ?? []),
     ];
+    if (playing.value !== null) {
+      const stop = playing.value;
+      let buffer: AudioBuffer;
+      try {
+        if (findings.length > 0) props.report?.(findings);
+        buffer = await context.startRendering();
+      } catch (error) {
+        return AutoMovieRenderSceneRenderMode.restoreState([stop], { error });
+      }
+      stop();
+      return buffer;
+    }
     if (findings.length > 0) props.report?.(findings);
   }
   return context.startRendering();

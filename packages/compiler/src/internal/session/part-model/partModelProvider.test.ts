@@ -58,6 +58,137 @@ function openRig(capacity?: number) {
 
 const source = { target: "part-model", id: "tank" } as const;
 
+test("registered density sources survive scaling, copied branches, edits and undo", () => {
+  const branch: IAutoMoviePartModel = {
+    type: "part-model", id: "branch",
+    root: {
+      part: { ...BLOCK, element: { ...BLOCK.element, weight: { type: "allocated" } } },
+      slot: { demand: { mount: "top" } },
+    },
+  };
+  const plant = (kg: number): IAutoMoviePartModel => ({
+    type: "part-model", id: "plant",
+    root: {
+      part: {
+        type: "assembly", base: "trunk",
+        uses: { trunk: { part: { ...BLOCK, element: { ...BLOCK.element, weight: { type: "measured", kg } } } } },
+        joins: {}, ports: { top: { use: "trunk", name: "top" } },
+      },
+      slot: { demand: { mount: "top" } },
+    },
+  });
+  const tree = (densityFrom: readonly [string, ...string[]]): IAutoMoviePartModel => ({
+    type: "part-model", id: "tree",
+    root: { part: {
+      type: "assembly", base: "plant", totalKg: 40,
+      uses: {
+        plant: { part: { type: "reference", target: "part-model", id: "plant" }, scale: 2 },
+        twigs: {
+          part: { type: "reference", target: "part-model", id: "branch" }, densityFrom,
+          copies: [-1, 1].map((x) => ({ key: String(x), frame: { xyz: [x, 0, 0], xyzw: [0, 0, 0, 1] } } as const)),
+        },
+        crown: { part: { ...BLOCK, element: { ...BLOCK.element, weight: { type: "allocated" } } } },
+      },
+      joins: { seat: { type: "fixed", from: { use: "plant", name: "top" }, to: { use: "crown", name: "base" } } },
+      ports: {},
+    } },
+  });
+  const read = (compiler: AutoMovieCompiler, id = "tree") =>
+    compiler.model.product({ target: "part-model", id }, { type: "masses" });
+  using retained = new AutoMovieCompiler();
+  for (const kg of [2, 3, 2]) {
+    using fresh = new AutoMovieCompiler({ capacity: 0 });
+    const models = [branch, plant(kg), tree(["plant", "trunk"])];
+    assert.ok(retained.parts.replace(models).success);
+    assert.ok(fresh.parts.replace(models).success);
+    const result = read(retained);
+    assert.deepEqual(result, read(fresh));
+    assert.ok(result.success && result.value, JSON.stringify(result.success ? [] : result.errors));
+    // A twig has one eighth the volume of the scaled trunk. Only the crown takes the remainder.
+    const masses = Object.values(result.value).sort((a, b) => a - b);
+    assert.equal(masses.length, 4);
+    const expected = kg === 2 ? [2, 2, 16, 20] : [3, 3, 10, 24];
+    masses.forEach((mass, i) => assert.ok(nclose(mass, expected[i]!, 1e-12)));
+    assert.deepEqual(read(retained), result);
+  }
+  for (const path of [["plant", "missing"], [], null]) {
+    assert.ok(retained.parts.update(tree(path as unknown as readonly [string, ...string[]])).success);
+    const invalid = read(retained);
+    assert.ok(!invalid.success);
+    // Both copies report the same authored relation. The public result coalesces identical findings.
+    assert.deepEqual(invalid.errors.map(({ kind, severity, segments, value }) => [kind, severity, segments.slice(-4), value]),
+      [["reference", "error", ["part", "uses", "twigs", "densityFrom"], JSON.stringify(path)]]);
+  }
+  assert.ok(retained.parts.update({ ...branch, root: { ...branch.root, densityFrom: ["trunk"] } }).success);
+  const standalone = read(retained, "branch");
+  assert.ok(!standalone.success);
+  assert.deepEqual(standalone.errors.map(({ kind, severity, segments }) => [kind, severity, segments.at(-1)]), [
+    ["conflict", "error", "densityFrom"], ["reference", "error", "weight"],
+  ]);
+});
+
+test("switches a density source between literal keyed and numbered occurrences", () => {
+  const twig: IAutoMoviePartModel = {
+    type: "part-model", id: "twig",
+    root: { part: { ...BLOCK, element: { ...BLOCK.element, weight: { type: "allocated" } } } },
+  };
+  const tree = (label: string): IAutoMoviePartModel => ({
+    type: "part-model", id: "tree",
+    root: { part: {
+      type: "assembly", base: "branch",
+      uses: {
+        branch: { part: { type: "reference", target: "part-model", id: twig.id }, densityFrom: [label] },
+        wet: { part: BLOCK, copies: [{ key: "a/b", frame: { xyz: [0, 1, 0], xyzw: [0, 0, 0, 1] } }] },
+        dry: {
+          part: { ...BLOCK, element: { ...BLOCK.element, weight: { type: "measured", kg: 3 } } },
+          course: { shape: { type: "line", along: "z", align: "min", length: 2 }, first: 10, count: 2 },
+        },
+      },
+      joins: {}, ports: {},
+    } },
+  });
+  using compiler = new AutoMovieCompiler();
+  assert.ok(compiler.parts.replace([twig, tree("wet[a/b]")]).success);
+  const read = (session: AutoMovieCompiler) =>
+    session.model.product({ target: "part-model", id: "tree" }, { type: "properties" });
+  for (const [label, mass] of [["wet[a/b]", 8], ["dry11", 10], ["wet[a/b]", 8]] as const) {
+    using fresh = new AutoMovieCompiler();
+    assert.ok(fresh.parts.replace([twig, tree(label)]).success);
+    assert.ok(compiler.parts.update(tree(label)).success);
+    const result = read(compiler);
+    assert.deepEqual(result, read(fresh));
+    assert.ok(result.success && result.value, JSON.stringify(result.success ? [] : result.errors));
+    assert.ok(nclose(result.value.mass, mass, 1e-12));
+    assert.deepEqual(read(compiler), result);
+  }
+});
+
+test("the registered receiver moves both deferred and already measured centres of mass", () => {
+  using compiler = new AutoMovieCompiler();
+  const ref = { type: "reference", ...source } as const;
+  for (const kg of [1, 2 ** 41, 1]) {
+    const declaration: IAutoMoviePartModel = {
+      type: "part-model",
+      id: source.id,
+      root: {
+        part: { ...BLOCK, element: { ...BLOCK.element, weight: { type: "measured", kg } } },
+        slot: { demand: { mount: "seat" }, names: { ports: { seat: "top" } } },
+      },
+    };
+    assert.ok(compiler.parts.replace([declaration]).success);
+    const answer = compiler.model.product(ref, { type: "properties" });
+    assert.ok(answer.success && answer.value);
+    const { mass, centerOfMass } = answer.value;
+    assert.equal(mass, kg);
+    assert.ok(nclose(centerOfMass.x, 0, 1e-12));
+    assert.ok(nclose(centerOfMass.y, -0.2, 1e-12));
+    assert.ok(nclose(centerOfMass.z, 0, 1e-12));
+    const compiled = compiler.model.compile(ref);
+    assert.ok(compiled.success);
+    assert.deepEqual(compiled.value.model.properties, answer.value);
+  }
+});
+
 test.each([8, 16])("reads %i painted models for skins before completing their public bodies", (count) => {
   const runs: string[] = [];
   using compiler = new AutoMovieCompiler({
@@ -97,6 +228,302 @@ test.each([8, 16])("reads %i painted models for skins before completing their pu
   assert.equal(executions("partModel.compile"), count);
   assert.equal(executions("partModel.finishMass"), count);
   assert.equal(executions("partModel.mass"), 0);
+});
+
+test.each([8, 16])("prepares and reads %i declared mesh drawings by reference without weighing them", (count) => {
+  const positions = [
+    -0.1, -0.1, -0.1, 0.1, -0.1, -0.1, 0.1, 0.1, -0.1, -0.1, 0.1, -0.1,
+    -0.1, -0.1, 0.1, 0.1, -0.1, 0.1, 0.1, 0.1, 0.1, -0.1, 0.1, 0.1,
+  ];
+  const indices = [
+    0, 3, 2, 0, 2, 1,
+    4, 5, 6, 4, 6, 7,
+    0, 1, 5, 0, 5, 4,
+    3, 7, 6, 3, 6, 2,
+    0, 4, 7, 0, 7, 3,
+    1, 2, 6, 1, 6, 5,
+  ];
+  const meshModel = (id: string, stretch = 1, high = false): IAutoMoviePartModel => ({
+    type: "part-model", id,
+    root: { ...(high && { detail: "high" as const }), part: {
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+        weight: { type: "measured", kg: 2 },
+        color: "#808080",
+        roughness: 0.5,
+      },
+      drawing: { type: "mesh", mesh: {
+        positions: positions.map((value) => value * stretch), indices: indices.slice(), normals: null, uvs: null, skin: null,
+      } },
+      ports: { base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+    } },
+  });
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute") runs.push(name);
+    },
+  });
+  const ids = Array.from({ length: count }, (_, i) => "mesh-" + i);
+  assert.ok(compiler.parts.replace(ids.map((id) => meshModel(id))).success);
+  const countOf = (name: string): number => runs.filter((one) => one === name).length;
+  const weighed = (): number[] =>
+    ["partModel.bodyMass", "partModel.finishMass", "partModel.mass"].map(countOf);
+  const freshRuns: string[] = [];
+  using fresh = new AutoMovieCompiler({
+    capacity: 0,
+    observe({ type, name }) {
+      if (type === "execute") freshRuns.push(name);
+    },
+  });
+  assert.ok(fresh.parts.replace(ids.map((id) => meshModel(id))).success);
+  for (const id of ids) {
+    const ref = { type: "reference", target: "part-model", id } as const;
+    const fixed = compiler.model.product(ref, { type: "fixedParts" });
+    assert.ok(fixed.success, JSON.stringify(fixed.success ? [] : fixed.errors));
+    assert.ok(fixed.value !== null && fixed.value.length === 1);
+    const part = fixed.value[0]!;
+    const prepared = compiler.model.prepare(ref, { tables: ["mesh"], sites: [] });
+    assert.ok(prepared.success && prepared.value !== null);
+    try {
+      const read = prepared.value.read({ type: "mesh", part, state: {} });
+      assert.ok(read.success && read.value !== null, JSON.stringify(read.success ? [] : read.errors));
+      const meshPositions = [...read.value.mesh.positions];
+      assert.ok(meshPositions.length > 0 && meshPositions.length % 3 === 0);
+      const corners = new Set<string>();
+      for (let i = 0; i < meshPositions.length; i += 3) {
+        const x: number = meshPositions[i]!;
+        const y: number = meshPositions[i + 1]!;
+        const z: number = meshPositions[i + 2]!;
+        assert.ok(nclose(Math.abs(x), 0.1, 1e-12), String(x));
+        assert.ok(nclose(Math.abs(y), 0.1, 1e-12), String(y));
+        assert.ok(nclose(Math.abs(z), 0.1, 1e-12), String(z));
+        corners.add(`${x},${y},${z}`);
+      }
+      assert.equal(corners.size, 8);
+      const meshIndices = read.value.mesh.indices;
+      if (meshIndices === null) assert.equal(meshPositions.length / 9, 12);
+      else {
+        assert.equal(meshIndices.length, 36);
+        for (const index of meshIndices)
+          assert.ok(Number.isInteger(index) && index >= 0 && index < meshPositions.length / 3);
+      }
+      const normals = read.value.mesh.normals;
+      assert.ok(normals !== null);
+      assert.equal(normals.length, meshPositions.length);
+      for (let i = 0; i < normals.length; i += 3) {
+        const x: number = normals[i]!;
+        const y: number = normals[i + 1]!;
+        const z: number = normals[i + 2]!;
+        assert.equal([x, y, z].filter((value) => Math.abs(value) === 1).length, 1);
+        assert.equal([x, y, z].filter((value) => value === 0).length, 2);
+      }
+      assert.deepEqual(read.value.mesh.uvs, null);
+      assert.deepEqual(weighed(), [0, 0, 0]);
+      const freshFixed = fresh.model.product(ref, { type: "fixedParts" });
+      const freshPrepared = fresh.model.prepare(ref, { tables: ["mesh"], sites: [] });
+      assert.ok(freshFixed.success && freshPrepared.success && freshPrepared.value !== null);
+      try {
+        const freshRead = freshPrepared.value.read({ type: "mesh", part: freshFixed.value[0]!, state: {} });
+        assert.deepEqual(read, freshRead);
+        assert.deepEqual(prepared.value.read({ type: "mesh", part, state: {} }), read);
+        assert.deepEqual(weighed(), [0, 0, 0]);
+        assert.deepEqual(freshRuns.filter((name) =>
+          ["partModel.bodyMass", "partModel.finishMass", "partModel.mass"].includes(name)), []);
+      } finally {
+        freshPrepared.value.close();
+      }
+    } finally {
+      prepared.value.close();
+    }
+  }
+  runs.length = 0;
+  const properties = compiler.model.product({ type: "reference", target: "part-model", id: ids[0]! }, { type: "properties" });
+  assert.ok(properties.success && properties.value !== null);
+  assert.ok(nclose(properties.value.mass, 2, 1e-12));
+  for (const value of [properties.value.centerOfMass.x, properties.value.centerOfMass.y, properties.value.centerOfMass.z])
+    assert.ok(nclose(value, 0, 1e-12));
+  const { xx, yy, zz, xy, xz, yz } = properties.value.inertia;
+  for (const diagonal of [xx, yy, zz]) assert.ok(nclose(diagonal, (2 * 0.2 * 0.2) / 6, 1e-12), String(diagonal));
+  for (const cross of [xy, xz, yz]) assert.ok(nclose(cross, 0, 1e-12));
+  assert.equal(countOf("partModel.mass"), 1);
+  assert.equal(countOf("partModel.finishMass"), 1);
+  assert.equal(countOf("partModel.bodyMass"), 0);
+  const after = runs.length;
+  assert.deepEqual(
+    compiler.model.product({ type: "reference", target: "part-model", id: ids[0]! }, { type: "properties" }),
+    properties,
+  );
+  assert.equal(runs.length, after);
+
+  // The zero-capacity session must keep a published mesh usable even after its source disappears.
+  const id = ids[0]!;
+  const ref = { type: "reference", target: "part-model", id } as const;
+  const parts = fresh.model.product(ref, { type: "fixedParts" });
+  assert.ok(parts.success && parts.value?.length === 1);
+  const request = { type: "mesh", part: parts.value[0]!, state: {} } as const;
+  const options = { tables: ["mesh"], sites: [] } as const;
+  // A low-detail read draws the physical box even when only the authored mesh changes.
+  const low = fresh.model.prepare(ref, options);
+  assert.ok(low.success && low.value);
+  try {
+    const baseline = low.value.read(request);
+    assert.ok(baseline.success && baseline.value);
+    assert.equal(baseline.value.mesh.positions.length, 24 * 3);
+    assert.ok(fresh.parts.replace([meshModel(id, 2)]).success);
+    const changed = fresh.model.prepare(ref, options);
+    assert.ok(changed.success && changed.value);
+    try {
+      assert.deepEqual(changed.value.read(request), baseline);
+      assert.deepEqual(low.value.read(request), baseline);
+    } finally {
+      changed.value.close();
+    }
+  } finally {
+    low.value.close();
+  }
+  assert.ok(fresh.parts.replace([meshModel(id, 1, true)]).success);
+  const retained = fresh.model.prepare(ref, options);
+  assert.ok(retained.success && retained.value);
+  try {
+    const initial = retained.value.read(request);
+    assert.ok(initial.success && initial.value);
+    assert.deepEqual([...initial.value.mesh.positions], positions);
+    assert.ok(fresh.parts.replace([]).success);
+    const missing = fresh.model.prepare(ref, options);
+    assert.ok(!missing.success && missing.errors.length > 0);
+    assert.deepEqual(retained.value.read(request), initial);
+    for (const scale of [2, 1]) {
+      assert.ok(fresh.parts.replace([meshModel(id, scale, true)]).success);
+      const next = fresh.model.prepare(ref, options);
+      assert.ok(next.success && next.value);
+      try {
+        const sample = next.value.read(request);
+        assert.ok(sample.success && sample.value);
+        assert.deepEqual([...sample.value.mesh.positions], positions.map((value) => scale * value));
+        if (scale === 1) assert.deepEqual(sample, initial);
+        else {
+          assert.notDeepEqual(sample, initial);
+          for (const coordinate of sample.value.mesh.positions)
+            assert.ok(nclose(Math.abs(coordinate), 0.2, 1e-12));
+        }
+        assert.deepEqual(retained.value.read(request), initial);
+      } finally {
+        next.value.close();
+      }
+    }
+    assert.deepEqual(freshRuns.filter((name) =>
+      ["partModel.bodyMass", "partModel.finishMass", "partModel.mass"].includes(name)), []);
+    fresh.close();
+    assert.deepEqual(retained.value.read(request), initial);
+  } finally {
+    retained.value.close();
+  }
+});
+
+test("nested part-model mass products keep link coordinates and weigh once", () => {
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute") runs.push(name);
+    },
+  });
+  const countOf = (name: string): number => runs.filter((one) => one === name).length;
+  const leaf = (kg: number, ports: IAutoMoviePartLeaf["ports"]): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+      weight: { type: "measured", kg },
+      color: "#808080",
+      roughness: 0.5,
+    },
+    ports,
+  });
+  const child: IAutoMoviePartModel = {
+    type: "part-model", id: "nested-child",
+    root: { part: leaf(2, {
+      seat: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+    }) },
+  };
+  const parent: IAutoMoviePartModel = {
+    type: "part-model", id: "nested-parent",
+    root: { part: {
+      type: "assembly", base: "base", ports: {},
+      uses: {
+        base: { part: leaf(1, {
+          mount: { frame: { xyz: [0.5, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        }) },
+        child: { part: { type: "reference", target: "part-model", id: "nested-child" } },
+      },
+      joins: {
+        mount: { type: "fixed", from: { use: "base", name: "mount" }, to: { use: "child", name: "seat" } },
+      },
+    } },
+  };
+  assert.ok(compiler.parts.replace([child, parent]).success);
+  const ref = { type: "reference", target: "part-model", id: parent.id } as const;
+  using fresh = new AutoMovieCompiler({ capacity: 0 });
+  assert.ok(fresh.parts.replace([child, parent]).success);
+  const masses = compiler.model.product(ref, { type: "masses" });
+  assert.ok(masses.success && masses.value !== null);
+  assert.deepEqual(Object.values(masses.value).sort((a, b) => a - b), [1, 2]);
+  assert.deepEqual(masses, fresh.model.product(ref, { type: "masses" }));
+  const moments = compiler.model.product(ref, { type: "moments" });
+  assert.ok(moments.success && moments.value !== null);
+  assert.equal(Object.keys(moments.value).length, 2);
+  const freshMoments = fresh.model.product(ref, { type: "moments" });
+  assert.ok(freshMoments.success && freshMoments.value !== null);
+  assert.deepEqual(moments, freshMoments);
+  const byMass = Object.values(moments.value).sort((left, right) => left.mass - right.mass);
+  assert.equal(byMass.length, 2);
+  assert.ok(nclose(byMass[0]!.mass, 1, 1e-12));
+  assert.deepEqual(byMass[0]!.centerOfMass, { x: 0, y: 0, z: 0 });
+  for (const axis of ["x", "y", "z"] as const)
+    assert.ok(nclose(byMass[0]!.inertia[axis], 0.08 / 12, 1e-12), `base moment ${axis}`);
+  assert.ok(nclose(byMass[0]!.inertiaRotation.x, 0, 1e-12));
+  assert.ok(nclose(byMass[0]!.inertiaRotation.y, 0, 1e-12));
+  assert.ok(nclose(byMass[0]!.inertiaRotation.z, 0, 1e-12));
+  assert.ok(nclose(byMass[0]!.inertiaRotation.w, 1, 1e-12));
+  assert.ok(nclose(byMass[1]!.mass, 2, 1e-12));
+  assert.deepEqual(byMass[1]!.centerOfMass, { x: 0.5, y: 0, z: 0 });
+  for (const axis of ["x", "y", "z"] as const)
+    assert.ok(nclose(byMass[1]!.inertia[axis], 2 * 0.08 / 12, 1e-12), `child moment ${axis}`);
+  assert.ok(nclose(byMass[1]!.inertiaRotation.x, 0, 1e-12));
+  assert.ok(nclose(byMass[1]!.inertiaRotation.y, 0, 1e-12));
+  assert.ok(nclose(byMass[1]!.inertiaRotation.z, 0, 1e-12));
+  assert.ok(nclose(byMass[1]!.inertiaRotation.w, 1, 1e-12));
+  const properties = compiler.model.product(ref, { type: "properties" });
+  assert.ok(properties.success && properties.value !== null);
+  assert.ok(nclose(properties.value.mass, 3, 1e-12));
+  assert.ok(nclose(properties.value.centerOfMass.x, 1 / 3, 1e-12));
+  assert.ok(nclose(properties.value.centerOfMass.y, 0, 1e-12));
+  assert.ok(nclose(properties.value.centerOfMass.z, 0, 1e-12));
+  const { xx, yy, zz, xy, xz, yz } = properties.value.inertia;
+  assert.ok(nclose(xx, 0.02, 1e-12), String(xx));
+  assert.ok(nclose(yy, 0.02 + 1 / 6, 1e-12), String(yy));
+  assert.ok(nclose(zz, 0.02 + 1 / 6, 1e-12), String(zz));
+  for (const cross of [xy, xz, yz]) assert.ok(nclose(cross, 0, 1e-12));
+  assert.equal(countOf("partModel.mass"), 1);
+  assert.equal(countOf("partModel.finishMass"), 1);
+  assert.equal(countOf("partModel.bodyMass"), 0);
+  assert.deepEqual(properties, fresh.model.product(ref, { type: "properties" }));
+  const after = runs.length;
+  assert.deepEqual(compiler.model.product(ref, { type: "properties" }), properties);
+  assert.equal(runs.length, after);
+
+  runs.length = 0;
+  const scene = compiler.model.product(ref, { type: "scene" });
+  assert.ok(scene.success && scene.value.body !== null);
+  const freshScene = fresh.model.product(ref, { type: "scene" });
+  assert.ok(freshScene.success && freshScene.value.body !== null);
+  assert.deepEqual(scene, freshScene);
+  assert.ok(scene.value.body.centerOfMass !== null);
+  assert.ok(nclose(scene.value.body.mass, 3, 1e-12));
+  assert.ok(nclose(scene.value.body.centerOfMass.x, 1 / 3, 1e-12));
+  assert.equal(countOf("partModel.bodyMass"), 1);
+  assert.equal(countOf("partModel.mass"), 0);
+  assert.equal(countOf("partModel.finishMass"), 1);
 });
 
 test.each(["pilot", "bore"] as const)("a mounted wheel with a %s hub publishes its rolling radius through the rig reader (#8795)", (role) => {
@@ -731,6 +1158,113 @@ describe("partModelProvider fills, lines and beams", () => {
       assert.ok(invalid.errors.some((e) => e.kind === "range"));
     } finally {
       compiler.close();
+    }
+  });
+
+  test("half-turn mount carries the fixed guide, flat width and reversed line end", () => {
+    using compiler = new AutoMovieCompiler();
+    const rigged: IAutoMoviePartAssembly = {
+      type: "assembly", base: "fixed",
+      uses: {
+        fixed: { part: { ...BLOCK, ports: {
+          ...BLOCK.ports,
+          seat: { frame: { xyz: [0.6, 0, 0], xyzw: [0, 1, 0, 0] }, accepts: "both" },
+          pivot: { frame: { xyz: [0.6, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        } } },
+        moving: { part: BLOCK },
+      },
+      joins: { slide: {
+        type: "slide", from: { use: "fixed", name: "pivot" }, to: { use: "moving", name: "base" },
+        range: [0, 0.4], home: 0,
+      } },
+      ports: { mount: { use: "fixed", name: "seat" } },
+      lines: {
+        strap: {
+          from: { at: { use: "fixed", name: "top" } }, to: { at: { use: "moving", name: "top" } },
+          section: { width: 0.01, thickness: 0.002, across: { x: 0, y: 0, z: 1 } },
+          color: "#333333", roughness: 0.7,
+        },
+        returnCord: {
+          from: { at: { use: "moving", name: "base" } }, to: { at: { use: "fixed", name: "base" } },
+          through: [{
+            at: { at: { use: "fixed", name: "base" }, offset: [0.25, 0, 0] },
+            round: { radius: 0.04, axis: { x: 0, y: 0, z: 1 }, side: { x: 0, y: -1, z: 0 } },
+          }],
+          radius: 0.005, color: "#333333", roughness: 0.7,
+        },
+      },
+    };
+    assert.ok(compiler.parts.replace([{
+      type: "part-model", id: "guide", root: { part: rigged, slot: { demand: { mount: "mount" } } },
+    }]).success);
+    const lines = compiler.model.product({ target: "part-model", id: "guide" }, { type: "lines" });
+    assert.ok(lines.success);
+    const strap = lines.value.find(({ id }) => id === "strap")!;
+    const cord = lines.value.find(({ id }) => id === "returnCord")!;
+    const guide = cord.through![0]!;
+    // The inverse seat sends (x,y,z) to (0.6-x,y,-z). Only directions omit the translation.
+    assert.deepEqual([strap.from, strap.section?.across, cord.to, guide.at, guide.round?.axis, guide.round?.side], [
+      { type: "part", part: null, at: { x: 0.6, y: 0.2, z: 0 } },
+      { x: 0, y: 0, z: -1 },
+      { type: "part", part: null, at: { x: 0.6, y: 0, z: 0 } },
+      { type: "part", part: null, at: { x: 0.35, y: 0, z: 0 } },
+      { x: 0, y: 0, z: -1 },
+      { x: 0, y: -1, z: 0 },
+    ]);
+  });
+
+  test("mounted pulley shifts the fixed line end once and keeps the slider end local", () => {
+    const rigged: IAutoMoviePartAssembly = {
+      type: "assembly", base: "postA",
+      uses: {
+        postA: { part: { ...BLOCK, ports: { ...BLOCK.ports,
+          far: { frame: { xyz: [0.6, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        } } },
+        postB: { part: BLOCK },
+      },
+      joins: {
+        slide: {
+          type: "slide", from: { use: "postA", name: "far" }, to: { use: "postB", name: "base" },
+          range: [0, 0.4], home: 0,
+        },
+      },
+      ports: { seat: { use: "postA", name: "far" } },
+      lines: {
+        cord: {
+          from: { at: { use: "postA", name: "top" } }, to: { at: { use: "postB", name: "top" } },
+          radius: 0.005, color: "#333333", roughness: 0.7,
+        },
+      },
+    };
+    using retained = new AutoMovieCompiler();
+    const source = { target: "part-model", id: "pulley" } as const;
+    const readers: { reader: IAutoMovieModelReader; x: number }[] = [];
+    for (const mounted of [true, false, true]) {
+      using fresh = new AutoMovieCompiler();
+      for (const compiler of [retained, fresh]) {
+        assert.ok(compiler.parts.replace([{
+          type: "part-model", id: "pulley",
+          root: { part: rigged, ...(mounted && { slot: { demand: { mount: "seat" } } }) },
+        }]).success);
+        const options = { tables: ["span"], sites: [] } as const;
+        const direct = compiler.model.prepare(source, options);
+        const published = compiler.model.compile(source);
+        assert.ok(direct.success && published.success);
+        const installed = compiler.model.prepare(published.value, options);
+        assert.ok(installed.success);
+        for (const reader of [direct.value, installed.value]) readers.push({ reader, x: mounted ? -0.6 : 0 });
+      }
+    }
+    retained.close();
+    for (const { reader, x } of readers) {
+      for (const slide of [0.25, 0, 0.25]) {
+        const answer = reader.read({ type: "span", line: "cord", state: { slide: [slide] } });
+        assert.ok(answer.success);
+        const { from, to, length } = answer.value.span;
+        assert.deepEqual(from, { x, y: 0.2, z: 0 });
+        assert.deepEqual(to, { x: x + 0.6, y: 0.2 + slide, z: 0 });
+        assert.ok(nclose(length, slide ? 0.65 : 0.6, 1e-12));
+      }
     }
   });
 

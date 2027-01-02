@@ -128,3 +128,13 @@ test("populates draw.fixed from mug reference values when height and diameter ar
   const bad = AutoMovieArchetypeDrinkware.part({ kind: "mug", diameter: -1 });
   assert.equal(bad.draw?.fixed?.diameter, -1);
 });
+
+test("direct Drinkware reference combines vessel dimensions and empty masses", () => {
+  const { mug, cup, glass, wineGlass, beerBottle, waterBottle, wineBottle } = AutoMovieArchetypeDrinkware.REFERENCE;
+  assert.equal(mug.height, 3.88 * 0.0254);
+  assert.equal(mug.diameter, 3.5 * 0.0254);
+  assert.equal(beerBottle.neckDiameter, 0.026);
+  assert.equal(Object.hasOwn(beerBottle, "mass"), false);
+  assert.deepEqual([mug.mass, cup.mass, glass.mass, wineGlass.mass, waterBottle.mass, wineBottle.mass],
+    [0.31, 0.18, 0.23, 0.19, 0.0225, 0.5]);
+});

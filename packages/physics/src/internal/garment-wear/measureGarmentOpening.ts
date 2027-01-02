@@ -23,16 +23,35 @@ export function measureGarmentOpening(
   let widest: readonly [number, number] | undefined;
   let gap: number = 0;
   let excess: number = -Infinity;
-  const siblings = new Map<number, number[]>();
-  for (const [hub, copy] of stitches) {
-    visit(hub, copy);
-    let row = siblings.get(hub);
-    if (!row) {
-      row = [];
-      siblings.set(hub, row);
+  // The cut numbers particles by first occurrence. Opening its seams
+  // therefore puts each hub's earlier copies immediately before this one.
+  let ordered = true;
+  for (let i = 1; i < stitches.length; ++i)
+    if (stitches[i]![0] < stitches[i - 1]![0]) {
+      ordered = false;
+      break;
     }
-    for (const other of row) visit(other, copy);
-    row.push(copy);
+  if (ordered) {
+    let first = 0;
+    for (let i = 0; i < stitches.length; ++i) {
+      const [hub, copy] = stitches[i]!;
+      if (hub !== stitches[first]![0]) first = i;
+      visit(hub, copy);
+      for (let j = first; j < i; ++j) visit(stitches[j]![1], copy);
+    }
+  } else {
+    // Interleaved hubs must keep their original visit order on ties.
+    const siblings = new Map<number, number[]>();
+    for (const [hub, copy] of stitches) {
+      visit(hub, copy);
+      let row = siblings.get(hub);
+      if (!row) {
+        row = [];
+        siblings.set(hub, row);
+      }
+      for (const other of row) visit(other, copy);
+      row.push(copy);
+    }
   }
   function visit(a: number, b: number): void {
     const distance: number = AutoMovieGeometryMath.hypot(

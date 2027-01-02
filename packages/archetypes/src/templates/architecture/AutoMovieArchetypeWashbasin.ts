@@ -1,3 +1,4 @@
+import { WASHBASIN_BANDS } from "../../internal/templates/washbasin/WASHBASIN_BANDS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
@@ -8,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { declareWashbasinPart } from "../../internal/templates/washbasin/declareWashbasinPart";
-import { AutoMovieArchetypeDraw } from "../../primitives/assembly/AutoMovieArchetypeDraw";
+
 import type { AutoMovieArchetypeMixer } from "./AutoMovieArchetypeMixer";
 
 /** A washbasin on a wall with a mixer tap. */
@@ -63,43 +64,10 @@ export namespace AutoMovieArchetypeWashbasin {
     leverTurn: "degrees",
   };
 
-  const KINGSTON_SOURCE = {
-    type: "web" as const,
-    title: "Kohler Kingston K-2005 wall-mount basin specification sheet",
-    address: "https://techcomm.kohler.com/techcomm/pdf/K-2005_spec_US-CA_Kohler_en.pdf" as const,
-    reads: "21-1/4 x 18-1/8 in (540 x 460 mm), basin 16 x 10 in (406 x 254 mm), basin depth 10-1/8 in (257 mm)",
-  } as const;
-
-  const TAP_SOURCE = {
-    type: "several" as const,
-    sources: [
-      {
-        type: "web" as const,
-        title: "Weinmann & Schanz, GROHE Eurosmart S-size washbasin mixer",
-        address: "https://weinmann-schanz.de/de/en/Plumbing/Brand-search/Grohe/Bath-fittings/Series/Eurosmart/Grohe-Eurosmart-S-size-washbasin-mixer-sid1384227.html" as const,
-      },
-      {
-        type: "web" as const,
-        title: "Galaxus, GROHE Eurosmart single-lever basin mixer S-size",
-        address: "https://www.galaxus.de/en/s4/product/grohe-eurosmart-single-lever-basin-mixer-s-size-bathroom-fittings-11042650" as const,
-      },
-    ],
-    reads: "146 to 169 mm high, the outlet 56 to 95 mm high, a projection of 106 to 109 mm",
-  } as const;
-
   /** The published figures and ranges of a washbasin. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>
-  > = {
-    width: AutoMovieArchetypeDraw.value("m", 0.54, KINGSTON_SOURCE),
-    depth: AutoMovieArchetypeDraw.value("m", 0.46, KINGSTON_SOURCE),
-    bowlWidth: AutoMovieArchetypeDraw.value("m", 0.406, KINGSTON_SOURCE),
-    bowlDepth: AutoMovieArchetypeDraw.value("m", 0.254, KINGSTON_SOURCE),
-    basinDepth: AutoMovieArchetypeDraw.value("m", 0.257, KINGSTON_SOURCE),
-    tapHeight: AutoMovieArchetypeDraw.band("m", 0.146, 0.169, TAP_SOURCE),
-    tapReach: AutoMovieArchetypeDraw.band("m", 0.106, 0.109, TAP_SOURCE),
-    tapOutlet: AutoMovieArchetypeDraw.band("m", 0.056, 0.095, TAP_SOURCE),
-  };
+  > = WASHBASIN_BANDS;
 
   /** What has a color of its own. */
   export type Colored = "body" | "fittings" | "lever";

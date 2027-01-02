@@ -3,8 +3,8 @@ import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMov
 import { CHARLIE_POCKETS } from "../../internal/templates/garments/AutoMovieArchetypeSkirt/garment-pattern/CHARLIE_POCKETS";
 import { SKIRT_BLOCK } from "../../internal/templates/garments/AutoMovieArchetypeSkirt/garment-skirt/SKIRT_BLOCK";
 import { declareSkirt } from "../../internal/templates/garments/AutoMovieArchetypeSkirt/garment-skirt/declareSkirt";
-import { declareSkirtDraft } from "../../internal/templates/garments/AutoMovieArchetypeSkirt/garment-skirt/declareSkirtDraft";
-import { declareSkirtFromSections } from "../../internal/templates/garments/AutoMovieArchetypeSkirt/garment-skirt/declareSkirtFromSections";
+import { declareSkirtDraft } from "../../internal/templates/garment-drafts/declareSkirtDraft";
+import { declareSkirtFromSections } from "../../internal/templates/garment-drafts/declareSkirtFromSections";
 import type { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 
 /** Unlined flared panels held at the waist, in metres, `+Y` up. */

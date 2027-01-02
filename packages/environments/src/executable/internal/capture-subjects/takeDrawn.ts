@@ -1,5 +1,5 @@
-import { findingLines } from "@automovie/config/findings";
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
+import { AutoMovieRenderCapture } from "@automovie/render";
 
 import type { IEnvironmentCaptureFault } from "./IEnvironmentCaptureFault";
 import { noteFaults } from "./noteFaults";
@@ -20,7 +20,7 @@ export function takeDrawn<Value, Finding extends IAutoMovieError, Fallback>(
   const value: NonNullable<Value | Fallback> | null = noteFaults(label, result, faults);
   if (value === null)
     throw new Error(
-      [`${label}: nothing is drawn`, ...findingLines(faults)].join("\n"),
+      [`${label}: nothing is drawn`, ...AutoMovieRenderCapture.findingLines(faults)].join("\n"),
       { cause: faults },
     );
   return value;

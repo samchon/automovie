@@ -94,7 +94,7 @@ export function declareHammerThrowPart(input: {
   const frame = AutoMovieArchetypePart.frame(
     {
       base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-      mount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+      mount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
       grip: AutoMovieArchetypeLocalFrame.port(gripSite.frame, "support"),
       head: AutoMovieArchetypeLocalFrame.port(headPoint.frame, "support"),
       tip: AutoMovieArchetypeLocalFrame.port(tip.frame, "support"),

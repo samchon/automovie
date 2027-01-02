@@ -1,3 +1,4 @@
+import { LIPSTICK_REFERENCE } from "./LIPSTICK_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLipstick } from "../../../../templates/props/AutoMovieArchetypeLipstick";
@@ -29,9 +30,9 @@ const { plus, less, times } = MEASURE;
  * off again.
  */
 export function declareLipstickPart(
-  params: AutoMovieArchetypeLipstick.IPartParams,
-  reference: Readonly<Record<"exposure" | "tipDiameter" | "mass", number>>,
+  params: AutoMovieArchetypeLipstick.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: Readonly<Record<"exposure" | "tipDiameter" | "mass", number>> = LIPSTICK_REFERENCE;
   const { caseLength: longCase, width: wideCase } = GROOMING_PROP_DRAW_BANDS.lipstick;
   const { capLength } = params;
   // The bullet follows the ring, and a coupling takes numbers.

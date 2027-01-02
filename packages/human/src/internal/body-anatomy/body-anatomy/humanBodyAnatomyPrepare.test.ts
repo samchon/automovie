@@ -6,7 +6,7 @@ import type {
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { expect, test } from "vitest";
+import { test } from "vitest";
 
 import { AutoMovieHumanBodyAnatomy } from "../../../generation/anatomy/AutoMovieHumanBodyAnatomy";
 import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
@@ -38,7 +38,7 @@ test.each(["averageWoman", "averageMan", "unequalWoman", "heavyMan"] as const)(
 test.each(["female", "male"] as const)("the share of fat of a %s person gives the mass at the person's own age", (sex): void => {
   for (const mass of [55, 80, 120]) for (const age of [20, 40, 60]) {
     const read: IHumanBodyDefinition = prepare({ sex, stature: STATURE, bodyFatPercentage: fat(mass, age, sex) }, age);
-    expect(read.mass).toBeCloseTo(mass, 6);
+    assert.ok(Math.abs(read.mass - mass) < 10 ** -6 / 2);
   }
 });
 

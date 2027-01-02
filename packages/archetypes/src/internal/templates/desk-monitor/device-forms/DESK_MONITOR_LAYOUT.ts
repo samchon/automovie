@@ -1,0 +1,18 @@
+export const DESK_MONITOR_LAYOUT = {
+  panelWidth: 0.55,
+  panelHeight: 0.33,
+  panelThickness: 0.025,
+  bezel: 0.008,
+  standHeight: 0.28,
+  sleeveHeight: 0.16,
+  columnTravel: 0.1,
+  columnWidth: 0.05,
+  baseWidth: 0.24,
+  baseDepth: 0.2,
+  baseThickness: 0.012,
+  tiltBack: 20,
+  tiltForward: 5,
+  buttonDiameter: 0.012,
+  buttonTravel: 0.001,
+  mass: 5,
+} as const;

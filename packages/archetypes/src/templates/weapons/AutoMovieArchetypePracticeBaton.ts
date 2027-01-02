@@ -1,3 +1,5 @@
+import { PRACTICE_BATON_REFERENCE } from "../../internal/templates/weapons/PRACTICE_BATON_REFERENCE";
+import { PRACTICE_BATON_MODELS } from "../../internal/templates/weapons/PRACTICE_BATON_MODELS";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declarePracticeBatonPart } from "../../internal/templates/weapons/declarePracticeBatonPart";
@@ -10,12 +12,10 @@ export namespace AutoMovieArchetypePracticeBaton {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
     diameter: "m", hold: "m", sweet: "m", gripLength: "m", length: "m", mass: "kg",
   };
-  export const REFERENCE: Readonly<Record<Shape | "mass", number>> = {
-    diameter: 1.25 * 0.0254, hold: 0.08, sweet: 0.14, mass: 0.45,
-  };
+  export const REFERENCE: Readonly<Record<Shape | "mass", number>> = PRACTICE_BATON_REFERENCE;
   export type Affordance = "grip" | "face";
   export type Model = "mp24" | "mp26";
-  export const MODELS = { mp24: { length: 24 * 0.0254, mass: 0.45 }, mp26: { length: 26 * 0.0254 } } as const;
+  export const MODELS = PRACTICE_BATON_MODELS;
   export type IParams = Readonly<Partial<Record<Dimension, number>>> & { readonly model?: Model; readonly id?: string };
   export type Colored = "shaft";
   export const COLORS: Readonly<Record<Colored, string>> = { shaft: "#2c2f33" };

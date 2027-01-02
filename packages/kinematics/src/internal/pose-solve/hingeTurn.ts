@@ -63,8 +63,8 @@ export function hingeTurn(
     if (sameBend && b !== 0 && arc > 0 && arc < Math.PI &&
       (root - phase) * b > 0) continue;
     // The current pose lies in the room. Only the first lift to each side can be nearest.
-    const positive: number = root < 0 ? root + period : root;
-    for (const turn of [positive, positive - period]) {
+    // Each lift is taken from the root itself, since adding and taking back a period loses bits.
+    for (const turn of [root, root + period, root - period]) {
       if (turn < least || turn > most) continue;
       if (
         best === null ||

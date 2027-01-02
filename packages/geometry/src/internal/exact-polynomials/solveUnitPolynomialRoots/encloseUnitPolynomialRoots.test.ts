@@ -1,6 +1,7 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { powerOfTwo } from "../../binary64/binary64Operations/powerOfTwo";
 import { encloseCubicLevel } from "../encloseCubicLevel";
 import { toMotionKeyFraction } from "../motionKeyFraction";
 import { projectCubicRoot } from "../projectCubicRoot";
@@ -11,6 +12,25 @@ const zero = { numerator: 0n, denominator: 1n };
 const one = { numerator: 1n, denominator: 1n };
 
 describe("encloseUnitPolynomialRoots", () => {
+  test("an overflowing squared duration cannot hide either direction of a finite crossing", () => {
+    const seconds = powerOfTwo(600);
+    const start = powerOfTwo(599);
+    const end = start + powerOfTwo(547);
+    // For -t + 2^-1000 t² the derivative is negative throughout.
+    // At start the excess over -start is 2^198. At its successor the
+    // quadratic term is below 2^200 while the linear drop is 2^547.
+    for (const sign of [1, -1]) {
+      const curve = Float64Array.of(0, -sign, sign * powerOfTwo(-1000), 0);
+      assert.deepEqual(encloseCubicLevel(curve, seconds, -sign * start), {
+        type: "polynomial", atStart: sign, afterStart: sign, atEnd: -sign,
+        interior: [{ start, end, count: 1, after: -sign }],
+      });
+      assert.deepEqual(encloseCubicLevel(curve, seconds, -sign * seconds), {
+        type: "polynomial", atStart: sign, afterStart: sign, atEnd: sign, interior: [],
+      });
+    }
+  });
+
   test("two crossings in one absolute bracket keep the negative local component", () => {
     const epoch: number = 9_007_199_254_740_992;
     const q: Float64Array = Float64Array.of(1, -2, 1, 0);

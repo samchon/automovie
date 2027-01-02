@@ -11,6 +11,7 @@ import type { IManifoldVertexSample } from "./IManifoldVertexSample";
 import { buildSkinArm } from "./buildSkinArm";
 import { buildSkinHead } from "./buildSkinHead";
 import { buildSkinLeg } from "./buildSkinLeg";
+import { hasCompleteHumanSketches } from "./hasCompleteHumanSketches";
 import { measureSkinRounds } from "./measureSkinRounds";
 import { packSketchRowSlab } from "./packSketchRowSlab";
 import { projectCollarOntoSmoothUnion } from "./projectCollarOntoSmoothUnion";
@@ -52,16 +53,6 @@ const PAIRED_PARTS = [
 
 const REQUIRED_BASE_PARTS: readonly string[] = [...SINGLE_PARTS, ...PAIRED_PARTS];
 
-/** Check whether `sketches` contains every required anatomical part of the full human skin. */
-function hasCompleteHumanSketches(
-  sketches: Readonly<Record<string, IHumanSkinSketch>>,
-): boolean {
-  for (let i: number = 0; i < REQUIRED_BASE_PARTS.length; ++i) {
-    if (sketches[REQUIRED_BASE_PARTS[i]!] === undefined) return false;
-  }
-  return true;
-}
-
 /** Stitch the skin directly from its section grids and bounded joining slabs. */
 export function buildSharedHumanSurface(
   sketches: Readonly<Record<string, IHumanSkinSketch>>,
@@ -69,7 +60,7 @@ export function buildSharedHumanSurface(
   phase?: (name: string) => void,
   notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IHumanSurface | Omit<IHumanSurface, "normals"> {
-  if (!hasCompleteHumanSketches(sketches)) {
+  if (!hasCompleteHumanSketches(sketches, REQUIRED_BASE_PARTS)) {
     const missing = REQUIRED_BASE_PARTS.filter((name) => sketches[name] === undefined);
     throw new RangeError("Missing parts of the skin: " + missing.join(", ") + ".");
   }

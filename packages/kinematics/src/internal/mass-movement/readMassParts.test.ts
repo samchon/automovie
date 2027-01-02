@@ -153,6 +153,36 @@ function makeSweep(linkCount: number, seed: number): AutoMovieKinematicsTreeSwee
 }
 
 describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
+  test("zero duration keeps gravity alone and a short step bounds both translation and spin", () => {
+    const zero = { x: 0, y: 0, z: 0 };
+    const part: IMassPart = {
+      body: 0, link: 0, mass: 2, spread: { x: 0, y: 1, z: 0 },
+      at: { position: zero, rotation: { ...zero, w: 1 } },
+    };
+    const step = 2 ** -16;
+    const unit = 64 * Number.EPSILON;
+    const sample = (t: number): IMassReading => ({
+      values: Float64Array.of(8 + 2 * t, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+      rates: Float64Array.of(2, 0, 0, 0, 0, 0, 0, 0, 4, 0, -4, 0),
+    });
+    const begin = sample(0);
+    const end = sample(step);
+    for (const last of [false, true]) {
+      const still = readMassLoad([part], { ...zero, y: -8 }, begin, begin, 0, last);
+      assert.deepEqual(still.force, { ...zero, y: 16 });
+      assert.deepEqual(still.moment, zero);
+      assert.deepEqual(still.rounding, { force: 16 * unit, moment: 0 });
+      for (const middle of [undefined, { share: 0.5, rates: sample(step / 2).rates }]) {
+        const moving = readMassLoad([part], zero, begin, end, step, last, middle);
+        assert.deepEqual(moving.centre, { ...zero, x: last ? 8 + 2 * step : 8 });
+        assert.deepEqual(moving.force, zero);
+        assert.deepEqual(moving.moment, zero);
+        // Rate error is ten rounding units per second, scaled by mass and twice the spread.
+        assert.deepEqual(moving.rounding, { force: 40 * unit / step, moment: 80 * unit / step });
+      }
+    }
+  });
+
   test("translation of a short uniform motion adds no force or moment", (): void => {
     const zero = { x: 0, y: 0, z: 0 };
     const gravity = { x: 0, y: -9.81, z: 0 };

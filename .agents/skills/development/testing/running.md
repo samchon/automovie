@@ -1,6 +1,6 @@
 # Running and checking
 
-Use these procedures in the [verification round](../workflow.md#rounds). Run no benchmark, profile or wall-clock timing on the development host without an explicit user order, including in a harness.
+Use these procedures in the [verification round](../workflow.md#rounds). Follow the [measurement limits](../../optimization/measurement.md#find-the-cause) for benchmarks, profiles and wall-clock timing.
 
 ## Type checking
 

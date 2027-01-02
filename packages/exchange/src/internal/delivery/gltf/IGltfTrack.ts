@@ -10,8 +10,6 @@ import type { IGltfOutput } from "./IGltfOutput";
 export interface IGltfTrack {
   /** Provider metadata and mandatory times. */
   readonly channel: IAutoMovieExportSource.IChannel;
-  /** Index into the provider's sample. */
-  readonly slot: number;
   /** Recipient node index. */
   readonly node: number;
   /** Optical property resolved through this frame, when present. */

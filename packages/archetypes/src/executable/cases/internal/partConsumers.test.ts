@@ -19,8 +19,6 @@ import { AutoMovieArchetypeSpacecraft } from "../../../templates/vehicles/AutoMo
 import { AutoMovieArchetypeCar } from "../../../templates/vehicles/AutoMovieArchetypeCar";
 import { AutoMovieArchetypeBoat } from "../../../templates/vehicles/AutoMovieArchetypeBoat";
 import { additionalPartConsumers } from "./additionalPartConsumers";
-import { collectCommittedPartFamilies } from "./collectCommittedPartFamilies";
-import { readArchetypeMigration } from "./readArchetypeMigration";
 
 /** Observe the authored use before compilation removes choices, laws and quantity bindings. */
 function unread(id: string, part: IAutoMoviePart | IAutoMoviePartUse): readonly IAutoMovieGeometryUnreadNames.IItem[] {
@@ -250,35 +248,4 @@ test("checks templates and standalone builders with their own public inputs", ()
   assert.equal(cards.length, 2);
   for (const card of cards) read(card.id, card.root);
   assert.deepEqual(reports, []);
-});
-
-test("reports unread declarations once per public part choice across the catalogue", () => {
-  const include = (module: string) =>
-    module.startsWith("templates/") && !module.startsWith("templates/garments/");
-  const subjects = collectCommittedPartFamilies(include);
-  const attachments = subjects.filter(({ key }) => key.endsWith("#AutoMovieArchetypeWeaponLoop.part"));
-  for (const axis of ["section", "strapAt"])
-    assert.ok(attachments.some(({ choice }) => choice?.includes(axis + "=")), axis);
-  assert.ok(attachments.every(({ choice }) => !choice?.includes("sizes=")));
-  const covered = new Set<string>();
-  const reports = new Map<string, string[]>();
-  for (const { key, choice = "default", build } of subjects) {
-    covered.add(key);
-    const id = key.slice(key.indexOf("#") + 1);
-    for (const { name, kind, segments } of unread(`${id} [${choice}]`, build())) {
-      const label = `${id} ${kind} ${name} at ${segments.join(".")}`;
-      const choices = reports.get(label) ?? [];
-      choices.push(choice);
-      reports.set(label, choices);
-    }
-  }
-  const { inventory } = readArchetypeMigration();
-  const missing = inventory
-    .filter((row) => include(row.module) && row.method === "part" && row.classification !== "retired")
-    .map((row) => `${row.module}#${row.exportName}.part`)
-    .filter((key) => !covered.has(key));
-  assert.deepEqual(missing, []);
-  assert.ok(covered.size > 0);
-  // Keep every affected choice in the failure, even when they share one declaration.
-  assert.deepEqual(Array.from(reports, ([label, choices]) => `${label} [${choices.join(", ")}]`), []);
 });

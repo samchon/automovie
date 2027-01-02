@@ -6,7 +6,8 @@ import type { ISeparationGap } from "./ISeparationGap";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
 import { roundSeparationGrid } from "./roundSeparationGrid";
 import { sphereSeparationGrid } from "./sphereSeparationGrid";
-import { upperSum } from "./upperSum";
+import { lowerSum } from "../binary64/directedOperations/lowerSum";
+import { upperSum } from "../binary64/directedOperations/upperSum";
 
 /**
  * Enclose the distance of two placed centres less both radii.
@@ -134,9 +135,4 @@ export function boundSphereSeparation(
   );
   roundSeparationGrid(placed, out, within, witness, middle);
   return out.near === out.far ? undefined : placed;
-}
-
-function lowerSum(a: number, b: number): number {
-  const result: number = -upperSum(-a, -b);
-  return result === 0 ? 0 : result;
 }

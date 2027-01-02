@@ -1,4 +1,4 @@
-import { trialSetting } from "@automovie/config/test-inputs";
+import { trialSetting } from "@automovie/config";
 import type { IAutoMovieStaging } from "@automovie/interface";
 
 /** What all stagings of the trial share. No pair of bodies keeps a distance. */

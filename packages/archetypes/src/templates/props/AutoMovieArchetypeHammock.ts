@@ -1,3 +1,6 @@
+import { HAMMOCK_REFERENCE } from "../../internal/templates/hammock/HAMMOCK_REFERENCE";
+import { HAMMOCK_BUILD } from "../../internal/templates/hammock/HAMMOCK_BUILD";
+import { HAMMOCK_COLORS } from "../../internal/templates/hammock/HAMMOCK_COLORS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareHammockPart } from "../../internal/templates/hammock/declareHammockPart";
@@ -21,34 +24,16 @@ export namespace AutoMovieArchetypeHammock {
     | "swing"
     | "mass";
   /** Default colours. */
-  export const COLORS: Readonly<Record<"cloth" | "post" | "bar" | "rope", string>> = {
-    cloth: "#d8c9a8",
-    post: "#6b4a2f",
-    bar: "#7a5a3b",
-    rope: "#c2b08a",
-  };
+  export const COLORS: Readonly<Record<"cloth" | "post" | "bar" | "rope", string>> = HAMMOCK_COLORS;
   /** Build parameters of the ropes and cloth. */
   export interface IBuild {
     readonly ropes: readonly number[];
     readonly cloth: number;
   }
   /** Default build data. */
-  export const BUILD: Readonly<IBuild> = { ropes: [-1, 0, 1], cloth: 0.5 };
+  export const BUILD: Readonly<IBuild> = HAMMOCK_BUILD;
   /** Reference values. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    span: 3.5,
-    anchorHeight: 2.1,
-    postDiameter: 0.09,
-    bedLength: 2,
-    bedWidth: 1.2,
-    bedThickness: 0.04,
-    barHeight: 0.75,
-    sag: 0.25,
-    barDiameter: 0.03,
-    ropeDiameter: 0.008,
-    swing: 60,
-    mass: 10,
-  };
+  export const REFERENCE: Readonly<Record<Dimension, number>> = HAMMOCK_REFERENCE;
   /** Units of each dimension. */
   export const UNITS: Readonly<Record<Dimension, string>> = {
     span: "m",
@@ -84,7 +69,7 @@ export namespace AutoMovieArchetypeHammock {
     readonly colors?: Readonly<Partial<Record<"cloth" | "post" | "bar" | "rope", string>>>;
   }
   /** Declare a hammock standing between two posts along X. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareHammockPart(params, REFERENCE, BUILD, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHammockPart(params);
   }
 }

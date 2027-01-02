@@ -1,7 +1,7 @@
+import { HAMMER_THROW_BANDS } from "../../../internal/templates/sport-equipment/HAMMER_THROW_BANDS";
 import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { declareHammerThrowPart } from "../../../internal/templates/sport-equipment/declareHammerThrowPart";
-import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 
 /** Declares the hammer of the hammer throw, a metal head on a wire. */
 export namespace AutoMovieArchetypeHammerThrow {
@@ -18,11 +18,8 @@ export namespace AutoMovieArchetypeHammerThrow {
   export const UNITS: Readonly<Record<Dimension, "m" | "kg">> = {
     length: "m", diameter: "m", handleDiameter: "m", handleWidth: "m", handleDepth: "m", braceDiameter: "m", wireDiameter: "m", mass: "kg",
   };
-  const source = { type: "web" as const, title: "World Athletics Competition and Technical Rules, 2020 edition", address: "https://athletics.lv/file/download/61151", reads: "Technical Rule 36.4 to 36.8, the hammer" } as const;
-  export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>> = {
-    men: { diameter: AutoMovieArchetypeDraw.band("m", 0.11, 0.13, source) },
-    women: { diameter: AutoMovieArchetypeDraw.band("m", 0.095, 0.11, source) },
-  };
+
+  export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>> = HAMMER_THROW_BANDS;
   export interface IPartParams extends Readonly<Partial<Record<Exclude<Dimension, "mass"> | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly kind?: Kind;
     readonly material?: string;
@@ -34,4 +31,3 @@ export namespace AutoMovieArchetypeHammerThrow {
   }
   export const CHOICES = { kind: ["men", "women"] as const } as const;
 }
-

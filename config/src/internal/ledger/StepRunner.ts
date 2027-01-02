@@ -42,6 +42,7 @@ export default class StepRunner extends TestRunner {
     const stops = readJsonLines<IUnitStep>(path.join(this.folder, "stopped.jsonl"))
       .filter((step) => step.file === name);
     this.attempt = stops.length + 1;
+    Object.assign(file.meta, { unitAttempt: { attempt: this.attempt, worker: process.pid } });
     const names = new Set<string>();
     for (const stop of stops)
       if (stop.id !== undefined) names.add(JSON.stringify([stop.id, stop.name]));
@@ -65,6 +66,9 @@ export default class StepRunner extends TestRunner {
   override async onBeforeRunTask(test: RunnerTestCase): Promise<void> {
     const name = nameTask(test);
     const restored = this.replay?.(test, name);
+    // Restoration installs the earlier metadata. Label the new emission
+    // after that transfer without changing the original result or duration.
+    Object.assign(test.meta, { unitAttempt: { attempt: this.attempt, worker: process.pid } });
     await super.onBeforeRunTask(test);
     if (restored) this.begin(test.file, { id: test.id, name, phase: "restored" });
     else if (test.mode === "run" || test.mode === "queued") {
@@ -122,6 +126,7 @@ export default class StepRunner extends TestRunner {
     const record: IUnitStep = {
       file: relativeFile(this.config.root, file.filepath),
       ...step,
+      worker: process.pid,
       attempt: this.attempt,
       at: now(),
     };

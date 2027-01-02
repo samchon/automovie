@@ -177,7 +177,6 @@ export async function renderVideoImplementation(
       if (index !== -1) waiting.splice(index, 1);
       if (
         receipt.seconds !== undefined &&
-        (receipt.stage === "draw-frame" || receipt.stage === "draw-pass" || receipt.stage === "draw-flow") &&
         !waiting.some((item) => item.seconds === receipt.seconds)
       ) frameAtSecond.delete(receipt.seconds);
       progress.acknowledged = receipt;
@@ -571,6 +570,7 @@ export async function renderVideoImplementation(
         IAutoMovieDrawnVideoResult | null
       > = await props.host.render.AutoMovieRenderVideo.renderDrawnVideo({
         session,
+        rasterHost: { digestSha256: hashBytes },
         spec: delivery.encoding,
         frameDir: scratch.split(path.sep).join("/"),
         outputPath: candidate,

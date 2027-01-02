@@ -42,6 +42,7 @@ export function releasedMembers({
           body,
           interval,
         );
+        if (apart.size === 0 && releases.length === 0) continue;
         const free: readonly string[] = joints
           .map(({ id }) => id)
           .filter(

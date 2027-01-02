@@ -81,39 +81,9 @@ export function writeMotionContent(
         }
       : heldMap(holder);
     if (map === null) return false;
-    const reverse: IRootMap = {
-      hand: map.hand,
-      left: inverse(map.left),
-      right: inverse(map.right),
-      origin: map.from,
-      from: map.origin,
-    };
-    writeMapped(coverTime(place, time), "m", map, reverse);
-    writeMapped(coverTime(attitude, time), "share", map, reverse);
+    writeCurve(mapRootCurve(coverTime(place, time), map), "m", 1);
+    writeCurve(mapRootCurve(coverTime(attitude, time), map), "share", 1);
     return true;
-  }
-
-  // A translation can round two distinct world coordinates to one local
-  // value. When inversion loses a bit, also compare the original curve
-  // and the transform that produced this local representation.
-  function writeMapped(
-    original: IAutoMovieStagedCurve,
-    unit: AutoMovieStagingUnit,
-    map: IRootMap,
-    reverse: IRootMap,
-  ): void {
-    const mapped = mapRootCurve(original, map);
-    writeCurve(mapped, unit, 1);
-    const restored = mapRootCurve(mapped, reverse);
-    if (original.coefficients.every((value, i) => Object.is(value, restored.coefficients[i])) &&
-      (!original.terminal || original.terminal.every((value, i) => Object.is(value, restored.terminal?.[i]))))
-      return;
-    content.text("original", map.hand);
-    content.place(map.from);
-    content.place(map.origin);
-    content.attitude(map.left);
-    content.attitude(map.right);
-    writeCurve(original, unit, 1);
   }
 
   /** A held root is stated in the axes of a link of its holder. */

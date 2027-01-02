@@ -79,26 +79,29 @@ export function prepareCrowdViews(
       if (group) group.slots.push(seat.slot);
       else groups.set(key, { path: seat.path, carrier: carrierOf(seat), slots: [seat.slot] });
     }
-    const carriers: readonly IAutoMovieFilmView.ICarrier[] = [...groups.values()].flatMap(
+    const ordered = [...groups.values()];
+    const carriers: readonly IAutoMovieFilmView.ICarrier[] = ordered.flatMap(
       ({ path, carrier, slots }) => {
         const link: ReturnType<typeof linkOf> = carrier ? carrier.link : rideLinkOf(path);
         return link ? [{ slots, ...link }] : [];
       },
     );
-    return { crowd, groups: [...groups.values()], carriers };
+    return { crowd, groups: ordered, carriers };
   });
   return {
     rides: prepared.some(({ groups }) => groups.length > 0),
     read: (second, moved, table) => {
-      const bodies: Map<string, ISceneReader.IMoved> = new Map();
-      if (followsBodies)
+      let bodies: Map<string, ISceneReader.IMoved> | undefined;
+      if (followsBodies && moved.length > 0) {
+        bodies = new Map();
         for (const item of moved) {
           const key: string = JSON.stringify(item.placement.path);
           if (!bodies.has(key)) bodies.set(key, item);
         }
+      }
       function deltaOf({ path, carrier }: IGroup): IAutoMovieRigidTransform | undefined {
         const body: ISceneReader.IMoved | undefined = carrier
-          ? bodies.get(carrier.key)
+          ? bodies?.get(carrier.key)
           : undefined;
         if (!carrier || !body) return table?.deltaForPath(path);
         const at: IAutoMovieRigidTransform | null =
@@ -109,10 +112,11 @@ export function prepareCrowdViews(
       }
       return prepared.map(({ crowd, groups, carriers }): IAutoMovieFilmView.IPopulation => {
         // A riding table gives one object for all paths on one place.
-        const carried: Map<IAutoMovieRigidTransform, number[]> = new Map();
+        let carried: Map<IAutoMovieRigidTransform, number[]> | undefined;
         for (const group of groups) {
           const delta: IAutoMovieRigidTransform | undefined = deltaOf(group);
           if (!delta) continue;
+          carried ??= new Map();
           const slots: number[] | undefined = carried.get(delta);
           if (slots) slots.push(...group.slots);
           else carried.set(delta, [...group.slots]);
@@ -120,7 +124,7 @@ export function prepareCrowdViews(
         return {
           crowd,
           second,
-          carried: [...carried].map(([delta, slots]) => ({ slots, delta })),
+          carried: carried ? Array.from(carried, ([delta, slots]) => ({ slots, delta })) : [],
           carriers,
         };
       });

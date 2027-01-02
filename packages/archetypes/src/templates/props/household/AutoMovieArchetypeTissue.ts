@@ -1,3 +1,5 @@
+import { TISSUE_REFERENCE } from "../../../internal/templates/tissue/TISSUE_REFERENCE";
+import { TISSUE_COLORS } from "../../../internal/templates/tissue/TISSUE_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -20,9 +22,7 @@ export namespace AutoMovieArchetypeTissue {
   export type Colored = "sheet";
 
   /** The authored colours, as `#rrggbb`. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    sheet: "#f6f4f0",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = TISSUE_COLORS;
 
   /** Measured inputs for the selected specimen. */
   export interface IParams {
@@ -47,12 +47,7 @@ export namespace AutoMovieArchetypeTissue {
   };
 
   /** Reference specimen measurements in metres and kilograms. */
-  export const REFERENCE: Readonly<Pick<IParams, "length" | "width" | "thickness" | "mass">> = {
-    length: 0.203,
-    width: 0.213,
-    thickness: 0.0005,
-    mass: 0.0016,
-  };
+  export const REFERENCE: Readonly<Pick<IParams, "length" | "width" | "thickness" | "mass">> = TISSUE_REFERENCE;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -70,7 +65,7 @@ export namespace AutoMovieArchetypeTissue {
    *
    * @param params What differs from {@link REFERENCE}.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareTissuePart(params, REFERENCE, COLORS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTissuePart(params);
   }
 }

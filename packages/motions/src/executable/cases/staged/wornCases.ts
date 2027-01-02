@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeFingerRing, AutoMovieArchetypeNecktie, AutoMovieArchetypeSpectacles, AutoMovieArchetypeWatch } from "@automovie/archetypes";
-import type { IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieModelDeclaration, IAutoMoviePartModel, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMoviePartModel, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
@@ -86,7 +86,7 @@ function adjusted(name: string, { thing, id, from, to, grip, second, pace: [reac
   });
 }
 
-function placed(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel, values?: readonly IAutoMovieStagingValue[]): IPlacedModel {
+function placed(declaration: IAutoMoviePartModel, values?: readonly IAutoMovieStagingValue[]): IPlacedModel {
   return inHand.lying(declaration, { at: ORIGIN, ...(values === undefined ? {} : { values }) });
 }
 

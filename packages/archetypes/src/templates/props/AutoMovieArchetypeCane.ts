@@ -1,3 +1,4 @@
+import { CANE_REFERENCE } from "../../internal/templates/cane/aid-parts/CANE_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import { declareCanePart } from "../../internal/templates/cane/aid-parts/declareCanePart";
@@ -7,7 +8,6 @@ import { CANE_COLORS } from "../../internal/templates/cane/mobility-aid-geometry
 import type { IMobilityAidInputs } from "../../internal/templates/cane/mobility-aid-geometry/IMobilityAidInputs";
 
 import { MOBILITY_AID_UNITS } from "../../internal/templates/cane/mobility-aid-geometry/MOBILITY_AID_UNITS";
-
 
 export namespace AutoMovieArchetypeCane {
   /** Detail level shared by this template's authored parameter records. */
@@ -21,8 +21,8 @@ export namespace AutoMovieArchetypeCane {
    * It stands on its rubber foot with its handle toward `+Z`. The reference mass holds
    * for the reference sizes, and any other cane weighs by its matter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCanePart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCanePart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -121,9 +121,5 @@ export namespace AutoMovieArchetypeCane {
    */
   export const REFERENCE: Readonly<
     Pick<IHandleParams, "handleLength" | "handleDiameter" | "mass">
-  > = {
-    handleDiameter: 0.032,
-    handleLength: 0.13,
-    mass: 0.39,
-  };
+  > = CANE_REFERENCE;
 }

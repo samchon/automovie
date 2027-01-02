@@ -5,8 +5,7 @@ import type {
 
 import { AutoMovieArchetypeGarmentClosure } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentClosure";
 import type { AutoMovieArchetypeShirt } from "../../../../../templates/garments/AutoMovieArchetypeShirt";
-import { collarPart } from "./collarPart";
-import { cuffPart } from "./cuffPart";
+import { AutoMovieArchetypeShirtTrim } from "../../../../../templates/garments/AutoMovieArchetypeShirtTrim";
 import { shirtHemPlies } from "./shirtHemPlies";
 import { shirtPatch } from "./shirtPatch";
 import { shirtPocket } from "./shirtPocket";
@@ -49,7 +48,7 @@ export function shirtStyle(
         ),
         solids: [],
       }
-    : cuffPart({
+    : AutoMovieArchetypeShirtTrim.cuffs({
         left: params.left,
         ...(params.right === undefined ? {} : { right: params.right }),
         ...(closed ? {} : { button }),
@@ -68,7 +67,7 @@ export function shirtStyle(
     ...(attachedWaist ? { attachedWaist: true } : {}),
     ...(closed ? { closed: true } : attachedWaist ? {} : { lapped: "stand" as const }),
     ...(collar === undefined ? {} : {
-      neck: collarPart({
+      neck: AutoMovieArchetypeShirtTrim.collar({
         body: params,
         collar,
         ...(closed || attachedWaist ? {} : { lap: params.placket }),

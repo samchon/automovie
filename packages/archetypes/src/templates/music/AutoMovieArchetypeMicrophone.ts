@@ -128,7 +128,7 @@ export namespace AutoMovieArchetypeMicrophone {
   }[Own];
 
   /** A microphone or stand as a composable part. */
-  export function part(params: IPartParams = { kind: "handheld" }): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareMicrophonePart(params);
   }
 }

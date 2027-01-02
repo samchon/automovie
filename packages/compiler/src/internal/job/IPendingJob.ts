@@ -6,7 +6,7 @@ import type { IJobOffer } from "./IJobOffer";
 export interface IPendingJob {
   readonly work: ReturnType<AutoMovieCompiler["runJob"]>;
   /** A bounded caller can stop only work under the same allowance. */
-  readonly checkpoint?: IAutoMovieCompilerJobRequest.ITrial["checkpoint"];
+  readonly budget?: IAutoMovieCompilerJobRequest.ITrial;
   readonly limit: number;
   readonly replace: boolean;
   readonly verify: IAutoMovieCompilerJobRequest["verify"];

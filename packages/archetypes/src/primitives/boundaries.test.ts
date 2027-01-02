@@ -190,8 +190,7 @@ test("active primitive imports use only @automovie/interface, own helpers and pu
         ownDirectories.add(directory);
         continue;
       }
-      // Transitional unexported public declarations remain importable until caller migration.
-      if (inside(PUBLIC_ROOT, target) && fs.existsSync(target)) continue;
+      if (inside(PUBLIC_ROOT, target) && isIndex(target) && fs.existsSync(target)) continue;
       violations.push(`${path.relative(PUBLIC_ROOT, file)}: disallowed target ${specifier}`);
     }
     if (ownDirectories.size > 1) {

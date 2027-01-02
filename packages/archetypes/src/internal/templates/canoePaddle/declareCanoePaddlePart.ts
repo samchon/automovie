@@ -166,7 +166,7 @@ export function declareCanoePaddlePart(params: ICanoePaddlePartInput = {}): IAut
       radius: knob,
     }),
     tip: AutoMovieArchetypeContact.pad({
-      frame: AutoMovieArchetypeLocalFrame.facing([tip, 0, 0], [-1, 0, 0]),
+      frame: AutoMovieArchetypeLocalFrame.facing([tip, 0, 0], [-1, 0, 0], [0, 0, 1]),
       width: prod(2 * blade.tip.half, bladeWidth),
       depth: bladeThickness,
     }),

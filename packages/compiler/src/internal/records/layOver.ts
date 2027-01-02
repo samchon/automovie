@@ -23,7 +23,7 @@ export function layOver(
     const existing: IRoot | undefined = forest.roots.get(root.key);
     const hasTold: boolean = root.told !== undefined && root.told.length > 0;
     const sameAdmission: boolean = hasTold
-      ? equalValues(forest.admissions.get(root.key), root.told, false, request.store.activeTrial?.debit)
+      ? equalValues(forest.admissions.get(root.key), root.told, false, request.store.activeTrial?.debit.bind(request.store.activeTrial))
       : !forest.admissions.has(root.key);
     if (
       sameAdmission &&
@@ -46,7 +46,7 @@ export function layOver(
       }
     }
     if (!next) {
-      next = overlayForest(forest, root, ++request.store.stamps);
+      next = overlayForest(forest, root, ++request.store.stamps, request.store.activeTrial);
       if (!hasTold) versions.set(root.key, next);
     }
     next.used = request.number;

@@ -9,6 +9,7 @@ import type { ICertifiedModelLod } from "../model-lod/ICertifiedModelLod";
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IImageProxy } from "./IImageProxy";
+import { frameQuaternion } from "./frameQuaternion";
 import { planImageProxy } from "./planImageProxy";
 
 const CANONICAL_MAX_ROTATION_DEGREES: number =
@@ -704,17 +705,4 @@ function extractUniformSimilarity(
   return null;
 }
 
-function frameQuaternion(
-  dir: { readonly x: number; readonly y: number; readonly z: number },
-  up: { readonly x: number; readonly y: number; readonly z: number },
-): THREE.Quaternion {
-  const zAxis: THREE.Vector3 = new THREE.Vector3(dir.x, dir.y, dir.z).normalize();
-  const yAxis: THREE.Vector3 = new THREE.Vector3(up.x, up.y, up.z).normalize();
-  const xAxis: THREE.Vector3 = new THREE.Vector3()
-    .crossVectors(yAxis, zAxis)
-    .normalize();
-  yAxis.crossVectors(zAxis, xAxis).normalize();
-  return new THREE.Quaternion().setFromRotationMatrix(
-    new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis),
-  );
-}
+

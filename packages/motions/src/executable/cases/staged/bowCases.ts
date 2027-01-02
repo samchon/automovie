@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeCello, AutoMovieArchetypeViolin, AutoMovieArchetypeViolinBow } from "@automovie/archetypes";
-import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type { IAutoMovieInstantReference, IAutoMoviePartModel, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
@@ -115,7 +115,7 @@ function cello(name: string, first: number): IStagedCase {
   }));
 }
 
-function bow(declared: () => Parameters<typeof placeModel>[0]["declaration"]): IPlacedModel {
+function bow(declared: () => IAutoMoviePartModel): IPlacedModel {
   return inHand.loose(declared());
 }
 

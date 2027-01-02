@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { averageRotationsChordal } from "./averageRotationsChordal";
 import { axisAngle } from "./quaternion/axisAngle";
+import { multiply } from "./quaternion/multiply";
 import { relativeQuaternionAngle } from "./relativeQuaternionAngle";
 
 describe("averageRotationsChordal", (): void => {
@@ -75,6 +76,34 @@ describe("averageRotationsChordal", (): void => {
     const perturbed = averageRotationsChordal(rots, [9, 9, 9, 1.01, 1, 1, 1, 1, 1, 1, 1, 1]);
     assert.ok(perturbed !== null);
     assert.ok(relativeQuaternionAngle(0, 0, 0, 1, perturbed) <= 1e-12);
+  });
+
+  test("conjugates the chordal mean and chooses the half turn along the summed axes", (): void => {
+    const rawQ: IAutoMovieQuaternion = axisAngle({ x: 1, y: 2, z: -1 }, 37);
+    const qNorm: number = Math.hypot(rawQ.x, rawQ.y, rawQ.z, rawQ.w);
+    const q: IAutoMovieQuaternion = { x: rawQ.x / qNorm, y: rawQ.y / qNorm, z: rawQ.z / qNorm, w: rawQ.w / qNorm };
+    const inverse: IAutoMovieQuaternion = { x: -q.x, y: -q.y, z: -q.z, w: q.w };
+    const rotate = (r: IAutoMovieQuaternion): IAutoMovieQuaternion => multiply(multiply(q, r), inverse);
+    const base: readonly IAutoMovieQuaternion[] = [
+      axisAngle({ x: 0, y: 0, z: 1 }, 20),
+      axisAngle({ x: 1, y: 0, z: 0 }, 55),
+      axisAngle({ x: 0, y: 1, z: 0 }, 80),
+    ];
+    const weights: readonly number[] = [1, 2, 1.5];
+    const mean = averageRotationsChordal(base, weights);
+    const conjugated = averageRotationsChordal(base.map(rotate), weights);
+    assert.ok(mean !== null && conjugated !== null);
+    const expected = rotate(mean!);
+    const error: number = relativeQuaternionAngle(-expected.x, -expected.y, -expected.z, expected.w, conjugated!);
+    assert.ok(error <= 1e-12, `conjugation angle error ${error}`);
+    // Two rotations either side of a half turn about Z average to that half turn, with scalar part zero.
+    const half = averageRotationsChordal([
+      axisAngle({ x: 0, y: 0, z: 1 }, 170),
+      axisAngle({ x: 0, y: 0, z: 1 }, 190),
+    ], [1, 1]);
+    assert.ok(half !== null);
+    assert.ok(Math.abs(half!.w) <= 1e-12, `half turn w ${half!.w}`);
+    assert.ok(relativeQuaternionAngle(-half!.x, -half!.y, -half!.z, half!.w, axisAngle({ x: 0, y: 0, z: 1 }, 180)) <= 1e-12);
   });
 
   test("uses exact summation fallback so lost small addends return null and tiny unique surplus returns identity", (): void => {

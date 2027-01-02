@@ -3,7 +3,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieDeclaration,
-  IAutoMovieStagingRidingSupport,
+  IAutoMovieStaging,
 } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
@@ -74,6 +74,7 @@ export function composeSession(
     (partModelQueries ??= registerPartModelQueries({
       register: targetRegistry.register,
       seen: database.seen,
+      store: database.store,
     }));
   let models: readonly IAutoMovieCompilerModelProvider[] | undefined;
   function providers(): readonly IAutoMovieCompilerModelProvider[] {
@@ -112,28 +113,19 @@ export function composeSession(
     }
     return productTargets.get(target)?.has(product) === true;
   };
-  const activePartSceneRidingSupports = new Map<
-    string,
-    readonly IAutoMovieStagingRidingSupport[]
-  >();
-  const withPartSceneRidingSupports = <T>(
-    stagingId: string,
-    supports: readonly IAutoMovieStagingRidingSupport[],
-    fn: () => T,
-  ): T => {
-    const previous = activePartSceneRidingSupports.get(stagingId);
-    activePartSceneRidingSupports.set(stagingId, supports);
-    try {
-      return fn();
-    } finally {
-      if (previous === undefined) activePartSceneRidingSupports.delete(stagingId);
-      else activePartSceneRidingSupports.set(stagingId, previous);
-    }
-  };
-  const readPartSceneRidingSupports = (
-    stagingId: string,
-  ): readonly IAutoMovieStagingRidingSupport[] | undefined =>
-    activePartSceneRidingSupports.get(stagingId);
+  const activeScenes = new Map<IAutoMovieStaging, IServiceHost.PartSceneBindings>();
+  const withPartSceneRidingSupports: NonNullable<IServiceHost["withPartSceneRidingSupports"]> =
+    (staging, bindings, run) => {
+      const previous = activeScenes.get(staging);
+      activeScenes.set(staging, bindings);
+      try {
+        return run();
+      } finally {
+        if (previous) activeScenes.set(staging, previous);
+        else activeScenes.delete(staging);
+      }
+    };
+  const readPartSceneRidingSupports = (staging: IAutoMovieStaging) => activeScenes.get(staging);
   const host: IServiceHost = {
     waters: {},
     database,

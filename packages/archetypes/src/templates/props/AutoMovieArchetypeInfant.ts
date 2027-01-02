@@ -1,3 +1,4 @@
+import { INFANT_REFERENCE } from "../../internal/templates/infant/handheld-accessories/INFANT_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSqueeze, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { INFANT_COLORS } from "../../internal/templates/infant/handheld-accessories/INFANT_COLORS";
@@ -5,7 +6,6 @@ import { INFANT_COLORS } from "../../internal/templates/infant/handheld-accessor
 import { INFANT_UNITS } from "../../internal/templates/infant/handheld-accessories/INFANT_UNITS";
 
 import { declareInfantPart } from "../../internal/templates/infant/handheld-accessories/declareInfantPart";
-
 
 export namespace AutoMovieArchetypeInfant {
   /** Detail level shared by this template's authored parameter records. */
@@ -84,14 +84,7 @@ export namespace AutoMovieArchetypeInfant {
    */
   export const REFERENCE: Readonly<
     Record<Exclude<Dimension, "back" | "neck">, number>
-  > = {
-    length: 0.46,
-    head: 0.12,
-    width: 0.14,
-    depth: 0.12,
-    mass: 4,
-    headMass: 1,
-  };
+  > = INFANT_REFERENCE;
 
   /** A size of a part in metres or degrees, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -110,7 +103,7 @@ export namespace AutoMovieArchetypeInfant {
   }
 
   /** Declare a swaddled infant standing on its seat with `neck` hinge and support sites. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareInfantPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareInfantPart(params);
   }
 }

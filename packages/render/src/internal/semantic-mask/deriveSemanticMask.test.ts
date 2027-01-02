@@ -33,8 +33,8 @@ function maskOf(input: IAutoMovieRenderContent = subject()): IAutoMovieSemanticM
 describe("derived semantic mask", (): void => {
   test("population slots and explicit drawables share one semantic identity space", (): void => {
     const populations = [
-      { id: "α", count: 3, heroes: [{ slot: 1, actor: "a" }] },
-      { id: "β", count: 1, heroes: [] },
+      { id: "α", count: 3, anonymousCount: 2, heroes: [{ slot: 1, actor: "a" }] },
+      { id: "β", count: 1, anonymousCount: 1, heroes: [] },
     ] as unknown as readonly IAutoMovieCompiledPopulation[];
     const drawable = (id: string) => ({ id, kind: "custom", label: null, owner: null, nodes: ["ink"] });
     const valid = [drawable("population-slot:α#1"), drawable("other")];
@@ -93,7 +93,8 @@ describe("derived semantic mask", (): void => {
 
   test("a population has a colour of its own beside the nodes of the scene, and so has each member but its heroes", (): void => {
     const populations = [
-      { id: "guard", count: 3, heroes: [{ slot: 1, actor: "captain" }] }, { id: "crowd", count: 0, heroes: [] },
+      { id: "guard", count: 3, anonymousCount: 2, heroes: [{ slot: 1, actor: "captain" }] },
+      { id: "crowd", count: 0, anonymousCount: 0, heroes: [] },
     ] as unknown as IAutoMovieRenderContent["populations"];
     const entries = maskOf({ ...subject(), populations }).entries;
     assert.deepEqual(entries.filter(({ kind }) => kind === "population").map(({ nodes }) => nodes), [["population:crowd"], ["population:guard"]]);
@@ -143,7 +144,7 @@ describe("derived semantic mask", (): void => {
 
   function forest(count: number): IAutoMovieRenderContent {
     // The mask reads the identity, the size and the heroes of a population, and nothing of its layout.
-    return { ...subject(), populations: [{ id: "forest", count, heroes: [] } as unknown as IAutoMovieCompiledPopulation] };
+    return { ...subject(), populations: [{ id: "forest", count, anonymousCount: count, heroes: [] } as unknown as IAutoMovieCompiledPopulation] };
   }
 
   test("gives each tree of a large forest its own colour and keeps the other colours", (): void => {

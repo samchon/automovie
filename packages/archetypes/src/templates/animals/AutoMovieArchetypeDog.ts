@@ -1,6 +1,6 @@
+import { DOG_CHOICES } from "../../internal/templates/fauna/animal-parts/DOG_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/fauna/authored-measures/kindsOf";
 import { DOG_COLORS } from "../../internal/templates/fauna/quadruped-anatomy/DOG_COLORS";
 import { DOG_RECIPE_MODELS } from "../../internal/templates/fauna/quadruped-anatomy/DOG_RECIPE_MODELS";
 import { type DogCohort } from "../../internal/templates/fauna/quadruped-anatomy/DogCohort";
@@ -108,9 +108,7 @@ export namespace AutoMovieArchetypeDog {
   > = DOG_RECIPE_MODELS;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    cohort: kindsOf<DogCohort>(DOG_RECIPE_MODELS),
-  } as const;
+  export const CHOICES = DOG_CHOICES;
 
   /** What an author may state of a dog that is one part. */
   export interface IPartParams

@@ -889,7 +889,7 @@ test("reuses an opening in independent rooms", () => {
           AutoMovieEnvironmentSite.opening({
             path: ["house", "ground", "doorway"],
             use: doubleDoorRef,
-            mount: "mount",
+            mount: "base",
             width: 1.2,
             height: 2.1,
             passage: "passage",
@@ -898,7 +898,7 @@ test("reuses an opening in independent rooms", () => {
           AutoMovieEnvironmentSite.opening({
             path: ["house", "upper", "doorway"],
             use: doubleDoorRef,
-            mount: "mount",
+            mount: "base",
             width: upperDoorWidth,
             height: 2.1,
             passage: "passage",
@@ -1136,7 +1136,7 @@ test("reuses an opening in independent rooms", () => {
     assert.deepEqual(installed(shared), initial);
     const doorReader = requireFixture(
       compiler.parts.prepare(doubleDoorModel.id, {
-        ports: ["mount"],
+        ports: ["base"],
         controls: ["leftSwing", "rightSwing"],
       }),
     );
@@ -2691,7 +2691,7 @@ test("checks signed leaf swing, changing clear passage polygon and blocked carri
         AutoMovieEnvironmentSite.opening({
           path,
           use: ref("two-leaf-door"),
-          mount: "mount",
+          mount: "base",
           width: 1.2,
           height: 2.1,
           passage: "passage",

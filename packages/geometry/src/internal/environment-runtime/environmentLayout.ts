@@ -1436,8 +1436,10 @@ export function environmentLayout(
       const indices: number[] | undefined = deferred.built.get(path[0]);
       if (indices) indices.push(state.drawings.length);
       else deferred.built.set(path[0], [state.drawings.length]);
-      if (recorder && active?.notes) active.notes.built.push(recorder.drawn(active.notes));
     }
+    // A nested entry records its own drawing offsets even when only its parent
+    // owns the deferred layout. Replay needs those offsets to apply a new finish.
+    if (recorder && active?.notes) active.notes.built.push(recorder.drawn(active.notes));
     state.drawings.push({ placement: id, model: scene });
   }
 }

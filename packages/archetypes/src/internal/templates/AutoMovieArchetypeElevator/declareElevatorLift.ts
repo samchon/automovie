@@ -1,6 +1,7 @@
 import type {
   IAutoMovieEnvironmentOpeningFillModel,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
   IAutoMoviePartAssembly,
   IAutoMoviePartFixed,
   IAutoMoviePartLeaf,
@@ -17,7 +18,7 @@ import { AutoMovieArchetypeFinish } from "../../../primitives/shapes/AutoMovieAr
 import { AutoMovieArchetypeOutline } from "../../../primitives/shapes/AutoMovieArchetypeOutline";
 import type { AutoMovieArchetypeElevator } from "../../../templates/architecture/AutoMovieArchetypeElevator";
 import { ELEVATOR_CONSTANTS } from "./ELEVATOR_CONSTANTS";
-import { declareElevatorPart } from "./declareElevatorPart";
+import { elevatorComponents } from "./elevatorComponents";
 import { layoutElevatorLeaves } from "./layoutElevatorLeaves";
 import { mirrorElevatorLeaves } from "./mirrorElevatorLeaves";
 import { rearElevatorLeafId } from "./rearElevatorLeafId";
@@ -51,12 +52,13 @@ function steelLeaf(shape: Shape, color: string, share: number, drawing?: IAutoMo
 function declareLandingDoors(
   params: Omit<AutoMovieArchetypeElevator.IPartParams, "id" | "detail">,
   layout: readonly AutoMovieArchetypeElevator.ILeaf[] | undefined = params.leaves,
+  drawOverride?: IAutoMovieModelDraw,
 ): IAutoMoviePartAssembly {
   const r = ELEVATOR_REFERENCE;
   const wall: M = params.wall ?? ELEVATOR_BUILD.wall;
   const leafT: M = params.leaf ?? ELEVATOR_BUILD.leaf;
   const leafGap: M = params.leafGap ?? r.leafGap;
-  const door: M = params.door ?? r.door;
+  const door: M = params.door ?? { dimension: "door" };
   const doorHeight: M = params.doorHeight ?? r.doorHeight;
   const frame: M = params.frame ?? r.frame;
   const mass: M = params.mass ?? r.mass;
@@ -117,10 +119,11 @@ function declareLandingDoors(
   }
   return AutoMovieArchetypePart.assemble({
     base: "frame",
-    draw: AutoMovieArchetypeDraw.draw<Dimension>({
-      family: "elevatorLandingDoors",
+    draw: drawOverride ?? AutoMovieArchetypeDraw.draw<Dimension>({
+      family: "elevator",
       units: ELEVATOR_UNITS,
       bands: ELEVATOR_BANDS,
+      unseeded: "midpoint",
       fixed: numeric,
       limits: {
         door: AutoMovieArchetypeDraw.limitPositive("m", "Elevator landing door width."),
@@ -133,6 +136,7 @@ function declareLandingDoors(
     controls,
     ports: {
       base: AutoMovieArchetypePart.ref("frame", "base"),
+      mount: AutoMovieArchetypePart.ref("frame", "base"),
       entrance: AutoMovieArchetypePart.ref("frame", "entrance"),
     },
     sites: {
@@ -144,6 +148,7 @@ function declareLandingDoors(
 
 function declareCallPlate(
   params: Omit<AutoMovieArchetypeElevator.IPartParams, "id" | "detail">,
+  drawOverride?: IAutoMovieModelDraw,
 ): IAutoMoviePartAssembly {
   const r = ELEVATOR_REFERENCE;
   const stationWidth: M = params.stationWidth ?? r.stationWidth;
@@ -160,6 +165,13 @@ function declareCallPlate(
     frame: place([0, 0, mul([0.5, stationDepth])], [0, 0, 1], [1, 0, 0]),
   });
   return AutoMovieArchetypePart.assemble({
+    draw: drawOverride ?? AutoMovieArchetypeDraw.draw<Dimension>({
+      family: "elevator",
+      units: ELEVATOR_UNITS,
+      bands: ELEVATOR_BANDS,
+      unseeded: "midpoint",
+      fixed: { callHeight: r.callHeight },
+    }),
     base: "plate",
     uses: {
       plate: AutoMovieArchetypePart.use(
@@ -170,20 +182,25 @@ function declareCallPlate(
         }),
       ),
       station: AutoMovieArchetypePart.use(
-        steelLeaf(
-          {
-            type: "extrusion",
-            outer: AutoMovieArchetypeOutline.rectangle({ width: stationWidth, height: stationHeight }),
-            holes: [AutoMovieArchetypeOutline.rectangle({ width: holeSize, height: holeSize })],
-            depth: stationDepth,
+        AutoMovieArchetypePart.leaf({
+          element: {
+            shape: {
+              type: "extrusion",
+              outer: AutoMovieArchetypeOutline.rectangle({ width: stationWidth, height: stationHeight }),
+              holes: [AutoMovieArchetypeOutline.rectangle({ width: holeSize, height: holeSize })],
+              depth: stationDepth,
+            },
+            material: "steel",
+            color: colors.plates,
+            weight: { type: "density", kgPerM3: 7850 },
           },
-          colors.plates,
-          0.08,
-        ),
+          ports: { origin: { frame: place([0, 0, 0]), accepts: "base" } },
+          drawing: SHEET_DRAWING,
+        }),
       ),
       call: AutoMovieArchetypePart.use(
         AutoMovieArchetypePart.leaf({
-          element: { shape: { type: "box", width: callButton, height: callButton, depth: stationDepth }, material: "steel", color: colors.buttons, weight: { type: "allocated", share: 0.02 } },
+          element: { shape: { type: "box", width: callButton, height: callButton, depth: stationDepth }, material: "steel", color: colors.buttons, weight: { type: "density", kgPerM3: 7850 } },
           ports: { press: { frame: place([0, 0, mul([0.5, stationDepth])], [0, 0, -1], [1, 0, 0]), accepts: "base" }, call: { frame: callSite.frame, accepts: "support" } },
           sites: { call: callSite },
           drawing: KEY_DRAWING,
@@ -197,6 +214,7 @@ function declareCallPlate(
     controls: { call: { joint: "call" } },
     ports: {
       base: AutoMovieArchetypePart.ref("plate", "base"),
+      mount: AutoMovieArchetypePart.ref("plate", "base"),
       call: AutoMovieArchetypePart.ref("call", "call"),
     },
     sites: {
@@ -208,20 +226,42 @@ function declareCallPlate(
 /** Private composition of one lift's car, paired front/rear landing doors and call plate. */
 export function declareElevatorLift(
   params: Omit<AutoMovieArchetypeElevator.IPartParams, "id" | "detail"> = {},
-  _seed?: number,
+  seed?: number,
 ): AutoMovieArchetypeElevator.ILift {
-  const car = declareElevatorPart(params);
+  const car = AutoMovieArchetypePart.assemble({
+    ...elevatorComponents(params, "car", seed),
+    ports: {
+      base: AutoMovieArchetypePart.ref("car", "base"),
+      entrance: AutoMovieArchetypePart.ref("car", "entrance"),
+      inside: AutoMovieArchetypePart.ref("car", "inside"),
+      sillEdge: AutoMovieArchetypePart.ref("car", "sillEdge"),
+      ...(params.rear ? { rearEntrance: AutoMovieArchetypePart.ref("car", "rearEntrance") } : {}),
+    },
+    sites: {
+      entrance: AutoMovieArchetypePart.ref("car", "entrance"),
+      inside: AutoMovieArchetypePart.ref("car", "inside"),
+      sillEdge: AutoMovieArchetypePart.ref("car", "sillEdge"),
+      ...(params.rear ? { rearEntrance: AutoMovieArchetypePart.ref("car", "rearEntrance") } : {}),
+    },
+  });
+  // Reuse the cab's enclosing bindings. Each fitting reads its local draw dimensions.
+  const sharedDraw = car.draw;
+  const measured = { ...params };
+  for (const name of Object.keys(car.bindings ?? {}) as (Dimension | "wall" | "leaf" | "aside")[])
+    measured[name] = { dimension: name };
+  const fitting = (part: IAutoMoviePartAssembly): IAutoMoviePartAssembly =>
+    car.bindings === undefined ? part : { ...part, bindings: car.bindings };
   const frontLeafIds = layoutElevatorLeaves(params.leaves).map(({ id }) => id);
   const behind = mirrorElevatorLeaves(params.leaves);
   const frontDoors: IAutoMovieEnvironmentOpeningFillModel = {
     type: "model",
-    model: AutoMovieArchetypePart.use(declareLandingDoors(params, params.leaves)),
+    model: AutoMovieArchetypePart.use(fitting(declareLandingDoors(measured, params.leaves, sharedDraw))),
     aperture: "entrance",
     joints: frontLeafIds,
   };
   const rearDoors: IAutoMovieEnvironmentOpeningFillModel = {
     type: "model",
-    model: AutoMovieArchetypePart.use(declareLandingDoors(params, behind)),
+    model: AutoMovieArchetypePart.use(fitting(declareLandingDoors(measured, behind, sharedDraw))),
     aperture: "entrance",
     // Seen from the other side of the doorway, the leaves stand in reversed order.
     joints: layoutElevatorLeaves(behind).map(({ id }) => id).reverse(),
@@ -241,7 +281,7 @@ export function declareElevatorLift(
         : {}),
     },
     call: {
-      model: AutoMovieArchetypePart.use(declareCallPlate(params)),
+      model: AutoMovieArchetypePart.use(fitting(declareCallPlate(measured, sharedDraw))),
       site: "call",
       y: { dimension: "callHeight" },
     },

@@ -5,6 +5,40 @@ import { watchHost } from "../test/watchHost";
 import { keyedRates } from "./keyedRates";
 
 describe("keyedRates tridiagonal and active-set solver", (): void => {
+  test.each([8, 16])("isolated rates between %i repeated stops need no elimination buffers", (count): void => {
+    const seconds = Array.from({ length: 2 * count + 1 }, (_, i) => i);
+    const stated = seconds.map((i) => i % 2 ? null : 0);
+    const original = globalThis.Float64Array;
+    const sizes: number[] = [];
+    const read = (values: number[]): number[] => {
+      sizes.length = 0;
+      try {
+        globalThis.Float64Array = new Proxy(original, {
+          construct(target, args) {
+            const row = Reflect.construct(target, args) as Float64Array;
+            sizes.push(row.length);
+            return row;
+          },
+        });
+        return keyedRates(seconds, values, stated);
+      } finally {
+        globalThis.Float64Array = original;
+      }
+    };
+    // A unit displacement on both sides between stops gives 4v = 6.
+    for (const direction of [1, -1]) {
+      const rates = read(seconds.map((i) => direction * i));
+      assert.deepEqual(rates, seconds.map((i) => i % 2 ? direction * 1.5 : 0));
+      assert.ok(sizes.filter((size) => size === seconds.length).length <= 2);
+    }
+    // The last pair of slopes 1 and 10 forces the upper bound of 3.
+    const steep = [...seconds];
+    steep[2 * count]! += 9;
+    const bounded = read(steep);
+    assert.deepEqual(bounded, seconds.map((i) => i === 2 * count - 1 ? 3 : i % 2 ? 1.5 : 0));
+    assert.equal(sizes.filter((size) => size === seconds.length).length, 4);
+  });
+
   test("satisfies KKT optimality on unconstrained, clamped and turning keys without Gauss-Seidel sweeps", (): void => {
     const checkKkt = (
       seconds: readonly number[],

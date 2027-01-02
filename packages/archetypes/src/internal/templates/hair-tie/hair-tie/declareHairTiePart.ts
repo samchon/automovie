@@ -1,3 +1,4 @@
+import { HAIR_TIE_REFERENCE } from "./HAIR_TIE_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
@@ -10,7 +11,7 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { placedPort } from "../object-parts/placedPort";
-import { forwarded } from "../../box/part-templates/mechanism/forwarded";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { geared } from "../rig-ties/geared";
 import { HAIR_TIE_LOOKS } from "./HAIR_TIE_LOOKS";
 import { HAIR_TIE_UNITS } from "./HAIR_TIE_UNITS";
@@ -21,9 +22,9 @@ const { less, times } = MEASURE;
 
 /** An elastic hair band or scrunchie lying flat on `y = 0`, stretching apart along `X`. */
 export function declareHairTiePart(
-  params: AutoMovieArchetypeHairTie.IPartParams,
-  reference: typeof AutoMovieArchetypeHairTie.REFERENCE,
+  params: AutoMovieArchetypeHairTie.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeHairTie.REFERENCE = HAIR_TIE_REFERENCE;
   const kind: AutoMovieArchetypeHairTie.Kind = params.kind ?? "elasticBand";
   const { size, kg } = ownSizes(reference[kind], params, [params.widest]);
   const color: string = params.color ?? HAIR_TIE_LOOKS[kind].color;

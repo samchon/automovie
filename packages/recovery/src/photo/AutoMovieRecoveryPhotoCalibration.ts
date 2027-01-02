@@ -50,8 +50,12 @@ export namespace AutoMovieRecoveryPhotoCalibration {
     /** Least and greatest scale that every length with an error bound allows, or null without one. */
     minimum: number | null;
     maximum: number | null;
-    /** Length in the scene less the measured one, for each supplied distance. */
-    differencesM: number[];
+    /**
+     * Length in the scene less the measured one, for each supplied distance.
+     * Null when the measurement was unusable or its scaled residual is not
+     * representable; the indexed finding names why.
+     */
+    differencesM: (number | null)[];
   }
 
   export interface ISeed {

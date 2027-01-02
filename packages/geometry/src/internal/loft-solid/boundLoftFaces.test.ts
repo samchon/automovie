@@ -6,6 +6,7 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftMesh } from "./ILoftMesh";
 import { boundLoftFaces } from "./boundLoftFaces";
+import { prepareLoftReach } from "./prepareLoftReach";
 import { prepareLoftSolid } from "./prepareLoftSolid";
 
 const { cos, sin } = AutoMovieGeometryMath;
@@ -25,6 +26,16 @@ const ball = (x: number): ILoftComposition.IPart => ({
       ]);
     }),
   }),
+});
+
+test("a cap crossing needs a sign witness even when the face direction grazes the ball", () => {
+  const tree = ball(0);
+  const { reach } = prepareLoftReach(tree, 1);
+  // The first scaled step for 0.875 would exceed one. The tangent can
+  // never enter the ball, but the cap is within the final interval.
+  const near = reach(tree, [0, RADIUS + 0.875, 0], [1, 0, 0]);
+  assert.ok(near.within >= 0.875 && near.within < 1, JSON.stringify(near));
+  assert.equal(reach(tree, [0, RADIUS + 1.25, 0], [1, 0, 0]).within, Infinity);
 });
 
 /** Eight faces between the places at which the axes leave the ball, all of them on it. */

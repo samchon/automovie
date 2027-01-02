@@ -7,11 +7,12 @@ import type {
   IAutoMovieCompiledEffect,
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFilm,
+  IAutoMovieEnvironment,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieFilmView,
   IAutoMovieModel,
-  IAutoMovieModelDeclaration,
   IAutoMovieModelPublication,
+  IAutoMoviePartUse,
   IAutoMovieProductionReader,
   IAutoMovieSequence,
   IAutoMovieShot,
@@ -49,9 +50,11 @@ import { createTestProduction } from "../test/engine/createTestProduction";
 import { stageTestProduction } from "../test/engine/stageTestProduction";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { flameNodeName } from "../semantic-mask/flameNodeName";
+import { maskRoots } from "../semantic-mask/maskRoots";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import { createModel } from "../test/engine/createModel";
+import { prepareFilmSurfaceGraphics } from "./prepareFilmSurfaceGraphics";
 import { selectFilmSubject } from "./selectFilmSubject";
 
 interface IRecord {
@@ -1342,19 +1345,46 @@ describe("selectFilmSubject", (): void => {
         let depthPanelTris: number = 0;
         let sawStatueOriginal: boolean = false;
         let sawStatueProxy: boolean = false;
-        const makePassRenderer = (onRender: (s: THREE.Scene) => void) =>
+        const makePassRenderer = (width: number, height: number, onRender: (s: THREE.Scene) => void) =>
           ({
             shadowMap: { enabled: false, type: THREE.PCFShadowMap, needsUpdate: false },
             outputColorSpace: THREE.SRGBColorSpace,
             toneMapping: THREE.NoToneMapping,
             toneMappingExposure: 1,
             getCurrentViewport(target: THREE.Vector4): THREE.Vector4 {
-              return target.set(0, 0, 1280, 720);
+              return target.set(0, 0, width, height);
             },
             render(renderedScene: THREE.Scene): void {
               onRender(renderedScene);
             },
           }) as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+
+        // At 1280x720 the 64x64 automatic atlas cannot resolve the statue: verify
+        // the refusal reason and exact original geometry before admission at 512x288.
+        mounted.scene.updateMatrixWorld(true);
+        viewCam.updateMatrixWorld(true);
+        const refusal = attachedProxy.evaluateForView(viewCam, "beauty", {
+          viewport: { width: 1280, height: 720 },
+        });
+        assert.deepEqual([refusal.useProxy, refusal.reason], [false, "atlas-resolution-exceeded"]);
+        let refusalOriginal: boolean = false;
+        let refusalProxy: boolean = false;
+        AutoMovieRenderScenePass.render(
+          makePassRenderer(1280, 720, (s) => {
+            s.traverseVisible((obj: THREE.Object3D): void => {
+              if (obj === attachedProxy!.original) refusalOriginal = true;
+              if (obj === attachedProxy!.proxyMesh) refusalProxy = true;
+            });
+          }),
+          mounted.scene,
+          viewCam,
+          null,
+          "beauty",
+        );
+        assert.equal(refusalOriginal, true);
+        assert.equal(refusalProxy, false);
+        assert.equal(attachedProxy.bakeCount, 0);
+        assert.equal(attachedProxy.retainedBytes, 0);
 
         const measurePass = (s: THREE.Scene): number => {
           sawStatueOriginal = false;
@@ -1372,7 +1402,7 @@ describe("selectFilmSubject", (): void => {
         };
 
         AutoMovieRenderScenePass.render(
-          makePassRenderer((s) => {
+          makePassRenderer(512, 288, (s) => {
             beautyPanelTris = measurePass(s);
           }),
           mounted.scene,
@@ -1407,7 +1437,7 @@ describe("selectFilmSubject", (): void => {
 
         // Second beauty draw reuses bake (bakeCount stays 1).
         AutoMovieRenderScenePass.render(
-          makePassRenderer((s) => void measurePass(s)),
+          makePassRenderer(512, 288, (s) => void measurePass(s)),
           mounted.scene,
           viewCam,
           null,
@@ -1418,7 +1448,7 @@ describe("selectFilmSubject", (): void => {
 
         // Depth pass draws exact full triangles on panels AND exact original statue!
         AutoMovieRenderScenePass.render(
-          makePassRenderer((s) => {
+          makePassRenderer(512, 288, (s) => {
             depthPanelTris = measurePass(s);
           }),
           mounted.scene,
@@ -1444,7 +1474,7 @@ describe("selectFilmSubject", (): void => {
           getRenderTarget: () => null,
           setRenderTarget: () => {},
           getCurrentViewport(target: THREE.Vector4): THREE.Vector4 {
-            return target.set(0, 0, 1280, 720);
+            return target.set(0, 0, 512, 288);
           },
           render(renderedScene: THREE.Scene): void {
             shadowBeautyPanelTris = measurePass(renderedScene);
@@ -1482,7 +1512,7 @@ describe("selectFilmSubject", (): void => {
         assert.equal(attachedProxy.valid, false);
         assert.equal(attachedProxy.retainedBytes, 0);
         AutoMovieRenderScenePass.render(
-          makePassRenderer((s) => void measurePass(s)),
+          makePassRenderer(512, 288, (s) => void measurePass(s)),
           mounted.scene,
           viewCam,
           null,
@@ -1767,16 +1797,18 @@ describe("selectFilmSubject", (): void => {
     readonly first: readonly string[];
     readonly late: readonly string[];
     readonly relit: boolean;
+    readonly extinguished?: boolean;
     readonly reads: number;
     readonly valid: readonly (boolean | undefined)[];
   }
   test.each<IProxyDemand>([
+    { name: "a changing but extinguished wick elsewhere", metallic: 0, first: [], late: [], relit: false, extinguished: true, reads: 16, valid: [true, true] },
     // 24 frames in one second give 16 samples, read once for both props.
     { name: "a late cue on one prop", metallic: 0, first: [], late: ["set/a"], relit: false, reads: 16, valid: [false, true] },
     { name: "another light before any draw", metallic: 0, first: [], late: [], relit: true, reads: 16, valid: [false, false] },
     { name: "metal, which no picture shows", metallic: 1, first: [], late: [], relit: false, reads: 0, valid: [undefined, undefined] },
     { name: "cues on both props from the start", metallic: 0, first: ["set/a", "set/b"], late: ["set/a", "set/b"], relit: false, reads: 0, valid: [undefined, undefined] },
-  ])("reads the cameras of a play only where a picture can stand for a prop: $name", async ({ metallic, first, late, relit, reads, valid }): Promise<void> => {
+  ])("reads the cameras of a play only where a picture can stand for a prop: $name", async ({ metallic, first, late, relit, extinguished, reads, valid }): Promise<void> => {
     const addresses: readonly string[] = ["set/a", "set/b"];
     // 128 triangles over 16 views cost 2048, and a picture 128 + 64 * 64 * 4 / 64 + 16 * 2 = 416.
     const draws: IAutoMovieCompilerEnvironment.IDraw[] = addresses.map((placement) => {
@@ -1820,6 +1852,12 @@ describe("selectFilmSubject", (): void => {
                 shotId: "props",
                 shotSecond: second,
                 lighting: { emitters: relit && changed ? [{ id: "flash", intensity: 4 }] : [], image: null },
+                flames: extinguished ? [{
+                  id: "wick", node: "elsewhere", visible: false, translucent: true,
+                  frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+                  emission: { luminance: second, color: { r: 1, g: 1, b: 1, a: null, hex: null } },
+                  get mesh(): never { throw new Error("extinguished wick read"); },
+                }] : [],
                 practicalSurfaces: (changed ? late : first).map((node) => ({ node, part: "part-1", material: "lit" })),
                 draws,
                 instances: [],
@@ -1860,21 +1898,59 @@ describe("selectFilmSubject", (): void => {
     }
   });
 
-  test("draws and picks ten declared plants by their addresses", async (): Promise<void> => {
-    const oakModel: IAutoMovieModelDeclaration = {
-      type: "model",
-      id: "oak",
-      name: "Oak",
-      draw: { family: "oak", units: {} },
-      physics: { material: "wood" },
-      parts: [
-        { id: "trunk", mass: 40, shape: { type: "box", width: 0.6, height: 2.0, depth: 0.6 } },
-        { id: "crown", mass: 20, shape: { type: "box", width: 1.6, height: 1.4, depth: 1.6 } },
-      ],
-      connections: [
-        { parent: { part: null, offset: { y: 1.0 } }, child: { part: "trunk" } },
-        { parent: { part: "trunk", offset: { y: 1.7 } }, child: { part: "crown" } },
-      ],
+  function groveSequence(
+    plantCount: number,
+    repeated: boolean = false,
+    hole?: { readonly x: number; readonly z: number },
+  ): IAutoMovieSequence {
+    const oakModel: IAutoMoviePartUse = {
+      part: {
+        type: "assembly",
+        base: "root",
+        uses: {
+          root: {
+            part: {
+              type: "frame",
+              ports: {
+                base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+              },
+            },
+          },
+          trunk: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "box", width: 0.6, height: 2.0, depth: 0.6 },
+                weight: { type: "measured", kg: 40 },
+                color: "#778899",
+                roughness: 0.5,
+              },
+              ports: {
+                base: { frame: { xyz: [0, -1.0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                top: { frame: { xyz: [0, 1.0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+              },
+            },
+          },
+          crown: {
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "box", width: 1.6, height: 1.4, depth: 1.6 },
+                weight: { type: "measured", kg: 20 },
+                color: "#778899",
+                roughness: 0.5,
+              },
+              ports: {
+                base: { frame: { xyz: [0, -0.7, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+              },
+            },
+          },
+        },
+        joins: {
+          trunk: { type: "fixed", from: { use: "root", name: "base" }, to: { use: "trunk", name: "base" } },
+          crown: { type: "fixed", from: { use: "trunk", name: "top" }, to: { use: "crown", name: "base" } },
+        },
+      },
     };
 
     const makeStaging = (id: string): IAutoMovieStaging => ({
@@ -1902,112 +1978,226 @@ describe("selectFilmSubject", (): void => {
       statements: [{ type: "instant", id: "stop", at: { type: "second", second: 4 } }],
     });
 
+    const parkEnv = {
+      type: "environment",
+      id: `park-${plantCount}`,
+      seed: 17,
+      entries: [
+        {
+          type: "place",
+          id: "land",
+          content: {
+            type: "terrain",
+            width: 80,
+            depth: 80,
+            tolerance: 0.01,
+            finish: { color: "#778866" },
+            relief: { type: "plane" },
+            ...(hole ? {
+              holes: [{
+                id: "clearing",
+                outline: { type: "rectangle" as const, x: hole.x - 0.5, z: hole.z - 0.5, width: 1, depth: 1 },
+              }],
+            } : {}),
+            plantings: [
+              {
+                id: "grove",
+                area: { type: "rectangle", x: 5, z: 5, width: 70, depth: 70 },
+                spacing: 5,
+                count: plantCount,
+                variation: 0,
+                species: [
+                  {
+                    id: "oak",
+                    model: oakModel,
+                    trunk: 0.6,
+                    width: { least: 1, most: 1 },
+                    height: { least: 1, most: 1 },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    } satisfies IAutoMovieEnvironmentDeclaration;
+    const environment: IAutoMovieEnvironmentDeclaration = repeated ? {
+      type: "environment", id: "estate", seed: 17, entries: [],
+      space: {
+        type: "space", id: "grounds", places: [],
+        children: [{
+          name: "plot",
+          space: { type: "space", id: "park", places: [], layout: parkEnv },
+          repeat: {
+            keys: ["west", "east"],
+            relation: { type: "grid", columns: 2, stepX: 100, stepZ: 100 },
+          },
+        }],
+      },
+    } : parkEnv;
+
+    const baseShot = (id: string, env: IAutoMovieEnvironmentDeclaration | null): IAutoMovieShot => ({
+      type: "shot",
+      id,
+      name: null,
+      scene: {
+        type: "scene",
+        id: `scene-${id}`,
+        name: null,
+        staging: makeStaging(`stage-${id}`),
+        environment: env,
+      },
+      source: {
+        start: { type: "second", seconds: 0 },
+        end: { type: "second", seconds: 4 },
+      },
+      subjects: [],
+      placement: {
+        type: "fixed",
+        frame: {
+          position: { x: 40, y: 20, z: 95 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+      solve: { type: "track" },
+      lens: {
+        focalLength: 35,
+        sensorWidth: 36,
+        sensorHeight: 24,
+        shiftX: 0,
+        shiftY: 0,
+        near: 0.1,
+        far: 200,
+      },
+      focus: { type: "distance", metres: 20 },
+      exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+      clearance: { type: "refuse", radius: 0.1 },
+      lightSet: null,
+    });
+
+    return {
+      type: "sequence",
+      id: `d1-seq-${plantCount}`,
+      name: null,
+      rate: { numerator: 24, denominator: 1 },
+      entries: [
+        {
+          type: "play",
+          id: "play-grove",
+          shot: baseShot("shot-grove", environment),
+          playbackRate: 1,
+          trim: { type: "seconds", start: 0, duration: 1 },
+          transition: null,
+        },
+        {
+          type: "play",
+          id: "play-empty",
+          shot: baseShot("shot-empty", null),
+          playbackRate: 1,
+          trim: { type: "seconds", start: 0, duration: 1 },
+          transition: null,
+        },
+      ],
+    };
+  }
+
+  test("keeps planting candidates and parent ordinals through a compiled terrain hole and a cut (#9384)", async (): Promise<void> => {
+    using compiler = new AutoMovieCompiler();
+    const compile = (hole?: { x: number; z: number }) => {
+      const prepared = compiler.film.prepare(groveSequence(10, true, hole));
+      if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+      const layer = prepared.value.layer("play-grove", 0.5);
+      assert.ok(layer.success);
+      const { instances, environment } = layer.value.view;
+      assert.ok(environment && instances);
+      const sets = compiler.environment.instances(environment);
+      assert.ok(sets.success);
+      for (const [ordinal, key] of ["west", "east"].entries()) {
+        const path = ["plot", key, "land", "plantings", "grove"];
+        const set: IAutoMovieCompilerEnvironment.IInstances | undefined =
+          sets.value.find((row) => row.path[1] === key);
+        assert.ok(set);
+        assert.deepEqual(set.path, path);
+        assert.equal(set.transforms.length, 10);
+        const drawn: IAutoMovieCompilerEnvironment.IInstances | undefined =
+          instances.find((row) => row.path[1] === key);
+        assert.deepEqual(drawn?.path, path);
+        assert.deepEqual(drawn?.transforms, set.transforms);
+        const transforms: readonly IAutoMovieCompilerEnvironment.IInstance[] = set.transforms;
+        for (const item of transforms) {
+          const segments: string[] = [...path, item.id];
+          const placement: IAutoMovieEnvironment.IPlacement | undefined =
+            environment.placements.find((row) => row.id === segments.join("/"));
+          assert.deepEqual(placement?.path, segments);
+          assert.deepEqual(placement?.iterations, [ordinal]);
+        }
+      }
+      return { production: prepared.value, east: instances.find((row) => row.path[1] === "east")! };
+    };
+    const original = structuredClone(compile().east.transforms);
+    const removed = original[0]!;
+    // A one-metre square around the first stem cannot touch another at five-metre spacing.
+    // The next nine advance one slot and a new candidate fills the final slot.
+    const { production, east } = compile(removed.translation);
+    assert.equal(east.transforms.some(({ id }) => id === removed.id), false);
+    assert.deepEqual(east.transforms.slice(0, 9), original.slice(1));
+    const compact = east.transforms.slice(0, 9).findIndex(({ id }, i) => id !== String(i));
+    assert.ok(compact >= 0);
+    const tree = original[compact + 1]!;
+    const address = "plot/east/land/plantings/grove/" + tree.id;
+    const subject = await AutoMovieRenderFilm.subject(
+      "compiled-clearing", film({ playback: { production } }).film,
+    ).create();
+    try {
+      const scene = subject.scene;
+      const eye = new THREE.PerspectiveCamera(45, 1, 0.05, 50);
+      const { x, y, z } = tree.translation;
+      // The second grid member stands 100 m east of the first.
+      eye.position.set(100 + x, y + 1, z + 1.8);
+      eye.lookAt(100 + x, y + 1, z);
+      eye.updateMatrixWorld(true);
+      for (const second of [0.75, 0.25]) {
+        await subject.seek(second);
+        scene.updateMatrixWorld(true);
+        const node = scene.getObjectByName(address);
+        assert.ok(node);
+        assert.equal(scene.getObjectByName("plot/east/land/plantings/grove/" + removed.id), undefined);
+        assert.equal(node.userData.automovieSlotId, tree.id);
+        assert.equal(node.userData.automovieInstancePath, address);
+        assert.equal(SCENE_NODE_IDS.get(node), address);
+        const roots = maskRoots({
+          scene,
+          mask: {
+            version: 3, protocol: "automovie.semantic-mask.v3", background: "#000000",
+            unaddressed: [], digest: "fixture",
+            entries: [{
+              id: "node:" + address, kind: "node", label: null, nodes: [address],
+              color: "#00FF00", owner: null, slot: null,
+            }],
+          },
+        });
+        assert.equal(roots.get(node)?.id, "node:" + address);
+        const picked = AutoMovieRenderInspection.pick({ scene, camera: eye, point: { u: 0.5, v: 0.5 } });
+        assert.equal(picked.hits.length, 1);
+        assert.equal(picked.hits[0]?.attributes.find((a) => a.id === "node")?.value, address);
+        await subject.seek(1.5);
+        assert.equal(AutoMovieRenderInspection.pick({
+          scene, camera: eye, point: { u: 0.5, v: 0.5 },
+        }).hits.length, 0);
+      }
+    } finally {
+      subject.dispose();
+    }
+    assert.deepEqual(compile().east.transforms, original);
+  });
+
+  test("draws and picks ten declared plants by their addresses", async (): Promise<void> => {
     const uniqueSpeciesGeometriesByCount: Map<number, number> = new Map();
 
     for (const plantCount of [10, 20]) {
       const compiler: AutoMovieCompiler = new AutoMovieCompiler();
       try {
-        const parkEnv: IAutoMovieEnvironmentDeclaration = {
-          type: "environment",
-          id: `park-${plantCount}`,
-          seed: 17,
-          entries: [
-            {
-              type: "place",
-              id: "land",
-              content: {
-                type: "terrain",
-                width: 80,
-                depth: 80,
-                tolerance: 0.01,
-                finish: { color: "#778866" },
-                relief: { type: "plane" },
-                plantings: [
-                  {
-                    id: "grove",
-                    area: { type: "rectangle", x: 5, z: 5, width: 70, depth: 70 },
-                    spacing: 5,
-                    count: plantCount,
-                    variation: 0,
-                    species: [
-                      {
-                        id: "oak",
-                        model: oakModel,
-                        trunk: 0.6,
-                        width: { least: 1, most: 1 },
-                        height: { least: 1, most: 1 },
-                      },
-                    ],
-                  },
-                ],
-              },
-            },
-          ],
-        };
-
-        const baseShot = (id: string, env: IAutoMovieEnvironmentDeclaration | null): IAutoMovieShot => ({
-          type: "shot",
-          id,
-          name: null,
-          scene: {
-            type: "scene",
-            id: `scene-${id}`,
-            name: null,
-            staging: makeStaging(`stage-${id}`),
-            environment: env,
-          },
-          source: {
-            start: { type: "second", seconds: 0 },
-            end: { type: "second", seconds: 4 },
-          },
-          subjects: [],
-          placement: {
-            type: "fixed",
-            frame: {
-              position: { x: 40, y: 20, z: 95 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-            },
-          },
-          solve: { type: "track" },
-          lens: {
-            focalLength: 35,
-            sensorWidth: 36,
-            sensorHeight: 24,
-            shiftX: 0,
-            shiftY: 0,
-            near: 0.1,
-            far: 200,
-          },
-          focus: { type: "distance", metres: 20 },
-          exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
-          clearance: { type: "refuse", radius: 0.1 },
-          lightSet: null,
-        });
-
-        const sequence: IAutoMovieSequence = {
-          type: "sequence",
-          id: `d1-seq-${plantCount}`,
-          name: null,
-          rate: { numerator: 24, denominator: 1 },
-          entries: [
-            {
-              type: "play",
-              id: "play-grove",
-              shot: baseShot("shot-grove", parkEnv),
-              playbackRate: 1,
-              trim: { type: "seconds", start: 0, duration: 1 },
-              transition: null,
-            },
-            {
-              type: "play",
-              id: "play-empty",
-              shot: baseShot("shot-empty", null),
-              playbackRate: 1,
-              trim: { type: "seconds", start: 0, duration: 1 },
-              transition: null,
-            },
-          ],
-        };
+        const sequence = groveSequence(plantCount);
 
         const prepared = compiler.film.prepare(sequence);
         if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
@@ -2025,6 +2215,64 @@ describe("selectFilmSubject", (): void => {
           (t) => `${groveSet!.path.join("/")}/${t.id}`,
         );
         assert.equal(new Set(expectedAddresses).size, plantCount);
+
+        if (plantCount === 10) {
+          // Remove earlier candidates at the Film boundary, leaving the last
+          // candidate in compact slot zero with its original planting identity.
+          const survivor = groveSet!.transforms[9]!;
+          const address = "land/plantings/grove/" + survivor.id;
+          const sparse = Object.assign(Object.create(production) as IAutoMovieProductionReader, {
+            layer(entry: string, seconds: number): ReturnType<IAutoMovieProductionReader["layer"]> {
+              const row = production.layer(entry, seconds);
+              if (!row.success || entry !== "play-grove") return row;
+              return {
+                ...row,
+                value: {
+                  ...row.value,
+                  view: { ...row.value.view, instances: [{ ...groveSet!, transforms: [survivor] }] },
+                },
+              };
+            },
+          });
+          const subject = await AutoMovieRenderFilm.subject(
+            "sparse-grove", film({ playback: { production: sparse } }).film,
+          ).create();
+          try {
+            const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 50);
+            const { x, y, z } = survivor.translation;
+            camera.position.set(x, y + 1, z + 1.8);
+            camera.lookAt(x, y + 1, z);
+            camera.updateMatrixWorld(true);
+            for (const seconds of [0.75, 0.25]) {
+              await subject.seek(seconds);
+              const scene = subject.scene;
+              scene.updateMatrixWorld(true);
+              const node = scene.getObjectByName(address);
+              assert.ok(node);
+              assert.equal(node.userData.automovieSlotId, survivor.id);
+              assert.equal(node.userData.automovieInstancePath, address);
+              assert.equal(SCENE_NODE_IDS.get(node), address);
+              assert.equal(scene.getObjectByName(expectedAddresses[0]!), undefined);
+              const roots = maskRoots({
+                scene,
+                mask: {
+                  version: 3, protocol: "automovie.semantic-mask.v3", background: "#000000",
+                  unaddressed: [], digest: "fixture",
+                  entries: [{
+                    id: "node:" + address, kind: "node", label: null, nodes: [address],
+                    color: "#00FF00", owner: null, slot: null,
+                  }],
+                },
+              });
+              assert.equal(roots.get(node)?.id, "node:" + address);
+              const pick = AutoMovieRenderInspection.pick({ scene, camera, point: { u: 0.5, v: 0.5 } });
+              assert.equal(pick.hits[0]?.attributes.find((a) => a.id === "node")?.value, address);
+              await subject.seek(1.5);
+            }
+          } finally {
+            subject.dispose();
+          }
+        }
 
         // 2. Mount through public AutoMovieRenderFilm.subject without manually passing any draw groups!
         const standaloneProp: THREE.Mesh = new THREE.Mesh(
@@ -2385,10 +2633,132 @@ describe("selectFilmSubject", (): void => {
       refuseA = true;
       await mounted.seek(0.75);
       assert.deepEqual(readSceneMedia(mounted.scene), []);
+      const afterRefusal = readsA;
+      await mounted.seek(0.5);
+      assert.deepEqual(readSceneMedia(mounted.scene), hazyMedia);
+      assert.equal(readsA, afterRefusal);
     } finally {
       mounted.dispose();
     }
     assert.deepEqual(readSceneMedia(mounted.scene), []);
+  });
+
+  test.each(["crowds", "graphics"])("projects only the current %s read over a static environment", async (reader) => {
+    const base = createTestProduction([{ shot: "static", duration: 4 }]);
+    const model: IAutoMovieModel = {
+      ...createModel(),
+      affordances: reader === "crowds" ? [] : [{
+        id: "face", frame: { translation: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+        extent: null, width: 1, depth: 0.5,
+      }],
+    };
+    const reads: number[] = [];
+    const issue = (reason: string) => ({ path: ["layer"], reason });
+    const production = Object.assign(Object.create(base) as IAutoMovieProductionReader, {
+      layer(entryId: string, seconds: number) {
+        reads.push(seconds);
+        if (seconds === 2) return {
+          success: false, value: null, errors: [issue("first"), issue("second")], warnings: [issue("extra")],
+        };
+        return {
+          success: true, warnings: seconds === 3 ? [] : [issue(seconds === 0 ? "opening" : "late")],
+          value: { type: "play", entryId, view: {
+            shotId: "static", shotSecond: seconds, environmentChanges: false,
+            draws: [{ placement: "panel", model }], instances: [], surfaceGraphics: [],
+            ...(reader === "crowds" ? { populations: [] } : {}),
+          } },
+        };
+      },
+    });
+    const source = film({ playback: { production } }).film;
+    const run = async (times: number[]) => {
+      const subject = await AutoMovieRenderFilm.subject("static", source).create();
+      try {
+        for (const second of times) {
+          reads.length = 0;
+          await subject.seek(second);
+          const diagnostics = subject.inspectPlaced?.({
+            time: { filmTime: second }, scene: subject.scene, camera: subject.camera,
+            width: 320, height: 320, mode: "capture", collisions: "frame",
+          });
+          assert.deepEqual(reads, [second]);
+          assert.deepEqual(diagnostics?.findings
+            .filter((row) => row.check === "environment-draw-groups" || row.check === "film-populations")
+            .map((row) => row.message),
+          [["opening"], ["late"], ["first", "second", "extra"], []][second]);
+        }
+      } finally {
+        subject.dispose();
+      }
+    };
+    await run([0, 1, 2, 3, 2, 1, 0]);
+    for (const second of [1, 2, 3]) await run([second]);
+  });
+
+  test("a fresh display after a refused seek replaces earlier empty graphics", async () => {
+    const base = createTestProduction([{ shot: "sign", duration: 2 }]);
+    const scene = new THREE.Scene();
+    const panel = new THREE.Group();
+    panel.name = "panel";
+    scene.add(panel);
+    const plain = { ...createModel(), affordances: [] };
+    const display: IAutoMovieModel = {
+      ...plain,
+      affordances: [{ id: "face", frame: { translation: { x: 0, y: 1, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } },
+        extent: null, width: 1, depth: 0.5 }],
+    };
+    let refused = true;
+    let shared = false;
+    const reads: number[] = [];
+    const reader: IAutoMovieProductionReader = Object.assign(Object.create(base) as IAutoMovieProductionReader, {
+      layer(entryId: string, seconds: number) {
+        reads.push(seconds);
+        if (seconds === 0.75 && refused)
+          return { success: false, value: null, errors: [{ reason: "refused", path: ["layer"] }] };
+        return { success: true, value: { type: "play", entryId, view: {
+          shotId: "sign", shotSecond: seconds, environmentChanges: false,
+          draws: [{ placement: "panel", model: seconds === 0 ? plain : display }],
+          surfaceGraphics: seconds === 0.75 ? [{
+            node: "panel", surface: "face", key: 0,
+            graphic: { emission: { kind: "emissive", luminance: 50 },
+              background: { r: 1, g: 0, b: 0, a: null, hex: null }, layers: [] },
+          }] : [],
+          fonts: [],
+        } } };
+      },
+    });
+    const graphics = prepareFilmSurfaceGraphics({
+      reader, scene, camera: new THREE.PerspectiveCamera(), placeAt: () => {},
+      playAt: () => base.layout.entries[0]!, hasLayer: () => shared,
+    });
+    const visible = (): boolean => {
+      let found = false;
+      panel.traverseVisible((node) => { if (node.name.includes("face")) found = true; });
+      return found;
+    };
+    try {
+      await graphics.ready(0);
+      await graphics.ready(0.25);
+      assert.deepEqual(reads, [0]);
+      shared = true;
+      await graphics.ready(0.5);
+      shared = false;
+      await graphics.ready(0.75);
+      await graphics.ready(0.5);
+      assert.deepEqual(reads, [0, 0.5, 0.75]);
+      assert.equal(visible(), false);
+      refused = false;
+      await graphics.ready(0.75);
+      assert.equal(visible(), true);
+      await graphics.ready(0.5);
+      assert.equal(visible(), false);
+      await graphics.ready(0.75);
+      assert.equal(visible(), true);
+      assert.deepEqual(reads, [0, 0.5, 0.75, 0.75, 0.5, 0.75]);
+    } finally {
+      graphics.dispose();
+    }
   });
 
   test("skips static layer reads without graphic tracks", async (): Promise<void> => {
@@ -2670,6 +3040,12 @@ describe("selectFilmSubject", (): void => {
       await mounted.seek(3.5);
       const aUntracked = readFaceMaterial("panel/a");
       assert.ok(aUntracked.color.r > 0.5 && aUntracked.color.g < 0.1);
+      await mounted.seek(1.25);
+      const active = readFaceMaterial("panel/a");
+      let released: number = 0;
+      active.addEventListener("dispose", (): void => { ++released; });
+      mounted.dispose();
+      assert.equal(released, 1);
     } finally {
       mounted.dispose();
     }
@@ -2787,11 +3163,15 @@ describe("selectFilmSubject", (): void => {
     const { film: source } = film({ scene, playback: { production } });
     const mounted = await AutoMovieRenderFilm.subject("auto-flame-9048", source).create();
     const targetName: string = flameNodeName("room/lamp", "wick");
+    const retired: string[] = [];
     try {
       // First seek on an empty scene mounts the lamp AND binds its lit flame immediately!
       await mounted.seek(0.25);
       const flameObj = mounted.scene.getObjectByName(targetName);
       assert.ok(flameObj instanceof THREE.Mesh, "expected flame mesh bound on first automatic mount");
+      flameObj.addEventListener("removed", (): void => { retired.push("detach"); });
+      flameObj.geometry.addEventListener("dispose", (): void => { retired.push("geometry"); });
+      flameObj.material.addEventListener("dispose", (): void => { retired.push("material"); });
       assert.equal(flameObj.visible, true);
 
       // Extinction at t = 1.5 hides flame; re-ignition at t = 2.25 shows it again; reverse works.
@@ -2805,6 +3185,7 @@ describe("selectFilmSubject", (): void => {
       mounted.dispose();
     }
     assert.equal(mounted.scene.getObjectByName(targetName), undefined);
+    assert.deepEqual(retired, ["detach", "geometry", "material"]);
   });
 
   test("switches a static crate draw to its staged body at timed pickup", async (): Promise<void> => {

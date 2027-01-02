@@ -3,8 +3,15 @@ import type { IPlainBufferKind } from "./IPlainBufferKind";
 import { PLAIN_BUFFERS } from "./PLAIN_BUFFERS";
 import { PLAIN_KINDS } from "./PLAIN_KINDS";
 
-/** Read the bytes of `encodePlainContent`. Give it only bytes whose digest was compared. */
-export function decodePlainContent(bytes: Uint8Array): unknown {
+/**
+ * Read the bytes of `encodePlainContent`. Give it only bytes whose digest was compared.
+ * @param allocate Reserve each backing store before copying. Its optional callback receives
+ *   the owned buffer after copying so the reservation can follow retained storage.
+ */
+export function decodePlainContent(
+  bytes: Uint8Array,
+  allocate?: ((byteLength: number) => void) | ((byteLength: number) => (buffer: ArrayBufferLike) => void),
+): unknown {
   const view: DataView = new DataView(
     bytes.buffer,
     bytes.byteOffset,
@@ -62,11 +69,13 @@ export function decodePlainContent(bytes: Uint8Array): unknown {
     if (!kind) throw new TypeError("Unknown buffer of plain content");
     const start: number = take(count() * kind.width);
     // The `slice` of a Node `Buffer` shares the memory of its pool.
+    const retain = allocate?.(offset - start);
     const copy: Uint8Array<ArrayBuffer> = Uint8Array.prototype.slice.call(
       bytes,
       start,
       offset,
     );
+    if (typeof retain === "function") retain(copy.buffer);
     if (kind.width > 1 && !IS_LITTLE_ENDIAN)
       for (let i: number = 0; i < copy.length; i += kind.width)
         copy.subarray(i, i + kind.width).reverse();

@@ -1,8 +1,5 @@
-import type { IAutoMovieExternalMotionNodeInspection } from "@automovie/interface";
-
 import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import type { IGltfStructure } from "./IGltfStructure";
-import type { IMotionParts } from "./IMotionParts";
 import { readGltfTakes } from "./animation/readGltfTakes";
 import type { ITurnedModel } from "./scene/ITurnedModel";
 import { readGltfNodes } from "./scene/readGltfNodes";
@@ -18,31 +15,15 @@ export function readMotionParts(
   structure: IGltfStructure,
   findings: IAutoMovieGltfInspection.IFinding[],
   includeNodes?: ReadonlySet<number>,
-): IMotionParts {
-  const { nodes, takes }: ITurnedModel = turnVrm0Model(
+  readPointer?: Parameters<typeof readGltfTakes>[3],
+): ITurnedModel {
+  // Camera readers need the original matrix when its decomposition is inexact.
+  return turnVrm0Model(
     structure.document,
     {
       nodes: readGltfNodes(structure.nodes, structure.parentByIndex, findings),
-      takes: readGltfTakes(structure, findings, includeNodes),
+      takes: readGltfTakes(structure, findings, includeNodes, readPointer),
     },
     findings,
   );
-  return {
-    nodes: nodes.map(
-      ({
-        id,
-        index,
-        name,
-        parent,
-        transform,
-      }: IAutoMovieGltfInspection.INode): IAutoMovieExternalMotionNodeInspection => ({
-        id,
-        index,
-        name,
-        parent,
-        transform,
-      }),
-    ),
-    takes,
-  };
 }

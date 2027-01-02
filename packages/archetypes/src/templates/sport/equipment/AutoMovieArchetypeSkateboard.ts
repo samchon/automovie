@@ -1,3 +1,5 @@
+import { SKATEBOARD_MODELS } from "../../../internal/templates/sport-equipment/SKATEBOARD_MODELS";
+import { SKATEBOARD_REFERENCE } from "../../../internal/templates/sport-equipment/SKATEBOARD_REFERENCE";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareSkateboardPart } from "../../../internal/templates/sport-equipment/declareSkateboardPart";
 
@@ -8,22 +10,8 @@ export namespace AutoMovieArchetypeSkateboard {
   export type Dimension = "width" | "length" | "wheelbase" | "thickness" | "truck" | "wheel" | "tread" | "baseplate" | "nose" | "tail" | "kick" | "corner" | "pop" | "lean" | "pivot" | "noseReach" | "tailReach" | "mass";
   export type Free = Exclude<Dimension, "width" | "length" | "wheelbase" | "tread" | "baseplate" | "noseReach" | "tailReach" | "mass">;
   export type Colored = "deck" | "trucks" | "wheels";
-  export const MODELS: Readonly<Record<Exclude<Model, "specimen">, Readonly<Partial<Record<Dimension, number>>>>> = {
-    "7.75x31.75": { width: 7.75 * 0.0254, length: 31.75 * 0.0254, wheelbase: 14 * 0.0254 },
-    "8.5x33.5": { width: 8.5 * 0.0254, length: 33.5 * 0.0254, wheelbase: 15 * 0.0254 },
-  };
-  export const REFERENCE: Readonly<Record<Free, number>> = {
-    thickness: (7 / 16) * 0.0254,
-    truck: 55 * 0.001,
-    wheel: 52 * 0.001,
-    nose: 0.17,
-    tail: 0.16,
-    kick: 20,
-    corner: 0.08,
-    pop: 0.03,
-    lean: 15,
-    pivot: 45,
-  };
+  export const MODELS: Readonly<Record<Exclude<Model, "specimen">, Readonly<Partial<Record<Dimension, number>>>>> = SKATEBOARD_MODELS;
+  export const REFERENCE: Readonly<Record<Free, number>> = SKATEBOARD_REFERENCE;
   export const UNITS: Readonly<Record<Dimension, "m" | "kg" | "degrees">> = {
     width: "m", length: "m", wheelbase: "m", thickness: "m", truck: "m", wheel: "m", tread: "m", baseplate: "m", nose: "m", tail: "m", kick: "degrees", corner: "m", pop: "m", lean: "degrees", pivot: "degrees", noseReach: "m", tailReach: "m", mass: "kg",
   };

@@ -3,16 +3,17 @@ import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../scene/assembly/AutoMovieRenderCollisionSource";
-import type { AutoMovieRenderInspectionGeometry } from "../../scene/inspection/AutoMovieRenderInspectionGeometry";
 import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import type { AddCollisionPart } from "./AddCollisionPart";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
+import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
+import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import { affordsCollisionWork } from "./affordsCollisionWork";
 import { capsuleSegments } from "./capsuleSegments";
 import { collisionCapsule } from "./collisionCapsule";
-import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
-import { readCollisionTopology } from "./readCollisionTopology";
+import { prepareRigidCollisionSurface } from "./prepareRigidCollisionSurface";
+import { readRigidGeometry } from "./readRigidGeometry";
 
 /**
  * Read a drawn mesh as the capsules that enclose it, one body whose parts move
@@ -27,6 +28,7 @@ import { readCollisionTopology } from "./readCollisionTopology";
  * @param capsules The points, their radius and the segments between them.
  * @param budget Parts and posed vertices the frame may still spend.
  * @param add Receives each segment part and its share of the tube surface.
+ * @param readings The calling reader's rigid geometry readings.
  * @returns Whether the part allowance prevented reading a capsule.
  */
 export function readCollisionCapsules(
@@ -35,6 +37,7 @@ export function readCollisionCapsules(
   capsules: AutoMovieRenderCollisionSource.ICapsules,
   budget: ICollectCollisionPartsBudget,
   add: AddCollisionPart,
+  readings: ICollisionGeometryReadings,
 ): boolean {
   const { points, radius: given }: AutoMovieRenderCollisionSource.ICapsules = capsules;
   const group: IAutoMovieSceneCollision.IGroup = {
@@ -63,10 +66,7 @@ export function readCollisionCapsules(
     new THREE.Vector3().fromArray(points, 3 * point).applyMatrix4(
       mesh.matrixWorld,
     );
-  let surface:
-    | AutoMovieRenderInspectionGeometry.IPartSurface["read"]
-    | null
-    | undefined;
+  let surface: ICollisionPartSurface | null | undefined;
   const axis: THREE.Vector3 = new THREE.Vector3();
   for (const [index, [from, to]] of capsuleSegments(capsules).entries()) {
     const start: THREE.Vector3 = placedPoint(from);
@@ -85,22 +85,17 @@ export function readCollisionCapsules(
       radius,
     );
     if (surface === undefined) {
-      const topology: ICollisionTopology | null =
+      const world: THREE.Matrix4 = mesh.matrixWorld.clone();
+      const rigid =
         explainUnreadMesh(mesh) === undefined &&
         mesh.constructor === THREE.Mesh
-          ? readCollisionTopology(mesh.geometry)
+          ? readRigidGeometry(readings, mesh.geometry)
           : null;
+      const topology: ICollisionTopology | null = rigid?.topology ?? null;
       surface =
         topology === null
           ? null
-          : prepareLazyCollisionSurface(
-              budget,
-              topology,
-              (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
-                target
-                  .fromBufferAttribute(topology.positions, vertex)
-                  .applyMatrix4(mesh.matrixWorld),
-            );
+          : prepareRigidCollisionSurface(budget, topology, world, mesh);
     }
     const closest: THREE.Vector3 = new THREE.Vector3();
     add(
@@ -108,7 +103,7 @@ export function readCollisionCapsules(
       surface === null
         ? undefined
         : {
-            read: surface,
+            ...surface,
             owns: (point: THREE.Vector3): boolean =>
               segment
                 .closestPointToPoint(point, true, closest)

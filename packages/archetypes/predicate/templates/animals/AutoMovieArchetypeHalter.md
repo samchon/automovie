@@ -11,6 +11,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`attach` delegates once to `src/internal/templates/equid/animal-parts/attachHalter.ts#attachHalter`, which composes `AutoMovieArchetypePart.use`, `AutoMovieArchetypePart.attach`, `AutoMovieArchetypeLocalFrame.turns` and `declareHalterPart`. It passes the authored wearer reference, site id (default `"headgear"`), frame, clearance parts (default `["head"]`), outward approach direction (default `[0, 0, -1]`), gap (default `0.002`) and optional location unchanged into the public mount declaration without local solving or clearance checks. Placement and clearance settling belong to Compiler, Geometry and Physics.
+`attach` delegates once to `src/internal/templates/animal-mounts/attachHalter.ts#attachHalter`, which composes `AutoMovieArchetypePart.use`, `AutoMovieArchetypePart.attach`, `AutoMovieArchetypeLocalFrame.turns` and `AutoMovieArchetypeAnimalTack.halter`. It passes the authored wearer reference, site id (default `"headgear"`), frame, clearance parts (default `["head"]`), outward approach direction (default `[0, 0, -1]`), gap (default `0.002`) and optional location unchanged into the public mount declaration without local solving or clearance checks. Placement and clearance settling belong to Compiler, Geometry and Physics.
 
 - satisfied: true

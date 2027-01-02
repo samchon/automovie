@@ -429,3 +429,79 @@ test("part operations pass faulty authored values unchanged for compiler finding
     compiler.close();
   }
 });
+
+test("a reused filling retains ordered maps and aligns only at its receiving port", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const filling = box(0.2, { old: port(2, 0, 0), current: port(0.25, 0, 0) });
+    const original = AutoMovieArchetypePart.slot({
+      demand: { mount: "plug", maxSize: { x: { dimension: "limit" } } },
+      names: { ports: { plug: "old" } },
+    });
+    const retained = AutoMovieArchetypePart.slot(original, { mount: "current" });
+    assert.deepEqual(retained.prior, [original]);
+    const reused = AutoMovieArchetypePart.slot(retained, { mount: "current" });
+    assert.deepEqual(reused.prior, [original, { demand: retained.demand, names: original.names }]);
+    const load = (limit: number, previous = "old", chain = false) => AutoMovieArchetypePart.assemble({
+      base: "frame",
+      draw: { family: "receiver", units: { limit: "m" }, fixed: { limit } },
+      uses: {
+        frame: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ support: port(1, 0, 0, "support") })),
+        block: AutoMovieArchetypePart.use(filling, {
+          draw: { family: "shadow", units: { limit: "m" }, fixed: { limit: 10 } },
+          slot: chain ? reused : {
+            ...retained,
+            prior: [{ demand: original.demand!, names: { ports: { plug: previous } } }],
+            names: { ports: { plug: "current" } },
+          },
+        }),
+      },
+      joins: { placed: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "support"), AutoMovieArchetypePart.ref("block", "current")) },
+    });
+    const before = readPartProducts(compiler, load(0.21));
+    assert.deepEqual(before.errors, []);
+    assert.ok(Math.abs(before.bounds!.min.x - 0.65) < 1e-9);
+    const chained = readPartProducts(compiler, load(0.21, "old", true));
+    assert.deepEqual(chained.errors, []);
+    assert.deepEqual(chained.bounds, before.bounds);
+    const narrow = readPartProducts(compiler, load(0.19, "old", true));
+    assert.ok(narrow.errors.some(({ path }) => path.includes("maxSize")));
+    assert.ok(narrow.errors.every(({ kind }) => kind !== "reference"));
+    assert.deepEqual(readPartProducts(compiler, load(0.21, "old", true)), chained);
+    assert.deepEqual(readPartProducts(compiler, load(0.21)), before);
+    const bad = readPartProducts(compiler, load(0.19, "lost"));
+    assert.ok(bad.errors.some(({ kind }) => kind === "reference"));
+    assert.ok(bad.errors.some(({ path }) => path.includes("maxSize")));
+    assert.deepEqual(readPartProducts(compiler, load(0.19, "lost")).errors, bad.errors);
+    assert.deepEqual(readPartProducts(compiler, load(0.21)).bounds, before.bounds);
+    assert.equal(original.prior, undefined);
+    assert.deepEqual(original.names, { ports: { plug: "old" } });
+  } finally {
+    compiler.close();
+  }
+});
+
+test("a use draw replaces the assembly draw and its bindings together", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const part = AutoMovieArchetypePart.assemble({
+      base: "block",
+      uses: { block: AutoMovieArchetypePart.use(box({ dimension: "width" })) },
+      joins: {},
+      draw: { family: "stock", units: { width: "m" }, fixed: { width: 0.1 } },
+      bindings: { width: 0.3 },
+    });
+    for (const [thing, expected] of [
+      [part, 0.3],
+      [AutoMovieArchetypePart.use(part, { bindings: { width: 0.4 } }), 0.4],
+      [AutoMovieArchetypePart.use(part, { draw: { family: "replacement", units: { width: "m" }, fixed: { width: 0.5 } } }), 0.5],
+      [part, 0.3],
+    ] as const) {
+      const product = readPartProducts(compiler, thing);
+      assert.deepEqual(product.errors, []);
+      assert.ok(Math.abs(product.bounds!.size.x - expected) < 1e-12);
+    }
+  } finally {
+    compiler.close();
+  }
+});

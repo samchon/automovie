@@ -47,7 +47,7 @@ test("one held end leaves one independent control per pin and keeps its extensio
   }
   // The same station differences telescope to the full volume.
   assert.ok(Math.abs(volume - cell.volume) <= 32 * Number.EPSILON * cell.volume);
-  assert.deepEqual(reattach(at(4.04)), { link: "support", frame: at(5.04) });
+  assert.deepEqual(reattach(at(4.04)), { link: "support", partId: "local/beam#15", frame: at(5.04) });
   assert.equal(reattach(at(-0.1)).link, segments[0]!.linkId);
   assert.equal(lower({}).segments.length, 20);
 });

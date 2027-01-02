@@ -143,7 +143,7 @@ export function declareLoadingTowerPart(params: AutoMovieArchetypeLoadingTower.I
         uses: {
           mount: AutoMovieArchetypePart.use(
             AutoMovieArchetypePart.frame({
-              axle: { frame: place([0, 0, 0], [1, 0, 0], [0, 1, 0]), accepts: "base" },
+              axle: { frame: place([0, 0, 0], [1, 0, 0], [0, 1, 0]), accepts: "both" },
               hub: { frame: place([mul([out, sum([wheelHalf, mul([0.5, hubReach])])]), 0, 0], [1, 0, 0], [0, 1, 0]), accepts: "support" },
             }),
           ),
@@ -185,8 +185,10 @@ export function declareLoadingTowerPart(params: AutoMovieArchetypeLoadingTower.I
   uses.tower = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, sitesMap));
 
   const numeric: Record<string, number> = {};
+  const bindings: Record<string, M> = {};
   for (const [k, v] of Object.entries({ width, depth, platformHeight, gangwayDepth, boardingHeight, boardingDepth, thickness, doorWidth, doorHeight, parapetHeight, wheelRadius, wheelWidth, wheelbase, hubRadius, hubReach, mass })) {
     if (typeof v === "number") numeric[k] = v;
+    else if (v !== undefined) bindings[k] = v;
   }
   const constraints: readonly IAutoMovieModelConstraint<Dimension>[] = [
     { terms: { wheelRadius: 1, hubRadius: -1 }, minimum: 0, reason: "The hub is no wider than its wheel." },
@@ -198,6 +200,7 @@ export function declareLoadingTowerPart(params: AutoMovieArchetypeLoadingTower.I
 
   return AutoMovieArchetypePart.assemble({
     base: "tower",
+    bindings,
     draw: AutoMovieArchetypeDraw.draw<Dimension>({
       family: "loading tower",
       units: LOADING_TOWER_UNITS,
@@ -234,10 +237,10 @@ export function declareLoadingTowerPart(params: AutoMovieArchetypeLoadingTower.I
       door: AutoMovieArchetypePart.ref("tower", "doorSite"),
     },
     sites: {
-      boarding: AutoMovieArchetypePart.ref("tower", "boardingSite"),
-      platform: AutoMovieArchetypePart.ref("tower", "platformSite"),
-      gangway: AutoMovieArchetypePart.ref("tower", "gangwaySite"),
-      door: AutoMovieArchetypePart.ref("tower", "doorSite"),
+      boarding: AutoMovieArchetypePart.ref("tower", "boarding"),
+      platform: AutoMovieArchetypePart.ref("tower", "platform"),
+      gangway: AutoMovieArchetypePart.ref("tower", "gangway"),
+      door: AutoMovieArchetypePart.ref("tower", "door"),
     },
     rig: {
       symmetries: [

@@ -8,6 +8,7 @@ import type {
   IAutoMovieTrackSeed,
 } from "@automovie/interface";
 
+import type { IAutoMovieRenderRasterHost } from "../picture/IAutoMovieRenderRasterHost";
 import type { AutoMovieRenderDrawSession } from "./AutoMovieRenderDrawSession";
 import type { IAutoMovieRenderDrawActivity } from "./IAutoMovieRenderDrawActivity";
 
@@ -70,6 +71,8 @@ export interface IAutoMovieRenderDrawnVideoProps {
    * the written files do not depend on it.
    */
   aheadBytes?: number;
+  /** Optional SHA-256 implementation for the size and RGB bytes of each frame receipt. */
+  rasterHost?: Pick<IAutoMovieRenderRasterHost, "digestSha256">;
   /** Observe requests and completions at the native frame and file boundaries. */
   observe?: (activity: IAutoMovieRenderDrawActivity) => void;
   /**

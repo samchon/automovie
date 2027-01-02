@@ -2068,7 +2068,7 @@ Stateless, allocation-free helper with no caches. Direct evaluation builds no sp
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns ordinary binary64 2D triangle signed doubled area (`(b - a) x (c - a)`) in `src/internal/convex-hull/hullQueries/orient2d.ts` for planar turns where a caller accepts binary64 rounding. `AutoMovieGeometryMath.test.ts` checks CCW (`> 0`), CW (`< 0`), and collinear (`0`).
+Geometry owns twice the signed area of a planar triangle with finite coordinates. `src/internal/convex-hull/hullQueries/orient2d.ts` keeps ordinary binary64 rounding unless a difference, product or subtraction overflows or a product loses normal range. The public tests cover both turn directions, collinearity and the difference between ordinary cancellation and loss of range.
 
 Recovery measures with it the signed area of every triangle of a parameterized chart in `packages/recovery/src/internal/chart-topology/parameterizeRecoveryChart.ts`. An area that is not positive, or that overflows, is reported as a failed triangle and changes no topology. The hulls, outlines and triangle tests that decide a topology take the exact sign from `src/internal/binary64/orient2d.ts` instead. The caller has not run on this revision.
 
@@ -2076,20 +2076,20 @@ Recovery measures with it the signed area of every triangle of a parameterized c
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied; computes only the single scalar cross product with zero allocations.
+- Requested properties: Applied. The ordinary path evaluates a scalar cross product without allocating. Only range loss requires a common dyadic grid.
 - Shape construction: Reviewed and inapplicable; scalar orientation expression.
 - Spatial queries: Reviewed and inapplicable; primitive turn helper.
-- Coupling: Reviewed and applied in closed form (4 subs, 2 muls, 1 sub).
-- Numerical decisions: Reviewed; explicitly documented as ordinary binary64 (not Shewchuk adaptive exact expansion, unlike internal `binary64/orient2d`), so near-collinear points can cancel or flip sign and callers needing certified orientation must use exact predicates.
-- Approximation: The binary64 determinant can round to zero near collinearity.
+- Coupling: Applied. The determinant depends only on the six input coordinates.
+- Numerical decisions: Applied. Check spans before multiplication, products before subtraction and the result for overflow. For a product below normal range with nonzero factors, or an overflow, use integer differences on a common grid of spacing `2^e`. The determinant has scale `2^(2e)`. `roundDyadicQuotient` rounds its magnitude to nearest even. True overflow stays visible as signed infinity. A nonzero result rounded to zero uses signed `Number.MIN_VALUE` for direction alone.
+- Approximation: Ordinary cancellation can round a noncollinear turn to zero. Topological decisions requiring a certified sign use `src/internal/binary64/orient2d.ts`.
 
-`src/math/algebra/AutoMovieGeometryMath.test.ts` compares clockwise, counterclockwise and collinear triples. The earlier selection passed 15 cases.
+`AutoMovieGeometryMath.test.ts` includes ordinary cancellation, overflow of both products with a representable difference, overlapping extreme scales, subnormal magnitudes and zero. These additions remain unverified.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless, allocation-free 7-flop helper with no caches. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+The ordinary path uses no scratch storage. The fallback decomposes six coordinates once per call. Neither path retains state or builds a spatial index.
 
 - satisfied: true
 

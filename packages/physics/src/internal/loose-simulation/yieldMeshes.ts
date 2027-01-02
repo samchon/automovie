@@ -3,7 +3,6 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseStrained } from "./ILooseStrained";
-import { createStrained } from "./createStrained";
 import { deformCell } from "./deformCell";
 import { readPrincipal } from "./readPrincipal";
 import { strainFacet } from "./strainFacet";
@@ -36,10 +35,15 @@ export function yieldMeshes(
   for (const [number, { wear: from }] of meshes.sheets.entries()) {
     const { first, areas, slopes, sheet: { yields }, mesh: { cells } } = shape.sheets[number];
     if (yields === undefined) continue;
+    let begin = 0;
+    while (begin < areas.length && areas[begin] === 0) ++begin;
+    if (begin === areas.length) continue;
     const own: Float64Array = wear.subarray(from, from + 3 * areas.length);
-    const strain: ILooseStrained = createStrained();
+    const strain: ILooseStrained = {
+      ways: new Float64Array(6), values: new Float64Array(3), moves: new Float64Array(0),
+    };
     const points: number[] = [0, 0, 0];
-    for (let cell: number = 0; cell < areas.length; ++cell) {
+    for (let cell: number = begin; cell < areas.length; ++cell) {
       if (areas[cell] === 0) continue;
       for (let corner: number = 0; corner < 3; ++corner)
         points[corner] = first + cells[3 * cell + corner]!;
@@ -52,14 +56,15 @@ export function yieldMeshes(
         strain,
         "values",
       );
-      const more: Float64Array = values.map((value) => (Math.abs(value) > yields
-        ? value - Math.sign(value) * yields
-        : 0));
-      if (more.some((value) => value !== 0))
-        write(from + 3 * cell, more.map((
-        value,
-        k,
-      ) => own[3 * cell + k] + value));
+      // The next facet overwrites all three values, including on the no-yield path.
+      let changed = false;
+      for (let k = 0; k < 3; ++k) {
+        const value = values[k]!;
+        const beyond = Math.abs(value) > yields ? value - Math.sign(value) * yields : 0;
+        if (beyond !== 0) changed = true;
+        values[k] = own[3 * cell + k]! + beyond;
+      }
+      if (changed) write(from + 3 * cell, values);
     }
   }
   for (const [number, { wear: from }] of meshes.volumes.entries()) {
@@ -89,7 +94,7 @@ export function yieldMeshes(
       }
       const off: number = Math.sqrt(sum);
       if (off < 1 && 2 * off < 3 * (1 - off) * yields) continue;
-      const { values, axes } = readPrincipal(square);
+      const { values, axes } = readPrincipal(square, 0);
       // A flat tetrahedron has no stretch that could be shared out.
       if (values.some((value) => value <= 0)) continue;
       const logs: readonly number[] = values.map(

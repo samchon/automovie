@@ -14,6 +14,24 @@ const doubled = (points: readonly AutoMovieVector2Tuple[], corners: readonly [nu
   return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 };
 
+
+/** Independent exact in-circle determinant sign for small integer coordinates. */
+const integerIncircleSign = (
+  a: readonly [number, number],
+  b: readonly [number, number],
+  c: readonly [number, number],
+  d: readonly [number, number],
+): number => {
+  const ax = BigInt(a[0] - d[0]), ay = BigInt(a[1] - d[1]);
+  const bx = BigInt(b[0] - d[0]), by = BigInt(b[1] - d[1]);
+  const cx = BigInt(c[0] - d[0]), cy = BigInt(c[1] - d[1]);
+  const al = ax * ax + ay * ay;
+  const bl = bx * bx + by * by;
+  const cl = cx * cx + cy * cy;
+  const det = al * (bx * cy - by * cx) - bl * (ax * cy - ay * cx) + cl * (ax * by - ay * bx);
+  return det > 0n ? 1 : det < 0n ? -1 : 0;
+};
+
 describe("triangulatePlanarGraph", (): void => {
   test("makes a fan of points on one circle, whichever way the ring runs", (): void => {
     const points: AutoMovieVector2Tuple[] = [[5, 0], [4, 3], [3, 4], [0, 5], [-3, 4], [-5, 0]];
@@ -72,6 +90,43 @@ describe("triangulatePlanarGraph", (): void => {
     assert.ok(!triangles.flat().includes(4));
     assert.deepEqual(triangulatePlanarGraph([[1, 1], [1, 1]], ringOf(0, 2)).triangles, []);
     assert.deepEqual(triangulatePlanarGraph([[0, 0], [1, 0], [2, 0]], [[0, 1], [1, 2], [2, 0]]).triangles, []);
+  });
+
+  test("chooses the Delaunay diagonal of a convex quadrilateral and rejects the wrong diagonal by the circumcircle test", (): void => {
+    const points: AutoMovieVector2Tuple[] = [[0, 0], [2, 0], [2, 1], [0, 1.5]];
+    const { triangles } = triangulatePlanarGraph(points, ringOf(0, 4));
+    assert.equal(triangles.length, 2);
+    const hasEdge = (a: number, b: number): boolean =>
+      triangles.some((corners) => {
+        for (let k = 0; k < 3; ++k) {
+          const from = corners[k]!;
+          const to = corners[(k + 1) % 3]!;
+          if ((from === a && to === b) || (from === b && to === a)) return true;
+        }
+        return false;
+      });
+    // Independent circumcentre squared distances: diagonal 0-2 keeps vertex 3 outside (0,1,2)'s circle,
+    // while diagonal 1-3 would keep vertex 0 inside (1,2,3)'s circle.
+    assert.ok(incircleSolidChart(points[0]!, points[1]!, points[2]!, points[3]!) < 0);
+    assert.ok(incircleSolidChart(points[1]!, points[2]!, points[3]!, points[0]!) > 0);
+    // Independent exact sign on doubled integer coordinates by cross multiplication.
+    const scaled = points.map(([x, y]): [number, number] => [2 * x, 2 * y]);
+    assert.ok(integerIncircleSign(scaled[0]!, scaled[1]!, scaled[2]!, scaled[3]!) < 0);
+    assert.ok(integerIncircleSign(scaled[1]!, scaled[2]!, scaled[3]!, scaled[0]!) > 0);
+    assert.ok(hasEdge(0, 2) && !hasEdge(1, 3));
+    // The chosen diagonal is shared twice with opposite orientations, and every internal edge
+    // has its opposite vertex on or outside its independently derived circumcircle.
+    const across: Map<string, number> = new Map(
+      triangles.flatMap((corners) => corners.map((v, k): [string, number] => [`${v}:${corners[(k + 1) % 3]}`, corners[(k + 2) % 3]!])),
+    );
+    assert.ok(across.has("0:2") && across.has("2:0"));
+    assert.ok(!across.has("1:3") && !across.has("3:1"));
+    for (const [edge, tip] of across) {
+      const [a, b] = edge.split(":").map(Number) as [number, number];
+      const other: number | undefined = across.get(`${b}:${a}`);
+      if (other === undefined) continue;
+      assert.ok(incircleSolidChart(points[a]!, points[b]!, points[tip]!, points[other]!) <= 0, edge);
+    }
   });
 
   test("triangulates large rings and grids with exact Delaunay property and reduced orientation work", (): void => {

@@ -103,7 +103,9 @@ export declare namespace IAutoMovieCompilerJobRequest {
   /** A nonrenewable experiment shared by nested producers, verifiers and writers. */
   export interface ITrial {
     /** Give a child the remaining allowances and settle its terminal account once, even after cancellation. */
-    readonly beginChild: () => {
+    readonly beginChild: (parentAllowance?: Partial<ILimits>) => {
+      /** Forward the parent's stopping policy across the process boundary. */
+      readonly mode?: "observe" | "bounded";
       readonly limits: ILimits;
       readonly finish: (usage: unknown) => void;
     };
@@ -119,8 +121,13 @@ export declare namespace IAutoMovieCompilerJobRequest {
      * The owner must also debit each attempt and its inner work.
      */
     readonly renew: (decision: string, evidence: string) => "retry" | "fallback" | "stop";
-    /** Reserve before allocating or promising space. Release once ownership ends. */
-    readonly reserve: (bytes: number, kind?: "allocation" | "admission") => () => void;
+    /**
+     * Reserve before allocating or promising space. Release once ownership ends.
+     * Only mandatory teardown may use cleanup to account work after a refusal.
+     */
+    readonly reserve: (bytes: number, kind?: "allocation" | "admission" | "cleanup") => () => void;
+    /** Test replacement of one session's retained contribution against all live owners. */
+    readonly wouldExceedRetained?: (owner: object | undefined, projectedLocal: number) => boolean;
     /** Keep a transferred backing store once across overlapping views and pins. */
     readonly hold: (buffer: ArrayBufferLike) => () => void;
     /**

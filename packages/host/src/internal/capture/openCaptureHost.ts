@@ -31,9 +31,11 @@ export async function openCaptureHost(
     typeof Playwright
   >(props.root, "playwright-core").chromium;
 
+  const beginTrial = props.beginArchiveTrial?.bind(props);
   const page: AutoMovieHostPage.IServeDrawPageHandle = await serveProductionDrawPage({
     root: props.root,
     module: props.module,
+    ...(beginTrial && { beginArchiveTrial: beginTrial }),
     vite: loadProductionDependency(props.root, "vite"),
     ...(props.sdkIdentity === undefined ? {} : { sdkIdentity: props.sdkIdentity }),
     ...(props.reuseArchives === true ? { reuseArchives: true } : {}),

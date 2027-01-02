@@ -11,8 +11,9 @@ import type { ISpan } from "./ISpan";
  */
 export function activeSpans(edit: IEdit, time: IRatio, left: boolean): ISpan[] {
   function past(edge: IRatio): boolean {
-    const difference: bigint = time.n * edge.d - edge.n * time.d;
-    return left ? difference > 0n : difference >= 0n;
+    const sample: bigint = time.n * edge.d;
+    const boundary: bigint = edge.n * time.d;
+    return left ? sample > boundary : sample >= boundary;
   }
   let lo: number = 0;
   let hi: number = edit.spans.length;

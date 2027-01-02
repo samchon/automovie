@@ -1,3 +1,4 @@
+import { CIGARETTE_REFERENCE } from "./CIGARETTE_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCigarette } from "../../../../templates/props/AutoMovieArchetypeCigarette";
@@ -36,9 +37,9 @@ const PAPER_DRAWING = turnedForm([
 
 /** A cigarette lying on the ground along `+Z`, from its filter's end at `Z` zero to its lit end. */
 export function declareCigarettePart(
-  params: AutoMovieArchetypeCigarette.IPartParams,
-  reference: Readonly<Record<"length" | "diameter" | "filter" | "mass", number>>,
+  params: AutoMovieArchetypeCigarette.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: Readonly<Record<"length" | "diameter" | "filter" | "mass", number>> = CIGARETTE_REFERENCE;
   const { size, kg } = ownSizes(reference, params);
   const { length, filter } = size;
   const radius: Measure = times(0.5, size.diameter);

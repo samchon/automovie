@@ -1,4 +1,4 @@
-import { assertionNumbers } from "@automovie/config/assertion-numbers";
+import { assertionNumbers } from "@automovie/config";
 import { execFileSync } from "node:child_process";
 import { API, type RetainedSourceFile } from "typescript/sync";
 

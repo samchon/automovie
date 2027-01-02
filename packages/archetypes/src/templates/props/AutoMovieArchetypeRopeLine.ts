@@ -1,8 +1,8 @@
+import { ROPE_LINE_REFERENCE } from "../../internal/templates/rope-line/hand-prop-parts/ROPE_LINE_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelLine, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareCordPart } from "../../internal/templates/rope-line/hand-prop-parts/declareCordPart";
 import { CORD_UNITS } from "../../internal/templates/rope-line/textile-geometry/CORD_UNITS";
-
 
 export namespace AutoMovieArchetypeRopeLine {
 /**
@@ -12,8 +12,8 @@ export namespace AutoMovieArchetypeRopeLine {
    * It lies straight on the floor along `X`. Each end is a site to hold and a port of the same name
    * that points out past the end, where a device or a bollard is joined.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCordPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCordPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -89,8 +89,5 @@ export namespace AutoMovieArchetypeRopeLine {
    */
   export const REFERENCE: Readonly<
     Record<Model, Readonly<Pick<IParams, "id" | Dimension>>>
-  > = {
-    rope: { id: "rope", length: 9, diameter: 0.02, linearMass: 0.25 },
-    lace: { id: "lace", length: 1.2, diameter: 0.004, linearMass: 0.00175 },
-  };
+  > = ROPE_LINE_REFERENCE;
 }

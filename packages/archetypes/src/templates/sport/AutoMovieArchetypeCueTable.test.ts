@@ -55,3 +55,14 @@ test("keeps physical dimensions, sites and ports in high detail while changing d
     ports: ["top", "headRail"], label: "cue-table",
   });
 });
+
+test("direct CueTable band preserves the WPA ball diameter and positive tolerance", () => {
+  const band = AutoMovieArchetypeCueTable.BANDS.ballDiameter!;
+  assert.equal(band.unit, "m");
+  assert.equal(band.minimum, 2.25 * 0.0254);
+  assert.deepEqual(band.maximum, {
+    operator: "+", left: 2.25 * 0.0254, right: { operator: "*", left: 0.005, right: 0.0254 },
+  });
+  assert.ok(band.source?.type === "web");
+  assert.equal(band.source.title, "WPA Recommended Equipment Specifications");
+});

@@ -64,9 +64,9 @@ const casePanels = (prefix: string): readonly string[] => [
   `${prefix}Roof`,
 ];
 
-const PEDESTAL_LEFT = casePanels("body-pedestalLeft");
-const PEDESTAL_RIGHT = casePanels("body-pedestalRight");
-const BASE = casePanels("body-base");
+const PEDESTAL_LEFT = casePanels("pedestal-left");
+const PEDESTAL_RIGHT = casePanels("pedestal-right");
+const BASE = casePanels("base");
 const EQUIPMENT = casePanels("body-bay");
 
 const specimens = {
@@ -81,7 +81,7 @@ function ledges(kind: keyof typeof specimens): IArchetypeCase {
   const corner = (
     x: "min" | "max",
     z: "min" | "max",
-  ): ArchetypePoint => ({ parts: ["body-top"], align: { x, y: "max", z } });
+  ): ArchetypePoint => ({ parts: ["top"], align: { x, y: "max", z } });
   const edges: readonly [string, ArchetypePoint, ArchetypePoint][] = [
     ["face", corner("min", "max"), corner("max", "max")],
     ["back", corner("max", "min"), corner("min", "min")],
@@ -139,7 +139,7 @@ function holds(
           read: {
             type: "distance",
             from: { parts: [...group], align: { y: "max" } },
-            to: { parts: ["body-top"], align: { y: "min" } },
+            to: { parts: ["top"], align: { y: "min" } },
             along: "y",
           },
           equals: 0,
@@ -150,7 +150,9 @@ function holds(
   };
 }
 
-const LEGS: readonly (readonly string[])[] = [["body-leg"]];
+const LEGS: readonly (readonly string[])[] = [
+  ["leg-frontLeft"], ["leg-frontRight"], ["leg-rearLeft"], ["leg-rearRight"],
+];
 
 /** The facts that make each kind of table right beyond what every model keeps. */
 export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -181,7 +183,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: [...BASE], align: { z: "max" } },
-          to: { parts: ["body-top"], align: { z: "max" } },
+          to: { parts: ["top"], align: { z: "max" } },
           along: "z",
         },
         equals: 12 * AutoMovieArchetypeUnits.INCH,
@@ -192,7 +194,7 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: [...BASE], align: { z: "min" } },
-          to: { parts: ["body-top"], align: { z: "min" } },
+          to: { parts: ["top"], align: { z: "min" } },
           along: "z",
         },
         equals: 0,
@@ -218,12 +220,12 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
         {
           name: `the complete stacking polygon stays inside the upper ${along} edge`,
           read: { type: "siteExtent", site: "stack", along, end: "max" },
-          most: { read: { type: "extent", parts: ["body-top"], along, end: "max" } },
+          most: { read: { type: "extent", parts: ["top"], along, end: "max" } },
         },
         {
           name: `the complete stacking polygon stays inside the lower ${along} edge`,
           read: { type: "siteExtent", site: "stack", along, end: "min" },
-          least: { read: { type: "extent", parts: ["body-top"], along, end: "min" } },
+          least: { read: { type: "extent", parts: ["top"], along, end: "min" } },
         },
       ]),
     ],
@@ -247,9 +249,18 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "length"),
       spanPromise("y", "height"),
       spanPromise("z", "depth"),
-      partReaches("body-leg", "x", "max", 0.935),
-      partReaches("body-leg", "z", "max", 0.385),
-      partReaches("body-leg", "y", "max", 0.67),
+      partReaches("leg-frontLeft", "x", "max", 0.935),
+      partReaches("leg-frontLeft", "z", "max", 0.385),
+      partReaches("leg-frontLeft", "y", "max", 0.67),
+      partReaches("leg-frontRight", "x", "min", -0.935),
+      partReaches("leg-frontRight", "z", "max", 0.385),
+      partReaches("leg-frontRight", "y", "max", 0.67),
+      partReaches("leg-rearLeft", "x", "max", 0.935),
+      partReaches("leg-rearLeft", "z", "min", -0.385),
+      partReaches("leg-rearLeft", "y", "max", 0.67),
+      partReaches("leg-rearRight", "x", "min", -0.935),
+      partReaches("leg-rearRight", "z", "min", -0.385),
+      partReaches("leg-rearRight", "y", "max", 0.67),
       // Half the slab under its face, 0.25 m in from the front corner.
       ...placedAt("frontLeftGrip", { x: 0.98, y: 0.685, z: 0.2 }),
       MASS_PROMISE,

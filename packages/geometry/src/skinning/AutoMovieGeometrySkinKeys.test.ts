@@ -180,6 +180,11 @@ test("skin keys settle a non-empty garment with one wearer solve per pose throug
   assert.equal(base.skins.length, 1);
   const wearer = base.skins[0]!;
   let solves = 0;
+  let draws = 0;
+  const draw = wearer.draw;
+  Object.defineProperty(wearer, "draw", {
+    value: (...args: Parameters<typeof draw>) => { ++draws; return draw(...args); },
+  });
   const original = wearer.solve;
   Object.defineProperty(wearer, "solve", {
     value: (...args: Parameters<typeof original>) => { ++solves; return original(...args); },
@@ -199,14 +204,19 @@ test("skin keys settle a non-empty garment with one wearer solve per pose throug
       },
     });
   }
+  // A separate unlit solve is observable. The dressed track should reuse the
+  // surface returned by the lit draw instead of solving the wearer twice.
+  wearer.solve(base.poser!.rest);
+  assert.deepEqual([draws, solves], [0, 1]);
   for (const lift of [0.125, 0.25, 0.125]) {
     let updates = 0;
     solves = 0;
+    draws = 0;
     const dressed: AutoMovieGeometrySkinKeys.IModel = dress(base, lift, () => { ++updates; });
     assert.equal(dressed.poser, base.poser);
     assert.equal(dressed.skins[0], wearer);
     assert.equal(dressed.skins.length, base.skins.length + 1);
-    assert.equal(solves, 0);
+    assert.deepEqual([draws, solves], [0, 0]);
     const fresh = dress(AutoMovieGeometrySkinKeys.prepareModel(model), lift, () => {});
     const expected = fresh.solve(fresh.poser!.rest);
     assert.deepEqual(expected.map(({ part }) => part), ["body", "layer.patch"]);
@@ -214,7 +224,7 @@ test("skin keys settle a non-empty garment with one wearer solve per pose throug
     for (let i = 1; i <= 16; ++i) {
       assert.deepEqual(dressed.solve(base.poser!.rest), expected);
       assert.equal(updates, i);
-      assert.equal(solves, i);
+      assert.deepEqual([draws, solves], [i, 0]);
     }
     assert.equal(base.skins.length, 1);
   }

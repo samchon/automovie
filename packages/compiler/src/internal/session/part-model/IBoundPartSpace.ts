@@ -15,11 +15,11 @@ export interface IBoundPartSpace extends IPartOccurrences {
   /** The space. Copies of one declared space stay one object. */
   readonly space: IAutoMoviePartSpace;
 
-  /** Whether the bound tree needs no copy or registered model from this occurrence. */
-  readonly independent: (path: readonly string[]) => boolean;
-  /** Local key and bindings for a use with occurrence-specific products. */
-  readonly placement: (path: readonly string[]) =>
-    { readonly root: string; readonly tree: IBoundPartTree } | undefined;
+  /** Whether a placement can require slot checks after the layout is known. */
+  readonly mayHaveSlots: boolean;
+  /** Binding for the JSON-encoded placement path, including keyed copies. */
+  readonly useAt: (key: string) =>
+    { readonly root: string; readonly tree: IBoundPartTree; readonly keyed: boolean } | undefined;
 
   /**
    * Effective positive uniform scale factor (`!== 1`) for a placed occurrence, keyed copy,

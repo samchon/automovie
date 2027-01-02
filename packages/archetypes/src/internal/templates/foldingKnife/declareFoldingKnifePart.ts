@@ -1,3 +1,6 @@
+import { FOLDING_KNIFE_SHAPE } from "./FOLDING_KNIFE_SHAPE";
+import { FOLDING_KNIFE_COLORS } from "./FOLDING_KNIFE_COLORS";
+import { FOLDING_KNIFE_UNITS } from "./FOLDING_KNIFE_UNITS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
 
 import { AutoMovieArchetypeBlade } from "../../../primitives/shapes/AutoMovieArchetypeBlade";
@@ -13,11 +16,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A folding knife whose shaped blade swings on a pivot from the handle slot to open. */
 export function declareFoldingKnifePart(
-  params: AutoMovieArchetypeFoldingKnife.IPartParams,
-  shapeInput: typeof AutoMovieArchetypeFoldingKnife.SHAPE,
-  colorsInput: typeof AutoMovieArchetypeFoldingKnife.COLORS,
-  units: typeof AutoMovieArchetypeFoldingKnife.UNITS,
+  params: AutoMovieArchetypeFoldingKnife.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const shapeInput: typeof AutoMovieArchetypeFoldingKnife.SHAPE = FOLDING_KNIFE_SHAPE;
+  const colorsInput: typeof AutoMovieArchetypeFoldingKnife.COLORS = FOLDING_KNIFE_COLORS;
+  const units: typeof AutoMovieArchetypeFoldingKnife.UNITS = FOLDING_KNIFE_UNITS;
   const shape = { ...shapeInput, ...params.shape };
   const colors = { ...colorsInput, ...params.colors };
   const blade: M = params.blade ?? 0.075;
@@ -101,15 +104,15 @@ export function declareFoldingKnifePart(
     base: { frame: identity, accepts: "both" },
     handleMount: {
       frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.5, handle])], []),
-      accepts: "base",
+      accepts: "support",
     },
     bladeMount: {
       frame: AutoMovieArchetypeLocalFrame.turns([0, 0, pivot], [{ axis: "z", degrees: -90 }]),
-      accepts: "base",
+      accepts: "support",
     },
     pinMount: {
       frame: AutoMovieArchetypeLocalFrame.turns([0, 0, pivot], []),
-      accepts: "base",
+      accepts: "support",
     },
   };
   const suppliedScales = params.scales !== undefined;
@@ -134,10 +137,7 @@ export function declareFoldingKnifePart(
       : ("part" in params.scales
           ? AutoMovieArchetypePart.use(params.scales.part, {
               ...params.scales,
-              slot: {
-                ...(params.scales.slot ?? {}),
-                demand: { mount: "base", sites: { grip: { surface: "point" } } },
-              },
+              slot: AutoMovieArchetypePart.slot(params.scales.slot, { mount: "base", sites: { grip: { surface: "point" } } }),
             })
           : AutoMovieArchetypePart.use(params.scales, {
               slot: { demand: { mount: "base", sites: { grip: { surface: "point" } } } },

@@ -461,4 +461,115 @@ describe("AutoMovieGeometrySheetMeshOperations", (): void => {
     };
     assert.equal(AutoMovieGeometrySheetMeshOperations.joinSheets([tA, tB, tC], 0.5), null);
   });
+
+  test("bounds sheet edges at an exact cube-root spacing, reconstructs carried points and reads flatOf at two points", (): void => {
+    // A cube of volume 0.125 m^3 has exact binary64 cube root 0.5 m.
+    const volume: number = 0.125;
+    const cell: number = 0.5;
+    assert.equal(cell * cell * cell, volume);
+    const square: readonly IAutoMovieVector3[] = [
+      { x: 0, y: 0, z: 0 },
+      { x: 1, y: 0, z: 0 },
+      { x: 1, y: 0, z: 1 },
+      { x: 0, y: 0, z: 1 },
+    ];
+    const mesh = AutoMovieGeometrySheetMeshOperations.sheetMesh({ outline: square }, cell);
+    assert.equal(mesh.points.length, 9);
+    assert.equal(mesh.triangles.length, 8 * 3);
+    let area: number = 0;
+    for (let i = 0; i < mesh.triangles.length; i += 3) {
+      const a = mesh.points[mesh.triangles[i]!]!;
+      const b = mesh.points[mesh.triangles[i + 1]!]!;
+      const c = mesh.points[mesh.triangles[i + 2]!]!;
+      for (const point of [a, b, c]) {
+        assert.equal(point.y, 0, "sheet lies in its plane");
+        assert.ok(point.x >= 0 && point.x <= 1 && point.z >= 0 && point.z <= 1);
+      }
+      for (const [p, q] of [[a, b], [b, c], [c, a]] as const) {
+        const dx = Math.abs(p.x - q.x);
+        const dz = Math.abs(p.z - q.z);
+        const length = Math.hypot(dx, dz);
+        // Ordinary grid sides are bounded by cell; diagonal chords by cell * sqrt(2).
+        if (dx === 0 || dz === 0) assert.ok(length <= cell * (1 + 1e-12), `ordinary side ${length}`);
+        else assert.ok(length <= cell * Math.SQRT2 * (1 + 1e-12), `diagonal ${length}`);
+      }
+      const cross = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+      assert.ok(cross > 0, `oriented face ${cross}`);
+      area += cross / 2;
+    }
+    assert.ok(Math.abs(area - 1) <= 1e-12, `area ${area}`);
+    const place: IAutoMovieVector3 = { x: 0.3, y: 0, z: 0.4 };
+    const carried = AutoMovieGeometrySheetMeshOperations.carryingPoints(mesh.points, mesh.triangles, place);
+    assert.ok(carried.length === 3);
+    let sum: number = 0;
+    let rx: number = 0;
+    let rz: number = 0;
+    for (const { index, weight } of carried) {
+      sum += weight;
+      rx += weight * mesh.points[index]!.x;
+      rz += weight * mesh.points[index]!.z;
+    }
+    assert.ok(Math.abs(sum - 1) <= 1e-12);
+    assert.ok(Math.abs(rx - place.x) <= 1e-12 && Math.abs(rz - place.z) <= 1e-12);
+    // Control: forcing a wrong nonzero weight on a different non-origin vertex moves the reconstruction.
+    const wrongIndex: number = carried.findIndex((entry) =>
+      mesh.points[entry.index]!.x !== 0 || mesh.points[entry.index]!.z !== 0);
+    assert.ok(wrongIndex >= 0);
+    const wrong = carried.map((entry, i) => ({ ...entry, weight: i === wrongIndex ? entry.weight + 0.25 : entry.weight }));
+    let wx: number = 0;
+    let wz: number = 0;
+    for (const { index, weight } of wrong) {
+      wx += weight * mesh.points[index]!.x;
+      wz += weight * mesh.points[index]!.z;
+    }
+    assert.ok(Math.hypot(wx - place.x, wz - place.z) > 1e-3);
+    // flatOf projects two independent nonzero points onto the declared frame.
+    const frame = { along: { x: 1, y: 0, z: 0 }, across: { x: 0, y: 0, z: 1 } };
+    assert.deepEqual(
+      AutoMovieGeometrySheetMeshOperations.flatOf(frame, { x: 2, y: 3, z: 5 }),
+      { x: 2, y: 0, z: 5 },
+    );
+    assert.deepEqual(
+      AutoMovieGeometrySheetMeshOperations.flatOf(frame, { x: -4, y: 7, z: 1 }),
+      { x: -4, y: 0, z: 1 },
+    );
+    // Fallback vertex identity: a shape touching no triangle holds the nearest mesh vertex.
+    const surface = AutoMovieGeometrySheetMeshOperations.layFlatSheet(
+      { origin: { x: 0, y: 0, z: 0 }, along: { x: 1, y: 0, z: 0 }, across: { x: 0, y: 0, z: 1 }, thickness: 0.001, area: 1, outline: square },
+      cell,
+    );
+    const fallback = AutoMovieGeometrySheetMeshOperations.heldPoints(surface, [{ x: 10, y: 0, z: 10 }]);
+    assert.deepEqual(fallback, [8]);
+    assert.deepEqual(
+      [surface.points[fallback[0]!]!.x, surface.points[fallback[0]!]!.y, surface.points[fallback[0]!]!.z],
+      [1, 0, 1],
+    );
+  });
+
+  test("preserves the 0.125 m grid with 81 points and 128 oriented triangles", (): void => {
+    const cell: number = 0.125;
+    const square: readonly IAutoMovieVector3[] = [
+      { x: 0, y: 0, z: 0 },
+      { x: 1, y: 0, z: 0 },
+      { x: 1, y: 0, z: 1 },
+      { x: 0, y: 0, z: 1 },
+    ];
+    const mesh = AutoMovieGeometrySheetMeshOperations.sheetMesh({ outline: square }, cell);
+    assert.equal(mesh.points.length, 81);
+    assert.equal(mesh.triangles.length, 128 * 3);
+    let area: number = 0;
+    for (let i = 0; i < mesh.triangles.length; i += 3) {
+      const a = mesh.points[mesh.triangles[i]!]!;
+      const b = mesh.points[mesh.triangles[i + 1]!]!;
+      const c = mesh.points[mesh.triangles[i + 2]!]!;
+      for (const [p, q] of [[a, b], [b, c], [c, a]] as const) {
+        const length = Math.hypot(p.x - q.x, p.z - q.z);
+        assert.ok(length <= cell * Math.SQRT2 * (1 + 1e-12), `edge ${length}`);
+      }
+      const cross = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+      assert.ok(cross > 0, `oriented face ${cross}`);
+      area += cross / 2;
+    }
+    assert.ok(Math.abs(area - 1) <= 1e-12, `area ${area}`);
+  });
 });

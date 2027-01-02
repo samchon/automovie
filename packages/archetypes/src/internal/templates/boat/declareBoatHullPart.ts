@@ -228,12 +228,14 @@ export function declareBoatHullPart(
     }
   }
 
+  for (const [name, site] of Object.entries(frameSites))
+    framePorts[name] = mkPort(site.frame, "support");
   uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, frameSites));
   return AutoMovieArchetypePart.assemble({
     base: "body",
     uses,
     joins,
-    ports: { base: AutoMovieArchetypePart.ref("body", "base") },
+    ports: { base: AutoMovieArchetypePart.ref("body", "base"), ...sites },
     sites,
     totalKg: size.mass,
     ...(groups.length === 0 ? {} : { groups }),

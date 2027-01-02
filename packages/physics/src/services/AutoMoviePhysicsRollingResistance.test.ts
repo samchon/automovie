@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -27,6 +28,21 @@ test("rolling traction balances linear and angular acceleration under a push or 
   for (const invalid of [{ mass: 0 }, { inertia: -1 }, { radius: 0 }, { force: Infinity }, { moment: NaN }])
     assert.equal(traction({ ...given, ...invalid }).success, false);
   assert.deepEqual(traction(given), first);
+});
+
+test("a finite rolling reaction survives an underflowing share or overflowing torque per radius", () => {
+  const small = AutoMovieGeometryMath.pow(2, -600);
+  // T = m M r / (m r² + I). The smaller denominator term is below half an ulp in both cases.
+  for (const sign of [1, -1, 1]) {
+    for (const [mass, inertia, radius, torque, expected] of [
+      [small, 1 / small, 1, 1 / small, small],
+      [1, 1, AutoMovieGeometryMath.pow(2, -500), 1 / small, AutoMovieGeometryMath.pow(2, 100)],
+    ] as const) {
+      const result = AutoMoviePhysicsRollingResistance.traction({ mass, inertia, radius, force: 0, moment: sign * torque });
+      assert.ok(result.success);
+      assert.equal(result.value, sign * expected);
+    }
+  }
 });
 
 describe("Rolling-resistance contact lever arm", (): void => {

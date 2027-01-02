@@ -212,6 +212,28 @@ describe("provePlaced", (): void => {
     }
   });
 
+  test("mixed physical gaps keep separate interiors and a clear hole on the same motion", () => {
+    // Surface distance rises from 0 to 1/16 at halfway and returns to zero.
+    const { placed } = place([ball("a", 1 / 16), ball("b", 1 / 16)],
+      (t) => 1 / 8 + Math.min(t, 1 - t) / 8, 1 / 8, { breaks: Float64Array.of(0.5) });
+    // The last two orders put the crossings strictly inside dyadic leaves.
+    for (const gaps of [[1 / 32, 1 / 16], [1 / 16, 1 / 32], [0.04, 0.06], [0.06, 0.04]]) {
+      const pairs = gaps.map((gap) => pairOf({ gap, slack: 1 / 64 }));
+      const results = provePlaced(placed, pairs, { start: 0, end: 1 }, 0.001);
+      assert.deepEqual(results.map(({ pair }) => pair), pairs);
+      for (const [i, gap] of gaps.entries()) {
+        const { breaches, open } = results[i]!;
+        const edge = 8 * (gap - 1 / 64);
+        assert.equal(breaches.length, 2);
+        assert.equal(breaches[0]!.interval.start, 0);
+        assert.equal(breaches[1]!.interval.end, 1);
+        assert.ok(Math.abs(breaches[0]!.interval.end - edge) <= 0.001);
+        assert.ok(Math.abs(breaches[1]!.interval.start - (1 - edge)) <= 0.001);
+        assert.ok(open.every(({ interval }) => interval.end < 0.5 || interval.start > 0.5));
+      }
+    }
+  });
+
   test("pairs of different slack stand in their order, each judged by its own", (): void => {
     const { placed } = place([ball("a"), ball("b"), ball("c")], (_, unit) => (unit === 1 ? 0.118 : -0.118), 0);
     // The surfaces are 18 mm apart. A slack of 2.5 mm lets that pass for 20 mm, one of 1 mm does not.
@@ -229,6 +251,47 @@ describe("provePlaced", (): void => {
     assert.equal(found!.breaches.length, 0);
     assert.ok(found!.open.length > 0);
     assert.ok(seconds.length <= 4 * 500 + 1024);
+  });
+
+  test("incoming limits stay measured while an isolated endpoint belongs only to its singleton query", () => {
+    const interval = { start: 0, end: 1 };
+    const { placed } = place([ball("a"), ball("b")], (t) => 0.125 - 0.02 * t, 0.02);
+    const [incoming] = provePlaced(placed, [pairOf()], interval, 0.001);
+    assert.equal(incoming!.breaches.length, 1);
+    const hit = incoming!.breaches[0]!;
+    assert.equal(hit.worst, 1);
+    assert.ok(Math.abs(hit.interval.start - 0.375) <= 0.001 + 1e-12);
+    assert.ok(Math.abs(hit.least - 0.005) <= 1e-12);
+    const [instant] = provePlaced(placed, [pairOf()], { start: 1, end: 1 }, 0.001);
+    assert.deepEqual(instant!.breaches.map(({ interval, worst }) => [interval, worst]), [[{ start: 1, end: 1 }, 1]]);
+    assert.deepEqual(instant!.open, []);
+  });
+
+  test("a budget witness keeps its unknown remainder and excludes the terminal point", () => {
+    const { placed } = place([ball("a"), ball("b")], () => 0.1, 0);
+    const point = (second: number): AutoMoviePhysicsClearanceProof.IWorst => ({
+      at: Float64Array.of(second), distance: 0, gapUpperBound: 0,
+      pointA: { x: 0, y: 0.05, z: 0 }, pointB: { x: 0, y: 0.05, z: 0 }, normal: { x: 0, y: 1, z: 0 },
+    });
+    const [result] = provePlaced({
+      ...placed,
+      prove: (props) => {
+        assert.equal(props.preserveLeaves, true);
+        return { success: true, value: [{
+          pair: 0, type: "below", least: -Infinity, reason: null,
+          spans: [{
+            from: Float64Array.of(0), to: Float64Array.of(1), least: -Infinity, cause: "budget",
+            missed: { from: point(0), to: point(1) }, worst: point(0.5),
+          }],
+        }] };
+      },
+    }, [pairOf()], { start: 0, end: 1 }, 0.001);
+    assert.deepEqual(result!.breaches.map(({ interval }) => interval), [
+      { start: 0, end: 0 }, { start: 0.5, end: 0.5 },
+    ]);
+    assert.deepEqual(result!.open.map(({ interval }) => interval), [{ start: 0, end: 1 }]);
+    assert.match(result!.open[0]!.missing, /poses/);
+    assert.equal(result!.least, -Infinity);
   });
 
   test("without a bound of the way a pair is untested, at one second it is read", (): void => {

@@ -78,8 +78,10 @@ export function playMoment(
     const bodies: Map<number, IPlacedBody> = new Map();
     for (let o: number = 0; o < section.order.length; ++o) {
       const number: number = section.order[o]!;
+      const placementIndex: number = section.placements[number]!;
+      if (placementIndex < 0) continue;
       const body: IAutoMovieStagedBody = motion.bodies[number]!;
-      const placement: IAutoMovieStagedPlacement = body.placements[section.placements[number]!]!;
+      const placement: IAutoMovieStagedPlacement = body.placements[placementIndex]!;
       // Only this reading of a held frame sees a declared start. A nested frame
       // reads the original curves at its own second.
       const start = body.start && firstOf?.(number) === second
@@ -97,9 +99,11 @@ export function playMoment(
         if (!start && readRates !== null) readRates[i] = rates![s]!;
       }
       const whole: IPlayback["wholes"][number] = playback.wholes[number]!;
-      const own: Float64Array = whole ? whole.values(read) : read;
+      // Each body owns both arrays for this reading. Extend the followers
+      // in place, keeping the completed values separate from their rates.
+      const own: Float64Array = whole ? whole.values(read, read) : read;
       const ownRates: Float64Array | null = whole && readRates
-        ? whole.rates(own, readRates)
+        ? whole.rates(own, readRates, readRates)
         : readRates;
       const root = start
         ? declaredRoot(start.root, rated)

@@ -8,8 +8,8 @@ import { measureQuadraticIterate } from "./measureQuadraticIterate";
  * Measure homogeneous residuals and original-coordinate termination quantities.
  *
  * `rx = -Px - A'z - q tau` and `rz = Ax + s - b tau`. Costs divide by tau and
- * undo objective scaling; infeasibility quantities stay homogeneous. Sums are
- * plain binary64, and the gap is the difference of the two scaled costs.
+ * undo objective scaling. Infeasibility quantities stay homogeneous. Sparse
+ * residuals and the gap retain the low parts through cancellation.
  *
  * @reference [Clarabel](https://github.com/oxfordcontrol/Clarabel.rs): the residuals
  * and the gap

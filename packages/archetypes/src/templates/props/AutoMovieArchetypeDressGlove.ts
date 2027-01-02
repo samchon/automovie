@@ -1,12 +1,12 @@
+import { DRESS_GLOVE_CHOICES } from "../../internal/templates/dress-glove/dress-glove/DRESS_GLOVE_CHOICES";
+import { DRESS_GLOVE_REFERENCE } from "../../internal/templates/dress-glove/dress-glove/DRESS_GLOVE_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/dress-glove/authored-measures/kindsOf";
 import { DRESS_GLOVE_BUILD } from "../../internal/templates/dress-glove/dress-glove/DRESS_GLOVE_BUILD";
 import { DRESS_GLOVE_COLORS } from "../../internal/templates/dress-glove/dress-glove/DRESS_GLOVE_COLORS";
 import { DRESS_GLOVE_UNITS } from "../../internal/templates/dress-glove/dress-glove/DRESS_GLOVE_UNITS";
 
 import { declareDressGlovePart } from "../../internal/templates/dress-glove/dress-glove/declareDressGlovePart";
-
 
 export namespace AutoMovieArchetypeDressGlove {
 /** The material of the glove. */
@@ -114,41 +114,10 @@ export namespace AutoMovieArchetypeDressGlove {
    */
   export const REFERENCE: Readonly<
     Record<Kind, Readonly<Record<Dimension, number>>>
-  > = {
-    leather: {
-      handLength: 0.19,
-      palmWidth: 0.09,
-      palmDepth: 0.05,
-      cuffLength: 0.05,
-      thickness: 0.0015,
-      mass: 0.06,
-    },
-    knit: {
-      handLength: 0.19,
-      palmWidth: 0.09,
-      palmDepth: 0.05,
-      cuffLength: 0.07,
-      thickness: 0.002,
-      mass: 0.035,
-    },
-    medical: {
-      handLength: 0.19,
-      palmWidth: 0.09,
-      palmDepth: 0.05,
-      cuffLength: 0.08,
-      thickness: 0.0002,
-      mass: 0.005,
-    },
-  };
+  > = DRESS_GLOVE_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      leather: true,
-      knit: true,
-      medical: true,
-    }),
-  } as const;
+  export const CHOICES = DRESS_GLOVE_CHOICES;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -176,7 +145,7 @@ export namespace AutoMovieArchetypeDressGlove {
   }
 
   /** Declare a five-fingered dress glove standing on its cuff with wear and pull sites. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareDressGlovePart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareDressGlovePart(params);
   }
 }

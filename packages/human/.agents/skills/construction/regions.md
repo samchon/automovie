@@ -16,7 +16,7 @@ When both sides are drawn in one side's frame, reflect the other side once, even
 
 | Connection | Operation |
 | --- | --- |
-| Limbs or neck to trunk, foot to leg | Unite the roots, extending both solids past the blend band into each other, scale the blend width with the smaller part's half breadth and fit the saddle at each branch |
+| Limbs or neck to trunk, foot to leg | Unite the roots, extending both solids past the blend band into each other. Scale the blend width with the smaller part's half breadth. Fit the saddle at each branch |
 | Digits to palm or foot | Unite each digit with its base while preserving webs and gaps |
 | Continuous relief | Shape the underlying profiles |
 | Lips and lids | Blend only enough to close the seam, keeping opposing margins distinct even at closure and sharing their corners |
@@ -34,7 +34,9 @@ Define each connector by the two exposed rims it joins. Match their landmarks in
 
 Project along the local anatomical direction onto the composed surface. Keep the material-to-air crossing on the intended branch. Keep a cavity wall on its lining even when the outer skin is nearer. Resolve singular sections from the local crossing and orientation before accepting a root.
 
-Keep measured sites fixed. Limit a local adjustment to the same surface between its neighboring constraints. Preserve outward orientation, adjacent slopes, gaps and openings. Report ambiguous crossings, failed connectors and unresolved residuals with part, side, location, measured error, units and applicable limit. Report unresolved fits as failed even when the constrained point is retained.
+Keep measured sites fixed. Limit a local adjustment to the same surface between its neighboring constraints. Preserve outward orientation, adjacent slopes, gaps and openings.
+
+Report ambiguous crossings, failed connectors and unresolved residuals with part, side, location, measured error, units and applicable limit. Report unresolved fits as failed even when the constrained point is retained.
 
 Compare profiles, slopes and curvature on both sides in the same physical frame on the generating surface and final skin. If an original profile is wrong, correct its law.
 

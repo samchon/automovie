@@ -1,3 +1,4 @@
+import { SELFIE_STICK_REFERENCE } from "../../internal/templates/props-equipment/stand-forms/SELFIE_STICK_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 import { SELFIE_COLORS } from "../../internal/templates/props-equipment/selfie-stick/SELFIE_COLORS";
 import { SELFIE_UNITS } from "../../internal/templates/props-equipment/selfie-stick/SELFIE_UNITS";
@@ -14,8 +15,8 @@ export namespace AutoMovieArchetypeSelfieStick {
    * {@link Affordance}. A measured strap hangs from its seam. The reference mass holds for the reference
    * sizes, and any other stick weighs by its matter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareSelfieStickPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSelfieStickPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -161,23 +162,5 @@ export namespace AutoMovieArchetypeSelfieStick {
   > = {};
 
   /** One stick, about 0.2 m closed and 1 m drawn; its sizes are estimates. */
-  export const REFERENCE: Readonly<Record<MainDimension, number>> = {
-    gripLength: 0.11,
-    gripDiameter: 0.032,
-    shaftDiameter: 0.022,
-    sectionLength: 0.16,
-    neckLength: 0.012,
-    overlap: 0.02,
-    extension: 0.8,
-    clampWidth: 0.03,
-    clampDepth: 0.025,
-    clampHeight: 0.07,
-    clampTravel: 0.025,
-    jawThickness: 0.006,
-    pitchTravel: 90,
-    buttonDiameter: 0.012,
-    buttonTravel: 0.001,
-    strapRadius: 0.035,
-    mass: 0.2,
-  };
+  export const REFERENCE: Readonly<Record<MainDimension, number>> = SELFIE_STICK_REFERENCE;
 }

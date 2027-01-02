@@ -1,3 +1,4 @@
+import { STAGE_SLING_REFERENCE } from "../../internal/templates/props-equipment/stage-prop-parts/STAGE_SLING_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelLine, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
 import type { ILongImplementDrawParams } from "../../internal/templates/props-equipment/hand-tool-geometry/ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_UNITS } from "../../internal/templates/props-equipment/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
@@ -62,11 +63,7 @@ export namespace AutoMovieArchetypeStageSling {
    * Reference loop, knot and mass in metres and kilograms, for display and for
    * callers without a measured sling.
    */
-  export const REFERENCE: Readonly<Pick<IParams, "loop" | "knot" | "mass">> = {
-    loop: 0.025,
-    knot: 0.015,
-    mass: 0.075,
-  };
+  export const REFERENCE: Readonly<Pick<IParams, "loop" | "knot" | "mass">> = STAGE_SLING_REFERENCE;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -85,7 +82,7 @@ export namespace AutoMovieArchetypeStageSling {
   }
 
   /** Declare a folded hand sling with `grip`, `release` and `pouch`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareStageSlingPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareStageSlingPart(params);
   }
 }

@@ -21,6 +21,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
+import { createCachedModelHarness } from "../test/model/createCachedModelHarness";
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartPoseReader } from "../../model/IAutoMovieGeometryPartPoseReader";
 import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
@@ -997,6 +998,288 @@ test("density stock reads box dimensions without constructing a second form", ()
     assert.deepEqual(made.value.masses, { stock: count * 6 });
     assert.equal(built, 1);
   }
+});
+
+test("nested mass rows retain link coordinates and finish nested link properties", () => {
+  const leaf = (
+    width: number,
+    height: number,
+    depth: number,
+    kg: number,
+    ports: IAutoMoviePartLeaf["ports"],
+  ): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: {
+      shape: { type: "box", width, height, depth },
+      weight: { type: "measured", kg },
+      color: "#808080",
+      roughness: 0.5,
+    },
+    ports,
+  });
+  const childPart: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "body",
+    uses: {
+      body: { part: leaf(0.2, 0.2, 0.2, 1, {
+        seat: { frame: { xyz: [0, 0, 0], xyzw: [0, Math.SQRT1_2, 0, Math.SQRT1_2] }, accepts: "both" },
+        extra: port(0, 0, 0.05),
+        hinge: port(0.2, 0, 0),
+      }) },
+      rootExtra: { part: leaf(0.1, 0.1, 0.1, 0.7, { base: port(0, 0, 0) }) },
+      arm: { part: leaf(0.4, 0.1, 0.2, 2, {
+        pin: port(0, 0, 0),
+        tip1: port(0.1, 0, 0),
+        tip2: port(0.2, 0, 0),
+      }) },
+      extra1: { part: leaf(0.1, 0.1, 0.1, 0.5, { base: port(0, 0, 0) }) },
+      extra2: { part: leaf(0.1, 0.1, 0.1, 0.25, { base: port(0, 0, 0) }) },
+    },
+    joins: {
+      rootExtra: { type: "fixed", from: { use: "body", name: "extra" }, to: { use: "rootExtra", name: "base" } },
+      swing: { type: "hinge", from: { use: "body", name: "hinge" }, to: { use: "arm", name: "pin" }, range: [-45, 45] },
+      extra1: { type: "fixed", from: { use: "arm", name: "tip1" }, to: { use: "extra1", name: "base" } },
+      extra2: { type: "fixed", from: { use: "arm", name: "tip2" }, to: { use: "extra2", name: "base" } },
+    },
+    ports: { seat: { use: "body", name: "seat" } },
+    controls: { swing: { joint: "swing" } },
+  };
+  const child = AutoMovieGeometryModel.assemblePart({
+    id: "child",
+    mass: "omit",
+    root: { part: childPart },
+  });
+  assert.ok(child.success && child.value.deferredMass, JSON.stringify(child.success ? null : child.errors));
+  const childRoot = child.value.rootLink;
+  const childArm = Object.keys(child.value.linkFrames).find((link) => link !== childRoot);
+  assert.ok(childArm !== undefined);
+  assert.equal(child.value.deferredMass.length, 5);
+  assert.deepEqual(
+    child.value.deferredMass.map((item) => [item.partId, item.mass, item.link]).sort((a, b) =>
+      String(a[0]).localeCompare(String(b[0]))),
+    [
+      ["arm:arm", 2, childArm],
+      ["body:body", 1, childRoot],
+      ["extra1:extra1", 0.5, childArm],
+      ["extra2:extra2", 0.25, childArm],
+      ["rootExtra:rootExtra", 0.7, childRoot],
+    ],
+  );
+  const qY = { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+  const expectQuat = (actual: IAutoMovieTransform["rotation"], expected: IAutoMovieTransform["rotation"]): void => {
+    assert.ok(nclose(actual.x, expected.x, 1e-12), String(actual.x));
+    assert.ok(nclose(actual.y, expected.y, 1e-12), String(actual.y));
+    assert.ok(nclose(actual.z, expected.z, 1e-12), String(actual.z));
+    assert.ok(nclose(actual.w, expected.w, 1e-12), String(actual.w));
+  };
+  const expectPoint = (actual: IAutoMovieVector3, expected: IAutoMovieVector3): void => {
+    assert.ok(nclose(actual.x, expected.x, 1e-12), `${actual.x} vs ${expected.x}`);
+    assert.ok(nclose(actual.y, expected.y, 1e-12), `${actual.y} vs ${expected.y}`);
+    assert.ok(nclose(actual.z, expected.z, 1e-12), `${actual.z} vs ${expected.z}`);
+  };
+  const parentRoot = (childUse: IAutoMoviePartUse): IAutoMoviePartAssembly => ({
+    type: "assembly",
+    base: "base",
+    uses: {
+      base: { part: leaf(0.2, 0.2, 0.2, 0.3, { mount: port(0.3, 0, 0) }) },
+      child: childUse,
+    },
+    joins: {
+      mount: { type: "fixed", from: { use: "base", name: "mount" }, to: { use: "child", name: "seat" } },
+    },
+    ports: {},
+  });
+  const reference: IAutoMoviePartUse = { part: { type: "reference", target: "part-model", id: "child" } };
+  const assemble = (
+    childUse: IAutoMoviePartUse,
+    compiled: IAutoMovieGeometryPartCompiled = child.value,
+  ) => AutoMovieGeometryModel.assemblePart({
+    id: "parent",
+    mass: "omit",
+    root: { part: parentRoot(childUse) },
+    resolveCompiled: (id) => id === "child" ? compiled : null,
+  });
+  const pending = assemble(reference);
+  assert.ok(pending.success && pending.value.deferredMass, JSON.stringify(pending.success ? null : pending.errors));
+  const parent = pending.value;
+  const rootLink = parent.rootLink;
+  const armLink = Object.keys(parent.linkFrames).find((link) => link !== rootLink);
+  assert.ok(armLink !== undefined);
+  assert.deepEqual([...parent.linkChildren[rootLink]!], [armLink]);
+  const deferredMass = parent.deferredMass;
+  assert.ok(deferredMass !== undefined);
+  assert.equal(deferredMass.length, 6);
+  for (const item of deferredMass) assert.ok(Object.hasOwn(parent.linkFrames, item.link), item.link);
+  const row = (mass: number): IAutoMovieGeometryPartCompiled.IMassItem => {
+    const found = parent.deferredMass!.filter((item) => item.mass === mass);
+    assert.equal(found.length, 1, String(mass));
+    return found[0]!;
+  };
+  // Rotated root axes and mapped links.
+  expectPoint(parent.linkFrames[armLink]!.translation, { x: 0.3, y: 0, z: 0.2 });
+  expectQuat(parent.linkFrames[armLink]!.rotation, qY);
+  assert.equal(row(0.3).link, rootLink);
+  expectPoint(row(0.3).localCom, { x: 0, y: 0, z: 0 });
+  assert.equal(row(1).link, rootLink);
+  expectPoint(row(1).localCom, { x: 0.3, y: 0, z: 0 });
+  expectQuat(row(1).localInertiaRotation, qY);
+  assert.equal(row(0.7).link, rootLink);
+  expectPoint(row(0.7).localCom, { x: 0.25, y: 0, z: 0 });
+  expectQuat(row(0.7).localInertiaRotation, qY);
+  assert.equal(row(2).link, armLink);
+  expectPoint(row(2).localCom, { x: 0, y: 0, z: 0 });
+  assert.equal(row(0.5).link, armLink);
+  expectPoint(row(0.5).localCom, { x: 0.1, y: 0, z: 0 });
+  assert.equal(row(0.25).link, armLink);
+  expectPoint(row(0.25).localCom, { x: 0.2, y: 0, z: 0 });
+  // Non-root rows keep the child's link-local coordinates and axes.
+  for (const mass of [2, 0.5, 0.25]) {
+    const childRow = child.value.deferredMass.find((item) => item.mass === mass)!;
+    expectPoint(row(mass).localCom, childRow.localCom);
+    expectQuat(row(mass).localInertiaRotation, childRow.localInertiaRotation);
+  }
+
+  const bodyOnly = AutoMovieGeometryModel.finishPartMass(parent, "body");
+  assert.ok(bodyOnly.scene.body !== null);
+  assert.equal(bodyOnly.deferredMass, parent.deferredMass);
+  const modelOnly = AutoMovieGeometryModel.finishPartMass(bodyOnly, "model");
+  assert.ok(modelOnly.model.properties !== null);
+  assert.deepEqual(modelOnly.linkProperties, {});
+  assert.equal(modelOnly.deferredMass, parent.deferredMass);
+  const finished = AutoMovieGeometryModel.finishPartMass(modelOnly);
+  assert.equal(finished.deferredMass, undefined);
+  assert.deepEqual(modelOnly.linkProperties, {});
+  const eager = AutoMovieGeometryModel.assemblePart({
+    id: "parent",
+    root: { part: parentRoot(reference) },
+    resolveCompiled: (id) => id === "child" ? child.value : null,
+  });
+  assert.ok(eager.success);
+  assert.deepEqual(finished, eager.value);
+
+  // Independent parallel-axis expectations in each carrying link's frame.
+  interface Row {
+    readonly mass: number;
+    readonly x: number;
+    readonly ixx: number;
+    readonly iyy: number;
+    readonly izz: number;
+  }
+  const boxInertia = (
+    mass: number,
+    width: number,
+    height: number,
+    depth: number,
+  ): { ixx: number; iyy: number; izz: number } => ({
+    ixx: mass * (height * height + depth * depth) / 12,
+    iyy: mass * (width * width + depth * depth) / 12,
+    izz: mass * (width * width + height * height) / 12,
+  });
+  const scaledInertia = (
+    inertia: { ixx: number; iyy: number; izz: number },
+    factor: number,
+  ): { ixx: number; iyy: number; izz: number } => ({
+    ixx: inertia.ixx * factor,
+    iyy: inertia.iyy * factor,
+    izz: inertia.izz * factor,
+  });
+  const summarize = (rows: readonly Row[]) => {
+    const mass = rows.reduce((sum, one) => sum + one.mass, 0);
+    const cx = rows.reduce((sum, one) => sum + one.mass * one.x, 0) / mass;
+    const ixx = rows.reduce((sum, one) => sum + one.ixx, 0);
+    const iyy = rows.reduce((sum, one) => sum + one.iyy + one.mass * (one.x - cx) * (one.x - cx), 0);
+    const izz = rows.reduce((sum, one) => sum + one.izz + one.mass * (one.x - cx) * (one.x - cx), 0);
+    return { mass, cx, ixx, iyy, izz };
+  };
+  const rootExpected = summarize([
+    { mass: 0.3, x: 0, ...boxInertia(0.3, 0.2, 0.2, 0.2) },
+    { mass: 1, x: 0.3, ...boxInertia(1, 0.2, 0.2, 0.2) },
+    { mass: 0.7, x: 0.25, ...boxInertia(0.7, 0.1, 0.1, 0.1) },
+  ]);
+  const armExpected = summarize([
+    { mass: 2, x: 0, ...boxInertia(2, 0.4, 0.1, 0.2) },
+    { mass: 0.5, x: 0.1, ...boxInertia(0.5, 0.1, 0.1, 0.1) },
+    { mass: 0.25, x: 0.2, ...boxInertia(0.25, 0.1, 0.1, 0.1) },
+  ]);
+  assert.deepEqual(Object.keys(finished.linkProperties).sort(), [armLink, rootLink].sort());
+  for (const [link, expected] of [[rootLink, rootExpected], [armLink, armExpected]] as const) {
+    const actual = finished.linkProperties[link]!;
+    assert.ok(nclose(actual.mass, expected.mass, 1e-12), `${link} mass ${actual.mass}`);
+    expectPoint(actual.centerOfMass, { x: expected.cx, y: 0, z: 0 });
+    assert.ok(nclose(actual.inertia.xx, expected.ixx, 1e-12), `${link} ixx ${actual.inertia.xx}`);
+    assert.ok(nclose(actual.inertia.yy, expected.iyy, 1e-12), `${link} iyy ${actual.inertia.yy}`);
+    assert.ok(nclose(actual.inertia.zz, expected.izz, 1e-12), `${link} izz ${actual.inertia.zz}`);
+    for (const cross of [actual.inertia.xy, actual.inertia.xz, actual.inertia.yz])
+      assert.ok(nclose(cross, 0, 1e-12), `${link} cross ${cross}`);
+  }
+
+  // A scaled child scales its coordinates, mass and inertia exactly once.
+  const scaledChild = AutoMovieGeometryModel.assemblePart({
+    id: "child",
+    mass: "omit",
+    root: { part: childPart, scale: 0.5 },
+  });
+  assert.ok(scaledChild.success && scaledChild.value.deferredMass,
+    JSON.stringify(scaledChild.success ? null : scaledChild.errors));
+  const scaled = assemble(reference, scaledChild.value);
+  assert.ok(scaled.success && scaled.value.deferredMass, JSON.stringify(scaled.success ? null : scaled.errors));
+  const scaledParent = scaled.value;
+  const scaledRoot = scaledParent.rootLink;
+  const scaledArm = Object.keys(scaledParent.linkFrames).find((link) => link !== scaledRoot);
+  assert.ok(scaledArm !== undefined);
+  expectPoint(scaledParent.linkFrames[scaledArm]!.translation, { x: 0.3, y: 0, z: 0.1 });
+  expectQuat(scaledParent.linkFrames[scaledArm]!.rotation, qY);
+  const scaledRow = (mass: number): IAutoMovieGeometryPartCompiled.IMassItem => {
+    const found = scaledParent.deferredMass!.filter((item) => item.mass === mass);
+    assert.equal(found.length, 1, String(mass));
+    return found[0]!;
+  };
+  expectPoint(scaledRow(0.3).localCom, { x: 0, y: 0, z: 0 });
+  expectPoint(scaledRow(0.125).localCom, { x: 0.3, y: 0, z: 0 });
+  expectQuat(scaledRow(0.125).localInertiaRotation, qY);
+  expectPoint(scaledRow(0.0875).localCom, { x: 0.275, y: 0, z: 0 });
+  expectQuat(scaledRow(0.0875).localInertiaRotation, qY);
+  assert.equal(scaledRow(0.25).link, scaledArm);
+  expectPoint(scaledRow(0.25).localCom, { x: 0, y: 0, z: 0 });
+  assert.equal(scaledRow(0.0625).link, scaledArm);
+  expectPoint(scaledRow(0.0625).localCom, { x: 0.05, y: 0, z: 0 });
+  assert.equal(scaledRow(0.03125).link, scaledArm);
+  expectPoint(scaledRow(0.03125).localCom, { x: 0.1, y: 0, z: 0 });
+  const scaledFinished = AutoMovieGeometryModel.finishPartMass(scaledParent);
+  const scaledArmExpected = summarize([
+    { mass: 2 * 0.125, x: 0, ...scaledInertia(boxInertia(2, 0.4, 0.1, 0.2), 0.03125) },
+    { mass: 0.5 * 0.125, x: 0.05, ...scaledInertia(boxInertia(0.5, 0.1, 0.1, 0.1), 0.03125) },
+    { mass: 0.25 * 0.125, x: 0.1, ...scaledInertia(boxInertia(0.25, 0.1, 0.1, 0.1), 0.03125) },
+  ]);
+  const scaledRootExpected = summarize([
+    { mass: 0.3, x: 0, ...boxInertia(0.3, 0.2, 0.2, 0.2) },
+    { mass: 1 * 0.125, x: 0.3, ...scaledInertia(boxInertia(1, 0.2, 0.2, 0.2), 0.03125) },
+    { mass: 0.7 * 0.125, x: 0.275, ...scaledInertia(boxInertia(0.7, 0.1, 0.1, 0.1), 0.03125) },
+  ]);
+  assert.deepEqual(Object.keys(scaledFinished.linkProperties).sort(), [scaledArm, scaledRoot].sort());
+  for (const [link, expected] of [
+    [scaledRoot, scaledRootExpected],
+    [scaledArm, scaledArmExpected],
+  ] as const) {
+    const actual = scaledFinished.linkProperties[link]!;
+    assert.ok(nclose(actual.mass, expected.mass, 1e-12), `${link} mass ${actual.mass}`);
+    expectPoint(actual.centerOfMass, { x: expected.cx, y: 0, z: 0 });
+    assert.ok(nclose(actual.inertia.xx, expected.ixx, 1e-12), `${link} ixx ${actual.inertia.xx}`);
+    assert.ok(nclose(actual.inertia.yy, expected.iyy, 1e-12), `${link} iyy ${actual.inertia.yy}`);
+    assert.ok(nclose(actual.inertia.zz, expected.izz, 1e-12), `${link} izz ${actual.inertia.zz}`);
+    for (const cross of [actual.inertia.xy, actual.inertia.xz, actual.inertia.yz])
+      assert.ok(nclose(cross, 0, 1e-12), `${link} cross ${cross}`);
+  }
+  // The uniformly scaled arm tensor follows the fifth-power factor from the unscaled arm link.
+  const unscaledArm = finished.linkProperties[armLink]!;
+  const scaledArmActual = scaledFinished.linkProperties[scaledArm]!;
+  assert.ok(nclose(scaledArmActual.mass, unscaledArm.mass * 0.125, 1e-12));
+  assert.ok(nclose(scaledArmActual.centerOfMass.x, unscaledArm.centerOfMass.x * 0.5, 1e-12));
+  for (const axis of ["xx", "yy", "zz"] as const)
+    assert.ok(nclose(scaledArmActual.inertia[axis], unscaledArm.inertia[axis] * 0.03125, 1e-12),
+      `arm scaled ${axis}`);
+  for (const cross of ["xy", "xz", "yz"] as const)
+    assert.ok(nclose(scaledArmActual.inertia[cross], 0, 1e-12), `arm scaled ${cross}`);
 });
 
 test("deferred mass never needs a physical form for a simple drawing", () => {
@@ -5064,7 +5347,7 @@ test("an unmet mount keeps local geometry and descendants without creating its j
     const bad = build("absent");
     assert.ok(!bad.success && bad.value);
     assert.deepEqual(bad.errors.slice(0, 2).map(({ kind, segments, value }) => [kind, segments, value]), [
-      ["reference", ["root", "uses", "arm", "slot", "demand", "mount"], "absent"],
+      ["reference", ["root", "part", "uses", "arm", "slot", "demand", "mount"], "absent"],
       ["reference", ["root", "joins", "hinge", "to", "name"], role],
     ]);
     assert.equal(bad.value.ownLinks, undefined);
@@ -11006,6 +11289,127 @@ test("a hold joins a site at its place up to rounding, whatever the size of the 
   }
 });
 
+test("scene poses match aliases after joint rows and leave default poses and mass untouched", () => {
+  const made = AutoMovieGeometryModel.assemblePart({ id: "doors", root: { part: knobbed(paired) }, mass: "omit" });
+  assert.ok(made.success);
+  const base = made.value;
+  const physical = base.model.affordances.find(({ id }) => id === "leftKnob")!;
+  const published = base.scene.affordances!.find(({ id }) => id === "leftKnob")!;
+  const alias = "leftKnob#contact";
+  let massReads = 0;
+  const compiled = {
+    ...base,
+    sites: { ...base.sites, [alias]: base.sites.leftKnob! },
+    model: { ...base.model, affordances: [...base.model.affordances, { ...physical, id: alias }] },
+    scene: { ...base.scene, affordances: [...base.scene.affordances!, { ...published, id: alias }] },
+  };
+  const prepare = (scene: boolean) => {
+    const result = AutoMovieGeometryModel.preparePartModel(undefined, compiled, {
+      ports: [], controls: [], model: {
+        tables: ["pose"], sites: [], ...(scene && { poseAffordances: "scene" as const }),
+      },
+    }, 7);
+    assert.ok(result.success);
+    return result.value;
+  };
+  Object.defineProperty(compiled, "deferredMass", {
+    enumerable: true,
+    get() { ++massReads; return base.deferredMass; },
+  });
+  const ordinary = prepare(false);
+  const drawing = prepare(true);
+  for (const reader of [ordinary, drawing])
+    assert.ok(reader.read({ type: "pose", state: { left: [30] } }).success);
+  assert.equal(massReads, 0);
+  const initial = compiled.deferredMass;
+  const { view } = createCachedModelHarness();
+  const publication = AutoMovieGeometryModel.publishPart(view, compiled, 7);
+  const installed = view.prepare(publication, { tables: ["pose"], sites: [], poseAffordances: "scene" });
+  assert.ok(installed.success);
+  const partial = view.prepare(publication, { tables: ["pose"], sites: ["missing"], poseAffordances: "scene" });
+  assert.ok(!partial.success && partial.value);
+  assert.deepEqual(partial.errors.map(({ segments }) => segments), [["sites", 0]]);
+  for (const degrees of [0, 30, -30, 0]) {
+    const request = { type: "pose", state: { left: [degrees] } } as const;
+    const normal = ordinary.read(request);
+    const posed = drawing.read(request);
+    assert.ok(normal.success && posed.success);
+    assert.deepEqual(normal.value.affordances.map(({ id }) => id), compiled.model.affordances.map(({ id }) => id));
+    assert.deepEqual(posed.value.parts, normal.value.parts);
+    assert.deepEqual(posed.value.affordances.map(({ frame: _frame, ...row }) => row),
+      compiled.scene.affordances.map(({ frame: _frame, ...row }) => row));
+    const moved = normal.value.affordances.find(({ id }) => id === "leftKnob")!;
+    assert.deepEqual(posed.value.affordances.at(-1), { ...published, id: alias, frame: moved.frame });
+    if (degrees !== 0) assert.notDeepEqual(moved.frame, physical.frame);
+    assert.deepEqual(drawing.read(request), posed);
+    assert.deepEqual(installed.value.read(request), posed);
+    assert.deepEqual(partial.value.read(request), posed);
+    assert.equal(compiled.deferredMass, initial);
+  }
+  drawing.close();
+  const stale = drawing.read({ type: "pose", state: {} });
+  assert.ok(!stale.success);
+  assert.deepEqual(stale.errors.map(({ kind }) => kind), ["stale"]);
+  assert.equal(stale.value, null);
+  assert.ok(ordinary.read({ type: "pose", state: {} }).success);
+  ordinary.close();
+  installed.value.close();
+  partial.value.close();
+});
+
+test("a fixed site named like a moving joint leaves both nested hinge frames and riders intact", () => {
+  const make = (id: string) => AutoMovieGeometryModel.assemblePart({
+    id: "hinges", mass: "omit", root: { part: {
+      type: "assembly", base: "stand",
+      uses: {
+        stand: { part: { ...block({ axis: { frame: turned([1, 2, 3]), accepts: "both" } }),
+          sites: { marker: { frame: turned([3, 0, 0]), surface: { type: "rectangle", width: 0.1, depth: 0.1 } } } } },
+        arm: { part: block({ base: port(0, 0, 0), end: port(1, 0, 0) }) },
+        tip: { part: { ...block({ base: port(0, 0, 0) }),
+          sites: { point: { frame: turned([1, 0, 0]), surface: { type: "rectangle", width: 0.1, depth: 0.1 } } } } },
+      },
+      joins: {
+        outer: { type: "hinge", from: { use: "stand", name: "axis" }, to: { use: "arm", name: "base" }, range: [-90, 90] },
+        inner: { type: "hinge", from: { use: "arm", name: "end" }, to: { use: "tip", name: "base" }, range: [-90, 90] },
+      },
+      sites: { [id]: { use: "stand", name: "marker" }, point: { use: "tip", name: "point" } },
+      controls: { outer: { joint: "outer" }, inner: { joint: "inner" } },
+    } },
+  });
+  const collision = make("outer");
+  const reference = make("fixed");
+  assert.ok(collision.success && reference.success);
+  assert.deepEqual(collision.value.sceneJointIds, { "outer#1": "outer" });
+  const { view } = createCachedModelHarness();
+  const publication = AutoMovieGeometryModel.publishPart(view, collision.value, 7);
+  const options = { tables: ["pose"], sites: [], poseAffordances: "scene" } as const;
+  const installed = view.prepare(publication, options);
+  const other = AutoMovieGeometryModel.preparePartModel(undefined, reference.value,
+    { ports: [], controls: [], model: options }, 7);
+  assert.ok(installed.success && other.success);
+  for (const angle of [0, 35, -20, 0]) {
+    const request = { type: "pose", state: { outer: [angle], inner: [-angle / 2] } } as const;
+    type Pose = IAutoMovieModelReader.ISampleOf<typeof request>;
+    type Reading = IAutoMovieResult<Pose, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>, Pose | null>;
+    const got: Reading = installed.value.read(request);
+    const wanted: Reading = other.value.read(request);
+    assert.ok(got.success && wanted.success);
+    assert.deepEqual(got.value.parts, wanted.value.parts);
+    assert.deepEqual(got.value.affordances, wanted.value.affordances.map((row) => ({
+      ...row, id: row.id === "outer" ? "outer#1" : row.id === "fixed" ? "outer" : row.id,
+      ...(row.rides === "outer" && { rides: "outer#1" }),
+    })));
+    const byName: ReadonlyMap<string, Pose["affordances"][number]> = new Map<string, Pose["affordances"][number]>(
+      got.value.affordances.map((row) => [row.id, row] as const),
+    );
+    assert.deepEqual(byName.get("outer")!.frame.translation, { x: 3, y: 0, z: 0 });
+    assert.equal(byName.get("inner")!.rides, "outer#1");
+    assert.equal(byName.get("point")!.rides, "inner");
+    if (angle) assert.notDeepEqual(byName.get("point")!.frame, collision.value.sites.point!.restFrame);
+  }
+  installed.value.close();
+  other.value.close();
+});
 
 
 
@@ -11055,3 +11459,173 @@ test("a hold joins a site at its place up to rounding, whatever the size of the 
 
 
 
+
+
+function densityBlock(weight: IAutoMoviePartLeaf.Weight, width = 1): IAutoMoviePartLeaf {
+  const part = block({ pin: port(0, 0, 0) });
+  return { ...part, element: { ...part.element, weight, shape: { type: "box", width, height: 1, depth: 1 } } };
+}
+
+function densityAssembly(source: IAutoMoviePartUse, target: IAutoMoviePartUse, totalKg = 32): IAutoMoviePartAssembly {
+  return {
+    type: "assembly", base: "source", totalKg,
+    uses: { target, residual: { part: densityBlock({ type: "allocated" }) }, source },
+    joins: {
+      one: { type: "fixed", from: { use: "source", name: "pin" }, to: { use: "target", name: "pin" } },
+      two: { type: "fixed", from: { use: "source", name: "pin" }, to: { use: "residual", name: "pin" } },
+    },
+    ports: { pin: { use: "source", name: "pin" } },
+  };
+}
+
+test("densityFrom charges nested measured stock before the residual across compiled reuse and undo", () => {
+  const assemble = AutoMovieGeometryModel.assemblePart;
+  const literal = "stock/a[key]";
+  const target: IAutoMoviePartUse = {
+    part: densityBlock({ type: "allocated" }, 3), densityFrom: ["source", literal],
+  };
+  const build = (kg: number): IAutoMoviePartAssembly => ({
+    type: "assembly", base: literal, joins: {},
+    uses: { [literal]: { part: densityBlock({ type: "measured", kg }, 2) } },
+    ports: { pin: { use: literal, name: "pin" } },
+  });
+  for (const kg of [2, 3, 2]) {
+    const source = { part: build(kg), scale: 2 };
+    const fresh = assemble({ id: "pair", root: { part: densityAssembly(source, target) } });
+    assert.ok(fresh.success, JSON.stringify(fresh.success || fresh.errors));
+    // Doubling the stock lengths makes its mass 8 kg per original kg,
+    // leaving its density unchanged. The target has three cubic metres.
+    const wanted = [8 * kg, 1.5 * kg, 32 - 9.5 * kg].sort((a, b) => a - b);
+    assert.deepEqual(Object.values(fresh.value.masses).sort((a, b) => a - b), wanted);
+    for (const omit of [true, false]) {
+      const cached = assemble({ id: "stock", root: source, reference: true, ...(omit && { mass: "omit" as const }) });
+      assert.ok(cached.success);
+      const ref: IAutoMoviePartUse = { part: { type: "reference", target: "part-model", id: "stock" } };
+      const pair = densityAssembly(ref, target);
+      const double: IAutoMoviePartAssembly = {
+        type: "assembly", base: "left", uses: { left: { part: pair }, right: { part: pair } },
+        joins: { both: { type: "fixed", from: { use: "left", name: "pin" }, to: { use: "right", name: "pin" } } },
+      };
+      for (const uses of [double.uses, { right: double.uses.right!, left: double.uses.left! }]) {
+        const made = assemble({ id: "two", root: { part: { ...double, uses } },
+          resolveCompiled: (id) => id === "stock" ? cached.value : null });
+        assert.ok(made.success, JSON.stringify(made.success || made.errors));
+        assert.deepEqual(Object.values(made.value.masses).sort((a, b) => a - b),
+          wanted.flatMap((value) => [value, value]));
+        assert.equal(made.value.model.properties!.mass, 64);
+      }
+    }
+  }
+});
+
+test("densityFrom rejects missing, cyclic and conflicting measurements and oversubscribed totals", () => {
+  const leaf = densityBlock({ type: "allocated" });
+  const source = { part: densityBlock({ type: "measured", kg: 2 }) };
+  const target: IAutoMoviePartUse = { part: leaf, densityFrom: ["source"] };
+  const assemble = AutoMovieGeometryModel.assemblePart;
+  for (const [use, kind] of [
+    [{ ...target, densityFrom: ["absent"] }, "reference"],
+    [{ ...target, densityFrom: [""] }, "reference"],
+    [{ ...target, densityFrom: ["source", ""] }, "reference"],
+    [{ ...target, densityFrom: ["target"] }, "conflict"],
+    [{ ...target, densityFrom: ["residual"] }, "conflict"],
+    [{ ...target, share: 1 }, "conflict"],
+    [{ ...target, part: densityBlock({ type: "allocated", density: 1 }) }, "conflict"],
+    [{ ...target, part: densityBlock({ type: "allocated", share: 1 }) }, "conflict"],
+  ] as const) {
+    const made = assemble({ id: "bad", root: { part: densityAssembly(source, use) } });
+    assert.ok(!made.success);
+    assert.deepEqual(made.errors.map((e) => [e.kind, ...e.segments]),
+      [[kind, "root", "part", "uses", "target", "densityFrom"]]);
+  }
+  const cycle = assemble({ id: "cycle", root: { part: densityAssembly({ part: leaf, densityFrom: ["target"] }, target) } });
+  assert.ok(!cycle.success);
+  assert.deepEqual(cycle.errors.map((e) => [e.kind, ...e.segments.slice(-2)]),
+    [["conflict", "source", "densityFrom"], ["conflict", "target", "densityFrom"]]);
+  const root = assemble({ id: "root", root: target, reference: true });
+  assert.ok(!root.success);
+  assert.deepEqual(root.errors.map((e) => [e.kind, ...e.segments]), [["conflict", "root", "densityFrom"]]);
+  const over = assemble({ id: "over", root: { part: densityAssembly(source, target, 3) } });
+  assert.ok(!over.success);
+  assert.deepEqual(over.errors.map((e) => [e.kind, e.segments.at(-1), e.value]), [["range", "totalKg", 4]]);
+});
+
+test("transformMassProperties rotates the tensor at its centre and refuses an overflowing translation", () => {
+  const transform = AutoMovieGeometryModel.transformMassProperties;
+  const size = 2 ** 41;
+  const properties = { mass: 7, centerOfMass: { x: 1, y: 2, z: 3 },
+    inertia: { xx: 6, yy: 7, zz: 8, xy: 1, xz: -1, yz: 0.5 } };
+  // The quaternion cycles x to y, y to z, z to x.
+  const rotation = { x: 0.5, y: 0.5, z: 0.5, w: 0.5 };
+  assert.deepEqual(transform(properties, { rotation, position: { x: size, y: -size, z: 1 } }), {
+    mass: 7, centerOfMass: { x: size + 3, y: 1 - size, z: 3 },
+    inertia: { xx: 8, yy: 6, zz: 7, xy: -1, xz: 0.5, yz: 1 },
+  });
+  const position = { x: Number.MAX_VALUE, y: 0, z: 0 };
+  assert.throws(() => transform({ ...properties, centerOfMass: position },
+    { rotation: { x: 0, y: 0, z: 0, w: 1 }, position }), RangeError);
+});
+
+test("densityFrom distinguishes literal copies, decimal courses and duplicate labels", () => {
+  const stock = densityBlock({ type: "measured", kg: 2 });
+  const target = densityBlock({ type: "allocated" }, 3);
+  const copy: IAutoMoviePartUse = {
+    part: stock, copies: [{ key: "x/y", frame: { xyz: [2, 0, 0], xyzw: [0, 0, 0, 1] } }],
+  };
+  const course: IAutoMoviePartUse = { part: stock, course: {
+    shape: { type: "line", along: "x", align: "min" }, spacing: 1, first: 0, count: 1,
+  } };
+  for (const [label, use] of [["row[x/y]", copy], ["row0", course]] as const) {
+    const assembly = densityAssembly({ part: stock }, { part: target, densityFrom: [label] });
+    const uses = { ...assembly.uses, row: use };
+    const made = AutoMovieGeometryModel.assemblePart({ id: "stock", root: { part: { ...assembly, uses } } });
+    assert.ok(made.success, JSON.stringify(made.success || made.errors));
+    assert.deepEqual(Object.values(made.value.masses).sort((a, b) => a - b), [2, 2, 6, 22]);
+  }
+});
+
+function duplicateDensityLabel(label: string, options: Pick<IAutoMoviePartUse, "copies" | "course">) {
+  const stock = densityBlock({ type: "measured", kg: 2 });
+  const row = { part: stock, ...options };
+  const assembly = densityAssembly({ part: stock }, {
+    part: densityBlock({ type: "allocated" }, 3), densityFrom: [label],
+  });
+  return AutoMovieGeometryModel.assemblePart({ id: "stock", root: { part: {
+    ...assembly, uses: { ...assembly.uses, row, [label]: { part: stock } },
+    joins: { ...assembly.joins, literal: { type: "fixed", from: { use: "source", name: "pin" },
+      to: { use: label, name: "pin" } } },
+  } } });
+}
+
+test("densityFrom rejects a literal sibling colliding with a copy source", () => {
+  const duplicate = duplicateDensityLabel("row[x/y]", {
+    copies: [{ key: "x/y", frame: { xyz: [2, 0, 0], xyzw: [0, 0, 0, 1] } }],
+  });
+  assert.ok(!duplicate.success);
+  assert.deepEqual(duplicate.errors.map((e) => [e.producer, e.kind, ...e.segments, e.value]),
+    [["model.mass", "conflict", "root", "part", "uses", "target", "densityFrom", '["row[x/y]"]']]);
+});
+
+test("densityFrom cannot resolve a duplicate numbered course rejected during expansion", () => {
+  const duplicate = duplicateDensityLabel("row0", {
+    course: { shape: { type: "line", along: "x", align: "min" }, spacing: 1, first: 0, count: 1 },
+  });
+  assert.ok(!duplicate.success);
+  assert.deepEqual(duplicate.errors.map((e) => [e.producer, e.kind, ...e.segments, e.value]),
+    [["model.assembly", "duplicate", "root", "uses", "row", "course", "first", "row0"]]);
+});
+
+test("densityFrom declines a zero-volume source retained from an earlier publication", () => {
+  const stock = AutoMovieGeometryModel.assemblePart({ id: "zero",
+    root: { part: densityBlock({ type: "measured", kg: 1 }) } });
+  assert.ok(stock.success);
+  const invalid = { ...stock.value, occurrences: stock.value.occurrences.map((row) => ({
+    ...row, measured: { kg: 1, volume: 0 },
+  })) };
+  const part = densityAssembly({ part: { type: "reference", target: "part-model", id: "zero" } },
+    { part: densityBlock({ type: "allocated" }), densityFrom: ["source"] });
+  const made = AutoMovieGeometryModel.assemblePart({ id: "bad", root: { part }, resolveCompiled: () => invalid });
+  assert.ok(!made.success);
+  assert.deepEqual(made.errors.map((e) => [e.kind, ...e.segments]),
+    [["range", "root", "part", "uses", "target", "densityFrom"]]);
+});

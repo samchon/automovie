@@ -1,3 +1,4 @@
+import { CLEANING_SIZES } from "../../internal/templates/cleaning/CLEANING_SIZES";
 import type {
   AutoMovieModelMaterial,
   AutoMovieModelUnit,
@@ -102,10 +103,7 @@ export namespace AutoMovieArchetypeCleaning {
   };
 
   /** The sizes and masses where a part states none, metres and kilograms. */
-  export const SIZES: Readonly<Record<Kind, Readonly<Record<Dimension, number>>>> = {
-    cloth: { width: 0.16, length: 0.16, thickness: 0.012, mass: 0.019 },
-    sponge: { width: 2.6 * 0.0254, length: 4.4 * 0.0254, thickness: 0.65 * 0.0254, mass: 0.012 },
-  };
+  export const SIZES: Readonly<Record<Kind, Readonly<Record<Dimension, number>>>> = CLEANING_SIZES;
 
   /** Kind, sizes and mass of a thing that wipes. */
   export type IPartParams = IPartSizes & (
@@ -132,7 +130,7 @@ export namespace AutoMovieArchetypeCleaning {
    *
    * It has `grip` on its upper side and `face`, its underside, which wipes.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCleaningPart(params, SIZES);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCleaningPart(params);
   }
 }

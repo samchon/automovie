@@ -14,6 +14,7 @@ import { createState } from "./createState";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
 import { rideFrame } from "./rideFrame";
+import { tellImpulseDrift } from "./tellImpulseDrift";
 
 type Triple = readonly [number, number, number];
 type ILed = AutoMoviePhysicsLooseSimulation.ILed;
@@ -145,6 +146,28 @@ describe("a body that is carried by what bears it", (): void => {
     return [moment[0] + b! * z - c! * y, moment[1] + c! * x - a! * z, moment[2] + a! * y - b! * x];
   }
 
+  test("fixed support reactions retain the incoming tangential drift", () => {
+    const box: IRide = { half: [0.1, 0.1, 0.1], mass: 2, friction: 0.5 };
+    for (const speed of [0, -0.0005, 0.0005]) {
+      const frame = read(box, [speed, 0, 0]);
+      assert.ok(frame);
+      const step = frame.steps[0]!;
+      assert.deepEqual(step.balance, { far: 0, reach: FRAME / 2, rate: FRAME });
+      const history = tellImpulseDrift(frame.one, [frame], frame.states[0]!.rigids);
+      assert.ok(history && step.hits.length);
+      // The stationary plate balances gravity but gives no horizontal
+      // impulse. The transported centre keeps v*h while the pose stays.
+      for (const hit of step.hits) {
+        const error = history.get(hit);
+        assert.ok(error !== undefined && error !== null);
+        near(error, Math.abs(speed) * FRAME, 1e-14, "reaction drift");
+      }
+    }
+    const moving = read({ ...box, speed: [1, 0, 0] });
+    assert.ok(moving);
+    assert.equal(moving.steps[0]!.balance, undefined);
+  });
+
   test("a box goes with a plate that brakes and hands it its weight and its momentum", (): void => {
     const [mass, start, brake]: Triple = [2, 1.5, -0.914];
     for (const [half, x, z] of [
@@ -222,6 +245,23 @@ describe("a body that is carried by what bears it", (): void => {
       half: [0.1, 0.1, 0.1], mass, friction, turn: { angle: [0, Math.sqrt((part * friction * G) / radius), 0], radius },
     }) !== null;
     assert.deepEqual([stays(0.95), stays(1.05)], [true, false]);
+    const reversed = borne({ half: [0.1, 0.1, 0.1], mass, friction, turn: { angle: [0, -rate, 0], radius } });
+    near(reversed.load.force[0], load.force[0], 1e-4, "same centripetal force");
+    near(reversed.load.force[2], -load.force[2], 1e-4, "reversed tangential component");
+    near(reversed.state[2]!, -state[2]!, 1e-8, "reversed displacement");
+  });
+
+  test("a turning carrier receives the change of both linear momentum components and the weight", () => {
+    const mass = 3, radius = 0.25;
+    for (const rate of [1, -1, 0, 1]) {
+      const { state, load } = borne({
+        half: [0.15, 0.1, 0.08], mass, friction: 0.5, turn: { angle: [0, rate, 0], radius },
+      });
+      // The centre starts at (radius, height, 0), moving along -z for positive yaw.
+      near(load.force[0] * FRAME, -mass * state[7]!, 1e-10, "radial impulse");
+      near(load.force[1] * FRAME, -mass * (state[8]! + G * FRAME), 1e-10, "vertical impulse");
+      near(load.force[2] * FRAME, -mass * (state[9]! + rate * radius), 1e-10, "tangential impulse");
+    }
   });
 
   test("a table that begins to turn takes a box along by the twist of its friction", (): void => {
@@ -235,6 +275,9 @@ describe("a body that is carried by what bears it", (): void => {
     const stays = (part: number): boolean =>
       read({ half, mass, friction, turn: { angle: [0, 0, part * greatest], radius: 0 } }) !== null;
     assert.deepEqual([stays(0.9), stays(1.1)], [true, false]);
+    assert.deepEqual([stays(-0.9), stays(-1.1), stays(0.9)], [true, false, true]);
+    const reverse = borne({ half, mass, friction, turn: { angle: [0, 0, -gain], radius: 0 } });
+    near(about(reverse.load, reverse.state)[1], inertia * gain, 1e-4 * inertia * gain, "opposite twist");
   });
 
   test("what moves otherwise, touches nothing or may meet something else is not carried", (): void => {

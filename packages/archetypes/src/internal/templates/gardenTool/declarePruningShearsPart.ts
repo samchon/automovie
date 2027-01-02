@@ -149,17 +149,17 @@ export function declarePruningShearsPart(
     pivotJoint: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, middle, 0], []), "both"),
     boltMount: AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.difference(boltY(1), AutoMovieArchetypeMeasure.product([0.5, head])), 0], []),
-      "base",
+      "support",
     ),
     nutMount: AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.difference(boltY(-1), AutoMovieArchetypeMeasure.product([0.5, head])), 0], []),
-      "base",
+      "support",
     ),
-    lowerBladeMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, lower.y, bladeZ], []), "base"),
-    lowerTangMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+    lowerBladeMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, lower.y, bladeZ], []), "support"),
+    lowerTangMount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
     lowerGripMount: AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.turns([lower.gripX, lower.gripY, gripZ], [{ axis: "x", degrees: 90 }]),
-      "base",
+      "support",
     ),
   };
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
@@ -171,11 +171,11 @@ export function declarePruningShearsPart(
 
   const pivotPorts: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    upperBladeMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, upper.y, bladeZ], []), "base"),
-    upperTangMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+    upperBladeMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, upper.y, bladeZ], []), "support"),
+    upperTangMount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
     upperGripMount: AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.turns([upper.gripX, upper.gripY, gripZ], [{ axis: "x", degrees: 90 }]),
-      "base",
+      "support",
     ),
   };
   const pivotSites: Record<string, AutoMovieArchetypeContact.Site> = {

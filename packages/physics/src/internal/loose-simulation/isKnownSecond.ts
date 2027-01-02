@@ -28,6 +28,7 @@ export function isKnownSecond(one: ILooseCase, second: number): boolean {
   } = one;
 
   // Check cheap O(1) interval endpoints and timestamps first before scanning curves.
+  if (one.props.releasedSupportAt === second && second === one.props.interval.start) return true;
   for (const { during, closes } of one.props.supports ?? [])
     if (hits(during.start) || hits(during.end) || (closes && hits(during.start + closes))) return true;
   for (const { during } of holds)

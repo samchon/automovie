@@ -3,7 +3,7 @@ import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMov
 import { CHARLIE_POCKETS } from "../../internal/templates/garments/AutoMovieArchetypeTrousers/garment-pattern/CHARLIE_POCKETS";
 import { TITAN_BLOCK } from "../../internal/templates/garments/AutoMovieArchetypeTrousers/garment-trousers/TITAN_BLOCK";
 import { declareTrousers } from "../../internal/templates/garments/AutoMovieArchetypeTrousers/garment-trousers/declareTrousers";
-import { declareTrousersDraft } from "../../internal/templates/garments/AutoMovieArchetypeTrousers/garment-trousers/declareTrousersDraft";
+import { declareTrousersDraft } from "../../internal/templates/garment-drafts/declareTrousersDraft";
 
 /** Four quarters with a cut-on waistband and optional waist darts. All lengths are in metres. */
 export namespace AutoMovieArchetypeTrousers {

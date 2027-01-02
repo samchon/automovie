@@ -4,11 +4,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { layBase } from "../root-carrying/layBase";
+import { assertKnotSides, readBodySide } from "../test/trial/curveSides";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { baseOf } from "../test/trial/baseOf";
 import { createReachRig } from "../test/trial/createReachRig";
 import { createRowRig } from "../test/trial/createRowRig";
 import { momentAt } from "../test/trial/momentAt";
+import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
@@ -95,6 +98,72 @@ describe("A resumed correction at a range stop", (): void => {
 test("a stopped addition hands over its played angles and rates independently of frame order", (): void => {
   checkStopped("row", ["a", "b"], [12, 8], false);
   checkStopped("pivot", ["h0", "h1", "h2"], [-24, 0, 4], true);
+});
+
+describe("A lock across a resume", (): void => {
+  for (const [from, to, resume] of [
+    [1, 3, 1],
+    [1, 3, 2.5],
+    [1, 3, 3],
+    [2, 3, 2],
+    [1, 2, 2],
+  ] as const) {
+    test(`holds the finished value and leaves from rest for lock ${from}-${to} s resumed at ${resume} s`, (): void => {
+      const staging: IAutoMovieStaging = {
+        ...TRIAL_SETTING, id: "jams", end: atMoment("end"),
+        bodies: [placeBody("arm", createReachRig("arm", ["y", "y"], 1, 0), {}, true)],
+        statements: [
+          momentAt("begin", 0), momentAt("lockFrom", from), momentAt("lockTo", to),
+          momentAt("resume", resume), momentAt("end", 4),
+          baseOf("goes", "arm", spanOf(atMoment("begin"), atMoment("end")), [
+            { at: atMoment("begin"), values: [{ of: "h0", axis: "turn", value: 0 }] },
+            { at: atMoment("end"), values: [{ of: "h0", axis: "turn", value: 40 }] },
+          ]),
+          {
+            type: "lock", id: "jams", during: spanOf(atMoment("lockFrom"), atMoment("lockTo")),
+            coordinates: [{ body: "arm", of: "h0", axis: "turn" }],
+          },
+        ],
+      };
+      withTimed(staging, (timed: ITimed): void => {
+        const laid = valueOf(layBase(timed));
+        const prior: IMovement = valueOf(playMovement(timed, { ...laid, led: [], corrections: [], masses: [] }));
+        const bodies = new Set([0]);
+        const finished: IMovement = finishMovement(prior, bodies, resume);
+        const after: IMovement = valueOf(resumeMovement(
+          { ...timed, begin: timed.schedule.seconds.indexOf(resume) },
+          laid,
+          { bodies, finished, loose: [] },
+        ));
+        const pieces = after.pieces;
+        const side = (second: number, direction: "left" | "right") =>
+          readBodySide({
+            pieces, staging: timed.staging, passes: timed.passes, body: 0, second, side: direction,
+          }).coordinates[0]!;
+        const locked = side(from, "right").values[0]!;
+        near(side(from, "left").values[0]!, locked, 1e-9, "the value at the lock begin");
+        assert.ok(Math.abs(side(from, "left").rates[0]!) > 0, "the coordinate was moving before the lock");
+        near(side(from, "right").rates[0]!, 0, 1e-9, "the locked rate at its begin");
+        near(side(resume, "left").values[0]!, locked, 1e-9, "the locked value before the resume");
+        near(side(resume, "right").values[0]!, locked, 1e-9, "the locked value after the resume");
+        if (resume > from && resume < to) {
+          near(side(resume, "left").rates[0]!, 0, 1e-9, "the locked rate before the resume");
+          near(side(resume, "right").rates[0]!, 0, 1e-9, "the locked rate after the resume");
+        }
+        near(side(to, "left").values[0]!, locked, 1e-9, "the value at the lock end");
+        near(side(to, "right").values[0]!, locked, 1e-9, "the value leaving the lock");
+        near(side(to, "left").rates[0]!, 0, 1e-9, "the rate just before the lock ends");
+        near(side(to, "right").rates[0]!, 0, 1e-9, "the rate leaving the lock");
+        near(side(4, "left").values[0]!, 40, 1e-6, "the base target behind the lock");
+        assertKnotSides({
+          pieces, staging: timed.staging, passes: timed.passes, body: 0,
+          seconds: [0.5, from, resume, to, 3.5],
+          allowRateJumpAt: [from, to],
+        });
+        assert.deepEqual(timed.told, []);
+      });
+    });
+  }
 });
 
 /** Compare each side of two cuts with a full uncut reference on unlike chains. */

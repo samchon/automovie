@@ -1000,14 +1000,14 @@ describe("scene mount motion trails", () => {
       assert.deepEqual(legend, []);
       frame!(16);
       await settle();
-      assert.ok(nrows(positions(), [[2], [1.5], [2.5], [2]], ulps(4, 4)), "sampled origins");
+      assert.ok(nrows(positions(), [[1.5], [2.5], [2], [2]], ulps(4, 4)), "sampled origins");
       assert.equal(playhead.getSnapshot().seconds, 2);
       assert.equal(paints, 2);
       assert.deepEqual(legend.map(({ label, count }) => [label, count]), [
         ["trail", 2],
         ["trail at the drawn second", 1],
       ]);
-      assert.ok(nrows([reads], [[2, 1.5, 2.5]], ulps(4, 4)), "source reads");
+      assert.ok(nrows([reads], [[1.5, 2.5, 2]], ulps(4, 4)), "source reads");
       assert.equal(reports.length, 1);
       assert.equal(reports[0]!.seconds, 2);
       assert.equal(reports[0]!.paints, 2);
@@ -1050,7 +1050,7 @@ describe("scene mount motion trails", () => {
       frame!(100);
       await settle();
       // The wider window keeps 1.5, 2 and 2.5 and starts with its own first second.
-      assert.ok(nrows(positions(), [[2], [1]], ulps(4, 4)), "late origins");
+      assert.ok(nrows(positions(), [[1]], ulps(4, 4)), "late origins");
       mounted.apply(readInspectorAddress("at=3"));
       release();
       await settle();
@@ -1070,7 +1070,7 @@ describe("scene mount motion trails", () => {
       assert.equal(paints, 4);
       assert.ok(nrows(positions(), [[3.25]], ulps(4, 4)), "played origin");
       assert.deepEqual(reports.slice(1), [{ trails: [], seconds: 2, paints: 2 }]);
-      assert.ok(nrows([reads], [[2, 1.5, 2.5, 2]], ulps(4, 4)), "all source reads");
+      assert.ok(nrows([reads], [[1.5, 2.5, 2]], ulps(4, 4)), "all source reads");
       assert.deepEqual(errors, []);
     } finally {
       release();
@@ -1488,7 +1488,30 @@ describe("scene mount inspection reapplication", () => {
         const beforeNotified: number = unprepared.length;
         const beforeSeen: number = seen.length;
         let stepReads: number = 0;
-        const fixedSteps = [gapStep, { ...subjectStep, id: `steady-${count}` }];
+        let phaseReads: number = 0;
+        let disturbReads: number = 0;
+        const tracked = (base: typeof gapStep, id: string) => {
+          const copy = { ...base, id };
+          Object.defineProperty(copy, "phase", {
+            enumerable: true,
+            get() {
+              ++phaseReads;
+              return base.phase;
+            },
+          });
+          Object.defineProperty(copy, "disturbedBy", {
+            enumerable: true,
+            get() {
+              ++disturbReads;
+              return base.disturbedBy;
+            },
+          });
+          return copy;
+        };
+        const fixedSteps = [
+          tracked(gapStep, gapStep.id),
+          tracked({ ...subjectStep, id: `steady-${count}` }, `steady-${count}`),
+        ];
         Object.defineProperty(subject, "placedSteps", {
           configurable: true,
           get() {
@@ -1505,7 +1528,25 @@ describe("scene mount inspection reapplication", () => {
         assert.deepEqual(unprepared[unprepared.length - 1], [`steady-${count}`]);
         // Every seek frame actually executes the draw step and reads placedSteps strictly linearly in count.
         assert.equal(seen.length - beforeSeen, count);
-        assert.equal(stepReads, 6 * count);
+        // Per frame, the disturbance check reads the first step's effect once, while the
+        // observe and prepare phases each read both steps' phase: three readPlacedSteps
+        // invocations per frame, each reading the placedSteps getter once.
+        assert.equal(disturbReads, count);
+        assert.equal(phaseReads, 4 * count);
+        assert.ok(stepReads <= 3 * count, `stepReads=${stepReads} for N=${count}`);
+        // Failing control: the pre-cache two-read pattern per phase exceeds the bound.
+        let controlReads: number = 0;
+        const control = {
+          get placedSteps(): readonly unknown[] {
+            ++controlReads;
+            return fixedSteps;
+          },
+        };
+        for (let i = 0; i < count; ++i)
+          for (let phase = 0; phase < 3; ++phase) {
+            if (control.placedSteps !== undefined) void control.placedSteps.length;
+          }
+        assert.ok(controlReads > 3 * count, `controlReads=${controlReads} for N=${count}`);
         readsByCount.push(stepReads);
       }
       assert.equal(readsByCount[1], 2 * readsByCount[0]!);
@@ -1925,6 +1966,24 @@ describe("scene mount film collision", () => {
     assert.ok(film.incidents.some((entry) => entry.kind === "episode"));
   });
 
+  test("a missing observer clears the mounted witness once and reverse seek restores it", async () => {
+    for (const listen of [true, false]) {
+      const film = await record(true, async ({ clock, playhead }) => {
+        await clock.run(16);
+        for (const [index, frame] of [1, 2, 3, 4, 1].entries()) {
+          playhead.seek(frame / FPS);
+          await clock.run(16 * (index + 2));
+        }
+      }, undefined, undefined, undefined, { absentFrom: 3 / FPS, listen });
+      assert.deepEqual(film.packets.map(({ time }) => time.filmTime), [0, 1 / FPS, 2 / FPS, 3 / FPS, 1 / FPS]);
+      assert.deepEqual(film.packets[3], { scope: "gap", time: { filmTime: 3 / FPS }, coverage: [], findings: [] });
+      assert.deepEqual(film.pictures.map(({ cubes }) => cubes.length), [0, 1, 1, 0, 0, 1]);
+      assert.deepEqual(film.incidents.flatMap((entry) => entry.kind === "episode" ? [entry.episode.samples] : []),
+        listen ? [2] : []);
+      if (!listen) assert.deepEqual(film.incidents, []);
+    }
+  });
+
   test("draws the film observer's collision witness at the measured time, after backward seeks too", async (): Promise<void> => {
     const films: readonly ICollisionRecording[] = [await record(false), await record(true)];
     const [baseline, film] = films as readonly [ICollisionRecording, ICollisionRecording];
@@ -2010,6 +2069,51 @@ describe("scene mount film collision", () => {
     }
   });
 
+  test("holds a paused episode while checks run out of time and releases it when they finish without a second first", async (): Promise<void> => {
+    let slow: boolean = false;
+    const film: ICollisionRecording = await record(
+      true,
+      async ({ clock, playhead, incidents }): Promise<void> => {
+        await clock.run(8);
+        playhead.seek(1 / FPS);
+        await clock.run(16);
+        playhead.seek(2 / FPS);
+        await clock.run(32);
+        slow = true;
+        playhead.seek(3 / FPS);
+        await clock.run(48);
+        assert.equal(incidents.filter((entry) => entry.kind === "episode").length, 0);
+        slow = false;
+        await clock.run(64);
+        assert.equal(incidents.filter((entry) => entry.kind === "episode").length, 1);
+        playhead.seek(4 / FPS);
+        await clock.run(80);
+        assert.equal(incidents.filter((entry) => entry.kind === "episode").length, 1);
+      },
+      undefined,
+      (): number | undefined => (slow ? 0 : undefined),
+    );
+    const firsts: IAutoMovieViewerInspectorScene.IIncident[] = film.incidents.filter(
+      (entry) => entry.kind === "first",
+    );
+    const episodes: IAutoMovieViewerInspectorScene.IIncident[] = film.incidents.filter(
+      (entry) => entry.kind === "episode",
+    );
+    assert.equal(firsts.length, 1, "paused redraws do not report a finding again");
+    assert.equal(episodes.length, 1);
+    assert.ok(episodes[0]!.kind === "episode");
+    assert.equal(episodes[0]!.episode.samples, 2);
+    assert.equal(episodes[0]!.episode.first.time.outputFrame, 1);
+    assert.equal(episodes[0]!.episode.last.outputFrame, 2);
+    assert.equal(episodes[0]!.basis, "frames");
+    const waiting: IAutoMovieInspectionDiagnostics | undefined = film.packets.find(
+      (packet) =>
+        packet.time.outputFrame === 3 &&
+        packet.coverage.some((row) => !row.success && row.code === "time-limit"),
+    );
+    assert.ok(waiting !== undefined, "the unfinished paused instant is reported");
+  });
+
   /** Seek through the frames forward, then back with hidden and with shown cubes. */
   async function visitAll({ clock, playhead, mounted }: ICollisionStage): Promise<void> {
     await clock.run(16);
@@ -2038,6 +2142,7 @@ describe("scene mount film collision", () => {
     open?: string,
     budget?: () => number | undefined,
     gapSecond?: number,
+    observer?: { absentFrom: number; listen: boolean },
   ): Promise<ICollisionRecording> {
     const scene: THREE.Scene = new THREE.Scene();
     const geometry: THREE.BoxGeometry = new THREE.BoxGeometry();
@@ -2094,16 +2199,18 @@ describe("scene mount film collision", () => {
     };
     const playhead = new AutoMovieViewerInspectorPlayhead();
     const report = Object.assign(new InspectorMountRecording.Report(), {
-      diagnosticIncident: (entry: IAutoMovieViewerInspectorScene.IIncident): void => {
-        incidents.push(entry);
-      },
+      ...(observer?.listen === false ? {} : {
+        diagnosticIncident: (entry: IAutoMovieViewerInspectorScene.IIncident): void => {
+          incidents.push(entry);
+        },
+      }),
       diagnostics: (packet: IAutoMovieInspectionDiagnostics): void => {
         packets.push(packet);
       },
     });
     let mounted: IAutoMovieViewerInspectorScene | undefined;
     try {
-      const rawInstance: IAutoMovieRenderDrawScene = observe
+      const originalInstance: IAutoMovieRenderDrawScene = observe
         ? await AutoMovieRenderFilm.subject(FILM, { ...timing, create: async () => production }).create()
         : {
             ...timing,
@@ -2112,6 +2219,16 @@ describe("scene mount film collision", () => {
             seek: async (seconds: number): Promise<void> => production.seek(seconds),
             dispose: production.dispose,
           };
+      const rawInstance = observer ? { ...originalInstance } : originalInstance;
+      if (observer) {
+        const inspect = rawInstance.inspectPlaced;
+        const seek = originalInstance.seek.bind(originalInstance);
+        rawInstance.seek = async (seconds) => {
+          await seek(seconds);
+          if (seconds >= observer.absentFrom) delete rawInstance.inspectPlaced;
+          else if (inspect) rawInstance.inspectPlaced = inspect;
+        };
+      }
       const baseInspectPlaced = rawInstance.inspectPlaced;
       const withBudget: IAutoMovieRenderDrawScene =
         budget === undefined || baseInspectPlaced === undefined
@@ -2170,7 +2287,7 @@ describe("scene mount film collision", () => {
         report,
       });
       await clock.run(0);
-      await visit({ clock, playhead, mounted, pictures });
+      await visit({ clock, playhead, mounted, pictures, incidents });
       assert.deepEqual([report.errors, report.refusals], [[], []], "Inspector draws without errors or refused requests");
       assert.deepEqual(redCubes(scene), [], "witness geometry only attaches for drawing");
       return { placements, pictures, packets, incidents };
@@ -2284,6 +2401,7 @@ interface ICollisionStage {
   readonly playhead: AutoMovieViewerInspectorPlayhead;
   readonly mounted: IAutoMovieViewerInspectorScene;
   readonly pictures: readonly ICollisionPicture[];
+  readonly incidents: readonly IAutoMovieViewerInspectorScene.IIncident[];
 }
 
 interface ICollisionPicture {

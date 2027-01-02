@@ -4,11 +4,17 @@ import {
 import type { IAutoMovieErrorBase, IAutoMovieStagingAnswer, IAutoMovieStagingCondition } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { buffer } from "node:stream/consumers";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { compressedBake } from "../../../scripts/bake";
+import { exportMotion } from "../../../scripts/exportMotion";
 import { bakedFile } from "../../stage/bakedFile";
+import { RECIPES } from "../catalog/RECIPES";
 import { FLOOR, START, frame, mark, place } from "../catalog/stage";
 import type { IPreparedMotion } from "./IPreparedMotion";
 import { collectMotion } from "./collectMotion";
@@ -61,6 +67,9 @@ test("Retain pour carry and fingertip witnesses through changes in support and g
     assert.ok(result.value, JSON.stringify(result.findings));
     const bytes = await buffer(compressedBake(result.value));
     const saved = await bakedFile.read<IPreparedMotion>(new Blob([new Uint8Array(bytes)]));
+    assert.deepEqual(result.checkCounts, { passed: 2 - misses.length, failed: misses.length, unverified: 0 });
+    assert.deepEqual(Object.keys(saved).sort(), ["camera", "checks", "drawings", "findings", "motion"]);
+    assert.deepEqual(saved.checks, result.value.checks);
     const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
     assert.deepEqual(saved.checks.map((line) => line.split(",")[0]!).sort(compare), [...misses].sort(compare));
     const report = describeMotion(saved.findings, saved.checks);
@@ -152,6 +161,230 @@ test("A coated trolley takes the supplied link masses into playback without a gu
   const { links } = result.value.motion.bodies[1]!.rig.rig;
   assert.deepEqual(links.filter(({ mass }) => mass === null).map(({ id }) => id), []);
   assert.ok(Math.abs(links.reduce((sum, { mass }) => sum + mass!.mass, 0) - REFERENCE.mass) < 1e-9);
+});
+
+test("count judged answers independently of wishes, unread paths and ordered witnesses", () => {
+  const base = { part: "grip", interval: { start: 0, end: 1 }, worst: null };
+  const met: IAutoMovieStagingAnswer = {
+    ...base, outcome: { type: "met", by: "samples", remains: { value: 0, unit: "m" } },
+  };
+  const missed: IAutoMovieStagingAnswer = {
+    ...base, outcome: { type: "impossible", remains: { value: 1, unit: "m" }, against: [], reason: "too far" },
+  };
+  const missing: IAutoMovieStagingAnswer = { ...base, outcome: { type: "untested", missing: "mass" } };
+  const hidden: IAutoMovieStagingAnswer = {
+    ...met, hidden: [{ type: "undecided", reason: "first" }, { type: "undecided", reason: "second" }],
+  };
+  function read(answers: IAutoMovieStagingAnswer[], unread: string[] = [], wish = false) {
+    const counts = { passed: 0, failed: 0, unverified: 0 };
+    const checks = motionChecks({
+      statements: [{
+        statement: { path: ["lift"], passes: [2] }, answers, unread, assumed: [], removed: null,
+        ...(wish ? { wish: true as const } : {}),
+      }], pairs: [], limits: [],
+    }, counts);
+    return [counts.passed, counts.failed, counts.unverified, checks];
+  }
+  const address = "lift [passes 2], grip, 0–1 s: ";
+  const failure = address + "impossible, short by 1 m, too far";
+  const absent = address + "untested, missing mass";
+  const witnesses = [address + "undecided, first", address + "undecided, second"];
+  const unread = "lift [passes 2]: unread hand";
+  const empty = { passed: 0, failed: 0, unverified: 0 };
+  assert.deepEqual(motionChecks({ statements: [], limits: [], pairs: [] }, empty), []);
+  assert.deepEqual(empty, { passed: 0, failed: 0, unverified: 0 });
+  assert.deepEqual(read([met, missed], [], true), [0, 0, 0, []]);
+  assert.deepEqual(read([{ ...missed, wish: true }]), [0, 0, 0, []]);
+  assert.deepEqual(read([], ["hand"]), [0, 0, 0, [unread]]);
+  assert.deepEqual(read([met, met]), [2, 0, 0, []]);
+  assert.deepEqual(read([missed]), [0, 1, 0, [failure]]);
+  assert.deepEqual(read([missing]), [0, 0, 1, [absent]]);
+  assert.deepEqual(read([hidden]), [1, 0, 0, witnesses]);
+  assert.deepEqual(read([met, missing, hidden, missed], ["hand"]), [2, 1, 1, [absent, ...witnesses, failure, unread]]);
+});
+
+test("only the injected clock origin loses export credit, with all witnesses retained", () => {
+  const base = { part: null, interval: { start: 0, end: 0 }, worst: 0 };
+  const met: IAutoMovieStagingAnswer = {
+    ...base, outcome: { type: "met", by: "proof", remains: { value: 0, unit: "s" } },
+  };
+  let reads = 0;
+  const origin = {
+    statement: { get path() { ++reads; return ["start"]; }, passes: [] }, answers: [met], unread: [], assumed: [], removed: null,
+  };
+  const report = { statements: [origin], pairs: [], limits: [] };
+  const raw = { passed: 0, failed: 0, unverified: 0 };
+  assert.deepEqual(motionChecks(report, raw), []);
+  assert.deepEqual(raw, { passed: 1, failed: 0, unverified: 0 });
+  assert.equal(reads, 0);
+  assert.deepEqual(motionChecks(report, undefined, START.id), []);
+  assert.equal(reads, 0);
+  const counts = { passed: 0, failed: 0, unverified: 0 };
+  const checks = motionChecks({
+    ...report,
+    statements: [
+      { ...origin, answers: [
+        { ...met, hidden: [{ type: "undecided", reason: "clock bound" }] },
+        { ...base, outcome: { type: "nearest", remains: { value: 1, unit: "s" }, against: [] } },
+        { ...base, outcome: { type: "untested", missing: "clock" } },
+      ], unread: ["offset"] },
+      { ...origin, statement: { path: ["act", "start"], passes: [] } },
+      { ...origin, statement: { path: ["start"], passes: [0] } },
+      { ...origin, statement: { path: ["cue"], passes: [] } },
+    ],
+  }, counts, START.id);
+  assert.deepEqual(counts, { passed: 3, failed: 1, unverified: 1 });
+  // The hidden clock witness shares its address with the check for export credit.
+  // Each of the three answers and the unread field needs at most one lookup.
+  assert.ok(reads <= 4, `clock address read ${reads} times`);
+  assert.deepEqual(checks, [
+    "start, 0–0 s, worst at 0 s: undecided, clock bound",
+    "start, 0–0 s, worst at 0 s: nearest, short by 1 s",
+    "start, 0–0 s, worst at 0 s: untested, missing clock",
+    "start: unread offset",
+  ]);
+});
+
+test("the host bow keeps all four supports across the approach and the low hold", async () => {
+  const recipe = await RECIPES.bow();
+  const bow = recipe.statements.find(({ id }) => id === "bow");
+  assert.ok(bow?.type === "group");
+  const way = bow.statements.find(({ id }) => id === "way");
+  assert.ok(way?.type === "group");
+  const throughout = { type: "interval", from: mark("@Passage/begin"), to: null };
+  const feet = way.statements.flatMap((one) => {
+    if (one.type !== "relation") return [];
+    assert.deepEqual(one.during, throughout);
+    assert.ok(one.b.type === "offset" && one.b.from.type === "body");
+    assert.equal(one.b.from.body, "host");
+    return [one.b.from.frame];
+  });
+  assert.deepEqual(feet, ["leftHeel", "leftToePads", "rightHeel", "rightToePads"]);
+  const balance = way.statements.find(({ id }) => id === "balance0");
+  assert.ok(balance?.type === "goal");
+  assert.deepEqual(balance.when, throughout);
+  assert.deepEqual(balance.aim, { type: "measure", measure: { type: "support", bodies: ["host"] }, within: { least: 0 } });
+  const lean = way.statements.find(({ id }) => id === "leans");
+  assert.ok(lean?.type === "goal" && lean.aim.type === "measure" && lean.aim.measure.type === "angle");
+  assert.deepEqual(lean.approach?.from, mark("@Passage/still"));
+  assert.deepEqual(lean.when, {
+    type: "interval", from: mark("@Passage/low"), to: mark("@Passage/left"), atCoincidence: "moment",
+  });
+  assert.deepEqual(lean.aim.within, { least: 0, most: 0.5 });
+});
+
+test("the motion export gates on evidence, prints witnesses in order and bakes only the browser value", async () => {
+  const id = "bow";
+  const { camera } = await RECIPES[id]();
+  const prepared = prepareMotion(id, { actors: [], statements: [], camera, end: mark("start", 3.95) });
+  assert.ok(prepared.value, JSON.stringify(prepared.findings));
+  assert.equal(prepared.errors, 0);
+  assert.deepEqual(prepared.checkCounts, { passed: 0, failed: 0, unverified: 0 });
+  await assert.rejects(exportMotion(id, prepared), { message: "bow has no motion checks" });
+  await assert.rejects(exportMotion(id, { ...prepared, value: null }), { message: "bow does not play" });
+  await assert.rejects(exportMotion(id, { ...prepared, errors: 1 }), { message: "bow has 1 error findings" });
+  for (const end of [1.8, 1.8 - Number.EPSILON]) {
+    const { motion } = prepared.value;
+    await assert.rejects(exportMotion(id, {
+      ...prepared,
+      value: { ...prepared.value, motion: { ...motion, interval: { ...motion.interval, end } } },
+    }), { message: `bow still 1.8 s lies outside its ${end} s motion` });
+  }
+
+  const base = { part: "grip", interval: { start: 0, end: 1 }, worst: null };
+  const met: IAutoMovieStagingAnswer = {
+    ...base, outcome: { type: "met", by: "samples", remains: { value: 0, unit: "m" } },
+  };
+  const failed: IAutoMovieStagingAnswer = {
+    ...base, outcome: { type: "impossible", remains: { value: 1, unit: "m" }, against: [], reason: "too far" },
+  };
+  const missing: IAutoMovieStagingAnswer = { ...base, outcome: { type: "untested", missing: "mass" } };
+  const hidden: IAutoMovieStagingAnswer = {
+    ...met, hidden: [{ type: "undecided", reason: "first" }, { type: "undecided", reason: "second" }],
+  };
+  const prefix = "  bow: lift, grip, 0–1 s: ";
+  const witnesses = [prefix + "undecided, first", prefix + "undecided, second"];
+  const absent = prefix + "untested, missing mass";
+  const miss = prefix + "impossible, short by 1 m, too far";
+  const empty = "bow has no motion checks";
+  const refusal = "bow has 1 failed motion checks";
+  for (const [answers, unread, lines, failure, summary] of [
+    [[], [], [], empty, null],
+    [[{ ...met, wish: true }], [], [], empty, null],
+    [[], ["hand"], ["  bow: lift: unread hand"], empty, null],
+    [[met, met], [], [], null, "2 checks passed, 0 unverified"],
+    [[failed], [], [miss], refusal, null],
+    [[missing], [], [absent], null, "0 checks passed, 1 unverified"],
+    [[hidden], [], witnesses, null, "1 checks passed, 0 unverified"],
+    [[met, missing], ["hand"], [absent, "  bow: lift: unread hand"], null, "1 checks passed, 1 unverified"],
+    [[hidden, missing, failed], [], [...witnesses, absent, miss], refusal, null],
+  ] as const) {
+    const checkCounts = { passed: 0, failed: 0, unverified: 0 };
+    const checks = motionChecks({
+      statements: [{
+        statement: { path: ["lift"], passes: [] }, answers, unread, assumed: [], removed: null,
+      }], pairs: [], limits: [],
+    }, checkCounts);
+    const input: ReturnType<typeof prepareMotion> = { ...prepared, value: { ...prepared.value, checks }, checkCounts };
+    const errors: string[] = [];
+    const logs: string[] = [];
+    const directory = mkdtempSync(join(tmpdir(), "automovie-export-"));
+    const cwd = vi.spyOn(process, "cwd").mockReturnValue(directory);
+    const log = vi.spyOn(console, "log").mockImplementation((line: string) => { logs.push(line); });
+    const error = vi.spyOn(console, "error").mockImplementation((line: string) => { errors.push(line); });
+    try {
+      const output = join(directory, "public", bakedFile.path("motions", id));
+      if (failure) {
+        await assert.rejects(exportMotion(id, input), { message: failure });
+        assert.equal(existsSync(output), false);
+        assert.deepEqual(logs, []);
+      } else {
+        await exportMotion(id, input);
+        assert.equal(logs.length, 1);
+        assert.ok(summary);
+        assert.ok(logs[0]!.includes(summary));
+        const saved = await bakedFile.read<IPreparedMotion>(new Blob([new Uint8Array(readFileSync(output))]));
+        assert.deepEqual(Object.keys(saved).sort(), ["camera", "checks", "drawings", "findings", "motion"]);
+        assert.deepEqual(saved.checks, checks);
+        assert.deepEqual(saved.camera, camera);
+        assert.equal(saved.motion.interval.end, 3.95);
+      }
+      assert.deepEqual(errors, lines);
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+      cwd.mockRestore();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }
+});
+
+test("the motion CLI validates the selection before baking and reports a failed bow export once", () => {
+  const directory = mkdtempSync(join(tmpdir(), "automovie-motion-cli-"));
+  const summary = join(directory, "summary.md");
+  try {
+    // A file in place of the public directory makes the real bake fail.
+    writeFileSync(join(directory, "public"), "");
+    const run = (...ids: string[]) => spawnSync(process.execPath, [
+      "scripts/source.ts", "src/showcase/runtime/fixtures/motionCli.ts", ...ids,
+    ], {
+      cwd: join(__dirname, "../../.."),
+      encoding: "utf8",
+      env: { ...process.env, MOTION_TEST_DIRECTORY: directory,
+        WEBSITE_FAILURE_DETAILS: "1", GITHUB_STEP_SUMMARY: summary },
+    });
+    const invalid = run("bow", "not-a-card");
+    assert.equal(invalid.status, 1, invalid.stderr);
+    assert.match(invalid.stderr, /No example is called not-a-card/u);
+    assert.equal(existsSync(summary), false);
+    const failed = run("bow");
+    assert.equal(failed.status, 1, failed.stderr);
+    assert.match(failed.stderr, /ENOTDIR|EEXIST/u);
+    assert.equal(readFileSync(summary, "utf8"), "- Motion export failed for bow\n");
+    assert.equal(existsSync(join(directory, "public", bakedFile.path("motions", "bow"))), false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test("Retain opposing limits, pass identity and a hidden crossing beside a measured result", () => {

@@ -1,3 +1,6 @@
+import { FRYING_PAN_REFERENCE } from "./FRYING_PAN_REFERENCE";
+import { FRYING_PAN_BUILD } from "./FRYING_PAN_BUILD";
+import { FRYING_PAN_COLORS } from "./FRYING_PAN_COLORS";
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelConstraint,
@@ -44,11 +47,11 @@ function posLimit(source: string, unit: AutoMovieModelUnit = "m"): IAutoMovieMod
  * and optional U-loop helper handle opposite the long handle.
  */
 export function declareFryingPanPart(
-  params: AutoMovieArchetypeFryingPan.IPartParams,
-  reference: typeof AutoMovieArchetypeFryingPan.REFERENCE,
-  stock: AutoMovieArchetypeFryingPan.IBuild,
-  colors: typeof AutoMovieArchetypeFryingPan.COLORS,
+  params: AutoMovieArchetypeFryingPan.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeFryingPan.REFERENCE = FRYING_PAN_REFERENCE;
+  const stock: AutoMovieArchetypeFryingPan.IBuild = FRYING_PAN_BUILD;
+  const colors: typeof AutoMovieArchetypeFryingPan.COLORS = FRYING_PAN_COLORS;
   const build: AutoMovieArchetypeFryingPan.IBuild = { ...stock, ...params.build };
   const diameter: Measure = params.diameter ?? reference.diameter;
   const depth: Measure = params.depth ?? reference.depth;

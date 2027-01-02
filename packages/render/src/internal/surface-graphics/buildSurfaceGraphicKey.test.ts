@@ -1,6 +1,6 @@
 import { SURFACE_GRAPHIC_SEAL_ALPHA } from "./SURFACE_GRAPHIC_SEAL_ALPHA";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type { IAutoMovieColor, IAutoMovieFont, IAutoMovieSurfaceGraphic, IAutoMovieSurfaceGraphicLayer } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -104,28 +104,33 @@ describe("buildSurfaceGraphicKey", (): void => {
     for (const resource of owned) resource.dispose();
   });
 
-  test("shapes a text only in fonts that the browser holds, and names the letters they lack", { skip: typeof OffscreenCanvas !== "undefined" }, (): void => {
-    const font: IAutoMovieFont = {
-      unitsPerEm: 1000, ascender: 800, descender: -200, lineGap: 0, kerning: [],
-      glyphs: [{ codePoint: 0x0633, advance: 500, contours: [] }],
-    } as unknown as IAutoMovieFont;
-    function pathsOf(families: ReadonlyMap<string, string>): string[] {
-      const result: ReturnType<typeof buildSurfaceGraphicKey> = buildSurfaceGraphicKey({
-        graphic: {
-          emission: { kind: "printed" }, background: null,
-          // Arabic seen, which the font has, and lam, which it does not.
-          layers: [{ kind: "text", font: "f", text: "\u0633\u0644", x: 0, y: 0, width: 0.5, height: 0.5, size: 0.125, color: red }],
-        },
-        path: "$input.graphic", width: 2, depth: 1,
-        image: (): THREE.Texture => wide, feed: (): THREE.Texture => wide,
-        font: (): IAutoMovieFont => font, families, owned: [],
-      });
-      assert.ok(!result.success);
-      return result.errors.map(({ path }): string => path);
+  test("shapes a text only in fonts that the browser holds, and names the letters they lack", (): void => {
+    vi.stubGlobal("OffscreenCanvas", undefined);
+    try {
+      const font: IAutoMovieFont = {
+        unitsPerEm: 1000, ascender: 800, descender: -200, lineGap: 0, kerning: [],
+        glyphs: [{ codePoint: 0x0633, advance: 500, contours: [] }],
+      } as unknown as IAutoMovieFont;
+      function pathsOf(families: ReadonlyMap<string, string>): string[] {
+        const result: ReturnType<typeof buildSurfaceGraphicKey> = buildSurfaceGraphicKey({
+          graphic: {
+            emission: { kind: "printed" }, background: null,
+            // Arabic seen, which the font has, and lam, which it does not.
+            layers: [{ kind: "text", font: "f", text: "\u0633\u0644", x: 0, y: 0, width: 0.5, height: 0.5, size: 0.125, color: red }],
+          },
+          path: "$input.graphic", width: 2, depth: 1,
+          image: (): THREE.Texture => wide, feed: (): THREE.Texture => wide,
+          font: (): IAutoMovieFont => font, families, owned: [],
+        });
+        assert.ok(!result.success);
+        return result.errors.map(({ path }): string => path);
+      }
+      // A host without a canvas, which is the last finding of each.
+      assert.deepEqual(pathsOf(new Map()), ["$input.graphic.layers[0].font", "$input.graphic.layers[0].text"]);
+      assert.deepEqual(pathsOf(new Map([["f", "held"]])), ["$input.graphic.layers[0].text", "$input.graphic.layers[0].text"]);
+    } finally {
+      vi.unstubAllGlobals();
     }
-    // This host has no canvas, which is the last finding of each.
-    assert.deepEqual(pathsOf(new Map()), ["$input.graphic.layers[0].font", "$input.graphic.layers[0].text"]);
-    assert.deepEqual(pathsOf(new Map([["f", "held"]])), ["$input.graphic.layers[0].text", "$input.graphic.layers[0].text"]);
   });
 
   test("fits a wider image inside its box by contain and crops it by cover", (): void => {

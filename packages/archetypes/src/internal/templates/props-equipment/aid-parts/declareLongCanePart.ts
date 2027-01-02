@@ -1,3 +1,4 @@
+import { LONG_CANE_REFERENCE } from "./LONG_CANE_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeLongCane } from "../../../../templates/props/AutoMovieArchetypeLongCane";
@@ -36,9 +37,9 @@ const TIP = [
 
 /** A long white cane along `+Y` from its rolling tip to the cap of its grip. */
 export function declareLongCanePart(
-  params: AutoMovieArchetypeLongCane.IPartParams,
-  reference: typeof AutoMovieArchetypeLongCane.REFERENCE,
+  params: AutoMovieArchetypeLongCane.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeLongCane.REFERENCE = LONG_CANE_REFERENCE;
   const { size, kg } = ownSizes({ ...reference, foot: LONG_CANE_FOOT }, params, [params.tubeWall]);
   const { length, gripLength, foot } = size;
   const tube: Measure = times(0.5, size.diameter);

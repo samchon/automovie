@@ -1,7 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { expect, test } from "vitest";
 
 import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -27,8 +27,8 @@ import { drawActs } from "../../../internal/test/staging/drawActs";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
-import { playActs } from "../../../internal/test/staging/playActs";
-import { playInterrupted } from "../../../internal/test/staging/playInterrupted";
+import { actFailures, playActs } from "../../../internal/test/staging/playActs";
+import { assertInterrupted } from "../../../internal/test/staging/playInterrupted";
 import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { velocityAt } from "../../../internal/test/staging/velocityAt";
@@ -323,7 +323,7 @@ test.each([
   const support = ["cross/way/" + stays];
   assertRelationChange(played, off, ["cross/way/touch0", "cross/way/touch1"], support);
   assertRelationChange(played, land, support, [...support, "cross/way/touch2"]);
-  for (const second of [off, mid, land, 1.25]) {
+  for (const second of [off, (off + mid) / 2, mid, (mid + land) / 2, land, 1.25]) {
     const plant = played.frame("walker", supporting, second).position;
     assertNear(distanceOf(plant, { x: -0.1 * sign, y: 0, z: 0 }), 0, "bearing at " + second, 0.001);
     if (second >= land)
@@ -357,16 +357,77 @@ test.each([
 
   // Stop between the lift and the midpoint, with only the opposite sole still bearing.
   const stop = 0.55;
-  const cut = playInterrupted(AutoMovieMotionWalk.onMarks({ ...course, until: { type: "instant", id: "cut" } }),
-    bodies, "walker", foot, stop, [stays], 1.5);
-  assertCutParity(played, cut, "cross", stop);
+  const act = AutoMovieMotionWalk.onMarks({ ...course, until: { type: "instant", id: "cut" } });
+  const interrupted = drawActs({
+    bodies, seconds: 1.5,
+    statements: [{ type: "instant", id: "cut", at: { type: "second", second: stop } }, act],
+  });
+  // A braking error after release must not hide a change to the incoming step.
+  expect.soft(actFailures(interrupted)).toStrictEqual([]);
+  const cut = interrupted.played;
+  const hip = side === "left" ? "hip0" : "hip1";
+  const index = cut.motion.bodies.findIndex(({ id }) => id === "walker");
+  const walker = cut.motion.bodies[index]!;
+  const hipAxis = walker.rig.coordinates.findIndex(({ of, axis }) => of === hip && axis === "swing");
+  assert.ok(hipAxis >= 0, hip);
+  const readSwing = (play: typeof played, limit: "left" | "right") => {
+    assert.equal(play.motion.bodies[index]?.id, "walker");
+    const subject = play.motion.bodies[index]!;
+    const coordinate = subject.rig.coordinates[hipAxis];
+    assert.equal(coordinate?.of, hip);
+    assert.equal(coordinate?.axis, "swing");
+    const sample = play.reader.read({ second: stop, side: limit, rates: true }).bodies[index];
+    assert.ok(sample?.type === "present" && sample.rates);
+    const placement = subject.placements.find(({ interval: { start, end } }) =>
+      limit === "left" ? start < stop && stop <= end : start <= stop && stop < end);
+    assert.ok(placement);
+    const segment = (number: number) => {
+      const curve = play.motion.curves[number];
+      if (!curve) return null;
+      const { piece } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
+        curve.times, stop, limit, curve.repeats?.count,
+      );
+      return [curve.times[piece], curve.times[piece + 1]];
+    };
+    const holder = placement.type === "held" ? {
+      body: play.motion.bodies[placement.body]!.id, link: placement.link, relation: placement.relation,
+      statement: play.motion.relations[placement.relation]!.statement,
+    } : null;
+    return {
+      value: sample.values[hipAxis]!, rate: sample.rates[hipAxis]!,
+      hipSegment: segment(subject.coordinates[hipAxis]!), rootSegment: segment(placement.place),
+      interval: placement.interval, holder, root: play.frame("walker", null, stop, limit).position,
+    };
+  };
+  const whole = readSwing(played, "left");
+  const before = readSwing(cut, "left");
+  const after = readSwing(cut, "right");
+  const seam = JSON.stringify({ hip, stop, whole, before, after });
+  expect.soft(Math.abs(before.value - whole.value), seam).toBeLessThanOrEqual(0.5);
+  expect.soft(Math.abs(before.rate - whole.rate), seam).toBeLessThanOrEqual(0.5);
+  expect.soft(Math.abs(after.value - before.value), seam).toBeLessThanOrEqual(0.5);
+  expect.soft(Math.abs(after.rate - before.rate), seam).toBeLessThanOrEqual(0.5);
+  expect.soft(() => assertInterrupted(cut, act, "walker", foot, stop, [stays]), seam).not.toThrow();
+  expect.soft(() => assertCutParity(played, cut, "cross", stop), seam).not.toThrow();
+
+  // Acceleration is linear on the first outgoing cubic of the combined motion.
+  const curve = cut.motion.curves[walker.coordinates[hipAxis]!];
+  assert.ok(curve && curve.width === 1, seam);
+  const { piece, seconds, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
+    curve.times, stop, "right", curve.repeats?.count,
+  );
+  assert.ok(!outside, seam);
+  for (const offset of [seconds, curve.times[piece + 1]! - curve.times[piece]!]) {
+    const acceleration = AutoMovieGeometryCubicPieceOperations.cubicAcceleration(curve.coefficients, 4 * piece, offset);
+    expect.soft(Math.abs(acceleration), `${seam} at cubic offset ${offset} s`).toBeLessThanOrEqual(10800);
+  }
   for (const site of [foot, supporting]) {
     const incoming = velocityAt(played, "walker", site, stop, "left");
     for (const limit of ["left", "right"] as const) {
       const where = `${site} at cancellation from the ${limit}`;
       const pose = cut.frame("walker", site, stop, limit);
-      assertNear(distanceOf(pose.position, played.frame("walker", site, stop, "left").position), 0, where, 0.001);
-      assertNear(distanceOf(velocityAt(cut, "walker", site, stop, limit), incoming), 0, where + " speed", 0.001);
+      expect.soft(distanceOf(pose.position, played.frame("walker", site, stop, "left").position), where).toBeLessThanOrEqual(0.001);
+      expect.soft(distanceOf(velocityAt(cut, "walker", site, stop, limit), incoming), where + " speed").toBeLessThanOrEqual(0.001);
     }
   }
   assertActJoins(cut, "walker", [null, foot, supporting], ["cross/off1", "cut"]);

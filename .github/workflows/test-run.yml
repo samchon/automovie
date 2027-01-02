@@ -47,6 +47,16 @@ jobs:
         suite: [human, archetypes, motions, compiler, engine, rest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fetch the original Archetypes declarations
+        if: ${{ matrix.suite == 'archetypes' }}
+        run: |
+          $original = 'b889fb0634907c8bdd89702b0487e532a4f14909'
+          git fetch --no-tags --depth=1 origin $original
+          if ($LASTEXITCODE -ne 0) { throw "Cannot fetch $original" }
+          $actual = git rev-parse --verify 'FETCH_HEAD^{commit}'
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $original) { throw "Unexpected revision $actual" }
+          git cat-file -e "${original}:packages/archetypes/src"
+          exit $LASTEXITCODE
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -120,6 +130,20 @@ jobs:
           import fs from "node:fs";
           import path from "node:path";
           import { execFileSync } from "node:child_process";
+          import { createInterface } from "node:readline";
+          async function readAttempts(file) {
+            if (!fs.existsSync(file)) return [];
+            const rows = [];
+            const stream = fs.createReadStream(file, { encoding: "utf8" });
+            const lines = createInterface({ input: stream, crlfDelay: Infinity });
+            for await (const line of lines) {
+              const { file, name, id, attempt, worker, phase, at, enteredAt, finished } = JSON.parse(line);
+              if (phase === "body" || phase === "restored" || phase === "stopped" || finished?.state)
+                rows.push({ file, name, id, attempt, worker, phase, at, enteredAt,
+                  finished: finished && { id: finished.id, name: finished.name, state: finished.state } });
+            }
+            return rows;
+          }
           import { judgeUnitLane } from "./config/src/internal/ledger/judgeUnitLane.ts";
           import { readUnitElapsed } from "./config/src/internal/ledger/readUnitElapsed.ts";
           import { readJsonLines } from "./config/src/internal/ledger/readJsonLines.ts";
@@ -150,6 +174,7 @@ jobs:
             if (issues) console.log("Unit", member, "issues |", issues);
             reports.set(member, {
               recap, rows: readJsonLines(path.join(directory, member, "units.jsonl")),
+              steps: await readAttempts(path.join(directory, member, "steps.jsonl")),
               collected: readJsonLines(path.join(directory, member, "cases.jsonl")),
             });
           }

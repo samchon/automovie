@@ -1,3 +1,3 @@
-import { runProgram } from "@automovie/config/source";
+import { runProgram } from "@automovie/config";
 
 void runProgram();

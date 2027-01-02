@@ -140,6 +140,84 @@ test("AutoMovieGeometrySpectralField draws travelling waves from a spectrum and 
   );
 });
 
+test("spectral draws keep the declared mean direction, normal plane, spread and total energy", (): void => {
+  const density: number = 4;
+  const lowest: number = 1;
+  const highest: number = 3;
+  const spreadDegrees: number = 30;
+  const count: number = 64;
+  const spectrum: AutoMovieGeometrySpectralField.ISpectrum = {
+    density: (): number => density,
+    dispersion: (k: number): number => k,
+    lowest,
+    highest,
+    count,
+    direction: { x: 0, y: 0, z: 1 },
+    normal: { x: 0, y: 1, z: 0 },
+    spread: spreadDegrees,
+    seed: "moments",
+  };
+  const waves: readonly AutoMovieGeometrySpectralField.IWave[] = AutoMovieGeometrySpectralField.draw(spectrum);
+  const variance: number = density * (highest - lowest);
+  const energy: number = waves.reduce((sum, wave) => sum + wave.amplitude ** 2, 0);
+  assert.ok(Math.abs(energy - 2 * variance) <= 1e-12, `energy ${energy} vs ${2 * variance}`);
+  const angle: number = (spreadDegrees * Math.PI) / 180;
+  const expectedCos: number = Math.sin(angle) / angle;
+  const cosVariance: number = 0.5 + Math.sin(2 * angle) / (4 * angle) - expectedCos * expectedCos;
+  const sinVariance: number = 0.5 - Math.sin(2 * angle) / (4 * angle);
+  // Four standard errors for a count-sized sample of bounded headings.
+  const cosBound: number = 4 * Math.sqrt(cosVariance / count);
+  const sinBound: number = 4 * Math.sqrt(sinVariance / count);
+  const moments = (list: readonly AutoMovieGeometrySpectralField.IWave[]) => {
+    let x: number = 0, y: number = 0, z: number = 0, weight: number = 0;
+    for (const wave of list) {
+      const length: number = Math.hypot(wave.vector.x, wave.vector.y, wave.vector.z);
+      assert.ok(length > 0, "nonzero wavevector");
+      // Normalized heading, not the unnormalized wavevector.
+      x += wave.amplitude * (wave.vector.x / length);
+      y += wave.amplitude * (wave.vector.y / length);
+      z += wave.amplitude * (wave.vector.z / length);
+      weight += wave.amplitude;
+    }
+    return { x: x / weight, y: y / weight, z: z / weight };
+  };
+  for (const wave of waves) {
+    const length: number = Math.hypot(wave.vector.x, wave.vector.y, wave.vector.z);
+    const hy: number = wave.vector.y / length;
+    const hz: number = wave.vector.z / length;
+    assert.ok(Math.abs(wave.vector.y) <= 1e-12, "absolute normal plane");
+    assert.ok(Math.abs(hy) <= 1e-12, "normalized normal plane");
+    assert.ok(hz >= Math.cos(angle) - 1e-12, "spread cone");
+    assert.ok(wave.frequency >= lowest && wave.frequency <= highest, "frequency band");
+    assert.ok(Math.abs(length - wave.frequency) <= 1e-12 * wave.frequency, "wavevector magnitude is wavenumber");
+  }
+  const mean = moments(waves);
+  assert.ok(Math.abs(mean.y) <= 1e-12, "mean lies in the wave plane");
+  assert.ok(mean.z >= expectedCos - cosBound && mean.z <= expectedCos + cosBound,
+    `mean z ${mean.z} vs ${expectedCos} ± ${cosBound}`);
+  assert.ok(Math.abs(mean.x) <= sinBound, `mean x ${mean.x} vs ±${sinBound}`);
+  assert.deepEqual(AutoMovieGeometrySpectralField.draw(spectrum), waves, "repeatable");
+
+  // Collapsed control: zero spread puts every normalized heading exactly on the direction.
+  const collapsed = AutoMovieGeometrySpectralField.draw({ ...spectrum, spread: 0, count: 16 });
+  for (const wave of collapsed) {
+    const length: number = Math.hypot(wave.vector.x, wave.vector.y, wave.vector.z);
+    assert.equal(wave.vector.x / length, 0);
+    assert.equal(wave.vector.y / length, 0);
+    assert.equal(wave.vector.z / length, 1);
+  }
+  // Biased control: a cone of headings biased away from the declared direction fails the same bounds.
+  const biased = Array.from({ length: count }, () => ({
+    amplitude: 1,
+    vector: { x: Math.sin(angle) * 2, y: 0, z: Math.cos(angle) },
+    frequency: 1,
+    phase: 0,
+  }));
+  const biasedMean = moments(biased);
+  assert.ok(biasedMean.x > sinBound || biasedMean.z < expectedCos - cosBound,
+    `biased control ${biasedMean.x}, ${biasedMean.z}`);
+});
+
 test("AutoMovieGeometrySpectralField handles arbitrary directions, normals, wide bands and zero-wave/zero-vector cases", (): void => {
   const empty: AutoMovieGeometrySpectralField.ISample =
     AutoMovieGeometrySpectralField.prepareSample([])({ x: 3, y: -2, z: 5 }, 1.5);

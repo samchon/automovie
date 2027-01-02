@@ -83,10 +83,12 @@ export function prepareStagedMotion(
       continue;
     for (const number of section.order) {
       computed[number] = true;
-      const placement = motion.bodies[number]!.placements[section.placements[number]!]!;
+      const index: number = section.placements[number]!;
+      if (index < 0) continue;
+      const placement = motion.bodies[number]!.placements[index]!;
       lay(placement.place);
       lay(placement.attitude);
-      for (const part of section.parted[number]!) {
+      for (const part of section.parted[number] ?? []) {
         lay(part.place);
         lay(part.attitude);
       }

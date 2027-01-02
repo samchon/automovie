@@ -1,3 +1,4 @@
+import { FINGER_RING_REFERENCE } from "./FINGER_RING_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFingerRing } from "../../../../templates/props/AutoMovieArchetypeFingerRing";
@@ -19,9 +20,9 @@ const { plus, times } = MEASURE;
 
 /** A plain round-wire finger ring centred in the XY plane with finger axis along `+Z`. */
 export function declareFingerRingPart(
-  params: AutoMovieArchetypeFingerRing.IPartParams,
-  reference: typeof AutoMovieArchetypeFingerRing.REFERENCE,
+  params: AutoMovieArchetypeFingerRing.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeFingerRing.REFERENCE = FINGER_RING_REFERENCE;
   const { size, kg } = ownSizes(
     {
       circumference: publishedSize(FINGER_RING_BANDS.circumference),

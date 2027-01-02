@@ -88,6 +88,52 @@ describe("buildRayHierarchy", () => {
     assert.deepEqual([empty.box.length, empty.leftChild.length, empty.order.length, empty.corner.length], [0, 0, 0, 0]);
   });
 
+  test("exercises twelve buckets and four-member leaves on small inputs below the partition threshold", () => {
+    for (const faces of [8, 16]) {
+      const positions: number[] = [];
+      for (let t = 0; t < faces; ++t) {
+        const x: number = 2 * t;
+        positions.push(x, 0, 0, x + 1, 0, 0, x, 1, 0);
+      }
+      const indices: number[] = Array.from({ length: 3 * faces }, (_, i: number): number => i);
+      const tree: IRayHierarchy = buildRayHierarchy(positions, indices);
+      const seen: number[] = [];
+      const visit = (node: number): void => {
+        if (tree.leftChild[node] === -1) {
+          assert.ok(tree.span[node]! >= 1 && tree.span[node]! <= 4, `leaf span ${tree.span[node]}`);
+          for (let i = tree.first[node]!; i < tree.first[node]! + tree.span[node]!; ++i)
+            seen.push(tree.order[i]!);
+          return;
+        }
+        assert.equal(tree.span[node], 0);
+        visit(tree.leftChild[node]!);
+        visit(tree.rightChild[node]!);
+      };
+      visit(0);
+      assert.deepEqual(seen.slice().sort((a, b) => a - b), Array.from({ length: faces }, (_, i) => i));
+    }
+    // A clustered distribution distinguishes the 12-bucket SAH split from a median split:
+    // six coincident faces at x=0 and two faces at x=10 and x=12 split 6/2, not 4/4.
+    const positions: number[] = [];
+    for (let t = 0; t < 8; ++t) {
+      const x: number = t < 6 ? 0 : 10 + 2 * (t - 6);
+      positions.push(x, 0, 0, x + 1, 0, 0, x, 1, 0);
+    }
+    const indices: number[] = Array.from({ length: 24 }, (_, i: number): number => i);
+    const clustered: IRayHierarchy = buildRayHierarchy(positions, indices);
+    const spans: number[] = [];
+    const collect = (node: number): void => {
+      if (clustered.leftChild[node] === -1) {
+        spans.push(clustered.span[node]!);
+        return;
+      }
+      collect(clustered.leftChild[node]!);
+      collect(clustered.rightChild[node]!);
+    };
+    collect(0);
+    assert.deepEqual(spans.slice().sort((a, b) => a - b), [2, 6], `clustered spans ${spans}`);
+  });
+
   test("bounds centroids of coordinates whose sum overflows by their largest magnitude", () => {
     const M: number = Number.MAX_VALUE;
     // Faces 0 and 1 have x centroids 5 M / 6 and 2 M / 3. Both plain sums

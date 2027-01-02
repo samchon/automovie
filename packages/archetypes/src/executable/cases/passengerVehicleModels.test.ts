@@ -1,5 +1,5 @@
 import { AutoMovieGeometryTransform } from "@automovie/geometry";
-import type { IAutoMovieModelDeclaration, IAutoMoviePartModel } from "@automovie/interface";
+import type { IAutoMoviePartModel } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -27,7 +27,7 @@ const near = (
     `${label}: ${actual} is not ${expected}`,
   );
 
-function build(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel) {
+function build(declaration: IAutoMoviePartModel) {
   const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
   const { model } = publication;
   const reader = requireArchetypeFixture(

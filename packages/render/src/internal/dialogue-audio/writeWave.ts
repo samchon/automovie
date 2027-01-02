@@ -83,11 +83,9 @@ export function writeWave(
   view.setUint32(header - 4, frames * block, true);
   if (LITTLE_ENDIAN) {
     if (float) {
-      // Plain float32 headers are 58 bytes (not 4-byte aligned); stage and bulk-copy.
-      const aligned: boolean = (header & 3) === 0;
-      const out: Float32Array = aligned
-        ? new Float32Array(bytes.buffer, header, frames * count)
-        : new Float32Array(frames * count);
+      // A 58-byte header lends its last two length bytes to the aligned write.
+      const start: number = header - (header % 4);
+      const out: Float32Array = new Float32Array(bytes.buffer, start, frames * count);
       for (let k: number = 0; k < frames; ++k) {
         const base: number = k * count;
         for (let c: number = 0; c < count; ++c) {
@@ -98,7 +96,10 @@ export function writeWave(
           out[base + c] = sample;
         }
       }
-      if (!aligned) bytes.set(new Uint8Array(out.buffer), header);
+      if (start !== header) {
+        bytes.copyWithin(header, start, start + out.byteLength);
+        view.setUint32(header - 4, frames * block, true);
+      }
     } else {
       const out: Int16Array = new Int16Array(bytes.buffer, header, frames * count);
       for (let k: number = 0; k < frames; ++k) {

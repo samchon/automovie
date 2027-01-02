@@ -1,5 +1,7 @@
+import { CARRY_BASKET_CHOICES } from "../../internal/templates/carry-basket/container-parts/CARRY_BASKET_CHOICES";
+import { CARRY_BASKET_REFERENCE } from "../../internal/templates/carry-basket/container-parts/CARRY_BASKET_REFERENCE";
 import type { AutoMovieModelMaterial, AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/carry-basket/authored-measures/kindsOf";
+
 import { declareCarryBasketPart } from "../../internal/templates/carry-basket/container-parts/declareCarryBasketPart";
 import type { IObjectPart } from "../../internal/templates/carry-basket/object-parts/IObjectPart";
 import { BASKET_COLOR } from "../../internal/templates/carry-basket/tableware-geometry/BASKET_COLOR";
@@ -86,12 +88,7 @@ export namespace AutoMovieArchetypeCarryBasket {
    * The names a caller may choose from, by the parameter that takes them. A `specimen`,
    * of which the author states the sizes, is not among them.
    */
-  export const CHOICES = {
-    model: kindsOf<Exclude<Model, "specimen">>({
-      risatorp25: true,
-      risatorp42: true,
-    }),
-  } as const;
+  export const CHOICES = CARRY_BASKET_CHOICES;
 
   /**
    * Reference wall, handle and mass measurements for a catalogued carry basket
@@ -101,12 +98,7 @@ export namespace AutoMovieArchetypeCarryBasket {
    */
   export const REFERENCE: Readonly<
     Record<"mass" | "wall" | "grip" | "clearance", number>
-  > = {
-    mass: 0.55,
-    wall: 0.012,
-    grip: 0.025,
-    clearance: 0.12,
-  };
+  > = CARRY_BASKET_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -138,7 +130,7 @@ export namespace AutoMovieArchetypeCarryBasket {
    *
    * @param params What differs from the recorded basket.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCarryBasketPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCarryBasketPart(params);
   }
 }

@@ -324,6 +324,108 @@ describe("Speeds after an impact", (): void => {
     }
   });
 
+  test.each([1, 2 ** 20].flatMap((speed) =>
+    [0.75, 0.5, 0.5 - 2 ** -35].map((friction) => ({ speed, friction }))))(
+    "a friction disk separates interior cancellation from genuine slip just outside its rim speed=$speed friction=$friction",
+    ({ speed, friction }) => {
+      // Unit mass and inertia at (1,1) give contact mobility [[2,-1],[-1,2]].
+      // For zero incoming tangent the sticking impulse has Jt = Jn/2.
+      const link = {
+        ...block(1, zero, AutoMovieGeometryVector3.create(1, 1), AutoMovieGeometryVector3.create(0, -speed)),
+        inertia: Float64Array.of(1, 1, 1, 0, 0, 0),
+      };
+      const result = resolve({
+        bodies: [{ body: 0, root: "answers", freedoms: [], links: [link] }],
+        touches: [touch(side(-1), side(0), zero, answer(0, friction))],
+      });
+      const row = result.touches[0]!;
+      const ratio = Math.min(friction, 0.5);
+      const normal = speed / (2 - ratio);
+      const slip = normal * (2 * ratio - 1);
+      const detail = JSON.stringify({ speed, friction, normal, slip, row });
+      assert.equal(row.kind, slip === 0 ? "sticks" : "slides", detail);
+      // The two products in the tangential equation cancel almost entirely.
+      // Check the returned velocity as well as the contact classification.
+      const tolerance = 16 * Number.EPSILON * speed;
+      near(row.impulse.y, normal, tolerance);
+      near(row.impulse.x, ratio * normal, tolerance);
+      near(row.slip.x, slip, tolerance);
+      const body = result.bodies[0]!;
+      near(body.linear.x + spin(body.angular).z, slip, tolerance);
+      if (slip !== 0) assert.ok(row.slip.x < 0, detail);
+    },
+  );
+
+  test.each([-300, 0, 300].flatMap((exponent) => [
+    { inertia: 1, friction: 0.5 - 2 ** -54, rate: -(2 ** -53) },
+    { inertia: 1, friction: 0.5, rate: 0 },
+    { inertia: 1, friction: 0.5 + 2 ** -53, rate: 0 },
+    { inertia: 1, friction: 0.5 - 2 ** -35, rate: -(2 ** -34) },
+    // The nearest double to 1/3 is below it. The rounded quotient
+    // equals friction, but 3 * friction - 1 is exactly -2^-54.
+    { inertia: 2, friction: 1 / 3, rate: -(2 ** -55) },
+    // One ULP changes (3 * friction - 1) / 2 by 3 * 2^-55.
+    { inertia: 2, friction: 1 / 3 - 2 ** -54, rate: -(2 ** -53) },
+    { inertia: 2, friction: 1 / 3 + 2 ** -54, rate: 0 },
+  ].map((row) => ({ ...row, exponent }))))(
+    "a centered friction disk distinguishes adjacent limits mass=2^$exponent inertia=$inertia friction=$friction",
+    ({ exponent, inertia, friction, rate }) => {
+      // The opposite zero push puts the moment origin at the centre.
+      // Scaling mass and inertia together leaves speeds unchanged while
+      // a direct fourth power of mobility would overflow or underflow.
+      const mass = 2 ** exponent;
+      const moment = mass * inertia;
+      const speed = 1.5;
+      const link = {
+        ...block(mass, zero, AutoMovieGeometryVector3.create(1, 1), AutoMovieGeometryVector3.create(0, -speed)),
+        inertia: Float64Array.of(moment, moment, moment, 0, 0, 0),
+      };
+      const result = resolve({
+        bodies: [{ body: 0, root: "answers", freedoms: [], links: [link] }],
+        pushes: [{ on: side(0), point: AutoMovieGeometryVector3.create(2, 2), impulse: zero, moment: null }],
+        touches: [touch(side(-1), side(0), zero, answer(0, friction))],
+      });
+      // Momentum gives spin = (Jt - Jn) / moment. Vanishing contact
+      // tangent then requires Jt/Jn = 1/(1 + inertia).
+      const ratio = Math.min(friction, 1 / (1 + inertia));
+      const normal = speed / (1 + (1 - ratio) / inertia);
+      const slip = normal * rate;
+      const row = result.touches[0]!;
+      const body = result.bodies[0]!;
+      const residual = body.linear.x + spin(body.angular).z;
+      const detail = JSON.stringify({ exponent, inertia, friction, slip, residual, row });
+      const tolerance = 16 * Number.EPSILON * speed;
+      near(row.impulse.y / mass, normal, tolerance);
+      near(row.impulse.x / mass, ratio * normal, tolerance);
+      near(row.slip.x, slip, tolerance);
+      near(residual, slip, tolerance);
+      assert.equal(row.kind, rate === 0 ? "sticks" : "slides", detail);
+      if (slip < -tolerance) assert.ok(row.slip.x < 0 && residual < 0, detail);
+    },
+  );
+
+  test("opposing normal impulses cannot mask a small transverse slip", () => {
+    const drift = 2 ** -20;
+    for (const closing of [1, 2 ** 20]) {
+      const bodies: Body[] = [
+        ball(1, AutoMovieGeometryVector3.create(drift, 0)),
+        { ...ball(1, AutoMovieGeometryVector3.create(0, closing)), body: 1, root: "keeps" },
+        { ...ball(1, AutoMovieGeometryVector3.create(0, -closing)), body: 2, root: "keeps" },
+      ];
+      const result = ask({ bodies, touches: [
+        touch(side(1, 0, false), side(0), AutoMovieGeometryVector3.create(0, -0.1), answer(0)),
+        touch(side(2, 0, false), side(0), AutoMovieGeometryVector3.create(0, 0.1), answer(0), AutoMovieGeometryVector3.create(0, -1)),
+      ] });
+      assert.ok(!result.success && result.errors.some(({ kind }) => kind === "undecided"));
+      assert.equal(result.value.bodies[0]!.linear.x, drift);
+      assert.equal(result.value.touches.length, 2);
+      for (const row of result.value.touches) {
+        assert.equal(row.slip.x, drift);
+        assert.equal(row.kind, "slides");
+      }
+    }
+  });
+
   test("the normal and tangential impulses of a rod include sticking and reversed slip", (): void => {
     const modes = new Set<string>();
     for (const degrees of [5, 25, 45, 70, 85])
@@ -357,7 +459,9 @@ describe("Speeds after an impact", (): void => {
           const slip = slide + nt * push + tt * rub;
           const mode = Math.abs(slip) < 1e-12 ? "sticks" : "slides";
           modes.add(slide * slip < -1e-12 ? "reverses" : mode);
-          assert.equal(touches[0]!.kind, mode);
+          assert.equal(touches[0]!.kind, mode, JSON.stringify({
+            degrees, friction, slide, stopped, needed, push, limit, rub, slip, touch: touches[0],
+          }));
           same(touches[0]!.impulse, AutoMovieGeometryVector3.create(rub, push), 1e-10);
           same(touches[0]!.slip, AutoMovieGeometryVector3.create(slip), 1e-10);
           same(bodies[0]!.linear, AutoMovieGeometryVector3.create(slide + rub / 2, -1 + push / 2), 1e-10);
@@ -698,6 +802,41 @@ describe("Speeds after an impact", (): void => {
     }
   });
 
+  test("frictionless compliant impacts keep momentum, restitution, duration and energy loss at two scales", () => {
+    const [m1, m2, e, compliance] = [1, 3, 0.5, 1e-4];
+    const effective = (m1 * m2) / (m1 + m2);
+    for (const scale of [1, 1e-3]) {
+      const v = 2 * scale;
+      const bodies: Body[] = [
+        { ...ball(m1, AutoMovieGeometryVector3.create(v, 0, 0)), body: 0 },
+        { ...ball(m2, AutoMovieGeometryVector3.create(-v, 0, 0), AutoMovieGeometryVector3.create(0.2, 0, 0)), body: 1 },
+      ];
+      const response: AutoMoviePhysicsImpact.IResponse = { friction: 0, restitution: e, stated: true, compliance };
+      const result = ask({
+        bodies,
+        touches: [touch(side(0), side(1), AutoMovieGeometryVector3.create(0.1, 0, 0), response, AutoMovieGeometryVector3.create(1, 0, 0))],
+      });
+      assert.ok(result.success, result.success ? "" : result.errors[0]?.reason);
+      const impact = result.value;
+      const closing = 2 * v;
+      const impulse = effective * (1 + e) * closing;
+      const touched = impact.touches[0]!;
+      near(touched.impulse.x, impulse, 1e-9 * scale);
+      near(touched.impulse.y, 0, 1e-12 * scale);
+      near(touched.impulse.z, 0, 1e-12 * scale);
+      near(touched.speed, closing, 1e-9 * scale);
+      near(touched.mass, effective, 1e-12);
+      near(touched.lasts ?? NaN, Math.PI * Math.sqrt(effective * compliance), 1e-9);
+      const v0 = v - impulse / m1;
+      const v1 = -v + impulse / m2;
+      near(impact.bodies[0]!.linear.x, v0, 1e-9 * scale);
+      near(impact.bodies[1]!.linear.x, v1, 1e-9 * scale);
+      near(v0 - v1, -e * closing, 1e-9 * scale);
+      near(m1 * v0 + m2 * v1, m1 * v + m2 * -v, 1e-9 * scale);
+      near(impact.lost, 0.5 * effective * (1 - e * e) * closing * closing, 1e-8 * scale * scale);
+    }
+  });
+
   test("reports undecided when opposing non-answering walls close on a body, and rescales respond compliance by units", (): void => {
     // Two non-answering walls closing on a rigid ball from opposite sides cannot both separate,
     // exhausting the round budget and reporting an undecided finding.
@@ -714,6 +853,88 @@ describe("Speeds after an impact", (): void => {
     });
     assert.equal(result.success, false);
     assert.ok(result.errors.some(({ kind }) => kind === "undecided"));
+
+    // Two scales of the opposing walls: the approach-share branch stays invariant, retains
+    // impulses and differs from the single-wall solution.
+    const shares: number[] = [];
+    for (const scale of [1, 1e-3]) {
+      const request: AutoMoviePhysicsImpact.IProps = {
+        joins: [], pushes: [],
+        bodies: [
+          ball(1, AutoMovieGeometryVector3.create(0, 0), AutoMovieGeometryVector3.create(0, 0), 0.1),
+          { ...ball(1, AutoMovieGeometryVector3.create(0, 1 * scale), AutoMovieGeometryVector3.create(0, -0.2), 0.1), body: 1, root: "keeps" },
+          { ...ball(1, AutoMovieGeometryVector3.create(0, -1 * scale), AutoMovieGeometryVector3.create(0, 0.2), 0.1), body: 2, root: "keeps" },
+        ],
+        touches: [
+          touch(side(1, 0, false), side(0, 0, true), AutoMovieGeometryVector3.create(0, -0.1), answer(0, 0, false), AutoMovieGeometryVector3.create(0, 1)),
+          touch(side(2, 0, false), side(0, 0, true), AutoMovieGeometryVector3.create(0, 0.1), answer(0, 0, false), AutoMovieGeometryVector3.create(0, -1)),
+        ],
+      };
+      const trapped = ask(request);
+      assert.equal(trapped.success, false);
+      const finding = trapped.errors.find(({ kind }) => kind === "undecided");
+      assert.ok(finding && finding.reason.includes("still approach"), finding?.reason);
+      assert.ok(!finding.reason.includes("Contact pushes converged"));
+      const share = Number(finding.value);
+      assert.ok(share > 1 / 1000, `approach share ${share} must exceed ENDED`);
+      shares.push(share);
+      assert.ok(trapped.value !== null);
+      assert.equal(trapped.value.touches.length, 2);
+      assert.ok(trapped.value.touches.every(({ impulse }) =>
+        Number.isFinite(impulse.x) && Number.isFinite(impulse.y) && Number.isFinite(impulse.z)));
+      assert.ok(trapped.value.touches.some(({ impulse }) => Math.abs(impulse.y) > 0));
+      assert.ok(Number.isFinite(trapped.value.bodies[0]!.linear.y));
+      // Independent relative normal velocities from the returned bodies and row scale.
+      const bodyY = trapped.value.bodies[0]!.linear.y;
+      const closing = Math.max(0, scale - bodyY, scale + bodyY);
+      const independent = closing / scale;
+      assert.ok(Math.abs(share - independent) <= 1e-6,
+        `share=${share}, bodyY=${bodyY}, independent=${independent}`);
+      const mirrored = ask({ ...request, touches: [...request.touches].reverse() });
+      assert.ok(!mirrored.success && mirrored.value);
+      assert.deepEqual(mirrored.errors.map(({ kind }) => kind), ["undecided"]);
+      const speed = mirrored.value.bodies[0]!.linear.y;
+      near(Number(mirrored.errors[0]!.value), Math.max(scale + speed, scale - speed) / scale, 1e-6);
+      near(speed, -bodyY, 1e-6 * scale);
+      assert.deepEqual(ask(request), trapped);
+      // At a capped solve the unit mass still receives the vector sum of
+      // the two pushes. The retained walls have no tangential motion.
+      for (const order of [request.touches, [...request.touches].reverse()]) {
+        const sliding = ask({
+          ...request,
+          bodies: [ball(1, AutoMovieGeometryVector3.create(4 * scale)), ...request.bodies.slice(1)],
+          touches: order.map((contact) => ({ ...contact, response: answer(0, 0.001, false) })),
+        });
+        assert.ok(!sliding.success && sliding.value);
+        assert.deepEqual(sliding.errors.map(({ kind }) => kind), ["undecided"]);
+        const body = sliding.value.bodies[0]!;
+        const pushes = sliding.value.touches;
+        assert.equal(pushes.length, 2);
+        near(body.linear.y, pushes[0]!.impulse.y + pushes[1]!.impulse.y, 1e-12 * scale);
+        near(body.linear.x, 4 * scale + pushes[0]!.impulse.x + pushes[1]!.impulse.x, 1e-12 * scale);
+        for (const [index, hit] of pushes.entries()) {
+          const lever = order[index]!.point;
+          const relative = body.linear.x - spin(body.angular).z * lever.y;
+          assert.ok(relative > 0);
+          assert.equal(hit.kind, "slides");
+          near(hit.slip.x, relative, 1e-12 * scale);
+          assert.ok(hit.impulse.x < 0);
+          near(-hit.impulse.x, 0.001 * Math.abs(hit.impulse.y), 1e-12 * scale);
+        }
+      }
+      // Single wall answers: the ball is carried at the wall speed, with no failure.
+      const single = resolve({
+        bodies: [
+          ball(1, AutoMovieGeometryVector3.create(0, 0), AutoMovieGeometryVector3.create(0, 0), 0.1),
+          { ...ball(1, AutoMovieGeometryVector3.create(0, 1 * scale), AutoMovieGeometryVector3.create(0, -0.2), 0.1), body: 1, root: "keeps" },
+        ],
+        touches: [
+          touch(side(1, 0, false), side(0, 0, true), AutoMovieGeometryVector3.create(0, -0.1), answer(0, 0, false), AutoMovieGeometryVector3.create(0, 1)),
+        ],
+      });
+      near(single.bodies[0]!.linear.y, scale, 1e-9 * scale);
+    }
+    assert.equal(shares.length, 2);
 
     // AutoMoviePhysicsImpact.respond rescales compliance by sL / sF while keeping friction and restitution invariant.
     const sL: number = 2.5;

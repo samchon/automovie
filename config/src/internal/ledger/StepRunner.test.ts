@@ -42,11 +42,13 @@ vi.resetModules();
 
 describe("step records", () => {
   beforeAll(() => {
-    written.length = stops.length = 0;
+    written.length = 0;
+    stops.length = 0;
   }, 13_000);
 
   test("records actual entries, restorations and changed names across file attempts", async ({ task }) => {
-    written.length = stops.length = 0;
+    written.length = 0;
+    stops.length = 0;
     vi.stubEnv("UNIT_LEDGER", "/ledger");
     const calls: string[] = [];
     const callback = vi.spyOn(TestRunner, "getTestFn").mockImplementation((test) =>
@@ -57,9 +59,11 @@ describe("step records", () => {
       hookTimeout: 4000,
     } as ConstructorParameters<typeof StepRunner>[0]);
     const errors = [{ name: "AssertionError", message: "first" }, { name: "Error", message: "second" }];
+    const file = { ...task.file, meta: { ...task.file.meta } };
     async function run(id: string, name: string, hang = false): Promise<void> {
-      const item: RunnerTestCase = { ...task, id, name, context: task.context, mode: "run", result: undefined };
+      const item: RunnerTestCase = { ...task, file, meta: {}, id, name, context: task.context, mode: "run", result: undefined };
       await runner.onBeforeRunTask(item);
+      assert.deepEqual(Reflect.get(item.meta, "unitAttempt"), { attempt: stops.length + 1, worker: process.pid });
       if (item.mode === "skip") {
         assert.deepEqual(item.result?.errors, errors);
         assert.deepEqual(readLastStep("steps.jsonl", path.basename(task.file.filepath)), written.at(-2));
@@ -82,13 +86,18 @@ describe("step records", () => {
     }
     try {
       for (const attempt of [1, 2]) {
-        runner.onCollectStart(task.file);
+        runner.onCollectStart(file);
+        assert.deepEqual(Reflect.get(file.meta, "unitAttempt"), { attempt, worker: process.pid });
         await runner.onBeforeRunSuite(task.suite!);
         await run("prior", "prior");
         await run("blocked", "blocked", attempt === 1);
       }
       await run("blocked", "renamed");
       assert.deepEqual(calls, ["prior", "blocked", "renamed"]);
+      assert.ok(written.every((entry) => entry.worker === process.pid));
+      assert.deepEqual(written.flatMap(({ finished, attempt }) =>
+        finished ? [[attempt, finished.id, finished.state]] : []),
+      [[1, "prior", "fail"], [2, "blocked", "fail"]]);
       assert.deepEqual(written.map(({ phase, attempt, id }) => [attempt, phase, id]), [
         [1, "loading", undefined], [1, "hooks", task.suite!.id],
         [1, "test", "prior"], [1, "body", "prior"], [1, "hooks", task.suite!.id],
@@ -105,12 +114,14 @@ describe("step records", () => {
       callback.mockRestore();
       await runner.onBeforeRunTask(task);
       vi.unstubAllEnvs();
-      written.length = stops.length = 0;
+      written.length = 0;
+      stops.length = 0;
     }
   });
 
   test("name the stopped test and suite without running the body or recording a completed attempt", async ({ task }) => {
-    written.length = stops.length = 0;
+    written.length = 0;
+    stops.length = 0;
     const file = path.basename(task.file.filepath);
     const name = "step records > blocked";
     const suite: RunnerTestSuite = { ...task.suite!, name: "closing", id: "closing" };

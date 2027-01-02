@@ -1,3 +1,4 @@
+import { HAIR_CLIP_REFERENCE } from "./HAIR_CLIP_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHairClip } from "../../../../templates/props/AutoMovieArchetypeHairClip";
@@ -56,9 +57,9 @@ function spreadBend(
 
 /** Declare a claw clip, bobby pin or headband standing on `y = 0`. */
 export function declareHairClipPart(
-  params: AutoMovieArchetypeHairClip.IPartParams,
-  reference: typeof AutoMovieArchetypeHairClip.REFERENCE,
+  params: AutoMovieArchetypeHairClip.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeHairClip.REFERENCE = HAIR_CLIP_REFERENCE;
   if (params.kind === "bobbyPin") {
     return declareBobbyPinPart(params, reference.bobbyPin);
   }

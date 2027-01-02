@@ -1,3 +1,7 @@
+import { FLOWER_REFERENCE } from "../../internal/templates/flower/FLOWER_REFERENCE";
+import { FLOWER_FORM } from "../../internal/templates/flower/FLOWER_FORM";
+import { FLOWER_COLORS } from "../../internal/templates/flower/FLOWER_COLORS";
+import { FLOWER_UNITS } from "../../internal/templates/flower/FLOWER_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { declareFlowerPart } from "../../internal/templates/flower/declareFlowerPart";
@@ -28,18 +32,13 @@ export namespace AutoMovieArchetypeFlower {
   }
 
   /** An oxeye daisy's form. */
-  export const FORM: Readonly<IForm> = {
-    tilt: 45, leaves: 3, disc: 0.35, discThickness: 0.002, rayThickness: 0.0006,
-    stemRadius: 0.0015, leafThickness: 0.0005, leafWidth: 0.3, leafWidest: 0.4, leafRise: 15,
-  };
+  export const FORM: Readonly<IForm> = FLOWER_FORM;
 
   /** The parts that have a color of their own. */
   export type Colored = "stem" | "rays" | "disc" | "leaf";
 
   /** An oxeye daisy's authored colors. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    stem: "#4f7a35", rays: "#f4f2ea", disc: "#e3b318", leaf: "#4f7a35",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = FLOWER_COLORS;
 
   /** The live shoot's mass, and any drawn dimension to fix. */
   export interface IParams extends Partial<Record<Exclude<Dimension, "radius" | "tilt" | "incline" | "rise">, number>> {
@@ -52,10 +51,7 @@ export namespace AutoMovieArchetypeFlower {
   }
 
   /** Unit of every dimension. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    height: "m", bloom: "m", leaf: "m", mass: "kg", radius: "m", tilt: "degrees",
-    incline: "degrees", rise: "m",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = FLOWER_UNITS;
 
   /** The oxeye daisy's published bands. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {
@@ -65,7 +61,7 @@ export namespace AutoMovieArchetypeFlower {
   };
 
   /** Reference live mass in kilograms. */
-  export const REFERENCE = { mass: 0.00213 } as const;
+  export const REFERENCE = FLOWER_REFERENCE;
 
   /** Parameters for the pure declarative flower part template. */
   export interface IPartParams {
@@ -87,7 +83,7 @@ export namespace AutoMovieArchetypeFlower {
    *
    * @param params The sizes, the form and the mass.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareFlowerPart(params, REFERENCE, FORM, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFlowerPart(params);
   }
 }

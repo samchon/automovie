@@ -125,7 +125,7 @@ describe("createMotionCompiler", (): void => {
     assert.deepEqual(await second.identify(), known);
     assert.equal(built(), 1);
     assert.equal((await open(second)).program, known.program);
-    assert.equal(built(), 2);
+    assert.equal(built(), 1);
     second.close();
   });
 
@@ -139,6 +139,12 @@ describe("createMotionCompiler", (): void => {
     await open(compiler);
     assert.equal(opened.closed(), false);
     assert.equal(built(), 2);
+
+    const restarted = start();
+    assert.equal((await restarted.identify()).program, program);
+    assert.equal((await open(restarted)).program, program);
+    assert.equal(built(), 2);
+    restarted.close();
 
     identity = "sdk-two";
     fs.writeFileSync(source, compilerOf("two"));

@@ -386,6 +386,43 @@ test("a named sibling tracks grouped clock sites independently of inline and com
   }
 });
 
+test("a partial play still lends its surviving bodies when a missing rig returns", () => {
+  const drive = createDrive([]);
+  const rig = createRowRig("shaft", ["axle"]);
+  const staging: IAutoMovieStaging = {
+    ...drive,
+    bodies: [...drive.bodies, {
+      ...placeBody("bar", rig, {}, true),
+      rig: { type: "reference", target: "rig", id: rig.id },
+    }],
+  };
+  const request = { staging: staging.id };
+  using session = new AutoMovieCompiler({ brands: types });
+  using play = vi.spyOn(AutoMovieKinematicsStagingPlaying, "play");
+  assert.ok(session.replace([rig, staging]).success);
+  const original = session.staging.motion(request);
+  assert.ok(original.success);
+  assert.ok(session.replace([staging]).success);
+  const partial = session.staging.motion(request);
+  assert.ok(!partial.success && partial.value);
+  const survivors = drive.bodies.map(({ id }) => id);
+  assert.deepEqual(partial.value.bodies.map(({ id }) => id), survivors);
+  assert.deepEqual(partial.errors.filter(({ kind }) => kind === "reference").map(({ producer, segments }) =>
+    [producer, segments]), [
+    ["AutoMovieCompilerRigReading.install", ["bodies", drive.bodies.length, "rig"]],
+    ["AutoMovieKinematicsStagingReading.read", ["bodies", drive.bodies.length, "rig"]],
+  ]);
+  play.mockClear();
+  assert.deepEqual(session.staging.motion(request), partial);
+  assert.equal(play.mock.calls.length, 0);
+  assert.ok(session.replace(structuredClone([rig, staging])).success);
+  assert.deepEqual(session.staging.motion(request), original);
+  assert.equal(play.mock.calls.length, 1);
+  const prior = play.mock.calls[0]![0].before;
+  assert.ok(prior?.legs?.length);
+  assert.deepEqual(prior.motion.bodies.map(({ id }) => id), survivors);
+});
+
 test.each([4, 8])("a demand for one of %i independent hinges survives another hinge's edit", (count) => {
   using lay = vi.spyOn(AutoMovieKinematicsBaseLaying, "revise");
   using check = vi.spyOn(AutoMovieKinematicsBaseChecking, "check");
@@ -498,16 +535,29 @@ test.each([4, 8])("a demand for one of %i independent hinges survives another hi
         play.mockClear();
       }
       const changed = stage(24, 12, 3);
-      for (const missing of [false, true, false]) {
+      for (const phase of ["retime", "remove", "restore"] as const) {
+        const missing = phase === "remove";
         const rows = missing ? [changed] : [rig, changed];
         using fresh = new AutoMovieCompiler({ brands: types, capacity: 0 });
         assert.ok(fresh.replace(structuredClone(rows)).success);
         assert.ok(session.replace(rows).success);
+        events.length = 0;
         const actual = session.trace(() => session.staging.motion(request));
-        assert.equal(actual.value.success, !missing);
-        assert.deepEqual(actual, fresh.trace(() => fresh.staging.motion(request)));
+        const calls = play.mock.calls.map(([props]) => props.before ? props.before.legs?.length ?? 0 : null);
+        const expected = fresh.trace(() => fresh.staging.motion(request));
+        const probe = { phase, selected, reverseBodies, reverseStatements, events, calls };
+        assert.equal(actual.value.success, !missing, JSON.stringify(probe));
+        assert.ok(actual.dependency.complete && actual.dependency.digest, JSON.stringify(probe));
+        assert.equal(actual.dependency.digest, expected.dependency.digest, JSON.stringify(probe));
+        assert.deepEqual({ probe, ...actual }, { probe, ...expected });
+        if (missing) assert.equal(actual.value.value, null);
+        if (phase === "restore") assert.deepEqual(calls, [null], JSON.stringify(probe));
         if (actual.value.success) assert.equal(actual.value.value.interval.end, 3);
         play.mockClear();
+        events.length = 0;
+        assert.deepEqual(session.trace(() => session.staging.motion(structuredClone(request))), actual);
+        assert.deepEqual(events, []);
+        assert.equal(play.mock.calls.length, 0);
         lay.mockClear();
         check.mockClear();
         write.mockClear();

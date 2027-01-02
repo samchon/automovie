@@ -1,3 +1,5 @@
+import { HANDKERCHIEF_REFERENCE } from "../../internal/templates/handkerchief/HANDKERCHIEF_REFERENCE";
+import { HANDKERCHIEF_COLOR } from "../../internal/templates/handkerchief/HANDKERCHIEF_COLOR";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -38,7 +40,7 @@ export namespace AutoMovieArchetypeHandkerchief {
   export const BANDS: Readonly<Record<never, IAutoMovieModelBand>> = {};
 
   /** The authored default colour of the cloth. */
-  export const COLOR: string = "#f2eee4";
+  export const COLOR: string = HANDKERCHIEF_COLOR;
 
   /** The cloth measurements. */
   export interface ICloth {
@@ -48,11 +50,7 @@ export namespace AutoMovieArchetypeHandkerchief {
   }
 
   /** One cotton square for display and callers without a measured one. */
-  export const REFERENCE: Readonly<ICloth> = {
-    sideLength: 0.38,
-    thickness: 0.0004,
-    arealMass: 0.102,
-  };
+  export const REFERENCE: Readonly<ICloth> = HANDKERCHIEF_REFERENCE;
 
   /** Compatibility create-style parameter type. */
   export interface IParams extends ICloth {
@@ -76,7 +74,7 @@ export namespace AutoMovieArchetypeHandkerchief {
    * Declare a square handkerchief folded in eighths, or one flat limp square when
    * `sheet` is supplied.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareHandkerchiefPart(params, REFERENCE, COLOR);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareHandkerchiefPart(params);
   }
 }

@@ -1,3 +1,6 @@
+import { FOREST_AXE_REFERENCE } from "../../../internal/templates/forestAxe/FOREST_AXE_REFERENCE";
+import { FOREST_AXE_COLORS } from "../../../internal/templates/forestAxe/FOREST_AXE_COLORS";
+import { FOREST_AXE_UNITS } from "../../../internal/templates/forestAxe/FOREST_AXE_UNITS";
 import type { IAutoMovieModelBand, AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import { declareForestAxePart } from "../../../internal/templates/forestAxe/declareForestAxePart";
@@ -11,9 +14,7 @@ export namespace AutoMovieArchetypeForestAxe {
   export type Colored = "head" | "handle";
 
   /** The authored colors of a forest axe. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    head: "#6c7076", handle: "#b98d5b",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = FOREST_AXE_COLORS;
 
   /** The dimensions this producer draws or derives. */
   export type Dimension =
@@ -21,16 +22,13 @@ export namespace AutoMovieArchetypeForestAxe {
     | "bow" | "headMass" | "length" | "mass" | "handleDiameter";
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    pollInset: "m", edge: "m", headLength: "m", headThickness: "m", bitThickness: "m",
-    cheekLength: "m", bow: "m", headMass: "kg", length: "m", mass: "kg", handleDiameter: "m",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = FOREST_AXE_UNITS;
 
   /** The published ranges of a forest axe. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> = {};
 
   /** Reference poll inset in metres. */
-  export const REFERENCE: Readonly<Record<"pollInset", number>> = { pollInset: 0.02 };
+  export const REFERENCE: Readonly<Record<"pollInset", number>> = FOREST_AXE_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -51,7 +49,7 @@ export namespace AutoMovieArchetypeForestAxe {
    *
    * @param params What differs from the printed axe.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareForestAxePart(params, REFERENCE, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareForestAxePart(params);
   }
 }

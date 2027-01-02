@@ -2,10 +2,46 @@ import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
+import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeSqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
+
+test("maker tubes accept each authored measurement independently and reject zero", () => {
+  readObjects({
+    widthOnly: AutoMovieArchetypeSqueezeTube.part({ model: "alltub40", width: 0.032 }),
+    lengthOnly: AutoMovieArchetypeSqueezeTube.part({ model: "alltub40", length: 0.12 }),
+  }, ({ extent, site }) => {
+    for (const [id, width, cap] of [
+      ["widthOnly", 0.032, 0.1225],
+      ["lengthOnly", 0.04, 0.1125],
+    ] as const) {
+      const { min, max } = extent(id);
+      assert.ok(Math.abs(max.x - min.x - width) <= 3e-4, id);
+      assertNear(site(id, "capGrip").at[2], cap, id);
+    }
+  });
+  for (const key of ["width", "length"] as const) {
+    const part = AutoMovieArchetypeSqueezeTube.part({ model: "alltub40", [key]: 0 });
+    const result = AutoMovieGeometryModel.assemblePart({ id: "tube", root: { part } });
+    assert.ok(!result.success);
+    const fault = result.errors.find(({ producer, kind, segments }) =>
+      producer === "model.draw" && kind === "range" &&
+      segments.length === 2 && segments[0] === "fixed" && segments[1] === key);
+    assert.ok(fault, key);
+    assert.equal(fault.value, 0);
+    assert.equal(fault.path, "");
+    const located = archetypeFamilyCompiler.model.compile(
+      AutoMovieArchetypePart.model("tube", AutoMovieArchetypePart.use(part)),
+    );
+    assert.ok(!located.success);
+    assert.ok(located.errors.some(({ path, kind, value }) =>
+      path.endsWith(`.${key}`) && kind === "range" && value === 0), key);
+  }
+});
 
 test("keeps the measured indentation law on the barrel alone", () => {
   const squeeze = {
@@ -42,6 +78,24 @@ test("turns a tube's cap on its nozzle through two turns", () => {
     assert.ok(site("tube", "face").at[2] > 0.105 && site("tube", "face").at[2] < 0.12);
   });
 });
+
+test("tube lengths follow the maker unless the author supplies measurements", () =>
+  readObjects(
+    {
+      stock: AutoMovieArchetypeSqueezeTube.part(),
+      wide: AutoMovieArchetypeSqueezeTube.part({ model: "alltub40" }),
+      custom: AutoMovieArchetypeSqueezeTube.part({ model: "alltub40", width: 0.032, length: 0.12 }),
+    },
+    ({ extent, site }) => {
+      // Alltub lists 75–160 mm for 25 mm tubes and 60–200 mm for 40 mm tubes.
+      // The cap centre is 7.5 mm behind the end of the closed tube.
+      assertNear(site("stock", "capGrip").at[2], 0.11, "25 mm tube");
+      assertNear(site("wide", "capGrip").at[2], 0.1225, "40 mm tube");
+      assertNear(site("custom", "capGrip").at[2], 0.1125, "120 mm tube");
+      const { min, max } = extent("custom");
+      assert.ok(Math.abs(max.x - min.x - 0.032) <= 3e-4, "32 mm barrel");
+    },
+  ));
 
 test("takes the diameter of each maker's tube", () =>
   readObjects(

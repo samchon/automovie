@@ -1,3 +1,4 @@
+import { FACE_MASK_REFERENCE } from "./FACE_MASK_REFERENCE";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelPoint,
@@ -30,9 +31,9 @@ const { plus, less, times } = MEASURE;
 
 /** A surgical, cloth or respirator face mask with inner face at `z = 0`, chin at `y = 0`, front `+Z`. */
 export function declareFaceMaskPart(
-  params: AutoMovieArchetypeFaceMask.IPartParams,
-  reference: typeof AutoMovieArchetypeFaceMask.REFERENCE,
+  params: AutoMovieArchetypeFaceMask.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeFaceMask.REFERENCE = FACE_MASK_REFERENCE;
   const kind: AutoMovieArchetypeFaceMask.Kind = params.kind ?? "pleatedSurgical";
   const form: AutoMovieArchetypeFaceMask.IForm = params.form ?? FACE_MASK_FORMS[kind];
   const pleated = form.shell !== "cup" && form.pleated;

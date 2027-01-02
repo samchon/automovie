@@ -32,9 +32,16 @@ const SIDES = [
 
 const scaled = (f: number, v: PartMeasure): PartMeasure =>
   f === 0 ? 0 : AutoMovieArchetypeMeasure.product([f, v]);
-const unit = (v: readonly [number, number, number]): IAutoMovieVector3 => {
-  const len = Math.hypot(v[0], v[1], v[2]);
-  return len === 0 ? { x: 0, y: 0, z: -1 } : { x: v[0] / len, y: v[1] / len, z: v[2] / len };
+const unit = (v: readonly [number, number, number]): Bind<IAutoMovieVector3> => {
+  if (v[0] === 0 && v[1] === 0 && v[2] === 0) return { x: 0, y: 0, z: -1 };
+  const len = AutoMovieArchetypeMeasure.sqrt(
+    AutoMovieArchetypeMeasure.sum([v[0] * v[0], v[1] * v[1], v[2] * v[2]]),
+  );
+  return {
+    x: v[0] === 0 ? 0 : AutoMovieArchetypeMeasure.ratio(v[0], len),
+    y: v[1] === 0 ? 0 : AutoMovieArchetypeMeasure.ratio(v[1], len),
+    z: v[2] === 0 ? 0 : AutoMovieArchetypeMeasure.ratio(v[2], len),
+  };
 };
 const rangeFreedom = (range: Bind<IAutoMovieRigRange> | undefined, flip: boolean): Bind<IAutoMovieRigFreedom> => {
   if (range === undefined) return { range: null, rest: 0 };
@@ -183,7 +190,7 @@ export function declareMyriapodBuildPart(
             },
             material,
             color: colors.limbs,
-            weight: { type: "allocated", share: 0.3 / Math.max(1, made.segments * 4) },
+            weight: { type: "allocated", share: 0.3 / (made.segments * 4) },
           },
           ports: {},
           ...(isFoot && isLast

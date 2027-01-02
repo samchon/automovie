@@ -1,3 +1,4 @@
+import { SNORKEL_REFERENCE } from "../../internal/templates/props-equipment/handheld-accessories/SNORKEL_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { SNORKEL_BUILD } from "../../internal/templates/props-equipment/handheld-accessories/SNORKEL_BUILD";
 import { SNORKEL_COLORS } from "../../internal/templates/props-equipment/handheld-accessories/SNORKEL_COLORS";
@@ -72,10 +73,7 @@ export namespace AutoMovieArchetypeSnorkel {
    * Reference specimen measurements in metres and kilograms, for display and
    * for callers without a measured snorkel.
    */
-  export const REFERENCE: Readonly<Record<"length" | "mass", number>> = {
-    length: 0.36,
-    mass: 0.15,
-  };
+  export const REFERENCE: Readonly<Record<"length" | "mass", number>> = SNORKEL_REFERENCE;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -94,7 +92,7 @@ export namespace AutoMovieArchetypeSnorkel {
   }
 
   /** Declare a snorkel with `wear` at the mouthpiece origin and `top` at the barrel opening. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareSnorkelPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSnorkelPart(params);
   }
 }

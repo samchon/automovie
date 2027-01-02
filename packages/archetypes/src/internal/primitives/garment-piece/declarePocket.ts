@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeGarmentPiece } from "../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import { AutoMovieArchetypeGarmentSeam } from "../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
-import { declarePanel } from "./declarePanel";
+import { AutoMovieArchetypeGarmentChart } from "../../../primitives/garment/AutoMovieArchetypeGarmentChart";
 
 /**
  * The bag behind the mouth that `opening` cuts. It hangs from the upper lip, and its
@@ -29,7 +29,7 @@ export function declarePocket({
     from: corner,
     allowance,
   }));
-  const block: AutoMovieArchetypeGarmentPiece.IBlock = declarePanel({
+  const block: AutoMovieArchetypeGarmentPiece.IBlock = AutoMovieArchetypeGarmentChart.panel({
     id: bag,
     grain,
     mirror,

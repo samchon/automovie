@@ -1,7 +1,6 @@
-import { AutoMovieGeometryText } from "@automovie/geometry";
-
 import type { IAutoMovieHostCandidateRate } from "../../candidate/IAutoMovieHostCandidateRate";
 import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
+import { compareCodeUnits } from "../text/compareCodeUnits";
 import { CANDIDATE_PRODUCTIONS } from "./CANDIDATE_PRODUCTIONS";
 import { readCandidateOutcome } from "./readCandidateOutcome";
 
@@ -31,9 +30,7 @@ export function rateCandidates(
   ) as IAutoMovieHostCandidateRecord.Production[]) {
     const commissions: Groups | undefined = groups.get(production);
     if (commissions === undefined) continue;
-    for (const commission of [...commissions.keys()].sort(
-      AutoMovieGeometryText.compareCodeUnits,
-    ))
+    for (const commission of [...commissions.keys()].sort(compareCodeUnits))
       rates.push(
         summarizeCandidateGroup(production, commission, commissions.get(commission)!),
       );

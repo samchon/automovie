@@ -53,12 +53,20 @@ function turns(rings: readonly Ring[], x: number, y: number): number {
 test("the free rings hold the points that no silhouette covers, once each", (): void => {
   const opening: Opening = install();
   const tilted: IAutoMovieQuaternion = { x: Math.sin(Math.PI / 8), y: 0, z: 0, w: Math.cos(Math.PI / 8) };
+  const diamond = preparePartOpeningPassage(opening, [crate(0.1, 1.3, 0.1, tilted)])(OPEN);
+  assert.ok(diamond.success, JSON.stringify(diamond.success ? [] : diamond.errors));
+  near(total(diamond.value), 0.86 * 1.2 - 0.04);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const)
+    for (const side of [-1, 1]) {
+      const radius = 0.1 * Math.SQRT2 + side * 1e-8;
+      assert.equal(turns(diamond.value, 0.1 + dx * radius, 1.3 + dy * radius), side < 0 ? 0 : 1);
+    }
   const at = preparePartOpeningPassage(opening, [crate(-0.1, 0.8, 0.1), crate(0.1, 1.3, 0.1, tilted), crate(0.15, 1.25, 0.05)]);
   const inBox = (x: number, y: number, cx: number, cy: number, half: number): boolean =>
     Math.abs(x - cx) < half && Math.abs(y - cy) < half;
   for (const state of [OPEN, { left: 60, right: -75 }, { left: 90, right: -45 }]) {
     const read = at(state);
-    assert.ok(read.success);
+    assert.ok(read.success, JSON.stringify({ state, errors: read.success ? [] : read.errors }));
     // A leaf of 0.45 m by 40 mm turns about its end, which stands on the edge of the cut.
     const width = (degrees: number): number =>
       0.45 * Math.cos((degrees * Math.PI) / 180) + 0.02 * Math.abs(Math.sin((degrees * Math.PI) / 180));

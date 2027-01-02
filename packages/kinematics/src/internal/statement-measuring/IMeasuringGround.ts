@@ -50,7 +50,10 @@ export interface IMeasuringGround {
   readonly selection?: IMeasuringScene.ISelection;
 
   /** Shared across poses of this ground, first prepared on a valid request. */
-  readonly clearance?: NonNullable<IMeasuringScene["clearance"]>;
+  readonly clearance?: NonNullable<IMeasuringScene["clearance"]> & {
+    /** Original bindings, so a replacement reader or owner still sees every probe. */
+    readonly original?: NonNullable<IMeasuringScene["clearance"]>;
+  };
 
   /** What was left out or assumed, which is the same at every pose. */
   readonly findings: readonly StagedFinding[];

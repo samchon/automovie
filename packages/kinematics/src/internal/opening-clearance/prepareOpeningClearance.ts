@@ -82,6 +82,7 @@ function measure(
   const errors: IAutoMovieError[] = [];
   let least: number = Infinity;
   let slacks: readonly number[] | undefined;
+  const points: AutoMovieKinematicsOpeningClearance.IBlockedPiece[] = [];
   const blocked: AutoMovieKinematicsOpeningClearance.IBlockedPiece[] = [];
   const undecided: AutoMovieKinematicsOpeningClearance.IUndecidedPiece[] = [];
 
@@ -111,13 +112,26 @@ function measure(
     }
   }
 
-  blocked.sort((a, b) => a.start - b.start || a.end - b.end);
+  const earlier = (
+    a: AutoMovieKinematicsOpeningClearance.IBlockedPiece,
+    b: AutoMovieKinematicsOpeningClearance.IBlockedPiece,
+  ): number => a.start - b.start || a.order! - b.order! || a.end - b.end;
+  blocked.sort(earlier);
+  points.sort(earlier);
+  let count = 0;
+  for (const point of points) {
+    const previous = points[count - 1];
+    if (previous?.start !== point.start || previous.order !== point.order)
+      points[count++] = point;
+  }
+  points.length = count;
   undecided.sort((a, b) => a.start - b.start || a.end - b.end);
 
   return {
     admitted: true,
     minimumLowerBound: least,
     blocked,
+    ...(points.length > 0 && { points }),
     undecided,
     errors,
   };
@@ -187,9 +201,10 @@ function measure(
         : own(numbers.get(door)!).map((b) => ({ b, other: door }))),
       ...rests.map(({ id }, i) => ({ b: still + i, other: id })),
     ];
+    let order = 0;
     const pairs: readonly IPair[] = travelers.flatMap((number, i) =>
       own(number).flatMap((a) =>
-        blockers.map((one): IPair => ({ a, id: bodies[i]!, ...one })),
+        blockers.map((one): IPair => ({ a, id: bodies[i]!, order: order++, ...one })),
       ),
     );
     slacks ??= clearanceSlacks(
@@ -229,19 +244,42 @@ function measure(
       const whole = provePairs(request);
       least = Math.min(least, whole.least);
       for (const { pair, answer, interval: span, isSpent } of whole.rest) {
-        const before = blocked.length;
-        for (const { from: begin, to: finish, worst } of answer.spans)
-          if (worst !== null && (worst.gapUpperBound < gap ||
-            (worst.gapUpperBound === gap && worst.gapUpperBoundExclusive === true)))
-            breach(pair, begin[0]!, finish[0]!, worst);
-        if (blocked.length !== before) continue;
-        const firstOpen = answer.spans[0];
-        undecided.push({
-          start: firstOpen?.from[0] ?? span.start,
-          end: firstOpen?.to[0] ?? span.end,
-          reason: answer.type === "untested" ? "unsupported"
-            : answer.type === "undecided" && isSpent ? "budget" : "unresolved",
-        });
+        if (answer.spans.length === 0) {
+          undecided.push({
+            start: span.start,
+            end: span.end,
+            reason: answer.type === "untested" ? "unsupported"
+              : answer.type === "undecided" && isSpent ? "budget" : "unresolved",
+          });
+          continue;
+        }
+        for (const leaf of answer.spans) {
+          const { from: begin, to: finish, worst, missed, cause } = leaf;
+          const beginSecond: number = begin[0]!;
+          const endSecond: number = finish[0]!;
+          const reason = cause ?? (answer.type === "untested" ? "unsupported"
+            : answer.type === "undecided" && isSpent ? "budget" : "unresolved");
+          const below = (sample: AutoMoviePhysicsClearanceProof.IWorst): boolean =>
+            sample.at[0]! >= interval.start && sample.at[0]! < interval.end && (sample.gapUpperBound < gap ||
+              (sample.gapUpperBound === gap && sample.gapUpperBoundExclusive === true));
+          // The proof asks for a padded gap. Only its ceiling can certify the original gap throughout.
+          if (leaf.below && leaf.ceiling !== undefined &&
+            (leaf.ceiling < gap || (leaf.ceiling === gap && leaf.ceilingExclusive === true))) {
+            // A decreasing gap can be smallest at the excluded right endpoint.
+            // Keep the interval certificate with a witness inside the route.
+            const witness = worst !== null && below(worst) ? worst
+              : missed.from !== null && below(missed.from) ? missed.from
+                : missed.to !== null && below(missed.to) ? missed.to : null;
+            if (witness !== null) {
+              breach(pair, beginSecond, endSecond, witness);
+              continue;
+            }
+          }
+          for (const sample of [missed.from, worst, missed.to])
+            if (sample !== null && below(sample))
+              breach(pair, sample.at[0]!, sample.at[0]!, sample);
+          undecided.push({ start: beginSecond, end: endSecond, reason });
+        }
       }
       return true;
     }
@@ -251,6 +289,8 @@ function measure(
     });
     least = Math.min(least, proven.minimumLowerBound);
     for (const piece of proven.blocked)
+      breach(pairs[piece.pair]!, piece.start, piece.end, piece.worst);
+    for (const piece of proven.points ?? [])
       breach(pairs[piece.pair]!, piece.start, piece.end, piece.worst);
     for (const piece of proven.undecided) {
       undecided.push({
@@ -269,7 +309,8 @@ function measure(
     worst: AutoMoviePhysicsClearanceProof.IWorst,
   ): void {
     const { normal } = worst;
-    blocked.push({
+    (start === end ? points : blocked).push({
+      order: pair.order,
       start,
       end,
       pair: [pair.id, pair.other],
@@ -307,6 +348,7 @@ function outward(
 }
 
 interface IPair {
+  readonly order: number;
   readonly a: number;
   readonly b: number;
   readonly id: string;

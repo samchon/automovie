@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { test } from "vitest";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import { AutoMovieRenderSceneRenderMode } from "../../scene/viewer/AutoMovieRenderSceneRenderMode";
+import { AutoMovieRenderSemanticMask } from "../../scene/viewer/AutoMovieRenderSemanticMask";
 import type { IBaseColorSource } from "../material-textures/IBaseColorSource";
 import { applySceneSemanticMask } from "../semantic-mask/applySceneSemanticMask";
 import { sceneFixture } from "../test/engine/sceneFixture";
@@ -23,6 +25,71 @@ function install(scene: THREE.Scene, mode: string): () => void {
     ? applyRenderMode(scene, "depth", { values: { range: "relative" } }).restore
     : applyRenderMode(scene, mode).restore;
 }
+
+test.each(["mask", "semantic"])("keeps grouped skin depth offsets and cutout opacity through %s", (mode) => {
+  const scene = new THREE.Scene();
+  const base = new THREE.MeshStandardMaterial();
+  const decal = new THREE.MeshStandardMaterial({
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -1,
+  });
+  const cutout = new THREE.MeshStandardMaterial({ alphaTest: 0.5, opacity: 0.75 });
+  const slots = [base, base.clone(), decal, decal.clone(), decal.clone(), cutout];
+  slots[3]!.polygonOffsetFactor = 2;
+  slots[4]!.polygonOffsetUnits = 1;
+  const geometry = new THREE.BoxGeometry();
+  const count = geometry.getAttribute("position").count;
+  geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Uint16Array(4 * count), 4));
+  const weights = new THREE.Float32BufferAttribute(new Float32Array(4 * count), 4);
+  for (let i = 0; i < count; ++i) weights.setX(i, 1);
+  geometry.setAttribute("skinWeight", weights);
+  const mesh = new THREE.SkinnedMesh(geometry, slots);
+  mesh.name = "card";
+  const bone = new THREE.Bone();
+  mesh.add(bone);
+  mesh.bind(new THREE.Skeleton([bone]));
+  scene.add(mesh);
+  const coverage = (material: THREE.Material) => [
+    material.polygonOffset, material.polygonOffsetFactor, material.polygonOffsetUnits,
+    material.alphaTest, material.opacity,
+  ];
+  try {
+    for (const reverse of [false, true, false]) {
+      const originals = reverse ? [...slots].reverse() : slots;
+      mesh.material = originals;
+      cutout.opacity = reverse ? 0.25 : 0.75;
+      const expected = originals.map(coverage);
+      const handle = mode === "mask"
+        ? AutoMovieRenderSceneRenderMode.apply(scene, "mask")
+        : AutoMovieRenderSemanticMask.apply({
+            scene, design: { ...sceneFixture(), nodes: [] },
+            mask: {
+              version: 3, protocol: "automovie.semantic-mask.v3", background: "#000000",
+              entries: [{ id: "card", kind: "node", label: null, color: "#00FF00", owner: null, nodes: ["card"], slot: null }],
+              unaddressed: [], digest: "card",
+            },
+          });
+      try {
+        assert.deepEqual(mesh.material.map(coverage), expected);
+        assert.equal(new Set(mesh.material).size, 5);
+        const ordered = reverse ? [...mesh.material].reverse() : mesh.material;
+        assert.equal(ordered[0], ordered[1]);
+        for (const i of [2, 3, 4]) {
+          assert.notEqual(ordered[i], ordered[0]);
+          assert.notEqual(ordered[i], ordered[5]);
+        }
+        assert.equal(new Set(ordered.slice(2, 5)).size, 3);
+      } finally {
+        handle.restore();
+      }
+      assert.equal(mesh.material, originals);
+      assert.deepEqual(originals.map(coverage), expected);
+    }
+  } finally {
+    mesh.skeleton.dispose();
+    geometry.dispose();
+    for (const slot of slots) slot.dispose();
+  }
+});
 
 for (const mode of ["normal", "depth", "inverse", "mask", "semantic", "outline", "graphics", "albedo"] as const) {
   test(`hair cutouts keep grouped coverage through ${mode} and retire only owned materials`, (): void => {

@@ -16,21 +16,11 @@ Skip narrowphase, winding or containment tests only when the bound proves the re
 
 Reuse a proof only for the same moving surfaces, a covered interval and a gap it proves. Never infer an exact distance from exclusion of contact.
 
-## Placed surfaces
+## Placed surfaces and open meshes
 
-Carry local geometry and relative placement through link enclosures, swept bounds, tree queries, wall tests and witness reconstruction. Compare those results with the same pair placed near the origin.
+Carry local geometry and relative placement through link enclosures, swept bounds, tree queries, wall tests and witness reconstruction, and compare with the same pair near the origin. Choose the sign for separation or containment before subtracting the radius and rounding, preserve both bounds, and apply the strict cutoff before publishing either witness. For compound walls choose the greatest signed margin over individual walls and then the least over balls, comparing exact signed projections when bounds coincide and keeping the first witness on an exact tie. For a convex solid cutting an open mesh use the deepest signed cut against any one face for witnesses, cutoff and proof, and never infer a shortest translation that clears several sheets together. Check passage separately in both orders and report the pair untested when the requested gap plus any opposing growth radius is at most the proof slack; never rule out passage through a sheet from one pose.
 
-Use Geometry's triangle predicates for area and parity. For a ball against a packed mesh, bound boxes using the local center and its coordinate error. Compare exact squared distances to projections on the original placed triangles. Prune by the unsigned nearest distance even inside a closed surface. If the center can change sides within the coordinate error, resolve the side by exact ray parity with a consistent half-open edge rule.
-
-Choose the sign for separation or containment before subtracting the radius and rounding. Preserve both bounds for the proof. Apply the strict cutoff before publishing either witness.
-
-For each ball inside a compound wall, choose the greatest signed margin over the individual walls. Then take the least of these margins over the balls. When bounds coincide, compare exact signed projections where available. Keep the first witness on an exact tie. Never infer order from uncertainty interval width alone. Report the downward-rounded lower bound for the union.
-
-## Open meshes
-
-For a convex solid cutting an open mesh, search overlapping branches for the deepest signed cut against any one face. Include crossings by the core even with zero growth radius. Use that depth for the witnesses, cutoff and proof. Never infer the shortest translation that clears several sheets together from that depth.
-
-Check passage separately in both orders. For an open surface other than terrain, report the pair as untested if the requested gap plus any opposing solid's growth radius is at most the proof slack. Never rule out passage through a sheet from one pose.
+The detailed placed-surface and open-mesh procedures are recorded in the JSDoc of `packages/physics/src/internal/clearance/proveClearance.ts` and [the design record](../../../../../.wiki/ci-engine/instruction-moves.md); the physics clearance tests guard them.
 
 ## Report the result
 

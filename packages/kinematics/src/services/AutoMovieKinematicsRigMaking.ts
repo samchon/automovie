@@ -22,6 +22,7 @@ import { garmentRig } from "../internal/rig-making/garmentRig";
 import { modelDrawn } from "../internal/rig-making/modelDrawn";
 import { modelRig } from "../internal/rig-making/modelRig";
 import { partModelRig } from "../internal/rig-making/partModelRig";
+import * as siteNamesModule from "../internal/rig-making/siteNames";
 
 /**
  * Make the rig of a thing from what its owner compiled: the products of a model, the cut of a
@@ -38,6 +39,14 @@ export namespace AutoMovieKinematicsRigMaking {
 
   /** The products of one model that a rig is made of. */
   export type ISource = IModelSource;
+
+  /**
+   * Resolve published names against the links of one generated rig. Pass escaped anchor
+   * paths for an environment, or the model's contact names. Literal names take precedence.
+   */
+  export function siteNames(links: Iterable<string>, published: Iterable<string>): ReadonlyMap<string, string> {
+    return siteNamesModule.siteNames(links, published);
+  }
 
   /** A model as it is drawn, with the rig that was made of it. */
   export interface IDrawing {

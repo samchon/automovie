@@ -1,3 +1,6 @@
+import { SHOVEL_REFERENCE } from "../../../internal/templates/shovel/SHOVEL_REFERENCE";
+import { SHOVEL_COLORS } from "../../../internal/templates/shovel/SHOVEL_COLORS";
+import { SHOVEL_UNITS } from "../../../internal/templates/shovel/SHOVEL_UNITS";
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
 import { declareShovelPart } from "../../../internal/templates/shovel/declareShovelPart";
@@ -13,24 +16,16 @@ export namespace AutoMovieArchetypeShovel {
     | "sheet" | "dish" | "step" | "forkHeight" | "armThickness" | "armDepth" | "barDiameter";
 
   /** Each dimension's unit. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    width: "m", crossbar: "m", length: "m", mass: "kg", shaftDiameter: "m", bladeHeight: "m",
-    gripHeight: "m", sheet: "m", dish: "m", step: "m", forkHeight: "m", armThickness: "m",
-    armDepth: "m", barDiameter: "m",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = SHOVEL_UNITS;
 
   /** The parts that have a color of their own. */
   export type Colored = "blade" | "shaft" | "grip";
 
   /** The authored colors of a shovel. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    blade: "#6c7076", shaft: "#b98d5b", grip: "#b98d5b",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = SHOVEL_COLORS;
 
   /** Reference specimen measurements in metres and kilograms. */
-  export const REFERENCE: Readonly<Record<"width" | "length" | "crossbar" | "shaftDiameter" | "mass", number>> = {
-    width: 0.22, length: 1.12, crossbar: 0.11, shaftDiameter: 0.035, mass: 2.3,
-  };
+  export const REFERENCE: Readonly<Record<"width" | "length" | "crossbar" | "shaftDiameter" | "mass", number>> = SHOVEL_REFERENCE;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -48,7 +43,7 @@ export namespace AutoMovieArchetypeShovel {
    *
    * @param params What differs from the reference shovel.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareShovelPart(params, REFERENCE, COLORS, UNITS);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareShovelPart(params);
   }
 }

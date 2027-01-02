@@ -33,6 +33,11 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
   transition: IAutoMovieCompilerFilm.IFrame["transition"];
 } {
   const activeCount: number = active.length;
+  if (activeCount === 1 && layers.length === 0) {
+    const { entry } = active[0]!;
+    const id = entry.play ? entry.entryId : null;
+    return { live: id, shown: id, weights: [1], windows: [null], transition: null };
+  }
   const totalCount: number = activeCount + layers.length;
   const weights: number[] = new Array<number>(totalCount);
   weights[0] = 1;

@@ -75,7 +75,7 @@ export function declareSquidPart(
       { y: scaled(0.5, mantleLength), radius },
       { y: mantleLength, radius: scaled(0.15, radius) },
     ],
-    wall: scaled(0.2, radius),
+    wall: scaled(0.2, scaled(0.15, radius)),
     floor: scaled(0.1, mantleLength),
     matter: {
       material,

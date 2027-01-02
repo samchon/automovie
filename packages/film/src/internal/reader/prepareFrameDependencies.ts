@@ -125,6 +125,8 @@ export function prepareFrameDependencies(props: {
     readonly files: readonly string[];
     readonly screens: readonly IEdge[];
     identity?: string;
+    /** The same occurrence can appear in multiple intervals split by overlays. */
+    payload?: object;
   }
 
   const failed: ICollectedEntry = { complete: false, digests: [], files: [], screens: [] };
@@ -311,21 +313,26 @@ export function prepareFrameDependencies(props: {
         break;
       }
       for (const file of collected.files) filesSet.add(file);
-      const span: ISpan | undefined = spanByEntryId.get(entryId);
-      if (span === undefined) {
-        complete = false;
-        break;
+      let entry = collected.payload;
+      if (entry === undefined) {
+        const span: ISpan | undefined = spanByEntryId.get(entryId);
+        if (span === undefined) {
+          complete = false;
+          break;
+        }
+        entry = {
+          entryId,
+          selection: bound.bindings.get(entryId)?.selection,
+          type: span.entry.type,
+          ...(span.entry.type === "gap" ? { filler: span.entry.filler } : {}),
+          ...(span.entry.play ? { shotId: span.entry.play.shotId } : {}),
+          ...clock(span),
+          screens: collected.screens,
+          digests: collected.digests,
+        };
+        if (bound.edit.layers.length) collected.payload = entry;
       }
-      activeEntries.push({
-        entryId,
-        selection: bound.bindings.get(entryId)?.selection,
-        type: span.entry.type,
-        ...(span.entry.type === "gap" ? { filler: span.entry.filler } : {}),
-        ...(span.entry.play ? { shotId: span.entry.play.shotId } : {}),
-        ...clock(span),
-        screens: collected.screens,
-        digests: collected.digests,
-      });
+      activeEntries.push(entry);
 
       const entryEvents = eventDigests.get(entryId);
       if (entryEvents !== undefined) spanEvents.push(entryEvents);

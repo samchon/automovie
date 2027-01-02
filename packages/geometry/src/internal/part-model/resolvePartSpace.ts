@@ -2177,7 +2177,8 @@ function resolve(
         path,
         spacePath,
         worldFrame,
-        ...(spacePath.length > 0 && use.slot?.demand?.maxSize !== undefined
+        ...(spacePath.length > 0 && (use.slot?.demand?.maxSize !== undefined ||
+          use.slot?.prior?.some(({ demand }) => demand.maxSize !== undefined))
           ? { localRotation: local.rotation }
           : {}),
         partFrame: transformToPartFrame(worldFrame),
@@ -2329,6 +2330,15 @@ function resolve(
     readonly value: IAutoMovieGeometryPartCompiled | null;
     readonly source: IAutoMovieGeometryPartCompiled | null;
   } {
+    const from = (finding: Finding): Finding => finding.via?.length
+      ? { ...finding, via: [{ segments: at }, ...finding.via] }
+      : { ...finding, segments: [...at, ...finding.segments] };
+    const supplied = input.assembleUse?.(root, path);
+    if (supplied) {
+      if (!supplied.success) issues.errors.push(...supplied.errors.map(from));
+      if (supplied.warnings) issues.warnings.push(...supplied.warnings.map(from));
+      return { value: supplied.value, source: null };
+    }
     const { resolve, resolveCompiled, resolveCopy, formsOf, detail } = input;
     const scopeVars = ownerSpacePath !== undefined && boundSpace.scopes.size
       ? boundSpace.scopes.get(bindingKey(ownerSpacePath))
@@ -2355,15 +2365,6 @@ function resolve(
     const bindings = scopeEntry ? scopeEntry.bindings : input.bindings;
     const units = scopeEntry ? scopeEntry.units : input.units;
     const id = path.join("/");
-    const from = (finding: Finding): Finding => finding.via?.length
-      ? { ...finding, via: [{ segments: at }, ...finding.via] }
-      : { ...finding, segments: [...at, ...finding.segments] };
-    const supplied = input.assembleUse?.(root, path);
-    if (supplied) {
-      if (!supplied.success) issues.errors.push(...supplied.errors.map(from));
-      if (supplied.warnings) issues.warnings.push(...supplied.warnings.map(from));
-      return { value: supplied.value, source: null };
-    }
     const scopeCacheKey: string = scopeEntry ? scopeEntry.key : "";
     const recordAssembly = (entry: ICachedAssembly): void => {
       let bucket = assemblies.get(root);

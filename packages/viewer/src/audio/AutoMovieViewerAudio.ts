@@ -8,6 +8,7 @@ import type {
 import { createAudioSource } from "../internal/playback/createAudioSource";
 import { planAudioPlayback } from "../internal/playback/planAudioPlayback";
 import { playAudioCues } from "../internal/playback/playAudioCues";
+import { snapshotAudioAssets } from "../internal/playback/snapshotAudioAssets";
 import type { AutoMovieViewerTransport } from "../transport/AutoMovieViewerTransport";
 import type { IAutoMovieViewerAudioCue } from "./IAutoMovieViewerAudioCue";
 
@@ -20,7 +21,11 @@ export namespace AutoMovieViewerAudio {
     readonly assets: readonly IAutoMovieCompilerFilm.IAsset[];
   }
 
-  /** A decoded buffer and the digest of its source bytes. */
+  /**
+   * A decoded buffer and the digest of its source bytes. Each buffer represents
+   * one immutable PCM revision. Supply a new buffer for edited samples, even
+   * when the original encoded bytes and digest are unchanged.
+   */
   export interface IDecoded {
     readonly buffer: AudioBuffer;
     readonly digest: string;
@@ -99,7 +104,8 @@ export namespace AutoMovieViewerAudio {
   /**
    * Start the planned cues through Web Audio.
    *
-   * The returned operation stops and disconnects each started source once.
+   * Ended cues release their nodes. The returned operation cancels pending
+   * starts and stops and disconnects any sources still playing.
    *
    * @param request Context, decoded buffers, cues, film instant and rate.
    * @returns The operation that stops the started sources and any authored
@@ -109,7 +115,7 @@ export namespace AutoMovieViewerAudio {
   export function playCues(
     request: AutoMovieViewerAudio.IPlayCuesRequest,
   ): IAutoMovieResult<Stop, IFinding, Stop | null> {
-    return playAudioCues(request);
+    return playAudioCues({ ...request, decoded: snapshotAudioAssets(request) });
   }
 
   /**

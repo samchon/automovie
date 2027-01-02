@@ -332,7 +332,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
 
   public layer(
     entryId: string,
-    second: number,
+    second: number | IRatio,
   ): ReturnType<IAutoMovieProductionReader["layer"]> {
     const at: IFilmResult<IShutter> = this.shutter(entryId, second);
     if (!at.success) return at;
@@ -399,7 +399,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
 
   public layerCamera(
     entryId: string,
-    second: number,
+    second: number | IRatio,
   ): ReturnType<IAutoMovieProductionReader["layerCamera"]> {
     const at: IFilmResult<IShutter> = this.shutter(entryId, second);
     if (!at.success) return at;
@@ -422,7 +422,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
 
   public layerStaged(
     entryId: string,
-    second: number,
+    second: number | IRatio,
     bodies?: readonly string[],
   ): ReturnType<IAutoMovieProductionReader["layerStaged"]> {
     const at: IFilmResult<IShutter> = this.shutter(entryId, second);
@@ -444,7 +444,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
   }
 
   /** Where a shutter time falls in a play, held at the ends of its active span. */
-  private shutter(entryId: string, second: number): IFilmResult<IShutter> {
+  private shutter(entryId: string, second: number | IRatio): IFilmResult<IShutter> {
     const index: number | undefined = this.entryIndex(entryId);
     const span: ISpan | undefined = index === undefined
       ? undefined
@@ -455,13 +455,17 @@ export class ProductionReader implements IAutoMovieProductionReader {
     const play: IShotReader | undefined = this.plays.get(entryId);
     if (!play) return refuse("film.layer", "presentation", ["entryId"], entryId, "A play whose shot can be drawn",
       "The shot of this play cannot be drawn, so its time is black.", "Correct what the preparation of the film found in this shot.");
-    const before: boolean = second < span.entry.activeStart;
-    const after: boolean = second >= span.entry.activeEnd;
+    const before = typeof second === "number"
+      ? second < span.entry.activeStart
+      : orderTime(second, span.activeStart) < 0n;
+    const after = typeof second === "number"
+      ? second >= span.entry.activeEnd
+      : orderTime(second, span.activeEnd) >= 0n;
     const time: IRatio = before
       ? span.activeStart
       : after
         ? span.activeEnd
-        : editInstant(this.bound.edit, second);
+        : typeof second === "number" ? editInstant(this.bound.edit, second) : second;
     const local: IRatio = localTime(span, time);
     return {
       success: true,

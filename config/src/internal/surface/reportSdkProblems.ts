@@ -9,7 +9,7 @@ export function reportSdkProblems(args: readonly string[]): void {
   const built: boolean = args.includes("--declarations");
   const errors: string[] = readSdkProject(
     root,
-    built ? "tsconfig.sdk-build.json" : "tsconfig.sdk.json",
+    built,
     (project: Project): string[] =>
       inspectSdkPackages(project, root, built, args.includes("--inventory")),
   );

@@ -1,3 +1,5 @@
+import { CLAY_WORKPIECE_REFERENCE } from "../../internal/templates/clayworkpiece/CLAY_WORKPIECE_REFERENCE";
+import { CLAY_WORKPIECE_PROFILES } from "../../internal/templates/clayworkpiece/CLAY_WORKPIECE_PROFILES";
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
@@ -47,12 +49,7 @@ export namespace AutoMovieArchetypeClayWorkpiece {
   export interface IRow { readonly up: number; readonly into: number }
 
   /** Estimated profiles of each stage. */
-  export const PROFILES: Readonly<Record<Kind, IProfile>> = {
-    mound: { belly: 0.3, foot: [{ up: 0.3, into: 0.5 }, { up: 0.6, into: 0.84 }], shoulder: [{ up: 0.55, into: 0.07 }, { up: 0.75, into: 0.26 }, { up: 0.9, into: 0.58 }, { up: 0.98, into: 1 }], round: 0.25 },
-    opened: { belly: 0.35, foot: [{ up: 0.3, into: 0.5 }, { up: 0.6, into: 0.84 }], shoulder: [{ up: 0.55, into: 0.2 }, { up: 0.7, into: 0.5 }, { up: 0.85, into: 0.85 }, { up: 0.95, into: 1 }], round: 0.25 },
-    cylinder: { belly: 0.4, foot: [{ up: 0.3, into: 0.5 }, { up: 0.6, into: 0.84 }], shoulder: [{ up: 0.55, into: 0.25 }, { up: 0.7, into: 0.5 }, { up: 0.85, into: 0.8 }, { up: 0.95, into: 1 }], round: 0.25 },
-    vessel: { belly: 0.42, foot: [{ up: 0.3, into: 0.5 }, { up: 0.6, into: 0.84 }], shoulder: [{ up: 0.6, into: 0.18 }, { up: 0.75, into: 0.58 }, { up: 0.87, into: 0.92 }, { up: 0.95, into: 1 }], round: 0.25 },
-  };
+  export const PROFILES: Readonly<Record<Kind, IProfile>> = CLAY_WORKPIECE_PROFILES;
 
   /** Units of every measurement. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -66,12 +63,7 @@ export namespace AutoMovieArchetypeClayWorkpiece {
   };
 
   /** One layout of the same lump at each stage. */
-  export const REFERENCE: Readonly<Record<Kind, Readonly<Record<Dimension, number>>>> = {
-    mound: { baseDiameter: 0.09, bellyDiameter: 0.1, rimDiameter: 0.03, floorDiameter: 0.003, hollowDiameter: 0.003, mouthDiameter: 0.003, height: 0.072, floorThickness: 0.012, mass: 0.85 },
-    opened: { baseDiameter: 0.09, bellyDiameter: 0.105, rimDiameter: 0.095, floorDiameter: 0.04, hollowDiameter: 0.045, mouthDiameter: 0.05, height: 0.065, floorThickness: 0.012, mass: 0.85 },
-    cylinder: { baseDiameter: 0.09, bellyDiameter: 0.094, rimDiameter: 0.09, floorDiameter: 0.07, hollowDiameter: 0.074, mouthDiameter: 0.07, height: 0.155, floorThickness: 0.012, mass: 0.85 },
-    vessel: { baseDiameter: 0.09, bellyDiameter: 0.15, rimDiameter: 0.11, floorDiameter: 0.074, hollowDiameter: 0.134, mouthDiameter: 0.094, height: 0.13, floorThickness: 0.012, mass: 0.85 },
-  };
+  export const REFERENCE: Readonly<Record<Kind, Readonly<Record<Dimension, number>>>> = CLAY_WORKPIECE_REFERENCE;
 
   /** The names a caller may choose from. */
   export const CHOICES = { kind: ["mound", "opened", "cylinder", "vessel"] as const } as const;
@@ -90,7 +82,7 @@ export namespace AutoMovieArchetypeClayWorkpiece {
   }
 
   /** Declare wet clay standing on the origin along `+Y`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareClayWorkpiecePart(params, REFERENCE, PROFILES);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareClayWorkpiecePart(params);
   }
 }

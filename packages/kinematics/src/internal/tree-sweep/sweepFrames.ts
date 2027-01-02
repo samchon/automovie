@@ -36,6 +36,7 @@ const EMPTY_PARTED: ReadonlySet<number> = new Set();
  *   parent of a link that is read has to be read too.
  * @param speeds Whether velocities are wanted. The pose then has all of them.
  * @param derivatives Whether joint Jacobian columns (`turns`, `shifts`) are wanted.
+ * @param chain Selected links in root-first order, including the root, instead of a skip mask.
  */
 export function sweepFrames(
   rig: Pick<IAutoMovieResolvedRig, "rig" | "links" | "coordinates">,
@@ -43,6 +44,7 @@ export function sweepFrames(
   skip: Uint8Array | null,
   speeds: boolean,
   derivatives: boolean = true,
+  chain?: readonly number[],
 ): ISweptLinks {
   const linkCount: number = rig.links.length;
   const needColumns: boolean = derivatives;
@@ -58,7 +60,7 @@ export function sweepFrames(
   const velocities: Float64Array | null = speeds
     ? new Float64Array(6 * linkCount)
     : null;
-  if (skip !== null) {
+  if (skip !== null || chain !== undefined) {
     frames.fill(Number.NaN);
     if (velocities !== null) velocities.fill(Number.NaN);
   }
@@ -116,11 +118,12 @@ export function sweepFrames(
   const rigLinks = rig.links;
   const rigCoords = rig.coordinates;
 
-  const turn: Float64Array = new Float64Array(4);
-  const matrix: Float64Array = new Float64Array(9);
+  let matrix: Float64Array | undefined;
   let slideCols: Float64Array | null = null;
 
-  for (let link: number = 1; link < linkCount; ++link) {
+  const end = chain?.length ?? linkCount;
+  for (let ordinal: number = 1; ordinal < end; ++ordinal) {
+    const link = chain === undefined ? ordinal : chain[ordinal]!;
     if (skip !== null && skip[link]) continue;
     if (partedList !== null) {
       let off = null;
@@ -146,6 +149,10 @@ export function sweepFrames(
     const pqy: number = frames[from + 4]!;
     const pqz: number = frames[from + 5]!;
     const pqw: number = frames[from + 6]!;
+    // The current link's orientation slots are private until we write its
+    // final quaternion below. Reuse them for each successive local turn.
+    const dst: number = 7 * link;
+    const turnAt: number = dst + 3;
 
     const fpx: number = frame.position.x;
     const fpy: number = frame.position.y;
@@ -311,11 +318,11 @@ export function sweepFrames(
           }
           if (value !== 0) {
             const angle: number = RADIAN * value;
-            turnOfVector(angle * dx, angle * dy, angle * dz, turn, 0);
-            const bx: number = turn[0]!;
-            const by: number = turn[1]!;
-            const bz: number = turn[2]!;
-            const bw: number = turn[3]!;
+            turnOfVector(angle * dx, angle * dy, angle * dz, frames, turnAt);
+            const bx: number = frames[turnAt]!;
+            const by: number = frames[turnAt + 1]!;
+            const bz: number = frames[turnAt + 2]!;
+            const bw: number = frames[turnAt + 3]!;
             const nx: number = qw * bx + bw * qx + qy * bz - qz * by;
             const ny: number = qw * by + bw * qy + qz * bx - qx * bz;
             const nz: number = qw * bz + bw * qz + qx * by - qy * bx;
@@ -373,7 +380,7 @@ export function sweepFrames(
       const swy: number = bxVal * sy + byVal * cry;
       const swz: number = bxVal * sz + byVal * crz;
       const hasSwing: boolean = swx !== 0 || swy !== 0 || swz !== 0;
-      if (hasSwing) turnOfVector(swx, swy, swz, turn, 0);
+      if (hasSwing) turnOfVector(swx, swy, swz, frames, turnAt);
 
       const br0: number =
         directSpeeds && poseRates !== null ? (poseRates[first] ?? 0) * RADIAN : 0;
@@ -390,7 +397,8 @@ export function sweepFrames(
         let v1y: number = cry;
         let v1z: number = crz;
         if (hasSwing) {
-          leftJacobianOfTurn(swx, swy, swz, turn, 0, matrix, 0);
+          matrix ??= new Float64Array(9);
+          leftJacobianOfTurn(swx, swy, swz, frames, turnAt, matrix, 0);
           if (needColumns || br0 !== 0) {
             v0x = matrix[0]! * sx + matrix[1]! * sy + matrix[2]! * sz;
             v0y = matrix[3]! * sx + matrix[4]! * sy + matrix[5]! * sz;
@@ -467,10 +475,10 @@ export function sweepFrames(
       }
 
       if (hasSwing) {
-        const bx: number = turn[0]!;
-        const by: number = turn[1]!;
-        const bz: number = turn[2]!;
-        const bw: number = turn[3]!;
+        const bx: number = frames[turnAt]!;
+        const by: number = frames[turnAt + 1]!;
+        const bz: number = frames[turnAt + 2]!;
+        const bw: number = frames[turnAt + 3]!;
         const nx: number = qw * bx + bw * qx + qy * bz - qz * by;
         const ny: number = qw * by + bw * qy + qz * bx - qx * bz;
         const nz: number = qw * bz + bw * qz + qx * by - qy * bx;
@@ -510,11 +518,11 @@ export function sweepFrames(
       }
 
       if (twist !== 0) {
-        turnOfVector(twist * ax, twist * ay, twist * az, turn, 0);
-        const bx: number = turn[0]!;
-        const by: number = turn[1]!;
-        const bz: number = turn[2]!;
-        const bw: number = turn[3]!;
+        turnOfVector(twist * ax, twist * ay, twist * az, frames, turnAt);
+        const bx: number = frames[turnAt]!;
+        const by: number = frames[turnAt + 1]!;
+        const bz: number = frames[turnAt + 2]!;
+        const bw: number = frames[turnAt + 3]!;
         const nx: number = qw * bx + bw * qx + qy * bz - qz * by;
         const ny: number = qw * by + bw * qy + qz * bx - qx * bz;
         const nz: number = qw * bz + bw * qz + qx * by - qy * bx;
@@ -526,7 +534,6 @@ export function sweepFrames(
       }
     }
 
-    const dst: number = 7 * link;
     frames[dst] = px;
     frames[dst + 1] = py;
     frames[dst + 2] = pz;

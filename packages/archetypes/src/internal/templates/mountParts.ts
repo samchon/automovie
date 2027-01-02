@@ -19,7 +19,7 @@ export function mountParts(
   base: string,
   body: IAutoMoviePart | IAutoMoviePartUse,
   slots: Slots,
-  exports: Pick<IAutoMoviePartAssembly, "ports" | "sites" | "controls" | "bands" | "totalKg" | "rig" | "draw" | "ground">,
+  exports: Pick<IAutoMoviePartAssembly, "ports" | "sites" | "controls" | "bands" | "totalKg" | "rig" | "draw" | "bindings" | "ground">,
   additions: readonly Additions[] = [],
 ): IAutoMoviePartAssembly {
   const uses: Record<string, IAutoMoviePartUse> = { [base]: "part" in body ? body : AutoMovieArchetypePart.use(body) };
@@ -51,21 +51,10 @@ export function mountParts(
   function fill(name: string, slot: IAutoMovieArchetypeMounted): void {
     const { at, part, demand, joinPort, joinName, publish } = slot;
     const source = "part" in part ? part : AutoMovieArchetypePart.use(part);
-    const prior = source.slot?.demand;
     // The receiver names the mount. Retain any additional requirements on the filling.
     const use: IAutoMoviePartUse = {
       ...source,
-      slot: {
-        ...source.slot,
-        demand: prior === undefined ? demand : {
-          ...prior,
-          ...demand,
-          ...(prior.ports && { ports: { ...prior.ports, ...demand.ports } }),
-          ...(prior.controls && { controls: { ...prior.controls, ...demand.controls } }),
-          ...(prior.sites && { sites: { ...prior.sites, ...demand.sites } }),
-          ...(prior.maxSize && { maxSize: { ...prior.maxSize, ...demand.maxSize } }),
-        },
-      },
+      slot: AutoMovieArchetypePart.slot(source.slot, demand),
     };
     const mount = (from: IAutoMoviePartRef, key?: string): void => {
       const suffix = key === undefined ? "" : "-" + key;

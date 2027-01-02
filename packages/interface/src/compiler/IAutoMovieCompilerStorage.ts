@@ -23,8 +23,13 @@ export interface IAutoMovieCompilerStorage {
   /**
    * Write a content-addressed object without changing the active entry.
    *
-   * A generation conflict returns false. I/O failure rejects the promise
-   * and preserves the previous bytes. The host can reclaim unused objects.
+   * A generation conflict returns false without calling the guard. A false
+   * guard also returns false. Neither case installs bytes or triggers trimming.
+   * A thrown guard or failed installation preserves the previous bytes.
+   * Release the writer reservation and staging resources on every exit.
+   * Reject on failure, retaining the original cause if cleanup also fails.
+   * A cleanup or trimming failure after installation does not undo it.
+   * Read the generation again before retrying a rejected write.
    */
   store(request: IAutoMovieCompilerStorage.IWrite): Promise<boolean>;
 }
@@ -99,6 +104,15 @@ export declare namespace IAutoMovieCompilerStorage {
     readonly address: string;
     /** Null requires that no object exists at the address. */
     readonly expected: string | null;
+    /**
+     * After matching the generation under the writer reservation and checking
+     * cancellation, call once synchronously to confirm publication. Recheck
+     * cancellation on return. Only true permits replacement without yielding.
+     * Omission leaves only the generation and cancellation checks. A later
+     * cancellation cannot retract a replacement already issued. A legacy
+     * adapter that ignores this callback cannot guarantee freshness.
+     */
+    readonly current?: () => boolean;
     /** Verified, independent bytes. The host never receives a writable memo. */
     readonly bytes: Uint8Array;
   }

@@ -1,3 +1,4 @@
+import { WALLET_REFERENCE } from "./WALLET_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWallet } from "../../../../templates/props/AutoMovieArchetypeWallet";
@@ -45,9 +46,9 @@ const LEAVES = [
  * 180 degrees.
  */
 export function declareWalletPart(
-  params: AutoMovieArchetypeWallet.IPartParams,
-  reference: Readonly<Record<AutoMovieArchetypeWallet.MainDimension, number>>,
+  params: AutoMovieArchetypeWallet.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: Readonly<Record<AutoMovieArchetypeWallet.MainDimension, number>> = WALLET_REFERENCE;
   const { foldTravel, ...main } = reference;
   const { size, kg } = ownSizes(main, params, [
     params.leather,

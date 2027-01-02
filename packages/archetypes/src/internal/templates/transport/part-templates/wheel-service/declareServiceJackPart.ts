@@ -49,7 +49,7 @@ export function declareServiceJackPart(
 
   const boxLeaf = (w: E, h: E, d: E, drawing?: IAutoMoviePartLeaf["drawing"]): IAutoMoviePartLeaf =>
     AutoMovieArchetypePart.leaf({
-      element: { ...AutoMovieArchetypeMatter.shared("steel"), weight: { type: "density", kgPerM3: 7850 }, shape: { type: "box", width: w, height: h, depth: d } },
+      element: { ...AutoMovieArchetypeMatter.shared("steel"), weight: { type: "allocated", density: 7850 }, shape: { type: "box", width: w, height: h, depth: d } },
       ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
       drawing: drawing ?? JOINERY_DRESSES.board,
     });
@@ -57,7 +57,7 @@ export function declareServiceJackPart(
     AutoMovieArchetypePart.leaf({
       element: {
         ...AutoMovieArchetypeMatter.shared(material),
-        weight: allocated ? { type: "allocated" } : { type: "density", kgPerM3: 7850 },
+        weight: allocated ? { type: "allocated" } : { type: "allocated", density: 7850 },
         shape: { type: "strut", from: anchor(from), to: anchor(to), radius },
       },
       ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },

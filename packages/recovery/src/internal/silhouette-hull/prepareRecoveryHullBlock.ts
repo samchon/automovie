@@ -1,6 +1,9 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IAutoMovieRecoveryHullView } from "../contracts";
+
+import { recoveryProjectionRow } from "./recoveryProjectionRow";
 
 /**
  * Classify a rectangle of grid points at one depth in the carving box.
@@ -38,33 +41,30 @@ export function prepareRecoveryHullBlock(
     return table;
   }
   return (from, to) => {
-    // Each row is monotone in each coordinate. Evaluate its extrema in
-    // the same arithmetic order as readRecoveryCoverage, then divide
-    // outward using the sign of the numerator and positive depth.
-    function bound(start: number, upper: boolean): number {
-      const a: number = projection[start]!;
-      const b: number = projection[start + 1]!;
-      return (
-        a * ((a >= 0) === upper ? to[0] : from[0]) +
-        b * ((b >= 0) === upper ? to[1] : from[1]) +
-        projection[start + 2]! * from[2] +
-        projection[start + 3]!
-      );
-    }
-    const far: number = bound(8, true);
+    const far = recoveryProjectionRow(projection, 8, from, to, true);
+    if (far === null) return "mixed";
     if (far <= 0) return "unseen";
-    const near: number = bound(8, false);
-    // Require positive near depth and finite far depth (overflowing or NaN bounds fail positive acceptance).
-    if (near > 0 && far < Infinity) {
-      function project(start: number, upper: boolean): number {
-        const value: number = bound(start, upper);
-        return value / ((value >= 0) === upper ? near : far);
-      }
-      const u0: number = project(0, false);
-      const u1: number = project(0, true);
+    const near = recoveryProjectionRow(projection, 8, from, to, false);
+    // The upper endpoint may overflow on adding the row error.
+    if (near !== null && near > 0 && far < Infinity) {
+      const project = (start: number, upper: boolean): number | null => {
+        const value = recoveryProjectionRow(projection, start, from, to, upper);
+        if (value === null) return null;
+        const depth = (value >= 0) === upper ? near : far;
+        if (depth === 1 || value === 0) return value;
+        const ratio = value / depth;
+        // Division or the outward step beyond the largest value can overflow.
+        if (Math.abs(ratio) >= Number.MAX_VALUE) return null;
+        return AutoMovieGeometryMath.adjacentFloat64(ratio, upper);
+      };
+      const u0 = project(0, false);
+      const u1 = project(0, true);
+      // Overflow requires the scaled point projection before exclusion.
+      if (u0 === null || u1 === null || Math.abs(u0) === Infinity || Math.abs(u1) === Infinity) return "mixed";
       if (u1 < 0 || u0 > width) return "unseen";
-      const v0: number = project(4, false);
-      const v1: number = project(4, true);
+      const v0 = project(4, false);
+      const v1 = project(4, true);
+      if (v0 === null || v1 === null || Math.abs(v0) === Infinity || Math.abs(v1) === Infinity) return "mixed";
       if (v1 < 0 || v0 > height) return "unseen";
       // Positive acceptance rejects NaN/overflowing pixel projections before integrating the mask.
       if (

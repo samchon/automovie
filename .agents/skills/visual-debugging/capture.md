@@ -24,6 +24,7 @@ Judge form, pose, apparent contact, staging and silhouette in `clay` under scene
 
 | Pass | Inspect |
 | --- | --- |
+| `clay` | Form, pose, contact, staging and silhouette under scene lighting without material detail |
 | `beauty` in the delivery renderer | Lighting, shadows, materials and textures |
 | `albedo` | Base color and contrast without lighting |
 | `normal` | Surface continuity and shading seams |
@@ -72,7 +73,7 @@ Diagnose from chronological sheets covering the scene. Start at 5 frames per sec
 
 Review the exact final cut in contiguous windows of up to 10 seconds. Include first and last frames and decode rendered files.
 
-- Outside those intervals, inspect distinct frames at most 0.1 seconds apart.
+- Outside the 10-second review windows, inspect distinct frames at most 0.1 seconds apart.
 - Run the capture command itself to generate the review frame plan.
 - Report any movement repeating at or above half the native frame rate as too fast for the cut to show.
 - Match source and delivery times, and record the windows and frame indices.
@@ -81,6 +82,6 @@ Judge pace in continuous 1× playback, separate from the stills.
 
 ## Stills and sheets
 
-Open full-size stills or crops for detail that decides a finding. Keep each sheet within the reading model's image limits, with enough pixels per cell to see the deciding detail.
+Open full-size stills or crops for detail that decides a finding. Keep each sheet within the image limits of the model that reads the sheets, with enough pixels per cell to see the deciding detail.
 
 When unsure which object owns a pixel, query the capture. Never guess from color.

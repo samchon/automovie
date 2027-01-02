@@ -128,6 +128,11 @@ import { weighHumanSkinSites } from "./weighHumanSkinSites";
  * The prepared skin is not written. Only the body's vertices change number, and
  * `sources` maps them back. Triangle order, poses and contact stay the same.
  *
+ * A pigment-only edit refreshes pigment-derived image IDs and propagates vascular
+ * and redness changes across both scleras and the shared lid color. With unchanged grain
+ * and chart layout, an oiliness-only edit rebuilds the specular intensity
+ * texture and reuses the previous roughness map.
+ *
  * @param prepared The immutable prepared skin.
  * @param author Authored pigmentation and finish, and the head whose eyeballs were measured.
  * @param size Image edge in pixels. Omitted, the smallest power of two that shows the face

@@ -4,10 +4,12 @@ import type {
   IAutoMoviePlaneFrame,
 } from "@automovie/interface";
 import type {
+  IAutoMovieMeshPlaneContour,
   IAutoMovieRecoverySavedSection,
   IAutoMovieRecoverySourceLineage,
 } from "../contracts";
 
+import { recoveryCancellation } from "../cancellation/recoveryCancellation";
 import { prepareRecoveryMeshIncidence } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { observeRecovery } from "../mesh-observations/observeRecovery";
 import { recoveryLevelSolids } from "../test/recovery/recoveryLevelSolids";
@@ -67,6 +69,77 @@ describe("prepareRecoverySavedCuts", (): void => {
         }
       }
     }
+  });
+
+  test("replays empty limits on either side and refuses a forged single-face contact", (): void => {
+    const solid: recoveryLevelSolids.ISolid = {
+      vertices: [[0, 0, 0], [2, 0, 0], [0, 2, 2]], triangles: [[0, 1, 2]],
+    };
+    const cut = recut(solid, true);
+    const saved = save(arch)[0]!;
+    const empty = (coordinateMm: number): IAutoMovieRecoverySavedSection =>
+      ({ ...saved, coordinateMm, sourceLineage: [] });
+    for (const height of [0, 2]) {
+      const result = cut(empty(height), () => undefined);
+      assert.ok(result.bound.success);
+      assert.deepEqual(result.contours, []);
+    }
+    const contact = (coordinateMm: number): IAutoMovieRecoverySavedSection => ({
+      ...empty(coordinateMm),
+      sourceLineage: [{ coordinateMm, contourIndex: 0, sourceTriangleIds: [0], exactSourceTriangleIds: [0],
+        publication: { success: false, type: "degenerate" } }],
+    });
+    assert.equal(cut(contact(1), () => undefined).bound.success, false);
+    const tip = cut(contact(2), () => undefined);
+    assert.ok(tip.bound.success);
+    assert.deepEqual(tip.contours[0]!.pts.map(({ p }) => p), [[0, 2, 2]]);
+    const valid: IAutoMovieRecoverySavedSection = {
+      ...empty(1), sourceLineage: [{ ...contact(1).sourceLineage[0]!,
+        publication: { success: true, type: "open", reportIndex: 0, curveName: "line" } }],
+    };
+    assert.equal(cut(empty(1), () => undefined).bound.success, false);
+    let polls = 0;
+    const interrupted = cut(valid, () => {
+      ++polls;
+      return recoveryCancellation("retry");
+    });
+    assert.ok(!interrupted.bound.success);
+    assert.deepEqual(interrupted.bound.errors.map(({ kind }) => kind), ["cancelled"]);
+    assert.equal(polls, 1);
+    const retry = cut(valid, () => undefined);
+    assert.ok(retry.bound.success);
+    assert.deepEqual(retry, recut(solid, true)(valid, () => undefined));
+    assert.deepEqual(retry.contours[0]!.pts.map(({ p }) => p).sort(), [[0, 1, 1], [1, 1, 1]]);
+    assert.deepEqual(retry.contours[0]!.orderedSegments?.map(({ sourceTriangleIds }) => sourceTriangleIds), [[0]]);
+    // A failed raw return used to alias the cached in-plane array. Empty
+    // it and insert a poisoned contact before the immediate same-plane retry.
+    const failed = cut(empty(1), () => undefined);
+    assert.equal(failed.bound.success, false);
+    const noContours: IAutoMovieMeshPlaneContour[] = [];
+    assert.deepEqual(failed.contours, noContours);
+    const poison = structuredClone(retry.contours[0]!);
+    poison.pts.length = 0;
+    failed.contours.splice(0, failed.contours.length, poison);
+    const fresh = recut(solid, true)(valid, () => undefined);
+    assert.deepEqual(cut(valid, () => undefined), fresh);
+    failed.contours.length = 0;
+    assert.deepEqual(cut(valid, () => undefined), fresh);
+    for (const contourIndex of [0.5, Number.NaN, 4294967294])
+      assert.equal(cut({ ...valid, sourceLineage: [{ ...valid.sourceLineage[0]!, contourIndex }] }, () => undefined).bound.success, false);
+  });
+
+  test("matches disconnected contours bijectively and restores order after foreign lineage", (): void => {
+    const saved = save(arch).find(({ sourceLineage }) => sourceLineage.length === 2)!;
+    const cut = recut(arch, true);
+    const swapped = saved.sourceLineage.map((row, i) => ({ ...row, contourIndex: 1 - i }));
+    const reverse = { ...saved, sourceLineage: swapped };
+    const replay = cut(reverse, () => undefined);
+    assert.ok(replay.bound.success);
+    assert.deepEqual(replay.contours.map((c) => c.exactSourceTriangleIds),
+      [swapped[1]!.exactSourceTriangleIds, swapped[0]!.exactSourceTriangleIds]);
+    assert.equal(cut({ ...saved, sourceLineage: [swapped[0]!, { ...swapped[0]!, contourIndex: 0 }] },
+      () => undefined).bound.success, false);
+    assert.deepEqual(cut(saved, () => undefined), recut(arch, true)(saved, () => undefined));
   });
 
   test("refuses a section whose faces no cut of the source has", (): void => {

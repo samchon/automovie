@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
   IAutoMoviePartCopy,
+  IAutoMoviePartSlot,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
 } from "@automovie/interface";
@@ -31,20 +32,15 @@ export function bindPartSpace(
   const warnings: Finding[] = [...quantityBound.warnings];
   const owns: Map<IAutoMoviePartSpace, Map<string, IOwn>> = new Map();
   const placed: Map<string, IPlaced> = new Map();
+  let mayHaveSlots = false;
   const rootBinding = bindOwn(quantityBound.space, [], [], 1);
   enter(rootBinding, [], new Set());
   return {
     space: rootBinding.space,
     errors,
     warnings,
-    placement: (path) => {
-      const item = placed.get(JSON.stringify(path));
-      return item?.tree.placement ? item : undefined;
-    },
-    independent: (path) => {
-      const tree = placed.get(JSON.stringify(path))?.tree;
-      return tree !== undefined && tree.copies.size === 0 && tree.references.size === 0;
-    },
+    mayHaveSlots,
+    useAt: (key) => placed.get(key),
     scaleAt: (path) => placed.get(JSON.stringify(path))?.scale,
     copyAt: ([place, ...inside]) => {
       const own: IPlaced | undefined = placed.get(place!);
@@ -112,7 +108,11 @@ export function bindPartSpace(
         : JSON.stringify([enclosing ?? null, spaceScale]);
     let bucket = owns.get(one);
     const known: IOwn | undefined = bucket?.get(scopeCacheKey);
-    if (known !== undefined) return known;
+    if (known !== undefined) {
+      // A cycle still points at the unbound placeholder.
+      if (known.space === one) mayHaveSlots = true;
+      return known;
+    }
     if (bucket === undefined) {
       bucket = new Map();
       owns.set(one, bucket);
@@ -167,8 +167,12 @@ export function bindPartSpace(
       places: one.places.map((place, i) => {
         const { name, use: declared } = place;
         const at = [...source, "places", i];
-        if (declared.copies === undefined || declared.part === undefined || declared.part === null)
-          return { ...place, use: use([name], declared, at) };
+        if (declared.copies === undefined || declared.part === undefined || declared.part === null) {
+          const bound = use([name], declared, at);
+          if (bound.slot !== undefined) mayHaveSlots = true;
+          return { ...place, use: bound };
+        }
+        if (declared.slot !== undefined) mayHaveSlots = true;
         // Geometry places each key and validates its frame. Resolve each copy's inputs here
         // so that its nested references and draws keep the same path when siblings move.
         const { copies, ...base } = declared;
@@ -187,6 +191,7 @@ export function bindPartSpace(
           // Do not bind or enter children whose `scale` failed `bindPartSpaceQuantities` validation;
           // preserve the child untouched so `resolvePartSpace` skips it cleanly while siblings survive.
           if (quantityBound.failedPrefixes.has(JSON.stringify([...source, "children", i, "scale"]))) {
+            mayHaveSlots = true;
             return child;
           }
           const nextScale: number = inheritedScale * validChildScale(child.scale);
@@ -280,26 +285,24 @@ function scaleBoundSlotMaxSize(
   use: IAutoMoviePartUse,
   spaceScale: number,
 ): IAutoMoviePartUse {
-  const maxSize = use.slot?.demand?.maxSize;
-  if (spaceScale === 1 || maxSize === undefined) return use;
-  const scaledX = typeof maxSize.x === "number" ? maxSize.x * spaceScale : maxSize.x;
-  const scaledY = typeof maxSize.y === "number" ? maxSize.y * spaceScale : maxSize.y;
-  const scaledZ = typeof maxSize.z === "number" ? maxSize.z * spaceScale : maxSize.z;
-  if (scaledX === maxSize.x && scaledY === maxSize.y && scaledZ === maxSize.z) {
-    return use;
+  const slot = use.slot;
+  if (spaceScale === 1 || !slot) return use;
+  function scale(demand: IAutoMoviePartSlot.IDemand): IAutoMoviePartSlot.IDemand {
+    const maxSize = demand.maxSize;
+    if (!maxSize) return demand;
+    const scaled = { ...maxSize };
+    for (const axis of ["x", "y", "z"] as const) {
+      const value = maxSize[axis];
+      if (typeof value === "number") scaled[axis] = value * spaceScale;
+    }
+    return { ...demand, maxSize: scaled };
   }
   return {
     ...use,
     slot: {
-      ...use.slot!,
-      demand: {
-        ...use.slot!.demand!,
-        maxSize: {
-          ...(scaledX !== undefined ? { x: scaledX } : {}),
-          ...(scaledY !== undefined ? { y: scaledY } : {}),
-          ...(scaledZ !== undefined ? { z: scaledZ } : {}),
-        },
-      },
+      ...slot,
+      ...(slot.prior && { prior: slot.prior.map((item) => ({ ...item, demand: scale(item.demand) })) }),
+      ...(slot.demand && { demand: scale(slot.demand) }),
     },
   };
 }

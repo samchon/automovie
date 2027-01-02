@@ -128,3 +128,42 @@ describe("checkAssemblySlot compiled surface kinds", () => {
     assert.equal(allowed.success, true);
   });
 });
+
+test("prior and current limits share one measurement and never borrow a shadowed quantity", () => {
+  const read = (values: Record<string, number>, units: Record<string, string>, local: number) => {
+    const issues = new ModelIssues();
+    let measurements = 0;
+    const demand = { maxSize: { x: { dimension: "width" } } };
+    checkAssemblySlot(
+      {
+        ports: new Map(),
+        sites: new Map(),
+        controls: new Map(),
+        measureParts: () => {
+          measurements++;
+          return [{
+            geometry: { type: "primitive", shape: { type: "box", width: 0.2, height: 0.1, depth: 0.1 } },
+            transform: {
+              translation: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+              scale: { x: 1, y: 1, z: 1 },
+            },
+          }];
+        },
+      },
+      { prior: [{ demand }], demand },
+      values, units, ["blade"], issues, { values: { width: local }, units: { width: "m" } },
+    );
+    return { measurements, errors: issues.errors.map(({ kind, segments }) => [kind, segments]) };
+  };
+  const errors = [
+    ["range", ["blade", "slot", "prior", 0, "demand", "maxSize", "x"]],
+    ["range", ["blade", "slot", "demand", "maxSize", "x"]],
+  ];
+  assert.deepEqual(read({ width: 0.1 }, { width: "m" }, 0.3), { measurements: 1, errors });
+  assert.deepEqual(read({ width: 0.3 }, { width: "m" }, 0.1), { measurements: 1, errors: [] });
+  assert.deepEqual(read({}, {}, 0.1), { measurements: 1, errors });
+  assert.deepEqual(read({}, {}, 0.3), { measurements: 1, errors: [] });
+  assert.deepEqual(read({}, { width: "m" }, 0.3), { measurements: 0, errors });
+  assert.deepEqual(read({ width: 0.3 }, { width: "kg" }, 0.3), { measurements: 0, errors });
+});

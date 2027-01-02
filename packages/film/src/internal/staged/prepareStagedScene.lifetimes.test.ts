@@ -6,7 +6,7 @@ import {
   placeBody,
   spanOf,
   trialSetting,
-} from "@automovie/config/test-inputs";
+} from "@automovie/config";
 import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedSampleBody,

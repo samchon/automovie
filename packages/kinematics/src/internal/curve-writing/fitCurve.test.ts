@@ -58,6 +58,83 @@ test("a speed limit alone covers slow motion and leaves a faster excursion open"
   }
 });
 
+test("proof-limit exhaustion retains the best pieces, reports the hull and bounds reads", (): void => {
+  const loose = (): Float64Array => Float64Array.of(0, 2, Infinity, Infinity, Infinity);
+  const tight = (): Float64Array => Float64Array.of(0, 0, 0, 0, 0);
+  const linear = (second: number) => ({
+    success: true as const,
+    value: { values: Float64Array.of(second), rates: Float64Array.of(1) },
+  });
+  // One unit span: four proof halvings stop at sixteen leaves, not the cumulative stop.
+  let reads = 0;
+  const hulls: number[][] = [];
+  const one = fitCurve({
+    kind: "scalar", seconds: [0, 1], tolerance: 1e-3, shortest: 1 / 32,
+    name: "One span", tell: ({ reason }) => assert.fail(reason),
+    bound: loose, open: (start, end) => { hulls.push([start, end]); },
+    read: (second) => { ++reads; return linear(second); },
+  });
+  assert.ok(one.success);
+  assert.deepEqual(hulls, [[0, 1]]);
+  assert.ok(one.value.times.length - 1 >= 16);
+  assert.ok(reads <= 2 + 3 * 31 + 16, `reads=${reads}`);
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    const out = new Float64Array(1);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(one.value, t, t === 1 ? "left" : "right", out);
+    assert.ok(Math.abs(out[0]! - t) <= 1e-3, `${t}: ${out[0]}`);
+  }
+  // Two consecutive unit spans: the cumulative open-piece stop leaves the next span as one node.
+  reads = 0;
+  const twoHulls: number[][] = [];
+  const two = fitCurve({
+    kind: "scalar", seconds: [0, 1, 2], tolerance: 1e-3, shortest: 1 / 32,
+    name: "Two spans", tell: ({ reason }) => assert.fail(reason),
+    bound: loose, open: (start, end) => { twoHulls.push([start, end]); },
+    read: (second) => { ++reads; return linear(second); },
+  });
+  assert.ok(two.success);
+  assert.deepEqual(twoHulls, [[0, 2]]);
+  assert.ok(reads <= 4 + 3 * 32 + 17, `reads=${reads}`);
+  for (const t of [0, 0.5, 1, 1.5, 2]) {
+    const out = new Float64Array(1);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(two.value, t, t === 2 ? "left" : "right", out);
+    assert.ok(Math.abs(out[0]! - t) <= 1e-3, `${t}: ${out[0]}`);
+  }
+  // A kept prefix does not extend the open hull of the later span.
+  const beforeHull: number[][] = [];
+  const prefix = fitCurve({
+    kind: "scalar", seconds: [0, 1], tolerance: 1e-3,
+    name: "Prefix", tell: ({ reason }) => assert.fail(reason),
+    bound: tight, open: (start, end) => { beforeHull.push([start, end]); },
+    read: linear,
+  });
+  assert.ok(prefix.success);
+  assert.deepEqual(beforeHull, []);
+  const later: number[][] = [];
+  const combined = fitCurve({
+    kind: "scalar", seconds: [0, 1, 2], tolerance: 1e-3, shortest: 1 / 32,
+    name: "Kept prefix", tell: ({ reason }) => assert.fail(reason),
+    bound: loose, open: (start, end) => { later.push([start, end]); },
+    before: { seconds: [0, 1], curves: prefix.value, isSame: (start, end) => start === 0 && end === 1 },
+    read: linear,
+  });
+  assert.ok(combined.success);
+  assert.deepEqual(later, [[1, 2]]);
+  // Tight-bound control: one piece per span and no open hull.
+  const controlHulls: number[][] = [];
+  let controlReads = 0;
+  const control = fitCurve({
+    kind: "scalar", seconds: [0, 1, 2], tolerance: 1e-3,
+    name: "Tight", tell: ({ reason }) => assert.fail(reason),
+    bound: tight, open: (start, end) => { controlHulls.push([start, end]); },
+    read: (second) => { ++controlReads; return linear(second); },
+  });
+  assert.ok(control.success);
+  assert.equal(control.value.times.length, 3);
+  assert.deepEqual(controlHulls, []);
+  assert.ok(controlReads <= 6, `controlReads=${controlReads}`);
+});
+
 test("bounded acceleration covers velocity and its change only within their own budgets", () => {
   for (const [rate, change, covered] of [[0.006, 0.05, true], [1e-7, 0.05, false], [0.006, 1e-7, false]] as const) {
     const open: number[] = [];

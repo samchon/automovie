@@ -34,8 +34,6 @@ export function declareEnvironmentLift(
     ]),
   );
   const [first] = ways.keys();
-  const entranceOf = (stop: AutoMovieEnvironmentLayout.ILiftStop): string =>
-    typeof stop === "number" ? first : stop.entrance ?? first;
   const runs: string | undefined = input.runs ?? ways.get(first)?.site;
   const plate = call && {
     ...call,
@@ -45,6 +43,52 @@ export function declareEnvironmentLift(
       ...(call.site === undefined ? {} : { sites: { [call.site]: {} } }),
     } }) : call.model,
   };
+  const landings: IAutoMovieEnvironmentCarrierStop[] = [];
+  const couplings: IAutoMovieEnvironmentCoupling[] = [];
+  for (const [id, stop] of Object.entries(stops)) {
+    const entrance = typeof stop === "number" ? first : stop.entrance ?? first;
+    const way = ways.get(entrance);
+    const doors = way?.doors;
+    let at: IAutoMovieEnvironmentCarrierStop["at"];
+    if (typeof stop === "number") at = stop;
+    else {
+      const { anchor } = stop;
+      at = anchor === undefined ? stop.height! : anchor;
+    }
+    landings.push({
+      id,
+      at,
+      type: "entrance",
+      entrance,
+      gap,
+      landing: {
+        depth: landingDepth,
+        thickness: build.slab,
+        finish: build.landing ?? LIFT_FINISHES.landing,
+      },
+      ...(doors && { doors: { fill: doors, wall: build.wall } }),
+      ...(plate && { fittings: [plate] }),
+    });
+    // Keep an unknown entrance on its stop for diagnosis. Only paired leaves follow the cab.
+    const landing = doors?.joints;
+    if (!way || !landing) continue;
+    for (let i = 0; i < landing.length && i < way.joints.length; ++i) {
+      if (!(i in landing)) continue;
+      couplings.push({
+        type: "sum",
+        terms: [
+          { coordinate: { thing: ["stops", id, "doors"], joint: landing[i]! }, factor: 1 },
+          {
+            coordinate: { thing: ["stops", id], joint: "cab" },
+            factor: -1,
+            table: typeof zone === "number" ? { halfWidth: zone, plateau: 0.5 } : zone,
+            times: { thing: ["cab"], joint: way.joints[i]! },
+          },
+        ],
+        range: { least: 0, most: 0 },
+      });
+    }
+  }
   const carrier = AutoMovieEnvironmentTrack.carrier({
     way: {
       direction: { x: 0, y: 1, z: 0 },
@@ -66,47 +110,8 @@ export function declareEnvironmentLift(
       wall: build.wall,
       finish: build.shaft ?? LIFT_FINISHES.shaft,
     },
-    stops: Object.entries(stops).map(([id, stop]): IAutoMovieEnvironmentCarrierStop => {
-      const entrance = entranceOf(stop);
-      const doors = ways.get(entrance)?.doors;
-      return {
-        id,
-        at: typeof stop === "number"
-          ? stop
-          : stop.anchor === undefined
-            ? stop.height
-            : stop.anchor,
-        type: "entrance",
-        entrance,
-        gap,
-        landing: {
-          depth: landingDepth,
-          thickness: build.slab,
-          finish: build.landing ?? LIFT_FINISHES.landing,
-        },
-        ...(doors && { doors: { fill: doors, wall: build.wall } }),
-        ...(plate && { fittings: [plate] }),
-      };
-    }),
-    couplings: Object.entries(stops).flatMap(([id, stop]): IAutoMovieEnvironmentCoupling[] => {
-      const way = ways.get(entranceOf(stop));
-      if (!way) return [];
-      const { joints, doors } = way;
-      const landing: readonly string[] = doors?.joints ?? [];
-      return landing.slice(0, joints.length).map((joint, i) => ({
-        type: "sum",
-        terms: [
-          { coordinate: { thing: ["stops", id, "doors"], joint }, factor: 1 },
-          {
-            coordinate: { thing: ["stops", id], joint: "cab" },
-            factor: -1,
-            table: typeof zone === "number" ? { halfWidth: zone, plateau: 0.5 } : zone,
-            times: { thing: ["cab"], joint: joints[i]! },
-          },
-        ],
-        range: { least: 0, most: 0 },
-      }));
-    }),
+    stops: landings,
+    couplings,
   });
   const cab = carrier.cars[0]!;
   if (!cab.model || !("part" in cab.model)) return carrier;

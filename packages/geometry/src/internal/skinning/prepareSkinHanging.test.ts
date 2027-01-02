@@ -79,10 +79,10 @@ test("a mesh laid on a stance whose linear blend has nearly collapsed tells how 
     const [rest, bones] = [links(0), links(179.9 * degree)];
     return AutoMovieGeometrySkinning.prepareHanging(skin, { rest, bones, positions: AutoMovieGeometrySkinning.prepareSkinMesh(skin, rest)(bones) })(laid);
   };
-  // The blend shrinks this way by sin(0.05 deg). The damping is a quarter of the square of sin(0.25 deg).
-  const ratio: number = Math.sin(0.05 * degree) / Math.sin(0.25 * degree);
+  // The blend shrinks this way by sin(0.05 deg). The default gain peaks at scale 1/32.
+  const ratio: number = 32 * Math.sin(0.05 * degree);
   const { short } = hang("linear");
-  assert.ok(Math.abs(short! - 0.1 * 0.25 / (ratio * ratio + 0.25)) < 1e-9, `${short}`);
+  assert.ok(Math.abs(short! - 0.1 / (ratio * ratio + 1)) < 1e-9, `${short}`);
   assert.equal("short" in hang("dual-quaternion"), false);
 });
 
@@ -146,4 +146,23 @@ test("a mesh with an anchor moves as one piece", (): void => {
     AutoMovieGeometryMath.hypot(points[3 * a]! - points[3 * b]!, points[3 * a + 1]! - points[3 * b + 1]!, points[3 * a + 2]! - points[3 * b + 2]!);
   for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) close([length(posed, a, b)], [length(button.positions, a, b)]);
   assert.ok(Math.abs(posed[7]! - button.positions[7]!) > 0.01);
+});
+
+test("hanging from a blended seam restores unit and quarter offsets through a half turn", () => {
+  const base = strip("linear");
+  const skin: IAutoMovieMesh = { ...base, skin: {
+    ...base.skin!, weights: [1, 0, 1, 0, 33 / 64, 31 / 64, 33 / 64, 31 / 64, 0, 1, 0, 1],
+  } };
+  const rest = links(0);
+  const half = { x: 1, y: 0, z: 0, w: 0 };
+  const bones = [rest[0]!, { ...rest[1]!, worldRotation: half, localRotation: half }];
+  const positions = AutoMovieGeometrySkinning.prepareSkinMesh(skin, rest)(bones);
+  const hang = AutoMovieGeometrySkinning.prepareHanging(skin, { rest, bones, positions });
+  for (const z of [1, 0.25, 1]) {
+    const laid = patch([0, 1, z]);
+    const held = hang(laid, { x: 0, y: 1, z: 0 });
+    close(held.positions, [0, 1, 16 * z]);
+    assert.equal(held.short, z / 2);
+    close(AutoMovieGeometrySkinning.prepareSkinMesh(held, rest)(bones), [0, 1, z / 2]);
+  }
 });

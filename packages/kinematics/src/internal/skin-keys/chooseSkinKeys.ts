@@ -45,7 +45,8 @@ const LEVER_SHARE: number = 1 / 50;
  * blend stays as near as the picture can show.
  *
  * The poses are read once for each picture. The choice of keys solves only those that it needs.
- * A picture left open by the selector is solved before any blend is delivered.
+ * A picture left open by the selector is counted and told as unproven before any blend is
+ * delivered; the measured points of a failed line stay as keys so no comparison is lost.
  */
 export function chooseSkinKeys(
   { motion: whole, body: number, model, prepared, interval, pictures: requested }: AutoMovieKinematicsSkinKeys.IProps,
@@ -164,9 +165,19 @@ export function chooseSkinKeys(
       new Set(reads),
     );
 
-    /** Pictures that needed the original solver because the moving span stayed open. */
+    // A change of rate can retrace the preceding part. Index its solves by
+    // one moving guide, then check every declared input before sharing.
+    // Keep no earlier part and never use a repeated pose to infer a hold.
+    let previousPart: Map<number, ISolve> | undefined;
+    let currentPart: Map<number, ISolve> | undefined;
+    /** Pictures left open by the selector because the moving span was not proven. */
     const unproven: number[] = [];
-    const keys: readonly IAutoMovieSkinTrack.IKey[] = parts.flatMap(splitHolds);
+    const keys: readonly IAutoMovieSkinTrack.IKey[] = parts.flatMap((part, index) => {
+      previousPart = currentPart;
+      currentPart = index + 1 < parts.length && skin.depends !== undefined &&
+        (leading.length > 0 || following.length > 0) ? new Map() : undefined;
+      return splitHolds(part);
+    });
     if (unproven.length > 0)
       findings.push(stagedFinding(PRODUCER, {
         kind: "undecided",
@@ -174,7 +185,7 @@ export function chooseSkinKeys(
         segments: ["model", "parts", skin.part],
         value: unproven.length,
         expected: "A solved surface, or one that nothing moves, at every picture",
-        reason: `The skin of "${skin.part}" needed direct evaluation at ${unproven.length} pictures from ${unproven[0]!} to ${unproven.at(-1)!} s. The blend between moving pictures remains undecided.`,
+        reason: `Between ${unproven[0]!} and ${unproven.at(-1)!} s the blend of "${skin.part}" is not proven at ${unproven.length} pictures; the blend between moving pictures remains undecided.`,
         fix: "Supply the actual exposure seconds as pictures to prepare their surfaces directly.",
       }));
     return { part: skin.part, reach, keys };
@@ -281,7 +292,15 @@ export function chooseSkinKeys(
       const surfaceAt = (pose: number): AutoMovieGeometrySkinKeys.ISurface => {
         const known = surfaces.get(pose);
         if (known !== undefined) return known;
-        const made: ISolve = solveAt(pictureAt(pose).posed);
+        const picture = pictureAt(pose);
+        const guide = leading.length > 0 ? picture.values[leading[0]!]!
+          : following.length > 0 ? picture.posed.values[following[0]!]! : 0;
+        const prior = previousPart?.get(guide);
+        const made: ISolve = prior && sharesSurface(skin, prior.posed, picture.posed)
+          ? prior
+          : solveAt(picture.posed);
+        latest = made;
+        currentPart?.set(guide, made);
         if (pose === count) ended = made;
         solved.set(pose, made.rounding);
         surfaces.set(pose, made.surface);
@@ -539,7 +558,9 @@ function isAlreadyCut(
     if (
       curve === undefined ||
       curve.repeats !== undefined ||
-      curve.times[0]! < interval.start ||
+      // Only the piece active at the start may keep its earlier origin.
+      (curve.times[0]! < interval.start &&
+        (interval.start === interval.end || curve.times[1]! <= interval.start)) ||
       curve.times[curve.times.length - 1]! > interval.end
     )
       return false;

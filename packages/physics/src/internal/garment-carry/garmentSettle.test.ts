@@ -82,7 +82,173 @@ describe("garment sheet", () => {
   });
 });
 
+it("a stitch between rigidly translated panels admits both tolerance edges and repairs compression", () => {
+  const c = 1 / 256;
+  const chart = Float64Array.of(
+    0, 0, 0, -4 * c, 0, 0, 0, -4 * c, 0,
+    2 * c, 0, 0, 6 * c, 0, 0, 2 * c, 4 * c, 0,
+  );
+  const indices = [0, 1, 2, 3, 4, 5];
+  const prepare = () => prepareGarmentSettle({
+    chart, fabric, indices, flat: patternOf({ positions: chart, indices }),
+    held: [0, 1, 2], ties: [[0, 3]], stretch: 0.5, tolerance: c, under: [],
+  });
+  const shared = prepare();
+  assert.deepEqual(shared.errors, []);
+  for (const length of [c, 3 * c, c / 2, 4 * c, 2 * c, c / 2]) {
+    const before = chart.slice();
+    for (const i of [9, 12, 15]) before[i] += length - 2 * c;
+    const pose = before.slice();
+    const fresh = before.slice();
+    const residual = shared.settle(pose);
+    assert.equal(residual, prepare().settle(fresh));
+    assert.deepEqual(pose, fresh);
+    assert.deepEqual(pose.slice(0, 9), chart.slice(0, 9));
+    const miss = Math.abs(Math.hypot(pose[9]!, pose[10]!, pose[11]!) - 2 * c);
+    assert.ok(residual >= miss - 1e-15);
+    if (Math.abs(length - 2 * c) <= c) assert.deepEqual(pose, before);
+    else assert.ok(miss < Math.abs(length - 2 * c), `${length} left ${miss}`);
+  }
+});
 describe("garment touch", () => {
+  // Two consistently oriented triangles meet along the y axis. At
+  // (0,0,h) the left squared distance is h². The right projection is
+  // interior for s > 0 and its squared distance is h² / (1 + s²).
+  function folded(s: number, reversed: boolean) {
+    const left = [0, 1, 2], right = [0, 3, 1];
+    return touchOf({
+      positions: Float64Array.of(0, -1, 0, 0, 1, 0, -1, 0, 0, 1, 0, s),
+      indices: reversed ? [...right, ...left] : [...left, ...right],
+    });
+  }
+
+  it("keeps an interior projection inside a downward-rounded squared watch", () => {
+    const h = 1 + 2 ** -52;
+    // h² exceeds the rounded square by 2^-104. The slope reduces
+    // the true square by less than 2^-107, leaving it above that cutoff.
+    assert.equal(h * h, 1 + 2 ** -51);
+    for (const reversed of [false, true]) {
+      const touch = folded(2 ** -54, reversed);
+      const place = new Float64Array(8);
+      assert.equal(touch.any(0, 0, h, 1, place), Infinity);
+      assert.equal(touch.any(0, 0, h, h, place), h);
+      assert.equal(place[7], reversed ? 0 : 1);
+    }
+  });
+
+  it("rejects either side beyond the unsquared watch even when the broad square admits it", () => {
+    const reach = 1 + 2 ** -52;
+    const delta = 2 ** -55;
+    // Both distances round to reach. The outer square is still below
+    // 1 + 3 * 2^-52, the outward binary64 bound for reach squared.
+    const actual: number[] = [];
+    for (const side of [1, -1]) for (const offset of [delta, 0, -delta]) {
+      const z = side * offset;
+      const touch = touchOf({
+        positions: Float64Array.of(-1, -1, z, 1, -1, z, 0, 1, z),
+        indices: [0, 1, 2],
+      });
+      const place = new Float64Array(8);
+      actual.push(touch.any(0, 0, side * reach, reach, place));
+    }
+    assert.deepEqual(actual, [reach, Infinity, Infinity, -reach, Infinity, Infinity]);
+  });
+
+  it("keeps a lower support admitted when its distance rounds back to the watch", () => {
+    // The sample projects onto the horizontal face. The adjacent face
+    // tilts its interpolated normal, so the normal gap is strictly below
+    // one even though the Euclidean distance rounds to one.
+    const indices = [0, 1, 2];
+    const chart = Float64Array.of(-1 / 8, 0, 2, -7 / 64, 0, 2, -1 / 8, 1 / 64, 2);
+    const initial = chart.map((value, i) => i % 3 === 2 ? 1 : value);
+    const run = (z: number) => {
+      const touch = touchOf({
+        positions: Float64Array.of(0, -1, z, 0, 1, z, -1, 0, z, 1, 0, -1),
+        indices: [0, 1, 2, 0, 3, 1],
+      });
+      const place = new Float64Array(8);
+      assert.equal(touch.any(-1 / 8, 0, 1, 1, place), z > 0 ? 1 : Infinity);
+      const sheet = prepareGarmentSettle({
+        chart, indices, flat: patternOf({ positions: chart, indices }),
+        fabric: { ...fabric, thickness: 1 / 8 }, stretch: 0.5,
+        held: [0, 1, 2], ties: [],
+        under: [{ touch: touchOf(grid(2, 1, () => -2)), gap: 0, solid: true }],
+      });
+      assert.deepEqual(sheet.errors, []);
+      sheet.addLayer(touch, 7 / 8);
+      const result = initial.slice();
+      sheet.settle(result);
+      return result;
+    };
+    assert.deepEqual(run(0), initial);
+    assert.deepEqual(run(-(2 ** -55)), initial);
+    assert.ok(run(2 ** -55)[2]! > 1);
+  });
+
+  it("orders capped adjacent corners at squared gaps one and one plus 2^-60", () => {
+    for (const reversed of [false, true]) for (const y of [0, 2 ** -30]) {
+      // The first two faces share the edge from (1,1,0) to (1,0,1).
+      // Cap both third vertices so the rim rule does not discard the
+      // winning corner. Caps have x >= 1 and follow both faces in ties.
+      const a = [0, 1, 2], b = [1, 0, 3];
+      const touch = touchOf({
+        positions: Float64Array.of(1, 1, 0, 1, 0, 1, 1, y, 0, 1, 0, 0, 2, 1, 1, 2, 1, 1),
+        indices: [...(reversed ? [...b, ...a] : [...a, ...b]), 0, 2, 4, 2, 1, 4, 1, 3, 5, 3, 0, 5],
+      });
+      const place = new Float64Array(8);
+      const nearest = y === 0 || reversed ? 0 : 1;
+      assert.equal(touch.any(0, 0, 0, 1, place), Infinity);
+      assert.equal(Math.abs(touch.any(0, 0, 0, 2, place)), 1);
+      assert.equal(place[7], nearest);
+      for (const from of [0, 1]) {
+        assert.equal(Math.abs(touch.near(from, 0, 0, 0, place)), 1);
+        assert.equal(place[7], nearest);
+        assert.equal(place[1], 0);
+      }
+    }
+  });
+
+  it("orders neighboring faces by the true distance when both squares round to one", () => {
+    for (const reversed of [false, true]) for (const slope of [0, 2 ** -28]) {
+      const touch = folded(slope, reversed);
+      const place = new Float64Array(8);
+      const nearest = slope === 0 || reversed ? 0 : 1;
+      assert.equal(touch.any(0, 0, 1, 2, place), 1);
+      assert.equal(place[7], nearest);
+      for (const from of [0, 1]) {
+        assert.equal(touch.near(from, 0, 0, 1, place), 1);
+        assert.equal(place[7], nearest);
+      }
+    }
+  });
+
+  it("orders the two offset gaps locally and admits the radius before ranking offsets", () => {
+    // The right plane saves 1 - 1/sqrt(1+2^-56), strictly between
+    // 2^-58 and 2^-56. Both distances and both adjusted gaps round to 1.
+    for (const reversed of [false, true]) {
+      const left = reversed ? 1 : 0;
+      const indices = reversed ? [0, 3, 1, 0, 1, 2] : [0, 1, 2, 0, 3, 1];
+      const sheet = AutoMovieGeometryMeshFollow.prepareSheet(indices, 4);
+      const positions = Float64Array.of(0, -1, 0, 0, 1, 0, -1, 0, 0, 1, 0, 2 ** -28);
+      const base = 2 ** -12;
+      for (const offset of [2 ** -58, 2 ** -56]) {
+        const faces = Float64Array.of(base, base);
+        faces[left] = base + 2 * offset;
+        const touch = prepareGarmentTouch(sheet, positions, { base, faces });
+        const place = new Float64Array(8);
+        const winner = offset === 2 ** -58 ? 1 - left : left;
+        for (const from of [0, 1]) {
+          assert.equal(touch.near(from, 0, 0, 1, place), 1);
+          assert.equal(place[7], winner);
+        }
+        assert.equal(touch.any(0, 0, 1, 2, place), 1);
+        assert.equal(place[7], winner);
+        assert.equal(touch.any(0, 0, 1, 1, place), 1);
+        assert.equal(place[7], 1 - left);
+      }
+    }
+  });
+
   it("signs the distance by the side of the surface and names the place below", () => {
     const touch = touchOf(skin);
     const place = new Float64Array(6);

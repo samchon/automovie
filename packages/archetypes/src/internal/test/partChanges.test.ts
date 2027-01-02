@@ -17,8 +17,10 @@ import { listIdleInputs } from "./part-changes/listIdleInputs";
 import { listJointStops } from "./part-changes/listJointStops";
 import { listMirrorMisses } from "./part-changes/listMirrorMisses";
 import { listValueFaults } from "./part-changes/listValueFaults";
+import { gapOf, measurePartGaps } from "./part-changes/measurePartGaps";
 import { nameInput } from "./part-changes/nameInput";
 import { omitUse } from "./part-changes/omitUse";
+import { compareFindingStages, comparePartFindingStages, readPartFindings } from "./part-changes/readPartFindings";
 import { readPartProducts } from "./part-changes/readPartProducts";
 import { turnParent } from "./part-changes/turnParent";
 
@@ -416,4 +418,123 @@ test("reads the published products of the wheel hub part", () =>
       assert.ok(part.ports !== null && Object.hasOwn(part.ports, port), port);
     for (const site of ["mount", "fastenerMount", "liftMount"])
       assert.ok(part.sites?.some(({ id }) => id === site), site);
+  }));
+test("compares clearance products and signed zeros independently", () =>
+  withCompiler((compiler) => {
+    const base = readPartProducts(compiler, arm());
+    assert.ok(Array.isArray(base.relations) && base.relations.length === 1);
+    assert.ok(Array.isArray(base.boundRelations));
+    assert.ok(Array.isArray(base.fits));
+    assert.ok(Array.isArray(base.contacts));
+    const fits = comparePartProducts(base, { ...base, fits: [{ parts: ["a", "b"] }] });
+    assert.ok(fits.fits.length > 0);
+    const relations = comparePartProducts(base, {
+      ...base,
+      boundRelations: [{ type: "apart", things: ["a"], from: ["b"], distance: 0.1 }],
+    });
+    assert.ok(relations.boundRelations.length > 0);
+    const contacts = comparePartProducts(base, {
+      ...base,
+      contacts: [{ id: "c", part: "a", point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } }],
+    });
+    assert.ok(contacts.contacts.length > 0);
+    const zero = { ...base, controls: { ...(base.controls ?? {}), travel: 0 } };
+    const negative = { ...base, controls: { ...(base.controls ?? {}), travel: -0 } };
+    assert.deepEqual(comparePartProducts(zero, zero).controls, []);
+    const signed = comparePartProducts(zero, negative).controls;
+    assert.equal(signed.length, 1);
+    assert.ok(Object.is(signed[0]!.expected, 0) && Object.is(signed[0]!.actual, -0));
+    const missingKey = comparePartProducts(
+      { ...base, limits: { travel: 0 } },
+      { ...base, limits: { travel: 0, extra: undefined } },
+    );
+    assert.equal(missingKey.limits.length, 1);
+    assert.equal(missingKey.limits[0]!.at, "extra");
+  }));
+
+test("measures actual separation and reports a swept clearance finding across joint travel", () =>
+  withCompiler((compiler) => {
+    const box = AutoMovieArchetypePart.leaf({
+      element: {
+        material: "wood", color: "#997733", roughness: 0.5,
+        weight: { type: "measured", kg: 1 },
+        shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 },
+      },
+      ports: { base: { frame: { xyz: [0, 0, 0], xyzw: IDENTITY }, accepts: "both" } },
+    });
+    const make = (distance: number) => AutoMovieArchetypePart.use(AutoMovieArchetypePart.assemble({
+      base: "frame",
+      uses: {
+        frame: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+          left: { frame: { xyz: [0, 0, 0], xyzw: IDENTITY }, accepts: "both" },
+          right: { frame: { xyz: [0.3, 0, 0], xyzw: [0, 0, Math.SQRT1_2, Math.SQRT1_2] }, accepts: "both" },
+        })),
+        left: AutoMovieArchetypePart.use(box),
+        right: AutoMovieArchetypePart.use(box),
+      },
+      joins: {
+        left: AutoMovieArchetypePart.fixed(
+          AutoMovieArchetypePart.ref("frame", "left"),
+          AutoMovieArchetypePart.ref("left", "base"),
+        ),
+        right: AutoMovieArchetypePart.slide(
+          AutoMovieArchetypePart.ref("frame", "right"),
+          AutoMovieArchetypePart.ref("right", "base"),
+          [0, 0.2],
+        ),
+      },
+      controls: { right: { joint: "right" } },
+    }), {
+      relations: [{ type: "apart", things: ["left"], from: ["right"], distance }],
+    });
+    const valid = readPartProducts(compiler, make(0));
+    assert.deepEqual([valid.errors, valid.warnings], [[], []]);
+    assert.ok(Array.isArray(valid.boundRelations) && valid.boundRelations.length === 1);
+    assert.ok(valid.solids !== null);
+    const keys = Object.keys(valid.solids);
+    const leftKey = keys.find((key) => key === "left" || key.endsWith("/left") || key.endsWith(":left"));
+    const rightKey = keys.find((key) => key === "right" || key.endsWith("/right") || key.endsWith(":right"));
+    assert.ok(leftKey !== undefined && rightKey !== undefined, JSON.stringify(keys));
+    const measured = measurePartGaps(valid.solids, [[leftKey, rightKey]]);
+    assert.equal(measured.success, true, JSON.stringify(measured.reasons));
+    const gap = gapOf(measured.gaps, leftKey, rightKey);
+    assert.ok(gap !== null);
+    assert.ok(Math.abs(gap - 0.2) <= 8 * Number.EPSILON * 0.2, `gap ${gap}`);
+
+    // The relation holds at rest (0.2 m gap) but the right box slides to meet the left one.
+    const faulty = readPartProducts(compiler, make(0.15));
+    assert.ok(
+      faulty.errors.some(({ path, reason }) => path.includes("relations") || reason.includes("clear")),
+      JSON.stringify({ errors: faulty.errors, warnings: faulty.warnings }),
+    );
+  }));
+
+test("keeps ordered findings by stage, duplicates and order", () =>
+  withCompiler((compiler) => {
+    const broken = AutoMovieArchetypePart.leaf({
+      element: {
+        material: "wood",
+        shape: { type: "box", width: -0.1, height: 0.1, depth: 0.1 },
+        weight: { type: "measured", kg: 1 },
+      },
+      ports: { base: { frame: { xyz: [0, 0, 0], xyzw: IDENTITY }, accepts: "both" } },
+    });
+    const stages = readPartFindings(compiler, broken);
+    const first = [stages.admission, stages.compile, stages.prepare, stages.pose]
+      .flatMap((stage) => stage.errors)[0];
+    assert.ok(first !== undefined);
+    assert.deepEqual(comparePartFindingStages(stages, stages), []);
+    const duplicate = { errors: [first, first], warnings: [] };
+    const single = { errors: [first], warnings: [] };
+    assert.equal(compareFindingStages(duplicate, single).length, 1);
+    const reversed = { errors: [...duplicate.errors].reverse(), warnings: [] };
+    const two = { errors: [first, { ...first, reason: "other" }], warnings: [] };
+    assert.equal(compareFindingStages(two, { errors: [...two.errors].reverse(), warnings: [] }).length > 0, true);
+    assert.deepEqual(compareFindingStages(single, { ...single, warnings: [] }), []);
+    assert.deepEqual(compareFindingStages(reversed, duplicate), []);
+    const warning = { ...first, severity: "warning" as const };
+    assert.ok(compareFindingStages(
+      { errors: [first], warnings: [] },
+      { errors: [], warnings: [warning] },
+    ).length >= 2);
   }));

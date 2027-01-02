@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { Group, Matrix4, type Object3D, Quaternion, type Skeleton, Vector3, Vector4 } from "three";
+import { Bone, Group, Matrix4, type Object3D, Quaternion, type Skeleton, Vector3, Vector4 } from "three";
 import { test } from "vitest";
 
 import type {
@@ -215,6 +215,75 @@ test("the texture ends with each joint as a dual quaternion that moves a point a
     }
   } finally {
     sample.dispose();
+  }
+});
+
+test.each([8, 16])("retains the equal snapshot prefix across %i bone updates", (count) => {
+  const bones = Array.from({ length: count }, () => new Bone());
+  const skeleton = new DualQuaternionSkeleton(bones);
+  try {
+    skeleton.update();
+    skeleton.computeBoneTexture();
+    const texture = skeleton.boneTexture!;
+    const version = texture.version;
+    const inputs = skeleton["lastInputs"];
+    let writes = 0;
+    skeleton["lastInputs"] = new Proxy(inputs, {
+      get: (array, key) => Reflect.get(array, key, array),
+      set(array, key, value): boolean {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++writes;
+        return Reflect.set(array, key, value);
+      },
+    });
+    function compare(): void {
+      const fresh = new DualQuaternionSkeleton(bones, skeleton.boneInverses);
+      try {
+        fresh.update();
+        assert.deepEqual(skeleton.boneMatrices, fresh.boneMatrices);
+      } finally {
+        fresh.dispose();
+      }
+    }
+    skeleton.update();
+    assert.equal(writes, 0);
+    assert.equal(texture.version, version);
+    const inverse = skeleton.boneInverses[count - 1]!;
+    inverse.elements[12] = 0.25;
+    skeleton.update();
+    assert.ok(writes > 0 && writes <= 4);
+    assert.equal(texture.version, version + 1);
+    compare();
+    writes = 0;
+    skeleton.update();
+    assert.equal(writes, 0);
+    assert.equal(texture.version, version + 1);
+    inverse.elements[12] = 0;
+    skeleton.update();
+    assert.ok(writes <= 4);
+    compare();
+    const beforeSign = texture.version;
+    const previous = inverse.elements[12];
+    inverse.elements[12] = -0;
+    writes = 0;
+    skeleton.update();
+    assert.equal(texture.version, beforeSign + 1);
+    assert.ok(writes > 0 && writes <= 4);
+    compare();
+    inverse.elements[12] = previous;
+    skeleton.update();
+    // Rebinding forces a complete snapshot of the same numerical inputs.
+    skeleton.refreshBinds((bone) => bone.matrixWorld);
+    writes = 0;
+    skeleton.update();
+    assert.ok(writes > 4);
+    compare();
+    writes = 0;
+    for (const [i, bone] of bones.entries()) bone.matrixWorld.makeTranslation(i + 1, 0, 0);
+    skeleton.update();
+    assert.ok(writes > 4);
+    compare();
+  } finally {
+    skeleton.dispose();
   }
 });
 

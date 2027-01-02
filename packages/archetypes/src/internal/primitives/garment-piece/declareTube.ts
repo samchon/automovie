@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeGarmentPiece } from "../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import { AutoMovieArchetypeGarmentSeam } from "../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
-import { declareStrip } from "./declareStrip";
+import { AutoMovieArchetypeGarmentBand } from "../../../primitives/garment/AutoMovieArchetypeGarmentBand";
 
 /** Opposite side seams leave the two ends independent. */
 export function declareTube({
@@ -13,7 +13,7 @@ export function declareTube({
   ...strip
 }: AutoMovieArchetypeGarmentPiece.ITube): AutoMovieArchetypeGarmentPiece.IBlock {
   const face = (name: string, placement?: AutoMovieArchetypeGarmentPiece.IStrip["placement"]): AutoMovieArchetypeGarmentPiece.IBlock =>
-    declareStrip(
+    AutoMovieArchetypeGarmentBand.strip(
       {
         ...strip,
         id: `${id}.${name}`,

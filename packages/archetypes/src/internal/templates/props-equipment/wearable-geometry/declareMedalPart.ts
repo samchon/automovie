@@ -1,3 +1,4 @@
+import { MEDAL_REFERENCE } from "./MEDAL_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMedal } from "../../../../templates/props/AutoMovieArchetypeMedal";
@@ -21,9 +22,9 @@ const { plus, less, times } = MEASURE;
 
 /** A medal hanging along `-Y` from the top of its closed ribbon loop at the origin. */
 export function declareMedalPart(
-  params: AutoMovieArchetypeMedal.IPartParams,
-  reference: typeof AutoMovieArchetypeMedal.REFERENCE,
+  params: AutoMovieArchetypeMedal.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeMedal.REFERENCE = MEDAL_REFERENCE;
   const { size, kg } = ownSizes(
     {
       diameter: publishedSize(MEDAL_BANDS.diameter),

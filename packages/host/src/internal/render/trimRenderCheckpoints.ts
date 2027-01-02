@@ -17,8 +17,9 @@ import { reserveRenderOutput } from "./reserveRenderOutput";
  * Bring the checkpoints below a user's folder within a limit.
  *
  * The folder belongs to the user, so only what `openRenderCheckpoint` wrote goes:
- * the frames, flows and manifest, with those set aside as damaged, of a folder
- * with the name the host gives and a manifest whose digest holds. A folder with any other file in it stays with that
+ * the frames, flows, manifest and manifest recovery record, with frames and the
+ * manifest set aside as damaged, of a folder with the name the host gives and a
+ * manifest whose digest holds. A folder with any other file in it stays with that
  * file. The checkpoint of the present render counts for the limit and stays, and
  * so does one that another render has open.
  *
@@ -160,6 +161,6 @@ const MANIFEST: string = "manifest.bin";
 /** Name of a checkpoint folder written by `openRenderCheckpoint`. */
 const CHECKPOINT_FOLDER: RegExp = /^[0-9a-f]{16}$/u;
 
-/** Owned frame, flow or damaged checkpoint file name beside the manifest. */
+/** Owned frame, flow, recovery or damaged checkpoint file name beside the manifest. */
 const CHECKPOINT_FILE: RegExp =
-  /^(?:(?:frame|flow)-(?:0|[1-9]\d*)\.bin|(?:(?:frame|flow)-(?:0|[1-9]\d*)|manifest)\.damaged(?:\.[1-9]\d*)?)$/u;
+  /^(?:(?:frame|flow)-(?:0|[1-9]\d*)\.bin|manifest\.recovery|(?:(?:frame|flow)-(?:0|[1-9]\d*)|manifest)\.damaged(?:\.[1-9]\d*)?)$/u;

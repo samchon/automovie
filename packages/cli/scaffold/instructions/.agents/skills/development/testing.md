@@ -1,6 +1,8 @@
 # Testing
 
-Follow the [workflow](workflow.md) across every affected production and shared module. Write all new and affected tests with small typed inputs. Derive expectations from intended behavior or independent references. Preserve exact requirements. Never fit a tolerance to a failing result.
+Follow the [workflow](workflow.md) across every affected production and shared module. Write all new and affected tests with small typed inputs. Derive expectations from intended behavior or independent references.
+
+Preserve exact requirements. Never fit a tolerance to a failing result.
 
 - Check [spatial approximation errors](../optimization/spatial-error.md) independently of staging constraints.
 - When checking a staging constraint, use the statement's tolerance for the quantity or, if omitted, the staging default.

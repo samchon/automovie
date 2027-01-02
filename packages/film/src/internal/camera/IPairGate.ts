@@ -1,5 +1,6 @@
 import type {
   IAutoMovieQuaternion,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -7,6 +8,11 @@ import type {
 export interface IPairGate {
   /** Unit rays through the two picture points in the camera's frame. */
   readonly rays: readonly [IAutoMovieVector3, IAutoMovieVector3];
+  /** Requested picture coordinates before forming the near-plane rays. */
+  readonly picture?: {
+    readonly near: number;
+    readonly points: readonly [Readonly<IAutoMovieVector2>, Readonly<IAutoMovieVector2>];
+  };
   /** Angle between the rays in radians. */
   readonly angle: number;
   readonly theta: number;

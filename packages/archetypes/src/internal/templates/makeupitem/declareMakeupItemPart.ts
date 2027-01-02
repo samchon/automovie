@@ -1,3 +1,6 @@
+import { MAKEUP_ITEM_REFERENCE } from "./MAKEUP_ITEM_REFERENCE";
+import { MAKEUP_ITEM_BUILDS } from "./MAKEUP_ITEM_BUILDS";
+import { MAKEUP_ITEM_COLORS } from "./MAKEUP_ITEM_COLORS";
 import type {
   IAutoMovieColor,
   IAutoMovieModelDeclaration,
@@ -85,11 +88,11 @@ function lyingAxis(
 
 /** Declare a makeup brush, mascara tube or mascara wand on the origin. */
 export function declareMakeupItemPart(
-  params: AutoMovieArchetypeMakeupItem.IPartParams,
-  reference: typeof AutoMovieArchetypeMakeupItem.REFERENCE,
-  builds: typeof AutoMovieArchetypeMakeupItem.BUILDS,
-  defaultColors: typeof AutoMovieArchetypeMakeupItem.COLORS,
+  params: AutoMovieArchetypeMakeupItem.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeMakeupItem.REFERENCE = MAKEUP_ITEM_REFERENCE;
+  const builds: typeof AutoMovieArchetypeMakeupItem.BUILDS = MAKEUP_ITEM_BUILDS;
+  const defaultColors: typeof AutoMovieArchetypeMakeupItem.COLORS = MAKEUP_ITEM_COLORS;
   if (params.kind === "mascaraTube") {
     return mascaraTube(params, reference.mascaraTube, defaultColors);
   }

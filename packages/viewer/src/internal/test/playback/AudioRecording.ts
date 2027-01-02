@@ -14,6 +14,7 @@ export namespace AudioRecording {
 
   /** One started source. */
   export interface ISource {
+    onended?: (() => void) | null;
     buffer: AudioBuffer | null;
     loop: boolean;
     loopStart: number;
@@ -48,6 +49,9 @@ export namespace AudioRecording {
 
     /** Every stereo panner created, in order. */
     public readonly panners: IPanner[] = [];
+
+    /** Each gain's disconnect count, including naturally completed cues. */
+    public readonly gains: { disconnected: number }[] = [];
 
     /** How many times the device was closed. */
     public closed: number = 0;
@@ -129,9 +133,15 @@ export namespace AudioRecording {
       });
     }
 
-    /** Create a node that keeps nothing. */
+    /** Record every gain between a source and its panner. */
     public createGain(): object {
-      return { ...node(), gain: { value: 1 } };
+      const gain = { disconnected: 0 };
+      this.gains.push(gain);
+      return {
+        connect: (target: object): object => target,
+        disconnect: (): void => { ++gain.disconnected; },
+        gain: { value: 1 },
+      };
     }
 
     /** Create and keep a stereo panner node. */
@@ -168,10 +178,4 @@ export namespace AudioRecording {
     return { duration, numberOfChannels } as unknown as AudioBuffer;
   }
 
-  function node(): object {
-    return {
-      connect: (target: object): object => target,
-      disconnect: (): void => {},
-    };
-  }
 }

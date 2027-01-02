@@ -173,6 +173,37 @@ export const SupportLoadSolver4x4 = {
     return true;
   },
 
+  /**
+   * Test a four-entry column in original row order and update the factors only on success.
+   * The first three columns determine all row swaps and their multipliers.
+   */
+  factorLastColumn(column: Float64Array, lu: Float64Array, piv: Int32Array): boolean {
+    // The pivot rows retain the products used by the first two ratio checks.
+    let carried: number = 1;
+    let ratio: number = Math.abs(lu[4]! * lu[1]!) / Math.abs(lu[5]!);
+    if (ratio > carried) carried = ratio;
+    ratio = (Math.abs(lu[8]! * lu[2]!) + Math.abs(lu[9]! * lu[6]!)) / Math.abs(lu[10]!);
+    if (ratio > carried) carried = ratio;
+
+    const a03: number = column[piv[0]!]!;
+    const a13: number = column[piv[1]!]! - lu[4]! * a03;
+    const a23: number = column[piv[2]!]! - lu[8]! * a03 - lu[9]! * a13;
+    const a33: number =
+      column[piv[3]!]! - lu[12]! * a03 - lu[13]! * a13 - lu[14]! * a23;
+    const bestAbs: number = Math.abs(a33);
+    const taken: number =
+      Math.abs(lu[12]! * a03) + Math.abs(lu[13]! * a13) + Math.abs(lu[14]! * a23);
+    // Elimination can overflow the last pivot even with finite inputs.
+    if (bestAbs > PIVOT_ROUNDING * (taken * carried) && bestAbs < Infinity) {
+      lu[3] = a03;
+      lu[7] = a13;
+      lu[11] = a23;
+      lu[15] = a33;
+      return true;
+    }
+    return false;
+  },
+
   /** Solve `A * out = rhs` using factored `(lu, piv)` with zero allocations (safe when `out === rhs`). */
   solve4x4(
     lu: Float64Array,

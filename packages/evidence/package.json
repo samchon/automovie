@@ -6,6 +6,9 @@
     "node": ">=22.23.2"
   },
   "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "test": "vitest run",
     "build": "rimraf lib && ttsc",
@@ -40,8 +43,7 @@
       ".": {
         "types": "./lib/index.d.ts",
         "default": "./lib/index.js"
-      },
-      "./package.json": "./package.json"
+      }
     }
   },
   "dependencies": {

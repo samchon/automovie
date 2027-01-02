@@ -27,14 +27,18 @@ export function measureRecoveryPhotoScale(
   function tell(path: string, reason: string): void {
     errors.push(recoveryFinding(path, "refused", reason));
   }
-  const stated: number | null = siteUnitM !== null && siteUnitM > 0
+  const stated: number | null = siteUnitM !== null && siteUnitM > 0 && siteUnitM < Infinity
     ? siteUnitM
     : null;
   if (siteUnitM !== null && stated === null)
     tell("$input.siteUnitM", "Use a positive length in metres.");
+  function representable(value: number): boolean {
+    return value - value === 0;
+  }
   let lower: IBound | null = null,
     upper: IBound | null = null;
-  const spans: number[] = [];
+  const spans: (number | null)[] = new Array<number | null>(distances.length).fill(null);
+  const measured: boolean[] = new Array<boolean>(distances.length).fill(false);
   const logarithms: number[] = [];
   for (
     const [i, { between, distanceM, uncertaintyM, source, revision }] of
@@ -45,29 +49,47 @@ export function measureRecoveryPhotoScale(
         (value: number, k: number): number => value - between[0][k]!,
       ),
     );
-    spans.push(span);
     // Detects overflow of this code's own arithmetic.
-    if (span <= 0 || span === Infinity) {
+    const representableSpan: boolean = span > 0 && span < Infinity && representable(span);
+    if (!representableSpan) {
       tell(
         `$input.distances[${i}].between`,
         "Use two distinct sites with finite separation.",
       );
       continue;
     }
-    if (
-      !source.trim() || revision?.trim() === "" || distanceM <= 0 ||
-      (uncertaintyM !== null && (uncertaintyM < 0 || uncertaintyM >= distanceM))
-    ) {
+    spans[i] = span;
+    const usableMeasurement: boolean = source.trim().length > 0 &&
+      (revision === undefined || revision.trim().length > 0) &&
+      distanceM > 0 && distanceM < Infinity && representable(distanceM) &&
+      (uncertaintyM === null || (uncertaintyM >= 0 && uncertaintyM < distanceM && representable(uncertaintyM)));
+    if (!usableMeasurement) {
       tell(
         `$input.distances[${i}]`,
         "Check the source, revision, distance and error bound of the measurement.",
       );
       continue;
     }
-    logarithms.push(AutoMovieGeometryMath.log(distanceM / span));
+    const ratio: number = distanceM / span;
+    if (!(ratio > 0 && ratio < Infinity && representable(ratio))) {
+      tell(`$input.distances[${i}]`, "The measured ratio is outside the representable range.");
+      continue;
+    }
+    // Apply the length interval before division so nearly equal endpoints
+    // do not cancel after two independent quotients have rounded.
+    const bound: number = uncertaintyM ?? 0;
+    const least: number = (distanceM - bound) / span;
+    const sum: number = distanceM + bound;
+    // The sum may overflow even though the quotient is representable.
+    const most: number = sum === Infinity ? ratio + bound / span : sum / span;
+    if (!(least > 0 && least < Infinity && most > 0 && most < Infinity &&
+      representable(least) && representable(most))) {
+      tell(`$input.distances[${i}]`, "The error bound is outside the representable range.");
+      continue;
+    }
+    measured[i] = true;
+    logarithms.push(AutoMovieGeometryMath.log(ratio));
     if (uncertaintyM === null) continue;
-    const least: number = (distanceM - uncertaintyM) / span,
-      most: number = (distanceM + uncertaintyM) / span;
     if (lower === null || least > lower.value) lower = { value: least, source };
     if (upper === null || most < upper.value) upper = { value: most, source };
   }
@@ -95,10 +117,17 @@ export function measureRecoveryPhotoScale(
     if (against !== null)
       tell("$input.distances", `The length "${against.source}" contradicts the stated unit of the sites.`);
   }
+  // Within the rounding allowance we cannot establish a contradiction,
+  // but a reversed interval still supplies no common bounds.
+  if (lower !== null && upper !== null && lower.value > upper.value) {
+    tell("$input.distances", "Rounding leaves no representable common scale interval.");
+    lower = null;
+    upper = null;
+  }
   const metresPerUnit: number | null =
     stated ??
     (lower !== null && upper !== null
-      ? (lower.value + upper.value) / 2
+      ? lower.value + (upper.value - lower.value) / 2
       : logarithms.length === 0
         ? null
         : AutoMovieGeometryMath.exp(
@@ -108,15 +137,35 @@ export function measureRecoveryPhotoScale(
               0,
             ),
           ));
-  const value: AutoMovieRecoveryPhotoCalibration.IScale | null = metresPerUnit === null
+  const representableScale: boolean = metresPerUnit === null ||
+    (metresPerUnit > 0 && metresPerUnit < Infinity && representable(metresPerUnit));
+  if (!representableScale)
+    tell("$input.distances", "The measured lengths give an unrepresentable scale.");
+  const differencesM: (number | null)[] = [];
+  if (metresPerUnit !== null && representableScale) {
+    for (const [i, { distanceM }] of distances.entries()) {
+      if (!measured[i] || spans[i] === null) {
+        differencesM.push(null);
+        continue;
+      }
+      const scaled: number = spans[i]! * metresPerUnit;
+      const difference: number = scaled - distanceM;
+      if (!(scaled > 0 && scaled < Infinity && difference > -Infinity && difference < Infinity &&
+        representable(scaled) && representable(difference))) {
+        tell(`$input.distances[${i}]`, "The scaled length residual is outside the representable range.");
+        differencesM.push(null);
+        continue;
+      }
+      differencesM.push(difference);
+    }
+  }
+  const value: AutoMovieRecoveryPhotoCalibration.IScale | null = metresPerUnit === null || !representableScale
     ? null
     : {
         metresPerUnit,
         minimum: lower?.value ?? null,
         maximum: upper?.value ?? null,
-        differencesM: distances.map(
-          ({ distanceM }: AutoMovieRecoveryPhotoCalibration.IDistance, i: number): number => spans[i]! * metresPerUnit - distanceM,
-        ),
+        differencesM,
       };
   return errors.length === 0
     ? { success: true, value }

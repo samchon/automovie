@@ -577,6 +577,24 @@ describe("AutoMovieArchetypeShirt", (): void => {
     assert.ok(Math.abs(girth(large.value) - 1.28) < 1e-9, `${girth(large.value)}`);
   });
 
+  it("reports the collar stand and leaf limits in pattern order", () => {
+    const collar = { standHeight: 0, leafWidth: 0 };
+    const draft = AutoMovieArchetypeShirt.draft(undefined, params({ collar }));
+    assert.deepEqual(
+      draft.limits?.map(({ path }) => "$." + path).filter((path) =>
+        path === "$.collar.standHeight" || path === "$.collar.leafWidth"),
+      ["$.collar.standHeight", "$.collar.leafWidth"],
+    );
+    const cut = cutGarment(draft);
+    assert.ok(!cut.success);
+    // Compiler publishes findings in path order, independently of pattern order.
+    assert.deepEqual(
+      cut.errors.map(({ path }) => path).filter((path) =>
+        path === "$.collar.standHeight" || path === "$.collar.leafWidth"),
+      ["$.collar.leafWidth", "$.collar.standHeight"],
+    );
+  });
+
   it("meshes a collar as finely as its author states", (): void => {
     const collar = { standHeight: 0.03, leafWidth: 0.05 };
     const particles = (spacing?: number): number =>

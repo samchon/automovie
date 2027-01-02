@@ -51,12 +51,39 @@ export function catalogReading(
       }],
     });
     assert.ok(result.value?.placements.some(({ path }) => path[0] === "neighbor"));
-    if (result.success) return [];
-    const errors = result.errors.map(({ segments, reason }) => ({ segments, reason }));
-    assert.ok(errors.some(({ segments, reason }) =>
-      (option === "keepClear" ? segments.slice(-2).join("/") === "pieces/stand" :
-        option !== undefined && segments.includes(option)) && finding.test(reason)), JSON.stringify(errors));
-    return errors;
+    const environment = result.value!;
+    const routes = api.routeGraph(environment);
+    const draws = api.display(environment);
+    // Keep all fields, including feasibility, nested causes and witnesses.
+    const compileFindings = [
+      ...(result.success ? [] : result.errors),
+      ...(result.warnings ?? []),
+    ];
+    const routeFindings = [
+      ...(routes.success ? [] : routes.errors),
+      ...(routes.warnings ?? []),
+    ];
+    const drawFindings = [
+      ...(draws.success ? [] : draws.errors),
+      ...(draws.warnings ?? []),
+    ];
+    const entry = {
+      findings: compileFindings,
+      placements: environment.placements.map(({ id, path, iterations }) => ({ id, path, iterations })),
+      routes: {
+        links: routes.value ? routes.value.links.map(({ connectorId, from, to }) => ({ connectorId, from, to })) : null,
+        findings: routeFindings,
+      },
+      draws: {
+        placements: draws.value ? draws.value.map(({ placement }) => placement) : null,
+        findings: drawFindings,
+      },
+    };
+    if (result.success) return [entry];
+    assert.ok(compileFindings.some(({ segments, reason }) =>
+      (option === "keepClear" ? segments?.slice(-2).join("/") === "pieces/stand" :
+        option !== undefined && segments?.includes(option)) && finding.test(reason ?? "")), JSON.stringify(compileFindings));
+    return [entry];
   }
   const environment = requireFixture(api.compile(declaration));
   const positions = environment.placements.map(({ path, frame, bounds }) => ({ path, frame, bounds }));

@@ -152,6 +152,7 @@ describe("openCaptureSession", () => {
     const lines: string[] = [];
     const original: typeof console.error = console.error;
     console.error = (text: string): void => void lines.push(text);
+    let clock: number = 0;
     try {
       let tell: ((event: object) => void) | undefined;
       let heard: number = 0;
@@ -171,6 +172,7 @@ describe("openCaptureSession", () => {
         leave();
         tell!({ type: "statement", staging: "s01", part: "rounds", address: null, milliseconds: 1 });
         assert.equal(heard, 5);
+        clock = 5000;
         throw new Error("draw timeout");
       });
       fixture.page.exposeFunction = async (
@@ -180,7 +182,7 @@ describe("openCaptureSession", () => {
         tell = callback as unknown as (event: object) => void;
       };
       await assert.rejects(
-        openCaptureSession(fixture.host, { subject: "s01", props: null }),
+        openCaptureSession(fixture.host, { subject: "s01", props: null, now: () => clock }),
         /draw timeout/u,
       );
     } finally {
@@ -191,19 +193,17 @@ describe("openCaptureSession", () => {
       "cloth: s01 bake 5/5",
       "mount: s01 bake",
     ]);
-    assert.match(
-      lines[3]!,
-      /last reported "mount: s01 bake", \d+\.\d s before it failed.*120 s; --timeout-ms/u,
+    assert.equal(
+      lines[3],
+      'The draw page at http://127.0.0.1:5173/index.html last reported "mount: s01 bake", 5.0 s before it failed. It may be silent for 120 s; --timeout-ms sets another budget.',
     );
   });
 
   test("quotes the latest step of a stage when the session fails, though it was not printed", async () => {
     const lines: string[] = [];
     const original: typeof console.error = console.error;
-    const now = performance.now;
     console.error = (text: string): void => void lines.push(text);
     // One instant, so every step between the first and the last shares its line.
-    performance.now = (): number => 0;
     try {
       let tell: ((event: object) => void) | undefined;
       const fixture: IFixture = createFixture(async (props): Promise<never> => {
@@ -220,12 +220,11 @@ describe("openCaptureSession", () => {
         tell = callback as unknown as (event: object) => void;
       };
       await assert.rejects(
-        openCaptureSession(fixture.host, { subject: "s01", props: null }),
+        openCaptureSession(fixture.host, { subject: "s01", props: null, now: () => 0 }),
         /draw timeout/u,
       );
     } finally {
       console.error = original;
-      performance.now = now;
     }
     assert.equal(lines[0], "cloth: s01 bake 2/5");
     assert.match(lines[1]!, /last reported "cloth: s01 bake 3\/5"/u);

@@ -438,7 +438,11 @@ function readBends(
   const { matrix, numeric: numericPulls } = fixedBends(problem, state, pulls, steps);
   if (numericPulls.size === 0) return { matrix, fixed };
   const numericShares = new Map<string, number>();
-  for (const [row, share] of numericPulls) numericShares.set(rowKeys.get(row)!, share);
+  let needsPair: boolean = false;
+  for (const [row, share] of numericPulls) {
+    numericShares.set(rowKeys.get(row)!, share);
+    if (row.pair !== -1) needsPair = true;
+  }
 
   const activeMask: Uint8Array | null = activePullUnknowns(problem, numericPulls);
   const activeOpen: readonly number[] =
@@ -455,7 +459,7 @@ function readBends(
       if (one !== 0) here[unknown] = here[unknown]! + share * one;
     }
   }
-  const slopeAt = (at: IPoseState): Float64Array | null => {
+  const slopeAt = (at: Pick<IPoseState, "rows">): Float64Array | null => {
     const slope: Float64Array = new Float64Array(size);
     let found: number = 0;
     visitRows(at, ({ change }, key): void => {
@@ -478,7 +482,7 @@ function readBends(
   const readAt = (step: Float64Array): Float64Array | null => {
     const pose = movePose(problem, state.pose, step);
     return partial === null
-      ? slopeAt(readState(problem, pose, undefined, true))
+      ? slopeAt(readState(problem, pose, undefined, needsPair ? true : "nonPairSlopes"))
       : partial(pose);
   };
   let inside: { readonly step: Float64Array; readonly slope: Float64Array | null } | undefined;

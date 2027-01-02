@@ -1,9 +1,9 @@
+import { PAPER_REFERENCE } from "../../internal/templates/props-equipment/table-prop-parts/PAPER_REFERENCE";
+import { selectPaperPart } from "../../internal/templates/props-equipment/table-prop-parts/selectPaperPart";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 import { PAPER_COLORS } from "../../internal/templates/props-equipment/handheld-accessories/PAPER_COLORS";
 import { STATIONERY_DRAW_BANDS } from "../../internal/templates/props-equipment/handheld-accessories/STATIONERY_DRAW_BANDS";
 import { STATIONERY_DRAW_UNITS } from "../../internal/templates/props-equipment/handheld-accessories/STATIONERY_DRAW_UNITS";
-import { declareFoldedMapPart } from "../../internal/templates/props-equipment/table-prop-parts/declareFoldedMapPart";
-import { declarePaperSheetPart } from "../../internal/templates/props-equipment/table-prop-parts/declarePaperSheetPart";
 
 /** Constructs a loose sheet or a map with hinged panels. */
 export namespace AutoMovieArchetypePaper {
@@ -16,10 +16,8 @@ export namespace AutoMovieArchetypePaper {
    * a control. A measured sheet hangs from its grip. Another size weighs as
    * paper of the reference's density unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return params.format === "foldedMap"
-      ? declareFoldedMapPart(params, REFERENCE.foldedMap)
-      : declarePaperSheetPart(params, REFERENCE.sheet);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return selectPaperPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -160,8 +158,5 @@ export namespace AutoMovieArchetypePaper {
   export const REFERENCE: Readonly<{
     sheet: Readonly<Record<Dimension, number>>;
     foldedMap: Readonly<Pick<IFoldedMapParams, "thickness" | "mass">>;
-  }> = {
-    sheet: { width: 0.21, length: 0.297, thickness: 0.0001, mass: 0.00499 },
-    foldedMap: { thickness: 0.007, mass: 0.089 },
-  };
+  }> = PAPER_REFERENCE;
 }

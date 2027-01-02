@@ -5,7 +5,12 @@ import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { faultyCases } from "./internal/faultyCases";
 
 const REFERENCE = AutoMovieArchetypeTurnstile.REFERENCE;
-const ARMS = ["arm-0", "arm-1", "arm-2"] as const;
+// The three copies share a leaf name. Select each by its full compiled id.
+const ARMS = [
+  "drawn:rotor:arms[arm0]:arm:arm",
+  "drawn:rotor:arms[arm1]:arm:arm",
+  "drawn:rotor:arms[arm2]:arm:arm",
+] as const;
 
 const tripod = (
   change: Partial<Record<keyof AutoMovieArchetypeTurnstile.IReference["tripod"], number>> = {},
@@ -66,7 +71,7 @@ const levelArm = (arm: string): IArchetypePromise => ({
   name: `${arm} bars the passage level`,
   read: {
     type: "distance",
-    from: { parts: ["head"] },
+    from: { parts: ["body-head"] },
     to: { parts: [arm] },
     along: "y",
   },
@@ -80,7 +85,7 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => tripod(),
     promises: [
       RESTING_PROMISE,
-      levelArm("arm-0"),
+      levelArm(ARMS[0]),
       {
         name: "the level arm lies at its stated height",
         read: {
@@ -98,12 +103,12 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
         equals: 0,
         within: 1e-6,
       },
-      ...(["arm-1", "arm-2"] as const).map(
+      ...([ARMS[1], ARMS[2]] as const).map(
         (arm): IArchetypePromise => ({
           name: `${arm} hangs below the level arm`,
           read: {
             type: "distance",
-            from: { parts: ["arm-0"] },
+            from: { parts: [ARMS[0]] },
             to: { parts: [arm] },
             along: "y",
           },
@@ -124,14 +129,14 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "turnstile-tripod-pushed": {
     create: () => tripod(),
-    state: { barrierArm: 30 },
+    state: { "drawn:release": 1, "drawn:barrierArm": 30 },
     promises: [
       {
         name: "a walk toward +Z pushes the level arm forward",
         read: {
           type: "distance",
-          from: { parts: ["head"] },
-          to: { parts: ["arm-0"] },
+          from: { parts: ["body-head"] },
+          to: { parts: [ARMS[0]] },
           along: "z",
         },
         least: 0.05,
@@ -140,11 +145,11 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "turnstile-tripod-arm-straight-down": {
     create: () => tripod(),
-    state: { barrierArm: 60 },
+    state: { "drawn:release": 1, "drawn:barrierArm": 60 },
     promises: [
       {
         name: "no arm touches the cabinet it passes",
-        read: { type: "gap", from: ARMS, to: ["cabinet-right"] },
+        read: { type: "gap", from: ARMS, to: ["body-rightCabinet"] },
         least: 0.02,
       },
       {
@@ -156,8 +161,8 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "turnstile-tripod-next-arm": {
     create: () => tripod(),
-    state: { barrierArm: 120 },
-    promises: [levelArm("arm-2")],
+    state: { "drawn:release": 1, "drawn:barrierArm": 120 },
+    promises: [levelArm(ARMS[2])],
   },
   "turnstile-flap-rest": {
     create: () => flap(),
@@ -167,8 +172,8 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the closed leaves leave their gap",
         read: {
           type: "distance",
-          from: { parts: ["leaf-right"], align: { x: "max" } },
-          to: { parts: ["leaf-left"], align: { x: "min" } },
+          from: { parts: ["rightPaddleLeaf-pane"], align: { x: "max" } },
+          to: { parts: ["leftPaddleLeaf-pane"], align: { x: "min" } },
           along: "x",
         },
         equals: { read: { type: "dimension", id: "leafGap" } },
@@ -178,7 +183,7 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the leaves clear the floor by their stated height",
         read: {
           type: "extent",
-          parts: ["leaf-left", "leaf-right"],
+          parts: ["leftPaddleLeaf-pane", "rightPaddleLeaf-pane"],
           along: "y",
           end: "min",
         },
@@ -189,7 +194,7 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "turnstile-flap-open": {
     create: () => flap(),
-    state: { leftPaddleLeaf: 90, rightPaddleLeaf: 90 },
+    state: { "drawn:release": 1, "drawn:leftPaddleLeaf": 90, "drawn:rightPaddleLeaf": 90 },
     promises: [
       ...(["left", "right"] as const).flatMap(
         (side): readonly IArchetypePromise[] => [
@@ -197,8 +202,8 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
             name: `the open ${side} leaf stands beside its cabinet`,
             read: {
               type: "gap",
-              from: [`leaf-${side}`],
-              to: [`cabinet-${side}`],
+              from: [`${side}PaddleLeaf-pane`],
+              to: [`body-${side}Cabinet`],
             },
             least: 0.01,
           },
@@ -206,8 +211,8 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
             name: `the open ${side} leaf points forward`,
             read: {
               type: "distance",
-              from: { parts: [`post-${side}`] },
-              to: { parts: [`leaf-${side}`] },
+              from: { parts: [`${side}PaddleLeaf-post`] },
+              to: { parts: [`${side}PaddleLeaf-pane`] },
               along: "z",
             },
             least: 0.1,
@@ -218,8 +223,8 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the open leaves leave the whole corridor free",
         read: {
           type: "distance",
-          from: { parts: ["leaf-right"], align: { x: "max" } },
-          to: { parts: ["leaf-left"], align: { x: "min" } },
+          from: { parts: ["rightPaddleLeaf-pane"], align: { x: "max" } },
+          to: { parts: ["leftPaddleLeaf-pane"], align: { x: "min" } },
           along: "x",
         },
         least: { read: { type: "size", site: "passageCorridor", of: "width" } },
@@ -228,16 +233,16 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "turnstile-flap-past-stop": {
     create: () => flap(),
-    state: { leftPaddleLeaf: 91 },
+    state: { "drawn:release": 1, "drawn:leftPaddleLeaf": 91 },
     faults: true,
   },
   "turnstile-own-tripod": {
     create: () => tripod(OWN_TRIPOD),
-    state: { barrierArm: 60 },
+    state: { "drawn:release": 1, "drawn:barrierArm": 60 },
     promises: [
       {
         name: "no arm touches the cabinet it passes",
-        read: { type: "gap", from: ARMS, to: ["cabinet-right"] },
+        read: { type: "gap", from: ARMS, to: ["body-rightCabinet"] },
         least: 0.02,
       },
       {
@@ -261,7 +266,7 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the body starts on its own plinth",
         read: {
           type: "extent",
-          parts: ["cabinet-left", "cabinet-right"],
+          parts: ["body-leftCabinet", "body-rightCabinet"],
           along: "y",
           end: "min",
         },
@@ -272,7 +277,7 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the lid closes the cabinet at its stated height",
         read: {
           type: "extent",
-          parts: ["lid-left", "lid-right"],
+          parts: ["body-leftLid", "body-rightLid"],
           along: "y",
           end: "max",
         },
@@ -314,7 +319,7 @@ export const turnstileCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "turnstile-leaf-thicker-than-its-post": [
       { leafThickness: 0.05 },
-      "leaf-left",
+      "leftPaddleLeaf-pane",
     ],
     "turnstile-leaves-without-a-passage": [
       { leafGap: 0.6 },

@@ -269,6 +269,10 @@ export function solveSheetRest(
   let boxes: Float64Array = NONE;
   /** The tree of the request, fitted to these boxes. The solids stand, so it is fitted once. */
   let tree: IBoxTree | undefined;
+  let projection: ILooseSweep | undefined;
+  // Once accepted, the projected trial becomes the next immutable
+  // backing reference. Its crossing names remain valid until then.
+  let acceptedCrossings: readonly string[] | undefined;
   for (let look: number = 0; look < LOOKS && budget.left >= 0; ++look) {
     // What gets faster goes by the square of the time. A step that was held back tells nothing about the way of the next one.
     // What a tie draws together goes as far as the tie lets it, whatever way the last step went.
@@ -276,8 +280,10 @@ export function solveSheetRest(
       roam =
         Math.min(most, Math.max(distance, roam / 4, Math.min(most / 2, openOf()), (2 * goneFrom(looked) * seconds * seconds) / (took * took)));
     if (look > 0) arrive();
-    else meet();
-    spread();
+    else {
+      meet();
+      spread();
+    }
     if (look > 0) {
       const rest: ISheetRest | null = checkStep();
       if (rest) return rest;
@@ -307,7 +313,8 @@ export function solveSheetRest(
     /** How much of its way a step may go. */
     let share: number = 1;
     let begun: number = 0;
-    relaxing.look(now, places);
+    // Without welds each point was numbered as its own node, in order.
+    relaxing.look(count === points ? places : now, places);
     for (;; ++begun) {
       if (budget.left < 0) return leave();
       relaxing.pace(speeds, seconds);
@@ -392,7 +399,6 @@ export function solveSheetRest(
   /** Project the final trial even when the work budget ran out before a complete step. */
   function leave(): ISheetRest {
     arrive();
-    spread();
     const rest: ISheetRest | null = budget.left >= 0 ? checkStep() : null;
     return rest ?? { places: now, moves: fastest };
   }
@@ -404,9 +410,13 @@ export function solveSheetRest(
   function arrive(): void {
     went.set(places);
     meet();
-    // `looked` never changes during backing, so list its crossings at most once per `arrive`.
     let before: ReadonlySet<string> | undefined;
-    for (let back: number = 1; crossesAnew(); ++back) {
+    for (let back: number = 1;; ++back) {
+      const found = listCrossed(places);
+      if (!crossesAnew(found)) {
+        acceptedCrossings = found;
+        return;
+      }
       for (let k: number = 0; k < went.length; ++k)
         went[k] = looked[k]! + (back < BACKS ? (went[k]! - looked[k]!) / 2 : 0);
       places.set(went);
@@ -415,14 +425,20 @@ export function solveSheetRest(
       meet();
       if (back < BACKS) continue;
       places.set(looked);
+      spread();
       return;
     }
 
     /** Whether an edge goes through a triangle that it did not go through at the last look. */
-    function crossesAnew(): boolean {
-      const found: readonly string[] = listCrossed(places);
+    function crossesAnew(found: readonly string[]): boolean {
       if (found.length === 0) return false;
-      const prior: ReadonlySet<string> = before ?? (before = new Set(listCrossed(looked)));
+      if (acceptedCrossings === undefined) {
+        acceptedCrossings = listCrossed(looked);
+        // The trial scan already filled now, except when this first comparison overwrote it.
+        spread();
+      }
+      if (!acceptedCrossings.length) return true;
+      const prior: ReadonlySet<string> = before ?? (before = new Set(acceptedCrossings));
       return found.some((name) => !prior.has(name));
     }
   }
@@ -713,10 +729,12 @@ export function solveSheetRest(
         lay(node, levels, false);
       }
       spread();
-      const sweep: ILooseSweep = {
+      // The projection and its force accumulator belong to this solve.
+      // No crossing reader from pressFacets escapes the static projection.
+      projection ??= {
         length: 1,
         places: now,
-        before: now.slice(),
+        before: new Float64Array(now.length),
         lightness: span!.lightness,
         forces: new Float64Array(3 * points),
         states: state.rigids,
@@ -724,10 +742,12 @@ export function solveSheetRest(
         thrusts: NONE,
         moved: NONE,
       };
+      projection.before.set(now);
+      projection.forces.fill(0);
       pressFacets({
         one,
         meshes: span!,
-        sweep,
+        sweep: projection,
         from: state,
         kept: state,
         end: start,

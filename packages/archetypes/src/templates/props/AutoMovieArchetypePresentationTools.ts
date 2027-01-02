@@ -1,9 +1,8 @@
+import { PRESENTATION_TOOLS_CHOICES } from "../../internal/templates/presentation-tools/device-forms/PRESENTATION_TOOLS_CHOICES";
+import { PRESENTATION_TOOLS_REFERENCE } from "../../internal/templates/presentation-tools/device-forms/PRESENTATION_TOOLS_REFERENCE";
+import { selectPresentationToolsPart } from "../../internal/templates/presentation-tools/device-forms/selectPresentationToolsPart";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/presentation-tools/authored-measures/kindsOf";
-import { declareBoardEraserPart } from "../../internal/templates/presentation-tools/device-forms/declareBoardEraserPart";
-import { declareLaserPointerPart } from "../../internal/templates/presentation-tools/device-forms/declareLaserPointerPart";
-import { declareMarkerCapPart } from "../../internal/templates/presentation-tools/device-forms/declareMarkerCapPart";
-import { declareMarkerPart } from "../../internal/templates/presentation-tools/device-forms/declareMarkerPart";
+
 import { PRESENTATION_BUILD } from "../../internal/templates/presentation-tools/presentation-tools/PRESENTATION_BUILD";
 import { PRESENTATION_COLORS } from "../../internal/templates/presentation-tools/presentation-tools/PRESENTATION_COLORS";
 import { PRESENTATION_UNITS } from "../../internal/templates/presentation-tools/presentation-tools/PRESENTATION_UNITS";
@@ -23,17 +22,7 @@ export namespace AutoMovieArchetypePresentationTools {
    * states it.
    */
   export function part(params: IPartParams): IAutoMoviePartAssembly {
-    const build: IBuild = { ...BUILD, ...params.build };
-    switch (params.kind) {
-      case "whiteboardMarker":
-        return declareMarkerPart(params, REFERENCE.whiteboardMarker, build);
-      case "whiteboardMarkerCap":
-        return declareMarkerCapPart(params, REFERENCE.whiteboardMarkerCap, build);
-      case "boardEraser":
-        return declareBoardEraserPart(params, REFERENCE.boardEraser, build);
-      case "laserPointer":
-        return declareLaserPointerPart(params, REFERENCE.laserPointer, build);
-    }
+    return selectPresentationToolsPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -204,44 +193,8 @@ export namespace AutoMovieArchetypePresentationTools {
   };
 
   /** One size of each kind, in metres and kilograms; an estimate. */
-  export const REFERENCE = {
-    whiteboardMarker: {
-      length: 0.11,
-      diameter: 0.018,
-      tipLength: 0.008,
-      mass: 0.016,
-    },
-    whiteboardMarkerCap: {
-      diameter: 0.018,
-      tipLength: 0.008,
-      capLength: 0.03,
-      mass: 0.004,
-    },
-    boardEraser: {
-      length: 0.14,
-      width: 0.055,
-      bodyHeight: 0.025,
-      feltThickness: 0.01,
-      mass: 0.08,
-    },
-    laserPointer: {
-      length: 0.13,
-      diameter: 0.014,
-      buttonDiameter: 0.007,
-      buttonTravel: 0.001,
-      mass: 0.05,
-    },
-  } as const satisfies Readonly<
-    Record<Kind, Readonly<Partial<Record<Dimension, number>>>>
-  >;
+  export const REFERENCE = PRESENTATION_TOOLS_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    kind: kindsOf<Kind>({
-      whiteboardMarker: true,
-      whiteboardMarkerCap: true,
-      boardEraser: true,
-      laserPointer: true,
-    }),
-  } as const;
+  export const CHOICES = PRESENTATION_TOOLS_CHOICES;
 }

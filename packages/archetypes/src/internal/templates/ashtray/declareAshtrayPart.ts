@@ -1,3 +1,6 @@
+import { ASHTRAY_MODELS } from "./ASHTRAY_MODELS";
+import { ASHTRAY_BUILD } from "./ASHTRAY_BUILD";
+import { ASHTRAY_COLORS } from "./ASHTRAY_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -21,17 +24,17 @@ function matter(kind: AutoMovieArchetypeMatter.Kind, allocated: boolean, color: 
 
 /** A glass ashtray whose rim rises between notches, each notch bottom a `rest-N` site. */
 export function declareAshtrayPart(
-  params: AutoMovieArchetypeAshtray.IPartParams,
-  models: typeof AutoMovieArchetypeAshtray.MODELS,
-  build: typeof AutoMovieArchetypeAshtray.BUILD,
-  defaultColors: typeof AutoMovieArchetypeAshtray.COLORS,
+  params: AutoMovieArchetypeAshtray.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const models: typeof AutoMovieArchetypeAshtray.MODELS = ASHTRAY_MODELS;
+  const build: typeof AutoMovieArchetypeAshtray.BUILD = ASHTRAY_BUILD;
+  const defaultColors: typeof AutoMovieArchetypeAshtray.COLORS = ASHTRAY_COLORS;
   const model: AutoMovieArchetypeAshtray.Model = params.model ?? "nachtmann";
   const figures = models[model];
   const diameter: Measure = params.diameter ?? figures.diameter ?? 0.1;
   const height: Measure = params.height ?? figures.height ?? 0.03;
   const wall: Measure = params.wall ?? build.wall;
-  const floor: Measure = params.wall ?? build.floor;
+  const floor: Measure = build.floor;
   const notches = { ...build.notches, ...params.notches };
   const authored: boolean =
     params.diameter !== undefined ||
@@ -136,7 +139,7 @@ export function declareAshtrayPart(
               AutoMovieArchetypeMeasure.product([middle, sinNotch]),
             ],
             out: [0, 1, 0],
-            along: [AutoMovieArchetypeMeasure.difference(0, sinNotch), 0, cosNotch],
+            along: [cosNotch, 0, sinNotch],
           },
           surface: {
             type: "rectangle",

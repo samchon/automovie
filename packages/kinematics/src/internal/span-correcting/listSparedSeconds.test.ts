@@ -20,4 +20,9 @@ describe("The seconds that may be left to the way through the others", (): void 
     // A name one step of the number line away names the same second.
     assert.deepEqual([...listSparedSeconds(span, [1.199, 1.217], [1.217 + Number.EPSILON])], [1.199]);
   });
+
+  test("when all three nearby times are named none is spared", (): void => {
+    assert.deepEqual([...listSparedSeconds(span, [1.199, 1.206, 1.217], [1.199, 1.206, 1.217])], []);
+    assert.deepEqual([...listSparedSeconds(span, [1.199, 1.206, 1.217], [1.206])], [1.199, 1.217]);
+  });
 });

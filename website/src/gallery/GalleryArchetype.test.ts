@@ -24,6 +24,36 @@ test("two gallery builds in one live session reuse the book's compiled products"
 });
 
 describe("GalleryArchetype compiler-backed adapter", () => {
+  test("a borrowed session agrees with independent book builds after inherited state, refusal and undo", () => {
+    const compiler = new AutoMovieCompiler();
+    const request = { subject: "createBook", variant: "", seed: 1, affordances: true };
+    const inherited: Record<string, number> = Object.create({ hinge: 9999 });
+    const states: Record<string, number>[] = [inherited, { hinge: 90 }, { hinge: 9999 }, { hinge: 0 }, {}];
+    try {
+      for (const state of states) {
+        const retained = GalleryArchetype.build({ ...request, state }, compiler);
+        const fresh = GalleryArchetype.build({ ...request, state: { ...state } });
+        assert.equal(retained.success, fresh.success);
+        assert.equal(retained.success, !Object.hasOwn(state, "hinge") || state["hinge"] !== 9999);
+        if (!retained.success && !fresh.success) assert.deepEqual(retained.errors, fresh.errors);
+        assert.deepEqual(retained.warnings, fresh.warnings);
+        assert.ok(retained.value && fresh.value);
+        const left = retained.value.archetype;
+        const right = fresh.value.archetype;
+        assert.deepEqual(retained.value.view, fresh.value.view);
+        assert.deepEqual(left.parts, right.parts);
+        assert.deepEqual(left.affordances, right.affordances);
+        assert.ok(left.reader.close && right.reader.close);
+        left.reader.close();
+        assert.equal(left.reader.read({ type: "pose", state: {} }).success, false);
+        assert.equal(right.reader.read({ type: "pose", state: {} }).success, true);
+        right.reader.close();
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("builds and poses an articulated archetype and publishes joint travel ranges from the model reader", () => {
     const rest = GalleryArchetype.build({
       subject: "createBook",

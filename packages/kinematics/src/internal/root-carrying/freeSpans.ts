@@ -30,6 +30,8 @@ export function freeSpans(timed: ITimed): readonly ILooseRequest.IMember[] {
   const able: readonly boolean[] = staging.bodies.map(
     ({ fixed, rig }) => !fixed && isWeighed(rig, passes.weighRig?.(rig).masses),
   );
+  // Both releases and loose holds can free only a movable root with mass.
+  if (!able.includes(true)) return [];
   const ruled: readonly { readonly body: number; readonly interval: IAutoMovieMotionInterval }[] = [
     ...rootSections(timed, true).filter(({ by }) => by === "base" || typeof by === "object"),
     ...rolling.led,

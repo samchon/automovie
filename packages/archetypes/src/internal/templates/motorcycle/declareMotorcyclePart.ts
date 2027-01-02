@@ -11,6 +11,7 @@ import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCourse } from "../../../templates/mechanisms/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeBandRoll } from "../../../primitives/physics/AutoMovieArchetypeBandRoll";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
@@ -18,6 +19,8 @@ import type { AnyMotorcyclePartInput } from "./AnyMotorcyclePartInput";
 import type { E } from "./E";
 import { MOTORCYCLE_BUILD } from "./MOTORCYCLE_BUILD";
 import { MOTORCYCLE_COLORS } from "./MOTORCYCLE_COLORS";
+import { MOTORCYCLE_LEAN } from "./MOTORCYCLE_LEAN";
+import { MOTORCYCLE_UNITS } from "./MOTORCYCLE_UNITS";
 import { MOTORCYCLE_MODELS } from "./MOTORCYCLE_MODELS";
 import type { MotorcycleColored } from "./MotorcycleColored";
 import type { MotorcycleDimension } from "./MotorcycleDimension";
@@ -242,7 +245,7 @@ export function declareMotorcyclePart(params: AnyMotorcyclePartInput = { kind: "
   const rod = (owner: string, key: string, r: E, from: Pt, to: Pt, matter: AutoMovieArchetypeMatter.Matter) =>
     addLeaf(owner, key, { type: "strut", from: anchor(from), to: anchor(to), radius: r }, matter);
   const crossing = (owner: string, key: string, r: E, at: Pt, hw: E, matter: AutoMovieArchetypeMatter.Matter) =>
-    addLeaf(owner, key, { type: "tube", stations: [{ y: 0, outer: r, inner: 0 }, { y: prod(2, hw), outer: r, inner: 0 }] }, matter, AutoMovieArchetypeLocalFrame.facing([diff(at[0], hw), at[1], at[2]], [1, 0, 0]));
+    addLeaf(owner, key, { type: "tube", stations: [{ y: 0, outer: r, inner: 0 }, { y: prod(2, hw), outer: r, inner: 0 }] }, matter, AutoMovieArchetypeLocalFrame.facing([diff(at[0], hw), at[1], at[2]], [1, 0, 0], [0, 0, 1]));
   const block = (owner: string, key: string, a: Pt, b: Pt, matter: AutoMovieArchetypeMatter.Matter) =>
     addLeaf(owner, key, { type: "box", width: diff(b[0], a[0]), height: diff(b[1], a[1]), depth: diff(b[2], a[2]) }, matter, idFrame([half(sum(a[0], b[0])), half(sum(a[1], b[1])), half(sum(a[2], b[2]))]));
 
@@ -342,14 +345,14 @@ export function declareMotorcyclePart(params: AnyMotorcyclePartInput = { kind: "
     addLeaf(spin, "hub", { type: "tube", stations: [{ y: 0, outer: hubR, inner: spindle }, { y: tw, outer: hubR, inner: spindle }] }, alloyM, nearFrame);
     const spokeId = `${spin}-spoke`;
     frames[spin]![`m-${spokeId}`] = AutoMovieArchetypeLocalFrame.port(wFrame, "support");
-    uses[spokeId] = AutoMovieArchetypePart.use(
-      AutoMovieArchetypePart.leaf({
-        element: { ...alloyM, shape: { type: "strut", from: anchor([0, 0, 0]), to: anchor([0, rimInner, 0]), radius: half(spokeDiameter) } },
+    uses[spokeId] = AutoMovieArchetypePart.use(AutoMovieArchetypeCourse.part({
+      member: AutoMovieArchetypePart.leaf({
+        element: { ...alloyM, shape: { type: "strut", from: anchor([0, 0, 0]), to: anchor([0, 0, rimInner]), radius: half(spokeDiameter) } },
         ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
       }),
-      { course: { shape: { type: "circle" }, count: spokes, least: 3 } },
-    );
-    joins[spokeId] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(spin, `m-${spokeId}`), AutoMovieArchetypePart.ref(spokeId, "origin"));
+      course: { shape: { type: "circle" }, count: spokes, least: 3 },
+    }));
+    joins[spokeId] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(spin, `m-${spokeId}`), AutoMovieArchetypePart.ref(spokeId, "base"));
     joins[spin] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref(owner, `${spin}Pivot`), AutoMovieArchetypePart.ref(spin, "root"), "endless");
     controls[spin] = { joint: spin };
     pubPorts[`${spin}Mark`] = AutoMovieArchetypePart.ref(spin, `${spin}Mark`);
@@ -370,7 +373,23 @@ export function declareMotorcyclePart(params: AnyMotorcyclePartInput = { kind: "
     uses[owner] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(ports, frameSites[owner]));
   }
   const channels: IAutoMovieRigChannel[] = [];
+  // Publish the same fork and axle measures on either chassis. The board's
+  // shield law belongs to its own nested draw and keeps its occurrence path.
+  const chassis = {
+    draw: AutoMovieArchetypeDraw.draw({
+      family: kind,
+      units: {
+        wheelbase: MOTORCYCLE_UNITS.wheelbase,
+        frontWheelDiameter: MOTORCYCLE_UNITS.frontWheelDiameter,
+        wheelDiameter: MOTORCYCLE_UNITS.wheelDiameter,
+        rake: MOTORCYCLE_UNITS.rake,
+        lean: MOTORCYCLE_UNITS.lean,
+      },
+    }),
+    bindings: { wheelbase, frontWheelDiameter, wheelDiameter, rake, lean: MOTORCYCLE_LEAN },
+  };
   const assembly = AutoMovieArchetypePart.assemble({
+    ...(!board ? chassis : {}),
     base: "body",
     uses,
     joins,
@@ -398,8 +417,8 @@ export function declareMotorcyclePart(params: AnyMotorcyclePartInput = { kind: "
   });
 
   if (!board) return assembly;
-  // Note: uses.drawn is retained because IAutoMoviePartAssembly has no assembly-level `bindings` field.
   return AutoMovieArchetypePart.assemble({
+    ...chassis,
     base: "drawn",
     uses: {
       drawn: AutoMovieArchetypePart.use(assembly, {

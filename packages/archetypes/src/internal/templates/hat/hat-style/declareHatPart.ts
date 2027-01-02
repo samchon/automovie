@@ -1,3 +1,4 @@
+import { HAT_REFERENCE } from "./HAT_REFERENCE";
 import type {
   IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
@@ -31,9 +32,9 @@ const { plus, less, times } = MEASURE;
 
 /** Declare a brimmed hat, baseball cap or knitted beanie standing on `y = 0`, front along `+Z`. */
 export function declareHatPart(
-  params: AutoMovieArchetypeHat.IPartParams,
-  reference: typeof AutoMovieArchetypeHat.REFERENCE,
+  params: AutoMovieArchetypeHat.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeHat.REFERENCE = HAT_REFERENCE;
   if (params.style === "baseballCap") {
     return declareBaseballCapPart(params, reference.baseballCap);
   }

@@ -12,6 +12,7 @@ import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCourse } from "../../../templates/mechanisms/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeFinish } from "../../../primitives/shapes/AutoMovieArchetypeFinish";
@@ -90,20 +91,20 @@ export function declareMovingWalkwayPart(params: AutoMovieArchetypeMovingWalkway
     entryLanding: AutoMovieArchetypePart.use(boxLeaf(across, plate, landing, "steel", colors.landings, 2, { drawing: SHEET_DRAWING })),
     exitLanding: AutoMovieArchetypePart.use(boxLeaf(across, plate, landing, "steel", colors.landings, 2, { drawing: SHEET_DRAWING })),
     soffit: AutoMovieArchetypePart.use(boxLeaf(across, skirt.thickness, sum([length, mul([2, landing])]), "steel", colors.skirts, 3)),
-    pallets: AutoMovieArchetypePart.course(
-      AutoMovieArchetypePart.use(boxLeaf(width, plate, pitch, "steel", colors.pallets, 0.4)),
-      {
+    pallets: AutoMovieArchetypePart.use(AutoMovieArchetypeCourse.part({
+      member: AutoMovieArchetypePart.use(boxLeaf(width, plate, pitch, "steel", colors.pallets, 0.4)),
+      course: {
         shape: { type: "line", along: "z", align: "min", length, space: "evenly" },
         spacing: { least: pitch },
         first: 1,
       },
-    ),
+    })),
   };
   const joins: Record<string, IAutoMoviePartFixed> = {
     entryLanding: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("truss", "entryLanding"), AutoMovieArchetypePart.ref("entryLanding", "origin")),
     exitLanding: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("truss", "exitLanding"), AutoMovieArchetypePart.ref("exitLanding", "origin")),
     soffit: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("truss", "soffit"), AutoMovieArchetypePart.ref("soffit", "origin")),
-    pallets: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("truss", "pallets"), AutoMovieArchetypePart.ref("pallets", "origin")),
+    pallets: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("truss", "pallets"), AutoMovieArchetypePart.ref("pallets", "base")),
   };
   for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
     const sx: M = mul([sign, railX]);
@@ -161,9 +162,9 @@ export function declareMovingWalkwayPart(params: AutoMovieArchetypeMovingWalkway
       rightHandrail: AutoMovieArchetypePart.ref("truss", "rightHandrail"),
     },
     sites: {
-      entryLanding: AutoMovieArchetypePart.ref("truss", "entrySite"),
-      exitLanding: AutoMovieArchetypePart.ref("truss", "exitSite"),
-      band: AutoMovieArchetypePart.ref("truss", "bandSite"),
+      entryLanding: AutoMovieArchetypePart.ref("truss", "entryLanding"),
+      exitLanding: AutoMovieArchetypePart.ref("truss", "exitLanding"),
+      band: AutoMovieArchetypePart.ref("truss", "band"),
       leftHandrail: AutoMovieArchetypePart.ref("truss", "leftHandrail"),
       rightHandrail: AutoMovieArchetypePart.ref("truss", "rightHandrail"),
     },

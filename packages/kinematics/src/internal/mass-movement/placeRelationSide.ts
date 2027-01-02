@@ -49,6 +49,20 @@ export function placeRelationSide(
   side: AutoMovieCompilerSide = "right",
 ): IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> {
   const { staging, schedule, pieces } = source;
+  const links: (Sweep | null)[] = [];
+  const warnings: StagedFinding[] = [];
+  const kept: AutoMovieKinematicsFrameReading.IKept[] = [];
+  // Every sample of a fixed contact needs at most one sweep. No carrier
+  // group, delayed dependency or ordering of several bodies is involved.
+  if (frame.type === "fixed") {
+    if (frame.body >= 0) {
+      const swept = place(frame.body);
+      if (!swept.success) return swept;
+      if (swept.warnings) warnings.push(...swept.warnings);
+      links[frame.body] = swept.value;
+    }
+    return finish([]);
+  }
   const parts: readonly IAutoMovieResolvedFrame[] = listParts(frame);
   const groups: readonly Int32Array[] = parts.flatMap(
     (part) => (part.type === "derived" && part.rule.type === "mass"
@@ -67,8 +81,6 @@ export function placeRelationSide(
       : [])),
   );
 
-  const links: (Sweep | null)[] = [];
-  const warnings: StagedFinding[] = [];
   // FrameReading indexes links by body. Visit just those indices, in
   // staging order so two failed dependencies keep their precedence.
   const needed = weighed.size ? new Set([...read, ...weighed]) : read;
@@ -103,7 +115,6 @@ export function placeRelationSide(
         : null;
   }
 
-  const kept: AutoMovieKinematicsFrameReading.IKept[] = [];
   for (const part of parts) {
     if (part.type !== "derived" || !isElsewhere(part)) continue;
     const held: boolean = part.rule.type === "held";
@@ -185,8 +196,12 @@ export function placeRelationSide(
     });
   }
 
-  const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = AutoMovieKinematicsFrameReading.place(
-    {
+  return finish(relations);
+
+  function finish(
+    relations: readonly AutoMovieKinematicsFrameReading.IRelation[],
+  ): IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> {
+    const placed = AutoMovieKinematicsFrameReading.place({
       bodies: staging.bodies,
       relations,
       loose: [],
@@ -195,11 +210,11 @@ export function placeRelationSide(
       bases: null,
       kept,
       tolerance: source.tolerance?.distance ?? staging.staging.tolerance.distance,
-    },
-  );
-  const result: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> =
-    placed.success ? { ...placed, value: placed.value[0]! } : placed;
-  return warnings.length ? addWarnings(result, [{ warnings }]) : result;
+    });
+    const result: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> =
+      placed.success ? { ...placed, value: placed.value[0]! } : placed;
+    return warnings.length ? addWarnings(result, [{ warnings }]) : result;
+  }
 
   // groupMoments admits instants just outside the staging at the nearest
   // endpoint. The held pose and its phase must use that same instant.
@@ -258,24 +273,34 @@ function findCentre(
   masses: readonly IAutoMovieRigMass[],
 ): AutoMovieKinematicsTreeSweep.IMass {
   const mass: number = masses.reduce((sum, one) => sum + one.mass, 0);
-  const shares: readonly number[] = masses.map((one) => (mass > 0
-    ? one.mass / mass
-    : 1 / masses.length));
-  const mean = (of: (link: number) => IAutoMovieVector3): IAutoMovieVector3 => shares.reduce(
-    (sum, share, link) => AutoMovieGeometryVector3.addScaled(sum, of(link), share),
-    { x: 0, y: 0, z: 0 },
-  );
-  const at = (link: number): IAutoMovieVector3 => mass > 0
-    ? AutoMovieGeometryRigidTransform.preparePoint(readLinkFrame(frames, link))(masses[link]!.centre)
-    : readLinkFrame(frames, link).position;
+  let centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  let velocity: IAutoMovieVector3 | null = velocities ? { x: 0, y: 0, z: 0 } : null;
+  for (let link = 0; link < masses.length; ++link) {
+    const one = masses[link]!;
+    const share = mass > 0 ? one.mass / mass : 1 / masses.length;
+    const frame = readLinkFrame(frames, link);
+    const point = mass > 0
+      ? AutoMovieGeometryRigidTransform.preparePoint(frame)(one.centre)
+      : frame.position;
+    centre = AutoMovieGeometryVector3.addScaled(centre, point, share);
+    if (velocities && velocity) {
+      const at = 6 * link;
+      const arm = AutoMovieGeometryVector3.subtract(point, frame.position);
+      const speed = AutoMovieGeometryVector3.addScaled(
+        { x: velocities[at]!, y: velocities[at + 1]!, z: velocities[at + 2]! },
+        AutoMovieGeometryVector3.cross(
+          { x: velocities[at + 3]!, y: velocities[at + 4]!, z: velocities[at + 5]! },
+          arm,
+        ),
+        Math.PI / 180,
+      );
+      velocity = AutoMovieGeometryVector3.addScaled(velocity, speed, share);
+    }
+  }
   return {
     mass,
-    centre: mean(at),
-    velocity: velocities && mean((link) => {
-      const [x, y, z, a, b, c] = velocities.subarray(6 * link, 6 * link + 6);
-      const arm: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(at(link), readLinkFrame(frames, link).position);
-      return AutoMovieGeometryVector3.addScaled({ x: x!, y: y!, z: z! }, AutoMovieGeometryVector3.cross({ x: a!, y: b!, z: c! }, arm), Math.PI / 180);
-    }),
+    centre,
+    velocity,
     derivative: new Float64Array(),
     turning: new Float64Array(),
   };

@@ -1,3 +1,4 @@
+import type { IAutoMovieCompilerJobRequest } from "@automovie/compiler";
 import type {
   IAutoMovieCaptureAdmissionError,
   IAutoMovieCaptureCompleteRecord,
@@ -18,7 +19,6 @@ import type {
 import type { IOpenedCaptureHost } from "../internal/capture/IOpenedCaptureHost";
 import { capturePreparedSession } from "../internal/capture/capturePreparedSession";
 import { closeCaptureHost } from "../internal/capture/closeCaptureHost";
-import { openCaptureHost } from "../internal/capture/openCaptureHost";
 import { openCaptureSession } from "../internal/capture/openCaptureSession";
 import type { AutoMovieHostCaptureBackend } from "./AutoMovieHostCaptureBackend";
 import type { IAutoMovieHostCaptureInput } from "./IAutoMovieHostCaptureInput";
@@ -50,6 +50,9 @@ export class AutoMovieHostCaptureSession {
   public static async open(
     props: AutoMovieHostCaptureSession.IOpenProps,
   ): Promise<AutoMovieHostCaptureSession> {
+    const { openCaptureHost } = await import(
+      "../internal/capture/openCaptureHost"
+    );
     return new AutoMovieHostCaptureSession(await openCaptureHost(props));
   }
 
@@ -138,6 +141,9 @@ export namespace AutoMovieHostCaptureSession {
 
   /** Input for loading the draw page and launching the capture browser. */
   export interface IOpenProps {
+    /** Supply a separate trial for each resolved archive request through final delivery. */
+    beginArchiveTrial?: () => IAutoMovieCompilerJobRequest.ITrial;
+
     /** Production directory used to resolve the module and host packages. */
     root: string;
 

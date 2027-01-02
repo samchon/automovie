@@ -39,8 +39,8 @@ export function inspectArchetypeModel(
     if (freedoms.value?.[id] === 0) continue;
     for (const [index, axis] of axes.entries()) {
       for (const limit of axis.range ?? []) {
-        if (limit === 0) continue;
-        const coordinates = axes.map((_, i) => i === index ? limit : 0);
+        if (limit === (axis.home ?? 0)) continue;
+        const coordinates = axes.map((other, i) => i === index ? limit : other.home ?? 0);
         const pose = reader.read({ type: "pose", state: { [id]: coordinates } });
         for (const reason of explain(pose))
           findings.push('"' + id + '" at ' + limit + ": " + reason);

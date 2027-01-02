@@ -1,11 +1,13 @@
 import type { IOwnerIndex } from "./IOwnerIndex";
 import type { IRecord } from "./IRecord";
+import { TrialExhausted } from "../job/TrialExhausted";
 import type { IStore } from "./IStore";
 import { canSortOwners } from "./canSortOwners";
 import { chargeMetadata } from "./chargeMetadata";
 import type { IForest } from "./inputs/IForest";
 import { linkOwners } from "./linkOwners";
 import { scopeHolds } from "./scopeHolds";
+import { sharedBytes } from "./sharedBytes";
 
 /**
  * Only a positive current-member proof can survive an edit without a visit.
@@ -21,12 +23,46 @@ export function indexOwners(
   // and room for every record to return to the pending set.
   const bytes: number = 24 + 40 * store.records.size;
   if (store.records.size < 2 || bytes > store.capacity - store.bytes) return;
-  const releases = store.activeTrial && [store.activeTrial.reserve(bytes)];
+  const trial = store.activeTrial;
+  const refused = (): boolean => trial?.checkpoint !== undefined &&
+    (trial.usage().exceeded !== null || trial.usage().incomplete);
+  if (refused()) return;
+  if (trial?.checkpoint && !trial.wouldExceedRetained) return;
+  const build = (): void => {
+    const raw = trial;
+    const checked = raw?.checkpoint ? new Proxy({}, {
+      get(_target, property): unknown {
+        if (property === "debit")
+          return (resource: Parameters<typeof raw.debit>[0], count?: number): boolean => {
+            const ok = raw.debit(resource, count);
+            if (!ok) raw.checkpoint!("rebuilding the owner index");
+            return ok;
+          };
+        const value: unknown = Reflect.get(raw, property, raw);
+        return typeof value === "function" ? value.bind(raw) : value;
+      },
+    }) as NonNullable<typeof raw> : raw;
+    const savedTrial = store.activeTrial;
+    if (checked && checked !== savedTrial) store.activeTrial = checked;
+    let releases: (() => void)[] | undefined;
+    try {
+      releases = checked && [checked.reserve(bytes)];
+      if (refused()) {
+        releases?.[0]?.();
+        releases = undefined;
+        return;
+      }
+      prepareIndex(store, forestsOf, bytes, releases, ordered);
+    } finally {
+      store.activeTrial = savedTrial;
+      // Rejected proofs and failures have no retained owner.
+      if (releases) for (const release of releases) release();
+    }
+  };
   try {
-    prepareIndex(store, forestsOf, bytes, releases, ordered);
-  } finally {
-    // Rejected proofs and failures have no retained owner.
-    if (releases) for (const release of releases) release();
+    build();
+  } catch (error) {
+    if (!(error instanceof TrialExhausted)) throw error;
   }
 }
 
@@ -89,6 +125,13 @@ function prepareIndex(
       trial?.debit("dependencies");
       if (!child.released && !index.slots.has(child)) return;
     }
+  }
+  // Optional acceleration is abandoned on bounded refusal; the ordinary walk remains.
+  if (trial?.checkpoint !== undefined) {
+    const projectedWorking = (store.trialRoots ?? 0) + store.bytes + bytes +
+      (store.trialWorkspace ?? 0) - sharedBytes(store);
+    if (trial.usage().exceeded !== null || trial.usage().incomplete) return;
+    if (!trial.wouldExceedRetained || trial.wouldExceedRetained(store.trialOwner, projectedWorking)) return;
   }
   // Transfer the same storage to the session before sampling the new owner.
   if (releases) {

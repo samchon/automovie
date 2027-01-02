@@ -17,6 +17,7 @@ export function pieceLeaf(
   piece: IObjectPart.IPiece,
   weighed: boolean,
 ): IAutoMoviePartLeaf {
+  const pins = piece.pins;
   return AutoMovieArchetypePart.leaf({
     element: {
       shape: piece.shape,
@@ -27,9 +28,9 @@ export function pieceLeaf(
     ports: {
       ...piece.ports,
       base: placedPort({ at: piece.mount }),
-      ...Object.fromEntries(
-        Object.entries(piece.pins ?? {}).map(([name, { own }]) => [name, placedPort({ at: own })]),
-      ),
+      ...(pins && Object.fromEntries(
+        Object.entries(pins).map(([name, { own }]) => [name, placedPort({ at: own })]),
+      )),
     },
     ...(piece.sites !== undefined
       ? {

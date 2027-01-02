@@ -17,6 +17,8 @@ import type { indexGltfAnimation } from "./indexGltfAnimation";
 export interface IGltfEvaluation {
   /** An external timeline can own duration beyond the last changing key. */
   readonly editorial: boolean;
+  /** The file clock adds a shot offset before encoding the animation times. */
+  readonly joined: boolean;
   origin?: string;
 
   /** Whether entries carry the names of the source. */
@@ -41,7 +43,7 @@ export interface IGltfEvaluation {
   readonly interruption: () => IAutoMovieExportError | null;
 
   /**
-   * Morph weights and hidden nodes of the file at rest. They are read before the film
+   * Morph weights of the file at rest. They are read before the film
    * compiler takes the nodes.
    */
   readonly defaults: (() => void)[];

@@ -104,7 +104,7 @@ export function collectCollisionParts(
     if (filterActive && !activeIds!.has(identity)) continue;
     if (!exhausted) identities.set(mesh, identity);
     if (capsules !== undefined)
-      truncated = readCollisionCapsules(mesh, identity, capsules, budget, add);
+      truncated = readCollisionCapsules(mesh, identity, capsules, budget, add, readings);
     else if (instances !== undefined)
       truncated = readInstances(instances, identity, budget, add, readings);
     else

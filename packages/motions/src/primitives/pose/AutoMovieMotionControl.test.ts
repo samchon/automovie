@@ -147,6 +147,30 @@ function hubAndWheel(): readonly [IAutoMovieStagingBody, IAutoMovieStagingBody] 
 }
 
 describe("AutoMovieMotionControl", (): void => {
+  test("resolves a nested turn and its generated end after changing and restoring its duration", () => {
+    for (const duration of [1, 1.5, 1]) {
+      const turn = AutoMovieMotionControl.turn({
+        id: "opens", body: "panel", control: "lhs", start: 0, duration, from: 0, to: 90, ramp: 0.1, rampShare: 0.25,
+      });
+      const cue: IAutoMovieStagingGroup = { type: "group", id: "cue", statements: [turn] };
+      const input = { seconds: 2, gravity: 0, bodies: [dualControlPanel("panel")] };
+      const played = playActs({ ...input, statements: [cue, after("done", at("cue/opens/end"), 0)] });
+      assert.equal(played.second("done"), duration);
+      assert.equal(played.second("cue/opens/end"), duration);
+      const rows = played.report.statements.filter(({ statement }) => statement.path.join("/") === "cue/opens/turn");
+      assert.equal(rows.length, 1);
+      assert.ok(rows[0]!.answers.length > 0 && rows[0]!.answers.every(({ outcome }) => outcome.type === "met"));
+      for (const side of ["left", "right"] as const) {
+        assertNear(played.value("panel", "lhs", duration / 2, undefined, side), 45, "midpoint", 0.001);
+        assertNear(played.value("panel", "lhs", duration, undefined, side), 90, "held", 0.001);
+      }
+      for (const id of ["opens/end", "cue/opens/end/extra", "cue/opens/absent"]) {
+        const invalid = compileActs({ ...input, statements: [cue, after("done", at(id), 0)] });
+        assert.ok(!invalid.success && invalid.errors.some(({ kind }) => kind === "reference"), id);
+      }
+    }
+  });
+
   test.each([
     [2, 0.1, 90], [2, 0.1, -90], [0.2, 0.1, 10], [0.2, 0.1, -10],
   ] as const)("Bound the entire control ramp by its declared speed and acceleration, %s s with %s s and %s degrees", (duration, ramp, to) => {

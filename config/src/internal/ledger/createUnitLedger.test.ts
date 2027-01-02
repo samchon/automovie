@@ -56,6 +56,7 @@ function reported(
   state: State | "queued",
   tests: Record<string, State> | IExample[],
   ms: number = 5,
+  unitAttempt?: IUnitRow["reporter"],
 ): TestModule {
   const project: IReportedCase["project"] = { config: { root: "/package" } };
   const module: IReportedCase["module"] = {};
@@ -78,7 +79,7 @@ function reported(
       diagnostic: (): { duration: number } | undefined =>
         own === "pending" ? undefined : { duration: ms },
       options: { timeout: LIMIT },
-      meta: (): object => ({}),
+      meta: (): object => ({ unitAttempt }),
     }),
   );
   return Object.assign(module, {
@@ -88,7 +89,7 @@ function reported(
     errors: () => [],
     diagnostic: (): { duration: number } => ({ duration: 9 }),
     meta: (): object =>
-      state === "pending" ? {} : { heap: { peak: 30 * MIB, kept: 10 * MIB } },
+      state === "pending" ? { unitAttempt } : { unitAttempt, heap: { peak: 30 * MIB, kept: 10 * MIB } },
     children: {
       allSuites: () => [],
       allTests: (wanted?: State): IReportedCase[] =>
@@ -98,6 +99,27 @@ function reported(
     },
   }) as unknown as TestModule;
 }
+
+test("three workers keep the reporting attempt on each collection and streamed verdict", async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "unit-ledger-"));
+  try {
+    const ledger = createUnitLedger(folder);
+    const reporters = [31, 47, 53].map((worker, index) => ({ worker, attempt: index + 1 }));
+    for (const reporter of reporters) {
+      const module = reported("seam.test.ts", "failed", { seam: "failed" }, 7, reporter);
+      await ledger.onTestModuleCollected?.(module);
+      for (const item of module.children.allTests()) await ledger.onTestCaseResult?.(item);
+    }
+    const file = "src/seam.test.ts";
+    const task = { id: "0", test: "seam" };
+    assert.deepEqual(readJsonLines(path.join(folder, "cases.jsonl")),
+      reporters.map((reporter) => ({ file, reporter, cases: [task] })));
+    assert.deepEqual(readJsonLines(path.join(folder, "units.jsonl")),
+      reporters.map((reporter) => ({ file, reporter, ...task, state: "failed", ms: 7 })));
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
 
 test("the ledger keeps setup and teardown errors with the file, apart from case failures", (): void => {
   const module: TestModule = reported("walk.test.ts", "failed", [

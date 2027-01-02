@@ -29,6 +29,7 @@ export function resumeMovement(
   { bodies, finished, loose }: Pick<IOpenedLeg, "bodies" | "finished" | "loose">,
 ): IAutoMovieStagingResult<IMovement> {
   const second: number = timed.schedule.seconds[timed.begin]!;
+  // Rebuild releases in their own layer. A finished piece already includes additions and corrections.
   const stated: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = resumeLaid(
     timed,
     laid.stated,

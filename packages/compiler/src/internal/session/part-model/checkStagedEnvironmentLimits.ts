@@ -24,10 +24,12 @@ export function checkStagedEnvironmentLimits(
   motion: IAutoMovieStagedMotion,
   open: () => IPartModelQueries,
   read: (id: string, scope?: readonly IAutoMovieCompilerOwner[]) => IAutoMovieEnvironmentDeclaration | undefined,
+  replacements?: readonly IAutoMovieStagedMotion.IReplacement[],
 ): readonly Issue[] {
   const issues: Issue[] = [];
   let controls: ReturnType<typeof stagedControlModels>;
-  for (const [i, { rig }] of staging.bodies.entries()) {
+  const grounds = replacements && new Map(replacements.map(({ body, ground }) => [body, ground]));
+  for (const [i, { id: ground, rig }] of staging.bodies.entries()) {
     if (rig.type !== "reference" || rig.target !== "environment") continue;
     const member = context.member("environment", rig.id, rig.scope);
     if (!member?.field("controlLimits")?.value?.length && !member?.field("space")?.value) continue;
@@ -50,7 +52,7 @@ export function checkStagedEnvironmentLimits(
     const standsFor = new Map<string, string>();
     const pathOf = prepareReplacementPaths(space);
     for (const { id, replaces } of staging.bodies) {
-      if (!replaces) continue;
+      if (!replaces || (grounds && grounds.get(id) !== ground)) continue;
       const key = JSON.stringify(pathOf(replaces));
       if (available.has(key)) standsFor.set(key, id);
     }

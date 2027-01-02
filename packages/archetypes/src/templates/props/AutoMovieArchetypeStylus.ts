@@ -1,5 +1,6 @@
+import { STYLUS_CHOICES } from "../../internal/templates/stylus/device-forms/STYLUS_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/stylus/authored-measures/kindsOf";
+
 import { declareStylusPart } from "../../internal/templates/stylus/device-forms/declareStylusPart";
 import { STYLUS_BANDS } from "../../internal/templates/stylus/digital-stylus/STYLUS_BANDS";
 import { STYLUS_COLORS } from "../../internal/templates/stylus/digital-stylus/STYLUS_COLORS";
@@ -153,7 +154,5 @@ export namespace AutoMovieArchetypeStylus {
   export const REFERENCE: Readonly<Record<Authored, number>> = STYLUS_REFERENCE;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = {
-    model: kindsOf<Model>(STYLUS_MODELS),
-  } as const;
+  export const CHOICES = STYLUS_CHOICES;
 }

@@ -1,3 +1,4 @@
+import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
@@ -30,4 +31,17 @@ test("LongGun applies model presets and separates feature sites across variants"
   assert.deepEqual(lever.errors, []);
   assert.ok(lever.ports?.hammer !== undefined && lever.ports?.lever !== undefined);
   assert.notDeepEqual(lever.ports.hammer.xyz, lever.ports.lever.xyz);
+});
+
+test("trigger face stays three millimetres in front of the moving trigger", () => {
+  readObjects({ gun: AutoMovieArchetypeLongGun.part() }, ({ site }) => {
+    const rest = site("gun", "trigger").at;
+    for (const trigger of [0, 0.003, 0.006, 0]) {
+      const center = site("gun", "trigger", { trigger }).at;
+      const face = site("gun", "triggerFace", { trigger }).at;
+      assert.ok(Math.abs(center[1] - rest[1] - trigger) < 1e-9);
+      assert.ok(Math.abs(face[2] - center[2] - 0.003) < 1e-9);
+      assert.ok(Math.abs(face[1] - center[1]) < 1e-9);
+    }
+  });
 });

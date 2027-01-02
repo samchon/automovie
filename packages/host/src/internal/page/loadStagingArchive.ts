@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { reportStagingFindings } from "../doctor/reportStagingFindings";
-import { hashBytes } from "../file/hashBytes";
+import { hashPlainContent } from "../file/hashPlainContent";
 import { hashText } from "../file/hashText";
 import type { IMotionArchive } from "./IMotionArchive";
 import type { IMotionModule } from "./IMotionModule";
@@ -60,7 +60,7 @@ export async function loadStagingArchive(props: {
   const key: string = hashText(
     JSON.stringify([
       motion.digest,
-      hashBytes(AutoMovieCompiler.encode(report)),
+      hashPlainContent(report),
       program,
     ]),
   );

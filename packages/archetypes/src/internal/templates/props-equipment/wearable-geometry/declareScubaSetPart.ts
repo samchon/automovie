@@ -1,3 +1,4 @@
+import { SCUBA_SET_PUBLIC_REFERENCE } from "./SCUBA_SET_PUBLIC_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
@@ -21,9 +22,9 @@ const { plus, less, times } = MEASURE;
 
 /** A scuba cylinder on a buoyancy jacket centred on its back plate, `+Z` away from the diver. */
 export function declareScubaSetPart(
-  params: AutoMovieArchetypeScubaSet.IPartParams,
-  reference: typeof AutoMovieArchetypeScubaSet.REFERENCE,
+  params: AutoMovieArchetypeScubaSet.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeScubaSet.REFERENCE = SCUBA_SET_PUBLIC_REFERENCE;
   const { size, kg } = ownSizes(reference, params);
   const colors = { ...SCUBA_SET_COLORS, ...params.colors };
   const {

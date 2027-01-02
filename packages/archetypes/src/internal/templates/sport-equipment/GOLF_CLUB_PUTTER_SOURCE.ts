@@ -1,0 +1,1 @@
+export const GOLF_CLUB_PUTTER_SOURCE = { type: "web" as const, title: "PING putters", address: "https://ping.com/en-us/golf-clubs/putters/2024-2023-anser-d-putter", reads: "standard 33 to 35 in" } as const;

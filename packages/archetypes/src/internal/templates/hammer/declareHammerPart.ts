@@ -1,3 +1,6 @@
+import { HAMMER_REFERENCE } from "./HAMMER_REFERENCE";
+import { HAMMER_COLORS } from "./HAMMER_COLORS";
+import { HAMMER_UNITS } from "./HAMMER_UNITS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
@@ -19,11 +22,11 @@ type M = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A hammer standing on its butt with a handle, striking face and split claw or ball peen. */
 export function declareHammerPart(
-  params: AutoMovieArchetypeHammer.IPartParams,
-  reference: typeof AutoMovieArchetypeHammer.REFERENCE,
-  colorsInput: typeof AutoMovieArchetypeHammer.COLORS,
-  units: typeof AutoMovieArchetypeHammer.UNITS,
+  params: AutoMovieArchetypeHammer.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeHammer.REFERENCE = HAMMER_REFERENCE;
+  const colorsInput: typeof AutoMovieArchetypeHammer.COLORS = HAMMER_COLORS;
+  const units: typeof AutoMovieArchetypeHammer.UNITS = HAMMER_UNITS;
   const colors = { ...colorsInput, ...params.colors };
   const peen = params.peen ?? "claw";
   const keys = [
@@ -85,8 +88,8 @@ export function declareHammerPart(
   const suppliedHandle = params.handle !== undefined;
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    handleMount: { frame: identity, accepts: "base" },
-    headMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, headY, 0], []), accepts: "base" },
+    handleMount: { frame: identity, accepts: "support" },
+    headMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, headY, 0], []), accepts: "support" },
   };
   const uses: Record<string, IAutoMoviePartUse> = {
     handle: params.handle === undefined ? AutoMovieArchetypePart.use(handleLeaf) : useOfHandle(params.handle),
@@ -112,7 +115,7 @@ export function declareHammerPart(
     });
     ports.peenMount = {
       frame: AutoMovieArchetypeLocalFrame.turns([0, headY, AutoMovieArchetypeMeasure.difference(rearZ, ballRadius)], []),
-      accepts: "base",
+      accepts: "support",
     };
     uses.peen = AutoMovieArchetypePart.use(ballLeaf);
     joins.peen = AutoMovieArchetypePart.fixed(
@@ -139,7 +142,7 @@ export function declareHammerPart(
           ],
           [{ axis: "x", degrees: 20 }],
         ),
-        accepts: "base",
+        accepts: "support",
       };
       uses[`claw${key}`] = AutoMovieArchetypePart.use(prongLeaf);
       joins[`claw${key}`] = AutoMovieArchetypePart.fixed(
@@ -205,5 +208,5 @@ function useOfHandle(part: IAutoMoviePart | IAutoMoviePartUse): IAutoMoviePartUs
   const demand = { mount: "base", sites: { grip: { surface: "point" as const } } };
   if (!("part" in part)) return AutoMovieArchetypePart.use(part, { slot: { demand } });
   const { part: inner, ...rest } = part;
-  return AutoMovieArchetypePart.use(inner, { ...rest, slot: { ...(rest.slot ?? {}), demand } });
+  return AutoMovieArchetypePart.use(inner, { ...rest, slot: AutoMovieArchetypePart.slot(rest.slot, demand) });
 }

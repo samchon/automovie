@@ -47,6 +47,9 @@ export interface ILooseRun {
    */
   readonly fits: string;
 
+  /** A fitted support expired at the end of this successful simulation. */
+  readonly releasedSupportAt?: number;
+
   /**
    * Keys of `addressKey` of the relations that have let go so far, also in the runs before. They
    * do not hold again.

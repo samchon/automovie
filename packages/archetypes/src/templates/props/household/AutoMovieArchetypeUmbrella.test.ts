@@ -1,3 +1,5 @@
+import { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
+import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
@@ -20,7 +22,8 @@ test.each([
   assert.ok(product.bounds !== null && product.weight !== null);
   assertNear(product.weight.mass, kg, "mass");
   assertNear(product.bounds.size.y, length, "length");
-  assert.deepEqual([...(product.sites ?? [])].map(({ id }) => id).sort(), open ? ["canopy", "grip"] : ["grip"]);
+  assert.deepEqual([...(product.sites ?? [])].map(({ id }) => id).sort(),
+    open ? ["canopy", "grip", "runner"] : ["grip", "runner"]);
   assert.ok(product.controls !== null);
   const runner = product.controls.runner;
   assert.ok(typeof runner === "number");
@@ -57,4 +60,50 @@ test("umbrella emits stretchers hinged on the moving runner and open canopy gore
   assert.ok(closedJoin && closedJoin.type === "hinge" && Array.isArray(closedJoin.range) && closedJoin.range[0] === 0);
   const invalid = readPartProducts(compiler, AutoMovieArchetypeUmbrella.part({ length: -0.5 }));
   assert.ok(invalid.errors.length > 0, "negative length reports a finding");
+});
+
+test("runner grip follows the collar from both rest positions and returns", () => {
+  for (const open of [false, true]) {
+    readObjects({ umbrella: AutoMovieArchetypeUmbrella.part({ open }) }, ({ site }) => {
+      const rest = site("umbrella", "runner").at;
+      const grip = site("umbrella", "grip").at;
+      const moved = site("umbrella", "runner", { runner: 0.01 }).at;
+      assertNear(moved[1] - rest[1], open ? -0.01 : 0.01, "runner travel");
+      assertTriple(site("umbrella", "grip", { runner: 0.01 }).at, grip, "fixed handle");
+      assertTriple(site("umbrella", "runner", { runner: 0 }).at, rest, "return");
+    });
+  }
+});
+
+test("runner defaults preserve the named members and refuse unrepresentable assemblies", () => {
+  const { ribs, opening, stretcherAt, stretcher } = AutoMovieArchetypeUmbrella.BUILD;
+  assert.deepEqual([ribs, opening, stretcherAt, stretcher], [8, 75, 0.3, 0.35]);
+  for (const open of [false, true]) {
+    const umbrella = AutoMovieArchetypeUmbrella.part({ open });
+    assert.equal(Object.keys(umbrella.uses).length, open ? 30 : 22);
+    assert.equal(umbrella.rig?.couplings?.length, 16);
+    for (const count of [2, 3.5, 0x1_0000_0000]) {
+      const invalid = AutoMovieArchetypeUmbrella.part({ open, build: { ribs: count } });
+      assert.equal(invalid.draw!.fixed!.ribs, count);
+      assert.equal(Object.keys(invalid.uses).length, 6);
+      assert.equal(invalid.rig?.couplings, undefined);
+      const errors = readPartProducts(compiler, invalid).errors;
+      assert.ok(errors.some(({ path, value }) => path.endsWith(".ribs") && value === count));
+    }
+  }
+});
+
+test("runner dimensions produce all eight named rib controls", () => {
+  const { RIBS, OPEN, STRETCHER, STRETCHER_AT } = AutoMovieArchetypeUmbrellaRunner;
+  assert.deepEqual([RIBS, OPEN, STRETCHER, STRETCHER_AT], [8, 75, 0.35, 0.3]);
+  const umbrella = AutoMovieArchetypeUmbrella.part({
+    build: { ribs: RIBS, opening: OPEN, stretcher: STRETCHER, stretcherAt: STRETCHER_AT },
+  });
+  const product = readPartProducts(compiler, umbrella);
+  assert.deepEqual(product.errors, []);
+  for (let index = 0; index < RIBS; index++) {
+    const rib: AutoMovieArchetypeUmbrellaRunner.Rib = `rib${index}`;
+    assert.equal(typeof product.controls?.[rib], "number");
+  }
+  assert.equal(product.controls?.rib8, undefined);
 });

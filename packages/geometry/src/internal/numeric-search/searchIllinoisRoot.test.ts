@@ -105,6 +105,73 @@ describe("searchIllinoisRoot", () => {
     }
   });
 
+  test("reports the root and its termination independently, refusing outside the admitted tolerance domain", () => {
+    const evaluated: number[] = [];
+    const found = searchIllinoisRoot(
+      (x: number): number => {
+        evaluated.push(x);
+        return x * x - 2;
+      },
+      0,
+      2,
+      1e-12,
+      100,
+    );
+    assert.equal(found.success, true);
+    if (found.success) {
+      assert.ok(Math.abs(found.value - Math.SQRT2) <= 1e-12);
+      // Success ends at the first evaluated argument whose residual meets the tolerance.
+      let firstMet: number = -1;
+      for (let i = 0; i < evaluated.length; ++i)
+        if (Math.abs(evaluated[i]! * evaluated[i]! - 2) <= 1e-12) {
+          firstMet = i;
+          break;
+        }
+      assert.ok(firstMet >= 0);
+      assert.equal(evaluated[firstMet], found.value);
+      assert.equal(firstMet, evaluated.length - 1, "success ends at the first qualifying evaluation");
+      for (let i = 0; i < firstMet; ++i)
+        assert.ok(Math.abs(evaluated[i]! * evaluated[i]! - 2) > 1e-12, `earlier residual at ${evaluated[i]}`);
+    }
+    // Admitted domain: negative limits are refused by a direct comparison; NaN keeps
+    // its IEEE behavior and +Infinity accepts the first finite reading.
+    assert.throws(
+      () => searchIllinoisRoot((x: number): number => x * x - 2, 0, 2, -1, 3),
+      /nonnegative tolerance/,
+    );
+    const nanLimit = searchIllinoisRoot((x: number): number => x * x - 2, 0, 2, Number.NaN, 3);
+    assert.equal(nanLimit.success, false);
+    if (!nanLimit.success) assert.equal(nanLimit.value.type, "limit");
+    const infiniteAsked: number[] = [];
+    const infinite = searchIllinoisRoot(
+      (x: number): number => {
+        infiniteAsked.push(x);
+        return x * x - 2;
+      },
+      0,
+      2,
+      Number.POSITIVE_INFINITY,
+      10,
+    );
+    assert.deepEqual(infinite, { success: true, value: 0 });
+    assert.deepEqual(infiniteAsked, [0], "infinite limit does not read the second end");
+    // Valid positive tolerance can exhaust its iteration limit with the same three steps.
+    const exhausted = searchIllinoisRoot((x: number): number => x * x - 2, 0, 2, 1e-12, 3);
+    assert.equal(exhausted.success, false);
+    if (!exhausted.success) {
+      assert.equal(exhausted.value.type, "limit");
+      assert.equal(exhausted.errors[0]!.kind, "coverage");
+    }
+    // Zero tolerance admits exact roots only.
+    assert.deepEqual(searchIllinoisRoot((x: number): number => x - 1, 0, 2, 0, 10), { success: true, value: 1 });
+    // Reversed bracket and endpoint root keep distinct causes.
+    const reversed = searchIllinoisRoot((x: number): number => x * x - 2, 2, 0, 1e-12, 100);
+    assert.equal(reversed.success, true);
+    if (reversed.success) assert.ok(Math.abs(reversed.value - Math.SQRT2) <= 1e-12);
+    const endpoint = searchIllinoisRoot((x: number): number => x - 1, 1, 3, 1e-12, 10);
+    assert.deepEqual(endpoint, { success: true, value: 1 });
+  });
+
   test("refuses same-sign ends and stops at the first unread argument", () => {
     const asked: number[] = [];
     const refused: IAutoMovieRootSearch[] = [
@@ -142,4 +209,18 @@ describe("searchIllinoisRoot", () => {
     // The first chord of x^2 - 2 over [0, 2] is (0 * 2 - 2 * -2) / (2 + 2) = 1.
     assert.deepStrictEqual(asked, [0, 2, 1]);
   });
+});
+
+test("adjacent endpoints do not establish a residual", () => {
+  const seen: number[] = [];
+  const step = (x: number): number => {
+    seen.push(x);
+    return x === 0 ? -2 : 1;
+  };
+  const answer = searchIllinoisRoot(step, 0, Number.MIN_VALUE, 0, 8);
+  assert.equal(answer.success, false);
+  assert.equal(answer.value.type, "limit");
+  assert.deepEqual(seen, [0, Number.MIN_VALUE]);
+  assert.deepEqual(searchIllinoisRoot(step, 0, Number.MIN_VALUE, 1, 8),
+    { success: true, value: Number.MIN_VALUE });
 });

@@ -86,6 +86,53 @@ describe("AutoMovieGeometryMotionKeys", (): void => {
     assert.ok(first.includes("chooseMotionKeys"));
   });
 
+  test("bounds the unit parabola keys at tolerance 0.02 to the independent five-key partition and rejects all seventeen", (): void => {
+    const guides: Float64Array[] = Array.from(
+      { length: 17 },
+      (_: unknown, i: number): Float64Array => {
+        const t: number = i / 16;
+        return new Float64Array([t, t * t]);
+      },
+    );
+    const law = (pose: number): number => (pose / 16) ** 2;
+    const miss = (from: number, to: number, share: number, value: number): number =>
+      Math.abs(value - (from + share * (to - from)));
+    const tolerance: number = 0.02;
+    const keys = AutoMovieGeometryMotionKeys.select(
+      guides,
+      (pose: number): number => law(pose),
+      miss,
+      tolerance,
+      undefined,
+      (from: number, to: number): number => (to - from) ** 2 / 1024 + 8 * Number.EPSILON,
+    );
+    // Chord error over k samples is (k/16)^2/4: four intervals fit (0.015625) and five exceed (0.024414).
+    const errorOf = (k: number): number => (k / 16) ** 2 / 4;
+    assert.ok(errorOf(4) <= tolerance && errorOf(5) > tolerance);
+    assert.ok(keys.length <= 5, `expected at most 5 keys, got ${keys.length}`);
+    assert.ok(keys.length < 17, "must not retain all 17 samples");
+    assert.deepEqual([keys[0]!.pose, keys.at(-1)!.pose], [0, 16]);
+    // Exact endpoint value ownership: the first and last keys carry the law values at 0 and 16.
+    assert.equal(keys[0]!.value, law(0));
+    assert.equal(keys.at(-1)!.value, law(16));
+    for (let i = 1; i < keys.length; ++i) {
+      const a = keys[i - 1]!;
+      const b = keys[i]!;
+      assert.ok(b.pose > a.pose);
+      for (let sample = 0; sample <= 16; ++sample) {
+        if (sample < a.pose || sample > b.pose) continue;
+        const share = (sample - a.pose) / (b.pose - a.pose);
+        const blended = a.value + share * (b.value - a.value);
+        assert.ok(Math.abs(blended - law(sample)) <= tolerance + 1e-12, `span ${i} at ${sample}`);
+      }
+      // The worst point of a quadratic chord lies at the span midpoint.
+      const middle = (a.pose + b.pose) / 2;
+      const share = 0.5;
+      const blended = a.value + share * (b.value - a.value);
+      assert.ok(Math.abs(blended - law(middle)) <= tolerance + 1e-12, `midpoint of span ${i}`);
+    }
+  });
+
   test("select keeps endpoints on held or linear motions and refines curved motions across scales", (): void => {
     for (const scale of [1e-3, 1, 1e3]) {
       const held: Float64Array[] = Array.from(

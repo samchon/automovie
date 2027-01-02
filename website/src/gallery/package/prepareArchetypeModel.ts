@@ -8,6 +8,7 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMoviePartModel,
+  IAutoMoviePreparedModelReader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -42,7 +43,9 @@ export function prepareArchetypeModel(
     if (publication === null) return { success: false, value: null, errors, warnings };
     const scene = read(session.model.product(publication, { type: "scene" }));
     if (scene === null) return { success: false, value: null, errors, warnings };
-    const reader = read(session.model.prepare(publication, { tables: ["pose"], sites: [] }));
+    const reader = read(session.model.prepare(publication, {
+      tables: ["pose"], sites: [], poseAffordances: "scene",
+    }));
     if (reader === null) return { success: false, value: null, errors, warnings };
     const freedoms = read(session.model.product(publication, { type: "freedoms" }));
     const rig = read(session.model.product(publication, { type: "statedRig" }));
@@ -71,7 +74,8 @@ export namespace prepareArchetypeModel {
   /** A compiled archetype with its records and the reader of its joints. */
   export interface IModel extends IAutoMovieModel {
     readonly declaration: IAutoMoviePartModel;
-    readonly reader: IAutoMovieModelReader;
+    /** A prepared reader can be released once the consumer has taken its pose. */
+    readonly reader: IAutoMovieModelReader & Partial<Pick<IAutoMoviePreparedModelReader, "close">>;
     readonly archetype: string;
     readonly dimensions: IAutoMovieCompiledModel["dimensions"];
     readonly properties: IAutoMovieCompiledModel["properties"];

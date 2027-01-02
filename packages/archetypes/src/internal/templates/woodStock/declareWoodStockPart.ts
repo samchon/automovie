@@ -1,3 +1,5 @@
+import { WOOD_STOCK_REFERENCE } from "./WOOD_STOCK_REFERENCE";
+import { WOOD_STOCK_COLORS } from "./WOOD_STOCK_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -28,10 +30,10 @@ const KERF: number = 0.002;
 
 /** Declare a board standing along `X` (with optional parting cut and hold) or a sawhorse. */
 export function declareWoodStockPart(
-  params: AutoMovieArchetypeWoodStock.IPartParams,
-  reference: typeof AutoMovieArchetypeWoodStock.REFERENCE,
-  colors: typeof AutoMovieArchetypeWoodStock.COLORS,
+  params: AutoMovieArchetypeWoodStock.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeWoodStock.REFERENCE = WOOD_STOCK_REFERENCE;
+  const colors: typeof AutoMovieArchetypeWoodStock.COLORS = WOOD_STOCK_COLORS;
   return params.kind === "sawhorse"
     ? declareSawhorse(params, reference.sawhorse, params.color ?? params.colors?.sawhorse ?? colors.sawhorse)
     : declareBoard(params, reference.board, params.color ?? params.colors?.board ?? colors.board);
@@ -67,7 +69,7 @@ function declareBoard(
 
   const rootPorts: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    boardMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([middle, half, 0], []), "base"),
+    boardMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([middle, half, 0], []), "support"),
   };
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
     top: AutoMovieArchetypeContact.top({
@@ -129,7 +131,7 @@ function declareBoard(
         base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
         offcutMount: AutoMovieArchetypeLocalFrame.port(
           AutoMovieArchetypeLocalFrame.turns([AutoMovieArchetypeMeasure.product([0.5, cut]), 0, 0], []),
-          "base",
+          "support",
         ),
       },
       {
@@ -277,7 +279,7 @@ function declareSawhorse(
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const rootPorts: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    beamMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, middle, 0], []), "base"),
+    beamMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, middle, 0], []), "support"),
   };
   const uses: Record<string, IAutoMoviePartUse> = {
     beam: AutoMovieArchetypePart.use(
@@ -308,7 +310,7 @@ function declareSawhorse(
     const back = foot(-1);
     for (const [face, from] of [["Front", front], ["Back", back]] as const) {
       const name = `leg${end}${face}`;
-      rootPorts[`${name}Mount`] = AutoMovieArchetypeLocalFrame.port(identity, "base");
+      rootPorts[`${name}Mount`] = AutoMovieArchetypeLocalFrame.port(identity, "support");
       uses[name] = AutoMovieArchetypePart.use(
         AutoMovieArchetypeBar.between({ matter, radius: legRadius, from, to: beamAnchor, rim: "from" }),
       );
@@ -318,7 +320,7 @@ function declareSawhorse(
       );
     }
     const rungName = `rung${end}`;
-    rootPorts[`${rungName}Mount`] = AutoMovieArchetypeLocalFrame.port(identity, "base");
+    rootPorts[`${rungName}Mount`] = AutoMovieArchetypeLocalFrame.port(identity, "support");
     uses[rungName] = AutoMovieArchetypePart.use(
       AutoMovieArchetypeBar.between({
         matter,

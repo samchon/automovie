@@ -1,3 +1,4 @@
+import { CRUTCH_REFERENCE } from "../../internal/templates/crutch/aid-parts/CRUTCH_REFERENCE";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
@@ -22,8 +23,8 @@ export namespace AutoMovieArchetypeCrutch {
    *
    * The band of its cuff stands before the post, so the opening is `cuffDiameter` wide.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCrutchPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCrutchPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -127,11 +128,5 @@ export namespace AutoMovieArchetypeCrutch {
       "shaft" | "baseHeight" | "baseRadius" | "cuffSection" | "topSetback",
       number
     >
-  > = {
-    shaft: 0.011,
-    baseRadius: 0.023,
-    baseHeight: 0.037,
-    cuffSection: 0.007,
-    topSetback: 0.06,
-  };
+  > = CRUTCH_REFERENCE;
 }

@@ -12,6 +12,7 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { delaysOfFrame } from "../frame-owners/delaysOfFrame";
 import type { ILocked } from "../joint-keeping/ILocked";
 import { holdLocks } from "../joint-keeping/holdLocks";
+import { readPose } from "../frame-moving/readPose";
 import type { IMadeMovement } from "../leg-solving/IMadeMovement";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -19,6 +20,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
 import { findPieces } from "../pose-joining/findPieces";
 import { rootSections } from "../root-carrying/rootSections";
+import { worldHeldRoots } from "../root-carrying/worldHeldRoots";
 import { sourcesOfSection } from "../root-carrying/sourcesOfSection";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { ISwing } from "./ISwing";
@@ -97,8 +99,33 @@ export function joinSpan(
   };
   let previousBase: readonly IAutoMovieResolvedPieces[] | undefined;
   let lookup: ReturnType<typeof findPieces.reader> | undefined;
+  let frameBase: readonly IAutoMovieResolvedPieces[] | undefined;
+  let frameReader: ReturnType<typeof findPieces.prepare>["at"] | undefined;
+  const frameAt = (sequence: readonly IAutoMovieResolvedPieces[]): ReturnType<typeof findPieces.prepare>["at"] => {
+    if (frameBase !== sequence) {
+      frameBase = sequence;
+      frameReader = findPieces.prepare(sequence).at;
+    }
+    return frameReader!;
+  };
+  let heldRoots: ReturnType<typeof worldHeldRoots> | undefined;
+  const relationHeld = (body: number, second: number): boolean => {
+    heldRoots ??= worldHeldRoots(timed);
+    const list = heldRoots.get(body);
+    if (list === undefined || list.length === 0) return false;
+    let [low, high] = [0, list.length - 1];
+    while (low <= high) {
+      const middle = (low + high) >>> 1;
+      const interval = list[middle]!;
+      if (second < interval.start) high = middle - 1;
+      else if (second > interval.end) low = middle + 1;
+      else return true;
+    }
+    return false;
+  };
   const joinPart = (
     base: readonly IAutoMovieResolvedPieces[],
+    sequence: readonly IAutoMovieResolvedPieces[],
     body: number,
     life: IAutoMovieMotionInterval,
     within: IAutoMovieMotionInterval,
@@ -113,7 +140,44 @@ export function joinSpan(
     // A contact on the cut can change velocity without changing the
     // pose or anything on the completed side of the cut.
     const keepsRate = (second: number, landing: boolean): boolean => {
-      if (unknown.root || between === "clear") return false;
+      if (unknown.root) {
+        if (between === "clear") return false;
+        if (relationHeld(body, second)) return true;
+        const knot = knots[at(second, false)];
+        if (knot?.second !== second || !knot.before) return false;
+        const framePieces = frameAt(sequence);
+        const left = readPose({
+          passes: timed.passes, staging: timed.staging, pieces: sequence, framePieces,
+          bodies: [body], second, side: "left",
+        });
+        const right = readPose({
+          passes: timed.passes, staging: timed.staging, pieces: sequence, framePieces,
+          bodies: [body], second, side: "right",
+        });
+        if (!left.success || !right.success) return false;
+        const [a, b] = [
+          left.value.bodies.find((one) => one.body === body),
+          right.value.bodies.find((one) => one.body === body),
+        ];
+        if (a === undefined || b === undefined) return false;
+        const differs = (
+          first: { readonly x: number; readonly y: number; readonly z: number },
+          other: { readonly x: number; readonly y: number; readonly z: number },
+        ): boolean => first.x !== other.x || first.y !== other.y || first.z !== other.z;
+        const sign = a.root.rotation.x * b.root.rotation.x + a.root.rotation.y * b.root.rotation.y +
+          a.root.rotation.z * b.root.rotation.z + a.root.rotation.w * b.root.rotation.w < 0 ? -1 : 1;
+        const rates = a.velocity === null || b.velocity === null
+          ? a.velocity !== b.velocity
+          : differs(a.velocity.linear, b.velocity.linear) ||
+            differs(a.velocity.angular, b.velocity.angular);
+        return differs(a.root.position, b.root.position) ||
+          a.root.rotation.x !== sign * b.root.rotation.x ||
+          a.root.rotation.y !== sign * b.root.rotation.y ||
+          a.root.rotation.z !== sign * b.root.rotation.z ||
+          a.root.rotation.w !== sign * b.root.rotation.w ||
+          rates;
+      }
+      if (between === "clear") return false;
       const knot = knots[at(second, false)];
       if (knot?.second !== second || !knot.before) return false;
       const left = knot.before.bodies.find((one) => one.body === body);
@@ -251,12 +315,12 @@ export function joinSpan(
         const sections = permission.free(body, within, axis);
         if (sections.length === 1 && sections[0] === within) full.push(axis);
         else for (const time of sections)
-          joinPart(base, body, life, time, {
+          joinPart(base, base, body, life, time, {
             body, root: false, coordinates: Int32Array.of(axis),
           }, time, -1, coordCorrections);
       }
       if (full.length > 0)
-        joinPart(base, body, life, within, {
+        joinPart(base, base, body, life, within, {
           body, root: false, coordinates: full.length === coordinates.length ? coordinates : Int32Array.from(full),
         }, within, -1, coordCorrections);
     }
@@ -328,6 +392,7 @@ export function joinSpan(
         : parts.filter((one) => covers(one.interval, time));
       joinPart(
         base,
+        rootBase,
         body,
         life,
         within,

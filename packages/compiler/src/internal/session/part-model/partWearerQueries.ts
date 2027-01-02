@@ -15,6 +15,8 @@ import type {
   IAutoMovieRig,
 } from "@automovie/interface";
 
+import type { IWorkspaceContext } from "../../records/IWorkspaceContext";
+import { RESERVE_COPY } from "../../records/RESERVE_COPY";
 import { dressingFinding } from "../dressing/dressingFinding";
 import { withDressingWarnings } from "../dressing/withDressingWarnings";
 import type { IPartModelKey } from "./IPartModelKey";
@@ -76,16 +78,28 @@ export function partWearerQueries(
     name: "partModel.wearerContact",
     execute: (context, { input: { mesh, deviation } }) => {
       const shared = AutoMovieGeometryGarment.garmentWearerRows(mesh);
-      const work = shared && context.work?.();
+      const work = context.work?.();
       const bytes = mesh.indices!.length * Uint32Array.BYTES_PER_ELEMENT;
-      work?.debit("operations", mesh.indices!.length);
-      work?.debit("traversed", bytes);
-      const release = work?.reserve(bytes);
+      const reduced = 8 * (Math.ceil(mesh.positions.length / 3) + mesh.indices!.length);
+      if (shared) {
+        work?.debit("operations", mesh.indices!.length);
+        work?.debit("traversed", bytes);
+      }
+      const copy = shared ? work?.reserve(bytes) : undefined;
+      let release: (() => void) | undefined;
+      let adopt: ReturnType<NonNullable<IWorkspaceContext[typeof RESERVE_COPY]>> | undefined;
       try {
         const indices = shared ? Uint32Array.from(mesh.indices!, (i) => shared[i]!) : mesh.indices!;
-        return { success: true, value: AutoMovieGeometryMeshReduction.reduce(mesh.positions, indices, deviation) };
+        adopt = (context as IWorkspaceContext)[RESERVE_COPY]?.(reduced, true);
+        if (!adopt) release = work?.reserve(reduced);
+        const value = AutoMovieGeometryMeshReduction.reduce(mesh.positions, indices, deviation, work);
+        adopt?.(value);
+        adopt = undefined;
+        return { success: true, value };
       } finally {
+        adopt?.();
         release?.();
+        copy?.();
       }
     },
   }));

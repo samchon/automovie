@@ -1,6 +1,7 @@
+import { SWIM_FIN_PUBLIC_REFERENCE } from "../../internal/templates/props-equipment/wearable-geometry/SWIM_FIN_PUBLIC_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 import { SWIM_FIN_COLORS } from "../../internal/templates/props-equipment/wearable-geometry/SWIM_FIN_COLORS";
-import { SWIM_FIN_REFERENCE } from "../../internal/templates/props-equipment/wearable-geometry/SWIM_FIN_REFERENCE";
+
 import { SWIM_FIN_UNITS } from "../../internal/templates/props-equipment/wearable-geometry/SWIM_FIN_UNITS";
 import { declareSwimFinPart } from "../../internal/templates/props-equipment/wearable-geometry/declareSwimFinPart";
 
@@ -55,12 +56,7 @@ export namespace AutoMovieArchetypeSwimFin {
    */
   export const REFERENCE: Readonly<
     Record<BladeDimension | keyof IReference, number>
-  > = {
-    ...SWIM_FIN_REFERENCE,
-    length: 0.375,
-    width: 0.2,
-    mass: 0.8,
-  };
+  > = SWIM_FIN_PUBLIC_REFERENCE;
 
   /**
    * The parts that have a color of their own:
@@ -113,7 +109,7 @@ export namespace AutoMovieArchetypeSwimFin {
   }
 
   /** Declare a full-foot rubber swimming fin standing on `y = 0` with `wear`, `blade`, `mouth` and `root`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareSwimFinPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSwimFinPart(params);
   }
 }

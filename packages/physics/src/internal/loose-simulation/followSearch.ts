@@ -21,7 +21,8 @@ import { multiplyTurns } from "./multiplyTurns";
  * points. The direction turns with the solid whose face gives it. A point that slid by `m` over a
  * surface of the radius `r` is then wrong by `m^2 / 2r`, so the points count for small ways alone.
  *
- * @returns The distance, the points, and the farthest that a point near both has moved against the other solid.
+ * @param contacts Whether this query also needs the transported contact manifold.
+ * @returns The distance, the requested points, and the farthest that a point near both has moved against the other solid.
  * @reference [Box2D](https://github.com/erincatto/box2d), `src/contact_solver.c`: contact points are
  *   found once for a whole step, and its small steps follow them by the movement of both bodies.
  */
@@ -29,6 +30,7 @@ export function followSearch(
   one: Pick<ILooseCase, "links" | "work">,
   search: ILooseSearch,
   poses: Float64Array,
+  contacts: boolean = true,
 ): { readonly gap: number; readonly moved: number; readonly contacts: readonly ILooseContact[] } {
   const { found: { meet: { a, b }, gap }, near, poses: before } = search;
   const { work } = one;
@@ -41,12 +43,12 @@ export function followSearch(
     return true;
   }
   const fixedA = still(a), fixedB = still(b);
-  if (fixedA && fixedB) return { gap, moved: 0, contacts: near?.contacts ?? [] };
+  if (fixedA && fixedB) return { gap, moved: 0, contacts: contacts ? near?.contacts ?? [] : [] };
   const count = fixedA || fixedB ? 1 : 2;
   const release = work?.reserve(count * 2 * FRAME * Float64Array.BYTES_PER_ELEMENT);
   try {
-    work?.debit("operations", 2 * count + (near?.contacts.length ?? 0));
-    return transport(one, search, poses, readMove(before, poses, a, fixedA), readMove(before, poses, b, fixedB));
+    work?.debit("operations", 2 * count + (contacts ? near?.contacts.length ?? 0 : 0));
+    return transport(one, search, poses, readMove(before, poses, a, fixedA), readMove(before, poses, b, fixedB), contacts);
   } finally {
     release?.();
   }
@@ -58,6 +60,7 @@ function transport(
   poses: Float64Array,
   first: IMove,
   second: IMove,
+  contacts: boolean,
 ): { readonly gap: number; readonly moved: number; readonly contacts: readonly ILooseContact[] } {
   // Remove the motion of one link. In that frame every point of the other
   // moves by at most its origin displacement plus reach times relative turn.
@@ -91,7 +94,7 @@ function transport(
     gap: gap + (two[0] - one[0] - offset[0]) * normal[0] +
       (two[1] - one[1] - offset[1]) * normal[1] + (two[2] - one[2] - offset[2]) * normal[2],
     moved: moved < Infinity ? moved : Infinity,
-    contacts: (near?.contacts ?? []).map((contact) => follow(contact)),
+    contacts: contacts && near ? near.contacts.map(follow) : [],
   };
 
   function follow(contact: ILooseContact): ILooseContact {

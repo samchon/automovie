@@ -1,5 +1,6 @@
+import { LIDDED_CASE_CHOICES } from "../../internal/templates/lidded-case/container-parts/LIDDED_CASE_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/lidded-case/authored-measures/kindsOf";
+
 import { LIDDED_CASE_BANDS } from "../../internal/templates/lidded-case/container-geometry/LIDDED_CASE_BANDS";
 import { LIDDED_CASE_BUILD } from "../../internal/templates/lidded-case/container-geometry/LIDDED_CASE_BUILD";
 import { LIDDED_CASE_COLORS } from "../../internal/templates/lidded-case/container-geometry/LIDDED_CASE_COLORS";
@@ -132,9 +133,7 @@ export namespace AutoMovieArchetypeLiddedCase {
    * The names a caller may choose from, by the parameter that takes them. A `specimen`,
    * of which the author states the sizes, is not among them.
    */
-  export const CHOICES = {
-    model: kindsOf(LIDDED_CASE_MODELS),
-  } as const;
+  export const CHOICES = LIDDED_CASE_CHOICES;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;

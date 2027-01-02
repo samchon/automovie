@@ -313,9 +313,9 @@ function readPlacedSceneCollisionMotion(
       ++done;
       return true;
     }
-    function decide(a: string, b: string, outcome: IOutcome): void {
-      outcomes.set(keyOf(a, b), outcome);
-      open.delete(keyOf(a, b));
+    function decide(key: string, outcome: IOutcome): void {
+      outcomes.set(key, outcome);
+      open.delete(key);
     }
     /** What a pair is that physics finds apart all the way, which an unknown straying leaves open. */
     const apart = ([a, b]: readonly [string, string]): IOutcome =>
@@ -344,16 +344,19 @@ function readPlacedSceneCollisionMotion(
     const waiting = (way: IOpenPair["next"]): (readonly [string, string])[] =>
       pairs.filter(([a, b]) => open.get(keyOf(a, b))?.next === way);
     try {
-      for (const [a, b] of pairs) {
-        if (outcomes.has(keyOf(a, b)) || open.has(keyOf(a, b))) continue;
+      for (const pair of pairs) {
+        const [a, b] = pair;
+        const key = keyOf(a, b);
+        if (outcomes.has(key) || open.has(key)) continue;
         if (!next()) return false;
         const meeting: AutoMoviePhysicsSurfaceGap.IMeeting | null | undefined =
-          boundMeeting([a, b], placeRigidSurface);
-        if (meeting === null) outcomes.set(keyOf(a, b), apart([a, b]));
+          boundMeeting(pair, placeRigidSurface);
+        if (meeting === null) outcomes.set(key, apart(pair));
         else if (isWhole(a) && isWhole(b) && !(isRigid(a) && isRigid(b)))
-          open.set(keyOf(a, b), { next: "deforming" });
-        else open.set(keyOf(a, b), between(meeting));
+          open.set(key, { next: "deforming" });
+        else open.set(key, between(meeting));
       }
+      if (open.size === 0) return true;
       const deforming: (readonly [string, string])[] = waiting("deforming");
       // With no clock one visit to each end serves every deforming pair.
       const visits: readonly (readonly (readonly [string, string])[])[] =
@@ -370,17 +373,19 @@ function readPlacedSceneCollisionMotion(
           const [a, b] = pair;
           const meeting: AutoMoviePhysicsSurfaceGap.IMeeting | null | undefined =
             ready ? boundMeeting(pair, readWholeSurface) : undefined;
-          if (meeting === null) decide(a, b, apart(pair));
+          if (meeting === null) decide(keyOf(a, b), apart(pair));
           else open.set(keyOf(a, b), between(meeting));
         }
       }
+      if (open.size === 0) return true;
       const rest: (readonly [string, string])[] = waiting("between");
       watch(rest.flat());
       for (const [a, b] of rest) {
         if (!next()) return false;
-        const outcome: IOutcome = examine(first, last, a, b, open.get(keyOf(a, b))?.meeting);
+        const key = keyOf(a, b);
+        const outcome: IOutcome = examine(first, last, a, b, open.get(key)?.meeting);
         if (timedOut) return false;
-        decide(a, b, outcome);
+        decide(key, outcome);
       }
       return true;
     } finally {
@@ -482,9 +487,9 @@ function readPlacedSceneCollisionMotion(
         a,
         b,
       ]);
-      let pairs: (readonly [string, string])[] = [];
+      let pairs: readonly (readonly [string, string])[];
       if (unboundedBudget) {
-        pairs = [...findMotionCandidatePairs(first, last, strays)];
+        pairs = findMotionCandidatePairs(first, last, strays);
         const earlier: IHeldMotionStart | undefined = reuse?.heldStart;
         if (earlier !== undefined && earlier.outcomes === found.outcomes) {
           const changed: ReadonlySet<string> = new Set([...last.parts.keys()].filter(
@@ -492,20 +497,23 @@ function readPlacedSceneCollisionMotion(
           ));
           for (const [a, b] of pairs)
             if (changed.has(a) || changed.has(b)) {
-              outcomes.delete(keyOf(a, b));
-              found.open.delete(keyOf(a, b));
+              const key = keyOf(a, b);
+              outcomes.delete(key);
+              found.open.delete(key);
             }
         }
         if (!settle(first, last, pairs, found, keyOf))
           limited.set(id, "time-limit");
-      } else
+      } else {
+        const visited: (readonly [string, string])[] = [];
+        pairs = visited;
         for (const candidate of candidates(first, last, budget, strays)) {
           if (candidate === "budget") {
             limited.set(id, "motion-comparison-limit");
             break;
           }
           const [a, b] = candidate;
-          pairs.push(candidate);
+          visited.push(candidate);
           const outcome: IOutcome = examine(first, last, a, b);
           if (timedOut) {
             limited.set(id, "time-limit");
@@ -513,6 +521,7 @@ function readPlacedSceneCollisionMotion(
           }
           outcomes.set(keyOf(a, b), outcome);
         }
+      }
       for (const paths of pairs) {
         const key: string = keyOf(...paths);
         const outcome: IOutcome | undefined = outcomes.get(key);

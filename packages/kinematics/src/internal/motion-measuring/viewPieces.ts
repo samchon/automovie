@@ -17,10 +17,11 @@ export function viewPieces(
   staging: IAutoMovieResolvedStaging,
   motion: IAutoMovieStagedMotion,
   statementAt = prepareStatementNumbers(staging),
+  holderAt?: (relation: number) => number,
 ): readonly IAutoMovieResolvedPieces[] {
   const holders: number[] = [];
   const holder = (relation: number): number =>
-    (holders[relation] ??= statementAt(motion.relations[relation]!.statement));
+    (holders[relation] ??= holderAt?.(relation) ?? statementAt(motion.relations[relation]!.statement));
   return motion.bodies.flatMap((body, number) => {
     const coordinates = Array.from(body.coordinates, (curve) => (curve < 0
       ? null

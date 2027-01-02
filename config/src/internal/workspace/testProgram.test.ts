@@ -109,7 +109,9 @@ test("the test program includes package sources even when no entry or suite impo
 });
 
 test("the build leaves out every suite and fixture, and the test program type-checks them", (): void => {
-  const build: string[] = read("config/tsconfig.json").exclude;
+  const build: string[] = read("packages/film/tsconfig.json").exclude.map(
+    (pattern: string): string => `../packages/film/${pattern}`,
+  );
   assert.deepEqual(
     SUITES.filter((file: string): boolean => !matches(build, file)),
     [],
@@ -118,7 +120,7 @@ test("the build leaves out every suite and fixture, and the test program type-ch
   assert.deepEqual(
     unchecked(read("test/tsconfig.json"), [
       ...SUITES,
-      "../config/rolldown.config.ts",
+      "../config/src/bundle/createRolldownConfig.ts",
       "../packages/film/rolldown.config.ts",
       "../config/src/internal/ledger/StepRunner.ts",
       "../config/src/internal/ledger/forgetModules.ts",

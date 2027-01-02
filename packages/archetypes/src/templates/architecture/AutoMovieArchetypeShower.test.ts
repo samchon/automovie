@@ -78,6 +78,10 @@ test("lets water run from every hole of a shower head on the declared ring", ():
 
 test("honours custom shower sizes, mass and drawing overrides", (): void => {
   const custom = AutoMovieArchetypeShower.part({
+    source: "specimen",
+    seat: 0.46,
+    seatDepth: 0.4,
+    control: 1.05,
     interior: 1.0,
     wall: 0.06,
     threshold: 0.02,
@@ -117,4 +121,13 @@ test("enforces ADA threshold/seatGap limits only in published mode and allows sp
   refusePart(AutoMovieArchetypeShower.part({ threshold: 0.02 }), /608\.7/);
   refusePart(AutoMovieArchetypeShower.part({ seatGap: 0.1 }), /610\.3/);
   refusePart(AutoMovieArchetypeShower.part({ valveProjection: 0.6 }), /seat and its valve/);
+});
+
+test("Shower admits the published threshold boundary", () => {
+  readPart(AutoMovieArchetypeShower.part({ threshold: 0.013 }), (shower) =>
+    shower.stands("threshold", [0, 0.013, 0.965], [0, 1, 0]));
+});
+
+test("Shower refuses the custom threshold in published mode", () => {
+  refusePart(AutoMovieArchetypeShower.part({ source: "published", threshold: 0.02 }), /608\.7/);
 });

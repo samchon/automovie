@@ -12,6 +12,7 @@ import type {
   IAutoMovieStagingCompilation,
   IAutoMovieStagingContinuation,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
@@ -26,7 +27,6 @@ import type { IBinding } from "../records/IBinding";
 import { createUsePlan } from "../records/createUsePlan";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { isWornBy } from "../rig-reading/isWornBy";
-import type { IRigFinding } from "../rig-reading/IRigFinding";
 import { installRigReading } from "../rig-reading/installRigReading";
 import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
 import type { IServiceHost } from "../session/IServiceHost";
@@ -66,6 +66,47 @@ export function installStaging(
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const bindings = sessionRigReaders(kinds, () => openPartModelQueries(registry));
   const records = AutoMovieCompilerRecording.create({ registry });
+  // Generated rigs already own this table. Only register the fallback when
+  // a timed relation reads a point on a rig made without published names.
+  type LegacyPoints = evaluateEnvironmentAxisChanges.IProps["legacyPoints"];
+  const installLegacyPoints = () => {
+    const name = "stagingCompilation.legacyPoints";
+    const allocate = records.record<
+      Pick<Parameters<LegacyPoints>[0], "links" | "published">, ReturnType<LegacyPoints>, never, never
+    >({
+      name: "stagingCompilation.legacyPointAllocation",
+      frozen: true,
+      settled: true,
+      compute: (_context, { links, published }) => {
+        const ids = AutoMovieKinematicsRigMaking.siteNames(links, published);
+        const names: Record<string, string> = Object.create(null);
+        for (const [raw, id] of ids) names[id] = raw;
+        return { success: true, value: names };
+      },
+    });
+    // Share the allocation by content. Only the occurrence that requested it
+    // owns its undo history, even when another entry uses the same table.
+    interface IUse {
+      readonly owner: string;
+      readonly input: Parameters<LegacyPoints>[0];
+    }
+    const read = records.record<IUse, ReturnType<LegacyPoints>, never, never>({
+      name,
+      frozen: true,
+      settled: true,
+      compute: (context, { input: { links, published, points } }) => {
+        // All literals reserve names, even when the rig exposes only some as points.
+        const allocated = allocate(context, { links, published }).value;
+        const names: Record<string, string> = Object.create(null);
+        for (const id of points) if (Object.hasOwn(allocated, id)) names[id] = allocated[id]!;
+        return { success: true, value: names };
+      },
+    });
+    const query = database.store.queries.get(name);
+    if (query) query.historyOwner = (input) => (input as IUse).owner;
+    return read;
+  };
+  let legacyPoints: ReturnType<typeof installLegacyPoints> | undefined;
   const passes = registerPasses(records, () => database.store.activeTrial);
   const { rig: readRig, placements } = installRigReading({
     records,
@@ -101,17 +142,24 @@ export function installStaging(
           isWornBy(context, bindings.relations),
         ),
     },
-    passes,
+    (context, pairs) => {
+      const services: ReturnType<typeof passes> = passes(context, pairs);
+      const admitRig: typeof services.admitRig = services.admitRig;
+      // These detached inline rigs cannot gain couplings during admission.
+      // Only the installed reader ignores the keep list in that case.
+      return {
+        ...services,
+        canOmitRigNames: (admit, staging) => admit === admitRig &&
+          staging.bodies.every(({ rig }) => rig.type === "rig" &&
+            (rig.couplings === undefined || (Array.isArray(rig.couplings) && rig.couplings.length === 0))),
+      };
+    },
     (context, staging, scope, replacements) => {
-      const replacementErrors: IRigFinding[] = [];
       const standing = replacements === undefined ? staging : resolveStagedReplacements(
-        context, staging, scope, placements, replacements, replacementErrors,
+        context, staging, scope, placements, replacements,
       );
       const controls = resolveStagedControls(context, standing, () => openPartModelQueries(registry));
-      if (!controls.success && controls.value === null)
-        return replacementErrors.length
-          ? { ...controls, errors: [...replacementErrors, ...controls.errors] }
-          : controls;
+      if (!controls.success && controls.value === null) return controls;
       const afterControls = controls.value ?? standing;
       const watered = resolveStagingWater(
         afterControls,
@@ -130,11 +178,10 @@ export function installStaging(
           return waters?.read?.(request, id);
         },
       );
-      if (!replacementErrors.length && watered.success && controls.success && !(watered.warnings?.length) && !(controls.warnings?.length)) {
+      if (watered.success && controls.success && !(watered.warnings?.length) && !(controls.warnings?.length)) {
         return watered;
       }
       const errors = [
-        ...replacementErrors,
         ...(controls.success ? [] : controls.errors),
         ...(watered.success ? [] : watered.errors),
       ];
@@ -148,7 +195,7 @@ export function installStaging(
         : { success: false, value: watered.value, errors, ...beside };
     },
     (context, staging, asked) => resolveStagedReport(context, staging, asked, () => openPartModelQueries(registry)),
-    (context, staging, motionValue, continuesState, timed) => {
+    (context, staging, motionValue, continuesState, timed, replacements, scope) => {
       const env = activeRequest?.environment;
       if (!env) return undefined;
       // Axis changes and control limits use the same detached declaration
@@ -169,6 +216,13 @@ export function installStaging(
         readEnvironment,
         compileEnvironment: (decl) => env.compile(decl),
         anchors: (layout) => env.anchors(layout).value,
+        legacyPoints: (input, body, environment, owners) => (legacyPoints ??= installLegacyPoints())(context, {
+          owner: JSON.stringify([
+            database.seen(context).view, scopedDeclarationKey(staging.id, scope ?? []),
+            body, scopedDeclarationKey(environment, owners ?? []),
+          ]),
+          input,
+        }).value,
         collisionWorld: (layout) => env.collisionWorld(layout).value,
       }, context.work?.());
       const updatedMotion: IAutoMovieStagedMotion =
@@ -183,15 +237,32 @@ export function installStaging(
           : motionValue;
       const limits = checkStagedEnvironmentLimits(
         context, staging, updatedMotion, () => openPartModelQueries(registry),
-        readEnvironment,
+        readEnvironment, replacements,
       );
-      return { motion: updatedMotion, findings: [...outcome.findings, ...limits] };
+      return {
+        motion: updatedMotion,
+        findings: [...outcome.findings, ...limits],
+        layoutOf: outcome.layoutOf,
+        timedLayouts: outcome.states !== undefined,
+        baseLayoutOf: outcome.baseLayoutOf,
+      };
     },
     (context, staging) => {
       return resolveStagingRidingSupports({
         staging,
-        readEnvironment: (envId, envScope) =>
-          readEnvironmentDecl(context, envId, envScope),
+        readEnvironment: (envId, envScope) => {
+          const { store } = database;
+          // Keep the complete read sequence when it can be charged, observed or replayed.
+          if (
+            store.activeTrial || store.observe || store.traces.length || store.archive || store.shared ||
+            !activeRequest || !("withPlan" in activeRequest.run) || (activeRequest.run as IBinding).pinned
+          )
+            return readEnvironmentDecl(context, envId, envScope);
+          const node = context.member("environment", envId, envScope);
+          if (!node?.field("entries")?.value) return undefined;
+          const space = node.field("space")?.value;
+          return space ? detachEnvironmentData({ space }) : undefined;
+        },
         resolveSpace: (space) =>
           openPartModelQueries(registry).space(context, {
             space,
@@ -284,14 +355,14 @@ export function installStaging(
       const { state, findings } = join(context, continues);
       // A part scene binds its carriers outside the staging declaration. Capture them
       // before the first record lookup, including for a later replay of this input.
-      const ridingSupports = typeof staging === "object" && "type" in staging
-        ? readPartSceneRidingSupports?.(id)
+      const sceneBindings = typeof staging === "object" && "type" in staging
+        ? readPartSceneRidingSupports?.(staging)
         : undefined;
       const raw: ICompilationInput = {
         id,
         scope,
         continues: state,
-        ...(ridingSupports !== undefined && { ridingSupports }),
+        ...sceneBindings,
         ...(demand && { demand }),
       };
       // Load readers normalize their own requests just before the load record.
@@ -447,6 +518,9 @@ function nameModel(
 function detachEnvironmentData(
   input: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration>,
 ): IAutoMovieEnvironmentDeclaration;
+function detachEnvironmentData(
+  input: IAutoMovieCompilerQueryContext.IData<Pick<IAutoMovieEnvironmentDeclaration, "space">>,
+): Pick<IAutoMovieEnvironmentDeclaration, "space">;
 function detachEnvironmentData(input: unknown): unknown {
   return AutoMovieGeometryPlainContentOperations.copyPlainContent(input);
 }

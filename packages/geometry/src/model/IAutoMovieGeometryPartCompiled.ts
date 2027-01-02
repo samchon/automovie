@@ -42,6 +42,8 @@ export interface IAutoMovieGeometryPartCompiled {
 
   /** Default Low-detail display model at rest. */
   readonly scene: IAutoMovieModel;
+  /** Scene names disambiguated from physical sites, mapped back to their joint ids. */
+  readonly sceneJointIds?: Readonly<Record<string, string>>;
 
   /** Compiled part identifiers belonging to `rootLink` (not carried by any moving joint). */
   readonly fixedParts: readonly string[];
@@ -183,6 +185,8 @@ export interface IAutoMovieGeometryPartCompiled {
 export namespace IAutoMovieGeometryPartCompiled {
   /** Unclaimed stock measured in its owning link, before the enclosing allocation. */
   export interface IPendingAllocated {
+    /** A leaf with neither an explicit share nor a relative density. */
+    readonly plain?: true;
     /** Stated share, or null to use the volume of all cells. */
     readonly share: number | null;
     readonly volume: number;
@@ -371,6 +375,10 @@ export namespace IAutoMovieGeometryPartCompiled {
 
   /** Per-occurrence provenance and visual detail metadata. */
   export interface IOccurrence {
+    /** Stated mass and enclosed cubic metres before partition into cells. */
+    readonly measured?: { readonly kg: number; readonly volume: number };
+    /** Additional drawing segment of the preceding bent leaf, not a second source. */
+    readonly continuation?: true;
     /** Stable occurrence path segments (root to leaf). */
     readonly path: readonly string[];
 

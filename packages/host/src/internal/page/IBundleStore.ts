@@ -6,11 +6,17 @@ export interface IBundleStore<Bundle> {
    * @param sdk The revision that the request read.
    * @param replace Whether nothing that was bundled before may answer the request.
    * @returns Gives the bundle of a key, and builds it when the revision has none.
+   *   A supplied `verify` checks a warm bundle against its recorded inputs and
+   *   options; a failed verification builds it again.
    */
   open(
     sdk: string,
     replace: boolean,
-  ): (key: string, build: () => Promise<Bundle>) => Promise<Bundle>;
+  ): (
+    key: string,
+    build: () => Promise<Bundle>,
+    verify?: (bundle: Bundle) => boolean | Promise<boolean>,
+  ) => Promise<Bundle>;
 
   /** Let go of what no running request holds. */
   close(): void;

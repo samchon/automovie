@@ -10,7 +10,7 @@ Stage movement, timing and framing on solid-colored coarse forms. Include every 
 
 Declare each performer's body and rig once for both coarse and detailed options. Use an [archetype](../3d-modeling/archetypes.md) for animals or machines.
 
-For people, declare body parameters and request the polygon man with `compiler.model.product(person, { type: "polygon", face: true })` unless commissioned otherwise. Apply the [human subject safeguards](../visual-debugging/capture.md#human-subjects) before drawing any pose, including coarse forms.
+For people, declare body parameters and request the polygon man with its face channel unless commissioned otherwise. Apply the [human subject safeguards](../visual-debugging/capture.md#human-subjects) before drawing any pose, including coarse forms.
 
 Use the cartoon face to show head direction and gaze. Omit `face` for faceless silhouettes or custom faces.
 

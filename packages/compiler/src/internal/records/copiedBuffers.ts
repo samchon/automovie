@@ -1,4 +1,6 @@
 import type { IStore } from "./IStore";
+import { collectionKind } from "./inputs/collectionKind";
+import { readView } from "./inputs/readView";
 
 /**
  * List the buffers that one structured clone copies, each once for all of its views.
@@ -20,16 +22,20 @@ export function copiedBuffers(
   let slots = 0;
   function visit(child: unknown): void {
     ++slots;
-    trial.debit("operations");
-    trial.debit("traversed", 8);
+    if (!trial.debit("operations") || !trial.debit("traversed", 8))
+      trial.checkpoint?.("measuring a copy");
     if (child !== null && typeof child === "object") seen.add(child);
   }
   for (const value of seen) {
-    trial.debit("dependencies");
-    if (ArrayBuffer.isView(value)) visit(value.buffer);
-    else if (value instanceof ArrayBuffer) buffers.push(value);
-    else if (value instanceof Map) {
-      for (const [key, entry] of value) {
+    if (!trial.debit("dependencies")) trial.checkpoint?.("measuring a copy");
+    const kind = Array.isArray(value) || ArrayBuffer.isView(value) ? null : collectionKind(value, undefined, true);
+    if (ArrayBuffer.isView(value)) visit(readView(value).buffer);
+    else if (kind === "buffer") buffers.push(value as ArrayBuffer);
+    else if (kind === "shared") continue;
+    else if (kind === "set") {
+      for (const member of Set.prototype.values.call(value)) visit(member);
+    } else if (kind === "map") {
+      for (const [key, entry] of Map.prototype.entries.call(value)) {
         visit(key);
         visit(entry);
       }

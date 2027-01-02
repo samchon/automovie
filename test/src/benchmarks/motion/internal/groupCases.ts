@@ -54,7 +54,8 @@ export function groupCases(
         const value = row.work?.[name];
         if (!row.work || !Object.hasOwn(row.work, name) || value === undefined ||
             !Number.isSafeInteger(value) || value <= 0)
-          found.faults.push(`${version}, trial ${repeat} has no positive count for ${name}`);
+          found.faults.push(`${version}, trial ${repeat} has no positive count for ${name}` +
+            (row.work && Object.hasOwn(row.work, name) ? ` (reported ${value})` : " (absent)"));
       }
       if (row.workload !== workload || order[index] !== found)
         found.faults.push(`${version}, trial ${repeat} has an unexpected row at ${index + 1}`);

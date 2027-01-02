@@ -153,9 +153,36 @@ The source meets this clause, because K references to one child cost one expansi
 
 - satisfied: true
 
+# src/model/AutoMovieGeometryModel.ts#AutoMovieGeometryModel.transformMassProperties
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+Compiler's src/internal/session/part-model/rebaseCompiledPart.ts calls src/internal/physical-inertia/transformMassProperties.ts for the materialized model and fixed root link. The new frame moves the centre of mass and rotates the symmetric tensor about that same centre. The caller handles a range failure as a mount finding.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Applied. An existing aggregate needs one centre rotation and six tensor vector rotations. Zero shape builds and zero cell aggregations replace another pass through all N contributing cells.
+- Shape construction: Inapplicable. The source tensor is already measured.
+- Spatial queries: Inapplicable. No geometric search is needed.
+- Coupling: Applied. Rotating columns gives R I. Rotating the resulting rows gives R I R transpose, preserving the quadratic form on each rotated axis. Translation enters only the centre because its reference travels with the body.
+- Numerical decisions: Applied. src/internal/rotation/quaternion/rotateVector.ts delegates to readRotatedVector with overflow recovery. The local check rejects infinite components before another rotation or translation combines them. A large translation therefore costs no subtraction of two large parallel-axis terms.
+- Approximation: Inapplicable. The operation performs a direct rigid change of basis.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+rebaseCompiledPart reads each materialized aggregate once per placement and retains deferred rows under the link transform instead of aggregating them. No geometry cache or intermediate tensor is retained between placements. A changed transform starts from the original centre and inertia, so undo introduces no cumulative rotation.
+
+- satisfied: true
+
 # src/model/AutoMovieGeometryModel.ts#AutoMovieGeometryModel.assemblePart
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+In src/internal/part-model/assemblePartModel.ts a measured occurrence carries kilograms and solid volume together. Only a direct plain allocation may name that occurrence through densityFrom. The assembly indexes literal occurrence paths once when needed. Missing, duplicate or unmeasured sources never receive an inferred density. A reference cannot depend on another allocation, so cycles cannot supply a measurement. massAtMeasuredDensity.ts rounds the exact ratio times measured kilograms once before cell distribution. The known mass sum includes the new contribution before residual sharing. Scaling multiplies both source inputs by the same cubic factor. Compiler's rebaseCompiledPart.ts preserves the occurrence and pending metadata on rigid changes.
 
 [assemblePartModel.ts](../../src/internal/part-model/assemblePartModel.ts) binds each active fill and passes its authored output path to [resolveFillOutput.ts](../../src/internal/model-runtime/resolveFillOutput.ts). An invalid share and an invalid density produce distinct findings at the same output. The resolver checks the amount before discarding an invalid placement. A retained output reaches the physical table instead.
 
@@ -556,6 +583,8 @@ Both cases of `src/internal/family/holdsChoice.test.ts` that change the chosen o
 [modelArithmetic.ts](../../src/internal/model-draw/modelArithmetic.ts) can use a literal in its partner's unit on either side of division where a ratio is required. The same quotient in another receiving field retains its scaled measure. [modelArithmetic.test.ts](../../src/internal/model-draw/modelArithmetic.test.ts) checks one quantity read across both projections, incompatible named units and zero divisors.
 
 [AutoMovieGeometryModel.ts](../../src/model/AutoMovieGeometryModel.ts) wraps [evaluatePartExpression.ts](../../src/internal/part-model/evaluatePartExpression.ts) in `modelResult` at `model.bind`. A literal returns directly. Bound quantities read own entries from the supplied dictionaries. [modelArithmetic.ts](../../src/internal/model-draw/modelArithmetic.ts) owns expression evaluation. Parts, output factors and measured guards rely on this rule.
+
+For a receiver size, [checkAssemblySlot.ts](../../src/internal/part-model/checkAssemblySlot.ts) supplies filling quantities as a fallback. Compiler's [bindPartTree.ts](../../../compiler/src/internal/session/part-model/bindPartTree.ts) supplies a lookup for registered declarations. A name in either enclosing dictionary prevents fallback. Thus a missing value stays missing and a conflicting unit stays visible. A literal or fully bound expression performs zero filling lookups. A missing dimension requests its own value and unit together, avoiding enumeration of the other filling quantities.
 
 The Compiler evaluates sizes and conditions of a part tree with it in [bindPartTree.ts](../../../compiler/src/internal/session/part-model/bindPartTree.ts). [bindPartPayload.ts](../../src/internal/part-model/bindPartPayload.ts) binds the fields of a leaf and [holdsGroupCondition.ts](../../src/internal/model-runtime/holdsGroupCondition.ts) reads constant guards by the same function. The caller supplies the values, the units and the unit that it expects. Refusals follow from units, domains and overflow. No operator or refusal names a quantity or a caller. The result is one number or a finding, without a shape or a motion.
 
@@ -1135,7 +1164,7 @@ The search visits earlier halves first and reuses each endpoint evaluation. A re
 
 [restOnSupport.ts](../../src/internal/model-wrapping/restOnSupport.ts) measures the final fixed endpoint after conflicting corrections. [overForms.ts](../../src/internal/model-wrapping/overForms.ts) sends every positive deficit in metres with the authored anchor ordinal before dropping duplicate points or tightening. [placeModel.ts](../../src/internal/model-runtime/placeModel.ts) records `missed` under the part's shape, over, anchors and that ordinal. [assembleModel.ts](../../src/internal/model-runtime/assembleModel.ts) and [installModel.ts](../../src/internal/model-runtime/installModel.ts) carry the assembly findings through publication with the partial model. A deficit establishes penetration at that point, without proving that every placement fails. [tautString.ts](../../src/internal/model-wrapping/tautString.ts) remeasures all bars without moving them when the final sweep applied a correction. A sweep without a correction already read the final positions. The original tolerance governs the residual.
 
-[prepareWrapIndex.ts](../../src/internal/model-wrapping/prepareWrapIndex.ts) encloses each support ball with outward-rounded axis bounds. A parent takes the extrema of its children. Only strict separation after adding the gap skips a contiguous range. [prepareWrapSurroundings.ts](../../src/internal/model-wrapping/prepareWrapSurroundings.ts) checks the remaining ranges against the current endpoints after each correction, retaining declaration order. [strapDepth.ts](../../src/internal/model-wrapping/strapDepth.ts) reuses the tree with each flat bar's vertex box. N positive-count supports need 2N − 1 boxes once. A distant segment visits one root and compares no primitive instead of scanning N supports. Overlapping boxes can still require all N comparisons. [shareBars.ts](../../src/internal/model-wrapping/shareBars.ts) assigns one extra bar by a single scan and repeated extras by a heap of negative lengths with ordinal ties. R runs and E repeated extras take O((R + E) log R) heap work instead of R × E inspections.
+[prepareWrapIndex.ts](../../src/internal/model-wrapping/prepareWrapIndex.ts) uses the root box for link-space convex parts without discs, spread or a filled interior designation. [packSurfaceGapParts.ts](../../src/internal/surface-gap/packSurfaceGapParts.ts) includes the growth radius and turn error in those bounds. Other supports retain the outward-rounded link ball bounds. [prepareWrapWorkspace.ts](../../src/internal/model-wrapping/prepareWrapWorkspace.ts) collects the cores for sizing during the index build. A parent takes the extrema of its children. Only strict separation after adding the gap skips a contiguous range. [prepareWrapSurroundings.ts](../../src/internal/model-wrapping/prepareWrapSurroundings.ts) checks the remaining ranges against the current endpoints after each correction, retaining declaration order. [strapDepth.ts](../../src/internal/model-wrapping/strapDepth.ts) reuses the tree with each flat bar's vertex box. N positive-count supports need 2N − 1 boxes once. A distant segment visits one root and compares no primitive instead of scanning N supports. Overlapping boxes can still require all N comparisons. [shareBars.ts](../../src/internal/model-wrapping/shareBars.ts) assigns one extra bar by a single scan and repeated extras by a heap of negative lengths with ordinal ties. R runs and E repeated extras take O((R + E) log R) heap work instead of R × E inspections.
 
 [leastRows.ts](../../src/internal/unknown-measures/leastRows.ts) hands its final residuals and any still valid slopes to [solveUnknowns.ts](../../src/internal/unknown-measures/solveUnknowns.ts). A changed point invalidates slopes. Each available final matrix saves a full finite difference pass before rank analysis. [netLine.ts](../../src/internal/net-strings/netLine.ts) advances a single cursor over sorted knots while visiting sorted stations. S stations and K knots require at most S + K cursor comparisons after ordering, versus up to S × K for independent searches. Open strings return to zero rise and closed strings interpolate across the seam with the adjacent periodic knots.
 

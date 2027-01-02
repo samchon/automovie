@@ -25,9 +25,13 @@ Before adopting a rigged body, check its skin follows a staged action. See [rigg
 3. Read the composed stage's `metersPerUnit`, `upAxis` and transforms.
 4. Export visible parts to GLB without drawing collision helpers.
 
-Compare GLB and stage under identical lighting. Check UVs, base color, normals, roughness and metalness against material bindings. Bake or rebuild required MDL shading lost in export.
+Compare GLB and stage under identical lighting. Check UVs, base color, normals, roughness and metalness against material bindings.
 
-Use physics layers and GLB extras only as references. Declare the action's joints and proxies in AutoMovie. Move each mechanism through its declared range and check its working surfaces at both limits.
+Bake or rebuild required MDL shading lost in export.
+
+Use physics layers and GLB extras only as references. Declare the action's joints and proxies in AutoMovie.
+
+Move each mechanism through its declared range and check its working surfaces at both limits.
 
 ## Cleanup
 

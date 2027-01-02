@@ -1,3 +1,6 @@
+import { LIGHTER_MODELS } from "./LIGHTER_MODELS";
+import { LIGHTER_BUILD } from "./LIGHTER_BUILD";
+import { LIGHTER_COLORS } from "./LIGHTER_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -19,11 +22,11 @@ function material(kind: "plastic" | "steel", allocated: boolean, color: string) 
 
 /** A pocket lighter composed from body, hinged wheel and sliding valve blocks. */
 export function declareLighterPart(
-  params: AutoMovieArchetypeLighter.IPartParams,
-  models: typeof AutoMovieArchetypeLighter.MODELS,
-  stock: typeof AutoMovieArchetypeLighter.BUILD,
-  colors: typeof AutoMovieArchetypeLighter.COLORS,
+  params: AutoMovieArchetypeLighter.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const models: typeof AutoMovieArchetypeLighter.MODELS = LIGHTER_MODELS;
+  const stock: typeof AutoMovieArchetypeLighter.BUILD = LIGHTER_BUILD;
+  const colors: typeof AutoMovieArchetypeLighter.COLORS = LIGHTER_COLORS;
   const model = params.model ?? "J26";
   const own = models[model] ?? models.J26!;
   const width: Measure = params.width ?? own.width;
@@ -90,7 +93,7 @@ export function declareLighterPart(
         frame: { type: "turns", xyz: [0, 0, 0], turns: [{ axis: "z", degrees: -90 }] },
       },
       axle: {
-        accepts: "support",
+        accepts: "base",
         frame: { type: "turns", xyz: [0, 0, 0], turns: [{ axis: "z", degrees: -90 }] },
       },
     },
@@ -108,7 +111,7 @@ export function declareLighterPart(
         frame: { type: "turns", xyz: [0, 0, 0], turns: [{ axis: "x", degrees: 180 }] },
       },
       button: {
-        accepts: "support",
+        accepts: "base",
         frame: { type: "turns", xyz: [0, 0, 0], turns: [{ axis: "x", degrees: 180 }] },
       },
     },

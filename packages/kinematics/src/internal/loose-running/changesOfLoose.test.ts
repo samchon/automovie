@@ -123,6 +123,7 @@ describe("Changes of a loose part", (): void => {
     const { y: up, z: out } = one.to;
     const turn: number = 2 * Math.atan2(x, w);
     near(up * Math.cos(turn) - out * Math.sin(turn), 0, 0.02, "its height at 2 s");
+    near(up * Math.sin(turn) + out * Math.cos(turn), Math.sqrt(1.01), distance, "the tip stays on positive Z");
     [y, z].forEach((other) => near(other, 0, (angle * Math.PI) / 360, "a turn about X alone"));
     assert.deepEqual(findings.map(({ kind, segments }) => [kind, segments]), [["missed", ["statements", 5, "along"]]]);
   });

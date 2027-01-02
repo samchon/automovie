@@ -19,9 +19,17 @@ export function writeCubicPiece(
   to: number,
   toRate: number,
 ): void {
-  const slope: number = (to - from) / seconds;
+  const change: number = to - from;
   out[offset] = from;
   out[offset + 1] = fromRate;
+  if (change === 0 && fromRate === 0 && toRate === 0 && seconds > 0) {
+    // Positive factors and divisors preserve the signs of these zeros.
+    // Keep the additions and subtractions in their original order.
+    out[offset + 2] = change - fromRate - toRate;
+    out[offset + 3] = fromRate + toRate - change;
+    return;
+  }
+  const slope: number = change / seconds;
   out[offset + 2] = (3 * slope - 2 * fromRate - toRate) / seconds;
   const numerator: number = fromRate + toRate - 2 * slope;
   const square: number = seconds * seconds;

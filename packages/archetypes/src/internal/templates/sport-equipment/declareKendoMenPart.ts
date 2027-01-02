@@ -162,8 +162,8 @@ export function declareKendoMenPart(input: {
 
   const framePorts: Record<string, IAutoMoviePartPort> = {
     base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
-    mount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
-    shellMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, brow, middle], []), "base"),
+    mount: AutoMovieArchetypeLocalFrame.port(identity, "support"),
+    shellMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, brow, middle], []), "support"),
     throatMount: AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.quaternion(
         [0, throatHeight, AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([0.5, depth]), pad)],
@@ -258,7 +258,7 @@ export function declareKendoMenPart(input: {
         },
       },
       each: {
-        childPorts: { frame: { "grilleMount{bar}": AutoMovieArchetypeLocalFrame.port(grilleAt, "base") } },
+        childPorts: { frame: { "grilleMount{bar}": AutoMovieArchetypeLocalFrame.port(grilleAt, "support") } },
         uses: { "grille{bar}": AutoMovieArchetypePart.use(grille) },
         joins: {
           "grille{bar}": AutoMovieArchetypePart.fixed(

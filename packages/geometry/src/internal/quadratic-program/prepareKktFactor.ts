@@ -321,7 +321,7 @@ export function prepareKktFactor(
   // by Liu's elimination-tree theorem, `li[lp[c - 1]] === c` and
   // `len(c - 1) === len(c) + 1` guarantees identical tail row indices across
   // all columns in the supernode.
-  const superEnd: Int32Array = new Int32Array(size);
+  const superRemaining: Int32Array = new Int32Array(size);
   const superStartsScratch: Int32Array = new Int32Array(size + 1);
   let superCount: number = 0;
   let sCol: number = 0;
@@ -342,7 +342,7 @@ export function prepareKktFactor(
         break;
       }
     }
-    for (let c: number = sCol; c < endCol; c++) superEnd[c] = endCol;
+    for (let c: number = sCol; c < endCol; c++) superRemaining[c] = endCol - c;
     sCol = endCol;
   }
   superStartsScratch[superCount] = size;
@@ -396,8 +396,6 @@ export function prepareKktFactor(
     sumsLow: Float64Array,
     pair: Float64Array,
   ): number {
-    sumsHigh.set(rhs);
-    sumsLow.fill(0);
     let xSmall: boolean = avSmall;
     for (let at: number = 0; at < size; at++) {
       const v: number = x[at]!;
@@ -405,17 +403,22 @@ export function prepareKktFactor(
       if (xSmall && Math.abs(v) > SAFE_OPERAND_BOUND) xSmall = false;
     }
     if (strictUpper && xSmall) {
+      // The final residual overwrites error after the column sweep.
       accumulateCompensatedFast(
         size,
         ap,
         diagonal,
         ai,
         av,
+        rhs,
         x,
         sumsHigh,
         sumsLow,
+        error,
       );
     } else if (strictUpper) {
+      sumsHigh.set(rhs);
+      sumsLow.fill(0);
       for (let column: number = 0; column < size; column++) {
         const value: number = x[column]!;
         const start: number = ap[column]!;
@@ -429,6 +432,8 @@ export function prepareKktFactor(
         addCompensatedSplit(sumsHigh, sumsLow, column, -av[diag]!, value, pair);
       }
     } else {
+      sumsHigh.set(rhs);
+      sumsLow.fill(0);
       for (let column: number = 0; column < size; column++) {
         const value: number = x[column]!;
         const end: number = ap[column + 1]!;
@@ -550,7 +555,7 @@ export function prepareKktFactor(
         updateStarts,
         updateRows,
         updateSlots,
-        superEnd,
+        superRemaining,
         factor,
         h,
         y,
@@ -1167,7 +1172,7 @@ function refactorNumeric(
   updateStarts: Int32Array,
   updateRows: Int32Array,
   updateSlots: Int32Array,
-  superEnd: Int32Array,
+  superRemaining: Int32Array,
   factor: IKktNumericFactor,
   h: Float64Array,
   y: Float64Array,
@@ -1202,11 +1207,11 @@ function refactorNumeric(
     let entry: number = uStart;
     while (entry < uEnd) {
       const row: number = updateRows[entry]!;
-      const sEnd: number = superEnd[row]!;
+      const remaining: number = superRemaining[row]!;
       // Check if a contiguous run of >= 4 columns from this fundamental
       // supernode appears in `updateRows[entry ..]`.
       const maxRun: number =
-        sEnd - row < uEnd - entry ? sEnd - row : uEnd - entry;
+        remaining > 1 && remaining > uEnd - entry ? uEnd - entry : remaining;
       if (maxRun >= 4 && updateRows[entry + 3] === row + 3) {
         // Find exact contiguous supernode run length in `updateRows`.
         let runLen: number = 4;
@@ -1457,9 +1462,31 @@ function refactorNumeric(
       const end: number = updateSlots[entry]!;
       if (value !== 0) {
         const lStart: number = lp[row]!;
-        for (let at: number = lStart; at < end; at++) {
-          const targetRow: number = li[at]!;
-          y[targetRow] = y[targetRow]! - lx[at]! * value;
+        const len: number = end - lStart;
+        if (len >= 4) {
+          const first: number = li[lStart]!;
+          const last: number = end - 1;
+          const lastRow: number = li[last]!;
+          y[first] = y[first]! - lx[lStart]! * value;
+          // Rows increase strictly, so the minimum span proves every gap is one.
+          if (lastRow - first === len - 1) {
+            let target: number = first + 1;
+            for (let at: number = lStart + 1; at < last; at++) {
+              y[target] = y[target]! - lx[at]! * value;
+              target++;
+            }
+          } else {
+            for (let at: number = lStart + 1; at < last; at++) {
+              const targetRow: number = li[at]!;
+              y[targetRow] = y[targetRow]! - lx[at]! * value;
+            }
+          }
+          y[lastRow] = y[lastRow]! - lx[last]! * value;
+        } else {
+          for (let at: number = lStart; at < end; at++) {
+            const targetRow: number = li[at]!;
+            y[targetRow] = y[targetRow]! - lx[at]! * value;
+          }
         }
         const factorValue: number = value / pivots[row]!;
         pivot -= value * factorValue;
@@ -2778,8 +2805,6 @@ function residualFastPairTop(
   errorB: Float64Array,
   normsOut: Float64Array,
 ): void {
-  errorA.set(rhsA);
-  errorB.set(rhsB);
   if (strictUpper) {
     for (let column: number = 0; column < size; column++) {
       const va: number = xA[column]!;
@@ -2797,8 +2822,9 @@ function residualFastPairTop(
       const start: number = ap[column]!;
       const diag: number = diagonal[column]!;
       const diagCoeff: number = av[diag]!;
-      let colSumA: number = errorA[column]! - diagCoeff * va;
-      let colSumB: number = errorB[column]! - diagCoeff * vb;
+      // Earlier columns only update smaller rows, so this row still starts at the RHS.
+      let colSumA: number = rhsA[column]! - diagCoeff * va;
+      let colSumB: number = rhsB[column]! - diagCoeff * vb;
       for (let at: number = start; at < diag; at++) {
         const row: number = ai[at]!;
         const coeff: number = av[at]!;
@@ -2811,6 +2837,8 @@ function residualFastPairTop(
       errorB[column] = colSumB;
     }
   } else {
+    errorA.set(rhsA);
+    errorB.set(rhsB);
     for (let column: number = 0; column < size; column++) {
       const va: number = xA[column]!;
       const vb: number = xB[column]!;
@@ -2862,7 +2890,6 @@ function residualFastTop(
   x: Float64Array,
   error: Float64Array,
 ): number {
-  error.set(rhs);
   if (strictUpper) {
     for (let column: number = 0; column < size; column++) {
       const value: number = x[column]!;
@@ -2870,7 +2897,7 @@ function residualFastTop(
       if (value === Infinity || value === -Infinity) return Infinity;
       const start: number = ap[column]!;
       const diag: number = diagonal[column]!;
-      let colSum: number = error[column]! - av[diag]! * value;
+      let colSum: number = rhs[column]! - av[diag]! * value;
       for (let at: number = start; at < diag; at++) {
         const row: number = ai[at]!;
         const coeff: number = av[at]!;
@@ -2880,6 +2907,7 @@ function residualFastTop(
       error[column] = colSum;
     }
   } else {
+    error.set(rhs);
     for (let column: number = 0; column < size; column++) {
       const value: number = x[column]!;
       if (overflowsBinary64(value)) return Infinity;
@@ -2911,17 +2939,21 @@ function accumulateCompensatedFast(
   diagonal: Int32Array,
   ai: Int32Array,
   av: Float64Array,
+  rhs: Float64Array,
   x: Float64Array,
   sumsHigh: Float64Array,
   sumsLow: Float64Array,
+  xHigh: Float64Array,
 ): void {
   for (let column: number = 0; column < size; column++) {
     const value: number = x[column]!;
     const splitVal: number = SPLIT_FACTOR * value;
     const valHigh: number = splitVal - (splitVal - value);
     const valLow: number = value - valHigh;
-    let colHigh: number = sumsHigh[column]!;
-    let colLow: number = sumsLow[column]!;
+    // Every off-diagonal row refers to a column already visited.
+    xHigh[column] = valHigh;
+    let colHigh: number = rhs[column]!;
+    let colLow: number = 0;
     const start: number = ap[column]!;
     const diag: number = diagonal[column]!;
     for (let at: number = start; at < diag; at++) {
@@ -2943,8 +2975,7 @@ function accumulateCompensatedFast(
         sumsLow[row]! + (highR - (sumR - virtR) + (prodR - virtR) + errR);
 
       const xr: number = x[row]!;
-      const splitXr: number = SPLIT_FACTOR * xr;
-      const xrHigh: number = splitXr - (splitXr - xr);
+      const xrHigh: number = xHigh[row]!;
       const xrLow: number = xr - xrHigh;
       const prodC: number = left * xr;
       const errC: number =

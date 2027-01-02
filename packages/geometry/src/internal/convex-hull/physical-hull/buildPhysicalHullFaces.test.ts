@@ -4,26 +4,7 @@ import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/
 
 import { cosBinary64 } from "../../binary64/binary64Operations/cosBinary64";
 import { sinBinary64 } from "../../binary64/binary64Operations/sinBinary64";
-import { weldDistance } from "../../mesh-topology/weldDistance";
 import { buildPhysicalHullFaces } from "./buildPhysicalHullFaces";
-import { buildPhysicalHullMesh } from "./buildPhysicalHullMesh";
-import { physicalHullPlanes } from "./physicalHullPlanes";
-
-function exactDiameter(points: readonly IAutoMovieVector3[]): number {
-  let maxSq: number = 0;
-  for (let i: number = 0; i < points.length; ++i) {
-    const a: IAutoMovieVector3 = points[i]!;
-    for (let j: number = i + 1; j < points.length; ++j) {
-      const b: IAutoMovieVector3 = points[j]!;
-      const dx: number = b.x - a.x;
-      const dy: number = b.y - a.y;
-      const dz: number = b.z - a.z;
-      const sq: number = dx * dx + dy * dy + dz * dz;
-      if (sq > maxSq) maxSq = sq;
-    }
-  }
-  return Math.sqrt(maxSq);
-}
 
 function canonicalPlanes(
   faces: readonly { readonly normal: IAutoMovieVector3; readonly offset: number }[],
@@ -108,7 +89,7 @@ describe("buildPhysicalHullFaces", () => {
     assert.equal(hull.faces.filter((face) => face.loop.length === 8).length, 2);
   });
 
-  test("matches exact all-pairs diameter oracle on both sides of the ambiguous AABB band", () => {
+  test("derives the four- versus five-face transition from diameter sqrt(2) and inner doubled area sqrt(3) s^2", () => {
     // For e_i and s*e_i, exact D = sqrt(2), tol = 1e-12, inner doubled area = sqrt(3)*s^2.
     const sCrit: number = Math.sqrt((1e-12 * Math.SQRT2) / Math.sqrt(3));
     const cases: readonly [number, number][] = [
@@ -126,23 +107,36 @@ describe("buildPhysicalHullFaces", () => {
         { x: 0, y: s, z: 0 },
         { x: 0, y: 0, z: s },
       ];
-      const d: number = exactDiameter(points);
-      const tol: number = weldDistance(1);
-      const mesh = buildPhysicalHullMesh(points, tol);
-      const oracle = physicalHullPlanes(points, d, tol, mesh.triangles, false)!;
       const hull = buildPhysicalHullFaces(points);
       assert.equal(hull.faces.length, expectedFaces, `s=${s}`);
-      assert.equal(hull.faces.length, oracle.faces.length, `oracle parity s=${s}`);
-      assertPlaneSetClose(
-        canonicalPlanes(hull.faces),
-        canonicalPlanes(oracle.faces),
-      );
+      const diagonal: number = 1 / Math.sqrt(3);
+      const expectedPlanes: (readonly [number, number, number, number])[] = [
+        [-1, 0, 0, 0],
+        [0, -1, 0, 0],
+        [0, 0, -1, 0],
+        [diagonal, diagonal, diagonal, diagonal],
+      ];
+      if (expectedFaces === 5) expectedPlanes.push([-diagonal, -diagonal, -diagonal, -s * diagonal]);
+      assertPlaneSetClose(canonicalPlanes(hull.faces), canonicalPlanes(
+        expectedPlanes.map(([x, y, z, offset]) => ({ normal: { x, y, z }, offset })),
+      ), 1e-12);
+      // Outward supporting planes: counter-clockwise from outside, unit normals, every input contained.
       for (const face of hull.faces) {
         assert.ok(counterClockwise(face));
+        assert.ok(Math.abs(Math.hypot(face.normal.x, face.normal.y, face.normal.z) - 1) <= 1e-12);
         for (const p of points) {
           const signed: number =
             face.normal.x * p.x + face.normal.y * p.y + face.normal.z * p.z - face.offset;
           assert.ok(signed <= hull.tolerance);
+        }
+        // Every loop vertex is one of the input points and lies on this face's plane.
+        assert.ok(face.loop.length >= 3);
+        for (const corner of face.loop) {
+          assert.ok(points.some((p) => p.x === corner.x && p.y === corner.y && p.z === corner.z));
+          const incidence: number = Math.abs(
+            face.normal.x * corner.x + face.normal.y * corner.y + face.normal.z * corner.z - face.offset,
+          );
+          assert.ok(incidence <= 1e-12, `loop incidence ${incidence}`);
         }
       }
       assert.ok(hull.buried <= hull.tolerance);

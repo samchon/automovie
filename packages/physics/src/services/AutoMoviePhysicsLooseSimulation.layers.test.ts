@@ -102,6 +102,55 @@ describe("Layers, pairs that are drawn shut and cords that are given out", (): v
     }
   });
 
+  test("fitted release marker reproduces the expired support clock without further reads", () => {
+    const sheet = level("triangle", 0, {
+      rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0),
+      triangles: Uint32Array.of(0, 1, 2),
+    });
+    const places = sheet.rest.map((x, i) => i % 3 === 2 ? 0.125 : x);
+    const bodies = [body(sheet)];
+    const gravity = { x: 0, y: 0, z: 0 };
+    let reads = 0;
+    const fit: AutoMoviePhysicsLooseSimulation.ISupport = {
+      body: 0, part: 0, statement: 7, during: { start: 0.25, end: 0.75 }, closes: 0.25,
+      read(second) {
+        assert.ok(second >= 0.25 && second <= 0.75);
+        ++reads;
+        return places.slice();
+      },
+    };
+    const start = [{
+      part: { body: 0, link: null, loose: 0 }, places, speeds: new Float64Array(9),
+      rest: null, memory: new Float64Array(0),
+    }];
+    const active = (end: number) => simulate({
+      bodies, gravity, start, interval: { start: 0.25, end }, supports: [fit],
+    });
+    const whole = active(1);
+    const held = active(0.75);
+    const count = reads;
+    assert.ok(count > 0);
+    const next = { bodies, gravity, start: held.end, interval: { start: 0.75, end: 1 } };
+    // The half-open support no longer participates. Only a carried release
+    // timestamp identifies this boundary as a known second on continuation.
+    const expiredOnly = simulate({ ...next, supports: [fit] });
+    const expired = simulate({ ...next, supports: [fit], releasedSupportAt: 0.75 });
+    const marked = simulate({ ...next, releasedSupportAt: 0.75 });
+    assert.deepEqual(marked.end, whole.end);
+    assert.deepEqual(marked, expired);
+    assert.equal(marked.end[0]!.memory[4], 0.75);
+    const free = simulate(next);
+    assert.deepEqual(expiredOnly, free);
+    assert.equal(free.end[0]!.memory[4], 0.5);
+    assert.deepEqual(free.end[0]!.places, marked.end[0]!.places);
+    assert.deepEqual(free.end[0]!.speeds, marked.end[0]!.speeds);
+    assert.deepEqual(simulate({ ...next, releasedSupportAt: 0.75 - 2 ** -53 }), free);
+    assert.deepEqual(simulate({ ...next, releasedSupportAt: 0.75 + 2 ** -53 }), free);
+    assert.deepEqual(simulate({ ...next, supports: [fit], releasedSupportAt: 0.75 - 2 ** -53 }), free);
+    assert.deepEqual(simulate({ ...next, releasedSupportAt: 0.75 }), marked);
+    assert.equal(reads, count);
+  });
+
   test("fitted sheet support bends one side of a sheet while its opposite edge stays sewn", (): void => {
     const sheet = level("cloth", 0, {
       damping: 0, bend: 0, fixed: [{ link: "root", points: Uint32Array.of(0, 5, 10, 15, 20) }],

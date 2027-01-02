@@ -57,6 +57,7 @@ export function declareServiceWheelPart(
           {
             base: AutoMovieArchetypeLocalFrame.port(idFrame(), "base"),
             mount: AutoMovieArchetypeLocalFrame.port(across, "both", boreFit(boreRadius)),
+            wheelCenter: AutoMovieArchetypeLocalFrame.port(across, "support"),
             fastenerSeat: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([seatThickness, radius, 0], [1, 0, 0], [0, 1, 0]), "support"),
             leftGrip: AutoMovieArchetypeLocalFrame.port(gripFrame(1), "both"),
             rightGrip: AutoMovieArchetypeLocalFrame.port(gripFrame(-1), "both"),
@@ -79,9 +80,9 @@ export function declareServiceWheelPart(
       ),
     },
     joins: {
-      "body-tyre": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "mount"), AutoMovieArchetypePart.ref("body-tyre", "origin")),
-      "body-rim": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "mount"), AutoMovieArchetypePart.ref("body-rim", "origin")),
-      "body-seat": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "mount"), AutoMovieArchetypePart.ref("body-seat", "origin")),
+      "body-tyre": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "wheelCenter"), AutoMovieArchetypePart.ref("body-tyre", "origin")),
+      "body-rim": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "wheelCenter"), AutoMovieArchetypePart.ref("body-rim", "origin")),
+      "body-seat": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "wheelCenter"), AutoMovieArchetypePart.ref("body-seat", "origin")),
     },
     ports: {
       base: AutoMovieArchetypePart.ref("body", "base"),

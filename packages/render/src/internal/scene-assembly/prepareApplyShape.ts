@@ -144,13 +144,26 @@ export function prepareApplyShape(
     let skeletonsRebound: number = 0;
     let poseWriterRebound: boolean = false;
     let rewritten: boolean = false;
+    let drawingChanged: boolean = false;
     let settled: boolean = false;
     try {
-      if (shape.rig !== undefined && !samePlainValue(shape.rig, currentRig)) {
-        restBonesUpdated = rewriteRig(rig!, shape.rig);
-        if (restBonesUpdated > 0) skeletonsRebound = rig!.skeletons.length;
-        poseWriterRebound = true;
-        rewritten = true;
+      const givenRig: IAutoMovieSkinRig | undefined = shape.rig;
+      if (givenRig !== undefined && !samePlainValue(givenRig, currentRig)) {
+        if (
+          currentRig !== undefined &&
+          sameRigIgnoringDrawn(givenRig, currentRig)
+        ) {
+          const next: IAutoMovieSkinRig = structuredClone(givenRig);
+          currentRig = next;
+          rig!.replaceRig(next);
+          // Drawing metadata invalidates existing bindings, not the pose.
+          drawingChanged = true;
+        } else {
+          restBonesUpdated = rewriteRig(rig!, givenRig);
+          if (restBonesUpdated > 0) skeletonsRebound = rig!.skeletons.length;
+          poseWriterRebound = true;
+          rewritten = true;
+        }
       }
       if (shape.positions !== undefined)
         for (const [id, positions] of shape.positions) {
@@ -226,7 +239,7 @@ export function prepareApplyShape(
       settled = true;
     } finally {
       // A throw here may leave the rest shape partly rewritten: report it as changed.
-      if (rewritten || !settled) onChange?.();
+      if (drawingChanged || rewritten || !settled) onChange?.();
     }
     if (rewritten) invalidateSkinnedPose(root);
     if (onDiagnostics !== undefined) {
@@ -363,3 +376,21 @@ function sameLocal(
 }
 
 const AXES = ["x", "y", "z"] as const;
+
+/** Whether two rigs differ only in their links' drawing measurements. */
+function sameRigIgnoringDrawn(
+  given: IAutoMovieSkinRig,
+  current: IAutoMovieSkinRig,
+): boolean {
+  return samePlainValue(withoutDrawn(given), withoutDrawn(current));
+}
+
+function withoutDrawn(rig: IAutoMovieSkinRig): IAutoMovieSkinRig {
+  return {
+    ...rig,
+    rig: {
+      ...rig.rig,
+      links: rig.rig.links.map(({ drawn: _drawn, ...link }) => link),
+    },
+  };
+}

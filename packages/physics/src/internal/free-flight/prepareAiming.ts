@@ -11,15 +11,38 @@
  */
 export function prepareAiming(
   scales: readonly number[],
-): (aim: ArrayLike<number>, miss: ArrayLike<number>, touches?: readonly { readonly solid: number }[]) => Float64Array {
-  let before: {
+): IAiming {
+  interface IPrevious {
     readonly aim: ArrayLike<number>;
     readonly miss: ArrayLike<number>;
     readonly contacts: readonly number[];
     readonly error: number;
     readonly mixed: boolean;
-  } | null = null;
-  return (aim, miss, touches = []) => {
+  }
+  let before: IPrevious | null = null;
+  const seen: number[][] = [];
+  // A repeated launch alone can still improve after a different secant
+  // or a rejected extrapolation. Include every value used by the mixer.
+  function visit(...state: number[]): number {
+    if (before) {
+      state.push(before.error, Number(before.mixed));
+      for (let k = 0; k < scales.length; ++k)
+        state.push(before.aim[k]!, before.miss[k]!);
+      for (const solid of before.contacts) state.push(solid);
+    }
+    const prior = seen.findIndex((entry) => entry.length === state.length &&
+      entry.every((value, k) => Object.is(value, state[k])));
+    if (prior < 0) seen.push(state);
+    return prior;
+  }
+  const correct: IAiming = Object.assign(adjust, { visit });
+  return correct;
+
+  function adjust(
+    aim: ArrayLike<number>,
+    miss: ArrayLike<number>,
+    touches: readonly { readonly solid: number }[] = [],
+  ): Float64Array {
     const contacts = touches.map(({ solid }) => solid);
     let error = 0;
     for (const [k, scale] of scales.entries()) error += (scale * miss[k]!) * (scale * miss[k]!);
@@ -51,5 +74,11 @@ export function prepareAiming(
     });
     before = { aim, miss, contacts, error, mixed: share !== 0 };
     return next;
-  };
+  }
+}
+
+interface IAiming {
+  (aim: ArrayLike<number>, miss: ArrayLike<number>, touches?: readonly { readonly solid: number }[]): Float64Array;
+  /** First round with this complete input and correction history, or -1 for a new state. */
+  readonly visit: (...state: number[]) => number;
 }

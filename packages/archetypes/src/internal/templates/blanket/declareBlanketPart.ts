@@ -1,3 +1,6 @@
+import { BLANKET_REFERENCE } from "./BLANKET_REFERENCE";
+import { BLANKET_BUILD } from "./BLANKET_BUILD";
+import { BLANKET_COLORS } from "./BLANKET_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -30,11 +33,11 @@ function site(
 
 /** A loose blanket panel from one public fabric block, contact sites and optional fold site. */
 export function declareBlanketPart(
-  params: AutoMovieArchetypeBlanket.IPartParams,
-  reference: typeof AutoMovieArchetypeBlanket.REFERENCE,
-  stock: AutoMovieArchetypeBlanket.IBuild,
-  colors: typeof AutoMovieArchetypeBlanket.COLORS,
+  params: AutoMovieArchetypeBlanket.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeBlanket.REFERENCE = BLANKET_REFERENCE;
+  const stock: AutoMovieArchetypeBlanket.IBuild = BLANKET_BUILD;
+  const colors: typeof AutoMovieArchetypeBlanket.COLORS = BLANKET_COLORS;
   const kind = params.kind ?? "throw";
   const own = reference[kind];
   const width: Measure = params.width ?? own.width;

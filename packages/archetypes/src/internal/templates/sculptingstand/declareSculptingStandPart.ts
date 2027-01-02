@@ -1,3 +1,5 @@
+import { SCULPTING_STAND_REFERENCE } from "./SCULPTING_STAND_REFERENCE";
+import { SCULPTING_STAND_COLORS } from "./SCULPTING_STAND_COLORS";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -19,10 +21,10 @@ function material(kind: "iron" | "steel" | "wood", allocated: boolean, color: st
 
 /** A round base, hollow column and hinged wooden disc built from public turned solids. */
 export function declareSculptingStandPart(
-  params: AutoMovieArchetypeSculptingStand.IPartParams,
-  reference: typeof AutoMovieArchetypeSculptingStand.REFERENCE,
-  colors: typeof AutoMovieArchetypeSculptingStand.COLORS,
+  params: AutoMovieArchetypeSculptingStand.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeSculptingStand.REFERENCE = SCULPTING_STAND_REFERENCE;
+  const colors: typeof AutoMovieArchetypeSculptingStand.COLORS = SCULPTING_STAND_COLORS;
   const height: Measure = params.height ?? reference.height;
   const discDiameter: Measure = params.discDiameter ?? reference.discDiameter;
   const discThickness: Measure = params.discThickness ?? reference.discThickness;
@@ -116,4 +118,3 @@ export function declareSculptingStandPart(
     },
   });
 }
-

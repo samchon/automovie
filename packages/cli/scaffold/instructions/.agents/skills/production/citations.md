@@ -10,7 +10,8 @@ Use `narrative.layers` for story consumers and `development.sources` for code co
 
 - Add custom layers as needed. Remove references to unused layers along with their entries.
 - Narrow `files` to the commissioned pilot and dependencies. Keep the full settings scope.
-- Use `stage: "disabled"` for drafts. Reopen a changed layer with `stage: "evidence"` before verifying it. Apply each layer's stage to its own claims only. Allow other consumers to cite its files even when disabled.
+- Use `stage: "disabled"` for drafts. Reopen a changed layer with `stage: "evidence"` before verifying it.
+- Apply each layer's stage to its own claims only. Allow other consumers to cite its files even when disabled.
 - Add layer checklists under `docs/contracts/story/principles/`, in `common.md` or `<layer>.md`. If `skills` changes the reference root, resolve shared story contracts under `contracts/story/` there.
 
 ### Empty selections
@@ -24,10 +25,11 @@ Compare expected files, consuming declarations and active claims with actual cov
 
 ### Settings outline
 
-To enable outline checks in the starter, set `outline: "outline/index.md"` on the settings layer. Keep the index outside its selected files, including when overriding `files`.
+In the scaffold starter, to enable outline checks, set `outline: "outline/index.md"` on the settings layer. Keep the index outside its selected files, including when overriding `files`.
 
 - For an existing configured outline with neither outline contract, cite exactly one domain H2 from each settings file, even when the layer's own checks are disabled. Check H3 correspondence by hand.
-- For file-level checks, install `principles/index.md` and `obligations/index.md` together under the shared story contracts. Reject a single contract. With checks active, supply the outline, match every settings record to one unique H3 entry and cite it once from that file. Answer the principles on each domain H2 and each arrangement obligation once for the entire outline.
+- For file-level checks, install `principles/index.md` and `obligations/index.md` together under the shared story contracts. Reject a single contract.
+- With checks active, supply the outline. Match every settings record to one unique H3 entry and cite it once from that file. Answer the principles on each domain H2 and each arrangement obligation once for the entire outline.
 - Without a configured outline, verify the entire correspondence by hand.
 
 ## Writing a citation
@@ -58,7 +60,9 @@ For review claims, use an `evidence` stage, at least one of `principles/review.m
 
 Mirror the layer's paths under `docs/review/draft/<layer>/` with one review H2 per authored H2. Answer any review principles on each review H2 and review obligations once in `verdict/index.md`.
 
-Under each review H2, cite its authored H2 with `@evidence`. Pair it with `@evidenceReview` on the same heading, naming the same target, the current fingerprint from the diagnostic and what the reviewer checked. Renew an expired fingerprint only after rereading the changed unit and its effects. Check for changed dependencies even with a current fingerprint.
+Under each review H2, cite its authored H2 with `@evidence`. Pair it with `@evidenceReview` on the same heading, naming the same target, the current fingerprint from the diagnostic and what the reviewer checked.
+
+Renew an expired fingerprint only after rereading the changed unit and its effects. Check for changed dependencies even with a current fingerprint.
 
 ## Running the check
 

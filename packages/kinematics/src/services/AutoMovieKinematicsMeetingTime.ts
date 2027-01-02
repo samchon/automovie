@@ -33,6 +33,12 @@ export namespace AutoMovieKinematicsMeetingTime {
     readonly certify?: boolean;
 
     /**
+     * The target carries a keyed offset, which the enclosure does not bound. With `certify`,
+     * a miss is reported as `undecided` while the nearest sampled fallback is kept.
+     */
+    readonly keyed?: boolean;
+
+    /**
      * Who goes. One goes to the target, or two go to each other.
      *
      * @minItems 1

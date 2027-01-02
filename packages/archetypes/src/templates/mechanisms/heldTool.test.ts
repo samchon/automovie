@@ -10,7 +10,9 @@ import {
   AutoMovieArchetypePart,
 } from "../../index";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 
 for (const radius of [0.015, -0.015])
@@ -81,7 +83,10 @@ function toolPart(): IAutoMoviePartLeaf {
       shape: { type: "box", width: 0.2, height: 0.04, depth: 0.04 },
       material: "oak", weight: { type: "measured", kg: 1 },
     },
-    ports: { pin: TOOL_MOUNT },
+    ports: {
+      pin: TOOL_MOUNT,
+      tip: { frame: { xyz: [0.1, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "support" },
+    },
     sites: {
       grip: AutoMovieArchetypeContact.of({ frame: TOOL_FRAME, shape: { type: "grip", length: 0.1, radius: 0.01 } }),
       edge: AutoMovieArchetypeContact.of({ frame: TOOL_FRAME, shape: { type: "edge", length: 0.05 } }),
@@ -91,7 +96,7 @@ function toolPart(): IAutoMoviePartLeaf {
 
 test("held tool fitting takes follows and locks under its draw option", () => {
   const part = toolPart();
-  const following = AutoMovieArchetypeHeldTool.part({
+  const following = (range: readonly [number, number]) => AutoMovieArchetypeHeldTool.part({
     base: "handle", handle: part,
     grips: { grip: AutoMovieArchetypePart.ref("handle", "grip") },
     ends: { edge: AutoMovieArchetypePart.ref("handle", "edge") },
@@ -103,14 +108,30 @@ test("held tool fitting takes follows and locks under its draw option", () => {
       },
       follower: {
         part, at: AutoMovieArchetypePart.ref("handle", "pin"), demand: { mount: "pin" },
-        joint: { type: "hinge", range: [0, 90] },
+        joint: { type: "hinge", range },
         follows: { leader: "leader", ratio: -1 },
         publish: { sites: { followerEdge: "edge" } },
       },
     },
   });
-  readPart(following, (tool) => {
+  const invalid = openPartFixture({ tool: following([0, 90]) });
+  try {
+    const reader = requireArchetypeFixture(
+      invalid.compiler.parts.prepare("tool", { ports: [], controls: ["leader", "follower"] }),
+    );
+    try {
+      const result = reader.pose({ leader: 45 });
+      assert.ok(!result.success);
+      assert.deepEqual(result.errors.map(({ kind, value }) => [kind, value]), [["range", -45]]);
+    } finally {
+      reader.close();
+    }
+  } finally {
+    invalid.close();
+  }
+  readPart(following([-90, 0]), (tool) => {
     assertNear(tool.follows("follower", "leader", 45), -45, "held tool follower");
+    assertNear(tool.follows("follower", "leader", 90), -90, "follower at full travel");
     assert.ok(tool.sites().includes("leaderEdge"));
     assert.ok(tool.sites().includes("followerEdge"));
   });
@@ -124,7 +145,7 @@ test("held tool fitting takes follows and locks under its draw option", () => {
         part, at: AutoMovieArchetypePart.ref("handle", "pin"), demand: { mount: "pin" },
         joint: { type: "hinge", range: [0, 90] },
         locks: { axis: "guard", moving: "on", fixed: "off" },
-        publish: { ports: { tip: "edge" } },
+        publish: { ports: { tip: "tip" } },
       },
     },
   });
@@ -161,10 +182,10 @@ test("held tool supplied head keeps its own mass and edge", () => {
         }),
       },
     });
-    const build = (fitting: ReturnType<typeof head>) => AutoMovieArchetypeHeldTool.part({
+    const build = (fitting: ReturnType<typeof head>, childSite: string) => AutoMovieArchetypeHeldTool.part({
       base: "handle", handle,
       grips: { grip: AutoMovieArchetypePart.ref("handle", "grip") },
-      ends: { cuttingEdge: AutoMovieArchetypePart.ref("head", "headEdge") },
+      ends: { cuttingEdge: AutoMovieArchetypePart.ref("head", childSite) },
       fittings: {
         head: {
           part: fitting, at: AutoMovieArchetypePart.ref("handle", "pin"), demand: { mount: "pin" },
@@ -172,13 +193,20 @@ test("held tool supplied head keeps its own mass and edge", () => {
         },
       },
     });
+    const invalid = readPartProducts(compiler, build(head(0.2, 2, 0.1), "headEdge"));
+    assert.deepEqual(invalid.errors.map(({ kind, path, value }) => [kind, path, value]), [
+      ["reference", "$.root.sites.cuttingEdge.name", "headEdge"],
+    ]);
     for (const [width, kg, edgeX] of [[0.2, 2, 0.1], [0.3, 3, 0.15]] as const) {
-      const result = readPartProducts(compiler, build(head(width, kg, edgeX)));
+      const result = readPartProducts(compiler, build(head(width, kg, edgeX), "edge"));
       assert.deepEqual(result.errors, []);
       assert.ok(result.weight !== null);
       assertNear(result.weight.mass, 1 + kg, "handle plus supplied head mass");
       const edge = result.sites?.find(({ id }) => id === "cuttingEdge");
       if (edge === undefined) assert.fail("supplied head edge is missing");
+      const published = result.sites?.find(({ id }) => id === "headEdge");
+      assert.deepEqual(published?.frame, edge.frame);
+      assert.deepEqual(published?.surface, edge.surface);
       assert.ok(edge.surface?.type === "line", "supplied head edge");
       assertNear(edge.frame.translation.x, edgeX, "supplied head edge place");
       const xs = edge.surface.points.map(({ x }) => x);

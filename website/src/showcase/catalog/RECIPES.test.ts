@@ -1,12 +1,14 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
-  IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieStagingCondition, IAutoMovieStagingMeasure,
-  IAutoMovieStagingStatement,
+  IAutoMovieResolvedRig, IAutoMovieRig, IAutoMovieStaging, IAutoMovieStagingBody,
+  IAutoMovieStagingCondition, IAutoMovieStagingMeasure, IAutoMovieStagingStatement,
 } from "@automovie/interface";
 import {
   AutoMovieKinematicsMomentTimes,
   AutoMovieKinematicsMotionPlaying,
   AutoMovieKinematicsRigAdmission,
+  AutoMovieKinematicsRigMaking,
   AutoMovieKinematicsStagingReading,
   AutoMovieKinematicsTimeSetting,
 } from "@automovie/kinematics";
@@ -57,6 +59,13 @@ test("part-model showcase props compile and expose the sites their motions bind"
       assert.equal(prop.model.type, "part-model");
       const compiled = compiler.model.compile(prop.model);
       assert.equal(compiled.success, true, `${recipeId}:${propId} compiles`);
+      if (recipeId === "jump") {
+        const extent = compiler.model.product(prop.model, { type: "restExtent" });
+        if (!extent.success || extent.value === null) assert.fail(JSON.stringify(extent.success ? [] : extent.errors));
+        assert.ok(Math.abs(extent.value.max.y - 0.2) <= 1e-6, `hurdle bar top ${extent.value.max.y}`);
+        assert.ok(Math.abs(extent.value.max.x - extent.value.min.x - 1.15) <= 1e-6,
+          `hurdle width ${extent.value.max.x - extent.value.min.x}`);
+      }
       if (requiredSite !== null) {
         const sites = compiled.value.model.affordances.map((site) => site.id);
         assert.ok(sites.includes(requiredSite), `${recipeId}:${propId} exposes ${requiredSite}`);
@@ -92,6 +101,41 @@ test("Account for all showcase declarations, omissions and historical outcomes",
   ]) assert.equal(motionAt("?motion=" + omitted), undefined, omitted);
 });
 
+/** Resolve body rigs through the public geometry and kinematics routes, including part-model props. */
+function resolveRigs(
+  compiler: AutoMovieCompiler,
+  declarations: readonly { id: string; type: string; root?: unknown }[],
+  staging: IAutoMovieStaging,
+): Record<string, IAutoMovieResolvedRig> {
+  return Object.fromEntries(staging.bodies.map(({ id, rig }) => {
+    let stated: Parameters<typeof AutoMovieKinematicsRigAdmission.admit>[0]["rig"] | undefined;
+    if (rig.type === "rig") stated = rig;
+    else if (rig.target === "human") {
+      stated = compiler.model.product({ target: "human", id: rig.id }, { type: "rig" }).value ?? undefined;
+    } else if (rig.target === "part-model") {
+      const declaration = declarations.find((entry) => entry.id === rig.id);
+      if (declaration === undefined || declaration.type !== "part-model" || declaration.root === undefined)
+        assert.fail(`${staging.id}:${id}: part-model declaration ${rig.id} is missing`);
+      const assembled = AutoMovieGeometryModel.assemblePart({
+        id: declaration.id,
+        root: declaration.root as Parameters<typeof AutoMovieGeometryModel.assemblePart>[0]["root"],
+      });
+      if (!assembled.success) assert.fail(`${staging.id}:${id}: ${JSON.stringify(assembled.errors)}`);
+      const made = AutoMovieKinematicsRigMaking.partModel(assembled.value);
+      if (!made.success) assert.fail(`${staging.id}:${id}: ${JSON.stringify(made.errors)}`);
+      stated = made.value;
+    } else if (rig.target === "skin") {
+      stated = compiler.model.product({ target: "skin", id: rig.id }, { type: "rig" }).value ?? undefined;
+    } else {
+      assert.fail(`${staging.id}:${id}: unsupported rig reference target ${rig.target}`);
+    }
+    assert.ok(stated, `${staging.id}:${id}: rig is available`);
+    const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: stated! });
+    if (!admitted.success) assert.fail(`${staging.id}:${id}: ${JSON.stringify(admitted.errors)}`);
+    return [id, admitted.value!];
+  }));
+}
+
 /** Resolve the same prerequisites as the compiler, without calculating any poses. */
 function checkSchedule(
   compiler: AutoMovieCompiler, recipe: ISceneRecipe, group: string, delay: number,
@@ -99,13 +143,7 @@ function checkSchedule(
 ): void {
   const { declarations, staging } = declare(group, recipe);
   assert.ok(compiler.replace(declarations).success);
-  const rigs = Object.fromEntries(staging.bodies.map(({ id, rig }) => {
-    const stated = rig.type === "rig" ? rig : compiler.model.product({ target: "human", id }, { type: "rig" }).value;
-    assert.ok(stated, id);
-    const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: stated });
-    if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
-    return [id, admitted.value];
-  }));
+  const rigs = resolveRigs(compiler, declarations, staging);
   const read = AutoMovieKinematicsStagingReading.read({ staging, rigs });
   if (!read.success) assert.fail(JSON.stringify(read.errors));
   const times = AutoMovieKinematicsMomentTimes.solve({
@@ -182,6 +220,61 @@ function bearing(crawl: boolean, offset: number, weighed = true) {
       : demand("balance", { type: "support", bodies: ["body"] }, { least: -0.001 }),
   ]);
 }
+
+test("every showcase recipe resolves a feasible schedule with named moments and independent times", async () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const expectedTimes: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+      bow: { "bow/still": 0.45, "bow/low": 1.50, "bow/left": 2.40, "bow/risen": 3.55 },
+      jump: {
+        "leap/still": 0.38, "leap/low": 0.96, "leap/takeoff": 1.23, "leap/air": 1.51,
+        "leap/land": 1.79, "leap/absorbed": 2.09, "leap/stood": 2.59,
+      },
+    };
+    for (const { id, still } of MOTIONS) {
+      const recipe = await RECIPES[id]();
+      const { declarations, staging } = declare(id, recipe);
+      assert.deepEqual(staging.tolerance, { distance: 0.001, angle: 0.5, time: 0.001 }, id);
+      assert.equal(staging.clearance, null, id);
+      assert.ok(Number.isFinite(still) && still > 0 && still < 10, id);
+      assert.ok(compiler.replace(declarations).success, id);
+      const rigs = resolveRigs(compiler, declarations, staging);
+      const read = AutoMovieKinematicsStagingReading.read({ staging, rigs });
+      if (!read.success) assert.fail(`${id}: ${JSON.stringify(read.errors)}`);
+      assert.ok(read.value.moments.length >= 2, `${id}: named moments`);
+      const times = AutoMovieKinematicsMomentTimes.solve({
+        ...AutoMovieKinematicsTimeSetting.open(read.value),
+        durations: read.value.durations, wanted: [], tolerance: staging.tolerance.time,
+      });
+      if (!times.success) assert.fail(`${id}: ${JSON.stringify(times.errors)}`);
+      assert.equal(times.value.seconds.length, read.value.moments.length, id);
+      assert.ok(times.value.seconds.every((second: number): boolean => Number.isFinite(second) && second >= 0), id);
+      const startIndex = read.value.moments.findIndex(({ statement }) => statement?.path.at(-1) === "begin");
+      if (startIndex !== -1) assert.ok(Math.abs(times.value.seconds[startIndex]!) <= staging.tolerance.time, `${id}: begin at zero`);
+      const expected = expectedTimes[id] ?? {};
+      for (const [path, second] of Object.entries(expected)) {
+        const index = read.value.moments.findIndex(({ statement }) => statement?.path.join("/") === path);
+        assert.ok(index >= 0, `${id}: moment ${path}`);
+        assert.ok(Math.abs(times.value.seconds[index]! - second) <= staging.tolerance.time,
+          `${id}/${path}: ${times.value.seconds[index]} vs ${second}`);
+      }
+      if (id === "jump") assert.ok(false, `JUMPDATA ${JSON.stringify({ paths: read.value.moments.map((m) => m.statement?.path.join("/") ?? null), seconds: times.value.seconds })}`);
+      if (id === "bow") {
+        assert.ok(read.value.moments.length === 6, `bow moments: ${JSON.stringify(read.value.moments.map((m)=>m.statement?.path.join("/")))} ${JSON.stringify(times.value.seconds)}`);
+        assert.ok(Math.abs(times.value.seconds[1]! - 3.95) <= staging.tolerance.time, `bow end ${times.value.seconds[1]}`);
+      }
+      if (id === "scarf-turn") {
+        const endIndex = read.value.moments.findIndex(({ statement }) => statement?.path.join("/") === "turn/end");
+        assert.ok(endIndex >= 0, "scarf-turn names its end");
+        assert.ok(Math.abs(times.value.seconds[endIndex]! - 2) <= staging.tolerance.time);
+        const hold = staging.statements.find((statement) => statement.id === "collar");
+        assert.ok(hold !== undefined && JSON.stringify(hold).includes('"wear"') && JSON.stringify(hold).includes('"neck"'));
+      }
+    }
+  } finally {
+    compiler.close();
+  }
+});
 
 test("Resolve wave prerequisites and isolate missing constraints in showcase motions", async () => {
   const compiler = new AutoMovieCompiler();

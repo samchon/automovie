@@ -97,6 +97,7 @@ export function meetTarget(
   const walk = new StatementWalk(resolved);
   walk.window();
   const keyed: { index: number; bound: IMeasureBound }[] = [];
+  let movingKeyed: boolean = false;
   for (const [index, name] of AutoMovieGeometryRigReadingOperations.DIRECTION_NAMES.entries()) {
     const direction = hold[name];
     if (direction === undefined) six[index] = 0;
@@ -107,7 +108,12 @@ export function meetTarget(
           least: direction.value,
         }).least!;
         keyed.push({ index, bound });
-        six[index] = bound.from(leaves)[0]!;
+        const constant: number | null = constantOf(bound);
+        if (constant !== null) six[index] = constant;
+        else {
+          movingKeyed = true;
+          six[index] = bound.from(leaves)[0]!;
+        }
       }
     } else if (direction.type === "bounded")
       walkBounds(walk, seconds, direction);
@@ -143,7 +149,7 @@ export function meetTarget(
   // A fixed bearer can still carry a moving target. Sample the stated
   // offset in its own axes, reversing the whole motion if the first end goes.
   const targetPoint = (bearer: IMoving, at: number): IPoint => {
-    if (keyed.length === 0) return pointOf(bearer, other.point);
+    if (!movingKeyed) return pointOf(bearer, other.point);
     const values = six.slice();
     const rates = new Float64Array(6);
     for (const { index, bound } of keyed) {
@@ -200,7 +206,9 @@ export function meetTarget(
   const isStanding: boolean = !isMutual && other.frame.type === "fixed" &&
     standsOver(staging, pieces, other.frame.body === -1 ? [] : [other.frame.body], interval);
   const standingTarget: boolean = keyed.length === 0 && (isStanding || isMutual);
-  const enclosed = !standingTarget && !isMutual && keyed.length === 0 &&
+  // A keyed offset that never moves is the same point, so the enclosure still bounds it; the
+  // miss itself is not certified, since the keyed declaration is not part of the enclosure.
+  const enclosed = !standingTarget && !isMutual && !movingKeyed &&
     other.frame.type === "fixed" && other.frame.body >= 0 && other.frame.link === 0
     ? encloseTargetGap(
         pieces,
@@ -216,6 +224,7 @@ export function meetTarget(
     interval,
     standing: standingTarget,
     certify: true,
+    ...(keyed.length > 0 ? { keyed: true } : {}),
     ...(enclosed === null
       ? { cuts: seconds }
       : { enclose: enclosed.enclose, cuts: [...seconds, ...enclosed.cuts] }),
@@ -224,7 +233,7 @@ export function meetTarget(
     target: (at) => {
       // Two that go to each other cover the way between them as it is when they leave.
       if (isMutual) {
-        if (keyed.length === 0)
+        if (!movingKeyed)
           return { success: true, value: { at: way, recedes: 0 } };
         const point = targetPoint(other === sides[0] ? first : second, at);
         return { success: true, value: { at: AutoMovieGeometryVector3.subtract(point.at, own.at), recedes: 0 } };
@@ -328,4 +337,16 @@ function pointOf({ at, velocity }: IMoving, point: IAutoMovieVector3): IPoint {
     at: AutoMovieGeometryVector3.add(at.position, arm),
     velocity: speedOfPoint(velocity, arm),
   };
+}
+
+/** The one value of a keyed bound whose cubics never change, or `null` when it moves. */
+function constantOf(bound: IMeasureBound): number | null {
+  let value: number | null = null;
+  for (const start of bound.cuts.length === 0 ? [0] : bound.cuts) {
+    const cubic: Float64Array = bound.from(start);
+    if (cubic[1] !== 0 || cubic[2] !== 0 || cubic[3] !== 0) return null;
+    if (value === null) value = cubic[0]!;
+    else if (cubic[0] !== value) return null;
+  }
+  return value;
 }

@@ -77,3 +77,26 @@ test("Bicycle forwards faulty wheelDiameter to the compiler", () => {
   const product = readPartProducts(compiler, AutoMovieArchetypeBicycle.part({ wheelDiameter: -1 }));
   assert.ok(product.errors.length > 0, "compiler finding");
 });
+
+test("Bicycle declares one-way freewheel drive from crank to rear wheel", () => {
+  const product = readPartProducts(compiler, AutoMovieArchetypeBicycle.part({
+    gears: [{ chainring: 34, sprocket: 17 }],
+  }));
+  const freewheel = product.couplings?.find((c) => c.type === "table" && c.id === "freewheel0");
+  assert.ok(freewheel && freewheel.type === "table", "freewheel0 table");
+  assert.equal(freewheel.leader.of, "crank");
+  assert.equal(freewheel.follower.of, "rearSpin");
+  assert.equal(freewheel.rows.length, 2);
+  assert.equal(freewheel.rows[1]!.leader, 360);
+});
+
+test("Bicycle offers gears as one channel and omits it without gears", () => {
+  const gears = [{ chainring: 34, sprocket: 17 }, { chainring: 50, sprocket: 10 }] as const;
+  const geared = readPartProducts(compiler, AutoMovieArchetypeBicycle.part({ gears }));
+  assert.ok(geared.controls !== null && "gear" in geared.controls, "gear control");
+  assert.ok(geared.rig?.channels?.some(({ id }) => id === "gear"), "gear channel");
+  assert.ok(geared.couplings?.some((c) => c.type === "table" && c.id === "freewheel0"), "freewheel0");
+  assert.ok(geared.couplings?.some((c) => c.type === "table" && c.id === "freewheel1"), "freewheel1");
+  const plain = readPartProducts(compiler, AutoMovieArchetypeBicycle.part());
+  assert.ok(plain.controls !== null && !("gear" in plain.controls), "no gear control");
+});

@@ -190,6 +190,7 @@ function declareWheelieBin(params: AutoMovieArchetypeBin.IPartParams): IAutoMovi
   uses.frame = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, bodySites));
 
   const numeric: Record<string, number> = {};
+  const bindings: Record<string, M> = {};
   for (const [k, v] of Object.entries({
     width: usePublished || params.width !== undefined ? width : undefined,
     depth: usePublished || params.depth !== undefined ? depth : undefined,
@@ -202,12 +203,14 @@ function declareWheelieBin(params: AutoMovieArchetypeBin.IPartParams): IAutoMovi
     wall, bar, axle, wheelWidth, lidTravel,
   })) {
     if (typeof v === "number") numeric[k] = v;
+    else if (v !== undefined) bindings[k] = v;
   }
   const req = (unit: AutoMovieModelUnit, key: string) =>
     AutoMovieArchetypeDraw.limitRange(unit, 0, null, `The specimen has a ${key}.`, { open: "minimum", required: true as const });
 
   return AutoMovieArchetypePart.assemble({
     base: "frame",
+    bindings,
     draw: AutoMovieArchetypeDraw.draw({
       family: "bin",
       units: BIN_UNITS as Readonly<Record<string, AutoMovieModelUnit>>,

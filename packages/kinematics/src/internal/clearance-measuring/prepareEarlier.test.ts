@@ -449,16 +449,25 @@ describe("What is known of a pair from an earlier look", (): void => {
       }),
     };
     const few = { ...props, moving: moving.slice(0, 1) };
+    // The middle body leaves the broad phase. The remaining pair uses
+    // slots 0 and 1 even though its staging bodies are 0 and 2.
+    const far = { ...props, pieces: pieces.map((one) => {
+      if (one.body !== 1) return one;
+      const place = structuredClone(one.place!);
+      place.coefficients[0] = 10;
+      return { ...one, place };
+    }) };
     let last: AutoMovieKinematicsClearanceMeasuring.ILast | null = null;
     for (const [input, repeat] of [
       [props, false], [props, true], [few, false], [few, true], [props, false],
       [jump, false], [jump, true], [props, false],
+      [far, false], [far, true], [props, false],
     ] as const) {
       calls.length = 0;
       const cold = acceptStaged(AutoMovieKinematicsClearanceMeasuring.measure({ ...input, last: null }));
       const expected = calls.slice();
       assert.deepEqual(expected.map(([count, from, to]) => [count, from, to]), input === jump
-        ? [[3, 0, 0.5], [3, 0.5, 1]] : [[input === few ? 2 : 3, 0, 1]]);
+        ? [[3, 0, 0.5], [3, 0.5, 1]] : [[input === few ? 2 : input === far ? 1 : 3, 0, 1]]);
       calls.length = 0;
       const warm: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[] = acceptStaged(AutoMovieKinematicsClearanceMeasuring.measure({ ...input, last }));
       assert.deepEqual(warm, cold);

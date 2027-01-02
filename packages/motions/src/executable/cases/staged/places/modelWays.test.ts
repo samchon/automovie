@@ -147,8 +147,24 @@ describe("a way over a model", () => {
     assert.deepEqual(site("heel", up), site("heel"));
     assert.ok(Math.abs(site("toe").z - length) < PLACED && Math.abs(site("toe").y) < PLACED);
     assert.ok(site("toe", up).y > 0.9 * length, String(site("toe", up).y));
+    const rest = requireFixture(reader.read({ type: "pose", state: {} }));
+    const occurrence = (path: string) => {
+      const matches = rest.parts.filter(({ id }) => id.startsWith(path + ":"));
+      assert.equal(matches.length, 1, JSON.stringify({ path, parts: rest.parts.map(({ id }) => id) }));
+      return matches[0]!.id;
+    };
+    const beams = ["leftBeam", "middleBeam", "rightBeam", "pin"].map((name) => occurrence("leaf:" + name));
+    const planks = Array.from({ length: 14 }, (_, index) => occurrence("leaf:planks:plank" + (index + 1)));
+    const pitch = (length - 0.14) / 14;
+    for (const [index, id] of planks.entries()) {
+      const span = requireFixture(reader.read({
+        type: "extent", parts: [id], state: {}, along: { x: 0, y: 0, z: 1 },
+      }));
+      assert.ok(Math.abs((span.min + span.max) / 2 - (0.14 + (index + 0.5) * pitch)) < PLACED, id);
+      assert.ok(Math.abs(span.max - span.min - (pitch - 0.008)) < PLACED, id);
+    }
     const { min } = requireFixture(reader.read({
-      type: "extent", parts: ["leftBeam", "middleBeam", "rightBeam", "pin", "plank-0", "plank-13"],
+      type: "extent", parts: [...beams, ...planks],
       state: up, along: { x: 0, y: 0, z: 1 },
     }));
     assert.ok(min > -PLACED, String(min));
@@ -170,6 +186,15 @@ describe("a way over a model", () => {
     const over = requireFixture(walk(place, { y: 0, z: -2 }, { y: RISE, z: head + 1 }));
     assert.ok(Math.abs(over.pieces.at(-1)!.to.position.y - RISE) < PLACED);
     assert.ok(Math.abs(over.length - head - 3) < PLACED, String(over.length));
+  });
+
+  test("keeps the two bends between the landings on the descent", () => {
+    assert.deepEqual(AutoMovieArchetypeEscalator.GROUNDS,
+      ["lowerLanding", "lowerRun", "lowerBend", "incline", "upperBend", "upperRun", "upperLanding"]);
+    const { place, head } = climbed("down");
+    const route = requireFixture(walk(place, { y: RISE, z: head + 1 }, { y: 0, z: -2 }));
+    assert.ok(Math.abs(route.pieces.at(-1)!.to.position.y) < PLACED);
+    assert.ok(Math.abs(route.length - head - 3) < PLACED);
   });
 
   test("follows the steps of an escalator the way that its band runs", () => {

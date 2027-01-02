@@ -138,7 +138,7 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
   }[Own];
 
   /** An accessory as a composable part. */
-  export function part(params: IPartParams = { kind: "guitarStrap" }): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareInstrumentAccessoryPart(params);
   }
 }

@@ -21,7 +21,7 @@ export async function loadProductionHost(
   let entry: string;
   try {
     findPackageJSON("@automovie/host", manifest);
-    entry = production.resolve("@automovie/host/executable");
+    entry = production.resolve("@automovie/host");
   } catch (cause) {
     if (
       cause instanceof Error &&
@@ -32,5 +32,6 @@ export async function loadProductionHost(
       return null;
     throw cause;
   }
-  return production(entry);
+  const host: IProductionHost | null = production(entry);
+  return typeof host?.run === "function" ? host : null;
 }

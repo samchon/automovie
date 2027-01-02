@@ -1,3 +1,4 @@
+import { LONG_CANE_REFERENCE } from "../../internal/templates/props-equipment/aid-parts/LONG_CANE_REFERENCE";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareLongCanePart } from "../../internal/templates/props-equipment/aid-parts/declareLongCanePart";
 import { LONG_CANE_BANDS } from "../../internal/templates/props-equipment/handheld-accessories/LONG_CANE_BANDS";
@@ -15,8 +16,8 @@ export namespace AutoMovieArchetypeLongCane {
    * for the reference sizes, and any other cane weighs by its matter unless `kg` states it.
    * The bore of its grip is the shaft, so a grip thinner than the shaft has no solid.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareLongCanePart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLongCanePart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -85,11 +86,5 @@ export namespace AutoMovieArchetypeLongCane {
    */
   export const REFERENCE: Readonly<
     Pick<IParams, "length" | "diameter" | "mass" | "gripLength" | "gripDiameter">
-  > = {
-    length: 1.22,
-    diameter: 0.013,
-    mass: 0.2,
-    gripLength: 0.2,
-    gripDiameter: 0.019,
-  };
+  > = LONG_CANE_REFERENCE;
 }

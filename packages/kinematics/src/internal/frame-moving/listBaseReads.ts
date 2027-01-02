@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
+  IAutoMovieStagingAddress,
 } from "@automovie/interface";
 
 import { locateStatement } from "../finding-placing/locateStatement";
@@ -27,10 +28,18 @@ export function listBaseReads(
   const reads: (Omit<IBaseRead, "anchors"> & { readonly anchors: number[] })[] = [];
   const numberOf = numberFrames();
   const slots = new Map<number, number>();
+  // Only a new slot takes its location from the current declaration.
+  const locationOf = (address: IAutoMovieStagingAddress | null) => {
+    let found: IBaseRead["segments"] | undefined;
+    return (): IBaseRead["segments"] => {
+      found ??= address === null ? [] : locateStatement(staging.staging.statements, address);
+      return found;
+    };
+  };
   const walk = (
     frame: IAutoMovieResolvedFrame,
     interval: IAutoMovieMotionInterval,
-    segments: IBaseRead["segments"],
+    segments: () => IBaseRead["segments"],
     speeds: IBaseRead.ISpeeds,
     anchors: readonly number[] = [interval.start, interval.end],
   ): void => {
@@ -59,7 +68,7 @@ export function listBaseReads(
     const index = slots.get(number);
     if (index === undefined) {
       slots.set(number, reads.length);
-      reads.push({ frame, interval, segments, speeds, anchors: [...anchors] });
+      reads.push({ frame, interval, segments: segments(), speeds, anchors: [...anchors] });
       return;
     }
     const { interval: before, speeds: asked }: IBaseRead = reads[index]!;
@@ -76,7 +85,7 @@ export function listBaseReads(
   });
 
   staging.bodies.forEach(({ start, from }, body) => {
-    if (start !== null) walk(start.in, at(from), ["bodies", body], {});
+    if (start !== null) walk(start.in, at(from), () => ["bodies", body], {});
   });
   for (const { from, to, prefers, statement } of staging.durations) {
     if (
@@ -86,9 +95,7 @@ export function listBaseReads(
     )
       continue;
     if (seconds[from] === Infinity || seconds[to] === Infinity) continue;
-    const segments: IBaseRead["segments"] = statement === null
-      ? []
-      : locateStatement(staging.staging.statements, statement);
+    const segments = locationOf(statement);
     if (prefers.type === "way") {
       const life: IAutoMovieMotionInterval = {
         start: seconds[from]!,
@@ -104,10 +111,7 @@ export function listBaseReads(
   for (const [number, resolved] of staging.statements.entries()) {
     const { address, frames } = resolved;
     if (frames.length === 0) continue;
-    const segments: IBaseRead["segments"] = locateStatement(
-      staging.staging.statements,
-      address,
-    );
+    const segments = locationOf(address);
     const own: IAutoMovieMotionInterval = statementInterval(
       staging,
       seconds,

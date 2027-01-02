@@ -4,7 +4,6 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieHumanInput,
-  IAutoMovieModelDeclaration,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 import {
@@ -15,6 +14,7 @@ import {
 import { sdkBody } from "../internal/sdkBody";
 import { sdkFrames } from "../internal/sdkFrames";
 import { sdkStage } from "../internal/sdkStage";
+import { traverseRope } from "../internal/traverseRope";
 import type { IMotionStage } from "./IMotionStage";
 
 /**
@@ -30,31 +30,7 @@ export function ropeTraverse(compiler: AutoMovieCompiler): IMotionStage {
   if (!measured.success) throw new Error(JSON.stringify(measured.errors));
   const { shoulderHeight, upperArm, footLength } = measured.value;
   const line = { x: 0, y: shoulderHeight + upperArm, z: footLength };
-  const rope: IAutoMovieModelDeclaration = {
-    type: "model",
-    id: "rope",
-    name: "Level rope",
-    draw: { family: "rope", units: {} },
-    parts: [
-      {
-        id: "span",
-        shape: {
-          type: "strut",
-          radius: RADIUS,
-          from: { part: null, offset: { x: -1.9 } },
-          to: { part: null, offset: { x: 1.9 } },
-        },
-      },
-    ],
-    sites: [
-      {
-        id: "line",
-        at: { part: "span", axes: "model" },
-        length: 3.8,
-      },
-    ],
-    physics: null,
-  };
+  const rope = traverseRope(RADIUS);
 
   const sole = (side: AutoMovieBodySide): IContact =>
     ({

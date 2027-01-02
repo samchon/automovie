@@ -8,7 +8,6 @@ import type {
 
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import { shifted } from "./shifted";
-import { stated } from "./stated";
 import { windowOf } from "./windowOf";
 
 /**
@@ -30,13 +29,15 @@ export function settled(
   ): IAutoMovieDirection => (value === undefined
     ? { type: "open" }
     : { type: "held", value });
-  return stated({
-    type: "goal" as const,
+  return {
+    type: "goal",
     id,
     when: windowOf(when),
-    approach: from === undefined ? undefined : stated({ from, omitAtArrival }),
+    ...(from === undefined ? {} : {
+      approach: omitAtArrival === undefined ? { from } : { from, omitAtArrival },
+    }),
     aim: {
-      type: "frame" as const,
+      type: "frame",
       // Translate the reference axes without closing any free component of the wish.
       in: place?.along === undefined ? carrier : shifted(carrier, { along: place.along }),
       frame,
@@ -50,5 +51,5 @@ export function settled(
         turnZ: wanted(tips),
       },
     },
-  });
+  };
 }

@@ -94,7 +94,12 @@ export function prepareModelSkinDrawing(
         const track: IAutoMovieSkinTrack | undefined = tracksByPart!.get(id);
         const shares: readonly ISkinWriter.IShare[] = track ? readSkinTrack(track, second, side) : [];
         write(rest, track?.reach ?? NO_VERTICES, shares);
-        nameSkinMiss(mesh, shares.find(({ surface, weight }) => weight !== 0 && surface.missed)?.surface.missed);
+        const first = shares[0];
+        const secondKey = shares[1];
+        nameSkinMiss(mesh,
+          first && first.weight !== 0 ? first.surface.missed : undefined,
+          secondKey && secondKey.weight !== 0 ? secondKey.surface.missed : undefined,
+        );
       }
     },
     has: (part) => skins.has(part),

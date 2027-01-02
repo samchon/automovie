@@ -32,7 +32,7 @@ interface IRunner {
 
 interface ICast {
   stage: "row";
-  workload: string;
+  workload: "cast";
   input: { count: string; subjects: string };
   outcome: string;
   firstPrepare: ITiming;
@@ -47,10 +47,24 @@ interface ICast {
   editHash: string;
 }
 
+interface IFlatWalk {
+  stage: "row";
+  workload: "flat-walk";
+  input: { request: string };
+  outcome: string;
+  compileMs: number;
+  inputHash: string;
+  outputHash: string;
+  reportHash?: string;
+  findings: unknown[];
+  findingsHash: string;
+}
+
 type IResult =
   | ICast
+  | IFlatWalk
   | { stage: "error"; message: string }
-  | ({ stage: "module-load"; seed: number } & IRunner)
+  | ({ stage: "module-load"; seed: number; workload: string; counts: unknown; castCounts: boolean } & IRunner)
   | ({ stage: "bootstrap"; arch: string; platform: string; release: string; memoryBytes: number;
       fixture: string; detail: string; profile: boolean; uptimeMs: number } & IRunner)
   | ({ stage: "mesh" } & ReturnType<ReturnType<typeof buildHuman>>)
@@ -128,13 +142,14 @@ export function summarizeProfile(run: IRun, read: (path: string) => string | und
   const lines = [
     "## Human construction and walking at " + run.revision,
     "[Job durations and logs](" + run.run + "). Each case starts a fresh Node process. Check runner settings before comparing times.",
-    "Only human-first and wall cases provide baseline timings. People and human-stacks sample CPU. Audit counts and timings are diagnostic.",
-    "Each walker takes four steps over 1.25 m. Only the last changes to 1.30 m. Seek verification includes hashing.",
+    "Human-first, wall and flat cases provide baseline timings. People and human-stacks sample CPU. Audit counts and timings are diagnostic.",
+    "Each walker takes four steps over 1.25 m. The constrained cast edits only the last to 1.30 m. Seek verification includes hashing.",
     "Phase durations cover consecutive boundaries. Baseline request timings exclude publication. CPU views describe the same samples and must not be added.",
     "The audit-2 case retains the editing session. The audit-2-fresh case opens an independent session for each control. Changes from the original pose are separate from disagreement between sessions.",
   ];
   const failures: string[] = [];
   const casts = new Map<string, ICast>();
+  const flat = new Map<string, IFlatWalk>();
   const audits = new Map<string, IAudit>();
   const meshes = new Map<string, ReturnType<ReturnType<typeof buildHuman>>>();
   let firstUs: number | undefined;
@@ -210,6 +225,30 @@ export function summarizeProfile(run: IRun, read: (path: string) => string | und
       if (errors.length && (!audit || !observations.some((row) => row.phase === "complete.observed")))
         lines.push(...errors.map(({ message }) => "- Runner error " + message));
 
+      if (name === "flat-motion" || name === "flat-checked") {
+        const request = name.slice("flat-".length);
+        const measured = results.filter((row) => row.stage === "row");
+        const row = measured[0];
+        const hash = (value: unknown) => typeof value === "string" && /^[0-9a-f]{64}$/u.test(value);
+        if (done?.exit !== 0 || errors.length || results.length !== 2 || results[0] !== load ||
+          load?.workload !== "flat-walk" ||
+          load.seed !== 307 || load.counts !== null || load.castCounts !== false ||
+          phases.map(({ phase }) => phase).join("/") !== "declare/" + request + "/consume/closed" ||
+          phases.some(({ atUs }, i) => !Number.isSafeInteger(atUs) || atUs < 0 ||
+            (i > 0 && atUs < phases[i - 1]!.atUs)) ||
+          measured.length !== 1 || row?.workload !== "flat-walk" || row.outcome !== "measured" ||
+          row.input?.request !== request || !Number.isFinite(row.compileMs) || row.compileMs < 0 ||
+          !Array.isArray(row.findings) || ![row.inputHash, row.outputHash, row.findingsHash].every(hash) ||
+          (request === "checked" ? !hash(row.reportHash) : row.reportHash !== undefined)) {
+          fail("requires one uninstrumented cold " + request + " request with complete evidence");
+        } else {
+          flat.set(name, row);
+          lines.push("First staging." + (request === "motion" ? "motion" : "compile with report") +
+            " " + ms(row.compileMs) + " ms. Ordered findings " + row.findings.length + ".",
+            "Input SHA-256 " + row.inputHash + ". Motion SHA-256 " + row.outputHash + ".");
+        }
+        continue;
+      }
       if (audit) {
         const result: IAudit = { outputs: {}, components: {} };
         audits.set(name, result);
@@ -330,6 +369,11 @@ export function summarizeProfile(run: IRun, read: (path: string) => string | und
   }
   if (run.cases.includes("audit-2") && run.cases.includes("audit-2-fresh"))
     compareAudits(audits, lines, failures);
+  const motion = flat.get("flat-motion"), checked = flat.get("flat-checked");
+  if (motion && checked) {
+    for (const field of ["inputHash", "outputHash"] as const)
+      if (motion[field] !== checked[field]) failures.push("flat walk " + field + " differs between requests");
+  }
   describeBaselines(casts, lines, failures);
   if (failures.length) lines.push("", "### Incomplete or inconsistent captures", ...failures.map((issue) => "- " + issue));
   return { summary: lines.join("\n") + "\n", failures, started };
@@ -369,9 +413,15 @@ function describeAudit(name: string, rows: IObservation[], last: IPhase | undefi
     const edit = request.slice(0, -".read".length);
     result.outputs[edit] = value.hash;
     if (value.components) result.components[edit] = value.components;
-    if (!value.misses?.length) continue;
-    lines.push("- " + request + " misses " + value.misses.join(", "));
+    if (value.misses?.length) lines.push("- " + request + " misses " + value.misses.join(", "));
     for (const actor of value.metrics ?? []) {
+      const { kneePeak, rootPeak } = actor;
+      if (kneePeak) lines.push("- " + request + " " + actor.id + " " + kneePeak.joint +
+        " peak " + kneePeak.rate + " deg/s at " + kneePeak.second + " s " + kneePeak.side + ".");
+      if (rootPeak) lines.push("- " + request + " " + actor.id + " root jump " + actor.rootJump +
+        " m at " + rootPeak.second + " s, left " + JSON.stringify(rootPeak.left) +
+        " to right " + JSON.stringify(rootPeak.right) + ".");
+      if (!value.misses?.length) continue;
       lines.push("  - " + actor.id + " finish error " + actor.finish + " m, root jump " + actor.rootJump +
         " m, maximum knee rate " + actor.maxKneeRate + " deg/s.");
       for (const contact of actor.contacts)

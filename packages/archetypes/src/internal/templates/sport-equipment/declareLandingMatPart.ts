@@ -59,7 +59,7 @@ export function declareLandingMatPart(input: {
 
   const framePorts: Record<string, import("@automovie/interface").IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    bedMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, halfH, bedZ], []), accepts: "base" },
+    bedMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, halfH, bedZ], []), accepts: "support" },
   };
   const uses: Record<string, import("@automovie/interface").IAutoMoviePartUse> = {
     bed: AutoMovieArchetypePart.use(mkBlock(width, height, length)),
@@ -71,8 +71,8 @@ export function declareLandingMatPart(input: {
     const padWidth = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.difference(width, boxGap)]);
     const padX = AutoMovieArchetypeMeasure.product([0.25, AutoMovieArchetypeMeasure.sum([width, boxGap])]);
     const padZ = AutoMovieArchetypeMeasure.product([-0.5, length]);
-    framePorts.leftPadMount = { frame: AutoMovieArchetypeLocalFrame.turns([padX, halfH, padZ], []), accepts: "base" };
-    framePorts.rightPadMount = { frame: AutoMovieArchetypeLocalFrame.turns([AutoMovieArchetypeMeasure.product([-1, padX]), halfH, padZ], []), accepts: "base" };
+    framePorts.leftPadMount = { frame: AutoMovieArchetypeLocalFrame.turns([padX, halfH, padZ], []), accepts: "support" };
+    framePorts.rightPadMount = { frame: AutoMovieArchetypeLocalFrame.turns([AutoMovieArchetypeMeasure.product([-1, padX]), halfH, padZ], []), accepts: "support" };
     uses.leftPad = AutoMovieArchetypePart.use(mkBlock(padWidth, height, padLength));
     uses.rightPad = AutoMovieArchetypePart.use(mkBlock(padWidth, height, padLength));
     joins.leftPad = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "leftPadMount"), AutoMovieArchetypePart.ref("leftPad", "base"));

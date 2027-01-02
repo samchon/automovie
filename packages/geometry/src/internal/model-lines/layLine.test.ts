@@ -483,16 +483,22 @@ describe("a line that is longer than its way", (): void => {
 
 test("a bent line is drawn as one closed surface of its section", (): void => {
   const { points } = layLine([point(-1, 0), disc(0, 0, 0.5, at(0, 1)), point(1, 0)], null, 1e-4);
+  const pathLength: number = along(points);
+  // The round section uses the fewest quarter splits whose chord error is <= 1 mm and turn <= 20 degrees.
+  const radius: number = 0.02;
+  let sides: number = 4;
+  while (radius * (1 - Math.cos(Math.PI / sides)) > 0.001 || 360 / sides > 20) sides += 4;
+  assert.equal(sides, 20);
+  const inscribed: number = 0.5 * sides * radius * radius * Math.sin((2 * Math.PI) / sides);
   for (const [section, area] of [
-    [0.02, Math.PI * 0.02 ** 2],
+    [radius, inscribed],
     [{ width: 0.05, thickness: 0.004, across: AXIS }, 0.05 * 0.004],
   ] as const) {
     const mesh: IAutoMovieMesh = lineMesh(points, section);
     const topology = inspectMeshTopology(mesh, weldMeshCorners(mesh, "line"));
     assert.ok(topology.watertight && !topology.degenerate);
-    // A polygon of the round section holds less than the circle, and the mitres nothing more.
-    const volume: number = area * along(points);
-    assert.ok(topology.volume <= volume * (1 + 1e-9) && topology.volume > 0.9 * volume, `${topology.volume / volume}`);
+    const volume: number = area * pathLength;
+    assert.ok(topology.volume <= volume * (1 + 1e-9) && topology.volume > volume * (1 - 1e-9), `${topology.volume / volume}`);
     assert.equal(mesh.normals!.length, mesh.positions.length);
   }
 });

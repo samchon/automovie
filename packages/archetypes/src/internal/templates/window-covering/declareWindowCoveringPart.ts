@@ -167,7 +167,7 @@ function curtain(params: AutoMovieArchetypeWindowCovering.ICurtainPartParams): I
     uses[id] = AutoMovieArchetypePart.use(leaf(shape, "aluminium", colors.rod, 0.4, share, drawings?.[id]));
     joins[id] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", `solid-${name}`), AutoMovieArchetypePart.ref(id, "origin"));
   };
-  addBodySolid("rod", tubeShape(mul([0.5, rodDiameter]), 0, size.width), place([mul([-1, half]), mountHeight, 0], [1, 0, 0]), 1.2);
+  addBodySolid("rod", tubeShape(mul([0.5, rodDiameter]), 0, size.width), place([mul([-1, half]), mountHeight, 0], [1, 0, 0], [0, 0, 1]), 1.2);
 
   for (const [side, way] of SIDES) {
     const out: P = way === 1 ? [1, 0, 0] : [-1, 0, 0];
@@ -175,7 +175,7 @@ function curtain(params: AutoMovieArchetypeWindowCovering.ICurtainPartParams): I
     addBodySolid(`${side}Finial`, { type: "sphere", radius: mul([finial, rodDiameter]) }, place([mul([way, half]), mountHeight, 0]), 0.1);
     addBodySolid(`${side}Bracket`, tubeShape(mul([bracket, rodDiameter]), 0, wallGap), place([mul([way, half]), mountHeight, mul([-1, wallGap])], [0, 0, 1]), 0.1);
 
-    const mountFrame = place([mul([way, hemWidth]), ringY, 0], out);
+    const mountFrame = place([mul([way, hemWidth]), ringY, 0], out, [0, 0, 1]);
     bodyPorts[`${member}Mount`] = { frame: mountFrame, accepts: "support" };
 
     const drawEdgeSite = AutoMovieArchetypeContact.edge({
@@ -246,13 +246,13 @@ function curtain(params: AutoMovieArchetypeWindowCovering.ICurtainPartParams): I
       const name = `${side}Ring{ring}`;
       const at: P = [mul([way, sum([hemWidth, mul([fraction, diff(size.panelWidth, hemWidth)])])]), ringY, 0];
       const hookSite = AutoMovieArchetypeContact.point({ frame: place([at[0], hook, 0], [0, -1, 0]) });
-      const mountFrame = place(at, [way === 1 ? 1 : -1, 0, 0]);
+      const mountFrame = place(at, [way === 1 ? 1 : -1, 0, 0], [0, 0, 1]);
       childBodyPorts[`${name}Mount`] = { frame: mountFrame, accepts: "support" };
       gUses[name] = AutoMovieArchetypePart.use(
         AutoMovieArchetypePart.frame(
           {
-            root: { frame: fixed ? place(at) : mountFrame, accepts: "base" },
-            "solid-ring": { frame: place(at, [1, 0, 0]), accepts: "support" },
+            root: { frame: mountFrame, accepts: "base" },
+            "solid-ring": { frame: place(at, [1, 0, 0], [0, 0, 1]), accepts: "support" },
             [`${side}Hook{ring}`]: { frame: hookSite.frame, accepts: "support" },
           },
           { [`${side}Hook{ring}`]: hookSite },
@@ -631,7 +631,7 @@ function blinds(params: AutoMovieArchetypeWindowCovering.IBlindsPartParams): IAu
         [lifted]: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({ root: { frame: place([0, y, 0], [0, 1, 0]), accepts: "base" } })),
         [slat]: AutoMovieArchetypePart.use(
           AutoMovieArchetypePart.frame({
-            root: { frame: place([0, y, 0], [1, 0, 0]), accepts: "base" },
+            root: { frame: place([0, y, 0], [1, 0, 0], [0, 0, 1]), accepts: "base" },
             "solid-slat": { frame: place([0, y, 0]), accepts: "support" },
           }),
         ),

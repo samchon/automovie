@@ -72,7 +72,12 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
   /** Axis-aligned rest bounds in model metres. */
   readonly restExtent: IAutoMovieModelProducts.IExtent;
 
-  /** Scene projection retaining imported payload and rig references. */
+  /**
+   * Scene projection retaining imported payload and rig references.
+   * A part model appends hinges and sliders to its sites, renaming joints
+   * on collision. Travel and reverse measure motion from home. Request
+   * `poseAffordances: "scene"` on a prepared pose for these ids and order.
+   */
   readonly scene: IAutoMovieModel;
 
   /** Named contact points and unit outward normals at rest in model space. */
@@ -84,13 +89,16 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
   /** Sets of parts that a hit can break off, empty for an intact model. */
   readonly fractures: IAutoMovieCompiledModel["fractures"];
 
-  /** Rest affordances in model space. */
+  /** Rest affordances in model space. A part model lists only sites here. */
   readonly affordances: readonly IAutoMovieModelPlace[];
 
   /** Named sites in carrying link frames. */
   readonly sites: readonly IAutoMovieSite[];
 
-  /** Root, link bodies and sites of a model with ball joints or a stated root, otherwise null. */
+  /**
+   * Root, link bodies and sites for a declaration with ball joints or a
+   * stated root. A part model always returns null.
+   */
   readonly entity: IAutoMovieCompiledModel["entity"];
 
   /** Link frames in model metres at rest, or null without an entity. */
@@ -148,7 +156,10 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
   /** Qualified parts welded directly or transitively to the root. */
   readonly fixedParts: readonly string[];
 
-  /** Parent-first joint order shared by all prepared readers. */
+  /**
+   * Parent-first joints shared by all prepared readers. Use these ids for
+   * state commands and the axis ranges for absolute coordinate limits.
+   */
   readonly joints: readonly IAutoMovieModelProducts.IJoint[];
 
   /**

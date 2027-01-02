@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { sameExact, showExact } from "../../../internal/test/part-changes/exactValue";
 import type { IPartDetailCheck } from "./IPartDetailCheck";
 
 /**
@@ -54,15 +55,18 @@ export function comparePartPhysics(input: {
 
 type IFinding = Pick<IAutoMovieErrorBase, "severity" | "kind" | "path" | "value" | "reason">;
 
-/** The same fields with the same values, where zero has no sign. */
+/** The same fields with the same values, signed zero included. */
 function same(a: unknown, b: unknown, skip?: ReadonlySet<string>): boolean {
-  if (a === b || (a !== a && b !== b)) return true;
+  if (Object.is(a, b)) return true;
   if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;
   const [left, right] = [a, b] as [Record<string, unknown>, Record<string, unknown>];
   const keys: ReadonlySet<string> = new Set([...Object.keys(left), ...Object.keys(right)]);
-  for (const key of keys)
-    if (!skip?.has(key) && !same(left[key], right[key])) return false;
+  for (const key of keys) {
+    if (skip?.has(key)) continue;
+    if (Object.hasOwn(left, key) !== Object.hasOwn(right, key)) return false;
+    if (!same(left[key], right[key])) return false;
+  }
   return true;
 }
 
@@ -219,13 +223,19 @@ function compareSolids(
 }
 
 function compareFindings(low: readonly IFinding[], high: readonly IFinding[]): string | null {
-  const tell = ({ severity, kind, path, value, reason }: IFinding): string =>
-    JSON.stringify([severity, kind, path, value, reason]);
-  const [left, right] = [low.map(tell), high.map(tell)];
-  const index: number = left.findIndex((each, i) => each !== right[i]);
-  if (index < 0 && left.length === right.length) return null;
-  const at: number = index < 0 ? left.length : index;
-  return `finding[${at}] differs: low=${left[at] ?? "none"} vs high=${right[at] ?? "none"}`;
+  const length = Math.max(low.length, high.length);
+  for (let i = 0; i < length; ++i) {
+    const a = low[i];
+    const b = high[i];
+    const sameFinding = a !== undefined && b !== undefined &&
+      sameExact(
+        { severity: a.severity, kind: a.kind, path: a.path, value: a.value, reason: a.reason },
+        { severity: b.severity, kind: b.kind, path: b.path, value: b.value, reason: b.reason },
+      );
+    if (!sameFinding)
+      return `finding[${i}] differs: low=${a === undefined ? "none" : showExact(a)} vs high=${b === undefined ? "none" : showExact(b)}`;
+  }
+  return null;
 }
 
 function point({ x, y, z }: IAutoMovieVector3): string {

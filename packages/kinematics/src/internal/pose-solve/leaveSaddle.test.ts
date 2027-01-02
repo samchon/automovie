@@ -3,12 +3,16 @@ import type { IAutoMovieRig, IAutoMovieRigRange, IAutoMovieStagingGoal } from "@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { sweepScene } from "../statement-measuring/sweepScene";
 import { acceptStaged } from "../test/acceptStaged";
 import { askPose } from "../test/askPose";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
 import { wishFrame } from "../test/wishFrame";
+import { readState } from "./readState";
+import { stateProblem } from "./stateProblem";
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 } as const;
 const TOLERANCE: number = 0.001;
@@ -73,6 +77,83 @@ function solve(rig: IAutoMovieRig, height: number | null, states: boolean, state
 function reach([a, b]: readonly [number, number], bend: number): number {
   return Math.sqrt(a * a + b * b + 2 * a * b * AutoMovieGeometryMath.cos((bend * Math.PI) / 180));
 }
+
+describe("Shared margins in a slope probe", () => {
+  function probe(upper: number, y?: number) {
+    const plain = stand([0], [upper, 0.5]);
+    const rig: IAutoMovieRig = {
+      ...plain,
+      links: plain.links.map((link) => ({
+        ...link,
+        solids: [{
+          kind: "box", id: link.id + "-box", material: "steel",
+          halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+          transform: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+        }],
+      })),
+    };
+    const stated = stateBodies({
+      bodies: [{ rig }],
+      statements: y === undefined ? [] : [wishFrame({
+        id: "foot", rank: 1, of: { type: "body", body: "stand", frame: "end-0" },
+        hold: { x: 0, y, z: 0 },
+      })],
+    });
+    const { bodies, first } = AutoMovieKinematicsClearanceMeasuring.prepare({
+      rigs: stated.staging.bodies.map((body) => body.rig),
+    }).value;
+    let reads = 0;
+    let refusal: Error | undefined;
+    const problem = stateProblem(askPose(stated, { solids: {
+      bodies, first,
+      pairs: [{ pair: { type: "apart", a: 0, b: 2, gap: 0.35 }, statement: null, rank: 200 }],
+      get slack() {
+        ++reads;
+        if (refusal) throw refusal;
+        return 0.0025;
+      },
+    } }));
+    return { problem, reads: () => reads, refuse(error: Error) { refusal = error; } };
+  }
+
+  for (const y of [-1, -1.1]) test(`reach at target height ${y}`, () => {
+    // The straight limb ends at -1. The two boxes leave 0.3 m against a 0.35 m margin.
+    const { problem, reads } = probe(0.5, y);
+    assert.equal(problem.limbs.size, 1);
+    const before = reads();
+    const slopes = readState(problem, problem.props.near, undefined, "nonPairSlopes");
+    assert.equal(reads() > before, y === -1);
+    assert.equal(problem.lengths.size, 1);
+    const full = probe(0.5, y).problem;
+    const expected = readState(full, full.props.near, undefined, true);
+    assert.ok(expected.rows.flat().some((row) => row.pair === 0 && row.lower > 1));
+    const changes = (rows: typeof slopes.rows) => rows.map((rank) => rank
+      .filter((row) => row.pair === -1)
+      .map(({ part, implied, change }) => ({ part, implied, change })));
+    assert.deepEqual(changes(slopes.rows), changes(expected.rows));
+    assert.deepEqual(problem.findings, full.findings);
+  });
+
+  test("a finite root can sweep its child beyond the representable range", () => {
+    const { problem, refuse } = probe(Number.MAX_VALUE / 16);
+    const refusal = new Error("stop before measuring the overflowing link");
+    refuse(refusal);
+    for (const sign of [-1, 1]) {
+      const half = sign * 0.000005;
+      const pose = { bodies: [{ ...problem.props.near.bodies[0]!, root: {
+        position: { x: Number.MAX_VALUE, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: AutoMovieGeometryMath.sin(half), w: AutoMovieGeometryMath.cos(half) },
+      } }] };
+      const { placing } = sweepScene(problem.ground, pose, problem.props.part.unknowns);
+      const frames = placing.links[0]!.frames;
+      assert.equal(frames[0], Number.MAX_VALUE);
+      assert.equal(frames[14] === Infinity, sign > 0);
+      const read = () => readState(problem, pose, undefined, "nonPairSlopes");
+      if (sign > 0) assert.throws(read, (error: unknown) => error === refusal);
+      else read();
+    }
+  });
+});
 
 describe("A stretched limb that a wish asks to become shorter", (): void => {
   for (const states of [true, false]) {

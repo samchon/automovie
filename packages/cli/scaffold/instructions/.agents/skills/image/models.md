@@ -19,11 +19,13 @@ Follow [model choice](../production/model-choice.md). Before planning requests, 
 - For [Midjourney](https://docs.midjourney.com/hc/en-us/articles/36285124473997-Omni-Reference), match Omni Reference or Edit Model to the version. Use separate [style references](https://docs.midjourney.com/hc/en-us/articles/32180011136653-Style-Reference) for medium, color or texture.
 - For [Qwen-Image-Edit](https://huggingface.co/Qwen/Qwen-Image-Edit-2511), check reference composition and Apache-2.0 terms. Verify RGBA support and research restrictions separately for [Qwen-Image-2.1](https://huggingface.co/Qwen/Qwen-Image-2.1).
 
+Version and feature claims in these lists are unverified until checked against the linked provider documentation.
+
 ### Animated GIFs
 
-Reserve tiled animated GIFs for short loops, stylized micro-animations, animated look development or storyboard tests. Never deliver them as full-rate video or substitute them for a commissioned diffusion or direct 3D film.
+Reserve tiled animated GIFs for short loops, stylized micro-animations, animated look development or storyboard tests. Use 2 to 16 frames, optionally paired with stereo audio. For OpenAI Images 2.6, use 20 to 2000 ms per frame.
 
-Use 2 to 16 frames, optionally paired with stereo audio. For OpenAI Images 2.6, use 20 to 2000 ms per frame.
+Never deliver them as full-rate video or substitute them for a commissioned diffusion or direct 3D film.
 
 ## Stable Diffusion
 

@@ -65,7 +65,7 @@ export function reportUnusedNames(args: readonly string[]): void {
 
   const names: Map<string, string[]> = readSdkProject(
     root,
-    "tsconfig.sdk.json",
+    false,
     (project: Project): Map<string, string[]> =>
       new Map(
         [...asked].map((folder: string): [string, string[]] => {

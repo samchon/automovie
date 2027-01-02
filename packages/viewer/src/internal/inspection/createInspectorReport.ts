@@ -17,9 +17,10 @@ import { describeInspectorIncident } from "./describeInspectorIncident";
  */
 export function createInspectorReport(
   props: ICreateInspectorReportProps,
-): IAutoMovieViewerInspectorScene.IReport {
+): IAutoMovieViewerInspectorScene.IReport & Pick<IInspectorReportStore, "batchIncidents"> {
   const { store }: ICreateInspectorReportProps = props;
   return {
+    batchIncidents: store.batchIncidents,
     ready: (facts): void => store.publish(INSPECTOR_REPORTS.facts, facts),
     frame: (seconds: number): void =>
       store.publish(INSPECTOR_REPORTS.frame, {
@@ -62,10 +63,7 @@ export function createInspectorReport(
     diagnosticIncident: (
       incident: IAutoMovieViewerInspectorScene.IIncident,
     ): void => {
-      store.publish(INSPECTOR_REPORTS.incidents, [
-        ...store.read(INSPECTOR_REPORTS.incidents),
-        incident,
-      ]);
+      store.appendIncident(incident);
       console.error(
         `AutoMovie ${describeInspectorIncident(
           incident,

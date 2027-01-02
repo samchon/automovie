@@ -11,6 +11,7 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import { LUG_WRENCH_DATA } from "./LUG_WRENCH_DATA";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
 type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
@@ -49,7 +50,7 @@ function matter(kind: AutoMovieArchetypeMatter.Kind, color: string): AutoMovieAr
 }
 
 /** A socket wrench with a bar standing clear of the wheel face. */
-export function declareLugWrenchPart(params: IInput, data: IData): IAutoMoviePartAssembly {
+export function declareLugWrenchPart(params: IInput = {}, data: IData = LUG_WRENCH_DATA): IAutoMoviePartAssembly {
   const colors: Readonly<Record<Colored, string>> = { ...data.colors, ...params.colors };
   const size = (name: Dimension): E => params[name] ?? data.reference[name];
   const fastenerHead = size("fastenerHead");

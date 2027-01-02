@@ -4,6 +4,7 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { findLed } from "../mass-leading/findLed";
@@ -101,7 +102,7 @@ export function runOut(
     return found;
   };
   for (const body of bodies) {
-    const { rig, to } = staging.bodies[body]!;
+    const { id, rig, to } = staging.bodies[body]!;
     const end: number = schedule.seconds[to]!;
     const last: IAutoMovieResolvedPieces | undefined = prefix.get(body);
     // One that begins at the second or behind it has nothing that could run out.
@@ -132,7 +133,13 @@ export function runOut(
         before.values[0]! -= after.values[0]!;
         before.rates[0]! -= after.rates[0]!;
       }
-      return fadeCurve("scalar", before, second, until);
+      const fade = fadeCurve("scalar", before, second, until);
+      const base = resumed?.coordinates[coordinate];
+      if (!fade || !base || side !== "right") return fade;
+      const limits = coordinateLimits(id, rig, coordinate);
+      if (!limits.acceleration) return fade;
+      return fadeAfterBrake(base, fade, limits.acceleration.limit.value,
+        limits.speed?.limit.value ?? Infinity, rig.coordinates[coordinate]!);
     });
     if (joints.some((one) => one !== null))
       added.push({
@@ -248,6 +255,64 @@ export function runOut(
     });
   }
   return added;
+}
+
+/**
+ * A resumed joint can already be braking at its acceleration limit.
+ * Keep the correction's incoming rate through that brake if fading it
+ * immediately would exceed the limit. Finish on the original clock.
+ */
+function fadeAfterBrake(
+  base: IAutoMovieStagedCurve,
+  fade: IAutoMovieStagedCurve,
+  limit: number,
+  speed: number,
+  { least, most }: { readonly least: number; readonly most: number },
+): IAutoMovieStagedCurve {
+  const start = fade.times[0]!;
+  const end = fade.times[1]!;
+  const { times, coefficients: c } = base;
+  const { piece, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, start, "right");
+  const stop = times[piece + 1]!;
+  if (outside || base.repeats || times[piece] !== start || !(start < stop && stop < end) ||
+      piece + 2 >= times.length || times[piece + 2]! < end) return fade;
+  const at = 4 * piece;
+  // Only a brake followed by rest. A subsequent movement owns its own rates.
+  if (c[at + 5] !== 0 || c[at + 6] !== 0 || c[at + 7] !== 0) return fade;
+  const h = stop - start;
+  const a = 2 * c[at + 2]!;
+  const b = a + 6 * h * c[at + 3]!;
+  if (a * c[at + 1]! >= 0 || b * c[at + 1]! > 0) return fade;
+  const value = fade.coefficients[0]!;
+  const rate = fade.coefficients[1]!;
+  const extra = 2 * fade.coefficients[2]!;
+  const peak = Math.max(Math.abs(a + extra), Math.abs(b + extra + 6 * h * fade.coefficients[3]!));
+  if (peak <= limit || peak <= Math.max(Math.abs(a), Math.abs(b))) return fade;
+  const offset = value + h * rate;
+  const tail = fadeCurve("scalar", { values: Float64Array.of(offset), rates: Float64Array.of(rate) }, stop, end);
+  if (!tail) return fade;
+  const length = end - stop;
+  const first = 2 * tail.coefficients[2]!;
+  const last = first + 6 * length * tail.coefficients[3]!;
+  // Bezier control values and derivative controls bound both pieces.
+  const begin = c[at]! + value;
+  const incoming = c[at + 1]! + rate;
+  const rest = c[at + 4]!;
+  const reach = rest + offset;
+  const brakingEnd = AutoMovieGeometryCubicPieceOperations.cubicValue(c, at, h) + offset;
+  const outgoing = AutoMovieGeometryCubicPieceOperations.cubicRate(c, at, h) + rate;
+  const positions = [
+    begin, begin + incoming * h / 3, brakingEnd - outgoing * h / 3, brakingEnd,
+    reach, reach + rate * length / 3, rest,
+  ];
+  if (Math.max(Math.abs(first), Math.abs(last)) > limit ||
+      Math.max(Math.abs(incoming), Math.abs(incoming + a * h / 2), Math.abs(outgoing),
+        Math.abs(rate), Math.abs(rate + first * length / 2)) > speed ||
+      Math.min(...positions) < least || Math.max(...positions) > most) return fade;
+  return chainCurves([{
+    kind: "scalar", width: 1, times: Float64Array.of(start, stop),
+    coefficients: Float64Array.of(value, rate, 0, 0),
+  }, tail]);
 }
 
 /** Numbers with their rates. */

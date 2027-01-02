@@ -74,7 +74,11 @@ describe("colors of openings, stairs and fixed machines", () => {
   test("a cash machine's three keys beside the figures have colors of their own", () => {
     const { COLORS } = AutoMovieArchetypeAtm;
     const atm = AutoMovieArchetypeAtm.part({ mass: MACHINE_INPUTS.atm.mass, colors: { enter: OWN } });
-    const color = (id: string) => findPartColor(atm, `${id}-cap`);
+    const color = (id: string) => {
+      const key = atm.uses[id]?.part;
+      assert.ok(key && "type" in key && key.type === "assembly", id);
+      return findPartColor(key, "cap");
+    };
     assert.equal(color("keyCancel"), COLORS.cancel);
     assert.equal(color("keyClear"), COLORS.clear);
     assert.equal(color("keyEnter"), OWN);

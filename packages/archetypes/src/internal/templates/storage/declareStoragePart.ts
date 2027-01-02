@@ -249,13 +249,15 @@ export function declareStoragePart(
   };
   const pairs: (readonly [string, string])[] = [];
   const groups: IAutoMoviePartAssembly.IGroup[] = [];
+  const slideLength: StorageMeasure | undefined = form.front === "drawers"
+    ? stated.slideLength ?? storageLeast(size.travel, storageMinus(storageMinus(mouth, back), size.rearGap))
+    : undefined;
 
   if (form.front === "drawers") {
     const asked = drawers ?? form.drawers;
     const pitch = storageRatio(storageMinus(crown, below), asked);
-    const slide = stated.slideLength ?? storageLeast(size.travel, storageMinus(storageMinus(mouth, back), size.rearGap));
     const drawer = storageDrawer(
-      { ...size, slideLength: slide },
+      { ...size, slideLength: slideLength! },
       {
         key: "{bay}",
         material,
@@ -407,20 +409,13 @@ export function declareStoragePart(
   ];
   const uniqueKeys = [...new Set(storageKeys)];
   const storageFixed: Partial<Record<Dimension, number>> = {};
+  const storageBindings: Partial<Record<Dimension, StorageMeasure>> = {};
   for (const key of uniqueKeys) {
-    const val = key === "slideLength"
-      ? (stated.slideLength ??
-          (typeof size.travel === "number" &&
-           typeof size.depth === "number" &&
-           typeof size.leaf === "number" &&
-           typeof size.panel === "number" &&
-           typeof size.rearGap === "number"
-            ? Math.min(size.travel, size.depth - size.leaf - size.panel - size.rearGap)
-            : undefined))
-      : size[key];
+    const val = key === "slideLength" ? slideLength : size[key];
     if (typeof val === "number") storageFixed[key] = val;
+    else if (val !== undefined) storageBindings[key] = val;
   }
-  const hasFitInputs = Object.keys(storageFixed).length === uniqueKeys.length;
+  const hasFitInputs = Object.keys(storageFixed).length + Object.keys(storageBindings).length === uniqueKeys.length;
   const storageUnits = Object.fromEntries(uniqueKeys.map((key) => [key, "m" as const])) as Record<Dimension, "m">;
   const storageConstraints = [
     AutoMovieArchetypeDraw.constraint<Dimension>({
@@ -585,6 +580,7 @@ export function declareStoragePart(
 
   return AutoMovieArchetypePart.assemble({
     ...(draw === undefined ? {} : { draw }),
+    ...(hasFitInputs && Object.keys(storageBindings).length ? { bindings: storageBindings } : {}),
     base: "body",
     ...(groups.length > 0 ? { groups } : {}),
     ...(childDrawings !== undefined && Object.keys(childDrawings).length > 0 ? { childDrawings } : {}),

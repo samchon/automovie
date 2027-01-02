@@ -1,3 +1,4 @@
+import { LACE_UP_SHOE_PUBLIC_REFERENCE } from "./LACE_UP_SHOE_PUBLIC_REFERENCE";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelRoundSection,
@@ -34,9 +35,9 @@ const SIDES = [
 
 /** A lace-up shoe resting on its sole at `y = 0`, toe toward `+Z`, with hinged toe flex. */
 export function declareLaceUpShoePart(
-  params: AutoMovieArchetypeLaceUpShoe.IPartParams,
-  reference: typeof AutoMovieArchetypeLaceUpShoe.REFERENCE,
+  params: AutoMovieArchetypeLaceUpShoe.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const reference: typeof AutoMovieArchetypeLaceUpShoe.REFERENCE = LACE_UP_SHOE_PUBLIC_REFERENCE;
   const rows: number = params.rows ?? 3;
   const toeBend: number = params.toeBend ?? 60;
   const { size, kg } = ownSizes(reference, params, [

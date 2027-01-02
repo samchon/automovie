@@ -57,6 +57,7 @@ function isPlainPartReference(
     use.course === undefined &&
     use.mirror === undefined &&
     use.share === undefined &&
+    use.densityFrom === undefined &&
     use.scale === undefined &&
     use.slot === undefined
   );

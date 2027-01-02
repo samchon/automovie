@@ -5,6 +5,7 @@ import type {
   IAutoMovieExportScene,
   IAutoMovieExportSource,
   IAutoMovieFilmDeliveryCapture,
+  IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
 import type { IExportCatalog } from "../admission/IExportCatalog";
@@ -12,8 +13,10 @@ import type { ISettledExport } from "../admission/ISettledExport";
 import { exportError } from "../admission/exportError";
 import { settleExportClips } from "../admission/settleExportClips";
 import { measureReductions } from "../reduction/measureReductions";
+import type { IDelayedClock } from "../track/IDelayedClock";
 import { measureTracks } from "../track/measureTracks";
 import { packTrack } from "../track/packTrack";
+import { planDeliveryClock } from "../track/planDeliveryClock";
 import { prepareTrack } from "../track/prepareTrack";
 import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfBatch } from "./IGltfBatch";
@@ -77,8 +80,10 @@ export function prepareGltfBatch(
   const shared: boolean = segments.length > 1;
   const single: boolean = request.type === "production" &&
     request.files === "single";
+  const clocks = single ? new WeakMap<ArrayLike<number>, IDelayedClock>() : undefined;
   const evaluation: IGltfEvaluation = {
     editorial: request.type === "production",
+    joined: single,
     names,
     name: single ? createGltfNames(names) : undefined,
     interruption,
@@ -248,7 +253,7 @@ export function prepareGltfBatch(
   evaluation.images?.clear();
   if (!evaluate((): boolean => {
     const join: IGltfJoin | null = single
-      ? joinGltfShots(joined, evaluation.name!, elapsed(limit), request.limits.outputBytes)
+      ? joinGltfShots(joined, evaluation.name!, elapsed(limit), request.limits.outputBytes, clocks)
       : null;
     if (single && !join)
       return stop(exportError("capacity", "limits.outputBytes", request.limits.outputBytes,
@@ -377,10 +382,9 @@ export function prepareGltfBatch(
       const stopped: IAutoMovieExportError | null = interruption();
       if (stopped) return stop(stopped);
     }
-    defer((): boolean => {
-      const captured: boolean = capture();
-      return collect() && captured;
-    });
+    // The admission owns the partial report on failure. Joining unfinished
+    // shots could add a second capacity fault after the capture already failed.
+    defer((): boolean => capture() && collect());
     return true;
   }
 
@@ -454,14 +458,22 @@ export function prepareGltfBatch(
       bindings: evaluation.targets.flatMap(({ tracks }) =>
         tracks.map(({ binding }) => binding),
       ),
-    }, { prepareTrack, packTrack });
-    errors.push(...(result.warnings ?? []));
+    }, { prepareTrack, packTrack: (props) => packTrack(props, evaluation.joined) });
     const stopped = interruption();
-    if (stopped) return stop(stopped);
+    const warnings = result.warnings ?? [];
+    if (stopped) {
+      errors.push(...warnings);
+      return stop(stopped);
+    }
     if (!result.success) {
-      errors.push(...result.errors);
+      // A capacity refusal identifies the limiting resource first. Reader
+      // failures follow earlier observations, including those of prior spans.
+      if (result.errors[0]?.kind === "capacity")
+        errors.push(...result.errors, ...warnings);
+      else errors.push(...warnings, ...result.errors);
       return false;
     }
+    errors.push(...warnings);
     const { takes } = result.value;
     const entryIndex: Map<string, number> = new Map();
     for (let i: number = 0; i < entryIds.length; ++i)
@@ -485,6 +497,18 @@ export function prepareGltfBatch(
       if (list === undefined) {
         list = [];
         takesByDocument.set(doc, list);
+        // Before measuring, give each document the hidden rest of its first
+        // clip. Film has already copied the opening from the borrowed sample.
+        if (!take.snapshot) {
+          for (const { law, channels } of take.tracks) {
+            if (law.path !== "scale" || law.interpolation !== "STEP") continue;
+            const channel: IAutoMovieFilmDeliveryPlan.IChannel = channels[0]!;
+            if (channel.type !== "node" || channel.property !== "scale") continue;
+            const opening: readonly number[] = channel.values[0]!;
+            if (opening.length === 3 && opening.every((value: number): boolean => value === 0))
+              doc.nodes[channel.node]!.scale = opening.slice();
+          }
+        }
       }
       list.push(take);
     }
@@ -508,6 +532,14 @@ export function prepareGltfBatch(
     const measured: ReturnType<typeof measureTracks> = measureTracks(
       takes,
       (take): IGltfAsset["nodes"] => documentFor(take).nodes,
+      clocks && ((take, times) => {
+        const lead = joined[entryIndex.get(take.segment.entryId)!]!.lead;
+        const cached = clocks.get(times);
+        if (cached?.lead === lead) return cached;
+        const clock = planDeliveryClock(times, lead);
+        clocks.set(times, clock);
+        return clock;
+      }),
     );
     errors.push(...measured.findings);
     const animation = indexGltfAnimation(

@@ -16,6 +16,7 @@ import type { IRebindableApplyPose } from "./IRebindableApplyPose";
 import type { IRigOutputs } from "./IRigOutputs";
 import { prepareRigOutputs } from "./prepareRigOutputs";
 import { prepareSkinInvalidation } from "./prepareSkinInvalidation";
+import { put } from "./put";
 import { readModelSkins } from "./readModelSkins";
 
 const ORIGIN: IAutoMovieRigidTransform = {
@@ -101,11 +102,4 @@ function backOf({ root }: IAutoMovieSkinRig): IAutoMovieRigidTransform {
   return AutoMovieGeometryRigidTransform.prepareRelative(root)(ORIGIN);
 }
 
-function put(
-  node: THREE.Object3D,
-  { position, rotation }: IAutoMovieRigidTransform,
-): void {
-  node.position.copy(position);
-  node.quaternion.copy(rotation);
-  if (!node.matrixAutoUpdate) node.updateMatrix();
-}
+

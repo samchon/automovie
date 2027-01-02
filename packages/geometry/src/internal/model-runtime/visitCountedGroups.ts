@@ -40,6 +40,8 @@ const LIMIT = 0xffff_ffff;
  *
  * @param references Fields of the declaration whose text names something, so that an index is
  *   replaced there. Absent, those of models and parts.
+ * @param debit Charge visited ordinals before expanding their templates,
+ *   including count-only and empty branches outside the ordinal loop.
  */
 export function visitCountedGroups<Body extends {
   readonly groups?: readonly IAutoMovieCountedGroup<Body>[];
@@ -52,6 +54,7 @@ export function visitCountedGroups<Body extends {
     group: IAutoMovieCountedGroup<Body>, path: Path, condition: <T>(value: T) => T,
   ) => boolean,
   references: ReadonlySet<string> = REFERENCES,
+  debit?: (count: number) => void,
 ): void {
   const rejected = new Set<string>();
   const scope = new Map<string, number>();
@@ -127,10 +130,16 @@ export function visitCountedGroups<Body extends {
       scope.set(key + ".last", first + size - 1);
       scope.set(key + ".half", Math.floor(size / 2));
       scope.set(key + ".middle", first + Math.floor((size - 1) / 2));
-      if (valid) emit(size % 2 ? group.oddCount : group.evenCount,
-        size % 2 ? "oddCount" : "evenCount", flat, width);
-      if (size === 0) emit(group.empty, "empty", flat, width);
-      else {
+      if (valid) {
+        const body = size % 2 ? group.oddCount : group.evenCount;
+        if (body) debit?.(1);
+        emit(body, size % 2 ? "oddCount" : "evenCount", flat, width);
+      }
+      if (size === 0) {
+        const body = group.empty;
+        if (body) debit?.(1);
+        emit(body, "empty", flat, width);
+      } else {
         const all = ends || group.each || group.afterFirst || group.beforeLast || group.even ||
           group.odd || group.cycle || (size % 2 === 0 && group.whenReflected) ||
           group.firstHalf || group.lastHalf;
@@ -142,8 +151,10 @@ export function visitCountedGroups<Body extends {
           if (group.atMiddle && size % 2 && i < middle) return middle;
           return i < size - 1 ? size - 1 : size;
         };
+        if (all) debit?.(size);
         let section = 0;
         for (let i = 0; i < size; i = next(i)) {
+          if (!all) debit?.(1);
           const ordinal = first + i;
           const place = flat * size + i;
           const reflected = (size + size / 2 - i) % size;

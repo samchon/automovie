@@ -286,3 +286,84 @@ test("an edited count and its return expand as fresh declarations", (): void => 
   assert.equal(read(first.part), kept);
   assert.equal(first.reads(), 1);
 });
+
+test("a group charges before dense expansion, retries a refusal and reuses only completed declarations", () => {
+  const refused = new Error("work exhausted");
+  const charges: number[] = [];
+  let visits = 0;
+  let failing = true;
+  const reader = AutoMovieGeometryModel.createPartGroupReader((count) => {
+    charges.push(count);
+    if (failing) throw refused;
+  });
+  const make = (value: number): IAutoMoviePartAssembly => ({
+    type: "assembly", base: "root", uses: { root: { part: fin } }, joins: {},
+    groups: [{ index: "i", count: { name: "fins", value, least: 0, reason: "Whole fins." },
+      each: { get uses() { ++visits; return { "fin{i}": { part: fin } }; } } }],
+  });
+  for (const count of [8, 16, 8]) {
+    charges.length = 0;
+    const input = make(count);
+    const before = visits;
+    failing = true;
+    assert.throws(() => reader(input), (error) => error === refused);
+    assert.equal(visits, before);
+    failing = false;
+    const expanded = reader(input);
+    assert.deepEqual(Object.keys(expanded.uses).sort(),
+      ["root", ...Array.from({ length: count }, (_, i) => "fin" + i)].sort());
+    assert.equal(visits - before, count);
+    assert.equal(reader(input), expanded);
+    assert.equal(visits - before, count);
+    assert.deepEqual(charges, [count, count]);
+    assert.deepEqual(expanded, AutoMovieGeometryModel.createPartGroupReader()(input));
+  }
+});
+
+test("sparse, empty and parity branches charge only visited ordinals and count bodies", () => {
+  const run = (value: number) => {
+    const charges: number[] = [];
+    const read = AutoMovieGeometryModel.createPartGroupReader((n) => charges.push(n));
+    const expanded = read({
+      type: "assembly", base: "root", uses: { root: { part: fin } }, joins: {},
+      groups: [{ index: "i", count: { name: "rows", value, least: 0, reason: "Whole rows." },
+        atFirst: { uses: { "first{i}": { part: fin } } },
+        atMiddle: { uses: { "middle{i}": { part: fin } } },
+        atLast: { uses: { "last{i}": { part: fin } } },
+        empty: { uses: { empty: { part: fin } } },
+        evenCount: { uses: { even: { part: fin } } },
+        oddCount: { uses: { odd: { part: fin } } },
+      }],
+    });
+    return [charges, Object.keys(expanded.uses).sort()];
+  };
+  assert.deepEqual(run(0), [[1, 1], ["empty", "even", "root"]]);
+  assert.deepEqual(run(1), [[1, 1], ["first0", "last0", "middle0", "odd", "root"]]);
+  assert.deepEqual(run(65537), [[1, 1, 1, 1], ["first0", "last65536", "middle32768", "odd", "root"]]);
+});
+
+test("nested reservation failure discards the partial parent and repeats the original visit order", () => {
+  const source: IAutoMoviePartAssembly = {
+    type: "assembly", base: "root", uses: { root: { part: fin } }, joins: {},
+    groups: [{
+      index: "row", count: { name: "rows", value: 2, least: 1, reason: "Rows" },
+      each: { groups: [{
+        index: "col", count: { name: "columns", value: 3, least: 1, reason: "Columns" },
+        each: { uses: { "a{row}-{col}": { part: fin } } },
+      }] },
+    }],
+  };
+  const charges: number[] = [];
+  const refused = new Error("second row");
+  const expand = AutoMovieGeometryModel.createPartGroupReader((n) => {
+    charges.push(n);
+    if (charges.length === 3) throw refused;
+  });
+  assert.throws(() => expand(source), (error) => error === refused);
+  assert.deepEqual(charges, [2, 3, 3]);
+  const result = expand(source);
+  assert.deepEqual(Object.keys(result.uses), ["a0-0", "a0-1", "a0-2", "a1-0", "a1-1", "a1-2", "root"]);
+  assert.deepEqual(result, AutoMovieGeometryModel.createPartGroupReader()(source));
+  assert.equal(expand(source), result);
+  assert.deepEqual(charges, [2, 3, 3, 2, 3, 3]);
+});

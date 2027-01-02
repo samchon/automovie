@@ -1,5 +1,6 @@
+import { RADIO_CHOICES } from "../../internal/templates/radio/device-forms/RADIO_CHOICES";
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
-import { kindsOf } from "../../internal/templates/radio/authored-measures/kindsOf";
+
 import { declareRadioPart } from "../../internal/templates/radio/device-forms/declareRadioPart";
 import { HANDHELD_DEVICE_UNITS } from "../../internal/templates/radio/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import { RADIO_BUILD } from "../../internal/templates/radio/handheld-electronics/RADIO_BUILD";
@@ -23,8 +24,8 @@ export namespace AutoMovieArchetypeRadio {
    * and `volume` and `channel` are also the sites on the knobs' tops, which turn with them. A
    * radio of the author's own sizes weighs by its matter unless `kg` states its mass.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareRadioPart(params, MODELS, { ...BUILD, ...params.build });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRadioPart(params);
   }
 
   /** A number or an expression over the enclosing draw. */
@@ -184,5 +185,5 @@ export namespace AutoMovieArchetypeRadio {
   > = RADIO_MODELS;
 
   /** The names a caller may choose from, by the parameter that takes them. */
-  export const CHOICES = { model: kindsOf<Model>(MODELS) } as const;
+  export const CHOICES = RADIO_CHOICES;
 }
