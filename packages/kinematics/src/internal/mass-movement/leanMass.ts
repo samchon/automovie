@@ -350,7 +350,7 @@ export function leanMass(
       (_, index) => first + index,
     );
     const laid: ILoads = placeLoads(own);
-    const initial = followLoads(own, laid);
+    const initial: IWay = followLoads(own, laid).way;
     // Pressure can jump when the set of contacts changes. Keep the smoother
     // path if it already meets the ranges on both sides of every transfer.
     const transfers: ITransfers = { ranges: new Map(), refine: new Set(), split: new Set() };
@@ -447,7 +447,7 @@ export function leanMass(
       // Only an unmet entry, interval or independent wish needs a fit.
       const fitted = aimLoads(own, laid, initial, undefined, transfers);
       if (fitted) {
-        const candidate = followLoads(own, fitted);
+        const candidate: IWay = followLoads(own, fitted).way;
         if (meets(candidate)) {
           aimed = fitted;
           way = candidate;
@@ -460,7 +460,7 @@ export function leanMass(
       const fitted = aimLoads(own, laid, initial);
       if (fitted) {
         aimed = fitted;
-        way = followLoads(own, fitted);
+        way = followLoads(own, fitted).way;
         protectedRanges = transfers.ranges.size > 0 && meets(way);
       }
     }
@@ -776,10 +776,11 @@ export function leanMass(
       const beforePass = current;
       const beforeWay = way;
       current = nextLoads;
-      way = followLoads(own, current);
-      const reaimed: ILoads | null = aimLoads(own, current, way, extraSides, transfers);
+      const corrected: IFollowed = followLoads(own, current);
+      way = corrected.way;
+      const reaimed: ILoads | null = aimLoads(own, current, way, extraSides, transfers, corrected);
       if (reaimed) {
-        const candidate = followLoads(own, reaimed);
+        const candidate: IWay = followLoads(own, reaimed).way;
         // The response used in the program can differ from the final
         // varying-lift recurrence. Preserve an already feasible correction.
         if (!transfers || meets(candidate) || !meets(way)) {
@@ -1014,12 +1015,21 @@ export function leanMass(
       speed;
   }
 
+  /** The boundary inputs before lift feedback and the resulting movement. */
+  interface IFollowed {
+    readonly pieces: Parameters<typeof solveMassLean>[0];
+    readonly begun: IAutoMovieVector3;
+    readonly ended: IAutoMovieVector3;
+    readonly way: IWay;
+  }
+
   /** How the mass goes over a load in a run. */
   function followLoads(
     own: readonly number[],
     nodes: ILoads,
-    prepared = prepareLean(own, nodes),
-  ): IWay {
+    previous?: IFollowed,
+    prepared: ReturnType<typeof prepareLean> = prepareLean(own, nodes),
+  ): IFollowed {
     const [first, after]: readonly [number, number] = [
       own[0]!,
       own[own.length - 1]! + 1,
@@ -1034,14 +1044,43 @@ export function leanMass(
         : comeTo(first, readNode(nodes.get(first)!, stretches[first]!.begin)),
       terminal(),
     ];
+    // Re-read both boundaries and the prepared forcing before sharing a solve.
+    // The refined baseline needs its own way even when its offset is zero.
+    if (previous && !world.work && sameVector(begun, previous.begun) &&
+      sameVector(ended, previous.ended) && pieces.length === previous.pieces.length &&
+      pieces.every((piece, index) => {
+        const before: IWay[number]["law"] = previous.pieces[index]!;
+        const lift: ILift | null = lifts[index]!;
+        const prior: ILift | null = previous.way[index]!.lift;
+        return Object.is(piece.seconds, before.seconds) && Object.is(piece.speed, before.speed) &&
+          Object.is(piece.kept, before.kept) && sameVector(piece.shift, before.shift) &&
+          (piece.load === null || before.load === null
+            ? piece.load === before.load
+            : sameVector(piece.load[0], before.load[0]) && sameVector(piece.load[1], before.load[1]) &&
+              sameVector(piece.load[2], before.load[2])) &&
+          (lift === null || prior === null
+            ? lift === prior
+            : sameVector(lift.node[0], prior.node[0]) && sameVector(lift.node[1], prior.node[1]) &&
+              lift.changes.every((change, i) => Object.is(change, prior.changes[i])));
+      })) {
+      const way: IWay = owners.map((owner, index) => ({
+        ...previous.way[index]!, ...owner, lift: lifts[index]!,
+      }));
+      return { pieces, begun, ended, way };
+    }
     const { led, written, unsettled } = followPieces(pieces, lifts, begun, ended);
-    return owners.map((owner, piece) => ({
+    const way: IWay = owners.map((owner, piece) => ({
       ...owner,
       unsettled: piece === unsettled,
       law: led[piece]!,
       read: written[piece]!,
       lift: lifts[piece]!,
     }));
+    return { pieces, begun, ended, way };
+
+    function sameVector(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
+      return Object.is(a.x, b.x) && Object.is(a.y, b.y) && Object.is(a.z, b.z);
+    }
 
     /**
      * A support at rest supplies the closing divergent component only where
@@ -1099,6 +1138,7 @@ export function leanMass(
     way: IWay,
     extraSides?: ReadonlyMap<number, ReadonlyMap<number, readonly ILevelSide[]>>,
     transfers?: ITransfers,
+    previous?: IFollowed,
   ): ILoads | null {
     const [first, final]: readonly [number, number] = [
       own[0]!,
@@ -1235,6 +1275,7 @@ export function leanMass(
     const moving: { readonly sides: ILevelSide[]; readonly phase: number; time: number }[] = [];
     const spans: ISpan[] = [];
     const parted: Map<number, IParted[]> = new Map();
+    let refinedGrid: boolean = false;
     /** Times of a pendulum since the begin. Nothing fades in the air. */
     let phase: number = 0;
     for (const index of own) {
@@ -1304,6 +1345,8 @@ export function leanMass(
         }
         nodes.push({ second, place, node });
       }
+      // partLoads retains every original node and only inserts between them.
+      if (nodes.length !== laid.get(index)!.length) refinedGrid = true;
       parted.set(index, nodes);
     }
     if (!moving.length) return null;
@@ -1317,7 +1360,9 @@ export function leanMass(
       ]),
     );
     const prepared = prepareLean(own, refined);
-    const baseline: IWay = rising ? followLoads(own, refined, prepared) : way;
+    const baseline: IWay = rising
+      ? followLoads(own, refined, refinedGrid ? undefined : previous, prepared).way
+      : way;
     let span: number = 0;
     const intervals: solveLeanGains.IInterval[] = prepared.owners.map(({ begin }, index) => {
       const piece = prepared.pieces[index]!;

@@ -1044,6 +1044,137 @@ test.each([
   assert.ok(loads.every((load) => load > -half - world.tolerance && load < place + half + world.tolerance), JSON.stringify(loads));
 });
 
+test("a friction correction reuses only its unchanged unmetered boundary solve", (): void => {
+  // At unit height the capture point entry / omega fits inside 28 mm.
+  // But c'' = omega²(c - p), c(0) = 0 and c(T) + c'(T) / omega = 0
+  // give c'(0) = omega² integral exp(-omega t) p(t) dt. Even sustained
+  // pressure at the edge supplies less than 0.07 m/s in half a second.
+  const entry: number = 0.08;
+  const halfWidth: number = 0.028;
+  const refused: Error = new Error("terminal boundary refused");
+  function follow(
+    duration: number,
+    alternate: number,
+    metered: boolean,
+    refuse: boolean = false,
+    offset: number = 0,
+  ) {
+    const world: IMassWorld = makeWorld();
+    const omega: number = Math.sqrt(world.fall);
+    const fade: number = AutoMovieGeometryMath.exp(-omega * duration);
+    const incoming: number = offset === 0 ? entry : omega * offset * (1 - fade) / (1 + fade);
+    const coefficients = new Float64Array(12);
+    if (offset !== 0) coefficients[9] = -70 * world.fall * offset;
+    const course: IMassCourse = makeCourse({
+      kind: "place", width: 3, times: Float64Array.of(0, duration), coefficients,
+    });
+    const stretch = course.stretches[0]!;
+    const contact = stretch.source.contacts[0]!;
+    let boundaries: number = 0;
+    let reads: number = 0;
+    let pending: boolean = false;
+    const paid: number[] = [];
+    const charges: string[] = [];
+    const observer: NonNullable<IMassWorld["work"]> = {
+      reserve: () => {
+        assert.ok(!pending, "the boundary solve is charged before gain workspace");
+        return () => undefined;
+      },
+      debit: (kind, count = 1) => {
+        if (pending) {
+          assert.equal(kind, "operations");
+          paid.push(count);
+          pending = false;
+        }
+        charges.push([boundaries, kind, count].join("/"));
+      },
+    };
+    // Each boundary pass requests its observer even when none is installed.
+    // Count the same request with and without a change of signed zero.
+    Object.defineProperty(world, "work", {
+      get: () => {
+        ++reads;
+        return metered ? observer : undefined;
+      },
+    });
+    const [lean] = leanMass({
+      ...course,
+      start: { place: course.start.place, rate: { ...ZERO, x: incoming } },
+      end: {
+        place: { x: 0, y: 1, z: -0 },
+        get rate(): IAutoMovieVector3 {
+          ++boundaries;
+          if (refuse && boundaries === 5) throw refused;
+          pending = metered;
+          return { x: offset === 0 ? 0 : -incoming, y: 0, z: boundaries % 2 ? -0 : alternate };
+        },
+      },
+      stretches: [{
+        ...stretch, end: duration,
+        source: {
+          ...stretch.source, interval: { start: 0, end: duration },
+          contacts: [{
+            ...contact,
+            at: {
+              ...contact.at, friction: 0.01,
+              corners: offset === 0
+                ? contact.at.corners.map(({ x, y, z }) => ({ x: x < 0 ? -halfWidth : halfWidth, y, z }))
+                : contact.at.corners,
+            },
+          }],
+        },
+      }],
+    }, world, () => [], {
+      seconds: [0, duration],
+      read: () => ({ place: course.start.place, rate: ZERO }),
+    });
+    assert.ok(lean);
+    const { read, ...record } = lean;
+    const samples = [0, ...lean.seconds, duration].map((second) => [
+      read(second, "left"), read(second, "right"),
+    ]);
+    assert.deepEqual(samples[0]![1]!.place, ZERO);
+    if (offset === 0) {
+      assert.ok(entry / omega < halfWidth);
+      assert.ok(omega * halfWidth * (1 - fade) < entry - world.tolerance);
+      assert.ok(samples[0]![1]!.rate.x < entry - world.tolerance);
+    }
+    if (metered) assert.equal(paid.length, boundaries);
+    return { reads, charges, paid, result: { record, samples, boundaries } };
+  }
+
+  // At 1/8 s the whole span is shorter than half a pendulum time.
+  // At 1/2 s the initial aiming solve must add pressure nodes.
+  for (const duration of [0.125, 0.5]) {
+    const ordinary = follow(duration, -0, true);
+    const reused = follow(duration, -0, false);
+    const changed = follow(duration, +0, false);
+    const signed = follow(duration, +0, true);
+    assert.deepEqual(reused.result, ordinary.result);
+    assert.deepEqual(changed.result, signed.result);
+    assert.deepEqual(ordinary.charges, signed.charges);
+    assert.equal(changed.result.boundaries, reused.result.boundaries);
+    assert.ok(ordinary.result.boundaries >= 5);
+    // The initial law is one piece. Aiming partitions at 0.5 / sqrt(g)
+    // seconds or less, giving four pieces in half a second.
+    assert.deepEqual(ordinary.paid.slice(0, 2), [1, duration === 0.5 ? 4 : 1]);
+    assert.ok(reused.reads < changed.reads, "a changed terminal sign requires another boundary pass");
+    if (duration === 0.5) assert.ok(reused.result.record.seconds.length > 0);
+    const shifted = follow(duration, 0.01, false);
+    assert.deepEqual(shifted.result, follow(duration, 0.01, true).result);
+  }
+  assert.throws(() => follow(0.125, -0, false, true), (error) => error === refused);
+
+  // A constant pitching moment adds p = 0.05 m to the effective load.
+  // With centred pressure, c(t) = p (1 - cosh(omega (t - T/2)) / cosh(omega T/2))
+  // meets both endpoints and opposite rates, so the first solve needs no aim.
+  // Even the midpoint needs p / cosh(omega T/2) > 0.01 shear per unit lift.
+  // Correction adds that midpoint, then aiming refines the previous two pieces.
+  const refined = follow(0.5, -0, true, false, 0.05);
+  assert.deepEqual(refined.paid.slice(0, 3), [1, 2, 4]);
+  assert.deepEqual(follow(0.5, -0, false, false, 0.05).result, refined.result);
+});
+
 test("as a mass sinks and rises each change of lift acts on the loads that steer it", (): void => {
   const course: IMassCourse = makeCourse({
     kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
