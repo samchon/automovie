@@ -68,28 +68,45 @@ export function humanMouthArchPlace(
 ): IAutoMovieHumanToothPlacement[] {
   const front: number = humanMouthArchBeta(upper, 0);
   const out: IAutoMovieHumanToothPlacement[] = [];
+  const sameWidths: boolean =
+    crowns.right.length === crowns.left.length &&
+    crowns.right.every((tooth, i) => tooth.width === crowns.left[i]!.width);
+  let sharedContacts: IHumanMouthArchStep[] | undefined;
+  let sharedAlongs: [number, number][] | undefined;
+  const sharedSpans: (ReturnType<typeof humanMouthArchCrownSpan> | undefined)[] = [];
   for (const [side, row] of [
     [1, crowns.right],
     [-1, crowns.left],
   ] as const) {
-    const lengths: number[] = [0];
-    for (const crown of row)
-      lengths.push(lengths[lengths.length - 1]! + crown.width);
-    const contacts: IHumanMouthArchStep[] = humanMouthArchWalk(
-      upper,
-      lengths,
-      inset,
-      accuracy,
-    );
-    // Each chord's mesiodistal direction `[lateral, depth]`, from the midline.
-    const alongs: [number, number][] = row.map(
-      (_: unknown, i: number): [number, number] => {
-        const dl: number = contacts[i + 1]!.lateral - contacts[i]!.lateral;
-        const dd: number = contacts[i + 1]!.depth - contacts[i]!.depth;
-        const chord: number = AutoMovieGeometryMath.hypot(dl, dd);
-        return [dl / chord, dd / chord];
-      },
-    );
+    let contacts: IHumanMouthArchStep[];
+    let alongs: [number, number][];
+    if (side < 0 && sameWidths && sharedContacts !== undefined && sharedAlongs !== undefined) {
+      contacts = sharedContacts;
+      alongs = sharedAlongs;
+    } else {
+      const lengths: number[] = [0];
+      for (const crown of row)
+        lengths.push(lengths[lengths.length - 1]! + crown.width);
+      contacts = humanMouthArchWalk(
+        upper,
+        lengths,
+        inset,
+        accuracy,
+      );
+      // Each chord's mesiodistal direction `[lateral, depth]`, from the midline.
+      alongs = row.map(
+        (_: unknown, i: number): [number, number] => {
+          const dl: number = contacts[i + 1]!.lateral - contacts[i]!.lateral;
+          const dd: number = contacts[i + 1]!.depth - contacts[i]!.depth;
+          const chord: number = AutoMovieGeometryMath.hypot(dl, dd);
+          return [dl / chord, dd / chord];
+        },
+      );
+      if (side > 0 && sameWidths) {
+        sharedContacts = contacts;
+        sharedAlongs = alongs;
+      }
+    }
     row.forEach((
       tooth: IAutoMovieHumanMouthPrior.ITooth,
       i: number,
@@ -109,12 +126,28 @@ export function humanMouthArchPlace(
       // there, the mean of their chords' directions; the central incisors
       // share the midline's, and the last crown's distal plane is square to
       // its chord.
-      const before: [number, number] = i === 0 ? [along[0], -along[1]] : alongs[i - 1]!;
-      const after: [number, number] = alongs[i + 1] ?? along;
-      const span: ReturnType<typeof humanMouthArchCrownSpan> = humanMouthArchCrownSpan(tooth, [lateral, depth], along, [
-        { point: [mesial.lateral, mesial.depth], toward: unit2([-(before[0] + along[0]), -(before[1] + along[1])]) },
-        { point: [distal.lateral, distal.depth], toward: unit2([along[0] + after[0], along[1] + after[1]]) },
-      ]);
+      let span: ReturnType<typeof humanMouthArchCrownSpan>;
+      const rightTooth: IAutoMovieHumanMouthPrior.ITooth | undefined =
+        side < 0 && sameWidths ? crowns.right[i] : undefined;
+      if (
+        rightTooth !== undefined &&
+        sharedSpans[i] !== undefined &&
+        rightTooth.kind === tooth.kind &&
+        rightTooth.width === tooth.width &&
+        rightTooth.depth === tooth.depth &&
+        rightTooth.height === tooth.height &&
+        rightTooth.neck === tooth.neck
+      ) {
+        span = sharedSpans[i]!;
+      } else {
+        const before: [number, number] = i === 0 ? [along[0], -along[1]] : alongs[i - 1]!;
+        const after: [number, number] = alongs[i + 1] ?? along;
+        span = humanMouthArchCrownSpan(tooth, [lateral, depth], along, [
+          { point: [mesial.lateral, mesial.depth], toward: unit2([-(before[0] + along[0]), -(before[1] + along[1])]) },
+          { point: [distal.lateral, distal.depth], toward: unit2([along[0] + after[0], along[1] + after[1]]) },
+        ]);
+        if (side > 0 && sameWidths) sharedSpans[i] = span;
+      }
       const crown: IAutoMovieHumanMouthPrior.ITooth = { ...tooth, ...span };
       const name: string = `${jaw}.${side > 0 ? "right" : "left"}.${crown.name}`;
       if (span === null)

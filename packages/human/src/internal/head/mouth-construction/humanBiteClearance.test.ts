@@ -138,4 +138,43 @@ describe("humanBiteClearance", (): void => {
       `in-place neck mutation into 3 mm overlap must exceed 1.5 mm drop (${drop}), got ${afterShift}`,
     );
   });
+
+  test("symmetric bites skip bounding mirrored left crowns while preserving exact clearance and asymmetric control", (): void => {
+    const upperRight = incisor("upper", 10);
+    const lowerRight = incisor("lower", -8.5);
+    let leftCrownNeckReads: number = 0;
+    const makeLeft = (base: IAutoMovieHumanToothPlacement, shiftX: number): IAutoMovieHumanToothPlacement => ({
+      ...base,
+      name: base.name.replace(".right.", ".left."),
+      side: "left",
+      get neck(): IAutoMovieHumanToothPlacement["neck"] {
+        ++leftCrownNeckReads;
+        return [shiftX, base.neck[1], -base.neck[2]];
+      },
+    });
+    // Symmetric bite: mirroredJaw reads left neck once per tooth for verification, then skips crown bounding.
+    const symDrop: number = humanBiteClearance([
+      upperRight,
+      makeLeft(upperRight, 0),
+      lowerRight,
+      makeLeft(lowerRight, 0),
+    ]);
+    const symReads: number = leftCrownNeckReads;
+    const expected: number = 1.5 + 2 * HUMAN_MOUTH_CLOSED;
+    assert.ok(
+      symDrop >= expected - 1e-6 && symDrop <= expected + HUMAN_MOUTH_CLOSED + 1e-6,
+      `expected drop in [${expected}, ${expected + HUMAN_MOUTH_CLOSED}] mm, got ${symDrop} mm`,
+    );
+
+    // Positive control: asymmetric left crown breaks symmetry and must bound both sides.
+    leftCrownNeckReads = 0;
+    const asymDrop: number = humanBiteClearance([
+      upperRight,
+      makeLeft(upperRight, 0),
+      lowerRight,
+      makeLeft(lowerRight, 0.5),
+    ]);
+    assert.ok(asymDrop >= expected - 1e-6 && asymDrop <= expected + HUMAN_MOUTH_CLOSED + 1e-6);
+    assert.ok(leftCrownNeckReads > symReads);
+  });
 });

@@ -32,6 +32,7 @@ export function prepareHumanSurface(
     parameters: IAutoMovieCompilerQueryContext.IProjection<IAutoMovieHumanInput["parameters"]>,
   ) => void,
   path: readonly string[] = [],
+  needIdentity: boolean = true,
 ): IAutoMovieResult<IAutoMovieModelProducts.ISkinPreparation, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const producer: string = "human.skinPreparation";
   const resolved = calibration.admit(context, human);
@@ -113,7 +114,7 @@ export function prepareHumanSurface(
   };
   return {
     success: true,
-    value: { ...input, identity: humanSkinIdentity(context, input) },
+    value: { ...input, identity: needIdentity ? humanSkinIdentity(context, input) : "" },
     ...(warnings.length ? { warnings } : {}),
   };
 }

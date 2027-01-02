@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose, vclose } from "@automovie/config";
-import { AutoMovieGeometryPhysics } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPhysicalHullFaces,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   IAutoMovieFigureBone,
@@ -12,7 +16,7 @@ import type {
   IAutoMovieRingModule,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { resolveRingModules } from "../ring-modules/resolveRingModules";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
@@ -22,6 +26,7 @@ import { humanSegmentLayout } from "./humanSegmentLayout";
 import { humanSegmentMasses } from "./humanSegmentMasses";
 import { humanSegmentProperties } from "./humanSegmentProperties";
 import { humanSegments } from "./humanSegments";
+import { overlappingParts } from "./overlappingParts";
 
 type Mass = IAutoMovieHumanInput.ISegmentMass;
 type Module = IAutoMovieRingModule;
@@ -324,4 +329,106 @@ test("rig demand for mass follows actual weights and preserves missing weight fi
   } finally {
     compiler.close();
   }
+});
+
+test("bilateral hull and mass mirroring skips redundant convex hull builds and mass integrations", (): void => {
+  const layout: ReturnType<typeof humanSegmentLayout> = [
+    { bone: "hips", parent: null, origin: { x: 0, y: 0, z: 0 } },
+    { bone: "leftUpperArm", parent: "hips", origin: { x: 1, y: 0, z: 0 } },
+    { bone: "rightUpperArm", parent: "hips", origin: { x: -1, y: 0, z: 0 } },
+  ];
+  const joints: IAutoMovieModelProducts.IHumanoid["joints"] = layout.map(({ bone, parent, origin }) => ({
+    bone: bone as AutoMovieHumanJointName,
+    parent: parent as AutoMovieHumanJointName | null,
+    carrier: bone,
+    position: [origin.x, origin.y, origin.z],
+    tip: null,
+  }));
+  const symmetricModules: Module[] = [
+    cube("hips", 0, 1),
+    cube("leftUpperArm", 1, 1),
+    cube("rightUpperArm", -1, 1),
+  ];
+  const asymmetricModules: Module[] = [
+    cube("hips", 0, 1),
+    cube("leftUpperArm", 1, 1),
+    cube("rightUpperArm", -1, 1.4),
+  ];
+  const buildSpy = vi.spyOn(AutoMovieGeometryPhysicalHullFaces, "build");
+  const massSpy = vi.spyOn(AutoMovieGeometryPhysics, "hullFacesMass");
+  try {
+    const symGeom = humanSegmentGeometry({ layout, joints, bones: [], modules: symmetricModules });
+    assert.ok(symGeom.success);
+    const symBuilds: number = buildSpy.mock.calls.length;
+    const symProps = humanSegmentProperties(symGeom.value);
+    assert.ok(symProps.success);
+    const symMasses: number = massSpy.mock.calls.length;
+
+    // Right arm matches left arm's volume and mirrored centre of mass exactly.
+    const leftProp = symProps.value.find(({ carrier }) => carrier.bone === "leftUpperArm")!.properties;
+    const rightProp = symProps.value.find(({ carrier }) => carrier.bone === "rightUpperArm")!.properties;
+    assert.equal(rightProp.mass, leftProp.mass);
+    assert.ok(vclose(rightProp.centerOfMass, { x: -leftProp.centerOfMass.x, y: leftProp.centerOfMass.y, z: leftProp.centerOfMass.z }, 1e-12));
+    assert.ok(vclose(rightProp.inertia, leftProp.inertia, 1e-12));
+
+    buildSpy.mockClear();
+    massSpy.mockClear();
+    const asymGeom = humanSegmentGeometry({ layout, joints, bones: [], modules: asymmetricModules });
+    assert.ok(asymGeom.success);
+    const asymBuilds: number = buildSpy.mock.calls.length;
+    const asymProps = humanSegmentProperties(asymGeom.value);
+    assert.ok(asymProps.success);
+    const asymMasses: number = massSpy.mock.calls.length;
+
+    // Work-count guard: symmetric pair builds/integrates hips + left only (4 bands),
+    // while asymmetric control builds/integrates all three carriers (6 bands).
+    assert.equal(symBuilds, 4);
+    assert.equal(symMasses, 4);
+    assert.equal(asymBuilds, 6);
+    assert.equal(asymMasses, 6);
+  } finally {
+    buildSpy.mockRestore();
+    massSpy.mockRestore();
+  }
+});
+
+test("rest AABB culling skips separation core preparation on disjoint carriers", (): void => {
+  const unitBoxPoints: IAutoMovieVector3[] = [
+    { x: -0.1, y: -0.1, z: -0.1 }, { x: 0.1, y: -0.1, z: -0.1 },
+    { x: -0.1, y: 0.1, z: -0.1 }, { x: 0.1, y: 0.1, z: -0.1 },
+    { x: -0.1, y: -0.1, z: 0.1 }, { x: 0.1, y: -0.1, z: 0.1 },
+    { x: -0.1, y: 0.1, z: 0.1 }, { x: 0.1, y: 0.1, z: 0.1 },
+  ];
+  const prebuiltHull = AutoMovieGeometryPhysicalHullFaces.build(unitBoxPoints, false);
+  let hullReads: number = 0;
+  const trackedBox = (id: string): IAutoMoviePhysicalShape => ({
+    id,
+    kind: "hull",
+    material: "skin",
+    points: unitBoxPoints,
+    get hull() {
+      ++hullReads;
+      return prebuiltHull;
+    },
+    transform: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() },
+  });
+  const makeChain = (tipX: number): readonly overlappingParts.IPart[] => [
+    { bone: "a", parent: null, origin: { x: 0, y: 0, z: 0 }, shapes: [trackedBox("a")] },
+    { bone: "b", parent: "a", origin: { x: 0.5, y: 0, z: 0 }, shapes: [trackedBox("b")] },
+    { bone: "c", parent: "b", origin: { x: 1.0, y: 0, z: 0 }, shapes: [trackedBox("c")] },
+    { bone: "d", parent: "c", origin: { x: tipX, y: 0, z: 0 }, shapes: [trackedBox("d")] },
+  ];
+  const disjoint = overlappingParts(makeChain(1.5), undefined, 3);
+  assert.deepEqual(disjoint, []);
+  // Work-count guard: rest AABB culling avoids reading prebuilt hull faces for separation cores.
+  assert.equal(hullReads, 0);
+
+  // Positive control: bringing `d` (3 joints from `a`) into overlap with `a` invokes exact separation.
+  const overlapped = overlappingParts(makeChain(0.05), undefined, 3);
+  assert.ok(hullReads >= 2);
+  assert.equal(overlapped.length, 1);
+  assert.equal(overlapped[0]!.a, "a");
+  assert.equal(overlapped[0]!.b, "d");
+  assert.equal(overlapped[0]!.joints, 3);
+  assert.ok(nclose(overlapped[0]!.depth!, 0.15, 1e-6));
 });
