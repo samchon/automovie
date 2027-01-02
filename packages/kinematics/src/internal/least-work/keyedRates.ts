@@ -86,11 +86,10 @@ export function keyedRates(
   }
   if (!hasFree) return rates;
 
-  // Reusable Thomas scratch buffers sized to n.
-  const cPrime: Float64Array = new Float64Array(n);
-  const dPrime: Float64Array = new Float64Array(n);
+  let cPrime: Float64Array | undefined;
+  let dPrime: Float64Array | undefined;
   // Active set state within a free block: 0 = free, -1 = lower bound, 1 = upper bound.
-  const clamp: Int8Array = new Int8Array(n);
+  let clamp: Int8Array | undefined;
 
   // Solve each contiguous free block independently.
   let k: number = 1;
@@ -103,6 +102,23 @@ export function keyedRates(
     while (k < n - 1 && fixed[k] === 0) ++k;
     const end: number = k - 1;
     const len: number = end - start + 1;
+    // With both neighbours fixed, the first elimination gives the whole solution
+    // if it lies in the box. Keep the same rounding as the forward substitution.
+    if (len === 1) {
+      const l: number = invH[start - 1]!;
+      const u: number = invH[start]!;
+      let rhs: number = 3 * (slopes[start - 1]! * l + slopes[start]! * u);
+      rhs -= l * rates[start - 1]!;
+      rhs -= u * rates[start + 1]!;
+      const rate: number = rhs * (1 / (2 * (l + u)));
+      if (rate >= low[start]! && rate <= high[start]!) {
+        rates[start] = rate;
+        continue;
+      }
+    }
+    cPrime ??= new Float64Array(n);
+    dPrime ??= new Float64Array(n);
+    clamp ??= new Int8Array(n);
     for (let i: number = start; i <= end; ++i) clamp[i] = 0;
 
     const maxActive: number = 2 * len + 4;
