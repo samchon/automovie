@@ -40,6 +40,7 @@ export function createCoverageReader(
   layers: readonly IAutoMovieGarmentStretchFit.ILayer[],
   coverage: IAutoMovieGarmentCoverage,
   selected?: ReadonlySet<number>,
+  privateCharts?: readonly Float64Array[],
 ): (
   skin: ArrayLike<number>,
   buffers: readonly ArrayLike<number>[],
@@ -243,16 +244,19 @@ export function createCoverageReader(
         previous?.root ?? baseHierarchies[layer];
       let first: number[][] | undefined;
       if (base === undefined) {
-        base = buildBaseHierarchy(layers[layer]!.positions, triangles, undefined, work);
-        if (!base) {
+        // Only the fit's private zero-translation draw owns the neutral corners.
+        // Public callers can mutate even an identical buffer between reads.
+        if (privateCharts && privateCharts[layer] === buf) first = [];
+        base = buildBaseHierarchy(layers[layer]!.positions, triangles, first, work);
+        if (!base && !first) {
           // The first draw supplies a split when the neutral mesh has none.
           // The same corners supply the first refit and the comparison on the next draw.
           first = [];
           base = buildBaseHierarchy(buf, triangles, first, work);
-          if (!base) {
-            prepared.set(layer, null);
-            return null;
-          }
+        }
+        if (!base) {
+          prepared.set(layer, null);
+          return null;
         }
         baseHierarchies[layer] = base;
       }

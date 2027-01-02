@@ -106,6 +106,86 @@ test("binding, first valid coverage read and repeated posed refits have distinct
   }
 });
 
+test("flat layers with the same chart name keep their own oriented normals", (): void => {
+  const flat = (yaw: number): IAutoMovieGarmentCut => ({
+    name: "patch", pattern: { panels: [] }, outlines: [], solution: {}, seams: [], closures: [],
+    density: 1, holds: [], sites: [], folds: [], overlays: [],
+    placements: {
+      panel: { pivot: { x: 0, y: 0 }, translation: { x: 0, y: 0, z: 0 }, turn: { y: yaw, z: 0 } },
+    },
+    topology: {
+      flat: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }],
+      panels: ["panel", "panel", "panel"], particles: [0, 1, 2], indices: [0, 1, 2],
+      masses: [1 / 6, 1 / 6, 1 / 6], seams: [], rims: [],
+    },
+  });
+  const inner: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing.ILayer> = {
+    id: "panel", garment: { type: "reference", target: "garment", id: "cut" }, color: "#ff0000",
+    fabric: { id: "sheet", density: 1, thickness: 0.002, warp: 1, weft: 1, shear: 1, bending: 1, damping: 0, friction: 0.5 },
+    at: { x: 0, y: 0, z: 0.25 }, clearance: 0.001, stretch: 0,
+  };
+  const outer = { ...inner, id: "outer", at: { x: 0, y: 0, z: 4 } };
+  const placed = placeDressingLayers(wearer, [inner, outer], [flat(0), flat(90)], {});
+  assert.ok(placed.success);
+  assert.equal(placed.value.length, 2);
+  const turned = placeDressingLayers(wearer, [outer], [flat(90)], {});
+  assert.ok(turned.success);
+  assert.deepEqual(placed.value[1]!.surface.mesh, turned.value[0]!.surface.mesh);
+  for (const [i, entry] of placed.value.entries()) {
+    const normals = entry.surface.mesh.normals!;
+    assert.equal(normals.length, 9);
+    assert.ok(normals[i === 0 ? 2 : 0]! > 1 - 4 * Number.EPSILON);
+    for (let j = 3; j < normals.length; ++j) assert.equal(normals[j], normals[j % 3]);
+  }
+  const fit = (): IAutoMovieGarmentStretchFit => {
+    const result = bindDressingFit(wearer, [inner], [placed.value[0]!], coverage);
+    assert.ok(result.success);
+    return result.value;
+  };
+  const draw: Float32Array = new Float32Array(9);
+  const moved: number[] = Array.from(wearer.positions, (v, i) => i % 3 === 0 ? v + 2 : v);
+  // The panel uses three number indices and reads and writes nine doubles.
+  // The skin uses Uint32 indices, so its triangle has a different debit.
+  let panels: number = 0;
+  const observer: IAutoMovieWorkObserver = {
+    debit(resource, count) {
+      if (resource === "traversed" && count === (3 + 9 + 9) * 8) ++panels;
+    },
+    reserve: () => () => {},
+  };
+  const bound = fit();
+  const rest = bound.update(wearer.positions, [draw], false, undefined, observer);
+  assert.ok(rest.success);
+  assert.equal(panels, 1);
+  const changed = bound.update(moved, [draw]);
+  assert.ok(changed.success);
+  assert.equal(draw[0], 2);
+  panels = 0;
+  assert.deepEqual(fit().update(moved, [draw], false, undefined, observer), changed);
+  assert.equal(panels, 2);
+  assert.deepEqual(bound.update(wearer.positions, [draw]), rest);
+  assert.equal(draw[0], 0);
+});
+
+test("public coverage rereads an aliased panel after its base split", (): void => {
+  let reads: number = 0;
+  const coordinates = new Float64Array([0, 0, 0.25, 1, 0, 0.25, 0, 1, 0.25]);
+  const positions: Float64Array = new Proxy(coordinates, {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key) && ++reads === 10)
+        target[2] = target[5] = target[8] = 0.75;
+      return Reflect.get(target, key, target);
+    },
+  });
+  const read = prepareDressingCoverage(wearer, [{ ...layer, positions }], coverage);
+  const report = read(wearer.positions, [positions]);
+  assert.equal(reads, 18);
+  assert.equal(report.success, false);
+  assert.equal(report.regions[0]!.uncovered, 0.5);
+  coordinates[2] = coordinates[5] = coordinates[8] = 0.25;
+  assert.ok(read(wearer.positions, [positions]).success);
+});
+
 test("empty placement skips body and branch reads but preserves axis and deviation findings", () => {
   const unused = {
     ...wearer,

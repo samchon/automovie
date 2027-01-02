@@ -209,7 +209,9 @@ export function placeGarmentLayers(
     const normals: number[] = [];
     const uvs: number[] = [];
     const particles: Map<number, IAutoMovieVector3> = new Map();
-    const rotations: Map<string, IAutoMovieQuaternion> = new Map();
+    // requiresGarmentDrape sends every multi-chart topology to the solver.
+    let rotation: IAutoMovieQuaternion | undefined;
+    let normal: IAutoMovieVector3 | undefined;
     function orient(value: IAutoMovieVector3): IAutoMovieVector3 {
       return {
         x: left.x * value.x - left.z * value.z,
@@ -286,7 +288,6 @@ export function placeGarmentLayers(
         refuse("reference", `Missing placement for ${chart}.`);
         break;
       }
-      let rotation: IAutoMovieQuaternion | undefined = rotations.get(chart);
       if (!rotation) {
         const { x, y, z } = placement.turn;
         const yaw: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
@@ -300,7 +301,6 @@ export function placeGarmentLayers(
             yaw,
           ),
         );
-        rotations.set(chart, rotation);
       }
       const point: IAutoMovieVector2 = topology.flat[row]!;
       const delta: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
@@ -329,10 +329,10 @@ export function placeGarmentLayers(
       particles.set(id, p);
       positions.push(p.x, p.y, p.z);
       uvs.push(point.x, point.y);
-      const n: IAutoMovieVector3 = orient(
+      normal ??= orient(
         AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
       );
-      normals.push(n.x, n.y, n.z);
+      normals.push(normal.x, normal.y, normal.z);
     }
     if (positions.length !== topology.flat.length * 3) continue;
     const box: IAutoMovieSoftBounds = bounds(positions);

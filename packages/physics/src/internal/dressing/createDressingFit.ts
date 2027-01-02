@@ -294,7 +294,7 @@ export function createDressingFit(
     return places;
   }
   const measureCoverage = requirements
-    ? createCoverageReader(neutral, topology, requirements, selected)
+    ? createCoverageReader(neutral, topology, requirements, selected, charts)
     : undefined;
   const obstacles = wearer.obstacles?.length && charts.length
     ? structuredClone(wearer.obstacles)
