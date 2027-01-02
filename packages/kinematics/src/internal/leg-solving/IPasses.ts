@@ -56,6 +56,9 @@ import type { weighLinks } from "../tree-sweep/weighLinks";
  * that an edit replaces it. The others cost less than a record.
  */
 export interface IPasses {
+  /** Whether the declaration prescribes independent bases with no other motion to solve. */
+  readonly canPlayBase?: (staging: IAutoMovieResolvedStaging) => boolean;
+
   /**
    * Staging second of a point request. Every fit of the played movement reads its law there on both sides,
    * through `requestedInstants`. Absent when a time is asked for.

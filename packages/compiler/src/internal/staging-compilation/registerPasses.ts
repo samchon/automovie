@@ -466,6 +466,25 @@ export function registerPasses(
     };
   };
 
+  /**
+   * Independent keyed bases supply their own movement. Keep curve checks and
+   * corrections, but omit target and mass inputs when nothing can request them.
+   * The player checks the current leg and clock before using this plan.
+   */
+  function canPlayBase(stage: IAutoMovieResolvedStaging): boolean {
+    return stage.staging.clearance === null && !stage.leftOut?.length &&
+      stage.choices.length === 0 && stage.cycles.length === 0 &&
+      stage.bodies.every((body) =>
+        body.fixed && body.from === 0 && body.to === 1 && body.pickup === undefined &&
+        !body.simulates?.length && !body.fittings?.length && !body.layers?.length && !body.settles &&
+        body.start?.in.type === "fixed" && body.start.in.body === -1) &&
+      stage.statements.every(({ statement }) =>
+        statement.type === "instant" ||
+        (statement.type === "base" && statement.pace.type === "keyed" &&
+          (statement.root?.in === undefined || statement.root.in.type === "world"))) &&
+      stage.durations.every(({ prefers }) => prefers === null || typeof prefers === "number");
+  }
+
   return (context, pairs) => {
     const cut = pairs?.length
       ? AutoMovieKinematicsPhaseCut.bindAttachments(pairs)
@@ -494,6 +513,7 @@ export function registerPasses(
     return {
       ...(work && { debit: work.debit, reserve: work.reserve }),
       ...(trial && { onFallback: () => trial.dispatch("fallbacks") }),
+      ...(!pairs?.length && { canPlayBase }),
       admitRig: (_unit, props) => {
         const stripped: IAutoMovieRig = stripLocation(props.rig);
         const canonical = admitCanonical(context, stripped);
