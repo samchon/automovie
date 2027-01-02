@@ -8,6 +8,13 @@ For each stroke, placed ends are `AutoMovieMotionReach.bring`, the shape of the 
 
 An authored `overlap` is named once and given to every place and shape of that stroke as the overlap of its approach. The blend itself is left to the compiler. An approach that the author states for a place wins over it.
 
-In `src/templates/expression/expressive/AutoMovieMotionGesture.test.ts`, "ends, joints and what points meet at each stroke, stay together and leave together" fails if a stroke does not count from the end of the one before. "a stroke of joints alone stops or passes with overlap %s" fails if the overlap does not reach the shapes. "a place can stop its hand while the other passes through the same stroke" fails if the approach of a place loses to that of the stroke.
+- satisfied: true
+
+# src/templates/expression/expressive/AutoMovieMotionGesture.ts#AutoMovieMotionGesture.converse
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`converse` emits one public `AutoMovieMotionPosture.phase` recipe for the selected `ConverseKind` (`openPalm`, `enumerate`, `emphasize`, `decline`, `indicate`, `offer`), authoring sparse upper-body joint angles in degrees through `phaseBody.channel` and `phaseBody.armChannels` in `src/internal/templates/phaseBody.ts` while leaving root and leg channels untouched so it composes cleanly on top of standing or walking bases. Side-dependent turn and twist angles select literal values (`-12`/`12`, `10`/`-10`, `18`/`-18`) by `primary === "left"` with zero local JS arithmetic. `duration` and `cycles` pass unchanged to `AutoMovieMotionPosture.phase`, and the `settle` beat is omitted when `returnToRest` is `false`. Kinematics lowers the recipe through `expandPhasePose` in `packages/kinematics/src/internal/staging-reading/expandPhasePose.ts` and `fitPhasePose` in `packages/kinematics/src/internal/animator/fitPhasePose.ts`; the compiler reads it through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts`.
 
 - satisfied: true
+

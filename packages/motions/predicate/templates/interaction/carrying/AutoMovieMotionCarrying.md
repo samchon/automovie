@@ -8,7 +8,7 @@ The way over the surface, its time and the directions that stay closed are autho
 
 No friction and no push is worked out. `end` is the end of the slide.
 
-In `src/templates/interaction/carrying/AutoMovieMotionCarrying.test.ts`, "a load slides along the surface and takes both holders along" fails if a hand lets go or stays behind during the slide, and the "slideOnSurface covers load, friction …" cases fail if a stated friction, stance or empty list of grips is lost.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -22,7 +22,7 @@ The steps, their number and the angle belong to the input of the turn and pass t
 
 The grips last until the turn ends. The act states nothing about where the load swings.
 
-In `src/templates/interaction/carrying/AutoMovieMotionCarrying.test.ts`, "a load turns with the body that holds it" fails if the load does not go round with its holder, and "turn covers in-between motion, empty grips, and a second holder" fails if a second grip or a turn without a grip changes the turn.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -36,7 +36,7 @@ The footfalls and their supports are authored in `steps`. The arrival of the loa
 
 `keeps` and `arrival` may be `null`. The load is then led by the grips alone, and no place is put in for it.
 
-In `src/templates/interaction/carrying/AutoMovieMotionCarrying.test.ts`, the "a load that hangs from a walker goes along and stays level" cases fail if the load falls behind the steps or loses its kept bearing, and "carry covers stated arrival, keeps: null, and several holders" fails if the arrival misses the end of the walk or a grip of several is lost.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -44,12 +44,7 @@ In `src/templates/interaction/carrying/AutoMovieMotionCarrying.test.ts`, the "a 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-A body with hanging loads stands by `AutoMovieMotionContact.bear` or walks by `AutoMovieMotionPassage.steps`, as the authored type says. Each load has a hold, a kept place by `AutoMovieMotionReach.bring` and a limb by `AutoMovieMotionPosture.show`, or any of them.
-
-All three last until the standing or walking ends. A part that is `null` states nothing.
-
-How the load swings follows from its joints and its weight in the compiler. This function has no pendulum and reads no speed of the walk.
-
-In `src/templates/interaction/carrying/AutoMovieMotionCarrying.test.ts`, the "a load that hangs from a walker goes along and stays level" cases fail if a walking load loses its hold, "one load is kept at its place and another one hangs from a stated limb" fails if a load is given the part of the other one, and "carryHang covers grip: null held by an external statement" fails if a `null` grip states a hold.
+`carryHang` delegates standing to public `AutoMovieMotionContact.bear` or walking to `AutoMovieMotionPassage.steps` by the authored variant, and composes each load's holds, kept places and limb wishes from public `AutoMovieMotionContact.hold`, `AutoMovieMotionReach.bring` and `AutoMovieMotionPosture.show`; all statements last until the standing or walking ends, and absent parts emit nothing. The function performs no pendulum, weight, mass or speed computation and reads no weight of the load; the emitted declarations only pass authored grips, targets and joints to the compiler through `readStaging` and Kinematics through `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

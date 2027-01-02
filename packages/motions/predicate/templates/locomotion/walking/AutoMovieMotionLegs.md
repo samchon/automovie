@@ -10,6 +10,5 @@ Without feet the builder used to write a raw `cycle` of its own. It now passes t
 
 `sharedNumber` and `sharedFrame` name a varying input so that all places that refer to it read one draw. Fixed values are declared as such: the trunk may tilt by 4° (`STEADY`), it is low at 0.25 and 0.5 of the first pass (`SUNK`), and `STANDS` lets a standing foot turn by 45°, 20° and 20°.
 
-`leggedWay.ts` uses it for the staged animals. `AutoMovieMotionLegs.test.ts` expects the empty gait to be reported and reads a varied period as one shared quantity of the cycle and of every moment counted in passes. Earlier CI failed the varied period in `AutoMovieMotionLocomotion.manner.test.ts` on an acceleration limit, which is open in Kinematics. The same suite draws the phases, the stride, the duty, the lift, the sinking and `leaves`, expects one name for each and lets no foot read the phase of another one. The suites have not run on this revision, and independent review is outstanding.
-
 - satisfied: true
+

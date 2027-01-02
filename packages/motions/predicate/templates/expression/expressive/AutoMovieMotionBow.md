@@ -2,13 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The whole act is one call of `AutoMovieMotionPassage.course` with the beats `still`, `low`, `left` and `risen`, four contacts that keep both feet, and the balance of the body over them.
-
-The lean is a wish in the input `free` of a beat. That input takes public goals, and `measured` writes this one: the angle between a stated line, the upright of the hips turned by the authored degrees, and an `aimed` frame from the hips to the chest. The template adds no statement of its own beside the course.
-
-The mass is asked to stay over its place at the begin, and the height of the hips to stay. How far the hips go back is therefore left to the compiler. `standsOn` writes these places from held frames and fixed spreads, and no angle or balance is worked out.
-
-In `src/templates/expression/expressive/AutoMovieMotionBow.test.ts`, "a bow keeps both feet, leans the trunk by its degrees and keeps the weight where it was" fails if a foot leaves, if the lean is not the authored one, or if the weight is no longer asked to stay. "a bow measures all four supports and the trunk from the declared stand" fails if a place counts from another moment.
+`bow` composes one public `AutoMovieMotionPassage.course` with the beats `still`, `low`, `left` and `risen` and four foot contacts from `footing` that hold both feet from `begin` to the end. `hipsAt({})` keeps the hips over the standing stance and `chestAt({})` returns the chest at `risen`. The lean is a public measured angle goal in the `free` list of `still`: the authored `degrees` turn a line beside the held body frame and compare it with the `aimed` hips-to-chest line within the authored `tolerance`. The authored degrees, durations, frames, spread and tolerance pass unchanged; no mass, centre-of-mass placement or balance computation exists. The compiler reads the course through `readStaging` and Kinematics resolves goals and contacts in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -22,6 +16,7 @@ One foot has contacts for the whole act. The other leaves at `still`, stands on 
 
 The place behind is the authored share of the leg back and across, turned over for the other foot by a declared factor. The sinking of the hips is a declared share too. The step behind and the step back name one duration, whether it is a number, a moment or a reach.
 
-`src/templates/expression/expressive/AutoMovieMotionBow.test.ts#a curtsy stands on the toes of the foot behind while the hips are low, and brings that foot home` reads the supports at every beat. It fails if the foot leaves or lands at another beat, if the two steps differ in time, or if the hips do not sink by the declared share.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

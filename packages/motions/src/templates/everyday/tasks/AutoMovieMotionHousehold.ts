@@ -190,29 +190,39 @@ export namespace AutoMovieMotionHousehold {
     const radius: IAutoMovieStagingNumber = sharedNumber("@Posture/stirRadius", rawRadius);
     const ramp: IAutoMovieStagingNumber = rawRamp ?? phaseBody.scale(period, 0.2);
     const offHand: AutoMovieBodySide = otherOf(hand);
-    const dirSign: 1 | -1 = direction === "clockwise" ? 1 : -1;
     const offValues = phaseBody.armValues(body, offHand, 38, 12, 0, 74, -8, 0);
     const point = (
-      flexSign: number,
-      sideSign: number,
+      flex: IAutoMovieStagingNumber,
+      side: IAutoMovieStagingNumber,
+      twist: IAutoMovieStagingNumber,
+      elbowDelta: IAutoMovieStagingNumber,
+      wristRoll: IAutoMovieStagingNumber,
     ): readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] => [
       phaseBody.jointValue(body, "chest", "flexion", 12),
       ...phaseBody.armValues(
         body,
         hand,
-        phaseBody.offsetBy(44, phaseBody.scale(radius, flexSign)),
-        phaseBody.offsetBy(18, phaseBody.scale(radius, sideSign)),
-        phaseBody.scale(radius, sideSign * 0.6),
-        phaseBody.offsetBy(72, phaseBody.scale(radius, -flexSign * 0.8)),
+        phaseBody.offsetBy(44, flex),
+        phaseBody.offsetBy(18, side),
+        twist,
+        phaseBody.offsetBy(72, elbowDelta),
         -12,
-        phaseBody.scale(radius, sideSign * 0.5),
+        wristRoll,
       ),
       ...offValues,
     ];
-    const far = point(1, 0);
-    const rightQ = point(0, dirSign);
-    const near = point(-1, 0);
-    const leftQ = point(0, -dirSign);
+    const far = point(radius, 0, 0, phaseBody.scale(radius, -0.8), 0);
+    const near = point(phaseBody.negate(radius), 0, 0, phaseBody.scale(radius, 0.8), 0);
+    const cwSide = point(0, radius, phaseBody.scale(radius, 0.6), 0, phaseBody.scale(radius, 0.5));
+    const ccwSide = point(
+      0,
+      phaseBody.negate(radius),
+      phaseBody.scale(radius, -0.6),
+      0,
+      phaseBody.scale(radius, -0.5),
+    );
+    const rightQ = direction === "clockwise" ? cwSide : ccwSide;
+    const leftQ = direction === "clockwise" ? ccwSide : cwSide;
     const loop = (
       id: string,
       from: IAutoMovieMotionStart["from"],
@@ -282,6 +292,7 @@ export namespace AutoMovieMotionHousehold {
     const ramp: IAutoMovieStagingNumber = rawRamp ?? phaseBody.scale(period, 0.2);
     const pose = (
       factor: number,
+      elbowFactor: number,
     ): readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] => [
       phaseBody.jointValue(body, "chest", "flexion", phaseBody.offsetBy(14, phaseBody.scale(lean, factor))),
       ...phaseBody.armValues(
@@ -290,7 +301,7 @@ export namespace AutoMovieMotionHousehold {
         phaseBody.offsetBy(38, phaseBody.scale(stroke, factor)),
         10,
         0,
-        phaseBody.offsetBy(68, phaseBody.scale(stroke, -factor)),
+        phaseBody.offsetBy(68, phaseBody.scale(stroke, elbowFactor)),
         -28,
         0,
       ),
@@ -300,14 +311,14 @@ export namespace AutoMovieMotionHousehold {
         phaseBody.offsetBy(38, phaseBody.scale(stroke, factor)),
         10,
         0,
-        phaseBody.offsetBy(68, phaseBody.scale(stroke, -factor)),
+        phaseBody.offsetBy(68, phaseBody.scale(stroke, elbowFactor)),
         -28,
         0,
       ),
     ];
-    const back = pose(-0.4);
-    const mid = pose(0.3);
-    const out = pose(1);
+    const back = pose(-0.4, 0.4);
+    const mid = pose(0.3, -0.3);
+    const out = pose(1, -1);
     const loop = (
       id: string,
       from: IAutoMovieMotionStart["from"],
@@ -374,7 +385,8 @@ export namespace AutoMovieMotionHousehold {
     const offHand: AutoMovieBodySide = otherOf(hand);
     const offValues = phaseBody.armValues(body, offHand, 36, 10, 0, 82, -22, 0);
     const pose = (
-      liftFactor: number,
+      elbowFlex: IAutoMovieStagingNumber,
+      wristFlex: IAutoMovieStagingNumber,
     ): readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] => [
       phaseBody.jointValue(body, "chest", "flexion", 14),
       phaseBody.jointValue(body, "head", "nod", 20),
@@ -384,14 +396,17 @@ export namespace AutoMovieMotionHousehold {
         34,
         10,
         0,
-        phaseBody.offsetBy(76, phaseBody.scale(lift, liftFactor * 0.55)),
-        phaseBody.offsetBy(-14, phaseBody.scale(lift, liftFactor)),
+        elbowFlex,
+        wristFlex,
         0,
       ),
       ...offValues,
     ];
-    const down = pose(0);
-    const raised = pose(1);
+    const down = pose(76, -14);
+    const raised = pose(
+      phaseBody.offsetBy(76, phaseBody.scale(lift, 0.55)),
+      phaseBody.offsetBy(-14, lift),
+    );
     const loop = (
       id: string,
       from: IAutoMovieMotionStart["from"],
@@ -455,36 +470,36 @@ export namespace AutoMovieMotionHousehold {
     const sweep: IAutoMovieStagingNumber = sharedNumber("@Posture/rakeSweep", rawSweep);
     const ramp: IAutoMovieStagingNumber = rawRamp ?? phaseBody.scale(period, 0.2);
     const upper: AutoMovieBodySide = otherOf(lead);
-    const twistSign: 1 | -1 = lead === "right" ? 1 : -1;
     const pose = (
-      reachFactor: number,
+      chestFlex: IAutoMovieStagingNumber,
+      chestTwist: IAutoMovieStagingNumber,
+      leadShoulder: IAutoMovieStagingNumber,
+      leadElbow: IAutoMovieStagingNumber,
+      upperShoulder: IAutoMovieStagingNumber,
+      upperElbow: IAutoMovieStagingNumber,
     ): readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] => [
-      phaseBody.jointValue(body, "chest", "flexion", phaseBody.offsetBy(16, phaseBody.scale(sweep, reachFactor * 0.4))),
-      phaseBody.jointValue(body, "chest", "twist", phaseBody.scale(sweep, reachFactor * 0.55 * twistSign)),
-      ...phaseBody.armValues(
-        body,
-        lead,
-        phaseBody.offsetBy(42, phaseBody.scale(sweep, reachFactor)),
-        12,
-        0,
-        phaseBody.offsetBy(44, phaseBody.scale(sweep, -reachFactor * 0.65)),
-        -10,
-        0,
-      ),
-      ...phaseBody.armValues(
-        body,
-        upper,
-        phaseBody.offsetBy(22, phaseBody.scale(sweep, reachFactor * 0.7)),
-        10,
-        0,
-        phaseBody.offsetBy(76, phaseBody.scale(sweep, -reachFactor * 0.5)),
-        -6,
-        0,
-      ),
+      phaseBody.jointValue(body, "chest", "flexion", chestFlex),
+      phaseBody.jointValue(body, "chest", "twist", chestTwist),
+      ...phaseBody.armValues(body, lead, leadShoulder, 12, 0, leadElbow, -10, 0),
+      ...phaseBody.armValues(body, upper, upperShoulder, 10, 0, upperElbow, -6, 0),
     ];
-    const ready = pose(0);
-    const reachOut = pose(1);
-    const pullBack = pose(-0.7);
+    const ready = pose(16, 0, 42, 44, 22, 76);
+    const reachOut = pose(
+      phaseBody.offsetBy(16, phaseBody.scale(sweep, 0.4)),
+      phaseBody.scale(sweep, lead === "right" ? 0.55 : -0.55),
+      phaseBody.offsetBy(42, sweep),
+      phaseBody.offsetBy(44, phaseBody.scale(sweep, -0.65)),
+      phaseBody.offsetBy(22, phaseBody.scale(sweep, 0.7)),
+      phaseBody.offsetBy(76, phaseBody.scale(sweep, -0.5)),
+    );
+    const pullBack = pose(
+      phaseBody.offsetBy(16, phaseBody.scale(sweep, -0.28)),
+      phaseBody.scale(sweep, lead === "right" ? -0.385 : 0.385),
+      phaseBody.offsetBy(42, phaseBody.scale(sweep, -0.7)),
+      phaseBody.offsetBy(44, phaseBody.scale(sweep, 0.455)),
+      phaseBody.offsetBy(22, phaseBody.scale(sweep, -0.49)),
+      phaseBody.offsetBy(76, phaseBody.scale(sweep, 0.35)),
+    );
     const loop = (
       id: string,
       from: IAutoMovieMotionStart["from"],
@@ -557,24 +572,25 @@ export namespace AutoMovieMotionHousehold {
     const activeSides: readonly AutoMovieBodySide[] =
       hand === "both" ? ["left", "right"] : [hand];
     const pose = (
-      factor: number,
+      chestFlex: IAutoMovieStagingNumber,
+      shoulderFlex: IAutoMovieStagingNumber,
+      elbowFlex: IAutoMovieStagingNumber,
     ): readonly [IAutoMovieStagingValue, ...IAutoMovieStagingValue[]] => [
-      phaseBody.jointValue(body, "chest", "flexion", phaseBody.offsetBy(12, phaseBody.scale(stroke, -factor * 0.22))),
+      phaseBody.jointValue(body, "chest", "flexion", chestFlex),
       ...activeSides.flatMap((side) =>
-        phaseBody.armValues(
-          body,
-          side,
-          phaseBody.offsetBy(48, phaseBody.scale(stroke, factor)),
-          10,
-          0,
-          phaseBody.offsetBy(56, phaseBody.scale(stroke, -factor * 0.45)),
-          -12,
-          0,
-        )),
+        phaseBody.armValues(body, side, shoulderFlex, 10, 0, elbowFlex, -12, 0)),
     ];
-    const mid = pose(0);
-    const high = pose(1);
-    const low = pose(-0.85);
+    const mid = pose(12, 48, 56);
+    const high = pose(
+      phaseBody.offsetBy(12, phaseBody.scale(stroke, -0.22)),
+      phaseBody.offsetBy(48, stroke),
+      phaseBody.offsetBy(56, phaseBody.scale(stroke, -0.45)),
+    );
+    const low = pose(
+      phaseBody.offsetBy(12, phaseBody.scale(stroke, 0.187)),
+      phaseBody.offsetBy(48, phaseBody.scale(stroke, -0.85)),
+      phaseBody.offsetBy(56, phaseBody.scale(stroke, 0.3825)),
+    );
     const leverVoice: readonly AutoMovieMotionPosture.IGroove.IVoice[] =
       drive === undefined
         ? []
@@ -1124,8 +1140,10 @@ export namespace AutoMovieMotionHousehold {
       swing: AutoMovieBodySide,
       isClosing: boolean,
     ): IAutoMovieStagingPhasePose.IBeat => {
-      const { swingChain, stanceChain, stance, swingSign } = phaseBody.legPair(chains, swing);
+      const { swingChain, stanceChain, stance } = phaseBody.legPair(chains, swing);
       const swayX: number = stance === "left" ? 0.025 : -0.025;
+      const offYaw: number = swing === "left" ? -3 : 3;
+      const landYaw: number = swing === "left" ? 4 : -4;
       const landAdvance: number = isClosing ? 0.5 : 1;
       return {
         weight: 1,
@@ -1134,7 +1152,7 @@ export namespace AutoMovieMotionHousehold {
           {
             name: "off",
             phase: 0.2,
-            root: { progress: 0.15, offset: { x: swayX, y: -0.015 }, yaw: -3 * swingSign },
+            root: { progress: 0.15, offset: { x: swayX, y: -0.015 }, yaw: offYaw },
             targets: [
               { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
               { chain: swingChain.upper, site: swingChain.sites[0], mode: "plant" },
@@ -1152,7 +1170,7 @@ export namespace AutoMovieMotionHousehold {
           {
             name: "land",
             phase: 1,
-            root: { progress: landAdvance, offset: { x: 0, y: -0.015 }, yaw: 4 * swingSign },
+            root: { progress: landAdvance, offset: { x: 0, y: -0.015 }, yaw: landYaw },
             targets: [
               { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
               { chain: swingChain.upper, site: swingChain.sites[0], mode: "plant", progress: landAdvance },
@@ -1161,10 +1179,6 @@ export namespace AutoMovieMotionHousehold {
         ],
       };
     };
-    const walkBeats: IAutoMovieStagingPhasePose.IBeat[] = Array.from(
-      { length: count },
-      (_, index) => walkBeat(index % 2 === 0 ? second : first, index === count - 1),
-    );
     return AutoMovieMotionPosture.phase({
       ...start,
       body: bodyOf.id(body),
@@ -1174,7 +1188,9 @@ export namespace AutoMovieMotionHousehold {
       chains,
       repeat: {
         count: count + 1,
-        cycle: [dismountBeat, ...walkBeats],
+        first: dismountBeat,
+        cycle: [walkBeat(first, false), walkBeat(second, false)],
+        last: [walkBeat(first, true), walkBeat(second, true)],
       },
       settle: {
         weight: 0.4,

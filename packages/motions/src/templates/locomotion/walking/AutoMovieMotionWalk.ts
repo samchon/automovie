@@ -134,7 +134,8 @@ export namespace AutoMovieMotionWalk {
         const stanceUpper: string = stance === "left" ? leftChain.upper : rightChain.upper;
         const stanceSite: string = stance === "left" ? leftChain.sites[0] : rightChain.sites[0];
         const swayX: number = stance === "left" ? 0.025 : -0.025;
-        const swingSign: number = swing === "left" ? 1 : -1;
+        const offYaw: number = swing === "left" ? -3 : 3;
+        const landYaw: number = swing === "left" ? 4 : -4;
         const landAdvance: number = isClosing ? 0.5 : 1;
         return {
           weight: 1,
@@ -143,7 +144,7 @@ export namespace AutoMovieMotionWalk {
             {
               name: "off",
               phase: 0.2,
-              root: { progress: 0.15, offset: { x: swayX, y: -0.015 }, yaw: -3 * swingSign },
+              root: { progress: 0.15, offset: { x: swayX, y: -0.015 }, yaw: offYaw },
               targets: [
                 { chain: stanceUpper, site: stanceSite, mode: "plant" as const },
                 { chain: swingUpper, site: swingSite, mode: "plant" as const },
@@ -152,7 +153,7 @@ export namespace AutoMovieMotionWalk {
             {
               name: "mid",
               phase: 0.6,
-              root: { progress: 0.55 * landAdvance, offset: { x: swayX, y: 0.01 }, yaw: 0 },
+              root: { progress: isClosing ? 0.275 : 0.55, offset: { x: swayX, y: 0.01 }, yaw: 0 },
               targets: [
                 { chain: stanceUpper, site: stanceSite, mode: "plant" as const },
                 { chain: swingUpper, site: swingSite, mode: "swing" as const, progress: 0.5, lift },
@@ -161,7 +162,7 @@ export namespace AutoMovieMotionWalk {
             {
               name: "land",
               phase: 1,
-              root: { progress: landAdvance, offset: { x: 0, y: -0.015 }, yaw: 4 * swingSign },
+              root: { progress: landAdvance, offset: { x: 0, y: -0.015 }, yaw: landYaw },
               targets: [
                 { chain: stanceUpper, site: stanceSite, mode: "plant" as const },
                 { chain: swingUpper, site: swingSite, mode: "plant" as const, progress: landAdvance },

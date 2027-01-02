@@ -8,6 +8,5 @@ The loop only passes the coordinate of one link to the next as its leader. A lin
 
 The function reads no value of the leader and keeps no history. The delayed value is found by the compiler.
 
-In `src/templates/interaction/social/AutoMovieMotionTrail.test.ts`, "emits chained type: lag additions along any rig-agnostic coordinate chain" fails if a link follows another leader or loses its own delay or factor, and "a moving leader carries on when the trail is cut, bar length …" fails if a cut stops the leader or leaves the lag on.
-
 - satisfied: true
+

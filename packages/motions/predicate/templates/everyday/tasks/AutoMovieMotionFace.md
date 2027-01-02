@@ -8,7 +8,7 @@ What is held up is `AutoMovieMotionReach.bring` at a place or `AutoMovieMotionCo
 
 A sliding site is turned to face the surface by `AutoMovieMotionFrame.facing`. Everything shown stays until `leaves`, and the returns count from there.
 
-In `src/templates/everyday/tasks/AutoMovieMotionFace.test.ts`, "a thing is brought, looked at, held by a second end, worked in turn and taken back" fails if a work does not wait for the end of the one before or if the thing moves before `leaves`. "present covers drives, repeats works, and stated stance" plays the other two types of work. "a thing is laid on a site and stays there until it leaves" fails if a laid thing is brought to a free place, or if an act without work adds time.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -22,6 +22,7 @@ The match goes along the box by `AutoMovieMotionContact.slide`. The hands that h
 
 Without `shakes` the moment `out` falls on `leaves`, and no wave is stated. The path on the box, its pace and the shake are authored inputs.
 
-In `src/templates/everyday/tasks/AutoMovieMotionFace.test.ts`, "a head is drawn along its strip, carried to its place, shaken there and taken back" fails if one of the six moments does not count from the one before, or if the match leaves the strip. "strikeMatch covers shakes: null and stated stance" fails if an absent shake adds time.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

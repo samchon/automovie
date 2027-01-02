@@ -8,7 +8,7 @@ Both eyes look at the target by one `AutoMovieMotionReach.look` each, with the s
 
 An approach or a rank goes to the primitive only where the author states it. The angle to the target is the measure of the public aim and is not computed here.
 
-In `src/templates/interaction/social/AutoMovieMotionAttention.test.ts`, "both eyes point at the target within a degree, by their own joints, while the head stays" fails if an eye loses its target, tolerance, joints, rank or approach, or if a head is stated.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -22,6 +22,5 @@ The eyes arrive first, and the head at `turned`, later by the authored `follows`
 
 Delay, factor and ramp of the carrier are authored and named once for both axes. A look without a stay is a wish at a moment, and the eyes then hold on until the head has come.
 
-In `src/templates/interaction/social/AutoMovieMotionAttention.test.ts`, "the head follows the eyes, and a carrier trails the head about both axes" fails if the order, the tolerance of the head or an axis of the carrier is lost. "a glance ends as the head has followed" and "a simultaneous glance still points both eyes when there is no hold" fail if a look without a stay is dropped or let go early. In `AutoMovieMotionTrail.test.ts` beside it, "attend cascades eyes -> head -> upper carrier via type: lag only when carrier is requested" fails if a carrier is stated unasked.
-
 - satisfied: true
+

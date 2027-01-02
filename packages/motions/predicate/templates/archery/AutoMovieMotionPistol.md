@@ -2,13 +2,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The firing hand and the supporting hand are two calls of `AutoMovieMotionContact.hold`, each with fingers by `AutoMovieMotionGrip.closes` and `AutoMovieMotionClosing.close`. The sights come to their place by `AutoMovieMotionReach.bring`, the gaze by `AutoMovieMotionAttention.attend`, and index finger and trigger by `AutoMovieMotionPosture.show`.
+`carry` composes public `AutoMovieMotionContact.hold`, `AutoMovieMotionClosing.close`, `AutoMovieMotionGrip.closes`, `AutoMovieMotionReach.bring`, `AutoMovieMotionAttention.attend` and `AutoMovieMotionPosture.show` on one clock via `raised` and `placeOf` in `AutoMovieMotionPistol.ts`. Grip closing delegates to public `AutoMovieMotionGrip.closes` with `AutoMovieMotionGrip.CUPPED` dimensionless opening angles and caller-authored `closing.depth` and `closing.spread` (shared once via `sharedNumber`), and `shapes` emits index-finger extension angles via `grip.bends`. Aimed sight placement uses public `aligned`, `aimed` and `beside` frames, while ready-carriage placement scales caller-authored leg shares symbolically through `limbsOf(body).legSpan` and `sum` without local arithmetic or physics.
 
-`placeOf` writes where the sights shall be. For `aim` it is a frame at the eye that looks at the mark, moved forward by the authored reach. For a ready carriage it is an authored place in leg lengths with an authored rise. The direction to the mark exists only as the public `aimed` frame.
-
-`pistolGrip` states the palm on the grip by the authored radius and turn. Without a mark no gaze is stated, and a ready carriage states no place of the eye. `shown` and `end` are the arrival of the sights.
-
-In `src/templates/archery/AutoMovieMotionPistol.test.ts`, "is aimed over its sights by the eye of the %s hand that shoots, as far ahead as asked" fails if the place is not the authored reach on the public `aimed` frame, or if a gaze is stated without a mark. "is carried ready on the side of the hand that shoots, with the muzzle up or down" fails if a ready carriage states the eye. "both hands read one drawn grip, and the sights one drawn tolerance and reach" fails if a part draws a number of its own.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -16,12 +12,9 @@ In `src/templates/archery/AutoMovieMotionPistol.test.ts`, "is aimed over its sig
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The hold on the pistol is that of `carry`, from the same helper and the same primitives. The shot is one `AutoMovieMotionShooting.shoot` that begins when the sights are there. After it, `AutoMovieMotionReach.bring` keeps the sights on the line, and `AutoMovieMotionPosture.play` keeps the trigger at rest until the finger meets it.
+`fire` composes `raised`, `AutoMovieMotionPosture.play`, `AutoMovieMotionShooting.shoot` and `AutoMovieMotionReach.bring` on one clock, forwarding authored `travel`, `lock`, `breaks`, `recovers`, `stays`, `trigger`, `kick` and `shots` unchanged. Both hand closures delegate to public `AutoMovieMotionGrip.closes` with dimensionless opening angles and shared `depth`/`spread`, `placeOf` binds `reach` once with `sharedNumber` and emits public frame references, and `triggerDrawn` declares trigger contact and travel without local arithmetic or physics simulation.
 
-`triggerDrawn` puts the pad of the index finger on the face of the trigger and hands the authored travel and release to `shoot`. The kick is authored: a move, a turn, a rise and a return, stated for the sights in their own target frame.
-
-The sights stay until `launch`, which they read from the shot, and come back in the authored time. `meets`, `break`, `launch` and `end` are authored counts or names of the shot. No recoil is computed from a mass or a charge.
-
-In `src/templates/archery/AutoMovieMotionPistol.test.ts`, "is fired once the sights are there, taken by the kick and brought back on the same mark" fails if the sights are still held during the kick or come back to another place. "the shot takes its target or speed from launch without retiming the grip or recovery" fails if the way of the shot changes anything else in the act.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

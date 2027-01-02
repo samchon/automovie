@@ -8,7 +8,7 @@ The points of the way are the authored ones, each with its own instant `vertex0`
 
 The tip is held on the surface in height and free along it. A turn that the author leaves out is held at 0. No curve is fitted through the points.
 
-In `src/templates/interaction/handling/AutoMovieMotionHeldTool.test.ts`, "the tip passes each point of the mark at its second and stays on the surface until it is lifted, bearing %s" fails if a point or its moment is changed. "the tip rests at a corner and passes any other point with speed, corner %s" fails if a corner is lost or added. "the mark follows the same feasible clock with elapsed times and named beats, with or without a lift" fails if the two ways of stating a moment differ.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -22,6 +22,7 @@ The drive begins with the act and arrives at `squeeze`. Its own waiting state th
 
 The stance is stated on the way from `placed` to `squeeze`, or from the squeeze on where the member is there at once. Values, durations and the pace are authored. The force at the trigger is not asked for.
 
-In `src/templates/interaction/handling/AutoMovieMotionHeldTool.test.ts`, "a tool is brought to its place, worked, held so and let go, bearing %s" fails if the joint moves before `squeeze` or during the dwell. "the joint waits until the member is there and goes back at the pace $pace" fails if the template replaces the pace. "a tool is worked where it is when nothing brings it to a place" fails if an absent place moves the tool.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

@@ -8,6 +8,7 @@ The course is taken out of the blow and stated on the same level, with `goes: nu
 
 The speed or the place of the thing after the hit is the input `leaves`. No impulse is computed from the swing. `arrival` exists only for a stated place and names the end of that flight. One shared cut calls off both the blow and the outer act. The steps and the grip go on behind it.
 
-In `src/templates/activity/sport/AutoMovieMotionSport.test.ts`, "it lies until the hit, reaches its place by weight alone, and the end that hit it comes back" fails if the flight is led after the hit or starts with another speed than its place asks for. "covers speed leaves, held implement grips until %o, body goes course, and raised ends" fails if a stated leaving is replaced. "a drawn end calls off the swing and the flight at one moment, and the steps and the grip go on" fails if a part draws its own end, or if the course or the grip is cut with the swing.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

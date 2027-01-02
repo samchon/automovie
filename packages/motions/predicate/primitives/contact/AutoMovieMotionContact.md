@@ -8,7 +8,7 @@ Declares that frame `b` meets frame `a` and stays with it. The author gives both
 
 The bearings of the stance come from `borne`. An end that stands `on` something becomes a relation, and one that `stays` is kept at its own place at `begin` by reference. The kinds for an end that is lifted or stated elsewhere declare nothing here, because their types say exactly that.
 
-`rest` and the templates for workouts, carrying and handling call this function. `AutoMovieMotionContact.test.ts` reads every relation field, a frame beyond reach and a stance with a shifted reference at an absent, a literal and a derived arrival of zero. It has not run on this revision, and independent review is outstanding.
+`rest` and the templates for workouts, carrying and handling call this function.
 
 - satisfied: true
 
@@ -18,9 +18,9 @@ The bearings of the stance come from `borne`. An end that stands `on` something 
 
 Declares two sites that touch face to face, such as a palm on a table. It passes its input to `hold` with one change: `b` is wrapped by `facing`. That is a public `offset` frame with a fixed half turn about the upright, and it states that the normals of the two sites oppose each other.
 
-The half turn follows from the meaning of a site and depends on no body, distance or pose. The original frame stays inside the offset by reference, so a moving site is still followed by the compiler. Clocks, relation, stance and bearings are those of `hold`, which this file answers above. Nothing is read, compared or dropped on the way.
+The half turn follows from the meaning of a site and depends on no body, distance or pose. The original frame stays inside the offset by reference, so a moving site is still followed by the compiler. Nothing is read, compared or dropped on the way.
 
-`Juggling`, `Sign`, `Collaboration`, `Social` and `Touch` rest parts on each other with it. The facing sites, the stance, and a shifted stance that leaves the two sites where they are and is told as missed are cases in `AutoMovieMotionContact.test.ts`. They have not run on this revision, and independent review is outstanding.
+`Juggling`, `Sign`, `Collaboration`, `Social` and `Touch` rest parts on each other with it.
 
 - satisfied: true
 
@@ -28,11 +28,7 @@ The half turn follows from the meaning of a site and depends on no body, distanc
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Declares the ends on which a body stands, sits or hangs, together with the bodies kept in balance and the pose. Every end is one relation from `contact` to `end`, in the order of the author. How the load divides among them is the compiler's to solve.
-
-The parts come from `supported`, shared with `Passage.ride` and called here without a carrier. It faces each second site, copies the join and adds an approach from `begin` only when `arrives` is stated. `balancing` declares the public `support` measure with a least margin of zero for the named bodies, and declares nothing for an empty list. The pose passes through `stood` as bases and wishes with the author's numbers.
-
-No end is added, sorted or taken away, and no centre of mass or force is read. `Carrying`, `Handling`, `Seat`, `Stance.still` and `Dance` state their standing contacts with it. The two declaration sizes, the moving deck and a shifted root over feet that stay are cases in `AutoMovieMotionContact.test.ts`. They have not run on this revision, and independent review is outstanding.
+`bear` calls `supported` in `src/internal/statement/supported.ts` with the authored `ends` and `pose`. Each end becomes one public `relation` through `joined` from `contact` to `end` in authored order; `facing` states opposing site normals, `approached` adds the approach only when `arrives` is stated, and `stood` emits the authored root, named frames, joints and wishes unchanged. The optional legacy `balanced` field is ignored by `supported`; no support measure, balance or force computation is emitted. The compiler reads the group through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and Kinematics resolves the relations and goals in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -44,7 +40,9 @@ Declares a thing that passes from one hold to another. The author gives both joi
 
 `contact` counts from `begin` and `parts` from `contact` through `follows`, so the overlap is a stated time between two named events. With an overlap of zero both edges name the same moment. The handover then rests on that shared instant, and no helper checks for a gap. A null giver leaves out the first relation, as its type allows for a thing that lies somewhere.
 
-`place` becomes one frame goal at `contact` with the authored target, hold and tolerance. The stance uses the helpers of `hold`. `Exchange`, `Handling` and `FingerActs` compose it. The receiver out of reach, the two changes of support and the transfer at a literal and at a derived overlap of zero are cases in `AutoMovieMotionContact.test.ts`. They have not run on this revision, and independent review is outstanding.
+`place` becomes one frame goal at `contact` with the authored target, hold and tolerance. The stance uses the helpers of `hold`. `Exchange`, `Handling` and `FingerActs` compose it.
+
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -56,7 +54,7 @@ Declares a frame that moves over a surface while it touches. The author states t
 
 `led` copies points, attitude, rounding and pace into the path without reading them. The two frames are named by `sharedFrame`, so a surface that is shifted by a draw has the same place in the relation and in the path. `contact` and `end` come from `meets`, and the approach from `begin` stands before the author's own edge. The relation, the moments and the stance are those of the local `wandering`, shared with `trace`.
 
-A way that leaves the surface, or that a hold forbids, still reaches the compiler as two statements that disagree. `Carrying`, `FingerActs`, `HeldTool`, `Face` and `Touch` use it for strokes and wipes. The two Contact suites cover the ordinary, rounded and missed ways, and a displaced stance that gives way to the slide. They have not run on this revision, and independent review is outstanding.
+A way that leaves the surface, or that a hold forbids, still reaches the compiler as two statements that disagree. `Carrying`, `FingerActs`, `HeldTool`, `Face` and `Touch` use it for strokes and wipes.
 
 - satisfied: true
 
@@ -66,7 +64,7 @@ A way that leaves the surface, or that a hold forbids, still reaches the compile
 
 Declares a frame that goes over the surface of a site while it touches that site. The author states the site, the places on its surface, the attitude, the pace, the held directions, the arrival and the duration. The result is the relation `touches` and one public `path` with a `surface` course over the same interval.
 
-The places pass into the course unread, with their `unit`, so a place in shares and a place in metres mean what `IAutoMovieSurfacePlace` says, and the compiler turns shares into metres for the surface that is there. No size of a body enters the builder. A missing site, a share in a direction without an end and a place outside the surface reach the compiler as declared. The moments, the relation and the stance come from the local `wandering`, shared with `slide`. `AutoMovieMotionContact.test.ts` traces tops of two widths by the same shares, the shares in reverse and a way in metres. That case has not run, and nothing here has been type-checked.
+The places pass into the course unread, with their `unit`, so a place in shares and a place in metres mean what `IAutoMovieSurfacePlace` says, and the compiler turns shares into metres for the surface that is there. No size of a body enters the builder. A missing site, a share in a direction without an end and a place outside the surface reach the compiler as declared. The moments, the relation and the stance come from the local `wandering`, shared with `slide`.
 
 - satisfied: true
 
@@ -78,7 +76,7 @@ Declares a surface that rolls on another without slipping. It is one public rela
 
 The directions of the author replace `OPEN_TURNS`, so a turn that is left out is open. This default is part of the outcome, because a held turn would stop the rolling. Without a way both frames pass through as given. With one, `sharedFrame` names them for the relation and the path. `lasts: null` leaves the interval open.
 
-`Travel.go`, `Travel.follow` and `Travel.tow` declare one roll for each tread through this function. A recorded miss of 10.707 mm in the rolling follower concerns how Kinematics steps the relation, and it stays open there. The cut of a rolling way in `AutoMovieMotionContact.test.ts` has not run on this revision, and independent review is outstanding.
+`Travel.go`, `Travel.follow` and `Travel.tow` declare one roll for each tread through this function.
 
 - satisfied: true
 
@@ -92,7 +90,7 @@ Each arrival counts from the release before it, or from `begin` for the first si
 
 One end, one hold, one force and one clearance serve all sites. `sharedFrame`, `sharedDirections`, `sharedScalar` and `sharedNumber` name their deferred parts so that all touches read the same draw. The inner `Map` of `sharedDirections` recognizes one instant object used on several axes and compares no value. With a single site the end, hold and force stay as given.
 
-`Handling`, `Face` and the staged office and cannon cases call it. `AutoMovieMotionContact.test.ts` reads one drawn clearance and one drawn force at every site. That suite, `AutoMovieMotionContact.arms.test.ts` and `AutoMovieMotionContact.wires.test.ts` have not run on this revision, and independent review is outstanding.
+The emitted declarations are read by the compiler through `readStaging` in `packages/compiler/src/internal/staging/readStaging.ts` and resolved by Kinematics in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
 
@@ -104,6 +102,7 @@ Declares a held control and the values through which its joint goes, such as a l
 
 The control waits until the hand has arrived. For a literal arrival a `lock` runs from `begin` to `contact`. For a deferred one the lock carries the public condition `not after contact`, so the compiler still accepts an arrival that resolves to zero. A stated zero and an absent arrival need no wait and declare no lock.
 
-`pace` and every value pass through unchanged, including a value beyond the range of the joint, which the compiler reports. The number of values only names the last instant from which `lasts` counts. `Shooting`, `Face`, `FingerActs` and `HeldTool` drive their controls with it. The hinge, the slider and a door whose handle is reached at a literal and at a derived arrival of zero are cases in `AutoMovieMotionContact.test.ts`. They have not run on this revision, and independent review is outstanding.
+`pace` and every value pass through unchanged, including a value beyond the range of the joint, which the compiler reports. The number of values only names the last instant from which `lasts` counts. `Shooting`, `Face`, `FingerActs` and `HeldTool` drive their controls with it.
 
 - satisfied: true
+

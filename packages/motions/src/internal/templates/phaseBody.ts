@@ -89,13 +89,11 @@ export namespace phaseBody {
     readonly swingChain: IAutoMovieStagingPhasePose.IChain;
     readonly stanceChain: IAutoMovieStagingPhasePose.IChain;
     readonly stance: AutoMovieBodySide;
-    readonly swingSign: 1 | -1;
   } {
     const stance: AutoMovieBodySide = otherOf(swing);
     const swingChain = swing === "left" ? chains[0] : chains[1];
     const stanceChain = stance === "left" ? chains[0] : chains[1];
-    const swingSign: 1 | -1 = swing === "left" ? 1 : -1;
-    return { swingChain, stanceChain, stance, swingSign };
+    return { swingChain, stanceChain, stance };
   }
 
   /** Planted targets keeping both leg chains stationary at their current stations. */

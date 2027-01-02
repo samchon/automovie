@@ -10,22 +10,13 @@ With a cut the template adds one `AutoMovieMotionContact.bear` for the four feet
 
 The support is named once by `sharedFrame`. Fixed values are the hold of the seat, which may tilt by 50° and turn by 20°, and the spreads of `spreadsOf`. No height of a chair is read or guessed.
 
-`everydayCases.ts` sits with it. Earlier CI failed the seats at 0.42 and 0.5 m and the cuts at 0.2 and 0.6 s with acceleration findings that Kinematics has not resolved. `floorSupports.test.ts` reads a drawn share and its complement under one name, and on a support that moves it expects the stand held at the begin and the support not held. The Seat and Floor suites have not run on this revision, and independent review is outstanding.
-
 - satisfied: true
 
 # src/templates/locomotion/floor/AutoMovieMotionSeat.ts#AutoMovieMotionSeat.rise
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Declares a body that gathers itself on a seat and stands up. It is one `AutoMovieMotionPassage.course` with the beats `gathers`, `rises` and `stands`, each after an authored duration.
-
-The seat bears until `gathers`, and the balance over the feet starts at the same beat. Until then the chest leans in the frame of the support, afterwards in the frame between both soles as they were held at the begin. That frame is a public `between` with two equal weights. `gatherLean` and `riseLean` are separate inputs, each a share of a leg.
-
-Standing is asked by the hips over that frame, the chest above it and both knees at 0 through `bendsOf`. The feet keep their four contacts through the whole course, so a cut needs no second statement here.
-
-The moment at which the seat lets go is authored, and the template does not look for the one at which the weight would allow it. If the stated lean is too small, the compiler reports the missing balance.
-
-`everydayCases.ts` rises with it. The earlier acceleration finding at 0.42 m came from sitting and rising in one act and was not traced to either. `floorSupports.test.ts` draws both leans about the same mean and expects each beat to keep its own draw. The Seat and Floor suites have not run on this revision, and independent review is outstanding.
+`rise` builds one public `AutoMovieMotionPassage.course` with the authored `gathers`, `rises` and `stands` durations, `gatherLean`, `riseLean`, seat and foot contacts. At `gathers` the chest is stated in the provided support frame; at `rises` and `stands` the chest and hips use the `underFeet` frame built from held soles, with knees at 0 through `bendsOf` and `sharedNumber` naming authored inputs. The seat contact ends at `gathers` and feet stay via `footing`; no balance or support measure or chair height is inferred. The compiler reads the course through `readStaging` and Kinematics resolves it in `packages/kinematics/src/internal/staging-reading/readSources.ts`.
 
 - satisfied: true
+

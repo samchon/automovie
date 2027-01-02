@@ -79,9 +79,14 @@ describe("AutoMovieMotionTraversal — pure declarations and symbolic retiming",
     assert.deepEqual(stair.phasePose?.duration, dur);
     assert.deepEqual(stair.phasePose?.travel, dist);
     assert.equal(stair.phasePose?.repeat.count, 4);
-    assert.equal(stair.phasePose?.repeat.cycle.length, 4);
-    const land2Y = stair.phasePose?.repeat.cycle[1]?.keys[2]?.root?.offset?.y;
-    assert.ok(land2Y && typeof land2Y === "object" && land2Y.type === "sum");
+    assert.equal(stair.phasePose?.repeat.cycle.length, 2);
+    assert.equal(stair.phasePose?.repeat.last?.length, 2);
+    assert.deepEqual(stair.phasePose?.repeat.cycle[0]?.elevation, {
+      type: "shared",
+      id: "@Posture/stairRise",
+      number: rise,
+    });
+    assert.equal(stair.phasePose?.repeat.last?.[0]?.elevation, undefined);
 
     const pass: IAutoMovieStagingGroup = AutoMovieMotionTraversal.passBy({
       id: "pass",

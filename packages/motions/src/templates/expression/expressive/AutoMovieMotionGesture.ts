@@ -189,7 +189,6 @@ export namespace AutoMovieMotionGesture {
     const sides: readonly AutoMovieBodySide[] =
       hand === "both" ? ["left", "right"] : [hand];
     const primary: AutoMovieBodySide = hand === "left" ? "left" : "right";
-    const sideSign: 1 | -1 = primary === "left" ? 1 : -1;
     const activeArms = (
       shoulderFlex: number,
       shoulderAbd: number,
@@ -317,7 +316,7 @@ export namespace AutoMovieMotionGesture {
                 name: "guard",
                 phase: 0.35,
                 channels: [
-                  phaseBody.channel(body, "head", "turn", -12 * sideSign),
+                  phaseBody.channel(body, "head", "turn", primary === "left" ? -12 : 12),
                   ...activeArms(42, 18, 12, 82, 34, 0),
                 ],
               },
@@ -325,7 +324,7 @@ export namespace AutoMovieMotionGesture {
                 name: "sweep",
                 phase: 0.72,
                 channels: [
-                  phaseBody.channel(body, "head", "turn", 12 * sideSign),
+                  phaseBody.channel(body, "head", "turn", primary === "left" ? 12 : -12),
                   ...activeArms(40, 34, 18, 72, 36, 14),
                 ],
               },
@@ -347,8 +346,8 @@ export namespace AutoMovieMotionGesture {
                 name: "aim",
                 phase: 0.45,
                 channels: [
-                  phaseBody.channel(body, "chest", "twist", 10 * sideSign),
-                  phaseBody.channel(body, "head", "turn", 18 * sideSign),
+                  phaseBody.channel(body, "chest", "twist", primary === "left" ? 10 : -10),
+                  phaseBody.channel(body, "head", "turn", primary === "left" ? 18 : -18),
                   ...activeArms(62, 22, -6, 18, 0, 0),
                 ],
               },
@@ -356,8 +355,8 @@ export namespace AutoMovieMotionGesture {
                 name: "hold",
                 phase: 1,
                 channels: [
-                  phaseBody.channel(body, "chest", "twist", 10 * sideSign),
-                  phaseBody.channel(body, "head", "turn", 18 * sideSign),
+                  phaseBody.channel(body, "chest", "twist", primary === "left" ? 10 : -10),
+                  phaseBody.channel(body, "head", "turn", primary === "left" ? 18 : -18),
                   ...activeArms(62, 22, -6, 18, 0, 0),
                 ],
               },

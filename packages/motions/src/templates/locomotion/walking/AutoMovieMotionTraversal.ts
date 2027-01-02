@@ -257,71 +257,56 @@ export namespace AutoMovieMotionTraversal {
             ? phaseBody.armChannels(body, "right", 16, 14, 0, 72, 0, 0)
             : []),
     ];
-    const finalLevel: number = count === 1 ? 1 : count - 1;
-    const stepBeats: IAutoMovieStagingPhasePose.IBeat[] = Array.from(
-      { length: count },
-      (_, index): IAutoMovieStagingPhasePose.IBeat => {
-        const swing: AutoMovieBodySide = index % 2 === 0 ? first : second;
-        const isClosing: boolean = count > 1 && index === count - 1;
-        const { swingChain, stanceChain, stance } = phaseBody.legPair(chains, swing);
-        const swayX: number = stance === "left" ? 0.02 : -0.02;
-        const landAdvance: number = isClosing ? 0.5 : 1;
-        const prevLevel: number = index;
-        const nextLevel: number = isClosing ? count - 1 : index + 1;
-        const offY: IAutoMovieStagingNumber = phaseBody.offsetBy(
-          phaseBody.scale(rise, prevLevel),
-          -0.015,
-        );
-        const midY: IAutoMovieStagingNumber = phaseBody.scale(
-          rise,
-          (prevLevel + nextLevel) * 0.5,
-        );
-        const landY: IAutoMovieStagingNumber = phaseBody.scale(rise, nextLevel);
-        return {
-          weight: 1,
-          advance: landAdvance,
-          keys: [
-            {
-              name: "off",
-              phase: 0.2,
-              root: { progress: 0.15, offset: { x: swayX, y: offY }, yaw: 0 },
-              channels: postureChannels,
-              targets: [
-                { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
-                { chain: swingChain.upper, site: swingChain.sites[0], mode: "plant" },
-              ],
-            },
-            {
-              name: "mid",
-              phase: 0.6,
-              root: { progress: isClosing ? 0.28 : 0.55, offset: { x: swayX, y: midY }, yaw: 0 },
-              channels: postureChannels,
-              targets: [
-                { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
-                { chain: swingChain.upper, site: swingChain.sites[0], mode: "swing", progress: 0.5, lift },
-              ],
-            },
-            {
-              name: "land",
-              phase: 1,
-              root: { progress: landAdvance, offset: { x: 0, y: landY }, yaw: 0 },
-              channels: postureChannels,
-              targets: [
-                { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
-                {
-                  chain: swingChain.upper,
-                  site: swingChain.sites[0],
-                  mode: "plant",
-                  progress: landAdvance,
-                  offset: { y: landY },
-                },
-              ],
-            },
-          ],
-        };
-      },
-    );
-    const [firstBeat, ...restBeats] = stepBeats;
+    const beatFor = (
+      swing: AutoMovieBodySide,
+      isClosing: boolean,
+    ): IAutoMovieStagingPhasePose.IBeat => {
+      const { swingChain, stanceChain, stance } = phaseBody.legPair(chains, swing);
+      const swayX: number = stance === "left" ? 0.02 : -0.02;
+      const landAdvance: number = isClosing ? 0.5 : 1;
+      return {
+        weight: 1,
+        advance: landAdvance,
+        ...(isClosing ? {} : { elevation: rise }),
+        keys: [
+          {
+            name: "off",
+            phase: 0.2,
+            root: { progress: 0.15, offset: { x: swayX, y: -0.015 }, yaw: 0 },
+            channels: postureChannels,
+            targets: [
+              { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
+              { chain: swingChain.upper, site: swingChain.sites[0], mode: "plant" },
+            ],
+          },
+          {
+            name: "mid",
+            phase: 0.6,
+            root: { progress: isClosing ? 0.28 : 0.55, offset: { x: swayX, y: 0 }, yaw: 0 },
+            channels: postureChannels,
+            targets: [
+              { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
+              { chain: swingChain.upper, site: swingChain.sites[0], mode: "swing", progress: 0.5, lift },
+            ],
+          },
+          {
+            name: "land",
+            phase: 1,
+            root: { progress: landAdvance, offset: { x: 0, y: 0 }, yaw: 0 },
+            channels: postureChannels,
+            targets: [
+              { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
+              {
+                chain: swingChain.upper,
+                site: swingChain.sites[0],
+                mode: "plant",
+                progress: landAdvance,
+              },
+            ],
+          },
+        ],
+      };
+    };
     const stairPhase = (
       id: string,
       from: IAutoMovieMotionStart["from"],
@@ -339,7 +324,8 @@ export namespace AutoMovieMotionTraversal {
         chains,
         repeat: {
           count,
-          cycle: [firstBeat!, ...restBeats],
+          cycle: [beatFor(first, false), beatFor(second, false)],
+          last: [beatFor(first, true), beatFor(second, true)],
         },
         settle: {
           weight: 0.4,
@@ -348,7 +334,7 @@ export namespace AutoMovieMotionTraversal {
             {
               name: "settled",
               phase: 1,
-              root: { progress: 0, offset: { x: 0, y: phaseBody.scale(rise, finalLevel) }, yaw: 0 },
+              root: { progress: 0, offset: { x: 0, y: 0 }, yaw: 0 },
               channels: postureChannels,
               targets: phaseBody.bothPlanted(chains),
             },
@@ -423,7 +409,7 @@ export namespace AutoMovieMotionTraversal {
     const second: AutoMovieBodySide = otherOf(first);
     const offHand: AutoMovieBodySide = otherOf(hand);
     const crouch: IAutoMovieStagingNumber = sharedNumber("@Posture/pickCrouch", rawCrouch);
-    const pickIndex: number = count === 2 ? 0 : count - 2;
+    const pickIndex: number = count - 2;
     const approachChannels: readonly IAutoMovieStagingPhasePose.IChannel[] = [
       phaseBody.channel(body, "chest", "flexion", 8),
       ...phaseBody.armChannels(body, hand, 18, 8, 0, 22, 0, 0),
@@ -448,8 +434,11 @@ export namespace AutoMovieMotionTraversal {
         const isClosing: boolean = index === count - 1;
         const isPick: boolean = index === pickIndex;
         const afterPick: boolean = index > pickIndex;
-        const { swingChain, stanceChain, stance, swingSign } = phaseBody.legPair(chains, swing);
+        const { swingChain, stanceChain, stance } = phaseBody.legPair(chains, swing);
         const swayX: number = stance === "left" ? 0.025 : -0.025;
+        const offYaw: number = swing === "left" ? -3 : 3;
+        const pickLandYaw: number = swing === "left" ? 4 : -4;
+        const stepLandYaw: number = swing === "left" ? 3 : -3;
         const landAdvance: number = isClosing ? 0.5 : 1;
         if (isPick) {
           return {
@@ -459,7 +448,7 @@ export namespace AutoMovieMotionTraversal {
               {
                 name: "off",
                 phase: 0.2,
-                root: { progress: 0.15, offset: { x: swayX, y: phaseBody.scale(crouch, -0.35) }, yaw: -3 * swingSign },
+                root: { progress: 0.15, offset: { x: swayX, y: phaseBody.scale(crouch, -0.35) }, yaw: offYaw },
                 channels: approachChannels,
                 targets: [
                   { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
@@ -479,7 +468,7 @@ export namespace AutoMovieMotionTraversal {
               {
                 name: "land",
                 phase: 1,
-                root: { progress: landAdvance, offset: { x: 0, y: phaseBody.negate(crouch) }, yaw: 4 * swingSign },
+                root: { progress: landAdvance, offset: { x: 0, y: phaseBody.negate(crouch) }, yaw: pickLandYaw },
                 channels: dipChannels,
                 targets: [
                   { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
@@ -498,7 +487,7 @@ export namespace AutoMovieMotionTraversal {
             {
               name: "off",
               phase: 0.2,
-              root: { progress: 0.15, offset: { x: swayX, y: startY }, yaw: -3 * swingSign },
+              root: { progress: 0.15, offset: { x: swayX, y: startY }, yaw: offYaw },
               channels: ch,
               targets: [
                 { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
@@ -518,7 +507,7 @@ export namespace AutoMovieMotionTraversal {
             {
               name: "land",
               phase: 1,
-              root: { progress: landAdvance, offset: { x: 0, y: -0.01 }, yaw: 3 * swingSign },
+              root: { progress: landAdvance, offset: { x: 0, y: -0.01 }, yaw: stepLandYaw },
               channels: ch,
               targets: [
                 { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
@@ -666,66 +655,64 @@ export namespace AutoMovieMotionTraversal {
       ...phaseBody.armChannels(body, "right", 10, 4, 0, 42, 0, 0),
     ];
     const finalX: IAutoMovieStagingNumber = returnToLine ? 0 : sidestep;
-    const beats: IAutoMovieStagingPhasePose.IBeat[] = Array.from(
-      { length: count },
-      (_, index): IAutoMovieStagingPhasePose.IBeat => {
-        const swing: AutoMovieBodySide = index % 2 === 0 ? first : second;
-        const isFirst: boolean = index === 0;
-        const isLast: boolean = index === count - 1;
-        const { swingChain, stanceChain } = phaseBody.legPair(chains, swing);
-        const landAdvance: number = isLast ? 0.5 : 1;
-        const targetX: IAutoMovieStagingNumber = isLast
-          ? finalX
-          : isFirst
-            ? halfStep
-            : sidestep;
-        const yaw: IAutoMovieStagingNumber = isLast && returnToLine ? 0 : rootTurn;
-        const twist: IAutoMovieStagingNumber = isLast && returnToLine ? 0 : chestTurn;
-        return {
-          weight: 1,
-          advance: landAdvance,
-          keys: [
-            {
-              name: "off",
-              phase: 0.2,
-              root: { progress: 0.15, offset: { x: isFirst ? 0 : sidestep, y: -0.015 }, yaw: isFirst ? 0 : rootTurn },
-              channels: tuckedArms(isFirst ? 0 : chestTurn),
-              targets: [
-                { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
-                { chain: swingChain.upper, site: swingChain.sites[0], mode: "plant" },
-              ],
-            },
-            {
-              name: "mid",
-              phase: 0.6,
-              root: { progress: isLast ? 0.28 : 0.55, offset: { x: targetX, y: 0.005 }, yaw },
-              channels: tuckedArms(twist),
-              targets: [
-                { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
-                { chain: swingChain.upper, site: swingChain.sites[0], mode: "swing", progress: 0.5, lift },
-              ],
-            },
-            {
-              name: "land",
-              phase: 1,
-              root: { progress: landAdvance, offset: { x: targetX, y: -0.015 }, yaw },
-              channels: tuckedArms(twist),
-              targets: [
-                { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
-                {
-                  chain: swingChain.upper,
-                  site: swingChain.sites[0],
-                  mode: "plant",
-                  progress: landAdvance,
-                  offset: { x: targetX },
-                },
-              ],
-            },
-          ],
-        };
-      },
-    );
-    const [firstBeat, ...restBeats] = beats;
+    const beatFor = (
+      swing: AutoMovieBodySide,
+      role: "first" | "mid" | "last",
+    ): IAutoMovieStagingPhasePose.IBeat => {
+      const isFirst: boolean = role === "first";
+      const isLast: boolean = role === "last";
+      const { swingChain, stanceChain } = phaseBody.legPair(chains, swing);
+      const landAdvance: number = isLast ? 0.5 : 1;
+      const targetX: IAutoMovieStagingNumber = isLast
+        ? finalX
+        : isFirst
+          ? halfStep
+          : sidestep;
+      const yaw: IAutoMovieStagingNumber = isLast && returnToLine ? 0 : rootTurn;
+      const twist: IAutoMovieStagingNumber = isLast && returnToLine ? 0 : chestTurn;
+      return {
+        weight: 1,
+        advance: landAdvance,
+        keys: [
+          {
+            name: "off",
+            phase: 0.2,
+            root: { progress: 0.15, offset: { x: isFirst ? 0 : sidestep, y: -0.015 }, yaw: isFirst ? 0 : rootTurn },
+            channels: tuckedArms(isFirst ? 0 : chestTurn),
+            targets: [
+              { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
+              { chain: swingChain.upper, site: swingChain.sites[0], mode: "plant" },
+            ],
+          },
+          {
+            name: "mid",
+            phase: 0.6,
+            root: { progress: isLast ? 0.28 : 0.55, offset: { x: targetX, y: 0.005 }, yaw },
+            channels: tuckedArms(twist),
+            targets: [
+              { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
+              { chain: swingChain.upper, site: swingChain.sites[0], mode: "swing", progress: 0.5, lift },
+            ],
+          },
+          {
+            name: "land",
+            phase: 1,
+            root: { progress: landAdvance, offset: { x: targetX, y: -0.015 }, yaw },
+            channels: tuckedArms(twist),
+            targets: [
+              { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
+              {
+                chain: swingChain.upper,
+                site: swingChain.sites[0],
+                mode: "plant",
+                progress: landAdvance,
+                offset: { x: targetX },
+              },
+            ],
+          },
+        ],
+      };
+    };
     return AutoMovieMotionPosture.phase({
       ...start,
       body: bodyOf.id(body),
@@ -733,7 +720,12 @@ export namespace AutoMovieMotionTraversal {
       duration,
       travel: distance,
       chains,
-      repeat: { count, cycle: [firstBeat!, ...restBeats] },
+      repeat: {
+        count,
+        first: beatFor(first, "first"),
+        cycle: [beatFor(first, "mid"), beatFor(second, "mid")],
+        last: [beatFor(first, "last"), beatFor(second, "last")],
+      },
       settle: {
         weight: 0.4,
         advance: 0,
@@ -799,8 +791,10 @@ export namespace AutoMovieMotionTraversal {
       swing: AutoMovieBodySide,
       isClosing: boolean,
     ): IAutoMovieStagingPhasePose.IBeat => {
-      const { swingChain, stanceChain, stance, swingSign } = phaseBody.legPair(chains, swing);
+      const { swingChain, stanceChain, stance } = phaseBody.legPair(chains, swing);
       const swayX: number = stance === "left" ? 0.03 : -0.03;
+      const offYaw: number = swing === "left" ? -4 : 4;
+      const landYaw: number = swing === "left" ? 4 : -4;
       const landAdvance: number = isClosing ? 0.5 : 1;
       return {
         weight: 1,
@@ -809,7 +803,7 @@ export namespace AutoMovieMotionTraversal {
           {
             name: "off",
             phase: 0.2,
-            root: { progress: 0.15, offset: { x: swayX, y: lowY }, yaw: -4 * swingSign },
+            root: { progress: 0.15, offset: { x: swayX, y: lowY }, yaw: offYaw },
             channels: duckChannels,
             targets: [
               { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
@@ -829,7 +823,7 @@ export namespace AutoMovieMotionTraversal {
           {
             name: "land",
             phase: 1,
-            root: { progress: landAdvance, offset: { x: 0, y: lowY }, yaw: 4 * swingSign },
+            root: { progress: landAdvance, offset: { x: 0, y: lowY }, yaw: landYaw },
             channels: duckChannels,
             targets: [
               { chain: stanceChain.upper, site: stanceChain.sites[0], mode: "plant" },
@@ -908,16 +902,16 @@ export namespace AutoMovieMotionTraversal {
     const halfWidth: IAutoMovieStagingNumber = phaseBody.scale(width, 0.5);
     const lead: AutoMovieBodySide = direction;
     const trail: AutoMovieBodySide = otherOf(direction);
-    const leadSign: 1 | -1 = lead === "left" ? 1 : -1;
-    const halfYaw: number = 90 * leadSign;
-    const fullYaw: number = 180 * leadSign;
-    const leadChain = lead === "left" ? chains[0] : chains[1];
+    const isLeftTurn: boolean = lead === "left";
+    const halfYaw: number = isLeftTurn ? 90 : -90;
+    const fullYaw: number = isLeftTurn ? 180 : -180;
+    const leadChain = isLeftTurn ? chains[0] : chains[1];
     const trailChain = trail === "left" ? chains[0] : chains[1];
     const leftSwapX: IAutoMovieStagingNumber = phaseBody.negate(width);
     const rightSwapX: IAutoMovieStagingNumber = width;
-    const leadFullX: IAutoMovieStagingNumber = lead === "left" ? leftSwapX : rightSwapX;
+    const leadFullX: IAutoMovieStagingNumber = isLeftTurn ? leftSwapX : rightSwapX;
     const trailFullX: IAutoMovieStagingNumber = trail === "left" ? leftSwapX : rightSwapX;
-    const leadMidX: IAutoMovieStagingNumber = lead === "left" ? phaseBody.negate(halfWidth) : halfWidth;
+    const leadMidX: IAutoMovieStagingNumber = isLeftTurn ? phaseBody.negate(halfWidth) : halfWidth;
     const midZ: IAutoMovieStagingNumber = phaseBody.negate(halfWidth);
 
     const beat1: IAutoMovieStagingPhasePose.IBeat = {
@@ -926,7 +920,7 @@ export namespace AutoMovieMotionTraversal {
         {
           name: "off",
           phase: 0.2,
-          root: { offset: { y: -0.015 }, yaw: 15 * leadSign },
+          root: { offset: { y: -0.015 }, yaw: isLeftTurn ? 15 : -15 },
           targets: [
             { chain: trailChain.upper, site: trailChain.sites[0], mode: "plant" },
             { chain: leadChain.upper, site: leadChain.sites[0], mode: "plant" },
@@ -935,7 +929,7 @@ export namespace AutoMovieMotionTraversal {
         {
           name: "mid",
           phase: 0.6,
-          root: { offset: { y: 0.005 }, yaw: 55 * leadSign },
+          root: { offset: { y: 0.005 }, yaw: isLeftTurn ? 55 : -55 },
           targets: [
             { chain: trailChain.upper, site: trailChain.sites[0], mode: "plant" },
             { chain: leadChain.upper, site: leadChain.sites[0], mode: "swing", progress: 0.5, lift, yaw: halfYaw },
@@ -964,7 +958,7 @@ export namespace AutoMovieMotionTraversal {
         {
           name: "off",
           phase: 0.2,
-          root: { offset: { y: -0.015 }, yaw: 105 * leadSign },
+          root: { offset: { y: -0.015 }, yaw: isLeftTurn ? 105 : -105 },
           targets: [
             { chain: leadChain.upper, site: leadChain.sites[0], mode: "plant", yaw: halfYaw },
             { chain: trailChain.upper, site: trailChain.sites[0], mode: "plant" },
@@ -973,7 +967,7 @@ export namespace AutoMovieMotionTraversal {
         {
           name: "mid",
           phase: 0.6,
-          root: { offset: { y: 0.005 }, yaw: 145 * leadSign },
+          root: { offset: { y: 0.005 }, yaw: isLeftTurn ? 145 : -145 },
           targets: [
             { chain: leadChain.upper, site: leadChain.sites[0], mode: "plant", yaw: halfYaw },
             { chain: trailChain.upper, site: trailChain.sites[0], mode: "swing", progress: 0.5, lift, yaw: fullYaw },
@@ -1101,10 +1095,10 @@ export namespace AutoMovieMotionTraversal {
       swing: AutoMovieBodySide,
       isClosing: boolean,
     ): IAutoMovieStagingPhasePose.IBeat => {
-      const { swingChain, stanceChain, swingSign } = phaseBody.legPair(chains, swing);
+      const { swingChain, stanceChain } = phaseBody.legPair(chains, swing);
       const landAdvance: number = isClosing ? 0.5 : 1;
-      const leftAbd: IAutoMovieStagingNumber = phaseBody.offsetBy(spread, 6 * swingSign);
-      const rightAbd: IAutoMovieStagingNumber = phaseBody.offsetBy(spread, -6 * swingSign);
+      const leftAbd: IAutoMovieStagingNumber = phaseBody.offsetBy(spread, swing === "left" ? 6 : -6);
+      const rightAbd: IAutoMovieStagingNumber = phaseBody.offsetBy(spread, swing === "left" ? -6 : 6);
       const arms: readonly IAutoMovieStagingPhasePose.IChannel[] = [
         phaseBody.channel(body, "chest", "lean", chestCounter),
         phaseBody.channel(body, "chest", "flexion", 6),
