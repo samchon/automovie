@@ -145,8 +145,18 @@ export function evaluateGroups(
         k0 + seconds * (k1 +
         seconds * (k2 +
         seconds * k3)) + pass * rises[component]!;
-      if (rates !== null)
-        rates[slot] = outside ? 0 : k1 + seconds * (2 * k2 + 3 * seconds * k3);
+      if (rates !== null) {
+        if (outside) {
+          rates[slot] = 0;
+          continue;
+        }
+        // A finite piece can outlast the range of 3 * seconds even for a tiny cubic term.
+        const triple: number = 3 * seconds;
+        const cubic: number = triple === Infinity && seconds < Infinity
+          ? 3 * k3 * seconds
+          : triple * k3;
+        rates[slot] = k1 + seconds * (2 * k2 + cubic);
+      }
     }
   }
 }
