@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { standCurve } from "../curve-writing/standCurve";
+import { stagingFinding } from "../finding-placing/stagingFinding";
+import { findPieces } from "../pose-joining/findPieces";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
@@ -13,6 +15,108 @@ import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { readPose } from "./readPose";
+
+test.each([
+  { link: "root", deep: false },
+  { link: "aLink", deep: false },
+  { link: "aLink", deep: true },
+])("prepared singleton on $link keeps sweep inputs independent (deeper bearer: $deep)", ({ link, deep }) => {
+  const { staging, passes } = timeStaging({
+    ...TRIAL_SETTING, id: "carried", end: atMoment("end"),
+    bodies: ["base", "bearer", "rider"].map((id) => placeBody(id, createRowRig(id, ["a", "b"]))),
+    statements: [
+      momentAt("begin", 0), momentAt("end", 1),
+      { type: "relation", id: "lift", during: spanOf(atMoment("begin"), atMoment("end")),
+        a: onBody("base", "bLink"), b: onBody("bearer"), meet: "frames", hold: {} },
+      { type: "relation", id: "carry", during: spanOf(atMoment("begin"), atMoment("end")),
+        a: link === "root" ? onBody("bearer") : onBody("bearer", link), b: onBody("rider"), meet: "frames", hold: {} },
+    ],
+  });
+  const bodyOf = (id: string): number => staging.bodies.findIndex((one) => one.id === id);
+  const base = bodyOf("base");
+  const bearer = bodyOf("bearer");
+  const rider = bodyOf("rider");
+  const interval = { start: 0, end: 1 };
+  let riderReads = 0;
+  const pieces: IAutoMovieResolvedPieces[] = staging.bodies.map(({ id }, body) => {
+    const relation = id === "rider" ? "carry" : id === "bearer" && deep ? "lift" : null;
+    const place = standCurve("place", [0, 0, 1], interval);
+    return {
+      body, interval, still: new Float64Array(2),
+      holder: relation === null ? -1 : staging.statements.findIndex(({ statement }) => statement.id === relation),
+      place: body !== rider ? place : { ...place, get coefficients() { ++riderReads; return place.coefficients; } },
+      attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      coordinates: [10, 30].map((rate): IAutoMovieStagedCurve => ({
+        kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, rate, 0, 0),
+      })),
+    };
+  });
+  const props = { staging, pieces, bodies: [rider], second: 0.5, side: "right" } as const;
+  const ordinary = readPose({ ...props, passes });
+  const expected = acceptStaged(ordinary).bodies;
+  assert.deepEqual(expected.map((one) => one.body), [rider]);
+  assert.deepEqual(expected[0]!.values, Float64Array.of(5, 15));
+  const { at } = findPieces.prepare(pieces);
+  const failure = {
+    success: false, value: null,
+    errors: [stagingFinding({
+      kind: "missing", segments: ["bodies", bearer], value: null,
+      expected: "A bearer frame", reason: "The sweep refused this frame.", fix: "Supply the frame.",
+    })],
+  } as const;
+  const retained: Parameters<typeof passes.sweepTree>[0][] = [];
+  const ask = (fail: boolean, nested = false): ReturnType<typeof readPose> => {
+    const lookups: number[] = [];
+    const sweeps: number[] = [];
+    riderReads = 0;
+    const result = readPose({
+      ...props,
+      framePieces(body, second, side) {
+        lookups.push(body);
+        assert.equal(second, props.second);
+        assert.equal(side, props.side);
+        return at(body, second, side);
+      },
+      passes: {
+        sweepTree(input) {
+          const { pose, want } = input;
+          sweeps.push(pose.body);
+          if (pose.body === bearer) {
+            retained.push(input);
+            const index = link === "root" ? 0 : staging.bodies[bearer]!.rig.links.findIndex((one) => one.id === link);
+            assert.deepEqual(want, { links: Int32Array.of(index), velocities: true });
+            assert.deepEqual(pose.values, Float64Array.of(link === "root" ? 0 : 5, 0));
+            assert.deepEqual(pose.rates, Float64Array.of(link === "root" ? 0 : 10, 0));
+            if (fail) return failure;
+            if (nested) assert.deepEqual(ask(false), ordinary);
+          }
+          return passes.sweepTree(input);
+        },
+      },
+    });
+    assert.deepEqual(lookups, deep ? [rider, bearer, base] : [rider, bearer]);
+    assert.deepEqual(sweeps, deep ? [base, bearer] : [bearer]);
+    if (fail) assert.equal(riderReads, 0);
+    return result;
+  };
+  const first = ask(false, true);
+  assert.deepEqual(first, ordinary);
+  assert.equal(ask(true), failure);
+  const retry = ask(false);
+  assert.deepEqual(retry, ordinary);
+  const buffers = retained.flatMap(({ pose, want }) =>
+    [pose.values.buffer, pose.rates!.buffer, want.links!.buffer]);
+  // Outer, nested, refused and retried sweeps each own three buffers.
+  assert.equal(new Set(buffers).size, 12);
+  retained[0]!.pose.values.fill(99);
+  retained[0]!.pose.rates!.fill(99);
+  retained[0]!.want.links!.fill(99);
+  assert.deepEqual(retained[1], retained[2]);
+  assert.deepEqual(retained[1], retained[3]);
+  assert.deepEqual(pieces[bearer]!.still, Float64Array.of(0, 0));
+  assert.deepEqual(first, ordinary);
+  assert.deepEqual(retry, ordinary);
+});
 
 test("one bearer sweep serves riders on different moving links", () => {
   const { staging, passes } = timeStaging({
