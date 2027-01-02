@@ -34,6 +34,7 @@ import type { IFault } from "./IFault";
 import type { IFaults } from "./IFaults";
 import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
+import type { IInfluenceScan } from "./IInfluenceScan";
 import type { IPreparedCheck } from "./IPreparedCheck";
 import type { IRequirement } from "./IRequirement";
 import type { ISampled } from "./ISampled";
@@ -156,7 +157,7 @@ export function readSupports(
   if (!held.success) return held;
   const indexed = new Map<readonly AutoMovieKinematicsBaseChecking.IForces[], Map<number, AutoMovieKinematicsBaseChecking.IForces[]>>();
   const paths = prepareRootPaths(props);
-  const influences = { absent: false };
+  const influences: IInfluenceScan = { absent: false };
   // Only the piece index survives a change of phase within this look.
   let indexedPieces: { pieces: typeof props.pieces; lookup: ReturnType<typeof findPieces.prepare> } | undefined;
   const lookupFor = (pieces: typeof props.pieces) => {
@@ -556,7 +557,7 @@ function testGroup(
   before: IKept | null,
   pathsOfRoots: ReturnType<typeof prepareRootPaths>,
   carriers: readonly number[],
-  influences: { absent: boolean },
+  influences: IInfluenceScan,
   lookupFor: typeof findPieces.prepare,
   work: IAutoMovieWorkObserver | undefined,
 ): IFindings {

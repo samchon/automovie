@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import type { IInfluenceScan } from "./IInfluenceScan";
 import { pushedBodies } from "./pushedBodies";
 import { statementInterval } from "./statementInterval";
 
@@ -18,13 +19,13 @@ import { statementInterval } from "./statementInterval";
 export function pushedIntervals(
   { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
   bodies: Int32Array,
-  influences: { absent: boolean } = { absent: false },
+  influences: IInfluenceScan = { absent: false },
 ): readonly IAutoMovieMotionInterval[] {
   if (influences.absent) return [];
   const wanted: Set<number> = new Set(bodies);
   const intervals: IAutoMovieMotionInterval[] = [];
   const { statements } = staging;
-  let found = false;
+  let found: boolean = false;
   for (let i: number = 0; i < statements.length; ++i) {
     const one: IAutoMovieResolvedStatement = statements[i]!;
     if (one.statement.type !== "influence") continue;
