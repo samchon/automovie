@@ -1,8 +1,6 @@
-import {
-  AutoMovieGeometryPicture,
-  AutoMovieGeometryPlainContentOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
+import { digestBytes } from "../digestBytes";
 import type { IRoot } from "./IRoot";
 
 /**
@@ -26,7 +24,7 @@ export function createPositionsDigester(): (
   ): string {
     const count = locations.size + (orders?.size ?? 0);
     if (count === 0) {
-      emptyPositionsDigest ??= AutoMovieGeometryPicture.digestAutoMovieBytes(
+      emptyPositionsDigest ??= digestBytes(
         AutoMovieGeometryPlainContentOperations.encodePlainContent([]).bytes,
       );
       return emptyPositionsDigest;
@@ -70,7 +68,7 @@ export function createPositionsDigester(): (
     }
 
     visit(data);
-    return AutoMovieGeometryPicture.digestAutoMovieBytes(
+    return digestBytes(
       AutoMovieGeometryPlainContentOperations.encodePlainContent(positions).bytes,
     );
   };

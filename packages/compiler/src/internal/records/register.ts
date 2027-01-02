@@ -58,7 +58,14 @@ export function register<Key, Value, Kind extends string, Fallback>(
     store.activeTrial?.debit("dependencies");
     let result: ReturnType<typeof find>;
     try {
-      const asked: IAsked = readInput(store, query, key, request.projected);
+      const local: boolean =
+        query.settled &&
+        store.shared === undefined &&
+        store.archive === undefined &&
+        !store.usedArchive &&
+        store.activeTrial === undefined &&
+        request.plan?.queries.get(query.name)?.byInput === undefined;
+      const asked: IAsked = readInput(store, query, key, request.projected, local);
       result = find(request, frame, query, asked);
       noteAsked(request, result.record);
     } catch (error) {
@@ -181,10 +188,13 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
     const { record, input } = begin(query, frame, asked);
     record.address = unit ?? placeOf(query, frame.view, asked);
     store.records.set(record.address, record);
-    return {
-      record,
-      answer: runRecord(request, record, frame, input, before),
-    };
+    const answer: IAnswer = runRecord(request, record, frame, input, before);
+    const baseView: string = `${frame.entry.length}:${frame.entry}:`;
+    const promoted: boolean =
+      frame.view !== baseView &&
+      record.address !== null &&
+      record.address.startsWith(`${query.name.length}:${query.name}|${baseView.length}:${baseView}|`);
+    return promoted ? { record, answer, borrowed: true } : { record, answer };
   }
   if (known.busy) return findAside(request, frame, query, asked, unit);
   if (known.retry && known.used !== request.number)

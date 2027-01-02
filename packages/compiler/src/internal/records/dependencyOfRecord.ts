@@ -103,6 +103,8 @@ export function dependencyOfRecord(
         const key = current.key.input;
         if (!Array.isArray(key)) return INCOMPLETE;
         version = versionOf(key[1]);
+      } else if (version.startsWith("s:")) {
+        version = versionOf(current.key.input, store);
       }
       const digest: string = digestContent([
         current.query.name, current.installation, version,

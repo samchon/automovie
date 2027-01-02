@@ -10,7 +10,7 @@ import type {
 import { finding } from "../../diagnostics/finding";
 import { TrialExhausted } from "../../job/TrialExhausted";
 import { comparePairs } from "../comparePairs";
-import { freezePlain } from "../freezePlain";
+import { digestContent } from "../digestContent";
 import { setOwnProperty } from "../setOwnProperty";
 import type { DeclarationKinds } from "./DeclarationKinds";
 import type { IBrands } from "./IBrands";
@@ -70,9 +70,9 @@ export function snapshotRoot(
   let orderedFields = kinds.get(rootType)?.diagnosticOrder;
   const scopes: Map<object, readonly IAutoMovieCompilerOwner[]> = new Map();
   const children: IMember[] = [];
-  /** What is frozen so far. A declaration around another one takes over what that one looked through. */
-  const frozen: Map<object, boolean> = new Map();
   const immutable: Set<object> = new Set();
+  /** How many mutable leaves (buffers, views, maps) have been copied so far. */
+  let mutable: number = 0;
   /** What was compared with the previous version so far, for the declarations around it likewise. */
   const equal: ReturnType<typeof comparePairs> = comparePairs();
   /** The same for what is written again. It asks less than equal content, so the verdicts stay apart. */
@@ -187,6 +187,7 @@ export function snapshotRoot(
   // shadowed view properties, cross-realm buffers/views, and slices are normalized safely.
   function copyBinary(value: ArrayBuffer | ArrayBufferView, length?: number): unknown {
     ++placed;
+    ++mutable;
     let copied: ArrayBuffer | ArrayBufferView | null;
     try {
       // The bytes of a buffer may have been given away, also of one that an empty view shows
@@ -235,6 +236,7 @@ export function snapshotRoot(
   function copyList(
     value: readonly unknown[], held: IHeld | undefined,
   ): unknown[] {
+    const beforeMutable: number = mutable;
     // A list inside a list holds no rows.
     const rows: IDeclarationRows | undefined = held?.row
       ? undefined
@@ -292,6 +294,8 @@ export function snapshotRoot(
       result[index - left] = copy;
     }
     result.length -= left;
+    Object.freeze(result);
+    if (mutable === beforeMutable) immutable.add(result);
     return result;
   }
 
@@ -388,6 +392,7 @@ export function snapshotRoot(
     value: Map<unknown, unknown>,
   ): Map<unknown, unknown> | undefined {
     ++placed;
+    ++mutable;
     // Inspect keys before sorting so that a ring or a key without a portable
     // identity cannot reach the comparator. Findings keep the author's order.
     const entries: [unknown, unknown][] = [];
@@ -436,6 +441,7 @@ export function snapshotRoot(
     record: Readonly<Record<string, unknown>>,
     held: IHeld | undefined,
   ): Record<string, unknown> | typeof OMITTED_ROW {
+    const beforeMutable: number = mutable;
     // Only a record has a row name. Maps and binary inputs have already
     // been copied by their intrinsic kind, regardless of their prototype.
     // Read a nested name and tag once. An accessor must not give the
@@ -514,7 +520,9 @@ export function snapshotRoot(
       (orders ??= new Map()).set(data, order);
       bytes += 16 * names.length;
     }
-    for (const name of names.sort(AutoMovieGeometryPlainContentOperations.comparePlainKeys)) {
+    orderStringKeys(names);
+    for (let index: number = 0; index < names.length; ++index) {
+      const name: string = names[index]!;
       if (
         name === "location" &&
         (located ||
@@ -549,6 +557,8 @@ export function snapshotRoot(
     }
     orderedFields = outerFields;
     naming = named;
+    Object.freeze(data);
+    if (mutable === beforeMutable) immutable.add(data);
     if (owner !== undefined) {
       scope.pop();
       if (kinds.has(owner.type) || path.length === 0)
@@ -593,7 +603,6 @@ export function snapshotRoot(
       return;
     }
     seen.set(address, { place: here, data, row });
-    freezePlain(data, { pure: immutable, seen: frozen });
     const member: IMember = {
       type: owner.type,
       id: owner.id,
@@ -618,7 +627,6 @@ export function snapshotRoot(
   visit(node);
   // `content` below lives as long as the root and would keep the author's objects.
   copies.clear();
-  frozen.clear();
   let written: string | undefined;
   const rootTold: readonly IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] =
     told === errors ? [] : told.slice(beforeTold);
@@ -642,7 +650,7 @@ export function snapshotRoot(
     reorderedMap,
     get content(): string {
       if (content === undefined)
-        content = AutoMovieGeometryPlainContentOperations.digestPlainContent([
+        content = digestContent([
           rootType,
           rootId,
           this.positions,
@@ -813,4 +821,20 @@ function comparable(key: unknown): boolean {
     (typeof key !== "object" &&
     typeof key !== "symbol" &&
     typeof key !== "function");
+}
+
+function orderStringKeys(names: string[]): void {
+  if (names.length > 24) {
+    names.sort((a: string, b: string): number => (a < b ? -1 : 1));
+    return;
+  }
+  for (let index: number = 1; index < names.length; ++index) {
+    const name: string = names[index]!;
+    let at: number = index;
+    for (; at > 0; --at) {
+      if (names[at - 1]! <= name) break;
+      names[at] = names[at - 1]!;
+    }
+    names[at] = name;
+  }
 }

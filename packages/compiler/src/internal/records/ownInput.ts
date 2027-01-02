@@ -68,7 +68,7 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
     }
     // Deeply frozen flat plain subtrees already verified by the store hold no
     // accessors, handles, buffers, maps or kept descendants and can be reused in O(1).
-    if (!trial && !plain && store.immutable.has(item)) {
+    if (!trial && store.immutable.has(item)) {
       const measured: number | undefined = store.verifiedPlain.get(item);
       if (measured !== undefined && measured > 0) {
         if (measured > LONG_LIST && Array.isArray(item)) {
@@ -83,18 +83,24 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
     const before: number = bytes;
     const outside: number = elsewhere;
     const inner: number = large;
-    const copy: unknown = plain || (!trial && store.immutable.has(item))
+    const immutableKnown: boolean = !trial && store.immutable.has(item);
+    const copy: unknown = plain || immutableKnown
       ? ownDeclaration(item)
-      : own(item);
+      : !trial && store.frozenVerified?.has(item)
+        ? ownFrozenVerified(item)
+        : own(item);
     const size: number = bytes - before;
     const flat: boolean = large === inner && elsewhere === outside;
     // A query may answer with its input or with a part of it. That holds data alone already.
     if (item === value || size > SMALL_PART || elsewhere !== outside) {
-      if (plain && flat && size > SMALL_PART && !trial) {
+      if ((plain || immutableKnown) && flat && size > SMALL_PART && !trial) {
         store.verifiedPlain.set(copy as object, size);
         store.immutable.add(copy as object);
-      } else if (!store.verifiedPlain.has(copy as object)) {
-        store.verifiedPlain.set(copy as object, 0);
+      } else {
+        if (plain && !trial) store.immutable.add(copy as object);
+        if (!store.verifiedPlain.has(copy as object)) {
+          store.verifiedPlain.set(copy as object, 0);
+        }
       }
       if (size > SMALL_PART || elsewhere !== outside) ++large;
     }
@@ -114,6 +120,7 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
       ++elsewhere;
       owners.set(copy, size);
       bytes = before;
+      if ((plain || immutableKnown) && !trial) store.immutable.add(copy);
     }
     return copy;
   }
@@ -124,19 +131,170 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
     if (Array.isArray(item)) {
       trial?.debit("operations", item.length);
       trial?.debit("traversed", 8 * item.length);
-      for (let i = 0; i < item.length; ++i)
-        if (Object.hasOwn(item, i)) visit(item[i], true);
+      for (let i = 0; i < item.length; ++i) {
+        const part: unknown = item[i];
+        if (typeof part === "number" || typeof part === "boolean" || part === null) {
+          bytes += 8;
+        } else if (typeof part === "string") {
+          bytes += 8 + 2 * part.length;
+        } else if (part !== undefined || Object.hasOwn(item, i)) {
+          visit(part, true);
+        }
+      }
     } else {
       const record = item as Readonly<Record<string, unknown>>;
-      for (const name in record)
-        if (Object.hasOwn(record, name)) {
-          trial?.debit("operations");
-          trial?.debit("traversed", 8);
-          visit(record[name], true);
+      for (const name in record) {
+        if (!Object.hasOwn(record, name)) continue;
+        trial?.debit("operations");
+        trial?.debit("traversed", 8);
+        const part: unknown = record[name];
+        if (
+          typeof part === "number" ||
+          typeof part === "boolean" ||
+          part === null ||
+          part === undefined
+        ) {
+          bytes += 8;
+        } else if (typeof part === "string") {
+          bytes += 8 + 2 * part.length;
+        } else {
+          visit(part, true);
         }
+      }
     }
     objects.add(item);
     return item;
+  }
+
+  // Store-frozen Map-free plain subtrees verified by `measureValue` contain only
+  // frozen plain records/arrays and binary storage with zero accessors or symbols.
+  function ownFrozenVerified(item: object): unknown {
+    if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer || item instanceof Map) {
+      return own(item);
+    }
+    if (Array.isArray(item)) {
+      const length: number = item.length;
+      let copy: unknown[] | undefined;
+      for (let i: number = 0; i < length; ++i) {
+        const part: unknown = item[i];
+        if (typeof part === "number" || typeof part === "boolean" || part === null) {
+          bytes += 8;
+          if (copy !== undefined) copy[i] = part;
+          continue;
+        }
+        if (typeof part === "string") {
+          bytes += 8 + 2 * part.length;
+          if (copy !== undefined) copy[i] = part;
+          continue;
+        }
+        if (part === undefined && !Object.hasOwn(item, i)) continue;
+        const next: unknown =
+          part !== null && typeof part === "object"
+            ? visitFrozenChild(part)
+            : visit(part);
+        if (copy !== undefined) {
+          copy[i] = next;
+        } else if (!Object.is(next, part)) {
+          copy = materializeArray(item, i);
+          copy[i] = next;
+        }
+      }
+      const result: unknown[] = copy ?? item;
+      objects.add(result);
+      return result;
+    }
+    const record = item as Readonly<Record<string, unknown>>;
+    let copy: Record<string, unknown> | undefined;
+    for (const name in record) {
+      if (!Object.hasOwn(record, name)) continue;
+      const part: unknown = record[name];
+      if (
+        typeof part === "number" ||
+        typeof part === "boolean" ||
+        part === null ||
+        part === undefined
+      ) {
+        bytes += 8;
+        if (copy !== undefined) setOwnProperty(copy, name, part);
+        continue;
+      }
+      if (typeof part === "string") {
+        bytes += 8 + 2 * part.length;
+        if (copy !== undefined) setOwnProperty(copy, name, part);
+        continue;
+      }
+      const next: unknown =
+        part !== null && typeof part === "object"
+          ? visitFrozenChild(part)
+          : visit(part);
+      if (copy !== undefined) {
+        setOwnProperty(copy, name, next);
+      } else if (!Object.is(next, part)) {
+        copy = {};
+        for (const prior in record) {
+          if (prior === name) break;
+          if (Object.hasOwn(record, prior)) setOwnProperty(copy, prior, record[prior]);
+        }
+        setOwnProperty(copy, name, next);
+      }
+    }
+    const result: object = copy ?? item;
+    objects.add(result);
+    return result;
+  }
+
+  function visitFrozenChild(item: object): unknown {
+    bytes += 8;
+    const kept: IKept | undefined = store.kept.get(item);
+    if (kept !== undefined) {
+      ++elsewhere;
+      includeKept(item, kept, owners);
+      return item;
+    }
+    const known: unknown = walked.get(item);
+    if (known !== undefined) {
+      ++elsewhere;
+      return known;
+    }
+    const charged = Array.isArray(item) ? store.charges.get(item) : undefined;
+    if (charged) {
+      ++elsewhere;
+      owners.set(item, charged.bytes);
+      return item;
+    }
+    if (store.immutable.has(item)) {
+      const measured: number | undefined = store.verifiedPlain.get(item);
+      if (measured !== undefined && measured > 0) {
+        if (measured > LONG_LIST && Array.isArray(item)) {
+          ++elsewhere;
+          owners.set(item, measured);
+        } else bytes += measured;
+        walked.set(item, item);
+        objects.add(item);
+        return item;
+      }
+    }
+    const before: number = bytes;
+    const outside: number = elsewhere;
+    const inner: number = large;
+    const copy: unknown = ownFrozenVerified(item);
+    const size: number = bytes - before;
+    if (size > SMALL_PART || elsewhere !== outside) {
+      if (!store.verifiedPlain.has(copy as object)) store.verifiedPlain.set(copy as object, 0);
+      ++large;
+    }
+    if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
+      ++elsewhere;
+      walked.set(item, copy);
+    } else if (copy !== EMPTY_ARRAY && (size > SMALL_PART || copy !== item)) {
+      walked.set(item, copy);
+    }
+    if (size > LONG_LIST && Array.isArray(copy) && elsewhere === outside && large === inner) {
+      ++elsewhere;
+      owners.set(copy, size);
+      bytes = before;
+    }
+    return copy;
   }
 
   function own(item: object): unknown {

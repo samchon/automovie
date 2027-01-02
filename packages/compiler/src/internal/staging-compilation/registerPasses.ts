@@ -264,7 +264,6 @@ export function registerPasses(
     IAutoMovieResolvedStaging | null
   >({
     name: "stagingCompilation.reading",
-    frozen: true,
     settled: true,
     identity: (input) => input.unit,
     compute: (_context, input) => {
@@ -280,7 +279,6 @@ export function registerPasses(
     ReturnType<typeof AutoMovieKinematicsMomentTimes.solve>["value"]
   >({
     name: "stagingCompilation.times",
-    frozen: true,
     settled: true,
     identity: (input) => input.unit,
     compute: (_context, input) => AutoMovieKinematicsMomentTimes.solve(input.props),
@@ -297,7 +295,6 @@ export function registerPasses(
     readonly IAutoMovieResolvedPieces[]
   >({
     name: "stagingCompilation.base",
-    frozen: true,
     settled: true,
     identity: ({ unit }) => unit,
     compute: (context, { props }, before) => {
@@ -625,8 +622,9 @@ export function registerPasses(
       admitRig: (_unit, props) => {
         const frozenRig: boolean = !trial && Object.isFrozen(props.rig);
         let canonical = frozenRig ? admittedRigs?.get(props.rig) : undefined;
+        let stripped: IAutoMovieRig | undefined;
         if (canonical === undefined) {
-          const stripped: IAutoMovieRig = stripLocation(props.rig);
+          stripped = stripLocation(props.rig);
           canonical = admitCanonical(context, stripped);
           if (frozenRig) (admittedRigs ??= new Map()).set(props.rig, canonical);
         }
@@ -636,7 +634,7 @@ export function registerPasses(
           canonical.value.couplings.length === 0
         )
           return canonical;
-        const stripped: IAutoMovieRig = stripLocation(props.rig);
+        stripped ??= stripLocation(props.rig);
         const normalized: readonly string[] = [...new Set(props.keep)].sort(
           (a, b) => (a < b ? -1 : a > b ? 1 : 0),
         );
@@ -846,7 +844,7 @@ function stagingNeedsSurfaces(staging: IAutoMovieResolvedStaging): boolean {
 
 /** Drop source location without copying when already absent, preserving kept-handle identity. */
 function stripLocation(rig: IAutoMovieRig): IAutoMovieRig {
-  if (rig.location === undefined) return rig;
+  if (!Object.hasOwn(rig, "location")) return rig;
   const { location: _location, ...rest } = rig;
   return rest;
 }

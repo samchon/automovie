@@ -1,11 +1,9 @@
-import {
-  AutoMovieGeometryPicture,
-  AutoMovieGeometryPlainContentOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
 import type { IIndexedPart } from "./IIndexedPart";
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
+import { digestBytes } from "./digestBytes";
 import { indexParts } from "./indexParts";
 
 /**
@@ -92,7 +90,7 @@ export function versionOf(
         return `content:${digest}`;
       }
       const { bytes } = AutoMovieGeometryPlainContentOperations.encodePlainContent(value);
-      return `content:${AutoMovieGeometryPicture.digestAutoMovieBytes(bytes)}`;
+      return `content:${digestBytes(bytes)}`;
     }
     case "function":
     case "symbol":
@@ -106,12 +104,12 @@ export function versionOf(
 /** Charge the encoded key only where the digest actually reads it. */
 function digestVersion(bytes: Uint8Array, store?: IStore): string {
   const trial = store?.activeTrial;
-  if (!trial) return AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
+  if (!trial) return digestBytes(bytes);
   trial.debit("operations", bytes.length);
   trial.debit("traversed", bytes.length);
   const release = trial.hold(bytes.buffer);
   try {
-    return AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
+    return digestBytes(bytes);
   } finally {
     release();
   }

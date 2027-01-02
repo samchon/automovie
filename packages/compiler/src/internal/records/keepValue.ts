@@ -1,11 +1,9 @@
-import {
-  AutoMovieGeometryPicture,
-  AutoMovieGeometryPlainContentOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
 import { chargeMetadata } from "./chargeMetadata";
+import { digestBytes } from "./digestBytes";
 import { sampleWorking } from "./sampleWorking";
 
 /** Note that a value was answered, so that an input made of it needs no walk again. */
@@ -44,7 +42,7 @@ export function keepValue(
     try {
       trial?.debit("operations", encoded.length);
       trial?.debit("traversed", encoded.length);
-      contentDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded);
+      contentDigest = digestBytes(encoded);
       const added = encodedSize === undefined ? 8 : 0;
       encodedSize = encoded.length;
       if (pending) {
@@ -67,7 +65,7 @@ export function keepValue(
     const drop = trial?.hold(bytes.buffer);
     const small = bytes.length < AutoMovieGeometryPlainContentOperations.PLAIN_LARGE;
     let release: (() => void) | undefined;
-    let digestBytes = 0;
+    let digestTextBytes: number = 0;
     try {
       trial?.debit("operations", bytes.length);
       trial?.debit("traversed", bytes.length);
@@ -83,11 +81,11 @@ export function keepValue(
           trial?.debit("dependencies");
           if (part.digest === null || store.kept.has(part.item) || seen.has(part.item)) continue;
           seen.add(part.item);
-          digestBytes += 2 * part.digest.length;
+          digestTextBytes += 2 * part.digest.length;
           named.push({ ...part, first: named.length });
         }
         kept.prepared = {
-          digest: AutoMovieGeometryPicture.digestAutoMovieBytes(bytes),
+          digest: digestBytes(bytes),
           bytes: undefined,
           named,
         };
@@ -102,11 +100,13 @@ export function keepValue(
       chargeMetadata(store, kept.encoding, kept.encoding.byteLength);
     }
     // Each named part has an item, a digest, two offsets and a child range.
-    retain(3 * 8 + 2 * (named.digest?.length ?? 0) + named.named.length * 6 * 8 + digestBytes);
+    retain(3 * 8 + 2 * (named.digest?.length ?? 0) + named.named.length * 6 * 8 + digestTextBytes);
     return named;
   }
+  const localHash: string | undefined = store.activeLocalHashes?.get(value);
   const kept: IKept = {
     id,
+    ...(localHash !== undefined && { localHash }),
     owners,
     get digest(): string | null {
       return name().digest;
@@ -124,7 +124,7 @@ export function keepValue(
           store.activeTrial.debit("operations", kept.bytes!.length);
           store.activeTrial.debit("traversed", kept.bytes!.length);
         }
-        version = `content:${part ?? AutoMovieGeometryPicture.digestAutoMovieBytes(kept.bytes!)}`;
+        version = `content:${part ?? digestBytes(kept.bytes!)}`;
         retain(2 * version.length);
       }
       return version;

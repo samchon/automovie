@@ -214,13 +214,22 @@ export function measureValue(
       // A snapshot copies what is not frozen, unless the store verified it before.
       if (own !== item || (verified && !Object.isFrozen(own))) Object.freeze(own);
       if (mutable !== changing) spine.add(own as object);
-      if (maps === innerMaps && settled && !detach && Object.isFrozen(own))
-        store.frozenVerified?.add(own as object);
     }
     verified = within;
     if (deep) active.delete(item);
     --depth;
     const size: number = bytes - before;
+    if (
+      spine &&
+      !(own instanceof Map) &&
+      maps === innerMaps &&
+      settled &&
+      !detach &&
+      (size > SMALL_PART || item === value) &&
+      Object.isFrozen(own)
+    ) {
+      store.frozenVerified?.add(own as object);
+    }
     // A small part that another answer takes over costs less to copy again than to remember.
     const flat: boolean = large === inner && elsewhere === outside;
     if (snapshot && (size > SMALL_PART || elsewhere !== outside)) {
@@ -228,7 +237,7 @@ export function measureValue(
       const noted: number = flat ? size : 0;
       if ((flat || !verified || settled) && measured !== noted)
         store.verifiedPlain.set(own as object, noted);
-      if (flat && spine && mutable === changing) store.immutable.add(own as object);
+      if (spine && mutable === changing) store.immutable.add(own as object);
       ++large;
     }
     // A corner that two faces hold stays one in a copy, however small it is.
@@ -407,6 +416,49 @@ export function measureValue(
       ? prototype === null ? Object.create(null) : {}
       : undefined;
     const checkDescriptors: boolean = snapshot && own === undefined && !verified;
+    if (!checkDescriptors && own === undefined) {
+      const record = item as Readonly<Record<string, unknown>>;
+      let index: number = 0;
+      for (const name in record) {
+        if (!Object.hasOwn(record, name)) continue;
+        trial?.debit("operations");
+        trial?.debit("traversed", 8);
+        const part: unknown = record[name];
+        let next: unknown;
+        if (
+          typeof part === "number" ||
+          typeof part === "boolean" ||
+          part === null ||
+          part === undefined
+        ) {
+          bytes += 8;
+          next = part;
+        } else if (typeof part === "string") {
+          bytes += 8 + 2 * part.length;
+          next = part;
+        } else {
+          next = visit(part);
+        }
+        if (own === undefined) {
+          if (Object.is(next, part)) {
+            ++index;
+            continue;
+          }
+          trial?.debit("operations", index);
+          trial?.debit("traversed", 8 * index);
+          const copy: Record<string, unknown> =
+            prototype === null ? (Object.create(null) as Record<string, unknown>) : {};
+          for (const prior in record) {
+            if (prior === name) break;
+            if (Object.hasOwn(record, prior)) setOwnProperty(copy, prior, record[prior]);
+          }
+          own = copy;
+        }
+        setOwnProperty(own, name, next);
+        ++index;
+      }
+      return own ?? item;
+    }
     // Names alone, because a pair for each field of each corner of a mesh costs more than its visit.
     const names = checkDescriptors ? Reflect.ownKeys(item) : Object.keys(item);
     for (let index: number = 0; index < names.length; ++index) {

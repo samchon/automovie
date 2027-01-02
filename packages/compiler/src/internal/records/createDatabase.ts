@@ -786,6 +786,7 @@ export function createDatabase(
     active = undefined;
     if (store.ordinarySlots) delete store.ordinarySlots;
     if (store.activeEncodedParts) delete store.activeEncodedParts;
+    if (store.activeLocalHashes) delete store.activeLocalHashes;
     const trial = store.activeTrial;
     const copies = store.trialCopies;
     delete store.trialCopies;
@@ -834,6 +835,9 @@ export function createDatabase(
     delete store.ownedViews;
     store.verifiedPlain = new WeakMap();
     store.immutable = new WeakSet();
+    delete store.localHashes;
+    delete store.activeLocalHashes;
+    delete store.usedArchive;
     store.identities = new WeakMap();
     store.nextIdentity = 0;
     store.keptIds = 0;

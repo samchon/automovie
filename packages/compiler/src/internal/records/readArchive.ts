@@ -1,13 +1,11 @@
-import {
-  AutoMovieGeometryPicture,
-  AutoMovieGeometryPlainContentOperations,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 
 import type { IAutoMovieCompilerJobRequest } from "../../session";
 import { TrialExhausted } from "../job/TrialExhausted";
 import { readDigest } from "../motion-archive/readDigest";
 import type { IArchiveRow } from "./IArchiveRow";
 import type { IRead } from "./IRead";
+import { digestBytes } from "./digestBytes";
 import { everyDense } from "./everyDense";
 
 /** Verify the whole envelope first. A malformed row need not discard unrelated entries. */
@@ -26,7 +24,7 @@ export function readArchive(
   trial?.debit("operations", rows.byteLength);
   trial?.checkpoint?.("checking an archive digest");
   if (
-    AutoMovieGeometryPicture.digestAutoMovieBytes(rows) !==
+    digestBytes(rows) !==
     readDigest(bytes, 0)
   ) {
     onRefuse?.(`Refused stored archive of ${bytes.length} bytes: checksum mismatch.`);

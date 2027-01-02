@@ -60,6 +60,15 @@ export interface IStore {
   /** Request-scoped digests or encoded slices of immutable/projected subtrees already encoded during this request. */
   activeEncodedParts?: Map<object, { readonly digest: string | null; readonly bytes?: Uint8Array }>;
 
+  /** Session-local Merkle 128-bit hashes cached for deeply immutable or projected plain subtrees. */
+  localHashes?: WeakMap<object, readonly [number, number, number, number]>;
+
+  /** Request-scoped root structural hashes carried over into `IKept.localHash` if the root is later kept. */
+  activeLocalHashes?: Map<object, string>;
+
+  /** Once an archive runs on this session, stay in canonical version mode so warm archive hits match. */
+  usedArchive?: true;
+
   /**
    * Compiler-internal engine subtrees (e.g. Kinematics playback plans) composed solely of
    * standard plain objects, arrays, Maps, Sets, and typed arrays with no accessors, symbols,
