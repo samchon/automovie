@@ -112,3 +112,88 @@ test("walk audit keeps sided ties, extrema and the exact slip limit", () => {
   audit(16, (i) => [(i * 37) % 79 / 19, (i * i) % 53 / 17]);
   audit(16, (i) => [i === 2 ? 1 : i === 59 ? 1 + Number.EPSILON : 0, i % 3 * 1e-10]);
 });
+
+test("walk audit verifies pure-animator phasePose timing, travel, floor plant, and swing lift", () => {
+  const step = 2.5 / 4.4;
+  const beats: readonly (readonly [string, number])[] = [
+    ["begin", 0],
+    ["off1", 0.2 * step], ["mid1", 0.6 * step], ["land1", 1.0 * step],
+    ["off2", 1.2 * step], ["mid2", 1.6 * step], ["land2", 2.0 * step],
+    ["off3", 2.2 * step], ["mid3", 2.6 * step], ["land3", 3.0 * step],
+    ["off4", 3.2 * step], ["mid4", 3.6 * step], ["land4", 4.0 * step],
+    ["settled", 2.5], ["end", 2.5],
+  ];
+  const runCase = (opts: {
+    edited?: boolean;
+    travel?: number;
+    startSoleX?: number;
+    stanceY?: number;
+    swingY?: number;
+    shiftOff1?: number;
+  } = {}) => {
+    const { edited = false, travel = edited ? 1.3 : 1.25, startSoleX = 0.1, stanceY = 0, swingY = 0.08, shiftOff1 = 0 } = opts;
+    const end = 2.85;
+    const motion = {
+      interval: { start: 0, end },
+      instants: beats.map(([name, second]) => ({
+        statement: { path: ["person-0Walks", name] },
+        second: name === "off1" ? second + shiftOff1 : second,
+      })),
+      curves: [{ times: [0, 2.5, end] }],
+      relations: [],
+      bodies: [
+        { id: "floor", rig: { coordinates: [], links: [], rig: {} } },
+        {
+          id: "person-0",
+          rig: {
+            coordinates: ["leftLowerLeg", "rightLowerLeg"].map((of) => ({ of, axis: "flexion" })),
+            links: [{ id: "root" }, { id: "leftFoot" }, { id: "rightFoot" }],
+            rig: {
+              sites: [
+                { id: "leftSole", on: { type: "link", id: "leftFoot", frame }, surface: { type: "patch", outline } },
+                { id: "rightSole", on: { type: "link", id: "rightFoot", frame }, surface: { type: "patch", outline } },
+              ],
+            },
+          },
+        },
+      ],
+    } as unknown as IAutoMovieStagedMotion;
+    const mid1 = 0.6 * step, mid2 = 1.6 * step, mid3 = 2.6 * step, mid4 = 3.6 * step;
+    return readWalk(motion, ({ second, side }) => {
+      const u = Math.min(1, second / 2.5);
+      // Offset root from (0, 0) just like sdkStage's leftSole placement does.
+      const rootX = -0.011;
+      const rootZ = 0.001 + travel * u;
+      const leftSwing = Math.abs(second - mid1) <= 1e-12 || Math.abs(second - mid3) <= 1e-12;
+      const rightSwing = Math.abs(second - mid2) <= 1e-12 || Math.abs(second - mid4) <= 1e-12;
+      const frames = Float64Array.of(
+        rootX, 0.9, rootZ, 0, 0, 0, 1,
+        startSoleX, second === 0 ? 0 : (leftSwing ? swingY : stanceY), 0.04, 1, 0, 0, 0,
+        -0.12, second === 0 ? 0 : (rightSwing ? swingY : stanceY), 0.04, 1, 0, 0, 0,
+      );
+      return {
+        second, side, relations: [],
+        bodies: [
+          { type: "present", frames: Float64Array.of(0, 0, 0, 0, 0, 0, 1), rates: [] },
+          { type: "present", frames, rates: [12, -14] },
+        ],
+      } as unknown as IAutoMovieStagedSample;
+    }, AutoMovieGeometryRigidTransform, 307, edited);
+  };
+
+  const ok = runCase();
+  assert.deepEqual(ok.misses, []);
+  assert.equal(ok.metrics.length, 1);
+  assert.equal(ok.metrics[0]!.finish, 0);
+  assert.equal(ok.metrics[0]!.contacts.length, 6);
+
+  const okEdited = runCase({ edited: true });
+  assert.deepEqual(okEdited.misses, []);
+  assert.equal(okEdited.metrics[0]!.finish, 0);
+
+  assert.ok(runCase({ travel: 1.24 }).misses.includes("person-0 knees, root or finish"));
+  assert.ok(runCase({ startSoleX: 0.12 }).misses.includes("person-0 start"));
+  assert.ok(runCase({ stanceY: 0.02 }).misses.includes("person-0 stance0 origin"));
+  assert.ok(runCase({ swingY: 0.01 }).misses.includes("person-0 mid1 lift"));
+  assert.ok(runCase({ shiftOff1: 0.02 }).misses.includes("person-0 off1"));
+});

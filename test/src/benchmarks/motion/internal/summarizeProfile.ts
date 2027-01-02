@@ -133,7 +133,7 @@ function category(reason: string): string {
   if (reason.endsWith(" failed")) return "Compilation or reader";
   if (reason.includes(" differs from fresh")) return "Fresh comparison";
   if (reason.includes(" changed ") || reason.endsWith(" changed")) return "Pose or retained result";
-  if (/ touch\d+ (?:patch|origin|tilt)$/u.test(reason)) return "Stance";
+  if (/ (?:touch|stance)\d+ (?:patch|origin|tilt)$/u.test(reason)) return "Stance";
   return "Playback";
 }
 
