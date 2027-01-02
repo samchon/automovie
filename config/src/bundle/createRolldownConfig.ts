@@ -1,5 +1,9 @@
 import * as path from "node:path";
 
+import type { IRolldownConfig } from "./IRolldownConfig";
+
+export type { IRolldownConfig };
+
 /** Bundle the package's sole public entry after ttsc emits its declarations. */
 export function createRolldownConfig(): IRolldownConfig {
   return {
@@ -13,18 +17,4 @@ export function createRolldownConfig(): IRolldownConfig {
       chunkFileNames: "[name]-[hash].mjs",
     },
   };
-}
-
-export interface IRolldownConfig {
-  readonly input: Readonly<Record<string, string>>;
-  readonly external: (id: string) => boolean;
-  readonly output: IRolldownOutput;
-}
-
-interface IRolldownOutput {
-  readonly dir: string;
-  readonly format: "esm";
-  readonly sourcemap: boolean;
-  readonly entryFileNames: string;
-  readonly chunkFileNames: string;
 }

@@ -52,7 +52,7 @@ test("every member with tests runs in exactly one lane", (): void => {
     'if ($LASTEXITCODE -ne 0) { throw "Cannot fetch $original" }',
     "$actual = git rev-parse --verify 'FETCH_HEAD^{commit}'",
     'if ($LASTEXITCODE -ne 0 -or $actual -ne $original) { throw "Unexpected revision $actual" }',
-    'git cat-file -e "${original}:packages/archetypes/src"',
+    `git cat-file -e "\${original}:packages/archetypes/src"`,
     "exit $LASTEXITCODE",
   ];
   assert.deepEqual(original.trim().split(/\r?\n/u), required);

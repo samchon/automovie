@@ -55,6 +55,12 @@ function currentCalls(): ICurrentCalls {
   return JSON.parse(fs.readFileSync(path.join(records, "replacement/currentCalls.json"), "utf8"));
 }
 
+function compareNullableNames(a: string | null, b: string | null): number {
+  const left = a ?? "null";
+  const right = b ?? "null";
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 function nameOf(call: IIdentity): string {
   return call.exportName + (call.method === null ? "" : "." + call.method);
 }
@@ -418,7 +424,7 @@ test("the 43 omitted modules and 16 changed calls reconcile separately with publ
     const id = entry.module + "#" + entry.exportName;
     assert.deepEqual(names.get(id), ["archetypes"], id);
     const publishedMethods = methods.get(id);
-    assert.deepEqual([...entry.methods].sort(), publishedMethods?.sort() ?? [null], id);
+    assert.deepEqual([...entry.methods].sort(compareNullableNames), publishedMethods?.sort() ?? [null], id);
   }
   const types = missingModules.filter((entry) => entry.methods.includes(null));
   assert.deepEqual(types.map((entry) => entry.exportName).sort(), ["IAutoMovieArchetypeMounted", "IRotorMember"]);
@@ -429,7 +435,7 @@ test("the 43 omitted modules and 16 changed calls reconcile separately with publ
   assert.deepEqual(callable.map(nameOf).sort(), ["Body", "Ears", "Equipment", "Lead"]
     .map((name) => "AutoMovieArchetypeQuadruped" + name));
   for (const row of callable) assert.deepEqual(names.get(key({ ...row, method: "part" })), ["archetypes"]);
-  assert.deepEqual(namespaces.filter((row) => !methods.has(key(row))).map((row) => row.target).sort(), [
+  assert.deepEqual(namespaces.filter((row) => !methods.has(key(row))).map((row) => row.target).sort(compareNullableNames), [
     "AC12:IAutoMovieArchetypeSolid", "AC12:SoundAbsorption", "AC12:Units", "AC36:UmbrellaRunner",
   ]);
 });

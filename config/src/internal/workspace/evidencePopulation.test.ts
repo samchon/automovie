@@ -19,6 +19,12 @@ const PACKAGES: readonly string[] = [
   "archetypes", "environments", "geometry", "kinematics", "motions", "physics",
 ];
 
+function compareRows(a: readonly (string | null)[], b: readonly (string | null)[]): number {
+  const left = a.join(",");
+  const right = b.join(",");
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 async function configuration(name: string): Promise<IEvidenceConfig> {
   const home = path.join(findWorkspaceRoot(process.cwd()), "packages", name);
   return (await import(pathToFileURL(path.join(home, "evidence.config.ts")).href)).default as IEvidenceConfig;
@@ -57,10 +63,10 @@ test("independent public operations, entry graph, mirrors and clauses reconcile 
         ".agents/skills/contracts/" + layer + ".md#no-hidden-calculation", "evidence", "true",
       ]);
       assert.deepEqual(classification.expectedOwners.filter(added).sort(), expected);
-      assert.deepEqual(exposed.sort(), commonArchetypeCalls.map(({ exportName, owner }) =>
-        [exportName, "src/" + owner]).sort());
+      assert.deepEqual(exposed.sort(compareRows), commonArchetypeCalls.map(({ exportName, owner }) =>
+        [exportName, "src/" + owner]).sort(compareRows));
       assert.deepEqual(answers.map(({ owner, mirror, target, kind, status }) =>
-        [owner, mirror, target, kind, status]).sort(), expectedAnswers.sort());
+        [owner, mirror, target, kind, status]).sort(compareRows), expectedAnswers.sort(compareRows));
     }
     if (name === "geometry" || name === "physics" || name === "kinematics") {
       const methods: string[] = [];
@@ -215,7 +221,7 @@ function workflowProblems(workflow: string): string[] {
     const step = selected[0]!;
     for (const line of step) {
       if (/^ {8}continue-on-error:/u.test(line)) problems.push(command + " can ignore failures");
-      if (/^ {8}if:/u.test(line) && line.trim() !== "if: ${{ !cancelled() }}")
+      if (/^ {8}if:/u.test(line) && line.trim() !== `if: \${{ !cancelled() }}`)
         problems.push(command + " can be skipped");
     }
     if (command.startsWith("Check") && !step.some((line) => line.includes("await statementCitationErrors(")))
@@ -265,11 +271,11 @@ test("the evidence job selects the six contract packages and names the omitted o
   )).includes("evidence job is disabled"));
   for (const change of [
     workflow.replace("  evidence:\n", "  evidence:\n    continue-on-error: true\n"),
-    workflow.replace("  evidence:\n", "  evidence:\n    if: ${{ 1 == 2 }}\n"),
+    workflow.replace("  evidence:\n", `  evidence:\n    if: \${{ 1 == 2 }}\n`),
     workflow.replace("run: pnpm install", "run: pnpm install\n        if: false"),
-    workflow.replace("if: ${{ !cancelled() }}", "if: ${{ 1 == 2 }}"),
+    workflow.replace(`if: \${{ !cancelled() }}`, `if: \${{ 1 == 2 }}`),
     workflow.replace("await statementCitationErrors(", "await ignored("),
-    workflow.replace("run: pnpm evidence", "run: pnpm evidence\n        continue-on-error: ${{ true }}"),
+    workflow.replace("run: pnpm evidence", `run: pnpm evidence\n        continue-on-error: \${{ true }}`),
   ]) assert.ok(workflowProblems(change).length > 0);
   const targets = /const names = \[([^\]]+)\];/u.exec(workflow);
   assert.ok(targets, "workflow names its citation targets");

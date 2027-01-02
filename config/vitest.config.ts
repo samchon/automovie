@@ -1,3 +1,1 @@
-import { createVitestConfig } from "./src/vitest/createVitestConfig.ts";
-
-export default createVitestConfig();
+export { vitestConfig as default } from "./vitestConfig.ts";
