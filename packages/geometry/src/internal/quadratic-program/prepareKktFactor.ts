@@ -405,6 +405,7 @@ export function prepareKktFactor(
       if (xSmall && Math.abs(v) > SAFE_OPERAND_BOUND) xSmall = false;
     }
     if (strictUpper && xSmall) {
+      // The final residual overwrites error after the column sweep.
       accumulateCompensatedFast(
         size,
         ap,
@@ -414,6 +415,7 @@ export function prepareKktFactor(
         x,
         sumsHigh,
         sumsLow,
+        error,
       );
     } else if (strictUpper) {
       for (let column: number = 0; column < size; column++) {
@@ -2936,12 +2938,15 @@ function accumulateCompensatedFast(
   x: Float64Array,
   sumsHigh: Float64Array,
   sumsLow: Float64Array,
+  xHigh: Float64Array,
 ): void {
   for (let column: number = 0; column < size; column++) {
     const value: number = x[column]!;
     const splitVal: number = SPLIT_FACTOR * value;
     const valHigh: number = splitVal - (splitVal - value);
     const valLow: number = value - valHigh;
+    // Every off-diagonal row refers to a column already visited.
+    xHigh[column] = valHigh;
     let colHigh: number = sumsHigh[column]!;
     let colLow: number = sumsLow[column]!;
     const start: number = ap[column]!;
@@ -2965,8 +2970,7 @@ function accumulateCompensatedFast(
         sumsLow[row]! + (highR - (sumR - virtR) + (prodR - virtR) + errR);
 
       const xr: number = x[row]!;
-      const splitXr: number = SPLIT_FACTOR * xr;
-      const xrHigh: number = splitXr - (splitXr - xr);
+      const xrHigh: number = xHigh[row]!;
       const xrLow: number = xr - xrHigh;
       const prodC: number = left * xr;
       const errC: number =
