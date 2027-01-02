@@ -15,11 +15,5 @@ const meta: MetaRecord = {
 
   "-- development": { type: "separator", title: "Development" },
   sdk: "SDK and packages",
-  // Static TypeDoc pages, not a route of this app: a full address, which
-  // Next does not prefetch as a route.
-  api: {
-    title: "API reference",
-    href: "https://automovie.dev/api/",
-  },
 };
 export default meta;

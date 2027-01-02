@@ -8,9 +8,9 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { firstLoadViolations } from "../src/workspace/firstLoadViolations";
+import { firstLoadViolations } from "../src/workspace/firstLoadViolations.ts";
 import type { IChunkModules } from "../src/workspace/recordChunkModules";
-import { workspaceBundles } from "../src/workspace/workspaceBundles";
+import { workspaceBundles } from "../src/workspace/workspaceBundles.ts";
 
 /** What every route may load at once: the types and the rotations. */
 const ALLOWED: ReadonlySet<string> = new Set([
@@ -23,7 +23,7 @@ const ROUTE_ALLOWED: Readonly<Record<string, readonly string[]>> = {
   "/(docs)/human/photo/page": ["@automovie/recovery"],
 };
 
-const site: string = path.resolve(__dirname, "..");
+const site: string = path.resolve(import.meta.dirname, "..");
 const next: string = path.join(site, ".next");
 const { pages }: { pages: Record<string, string[]> } = JSON.parse(
   fs.readFileSync(path.join(next, "app-build-manifest.json"), "utf8"),

@@ -4,9 +4,9 @@ import path from "node:path";
 
 import { workspaceModules } from "@automovie/config";
 
-import { websiteImportViolations } from "../src/workspace/importViolations";
+import { websiteImportViolations } from "../src/workspace/importViolations.ts";
 
-const root: string = path.resolve(__dirname, "..", "..");
+const root: string = path.resolve(import.meta.dirname, "..", "..");
 
 /** Published package entry specifiers, from each published manifest's exports. */
 const PUBLISHED: ReadonlySet<string> = new Set(

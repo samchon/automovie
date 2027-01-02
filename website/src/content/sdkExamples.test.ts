@@ -1,9 +1,9 @@
 import * as archetypes from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { transformSync } from "esbuild";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import ts from "typescript";
 import { test } from "vitest";
 
 import { failureLine } from "../smoke/siteFailure";
@@ -27,8 +27,10 @@ function example(page: string): string {
 
 /** Run the checked-in examples against the same public modules as the site. */
 function execute(source: string): unknown[][] {
-  const { outputText } = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  const { code: outputText } = transformSync(source, {
+    loader: "ts",
+    format: "cjs",
+    target: "es2022",
   });
   const output: unknown[][] = [];
   const run = new Function("require", "exports", "console", outputText);

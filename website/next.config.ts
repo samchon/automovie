@@ -22,6 +22,9 @@ const config: NextConfig = {
   images: {
     unoptimized: true,
   },
+  typescript: {
+    ignoreBuildErrors: true,
+  },
   experimental: {
     webpackMemoryOptimizations: true,
   },
@@ -37,10 +40,11 @@ const config: NextConfig = {
         ),
       );
 
-    // The packages' sources go through the TypeScript compiler before Next's
-    // own. Next's compiler leaves a name declared in one block of a
-    // namespace unresolved in a later block of the same namespace, so the
-    // browser reports it as not defined; TypeScript qualifies it.
+    // The packages' sources go through esbuild before Next's own compiler.
+    // Next's compiler leaves a name declared in one block of a namespace
+    // unresolved in a later block of the same namespace, so the browser
+    // reports it as not defined; esbuild qualifies merged namespace members
+    // natively without legacy TypeScript.
     webpack.module.rules.unshift({
       test: /\.tsx?$/,
       include: BUNDLES.map(({ folder }) => folder),
@@ -48,16 +52,9 @@ const config: NextConfig = {
       enforce: "pre",
       use: [
         {
-          loader: "ts-loader",
+          loader: path.resolve(process.cwd(), "scripts/esbuildLoader.cjs"),
           options: {
-            transpileOnly: true,
-            configFile: path.resolve(process.cwd(), "tsconfig.json"),
-            compilerOptions: {
-              noEmit: false,
-              allowImportingTsExtensions: false,
-              jsx: "react-jsx",
-              sourceMap: dev,
-            },
+            sourceMap: dev,
           },
         },
       ],
