@@ -89,4 +89,67 @@ describe("projectRevolvedRay", (): void => {
     assert.ok(Math.abs(capHit.normal.y) <= 1e-12);
     assert.ok(Math.abs(capHit.normal.z + 1) <= 1e-12);
   });
+
+  test("handles cylinders, cones, hollow tube bores, flat caps, misses, distant origins, and non-revolved shapes", (): void => {
+    // Non-revolved shape returns undefined for caller fallback.
+    assert.equal(
+      projectRevolvedRay(
+        { type: "box", width: 1, height: 1, depth: 1 },
+        { x: -2, y: 0, z: 0 },
+        { x: 1, y: 0, z: 0 },
+        false,
+      ),
+      undefined,
+    );
+
+    // Cylinder: side enter, flat top cap enter (dy === 0), distant ray origin (1e7 m), and miss (null).
+    const cyl = { type: "cylinder" as const, radius: 0.2, height: 0.4 };
+    const sideEnter = projectRevolvedRay(cyl, { x: -1, y: 0.05, z: 0 }, { x: 1, y: 0, z: 0 }, false);
+    assert.ok(sideEnter !== null && sideEnter !== undefined);
+    assert.ok(Math.abs(sideEnter.point.x + 0.2) <= 1e-12);
+    assert.ok(Math.abs(sideEnter.point.y - 0.05) <= 1e-12);
+    assert.ok(Math.abs(sideEnter.normal.x + 1) <= 1e-12);
+
+    const topEnter = projectRevolvedRay(cyl, { x: 0.05, y: 1, z: -0.05 }, { x: 0, y: -1, z: 0 }, false);
+    assert.ok(topEnter !== null && topEnter !== undefined);
+    assert.ok(Math.abs(topEnter.point.y - 0.2) <= 1e-12);
+    assert.ok(Math.abs(topEnter.normal.y - 1) <= 1e-12);
+
+    const distant = projectRevolvedRay(cyl, { x: -1e7, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, false);
+    assert.ok(distant !== null && distant !== undefined);
+    assert.ok(Math.abs(distant.point.x + 0.2) <= 1e-9);
+    assert.ok(Math.abs(distant.normal.x + 1) <= 1e-12);
+
+    assert.equal(
+      projectRevolvedRay(cyl, { x: -1, y: 0.5, z: 0 }, { x: 1, y: 0, z: 0 }, false),
+      null,
+    );
+
+    // Cone (apex at y = -0.5, base radius 0.5 at y = +0.5 -> half-angle 26.565 deg, r(0) = 0.25).
+    const cone = { type: "cone" as const, radius: 0.5, height: 1.0 };
+    const coneHit = projectRevolvedRay(cone, { x: -2, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, false);
+    assert.ok(coneHit !== null && coneHit !== undefined);
+    assert.ok(Math.abs(coneHit.point.x + 0.25) <= 1e-12);
+    const invNorm: number = 1 / hypotBinary64(1, 0.5);
+    assert.ok(Math.abs(coneHit.normal.x + invNorm) <= 1e-12);
+    assert.ok(Math.abs(coneHit.normal.y + 0.5 * invNorm) <= 1e-12);
+
+    // Hollow tube: ray from bore center hits inner wall on enter (normal points inward toward axis) and outer wall on exit.
+    const hollow: IAutoMovieModelShapeTube = {
+      type: "tube",
+      stations: [
+        { y: 0, inner: 0.05, outer: 0.1 },
+        { y: 0.2, inner: 0.05, outer: 0.1 },
+      ],
+    };
+    const innerEnter = projectRevolvedRay(hollow, { x: 0, y: 0.1, z: 0 }, { x: 1, y: 0, z: 0 }, false);
+    assert.ok(innerEnter !== null && innerEnter !== undefined);
+    assert.ok(Math.abs(innerEnter.point.x - 0.05) <= 1e-12);
+    assert.ok(Math.abs(innerEnter.normal.x + 1) <= 1e-12);
+
+    const outerExit = projectRevolvedRay(hollow, { x: 0, y: 0.1, z: 0 }, { x: 1, y: 0, z: 0 }, true);
+    assert.ok(outerExit !== null && outerExit !== undefined);
+    assert.ok(Math.abs(outerExit.point.x - 0.1) <= 1e-12);
+    assert.ok(Math.abs(outerExit.normal.x - 1) <= 1e-12);
+  });
 });

@@ -110,5 +110,29 @@ describe("softminCeiling", (): void => {
 
     // Empty legs leaves desiredHeight untouched with Object.is parity.
     assert.ok(Object.is(softminCeiling(1.25, [], { x: 0, y: 1.25, z: 0 }, radius, margin), 1.25));
+
+    // Negative radius falls back to exact min, and margin >= reach clamps maxReach to 0 without NaN.
+    assert.equal(softminCeiling.softmin(1.5, 1.2, -0.05), 1.2);
+    const zeroReachY: number = softminCeiling(
+      1.2,
+      [{ hipOffset, target: { x: 0, y: 0.1, z: 0 }, reach: 0.005 }],
+      { x: 0, y: 1.2, z: 0 },
+      0,
+      0.01,
+    );
+    assert.ok(Math.abs(zeroReachY - (0.1 - hipOffset.y)) < 1e-12);
+
+    // Contrasting reaches: shorter chain dominates over longer chain.
+    const multiY: number = softminCeiling(
+      1.5,
+      [
+        { hipOffset: { x: 0, y: -0.2, z: 0 }, target: { x: 0, y: 0, z: 0 }, reach: 1.0 },
+        { hipOffset: { x: 0, y: -0.2, z: 0 }, target: { x: 0, y: 0, z: 0 }, reach: 0.5 },
+      ],
+      { x: 0, y: 1.5, z: 0 },
+      0,
+      0,
+    );
+    assert.ok(Math.abs(multiY - 0.7) < 1e-12);
   });
 });

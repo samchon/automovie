@@ -212,5 +212,66 @@ describe("expandPhasePose", (): void => {
         ["range", ["statements", 1, "repeat", "cycle", 0, "keys", 1, "phase"]],
       ],
     );
+
+    // Non-positive weight, negative advance, non-integer repeat count, and zero total advance with travel.
+    const badBeatSpec: IAutoMovieStagingPhasePose = {
+      body: "actor",
+      from: "begin",
+      end: "end",
+      into: "way",
+      duration: 1,
+      repeat: {
+        count: 1,
+        cycle: [
+          {
+            weight: 0,
+            advance: -0.5,
+            keys: [{ name: "a", phase: 1 }],
+          },
+        ],
+      },
+    };
+    const report3 = AutoMovieGeometryRigReadingOperations.openReport("expandPhasePose");
+    expandPhasePose(makeGroup(badBeatSpec), badBeatSpec, report3, ["statements", 2]);
+    assert.deepEqual(
+      report3.errors.map(({ kind, segments }) => [kind, segments]),
+      [
+        ["range", ["statements", 2, "repeat", "cycle", 0, "weight"]],
+        ["range", ["statements", 2, "repeat", "cycle", 0, "advance"]],
+      ],
+    );
+
+    const fractionalCount: IAutoMovieStagingPhasePose = {
+      body: "actor",
+      from: "begin",
+      end: "end",
+      into: "way",
+      duration: 1,
+      repeat: { count: 1.5, cycle: [{ weight: 1, keys: [{ name: "a", phase: 1 }] }] },
+    };
+    const report4 = AutoMovieGeometryRigReadingOperations.openReport("expandPhasePose");
+    expandPhasePose(makeGroup(fractionalCount), fractionalCount, report4, ["statements", 3]);
+    assert.deepEqual(
+      report4.errors.map(({ kind, segments }) => [kind, segments]),
+      [["range", ["statements", 3, "repeat", "count"]]],
+    );
+
+    const zeroAdvanceTravel: IAutoMovieStagingPhasePose = {
+      body: "actor",
+      from: "begin",
+      end: "end",
+      into: "way",
+      duration: 1,
+      travel: 2.0,
+      repeat: { count: 1, cycle: [{ weight: 1, advance: 0, keys: [{ name: "a", phase: 1 }] }] },
+    };
+    const report5 = AutoMovieGeometryRigReadingOperations.openReport("expandPhasePose");
+    const expanded5 = expandPhasePose(makeGroup(zeroAdvanceTravel), zeroAdvanceTravel, report5, ["statements", 4]);
+    assert.deepEqual(report5.errors, []);
+    const way5 = expanded5.statements.find(
+      (s): s is IAutoMovieStagingGroup => s.type === "group" && s.id === "way",
+    )!;
+    const lowered5 = way5.statements[0] as IAutoMovieStagingBase;
+    assert.equal(lowered5.phasePose!.keys[0]!.advanceUnit, 0);
   });
 });

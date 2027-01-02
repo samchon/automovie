@@ -17,10 +17,12 @@ import { AutoMovieKinematicsMovementWriting } from "../../services/AutoMovieKine
 import { AutoMovieKinematicsReportLocating } from "../../services/AutoMovieKinematicsReportLocating";
 import { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { playSteps } from "../leg-solving/playSteps";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { GROUND_RIG } from "../test/GROUND_RIG";
 import { TWO_LEGGED_RIG } from "../test/TWO_LEGGED_RIG";
 import { acceptStaged } from "../test/acceptStaged";
 import { timeStaging } from "../test/trial/timeStaging";
+import { fitPhasePose } from "./fitPhasePose";
 
 const IDENTITY_ROT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
@@ -438,5 +440,108 @@ describe("fitPhasePose", (): void => {
       assert.ok(Math.abs(sEnd.bodies[0]!.frames[0]! - 0.8) < 1e-6);
       assert.ok(sEnd.bodies[0]!.frames[0]! > sCut.bodies[0]!.frames[0]! + 0.1);
     }
+  });
+
+  test("reports missing chain links, honors sparse relative/clamped channels with slopes, reach orientation, and incoming state", (): void => {
+    const baseStaging: IAutoMovieStaging = {
+      type: "staging",
+      id: "direct-fit-phase-pose",
+      tolerance: { distance: 0.005, angle: 1, time: 0.01 },
+      gravity: { x: 0, y: 0, z: 0 },
+      clearance: null,
+      end: { type: "instant", id: "end" },
+      bodies: [
+        {
+          id: "walker",
+          rig: TWO_LEGGED_RIG,
+          fixed: false,
+          start: { in: { type: "world" }, place: { position: { x: 0, y: 1.42, z: 0 }, rotation: IDENTITY_ROT } },
+        },
+      ],
+      statements: [
+        { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+        { type: "instant", id: "mid", at: { type: "second", second: 0.5 } },
+        { type: "instant", id: "end", at: { type: "second", second: 1.0 } },
+      ],
+    };
+    const timed = timeStaging(baseStaging);
+    const rig = timed.staging.bodies[0]!.rig;
+    const kneeCoordIdx: number = rig.coordinates.findIndex(({ of }) => of === "left-shank");
+    assert.ok(kneeCoordIdx >= 0);
+    const kneeMeta = rig.coordinates[kneeCoordIdx]!;
+
+    const incomingValues = Float64Array.from(rig.coordinates, ({ rest }) => rest);
+    incomingValues[kneeCoordIdx] = 10;
+    const incomingRoot: IAutoMovieRigidTransform = {
+      position: { x: 2.0, y: 1.38, z: -1.0 },
+      rotation: IDENTITY_ROT,
+    };
+
+    const findings: StagedFinding[] = [];
+    const fitted = fitPhasePose({
+      staging: timed.staging,
+      body: 0,
+      order: 0,
+      name: "direct-phase",
+      interval: { start: 0, end: 1.0 },
+      ramp: 0,
+      keySeconds: [0.5, 1.0],
+      axes: null,
+      supportFrame: null,
+      incomingRoot,
+      incomingValues,
+      findings,
+      phasePose: {
+        writesRoot: true,
+        chains: [
+          { upper: "missing-thigh", bend: "left-shank", end: "left-foot", pole: { x: 0, y: 0, z: 1 }, sites: ["left-sole"] },
+          { upper: "right-thigh", bend: "right-shank", end: "right-foot", pole: { x: 0, y: 0, z: 1 }, sites: ["right-sole"] },
+        ],
+        keys: [
+          {
+            name: "mid",
+            at: { type: "instant", id: "mid" },
+            beatDuration: 0.5,
+            stationStart: 0,
+            advanceUnit: 0.4,
+            root: { progress: 0.5, offset: { x: 0, y: -0.02, z: 0 } },
+            channels: [
+              { of: "left-shank", ...(kneeMeta.axis !== null ? { axis: kneeMeta.axis } : {}), value: 15, relative: true, slope: 10 },
+            ],
+            targets: [
+              { chain: "right-thigh", site: "right-sole", mode: "reach", progress: 0.5, offset: { x: 0, y: 0.04, z: 0 }, pitch: 10, roll: 5, yaw: -5 },
+            ],
+          },
+          {
+            name: "end",
+            at: { type: "instant", id: "end" },
+            beatDuration: 0.5,
+            stationStart: 0,
+            advanceUnit: 0.4,
+            root: { progress: 1 },
+            channels: [
+              { of: "left-shank", ...(kneeMeta.axis !== null ? { axis: kneeMeta.axis } : {}), value: 9999, relative: false },
+            ],
+            targets: [
+              { chain: "right-thigh", site: "right-sole", mode: "plant", progress: 1 },
+            ],
+          },
+        ],
+      },
+    });
+
+    // Missing chain link emits a structured "reference" finding while valid chains still compile.
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0]!.kind, "reference");
+    assert.ok(fitted.place !== null && fitted.attitude !== null);
+    // Spec 0 preserves incomingRoot exactly.
+    assert.deepEqual(fitted.place.keys[0]!.value, [2.0, 1.38, -1.0]);
+    const kneeTrack = fitted.coordinates.get(kneeCoordIdx);
+    assert.ok(kneeTrack !== undefined);
+    // Spec 0 keeps incoming value (10); spec 1 applies relative (+15 -> 25) with slope/beatDuration = 20; spec 2 clamps 9999 -> kneeMeta.most.
+    assert.equal(kneeTrack.keys[0]!.value[0], 10);
+    assert.equal(kneeTrack.keys[1]!.value[0], Math.min(kneeMeta.most, Math.max(kneeMeta.least, 25)));
+    assert.deepEqual(kneeTrack.keys[1]!.rate, [20]);
+    assert.equal(kneeTrack.keys.at(-1)!.value[0], kneeMeta.most);
   });
 });

@@ -149,4 +149,46 @@ describe("warpApproachCubic", (): void => {
       }
     }
   });
+
+  test("leaves trailing pieces after endSecond untouched, preserves repeats/terminal, and handles inertializer domain boundaries", (): void => {
+    const repeats = { count: 2, rise: Float64Array.of(0.5) };
+    const terminal = Float64Array.of(4.2);
+    const base: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 0.4, 0.8, 1.2),
+      coefficients: Float64Array.of(
+        1, 0, 0, 0,
+        1, 0.5, 0, 0,
+        1.2, -0.3, 0.1, 0.05,
+      ),
+      repeats,
+      terminal,
+    };
+    const warped = warpApproachCubic(base, 0.4, 0.8, [0.2], [0.4]);
+    assert.equal(warped.repeats, repeats);
+    assert.equal(warped.terminal, terminal);
+    // Piece 0 [0, 0.4] and trailing Piece 2 [0.8, 1.2] must stay bit-for-bit identical.
+    for (const idx of [0, 1, 2, 3, 8, 9, 10, 11]) {
+      assert.ok(Object.is(warped.coefficients[idx], base.coefficients[idx]));
+    }
+
+    // Inertializer edge cases: non-positive duration, zero state, tiny cap, and out-of-range evaluation times.
+    const zeroDur = warpApproachCubic.inertialize(1, 0, 0);
+    assert.equal(zeroDur.duration, 0);
+    assert.deepEqual(warpApproachCubic.evaluateInertializer(zeroDur, 0), { value: 0, rate: 0 });
+
+    const zeroState = warpApproachCubic.inertialize(0, 0, 0.5);
+    assert.equal(zeroState.duration, 0);
+
+    const tinyCap = warpApproachCubic.inertialize(1e-12, -1e3, 0.5);
+    assert.equal(tinyCap.duration, 0);
+
+    const poly = warpApproachCubic.inertialize(0.5, -0.2, 0.4);
+    assert.deepEqual(
+      warpApproachCubic.evaluateInertializer(poly, -0.1),
+      warpApproachCubic.evaluateInertializer(poly, 0),
+    );
+    assert.deepEqual(warpApproachCubic.evaluateInertializer(poly, poly.duration + 1), { value: 0, rate: 0 });
+  });
 });

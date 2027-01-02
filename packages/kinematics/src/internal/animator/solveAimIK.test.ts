@@ -208,4 +208,91 @@ describe("solveAimIK", (): void => {
     });
     assert.equal(aboveCyl.reached, true);
   });
+
+  test("solves 1-axis and 2-axis 'axes' joints via FK, enforces joint limits, and handles coincident target", (): void => {
+    // Coincident target (target === link position) returns reached=false and identity without NaN.
+    const coincident = solveAimIK.computeCorrection({
+      linkFrame: { position: { x: 1, y: 2, z: 3 }, rotation: IDENTITY_ROT },
+      target: { x: 1, y: 2, z: 3 },
+      forward: { x: 0, y: 0, z: 1 },
+      up: { x: 0, y: 1, z: 0 },
+      poleVector: { x: 0, y: 1, z: 0 },
+    });
+    assert.equal(coincident.reached, false);
+    assert.deepEqual(coincident.correction, IDENTITY_ROT);
+
+    // 1-axis yaw turret + 2-axis pan/tilt gimbal rig.
+    const gimbalRig: IAutoMovieResolvedRig = acceptStaged(
+      AutoMovieKinematicsRigAdmission.admit({
+        rig: {
+          type: "rig",
+          id: "aim-gimbal",
+          links: [
+            { id: "base", mass: null, solids: [] },
+            { id: "turret", mass: null, solids: [] },
+            { id: "head", mass: null, solids: [] },
+          ],
+          joints: [
+            {
+              id: "yaw",
+              parent: "base",
+              child: "turret",
+              frame: { position: { x: 0, y: 1, z: 0 }, rotation: IDENTITY_ROT },
+              motion: {
+                type: "axes",
+                axes: [
+                  { id: "spin", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -90, most: 90 }, rest: 0 },
+                ],
+              },
+            },
+            {
+              id: "panTilt",
+              parent: "base",
+              child: "head",
+              frame: { position: { x: 0, y: 1.5, z: 0 }, rotation: IDENTITY_ROT },
+              motion: {
+                type: "axes",
+                axes: [
+                  { id: "yaw", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: -80, most: 80 }, rest: 0 },
+                  { id: "pitch", motion: "turn", direction: { x: -1, y: 0, z: 0 }, range: { least: -45, most: 45 }, rest: 0 },
+                ],
+              },
+            },
+          ],
+        },
+      }),
+    );
+    const root: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY_ROT };
+
+    // 1-axis turret aims at horizontal target (1, 1, 1) -> exact +45 deg yaw.
+    const turretLink: number = gimbalRig.links.findIndex(({ id }) => id === "turret");
+    const vals1 = Float64Array.from(gimbalRig.coordinates, ({ rest }) => rest);
+    const res1 = solveAimIK(gimbalRig, root, vals1, {
+      link: turretLink,
+      target: { x: 1, y: 1, z: 1 },
+      forward: { x: 0, y: 0, z: 1 },
+      up: { x: 0, y: 1, z: 0 },
+      poleVector: { x: 0, y: 1, z: 0 },
+    });
+    assert.equal(res1.reached, true);
+    assert.ok(res1.angleErrorRad < 1e-6, `1-axis aim error=${res1.angleErrorRad}`);
+    assert.ok(Math.abs(vals1[0]! - 45) < 1e-4, `expected 45 deg yaw, got ${vals1[0]}`);
+
+    // 2-axis pan/tilt gimbal aims accurately at elevated oblique target via Gauss-Newton on SO(3).
+    const headLink: number = gimbalRig.links.findIndex(({ id }) => id === "head");
+    const vals2 = Float64Array.from(gimbalRig.coordinates, ({ rest }) => rest);
+    const res2 = solveAimIK(gimbalRig, root, vals2, {
+      link: headLink,
+      target: { x: 1.0, y: 2.0, z: 1.5 },
+      forward: { x: 0, y: 0, z: 1 },
+      up: { x: 0, y: 1, z: 0 },
+      poleVector: { x: 0, y: 1, z: 0 },
+    });
+    assert.equal(res2.reached, true);
+    assert.ok(res2.angleErrorRad < 1e-5, `2-axis gimbal aim error=${res2.angleErrorRad}`);
+    for (let i: number = 0; i < gimbalRig.coordinates.length; ++i) {
+      const c = gimbalRig.coordinates[i]!;
+      assert.ok(vals2[i]! >= c.least - 1e-9 && vals2[i]! <= c.most + 1e-9);
+    }
+  });
 });
