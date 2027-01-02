@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import { standCurve } from "../curve-writing/standCurve";
+import { watchHost } from "../test/watchHost";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLean } from "./IMassLean";
 import type { IMassPoint } from "./IMassPoint";
@@ -13,6 +14,7 @@ import { cutCurveNumbers } from "./cutCurveNumbers";
 import { layMassCourse } from "./layMassCourse";
 import { leanBase } from "./leanBase";
 import { leanMass } from "./leanMass";
+import { listRegionCorners } from "./listRegionCorners";
 import { listPressureCuts } from "./listPressureCuts";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { outlineMassRegion } from "./outlineMassRegion";
@@ -200,6 +202,11 @@ test.each([8, 16])("%i pressure samples share contact and force reads across bot
         counted, 0.5, side, centre, ZERO, ZERO, burdens, preferred, world, undefined, sample,
       );
       assert.ok(region);
+      const expected = listRegionCorners(region.sides, world.close);
+      const first = watchHost(Array.prototype, "slice", () => region.corners);
+      assert.ok(expected.length);
+      assert.deepEqual(first.value, expected);
+      assert.equal(first.calls.length, 0);
       assert.deepEqual(region, outlineMassRegion(direct, 0.5, side, centre, ZERO, ZERO, burdens, preferred, world));
       const reserve = measureRegionReserve(region, centre, world.close).reserve;
       assert.ok(preferred ? reserve < 0.15 : reserve > 0.15);

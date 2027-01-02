@@ -87,7 +87,8 @@ export function outlineMassRegion(
   return {
     sides,
     get corners() {
-      corners ??= listRegionCorners(sides, close);
+      // The projected sides hold plain numbers. Keep pair order and test them without suffix copies.
+      corners ??= listRegionCorners(sides, close, typeof round !== "function" && typeof close === "number");
       return corners;
     },
   };
