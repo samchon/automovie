@@ -349,7 +349,7 @@ test("Reconcile original evidence cohorts and declaration proof after migration"
   const cord = "packages/physics/src/services/AutoMoviePhysicsCordMechanics.test.ts";
   const archive = "packages/compiler/src/internal/motion-archive/storedMotion.test.ts";
   const cases = [
-    [stop, "stiffen, moverOf, and stop handle loose parts, whole-body simulation, and empty/non-crossing courses across scales"],
+    [stop, "stop retains only loose runs already ended at or before second without invoking simulation"],
     [cord, "distinguishes missing gravity, impossible spans and taut or folded limits"],
     [archive, "it is the same in every row and plays"],
     [archive, "it takes no byte more when a barrier waits longer"],
