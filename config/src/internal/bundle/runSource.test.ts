@@ -16,23 +16,17 @@ afterEach((): void => {
   vi.restoreAllMocks();
 });
 
-/**
- * The bundler of the workspace below. It writes each entry as it stands and, as esbuild does
- * with a module that several entries share, leaves one copy of `lib` that the others name.
- */
-const BUNDLER: string = `
-  const fs = require("node:fs");
-  const path = require("node:path");
-  exports.build = async ({ entryPoints, outdir }) => {
-    const shared = entryPoints.find((entry) => entry.in.endsWith("index.ts")).out;
-    for (const entry of entryPoints)
-      fs.writeFileSync(
-        path.join(outdir, entry.out + ".mjs"),
-        fs.readFileSync(entry.in, "utf8").replaceAll('"lib"', '"./' + shared + '.mjs"'),
-      );
+// Observe the real bundler's shutdown in the same sequence as the program's output.
+vi.mock("esbuild", async (importOriginal) => {
+  const esbuild = await importOriginal<typeof import("esbuild")>();
+  return {
+    ...esbuild,
+    async stop(): Promise<void> {
+      await esbuild.stop();
+      console.log("bundler stopped");
+    },
   };
-  exports.stop = async () => console.log("bundler stopped");
-`;
+});
 
 /** A package `app` that links `lib`, both published as TypeScript sources. */
 async function withWorkspace(
@@ -75,7 +69,6 @@ async function withWorkspace(
     link(app, path.join(lib, "node_modules", "app"));
     write(path.join(app, "node_modules", "vitest", "package.json"), "{}");
     write(path.join(app, "node_modules", "vite", "package.json"), "{}");
-    write(path.join(app, "node_modules", "esbuild", "index.js"), BUNDLER);
     await run(app, lib);
   } finally {
     removeRunFolder(root);
