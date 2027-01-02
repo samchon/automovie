@@ -2802,8 +2802,6 @@ function residualFastPairTop(
   errorB: Float64Array,
   normsOut: Float64Array,
 ): void {
-  errorA.set(rhsA);
-  errorB.set(rhsB);
   if (strictUpper) {
     for (let column: number = 0; column < size; column++) {
       const va: number = xA[column]!;
@@ -2821,8 +2819,9 @@ function residualFastPairTop(
       const start: number = ap[column]!;
       const diag: number = diagonal[column]!;
       const diagCoeff: number = av[diag]!;
-      let colSumA: number = errorA[column]! - diagCoeff * va;
-      let colSumB: number = errorB[column]! - diagCoeff * vb;
+      // Earlier columns only update smaller rows, so this row still starts at the RHS.
+      let colSumA: number = rhsA[column]! - diagCoeff * va;
+      let colSumB: number = rhsB[column]! - diagCoeff * vb;
       for (let at: number = start; at < diag; at++) {
         const row: number = ai[at]!;
         const coeff: number = av[at]!;
@@ -2835,6 +2834,8 @@ function residualFastPairTop(
       errorB[column] = colSumB;
     }
   } else {
+    errorA.set(rhsA);
+    errorB.set(rhsB);
     for (let column: number = 0; column < size; column++) {
       const va: number = xA[column]!;
       const vb: number = xB[column]!;
@@ -2886,7 +2887,6 @@ function residualFastTop(
   x: Float64Array,
   error: Float64Array,
 ): number {
-  error.set(rhs);
   if (strictUpper) {
     for (let column: number = 0; column < size; column++) {
       const value: number = x[column]!;
@@ -2894,7 +2894,7 @@ function residualFastTop(
       if (value === Infinity || value === -Infinity) return Infinity;
       const start: number = ap[column]!;
       const diag: number = diagonal[column]!;
-      let colSum: number = error[column]! - av[diag]! * value;
+      let colSum: number = rhs[column]! - av[diag]! * value;
       for (let at: number = start; at < diag; at++) {
         const row: number = ai[at]!;
         const coeff: number = av[at]!;
@@ -2904,6 +2904,7 @@ function residualFastTop(
       error[column] = colSum;
     }
   } else {
+    error.set(rhs);
     for (let column: number = 0; column < size; column++) {
       const value: number = x[column]!;
       if (overflowsBinary64(value)) return Infinity;
