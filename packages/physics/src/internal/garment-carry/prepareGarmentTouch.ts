@@ -43,6 +43,8 @@ export function prepareGarmentTouch(
     pose,
     own,
     initial,
+    fixed,
+    remeasure,
     near,
     any,
     extra,
@@ -189,6 +191,32 @@ export function prepareGarmentTouch(
       : near(found.face, x, y, z, place)];
   }
 
+  /** Only indexed reads from fixed, nonshared storage are stable through synchronous projection. */
+  function fixed(): boolean {
+    if (!ArrayBuffer.isView(positions) || Object.getPrototypeOf(positions) !== Float64Array.prototype)
+      return false;
+    // Read intrinsic slots instead of trusting a shadowed buffer or a shared buffer's prototype.
+    if (Reflect.get(Float64Array.prototype, Symbol.toStringTag, positions) !== "Float64Array")
+      return false;
+    const buffer: ArrayBufferLike = Reflect.get(Float64Array.prototype, "buffer", positions);
+    try {
+      return Reflect.get(ArrayBuffer.prototype, "byteLength", buffer) > 0 &&
+        !Reflect.get(ArrayBuffer.prototype, "resizable", buffer) &&
+        Reflect.get(Float64Array.prototype, "length", positions) === normals.length;
+    } catch (error) {
+      // The ArrayBuffer byteLength getter refuses SharedArrayBuffer receivers.
+      if (error instanceof TypeError) return false;
+      throw error;
+    }
+  }
+
+  function remeasure(
+    face: number, x: number, y: number, z: number, weights: Float64Array, place: Float64Array,
+  ): number {
+    const square: number = AutoMovieGeometryMeshFollow.measure(indices, positions, face, x, y, z, weights);
+    return read(face, weights[0]!, weights[1]!, weights[2]!, square, x, y, z, place);
+  }
+
   function near(
     from: number,
     x: number,
@@ -274,4 +302,8 @@ export function prepareGarmentTouch(
 interface INeutralTouch extends IGarmentTouch {
   /** Read the owner and signed room together on the carrier's private neutral skin. */
   readonly initial: (x: number, y: number, z: number, place: Float64Array) => readonly [number, number];
+  readonly fixed: () => boolean;
+  readonly remeasure: (
+    face: number, x: number, y: number, z: number, weights: Float64Array, place: Float64Array,
+  ) => number;
 }

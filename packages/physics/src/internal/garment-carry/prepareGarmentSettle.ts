@@ -77,6 +77,7 @@ export function prepareGarmentSettle(props: {
   readonly settle: (
     positions: Float64Array,
     pierced?: (face: number, other: number) => void,
+    bearer?: ReturnType<typeof prepareGarmentTouch>,
   ) => number;
 } {
   const { chart, indices } = props;
@@ -349,6 +350,7 @@ export function prepareGarmentSettle(props: {
   function settle(
     positions: Float64Array,
     pierced?: (face: number, other: number) => void,
+    bearer?: ReturnType<typeof prepareGarmentTouch>,
   ): number {
     const carried: Float64Array = positions.slice();
     const [last, before]: [Float64Array, Float64Array] = [
@@ -410,7 +412,10 @@ export function prepareGarmentSettle(props: {
       if ((movement <= converged && (movement === 0 || missed(positions, true) <= converged)) ||
         (step && !step.accepted)) break;
     }
-    movement = Math.max(movement, finish(positions, last));
+    // No later projection uses momentum. Reuse before only for the carrier's
+    // private positions, after the final sheet step and until settle returns.
+    let winners: IWinners | undefined;
+    movement = Math.max(movement, finish(positions, last, undefined, solve ? capture : undefined));
     // Retain the whole query, so that each repair reads only its moved faces.
     for (let turn: number = 0;; ++turn) {
       const { crossings } = meet(positions, { retain: true });
@@ -432,7 +437,29 @@ export function prepareGarmentSettle(props: {
           for (const particle of rows) moved.add(particle);
         },
       });
-      movement = Math.max(movement, finish(positions, last, moved));
+      movement = Math.max(movement, finish(positions, last, moved, capture));
+    }
+
+    function capture(part: IPart): IWinners | undefined {
+      if (!bearer || bearer !== props.bearer || under.length !== 1 ||
+        under[0]!.touch !== bearer || !under[0]!.solid || !bearer.fixed()) return undefined;
+      const size: number = total + Math.ceil(count / 32);
+      if (size > before.byteLength / Uint32Array.BYTES_PER_ELEMENT) return undefined;
+      winners ??= { bearer, words: new Uint32Array(before.buffer, before.byteOffset, size) };
+      const { words } = winners;
+      if (part.samples !== every) {
+        // A partial snapshot must include every original sample corner,
+        // even when the borrowed indices changed before the repair.
+        words.fill(0, total);
+        for (const p of part.touched)
+          words[total + (p >>> 5)]! |= 1 << (p & 31);
+        for (const i of part.samples)
+          for (let k = 0; k < partsOf(i); ++k) {
+            const p: number = samples[3 * i + k]!;
+            if (!(words[total + (p >>> 5)]! & (1 << (p & 31)))) return undefined;
+          }
+      }
+      return winners;
     }
   }
 
@@ -523,18 +550,22 @@ export function prepareGarmentSettle(props: {
   /**
    * Clear the middles of edges and faces, and what stands out between them.
    *
-   * @param around Particles that have moved since the whole cloth was finished. Only what hangs on them is
+   * @param loose Particles that have moved since the whole cloth was finished. Only what hangs on them is
    *   finished then, and on every other one that this moves on. Absent: the whole cloth.
+   * @param capture Start a fresh sequence of local winners after selecting the part.
    */
   function finish(
     positions: Float64Array,
     last: Float64Array,
     loose?: Set<number>,
+    capture?: (part: IPart) => IWinners | undefined,
   ): number {
     let movement = 0;
     let part: IPart = loose
       ? partOf(loose)
       : { samples: every, faces, touched: particles };
+    let winners: IWinners | undefined = capture?.(part);
+    let prior: Float64Array | undefined;
     for (let round: number = 0; round < FINISH; ++round) {
       // Only a full pass has a snapshot of every corner. The skin stays
       // fixed between projections, including beneath edges and faces.
@@ -542,6 +573,7 @@ export function prepareGarmentSettle(props: {
         positions,
         part.samples,
         loose || under.length !== 1 ? undefined : round === 0 ? null : last,
+        winners, prior,
       );
       if (!loose) last.set(positions);
       else for (const particle of part.touched)
@@ -571,7 +603,11 @@ export function prepareGarmentSettle(props: {
         wider = true;
       }
       if (movement <= converged) break;
-      if (wider && loose) part = partOf(loose);
+      if (wider && loose) {
+        part = partOf(loose);
+        winners = capture?.(part);
+        prior = undefined;
+      } else prior = last;
     }
     if (opposite) closeSlot(positions);
     return movement;
@@ -653,8 +689,13 @@ export function prepareGarmentSettle(props: {
   /**
    * Read the plane of every surface that some samples may touch.
    * @param previous Prior full finish pass on one support, null to start one, absent otherwise.
+   * @param winners Winning face plus one per sample of this fixed part, zero for no reusable face.
+   * @param prior Input coordinates of the preceding round on exactly this part.
    */
-  function look(positions: Float64Array, rows: Uint32Array, previous?: Float64Array | null): void {
+  function look(
+    positions: Float64Array, rows: Uint32Array, previous?: Float64Array | null,
+    winners?: IWinners, prior?: Float64Array,
+  ): void {
     if (!previous) {
       if (rows === every || rows === particles) aside.faces.fill(-1, 0, rows.length);
       else for (const i of rows) aside.faces[i] = -1;
@@ -666,6 +707,7 @@ export function prepareGarmentSettle(props: {
       for (const i of rows) {
         if (previous) {
           if (aside.faces[i] === LOCAL && unchanged(samples, positions, previous, 3 * i, 3 * i + partsOf(i))) {
+            if (winners) winners.words[i] = 0;
             // A following free-edge miss leaves these three coordinates in place.
             for (let k = 0; k < 3; ++k) place[k] = aside.planes[4 * i + k]!;
             continue;
@@ -686,9 +728,20 @@ export function prepareGarmentSettle(props: {
         );
         // A lower garment can slide under a previously uncovered point. Its
         // current faces determine support, even past the original free edge.
-        let distance: number = solid
-          ? touch.near(own[i]!, x, y, z, place)
-          : touch.any(x, y, z, watch, place);
+        // The seed and support stay fixed between rounds. Remeasuring
+        // the winner restores the same shares, signed gap and scratch.
+        let distance: number;
+        if (winners && prior && winners.words[i] &&
+          unchanged(samples, positions, prior, 3 * i, 3 * i + partsOf(i)))
+          distance = winners.bearer.remeasure(
+            winners.words[i]! - 1, x, y, z, winners.weights ??= new Float64Array(3), place,
+          );
+        else {
+          distance = solid
+            ? touch.near(own[i]!, x, y, z, place)
+            : touch.any(x, y, z, watch, place);
+          if (winners) winners.words[i] = Math.abs(distance) < Infinity ? place[7]! + 1 : 0;
+        }
         // The global query already tested the unrounded radius. Only a
         // local walk (including the fallback below) still needs the watch.
         const admitted = !solid && distance !== Infinity;
@@ -920,6 +973,13 @@ export function prepareGarmentSettle(props: {
       spot[axis] = sum / parts;
     }
   }
+}
+
+/** Scratch for one settle. Each fixed part initializes its rows before reading them. */
+interface IWinners {
+  readonly bearer: ReturnType<typeof prepareGarmentTouch>;
+  readonly words: Uint32Array;
+  weights?: Float64Array;
 }
 
 /** What of a cloth is finished. */

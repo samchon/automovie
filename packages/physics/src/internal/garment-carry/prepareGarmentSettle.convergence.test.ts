@@ -301,6 +301,142 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
     }
   });
 
+  test("fixed finish winners reproduce every walked place and leave the final residual independent", () => {
+    const { rest, indices, flat } = makePieces(2);
+    const skin = makeGrid(18, 0.01, -0.003);
+    const sheet = AutoMovieGeometryMeshFollow.prepareSheet(skin.indices, skin.positions.length / 3);
+    const peak = 3 * (10 * 19 + 10) + 2;
+    // One diagonal must clear the peak. The other piece deforms far above
+    // the surface so its samples stay fixed outside the LOCAL shortcut.
+    const posed = rest.slice();
+    for (let p = 4; p < 8; ++p) posed[3 * p + 2] = 0.01;
+    posed[15]! += 0.001;
+    const bind = (active: boolean) => {
+      const raw = prepareGarmentTouch(sheet, skin.positions);
+      const readings: number[][] = [];
+      const replayed: boolean[] = [];
+      const bearer: ReturnType<typeof prepareGarmentTouch> = {
+        ...raw,
+        near(seed, x, y, z, place) {
+          const distance = raw.near(seed, x, y, z, place);
+          readings.push([x, y, z, distance, ...place]);
+          replayed.push(false);
+          return distance;
+        },
+        remeasure(face, x, y, z, weights, place) {
+          const distance = raw.remeasure(face, x, y, z, weights, place);
+          readings.push([x, y, z, distance, ...place]);
+          replayed.push(true);
+          return distance;
+        },
+      };
+      const { settle } = prepareGarmentSettle({
+        fabric, chart: rest, indices, flat, stretch: 0.5, bearer,
+        held: Array.from({ length: 8 }, (_, i) => i), ties: [],
+        under: [{ gap: 0.001, solid: true, touch: bearer }],
+      });
+      return (support: ArrayLike<number>) => {
+        raw.pose(support);
+        readings.length = 0;
+        replayed.length = 0;
+        const positions = posed.slice();
+        const residual = settle(positions, undefined, active ? bearer : undefined);
+        // Each square contributes four particles, five edges and two faces.
+        assert.ok(readings.length >= 22);
+        assert.ok(replayed.slice(-22).every((hit) => !hit));
+        return { positions, residual, readings: readings.slice(), hits: replayed.filter(Boolean).length };
+      };
+    };
+    const active = bind(true);
+    const ordinary = bind(false);
+    const support = skin.positions.slice();
+    for (const height of [-0.001, -0.003, -0.001]) {
+      support[peak] = height;
+      const { hits, ...answer } = active(support);
+      const { hits: baseline, ...reference } = ordinary(support);
+      assert.equal(baseline, 0);
+      assert.deepEqual(answer, reference);
+      if (height === -0.001) {
+        assert.ok(answer.positions[2]! > 0);
+        assert.ok(hits >= 11, String(hits));
+      }
+    }
+    const shared = new Float64Array(new SharedArrayBuffer(support.byteLength));
+    shared.set(support);
+    Object.defineProperty(shared, "buffer", { value: support.buffer });
+    for (const external of [shared, Array.from(support), Float32Array.from(support)]) {
+      const answer = active(external);
+      assert.equal(answer.hits, 0);
+      assert.deepEqual(answer, ordinary(external));
+    }
+  });
+
+  test("crossing repairs start a new winner history and leave a remote part alone", () => {
+    const { rest, indices, flat } = makePieces(3);
+    const skin = makeGrid(4, 0.125, -0.03);
+    const sheet = AutoMovieGeometryMeshFollow.prepareSheet(skin.indices, skin.positions.length / 3);
+    const crossed = rest.slice();
+    // Rotate the second square through the first without stretching its edges.
+    for (let p = 4; p < 8; ++p) {
+      crossed[3 * p] = 0.008;
+      crossed[3 * p + 1]! += 0.003;
+      crossed[3 * p + 2] = rest[3 * p]! - 0.06;
+    }
+    const bind = (active: boolean) => {
+      const raw = prepareGarmentTouch(sheet, skin.positions);
+      let checks = 0;
+      const bearer: ReturnType<typeof prepareGarmentTouch> = {
+        ...raw,
+        fixed() {
+          ++checks;
+          return raw.fixed();
+        },
+      };
+      const { settle } = prepareGarmentSettle({
+        fabric, chart: rest, indices, flat, stretch: 0.5, held: [], ties: [], bearer,
+        under: [{ gap: 0.001, solid: true, touch: bearer }],
+      });
+      return (pose: Float64Array) => {
+        const positions = pose.slice();
+        const pairs: number[] = [];
+        checks = 0;
+        const residual = settle(positions, (a, b) => pairs.push(a, b), active ? bearer : undefined);
+        assert.deepEqual(positions.slice(24), rest.slice(24));
+        if (active && pose === crossed) assert.ok(checks > 0);
+        else assert.equal(checks, 0);
+        return { positions, pairs, residual };
+      };
+    };
+    const active = bind(true);
+    const ordinary = bind(false);
+    for (const pose of [crossed, rest, crossed])
+      assert.deepEqual(active(pose), ordinary(pose));
+  });
+
+  test("remeasuring a tied winner preserves its offset and leaves rim scratch untouched", () => {
+    const skin = makeGrid(1, 2, 0);
+    const sheet = AutoMovieGeometryMeshFollow.prepareSheet(skin.indices, 4);
+    const weights = new Float64Array(3);
+    for (const extra of [0, 1 / 64]) {
+      const touch = prepareGarmentTouch(sheet, skin.positions, {
+        base: 1 / 64, faces: Float64Array.of(1 / 64, 1 / 64 + 2 * extra),
+      });
+      const walked = Float64Array.of(1, -0, 3, 4, 5, 6, 7, 8);
+      const measured = walked.slice();
+      const winner = extra === 0 ? 0 : 1;
+      assert.equal(touch.near(1 - winner, 0, 0, -0.125, walked), -0.125);
+      assert.equal(walked[7], winner);
+      assert.equal(walked[6], extra);
+      assert.equal(touch.remeasure(winner, 0, 0, -0.125, weights, measured), -0.125);
+      assert.deepEqual(measured, walked);
+      const prior = measured.slice();
+      assert.equal(touch.near(1, 1, 0, 0.125, walked), Infinity);
+      assert.equal(touch.remeasure(0, 1, 0, 0.125, weights, measured), Infinity);
+      assert.deepEqual(walked, prior);
+      assert.deepEqual(measured, prior);
+    }
+  });
+
   test("a coarser rest tolerance saves contact passes on the same stretched positions", () => {
     for (const side of [2, 4]) {
       const skin = makeGrid(8, 0.04, 0);

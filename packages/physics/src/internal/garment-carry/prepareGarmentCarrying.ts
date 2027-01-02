@@ -154,7 +154,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
       }));
       const movement = settle(places, pierced && ((face, other) => {
         (pairs ??= []).push(face, other);
-      }));
+      }), bearer);
       if (unturned && turns) for (const face of turns) unturned(face);
       if (pierced && pairs)
         for (let i = 0; i < pairs.length; i += 2) pierced(pairs[i]!, pairs[i + 1]!);
