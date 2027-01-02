@@ -9,6 +9,13 @@ Verify through public SDK requests without depending on motion or model librarie
 - Vary an independent input to expose unrelated work.
 - Narrow a requested interval and require identical values, events and boundary ownership on the overlap.
 
+## Motion plans
+
+- Trace a basic keyed motion from a cold public request through input construction and engine internals. Require zero mass solves, collision searches and dynamics simulations when the keys suffice and no check requires them. Count discarded inputs and empty passes even when the solver never runs.
+- Add a constraint that needs a physical response and verify that the affected interval receives it. Request an audit separately and compare curves, cut sides, events and ordered findings with a fresh session for the same request.
+- Check repeated preparation, local edits and undo. Seek forward, backward and out of order with zero new solves or audits during playback.
+- Report preparation cost separately from playback cost. Distinguish fewer operations from measured elapsed time savings.
+
 ## Retained answers
 
 Count visits for key construction, dependency checks, comparison and copying even when no query executes. Compare reuse of the same object with a new equal value and a value that differs only at the last field.

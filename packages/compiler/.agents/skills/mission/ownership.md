@@ -1,6 +1,6 @@
 # Ownership and exclusions
 
-When assigning compiler work from declaration guidance, include the implementation packages whose queries the SDK installs. Limit `@automovie/compiler` itself to orchestration and reuse.
+Give `@automovie/compiler` its own [optimization algorithms](planning.md) for demand analysis, pass selection, shared work and incremental compilation. Assign each selected domain operation to its owning engine. Require the engine to choose the [least work](../../../../../.agents/skills/optimization/work.md#method) within that operation too.
 
 - Make every compiler service, helper, table and branch work for any declaration its input type permits. Never add subject-specific knowledge or exceptions.
 - Keep query wiring, demand planning, sessions, the dependency-tracked database, cross-request stores, archive integrity and prepared-reader bindings in the SDK. Never put them in implementation packages.
