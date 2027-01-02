@@ -13,9 +13,12 @@ import type {
  *
  * The numbers need no unit length. The part of the rates along them changes that length
  * alone, and the vector part of the product leaves it out by itself.
+ *
+ * @param rotation The normalized copy of the attitude used for the frame.
  */
 export function turningOf(
   attitude: IAutoMovieQuaternion,
+  rotation: IAutoMovieQuaternion,
   rates: IAutoMovieQuaternion,
 ): IAutoMovieVector3 {
   const length: number = Math.sqrt(
@@ -28,9 +31,7 @@ export function turningOf(
       z: rates.z / length,
       w: rates.w / length,
     },
-    AutoMovieGeometryQuaternion.inverse(
-      AutoMovieGeometryQuaternion.normalize(attitude),
-    ),
+    AutoMovieGeometryQuaternion.inverse(rotation),
   );
   const twice: number = AutoMovieGeometryMath.degrees(2);
   return { x: twice * product.x, y: twice * product.y, z: twice * product.z };

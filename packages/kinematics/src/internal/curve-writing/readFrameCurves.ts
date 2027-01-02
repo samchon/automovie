@@ -40,14 +40,15 @@ export function readFrameCurves(
     z: values[5]!,
     w: values[6]!,
   };
+  const rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(raw);
   return {
     at: {
       position: { x: values[0]!, y: values[1]!, z: values[2]! },
-      rotation: AutoMovieGeometryQuaternion.normalize(raw),
+      rotation,
     },
     velocity: {
       linear: { x: rates[0]!, y: rates[1]!, z: rates[2]! },
-      angular: turningOf(raw, {
+      angular: turningOf(raw, rotation, {
         x: rates[3]!,
         y: rates[4]!,
         z: rates[5]!,
