@@ -24,14 +24,12 @@ export function readJointValues(
   const values: Float64Array = pieces.still.slice();
   const left = side === "left";
   let hint: number | undefined;
-  let searching = true;
-  let missed = false;
   for (const coordinate of only) {
     const curve: IAutoMovieStagedCurve | null | undefined = pieces.coordinates[coordinate];
     if (!curve) continue;
     if (
-      searching && curve.width === 1 && curve.kind === "scalar" &&
-      curve.repeats === undefined && curve.times.length > 2
+      curve.times.length > 2 && curve.width === 1 &&
+      curve.kind === "scalar" && curve.repeats === undefined
     ) {
       const { times, coefficients } = curve;
       let seconds: number | undefined;
@@ -41,16 +39,13 @@ export function readJointValues(
         const end = times[hint + 1]! + 0;
         if (left ? start < second && second <= end : start <= second && second < end) {
           seconds = Math.max(0, second - start);
-          missed = false;
         }
       }
-      // A new group can start at a different piece. Use its required
-      // lookup as the next hint, but stop after two consecutive misses.
-      if (seconds === undefined && !missed) {
-        missed = hint !== undefined;
+      // Different clocks can precede a group that shares the same piece.
+      // Let each required lookup supply the next candidate.
+      if (seconds === undefined) {
         const spot = locateCurvePiece(times, second, side);
         if (spot.outside) {
-          searching = false;
           const terminal = spot.seconds > 0 ? curve.terminal : undefined;
           values[coordinate] =
             (terminal ? terminal[0]! : cubicValue(coefficients, 4 * spot.piece, spot.seconds)) + 0;
@@ -60,13 +55,10 @@ export function readJointValues(
         hint = spot.piece;
         seconds = spot.seconds;
       }
-      if (seconds !== undefined && hint !== undefined) {
-        const offset = 4 * hint;
-        values[coordinate] = cubicValue(coefficients, offset, seconds) + 0;
-        if (rates !== null) rates[coordinate] = cubicRate(coefficients, offset, seconds);
-        continue;
-      }
-      searching = false;
+      const offset = 4 * hint!;
+      values[coordinate] = cubicValue(coefficients, offset, seconds) + 0;
+      if (rates !== null) rates[coordinate] = cubicRate(coefficients, offset, seconds);
+      continue;
     }
     readStagedCurve(curve, second, side, values, rates, coordinate);
   }
