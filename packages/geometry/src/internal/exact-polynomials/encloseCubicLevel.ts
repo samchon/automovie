@@ -159,7 +159,7 @@ function tryFastEncloseCubicLevel(
   let b2: number = 0;
   let b3: number = 0;
   if (bound !== undefined) {
-    b0 = bound[0]!;
+    if (order === 0) b0 = bound[0]!;
     b1 = bound[1]!;
     b2 = bound[2]!;
     b3 = bound[3]!;

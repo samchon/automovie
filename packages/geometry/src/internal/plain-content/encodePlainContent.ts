@@ -209,7 +209,7 @@ export function encodePlainContent(
       const count: number = arr.length;
       for (let i: number = 0; i < count; ++i) {
         const v: number = arr[i]!;
-        if (v !== v) {
+        if (Object.is(v, NaN)) {
           const p: number = at + (i << 3);
           bytes[p] = 0;
           bytes[p + 1] = 0;
@@ -226,7 +226,7 @@ export function encodePlainContent(
       const count: number = arr.length;
       for (let i: number = 0; i < count; ++i) {
         const v: number = arr[i]!;
-        if (v !== v) {
+        if (Object.is(v, NaN)) {
           const p: number = at + (i << 2);
           bytes[p] = 0;
           bytes[p + 1] = 0;
@@ -272,7 +272,7 @@ export function encodePlainContent(
     }
     const at: number = reserve(9);
     bytes[at] = PLAIN_KINDS.number;
-    if (item !== item) {
+    if (Object.is(item, NaN)) {
       bytes[at + 1] = 0;
       bytes[at + 2] = 0;
       bytes[at + 3] = 0;

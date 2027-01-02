@@ -14,7 +14,7 @@ import {
   toMotionKeyFraction,
 } from "./motionKeyFraction";
 import * as solveUnit from "./solveUnitPolynomialRoots";
-import { encloseUnitPolynomialRoots as exactSturmOracle } from "./solveUnitPolynomialRoots/encloseUnitPolynomialRoots";
+import { encloseUnitPolynomialRoots } from "./solveUnitPolynomialRoots/encloseUnitPolynomialRoots";
 
 vi.mock("./solveUnitPolynomialRoots", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./solveUnitPolynomialRoots")>();
@@ -60,7 +60,7 @@ function exactReference(
       power,
     ));
   }
-  return { type, ...exactSturmOracle(polynomial, 0, seconds, MOTION_KEY_ZERO, duration) };
+  return { type, ...encloseUnitPolynomialRoots(polynomial, 0, seconds, MOTION_KEY_ZERO, duration) };
 }
 
 /** Deterministic LCG in [0, 1) for reproducible polynomial coverage. */
