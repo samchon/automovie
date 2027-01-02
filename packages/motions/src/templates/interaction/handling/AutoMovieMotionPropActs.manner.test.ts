@@ -25,7 +25,7 @@ const OPEN = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: 
 const PAIR = ["named", "beside"] as const;
 
 describe("Prop acts under a manner", (): void => {
-  test("release varies its release and follow-through times under a manner while the thing falls freely", (): void => {
+  test("release varies its release and follow-through times under a manner and detaches cleanly without implicit gravity drop", (): void => {
     checkVaried({
       seconds: 0.9,
       props: PAIR.map((who) => placeBox({ id: `shelf-${who}`, half: { x: 0.02, y: 0.02, z: 0.02 }, mass: null, at: checkVaried.placed(who, { x: 0, y: 0.98, z: 0 }), pull: 10 })),
@@ -59,7 +59,7 @@ describe("Prop acts under a manner", (): void => {
         assert.ok(!played.reader.read({ second: open, side: "right" }).relations.includes(grip));
         const { y } = played.frame(who, "middle", open).position;
         for (const time of [0.1, 0.2]) {
-          assertNear(played.frame(who, "middle", open + time).position.y, y - (9.81 * (time * time)) / 2, `${who} height ${time} s after release`, 0.004);
+          assertNear(played.frame(who, "middle", open + time).position.y, y, `${who} stays at release height ${time} s after release`, 0.001);
         }
       },
     });

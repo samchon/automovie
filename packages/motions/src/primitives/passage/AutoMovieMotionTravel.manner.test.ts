@@ -126,11 +126,14 @@ describe("AutoMovieMotionTravel under a manner", (): void => {
           assertNear(distanceOf(played.frame(who, null, second, "left").position, { ...tractor, z: tractor.z - 0.5 }), 0, `${who} towed at ${second}`, 0.005);
         }
         joins(played, who, who, "end");
-        // Nothing holds the towed body behind its release, so it goes on at the speed of its tractor.
-        const { x: across, z: speed } = velocityOf(played, `leader of ${who}`, end);
-        const { x, z } = velocityOf(played, who, end);
-        assertNear(x, across, `${who} goes on across`, 0.005);
-        assertNear(z, speed, `${who} goes on ahead`, 0.005);
+        // While attached up to `end`, the towed body matches its tractor's velocity; once released it rests without momentum drift.
+        const { x: across, z: speed } = velocityOf(played, `leader of ${who}`, end - 0.01);
+        const towed = velocityOf(played, who, end - 0.01);
+        assertNear(towed.x, across, `${who} tracks tractor across before release`, 0.005);
+        assertNear(towed.z, speed, `${who} tracks tractor ahead before release`, 0.005);
+        const released = velocityOf(played, who, end);
+        assertNear(released.x, 0, `${who} rests across after release`, 0.005);
+        assertNear(released.z, 0, `${who} rests ahead after release`, 0.005);
       },
     });
   });

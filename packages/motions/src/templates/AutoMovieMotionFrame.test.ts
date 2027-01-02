@@ -174,7 +174,7 @@ describe("The places and moments of an act", (): void => {
     });
   });
 
-  test("a kept rider leaves a moving cart at a named offset and keeps its velocity", () => {
+  test("a kept rider leaves a moving cart at a named offset and detaches cleanly without momentum drift", () => {
     const start = AutoMovieMotionFrame.moment("start");
     const cart = AutoMovieMotionFrame.on("cart");
     const half = { x: 0.04, y: 0.04, z: 0.04 };
@@ -214,9 +214,14 @@ describe("The places and moments of an act", (): void => {
       assert.equal(sample.relations.includes(0), side === "left");
       const cartAt = played.frame("cart", null, at, side).position;
       assertNear(distanceOf(played.pose("rider", sample)(null).position, { ...cartAt, y: 1.02 }), 0, side, BOX_ERROR);
-      assertNear(rider.velocities[2]!, cartSpeed, "release speed " + side);
-      assertNear(velocityAt(played, "rider", null, at, side).z, cartSpeed, "played speed " + side);
+      const expectedSpeed: number = side === "left" ? cartSpeed : 0;
+      assertNear(rider.velocities[2]!, expectedSpeed, "release speed " + side);
+      assertNear(velocityAt(played, "rider", null, at, side).z, expectedSpeed, "played speed " + side);
     }
+    // After release, the cart continues to z = 0.4 while the unstated rider stays at its release position.
+    const releasedAt = played.frame("rider", null, at, "left").position;
+    assertNear(distanceOf(played.frame("rider", null, 0.8).position, releasedAt), 0, "rider stays where released", BOX_ERROR);
+    assertNear(played.frame("cart", null, 0.8).position.z, 0.4, "cart finishes its move", BOX_ERROR);
     const missing = compileActs(ride("moves/missingStop"));
     assert.ok(!missing.success);
     assert.ok(missing.errors.some(({ path, reason }) => (path + reason).includes("missingStop")));

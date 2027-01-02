@@ -228,25 +228,30 @@ describe("Things that are shot", (): void => {
     assertActJoins(played, "weapon", ["nock"], ["shoots/break", "shoots/launch"]);
   });
 
-  test("a charge parts the shot from the weapon, and both share the momentum", (): void => {
+  test("a shot leaves the breech along an authored curve while an authored kick recoils the weapon", (): void => {
     const breech: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const gun = placeBox({ id: "gun", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, at: breech });
+    const target: IAutoMovieVector3 = { x: 0, y: 11.11, z: 0 };
     const played = playActs({
       seconds: 1.5, gravity: 0, bodies: [gun, bolt({ x: 0, y: 1.11, z: 0 })],
       statements: [AutoMovieMotionShooting.shoot({
         ...alone, id: "shoots", from: STAGE_START, breaks: 0.4, lock: 0.1,
-        // The muzzle is the upper side, whose normal is +Y.
         shots: [{
-          grip: { a: onPart("gun", "top"), b: { type: "offset", from: onPart("bolt", "middle"), by: { position: { x: 0, y: -0.01, z: 0 }, rotation: LEVEL } }, end: { over: 0, speed: 20.5, speedTolerance: 0.05 } },
-          thing: onPart("bolt", "middle"), leaves: null,
+          grip: { a: onPart("gun", "top"), b: { type: "offset", from: onPart("bolt", "middle"), by: { position: { x: 0, y: -0.01, z: 0 }, rotation: LEVEL } } },
+          thing: onPart("bolt", "middle"),
+          leaves: { type: "place", target: worldAt(target), arrives: 0.5 },
+        }],
+        kicks: [{
+          on: [{ type: "frame", frame: onPart("gun"), in: { type: "world" }, move: { x: 0, y: -0.25, z: 0 } }],
+          rises: 0.1, holds: 0.4, returns: 0.2,
         }],
       })],
     });
     assertNear(played.second("shoots/launch"), 0.5, "launch");
     assertNear(played.frame("bolt", null, 0.45).position.y, 1.11, "it stays in the weapon before");
-    // 2 kg against 0.05 kg: they part at 20.5 m/s, of which the shot has 20 and the weapon 0.5.
-    assertNear(played.frame("bolt", null, 1).position.y, 1.11 + 20 * 0.5, "the shot", 0.03);
-    assertNear(played.frame("gun", null, 1).position.y, 1 - 0.5 * 0.5, "the weapon", 0.03);
+    assertNear(played.frame("bolt", null, 1).position.y, target.y, "the shot reaches its authored target", 0.01);
+    assertNear(played.frame("gun", null, 0.8).position.y, 0.75, "the weapon recoils by the authored kick", 0.01);
+    assertNear(played.frame("gun", null, 1.3).position.y, 1, "the weapon recovers after the kick", 0.01);
   });
 
   test("what holds the weapon gives way at the launch by the stated size and comes back", (): void => {

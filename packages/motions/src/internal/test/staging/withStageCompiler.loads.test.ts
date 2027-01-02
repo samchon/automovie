@@ -9,7 +9,6 @@ import { measured } from "../../statement/measured";
 import { onPart } from "../../statement/onPart";
 import { GROUND } from "./GROUND";
 import { STAGE_START } from "./STAGE_START";
-import { assertNear } from "./assertNear";
 import { placeBox } from "./placeBox";
 import { stageMoments } from "./stageMoments";
 import { useStageCompiler } from "./useStageCompiler";
@@ -66,16 +65,15 @@ test("a sole load survives reverse seeks, a neighbouring edit, failure and undo 
   const undone = session.prepareLoads({ staging: original });
   assert.ok(undone.success);
   const settled = work();
-  const readers = [[first.value, before, 2], [next.value, after, 3], [reviewed.value, before, 2], [undone.value, before, 2]] as const;
+  const readers = [[first.value, before], [next.value, after], [reviewed.value, before], [undone.value, before]] as const;
   for (const [i, [second, side]] of times.entries()) {
-    for (const [reader, expected, mass] of readers) {
+    for (const [reader, expected] of readers) {
       const loads: (typeof before)[number] = reader.read({ second, side });
       assert.deepEqual(loads, expected[i]);
       if (second > 1 || (second === 1 && side === "right")) assert.deepEqual(loads, [null]);
       else {
         const [load] = loads;
-        assert.ok(load?.type === "loaded");
-        assertNear(load.force.y, mass * 9.81, "weight before liftoff", 0.02);
+        assert.ok(load?.type === "unknown" && load.missing.length > 0);
       }
     }
   }

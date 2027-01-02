@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
+import { AutoMovieMotionTravel } from "../../../primitives/passage/AutoMovieMotionTravel";
 import { ORIGIN } from "../../statement/ORIGIN";
 import { UNSTATED } from "../../statement/UNSTATED";
 import { onPart } from "../../statement/onPart";
@@ -32,10 +33,20 @@ test.each([0, 0.25])("a wrist moving at %d m/s carries both spheres", (speed): v
       const played = playActs({
         seconds: 1, gravity: 0, compiler,
         bodies: [movingSphere("wrist", radius, 0, speed), movingSphere("ball", radius, x, speed)],
-        statements: [AutoMovieMotionContact.hold({
-          id: "lies", from: STAGE_START, a: onPart("ball", "middle"),
-          b: shifted(onPart("wrist", "middle"), { x }), lead: 0, lasts: null, stance: UNSTATED,
-        })],
+        statements: [
+          ...(speed === 0 ? [] : [AutoMovieMotionTravel.go({
+            id: "carries", from: STAGE_START, body: "wrist", frame: onPart("wrist"),
+            marks: [
+              { at: 0, velocity: { ...ORIGIN, z: speed } },
+              { at: 1, z: speed, velocity: { ...ORIGIN, z: speed } },
+            ],
+            faces: "keyed", lasts: null,
+          })]),
+          AutoMovieMotionContact.hold({
+            id: "lies", from: STAGE_START, a: onPart("ball", "middle"),
+            b: shifted(onPart("wrist", "middle"), { x }), lead: 0, lasts: null, stance: UNSTATED,
+          }),
+        ],
       }, (read) => JSON.stringify({ speed, gap, sides: traceContact(read, [0, 1], { wrist: ["middle"], ball: ["middle"] }) }));
       for (const id of ["wrist", "ball"])
         assert.equal(played.frame(id, "middle", 1, "left").position.z, speed, JSON.stringify({ id, speed, gap }));
