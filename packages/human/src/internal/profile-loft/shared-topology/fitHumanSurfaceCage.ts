@@ -32,8 +32,10 @@ export function fitHumanSurfaceCage(
   const faces: IQuad[] = [];
   const pinned: Set<number> = new Set();
   const creases: [number, number][] = [];
+  const openBoundaries: ReadonlySet<string> | undefined =
+    direct.openBoundaries && new Set(direct.openBoundaries);
   const edgeCount = (name: string, loop: Int32Array): number =>
-    direct.openBoundaries?.has(name) ? loop.length - 1 : loop.length;
+    openBoundaries?.has(name) ? loop.length - 1 : loop.length;
   const boundary: Map<number, number> = new Map();
   const key = (a: number, b: number): number => Math.min(a, b) * n + Math.max(a, b);
   for (const [name, ids] of Object.entries(direct.boundaries!)) {

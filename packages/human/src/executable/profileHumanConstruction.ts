@@ -55,7 +55,13 @@ export function profileHumanConstruction(
     phase("normals");
     const normals = smoothSkinNormals(mesh.positions, mesh.indices);
     phase("materialized");
-    return { ...mesh, input: parameters, normals, diagnostics: surface.value.options.diagnostics ?? [] };
+    return {
+      ...mesh,
+      ...(mesh.openBoundaries && { openBoundaries: new Set(mesh.openBoundaries) }),
+      input: parameters,
+      normals,
+      diagnostics: surface.value.options.diagnostics ?? [],
+    };
   } finally {
     compiler.close();
   }

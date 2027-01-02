@@ -64,6 +64,8 @@ export function markHumanShape(
   if (surface?.boundaries) {
     const lines = asks("boundary");
     const rows = asks("boundary/point");
+    const openBoundaries: ReadonlySet<string> | undefined =
+      surface.openBoundaries && new Set(surface.openBoundaries);
     if (lines || rows) for (const [name, ids] of Object.entries(surface.boundaries)) {
       const points: number[] = [];
       for (const [index, v] of ids.entries()) {
@@ -82,7 +84,7 @@ export function markHumanShape(
       if (lines) {
         // A web, nail bank or margin can have both ends on the same
         // closed loop. Joining these ends invents a chord across the skin.
-        const closed = !surface.openBoundaries?.has(name);
+        const closed = !openBoundaries?.has(name);
         marks.push({
           path: name, kind: "boundary", label: name, color: 0x00866d, flagged: false, anchor: null,
           shape: { type: "polyline", points, closed },

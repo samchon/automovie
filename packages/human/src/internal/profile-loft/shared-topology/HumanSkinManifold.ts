@@ -691,7 +691,7 @@ export class HumanSkinManifold {
       positions,
       indices,
       boundaries: this.boundaries,
-      openBoundaries: this.openBoundaries,
+      openBoundaries: [...this.openBoundaries].sort(),
       parts,
       owners,
       charts,

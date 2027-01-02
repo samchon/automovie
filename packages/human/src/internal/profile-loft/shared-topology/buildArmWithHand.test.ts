@@ -153,7 +153,7 @@ function hand(name: "averageWoman" | "averageMan" | "child" | "heavyMan", revers
     const common = [...one].filter((v) => other.has(v));
     const path = mesh.boundaries![`${first}.web`]!;
     assert.deepEqual(new Set(path), new Set(common));
-    assert.ok(mesh.openBoundaries!.has(`${first}.web`));
+    assert.ok(mesh.openBoundaries!.includes(`${first}.web`));
     const web = common.map((v) => points[v]!);
     const gap = spans[i]!.min - spans[i - 1]!.max;
     const detail = Math.max(sketches[first]!.detail, sketches[second]!.detail);
