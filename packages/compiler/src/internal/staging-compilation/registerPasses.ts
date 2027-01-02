@@ -2,6 +2,7 @@ import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
+  IAutoMovieResolvedFrame,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
@@ -496,6 +497,11 @@ export function registerPasses(
       ? AutoMovieKinematicsPhaseCut.bindAttachments(pairs)
       : AutoMovieKinematicsPhaseCut.cut;
     const recordedFlight = plainFlight(context);
+    // Only a projection, including one nested in a derived frame, needs prepared surfaces.
+    function projects(frame: IAutoMovieResolvedFrame): boolean {
+      return frame.type === "derived" &&
+        (frame.rule.type === "projected" || frame.of.some(projects));
+    }
     const recordedLoose = simulateLoose(context);
     const prepareContextSurfaces = surfaces(context);
     let wrapped: Map<object, object> | undefined;
@@ -636,7 +642,8 @@ export function registerPasses(
       findWay,
       foldMotion: AutoMovieKinematicsMotionFolding.fold,
       sweepTree: AutoMovieKinematicsTreeSweep.sweep,
-      placeFrames: (props) => AutoMovieKinematicsFrameReading.place(wrapStage(props)),
+      placeFrames: (props) =>
+        AutoMovieKinematicsFrameReading.place(props.frames.some(projects) ? wrapStage(props) : props),
       prepareSurfaces: wrapStage,
       tell: () => undefined,
     };
