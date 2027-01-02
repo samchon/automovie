@@ -21,12 +21,6 @@ const RAD: number = Math.PI / 180;
 const DEG: number = 180 / Math.PI;
 const IDENTITY_ROTATION: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const ZERO_VEC: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const RESOLVED_CHAIN_CACHE = new WeakMap<
-  IAutoMovieResolvedRig,
-  Map<string, solveTwoBoneIK.IResolvedChain | null>
->();
-
-const Q_SCRATCH: Float64Array = new Float64Array(4);
 
 function composeTf(
   a: IAutoMovieRigidTransform,
@@ -106,6 +100,7 @@ function stepLinkFrame(
     qz = pqw * frz + frw * pqz + pqx * fry - pqy * frx;
     qw = pqw * frw - pqx * frx - pqy * fry - pqz * frz;
   }
+  const qScratch: Float64Array = new Float64Array(4);
   if (motion.type === "axes") {
     const axes = motion.axes;
     for (let i: number = 0; i < axes.length; ++i) {
@@ -128,13 +123,13 @@ function stepLinkFrame(
           angle * dx,
           angle * dy,
           angle * dz,
-          Q_SCRATCH,
+          qScratch,
           0,
         );
-        const bx: number = Q_SCRATCH[0]!;
-        const by: number = Q_SCRATCH[1]!;
-        const bz: number = Q_SCRATCH[2]!;
-        const bw: number = Q_SCRATCH[3]!;
+        const bx: number = qScratch[0]!;
+        const by: number = qScratch[1]!;
+        const bz: number = qScratch[2]!;
+        const bw: number = qScratch[3]!;
         const nx: number = qw * bx + bw * qx + qy * bz - qz * by;
         const ny: number = qw * by + bw * qy + qz * bx - qx * bz;
         const nz: number = qw * bz + bw * qz + qx * by - qy * bx;
@@ -163,11 +158,11 @@ function stepLinkFrame(
     const swy: number = bxVal * sy + byVal * cry;
     const swz: number = bxVal * sz + byVal * crz;
     if (swx !== 0 || swy !== 0 || swz !== 0) {
-      AutoMovieGeometryRotationVectorOperations.turnOfVector(swx, swy, swz, Q_SCRATCH, 0);
-      const bx: number = Q_SCRATCH[0]!;
-      const by: number = Q_SCRATCH[1]!;
-      const bz: number = Q_SCRATCH[2]!;
-      const bw: number = Q_SCRATCH[3]!;
+      AutoMovieGeometryRotationVectorOperations.turnOfVector(swx, swy, swz, qScratch, 0);
+      const bx: number = qScratch[0]!;
+      const by: number = qScratch[1]!;
+      const bz: number = qScratch[2]!;
+      const bw: number = qScratch[3]!;
       const nx: number = qw * bx + bw * qx + qy * bz - qz * by;
       const ny: number = qw * by + bw * qy + qz * bx - qx * bz;
       const nz: number = qw * bz + bw * qz + qx * by - qy * bx;
@@ -182,13 +177,13 @@ function stepLinkFrame(
         twist * ax,
         twist * ay,
         twist * az,
-        Q_SCRATCH,
+        qScratch,
         0,
       );
-      const bx: number = Q_SCRATCH[0]!;
-      const by: number = Q_SCRATCH[1]!;
-      const bz: number = Q_SCRATCH[2]!;
-      const bw: number = Q_SCRATCH[3]!;
+      const bx: number = qScratch[0]!;
+      const by: number = qScratch[1]!;
+      const bz: number = qScratch[2]!;
+      const bw: number = qScratch[3]!;
       const nx: number = qw * bx + bw * qx + qy * bz - qz * by;
       const ny: number = qw * by + bw * qy + qz * bx - qx * bz;
       const nz: number = qw * bz + bw * qz + qx * by - qy * bx;
@@ -455,22 +450,13 @@ export namespace solveTwoBoneIK {
       readonly sites: readonly string[];
     },
   ): IResolvedChain | null {
-    const cacheKey: string = `${spec.upper}\0${spec.bend}\0${spec.end}\0${spec.pole.x},${spec.pole.y},${spec.pole.z}\0${spec.sites.join("\x01")}`;
-    let perRig = RESOLVED_CHAIN_CACHE.get(rig);
-    if (perRig !== undefined && perRig.has(cacheKey)) return perRig.get(cacheKey)!;
     const linkIndex = new Map<string, number>();
     for (let i: number = 0; i < rig.links.length; ++i) linkIndex.set(rig.links[i]!.id, i);
     const upperLink: number | undefined = linkIndex.get(spec.upper);
     const bendLink: number | undefined = linkIndex.get(spec.bend);
     const endLink: number | undefined = linkIndex.get(spec.end);
-    if (upperLink === undefined || bendLink === undefined || endLink === undefined) {
-      if (perRig === undefined) {
-        perRig = new Map();
-        RESOLVED_CHAIN_CACHE.set(rig, perRig);
-      }
-      perRig.set(cacheKey, null);
+    if (upperLink === undefined || bendLink === undefined || endLink === undefined)
       return null;
-    }
 
     const restValues: Float64Array = Float64Array.from(rig.coordinates, ({ rest }) => rest);
     const restPose: IAutoMovieResolvedPose.IBody = {
@@ -539,7 +525,7 @@ export namespace solveTwoBoneIK {
     const e3: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(e1, e2);
     const vUnit: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(vLocal, 1 / lowerLength);
 
-    const result: IResolvedChain = {
+    return {
       upper: spec.upper,
       upperLink,
       bendLink,
@@ -561,12 +547,6 @@ export namespace solveTwoBoneIK {
       sites,
       coupledFollowers,
     };
-    if (perRig === undefined) {
-      perRig = new Map();
-      RESOLVED_CHAIN_CACHE.set(rig, perRig);
-    }
-    perRig.set(cacheKey, result);
-    return result;
   }
 
   /**

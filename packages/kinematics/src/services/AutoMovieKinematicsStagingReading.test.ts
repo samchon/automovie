@@ -205,7 +205,7 @@ describe("Reading of a staging", (): void => {
     assert.deepEqual([sites(0), sites(1), sites(6)], [[2], [3], [2]]);
   });
 
-  test("a body names the loose parts that shall be simulated, and says nothing where it names none", (): void => {
+  test("a body rejects loose dynamics simulates entries as unsupported and accepts empty or omitted lists", (): void => {
     const staging: IAutoMovieStaging = stageCord([START]);
     const wish = (simulates?: readonly string[]): IAutoMovieStaging => ({
       ...staging,
@@ -214,8 +214,11 @@ describe("Reading of a staging", (): void => {
     const of = (read: IAutoMovieResolvedStaging): readonly number[] | undefined => read.bodies.find(({ id }) => id === "line")!.simulates;
     assert.equal(of(acceptStaged(readStaged(wish()))), undefined);
     assert.deepEqual(of(acceptStaged(readStaged(wish([])))), []);
-    assert.deepEqual(of(acceptStaged(readStaged(wish(["cord"])))), [0]);
-    assert.deepEqual(refuseStaged(readStaged(wish(["cord", "post"]))).map(({ kind, segments }) => [kind, ...segments.slice(-2)]), [["reference", "simulates", 1]]);
+    assert.deepEqual(refuseStaged(readStaged(wish(["cord"]))).map(({ kind, segments }) => [kind, ...segments.slice(-2)]), [["unsupported", "simulates", 0]]);
+    assert.deepEqual(refuseStaged(readStaged(wish(["cord", "post"]))).map(({ kind, segments }) => [kind, ...segments.slice(-2)]), [
+      ["unsupported", "simulates", 0],
+      ["unsupported", "simulates", 1],
+    ]);
   });
 
   test("the order of the statements changes neither one of them nor its moments", (): void => {
@@ -587,9 +590,16 @@ describe("Reading of a staging", (): void => {
       number({ type: "range", coordinate: { body: "walker", of: "upper-0", axis: "turn" }, share: 0.25 }),
       // Opposite hips stand 0.8 m apart.
       number({ type: "length", from: body("upper-0"), to: body("upper-3"), share: 0.5 }),
-      number({ type: "pendulum", as: "time", length: 0.4, share: 2 }), number({ type: "pendulum", as: "speed", length: 0.4, share: 2 }),
       number(table), number(table, 0.5), number(table, -3), number(table, 9),
-    ], [-30, 0.4, 2 * Math.sqrt(0.4 / 9.81), 2 * Math.sqrt(0.4 * 9.81), 7, 15, 10, 30], 1e-4);
+    ], [-30, 0.4, 7, 15, 10, 30], 1e-4);
+    for (const as of ["time", "speed"] as const) {
+      const rejected = readStaged(stageSixLegged([
+        START,
+        { type: "keys", id: "bends", body: "walker", pace: { type: "keyed" }, keys: [{ at: at("start"), values: [{ of: "upper-0", axis: "turn", value: { type: "pendulum", as, length: 0.4, share: 2 } }] }] },
+      ]));
+      assert.equal(rejected.success, false);
+      if (!rejected.success) assert.ok(rejected.errors.some((e) => e.kind === "unsupported"));
+    }
   });
 
   test("a tabled and a drawn share of a length are the same part of a small and of a large body", (): void => {
@@ -647,7 +657,7 @@ describe("Reading of a staging", (): void => {
     assert.ok(refuseStaged(read(0)).some(({ segments }) => segments.includes("tolerance")));
   });
 
-  test("a base takes over in seconds that depend on the body, or until a moment", (): void => {
+  test("a base takes over in seconds from a geometric body measure or until a moment, and rejects pendulum timing", (): void => {
     const bend = (ramp: IAutoMovieStagingBase["ramp"]): readonly [IAutoMovieResolvedStaging, IAutoMovieResolvedStatement] => {
       const read: IAutoMovieResolvedStaging = acceptStaged(readStaged(stageSixLegged([START, {
         type: "base", id: "bends", body: "walker", during: { type: "interval", from: at("start"), to: null }, pace: { type: "keyed" }, ramp,
@@ -655,9 +665,18 @@ describe("Reading of a staging", (): void => {
       }])));
       return [read, read.statements.at(-1)!];
     };
-    const [, { statement: swung, moments: named }] = bend({ type: "pendulum", as: "time", length: 0.4, share: 2 });
-    assert.ok(swung.type === "base" && typeof swung.ramp === "number");
-    near([swung.ramp], [2 * Math.sqrt(0.4 / 9.81)], 1e-4);
+    const rejected = readStaged(stageSixLegged([START, {
+      type: "base", id: "bends", body: "walker", during: { type: "interval", from: at("start"), to: null }, pace: { type: "keyed" },
+      ramp: { type: "pendulum", as: "time", length: 0.4, share: 2 },
+      keys: [{ at: at("start"), values: [{ of: "upper-0", axis: "turn", value: 10 }] }],
+    }]));
+    assert.equal(rejected.success, false);
+    if (!rejected.success) assert.ok(rejected.errors.some((e) => e.kind === "unsupported"));
+    const [, { statement: sized, moments: named }] = bend({
+      type: "length", from: { type: "body", body: "walker", frame: "upper-0" }, to: { type: "body", body: "walker", frame: "upper-3" }, share: 0.5,
+    });
+    assert.ok(sized.type === "base" && typeof sized.ramp === "number");
+    near([sized.ramp], [0.4], 1e-9);
     const [read, { moments, from, to }] = bend(at("start", 0.5));
     assert.equal(moments.length, named.length + 1);
     const over: number = moments.at(-1)!;

@@ -28,7 +28,6 @@ import type { ILooseLeg } from "../loose-running/ILooseLeg";
 import { bodiesOfRequest } from "../loose-running/bodiesOfRequest";
 import { legsOfRuns } from "../loose-running/legsOfRuns";
 import { loadRuns } from "../loose-running/loadRuns";
-import { playRuns } from "../loose-running/playRuns";
 import { standBase } from "../piece-joining/standBase";
 import { layBase } from "../root-carrying/layBase";
 import { prepareRoots } from "../root-carrying/prepareRoots";
@@ -39,7 +38,6 @@ import { stretchTimes } from "../schedule-setting/stretchTimes";
 import { bindOrder } from "../solve-order/bindOrder";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { nameSwings } from "../span-correcting/nameSwings";
-import { strikesAt } from "../strike-resolving/strikesAt";
 import { bindPoses } from "../target-solving/bindPoses";
 import { leadTargets } from "../target-solving/leadTargets";
 import { prepareTargetBodies } from "../target-solving/prepareTargetBodies";
@@ -287,7 +285,6 @@ export function playSteps(
     timed.tracks.length === 0 &&
     timed.curved.length === 0 &&
     state.wanted.length === 0 &&
-    strikesAt(timed).size === 0 &&
     timed.passes.canPlayBase?.(timed.staging, declared.passes.checkBase) === true;
   const canPlayBase: boolean = keyed && canPlayKeyed;
   const bases = canPlayBase ? baseSteps(timed, fixed) : null;
@@ -487,7 +484,6 @@ export function playSteps(
     /** Run what waits for a step. */
     const finish = (step: number): void => {
       known[step] = movement.outside;
-      movement = playRuns(timed, movement, step, leg);
       done.add(step);
       end = endOf();
     };

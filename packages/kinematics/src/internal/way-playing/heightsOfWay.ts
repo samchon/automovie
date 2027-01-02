@@ -10,7 +10,6 @@ import type {
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IPasses } from "../leg-solving/IPasses";
-import { deckUnderWay } from "./deckUnderWay";
 import { rigidFrameLink } from "./rigidFrameLink";
 
 /**
@@ -75,36 +74,26 @@ export function heightsOfWay(
     );
     return { course: plain, heights: null };
   }
-  const bodies: readonly number[] = staging.bodies.flatMap(({ id }, body) => (onto.includes(id) ? [body] : []));
   const grounds: readonly IAutoMovieEnvironmentGroundGeometry[] = followed.flatMap(({ stated }) => stated);
-  const decks: readonly AutoMovieKinematicsPathLaying.IDeck[] = followed.flatMap(({ body, stated }) => {
-    if (stated.length > 0) return [];
-    const deck: AutoMovieKinematicsPathLaying.IDeck | string = deckUnderWay({
-      passes,
-      staging,
-      route,
-      body,
-      onto: bodies,
-    });
-    if (typeof deck !== "string") return [deck];
+  for (const { body, stated } of followed) {
+    if (stated.length > 0) continue;
     const { id } = staging.bodies[body]!;
     passes.tell(
       stagingFinding({
         kind: "uncalculated",
         segments: ["course", "onto"],
         value: id,
-        expected: "A ground, or one open cord between two still holds that carries what moves here alone",
-        reason: `${id} states no ground, and its loose part hangs as it is loaded. ${deck} The way takes no height from it.`,
-        fix: "State the rise of each piece over the loaded deck, or name a body with a ground.",
+        expected: "An authored ground geometry",
+        reason: `${id} states no ground, and gravity-loaded hanging cord decks are excluded from Kinematics. The way takes no height from it.`,
+        fix: "State the rise of each piece over the deck, or name a body with an authored ground.",
       }),
     );
-    return [];
-  });
-  return grounds.length === 0 && decks.length === 0
+  }
+  return grounds.length === 0
     ? { course: plain, heights: null }
     : {
         course,
-        heights: { grounds, ...(decks.length > 0 ? { decks } : {}), span: spanOnGround(passes, staging, frame) },
+        heights: { grounds, span: spanOnGround(passes, staging, frame) },
       };
 }
 

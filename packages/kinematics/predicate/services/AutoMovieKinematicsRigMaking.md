@@ -2,151 +2,25 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[AutoMovieKinematicsRigMaking.siteNames](../../src/services/AutoMovieKinematicsRigMaking.ts) delegates naming to [siteNames](../../src/internal/rig-making/siteNames.ts). [modelRig](../../src/internal/rig-making/modelRig.ts) passes frame keys and contact ids. [environmentRig](../../src/internal/rig-making/environmentRig.ts) passes ground and riding links with escaped anchor paths. Both reserve all literal names before moving any site whose id already names a link. A literal x#contact therefore retains its spelling even when x is both a link and a contact. [evaluateEnvironmentAxisChanges](../../../compiler/src/internal/staging-compilation/evaluateEnvironmentAxisChanges.ts) uses the same rule for direct point references and leaves explicit surface selectors to [resolveBodyFrame](../../src/internal/staging-reading/resolveBodyFrame.ts). No motion or rig type selects a naming exception.
+`siteNames` delegates to `siteNamesModule.siteNames` (`src/internal/rig-making/siteNames.ts`), mapping published site names and adding `#contact` when a name collides with a link. It is a generic naming utility with no mass, gravity, equilibrium, or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: Reviewed and applied. [siteNames](../../src/internal/rig-making/siteNames.ts) reads each supplied iterable once. A noncolliding name requires zero suffix probes. [evaluateEnvironmentAxisChanges](../../../compiler/src/internal/staging-compilation/evaluateEnvironmentAxisChanges.ts) skips selectors and non-environment frames before asking for the map.
-- Direct calculation: Reviewed and applied. Membership in the reserved and published sets decides the first free spelling.
-- Solving: Reviewed and inapplicable. No geometry or motion unknowns enter a string lookup.
-- Decomposition: Reviewed and applied. Links and literal names constrain the whole rig. Other rigs share no reservations.
-- Bounds: Reviewed and applied. For L distinct links and P distinct published ids at most L + 2P names are reserved at any step. Each successive suffix is strictly longer, so at most L + 2P + 1 candidate probes per collision suffice. String construction cost also depends on the lengths of these candidates.
-- Simplification: Reviewed and applied. One map entry per distinct literal replaces separate collision searches by each contact consumer in [modelSites](../../src/internal/rig-making/modelSites.ts) and [modelSheets](../../src/internal/rig-making/modelSheets.ts).
-- Approximation: Reviewed and inapplicable. Map keys compare complete strings. No suffix parsing, rounding or fitting occurs.
+- Demand: One Set of links and one Map of names are built; only colliding names are suffixed.
+- Direct calculation: Names are assigned by direct membership tests.
+- Solving: No solve or simulation.
+- Decomposition: Each published name is disambiguated independently.
+- Bounds: Suffixing increments until a free name is found; no numeric tolerance.
+- Simplification: Set lookup avoids repeated scans; literal names take precedence.
+- Approximation: Exact string mapping.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-[modelRig](../../src/internal/rig-making/modelRig.ts) stores the mapping on its tree for [siteId](../../src/internal/rig-making/siteId.ts). [environmentRig](../../src/internal/rig-making/environmentRig.ts) allocates point ids from the ordered riding links and escaped anchor paths. It uses the same allocation to write point sites, reserve their names before allocating surfaces and publish the inverse site-to-path record in `publishedPoints`. A changed link or literal can displace another point, so each new rig resolves the complete set together. Undo with the original inputs restores the same spellings. [entryFrameNames](../../src/internal/staging-reading/entryFrameNames.ts) caches resolved frames by role within one reading. Playback reads resolved indices.
-
-[installStaging](../../../compiler/src/internal/staging/installStaging.ts) calls [evaluateEnvironmentAxisChanges](../../../compiler/src/internal/staging-compilation/evaluateEnvironmentAxisChanges.ts) during compilation. It reads the selected rig's record directly, including an empty record. Only an absent record triggers legacy allocation from links and base anchors, filtered to actual point sites. Both paths share the result by body for the invocation, skip explicit surface selectors and use own keys. The timeline checks the resulting raw path against each applicable layout.
-
-The invocation-local map alone cannot establish reuse for unchanged legacy bodies across recompilations. Whether an unrelated edit or undo reaches that fallback again remains unresolved. Compiler must trace the retained admission dependencies through the selected rig and base layout and reuse the allocation when both remain unchanged.
-
-- satisfied: false
-
-# src/services/AutoMovieKinematicsRigMaking.ts#AutoMovieKinematicsRigMaking.drawn
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Measures how far each link's drawn surface extends outside its rig solids (metres, excluding loose parts) via `src/internal/rig-making/modelDrawn.ts` and `attachedParts`. Contains no motion-, action-, character-, or rig-specific branches. Delegates model tree construction and rigid/skinned surface clearance measurement to `@automovie/geometry` (`AutoMovieGeometryRigReadingOperations.modelTree`, `AutoMovieGeometrySurfaceClearanceOperations.measureDrawnClearance`). The links, parts and solids come from the model source and the rig given.
-
-Compiler calls `drawn` from `packages/compiler/src/internal/rig-reading/readModelDrawn.ts` and `packages/compiler/src/internal/session/part-model/createPartModelDrawnReader.ts`, each only when the offsets are asked for. Neither adds a rule of its own.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Demand: reviewed and applied. Filters out loose parts via `attachedParts(scene.parts, rig.loose ?? [])` before invoking geometry clearance measurement, and omits links with drawn parts but no solids, so neither is measured.
-- Direct calculation: reviewed and applied. Delegates directly to `@automovie/geometry`'s static rest-pose clearance measurement with zero pose solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run inside `drawn`.
-- Decomposition: reviewed and applied. Reuses `modelTree` and `linkParts` to partition parts by link before `@automovie/geometry` evaluates each link independently.
-- Bounds: reviewed and applied. In `packages/geometry/src/internal/surface-clearance/partOutside.ts` the greatest of three corner distances bounds a triangle for one convex solid. Take the least of those maxima across solids. Choosing the nearest solid separately at each corner loses a gap across the face. A zero face minimum cannot improve the maximum that starts at zero.
-- Simplification: reviewed and applied. `src/internal/rig-making/modelDrawn.ts` now populates `placedPartIds` directly in plain loops instead of nested spread/flat allocations.
-- Approximation: reviewed and applied. The offset is an upper bound and not the exact greatest distance. The distance to a convex solid is convex over a triangle, so no point of the triangle lies farther out than its farthest corner. That holds for each solid alone, and the least of these bounds over the solids of a link stays a bound. What cannot be measured is `Infinity` and never a small number.
-
-In `packages/geometry/src/internal/surface-clearance/skinDrawn.ts` each corner of a skinned triangle belongs to the link with its greatest weight. A triangle counts whole for every link that owns one of its corners. The other corners are placed by the rest frame of the link for which they are measured. So a skin that crosses a gap between the solids of two links gives both of them an offset, although each corner lies inside the solid of its own link. A triangle with a missing corner is `Infinity` away. A skin over rigid parts names its links by these parts. The bound holds at rest and says nothing about a bent skin, and Geometry states this at the function.
-
-For links with several solids `unionOutside.ts` reads the later solids only at the corners of triangles that no earlier solid holds. A triangle with the bound 0 cannot be lowered, so the result is the same. Only readers that cannot fail take this way. Every other reader keeps the full table and its order of queries.
-
-How much that saves depends on how early a solid holds each corner and is not bounded here.
-
-[prepareOutside](../../../geometry/src/internal/surface-clearance/prepareOutside.ts) marks its own bounded cylinder and sphere readers. The [two-point branch](../../../geometry/src/internal/shape-separation/separateCores.ts) calls [boundSphereSeparation](../../../geometry/src/internal/shape-separation/boundSphereSeparation.ts), which writes the gap directly or through the grid calculation before delivery. It needs no previous support. For cylinders with inverse quaternion components of magnitude at most one, two cross products and translation produce at most 14 input magnitudes per component before rounding. The bound of `Number.MAX_VALUE / 64` leaves room for both norms. `unionOutside` checks transformed components even at unused vertices. A general hull solve can refuse, so these queries retain the original order.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Delegates surface clearance to `@automovie/geometry` with no global caches or `WeakMap`, requiring zero playback solves. Passing prebuilt `modelTree`/`linkParts` from `model` into `drawn` was reviewed and rejected because monorepo callers (`packages/compiler/src/internal/rig-reading/readModelDrawn.ts:68` and `packages/compiler/src/internal/session/part-model/createPartModelDrawnReader.ts:46`) invoke `drawn` lazily in a separate demand-gated Compiler pass only when drawn-surface clearance is needed, never paired synchronously with `model`.
-
-Geometry's `linkSolids` prepares one distance reader per measurable solid. `measureDrawnClearance` shares these readers with `skinDrawn` and selects the matching solid ids or all link solids for each rigid part. The active face list and vertex column in `unionOutside` belong to one part. Nothing outlives the call, so an edit, an undo or a failed read leaves nothing behind.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsRigMaking.ts#AutoMovieKinematicsRigMaking.dressing
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Builds an unadmitted `IMade` rig for a multi-layer garment dressing (one loose sheet per sewn layer in innermost-first order, carrying garment sites and attached solids) via `src/internal/rig-making/dressingRig.ts`. Contains no motion-, action-, character-, or rig-specific branches. Delegates garment sheet construction and empty root inertia to `@automovie/physics` (`AutoMoviePhysicsGarmentSheet.write`, `AutoMoviePhysicsLinkInertia.combine`) and part naming to `@automovie/geometry` (`AutoMovieGeometryGarment.namePart`). The layers, their order and their sites come from the garment given. A sheet name that an earlier layer holds is extended until it is free, and a fastened closure or a folded site is told by a warning.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Demand: reviewed and applied. Skips unsewn layers (`topology === null`) with a `missing` finding while continuing to build remaining layers, and omits `loose`, `ties`, and `carries` fields when empty.
-- Direct calculation: reviewed and applied. Assembles sheet topology, sewn point indices, sites, solids, and materials directly without solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run inside `dressing`.
-- Decomposition: reviewed and applied. Processes each garment layer sequentially in innermost-first order, delegating physics sheet creation to `@automovie/physics`.
-- Bounds: reviewed and not applicable. Exact discrete mesh/site assembly.
-- Simplification: reviewed and applied. `src/internal/rig-making/dressingRig.ts` maintains a mutable `taken` set (preventing duplicate `sheet.id` collisions across layers) and tracks prior layer IDs incrementally in `inner` (`inner.slice()`), so no layer searches the earlier ones again.
-- Approximation: reviewed and not applicable. Exact topological assembly.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Delegates sheet writing and link inertia to `@automovie/physics` with no global caches or `WeakMap`, requiring zero playback solves. `dressingRig.ts` creates its `taken` set and `inner` list inside the call, so an edit and its undo are built from the given garment alone.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsRigMaking.ts#AutoMovieKinematicsRigMaking.environment
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Builds an unadmitted `IMade` rig for an environment (static `ground` link plus optional parent-before-child moving `ridingPlaces` links, ground patch sites, anchors, obstacles, and materials) via `src/internal/rig-making/environmentRig.ts`. Contains no motion-, action-, character-, or rig-specific branches. Delegates rigid transforms, flat ground patches, and flat-patch region triangulation (`AutoMovieGeometryPlanarAreaOperations.triangulateRegion`) to `@automovie/geometry` (prior local ear-clipping triangulation has been retired). The links, ground patches, solids and materials come from the environment given.
-
-The [ground reader](../../../compiler/src/internal/rig-reading/readEnvironmentRig.ts) returns placement addresses and frames beside the rig, so the rig itself knows nothing of replacements. [The binder](../../../compiler/src/internal/session/part-model/resolveStagedReplacements.ts) selects a unique occurrence before Kinematics sees a replacement. For a missing or ambiguous address and for a second body on one placement it reports the claim and takes `replaces` off the body. `remainingObstacles` in `src/internal/staging-opening/readDeclaration.ts` then keeps the obstacle. `registerStaging.ts` hands Film the list of accepted claims, also when it is empty. [Film](../../../film/src/internal/staged/prepareStagedScene.ts) passes over a body without an accepted claim, so its placement never enters `placed` and stays drawn, lit and in the way.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Demand: reviewed and applied. Takes a dedicated fast path when `ridingPlaces.length === 0`, skipping riding-link ordering, prefix matching, and flat-patch triangulation completely.
-- Direct calculation: reviewed and applied. Converts collision shapes, grounds, anchors, and riding-place transforms directly in one pass without solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run inside `environment`.
-- Decomposition: reviewed and applied. Orders `ridingPlaces` parent-before-child via DFS (`orderRidingLinks`) and separates static ground solids from per-riding-link solids.
-- Bounds: reviewed and not applicable. Exact topological/geometric conversion delegated to `@automovie/geometry`.
-- Simplification: reviewed and applied. `src/internal/rig-making/environmentRig.ts` uses a `RideNode` path-segment prefix trie (`findRiding` is O(path length)) and delegates flat-patch triangulation with holes to `AutoMovieGeometryPlanarAreaOperations.triangulateRegion`.
-- Approximation: reviewed and not applicable. Exact transform composition and polygon triangulation.
-
-[readDeclaration](../../src/internal/staging-opening/readDeclaration.ts) removes from the ground and the riding links only the solids of an accepted claim. Where an authored path names a repeated child, Compiler replaces it by the path of the placement itself. That is the address under which `environment` lists the solids, so the same solids leave the ground. A body without a start of its own takes the rest frame of that placement. Both steps select and copy, and neither calculates a place anew.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Reuses `anchoredSolid`, `modelMaterials`, a `RideNode` prefix trie, `AutoMovieGeometryPlanarAreaOperations.triangulateRegion`, and `@automovie/geometry` transform preparers (`prepareCompose`, `prepareRelative`) per riding link with no global caches or `WeakMap`, requiring zero playback solves.
-
-[installRigReading](../../../compiler/src/internal/rig-reading/installRigReading.ts) projects the rig from the same ground record used for the placement lookup, so one request makes the rig once for both. A moved prop changes the placements of that record and gives a new start. The record of the rig stands behind it and compares its own value, so a staging that asks only for the rig keeps it when the ground solids are equal.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsRigMaking.ts#AutoMovieKinematicsRigMaking.garment
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Builds an unadmitted `IMade` rig for a standalone unworn garment (one loose sheet from flat laid pieces, sites, carried solids, and cloth materials, or `null` when `density` or `topology` is absent) via `src/internal/rig-making/garmentRig.ts`. Contains no motion-, action-, character-, or rig-specific branches. Delegates piece laying to `@automovie/geometry` (`AutoMovieGeometrySheetMeshOperations.layPieces`) and cloth properties/sheet/inertia to `@automovie/physics` (`AutoMoviePhysicsClothProperties.prepare`, `AutoMoviePhysicsGarmentSheet.write`, `AutoMoviePhysicsLinkInertia.combine`). The pieces, seams and sites come from the garment given, and a folded site is told by a warning.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Demand: reviewed and applied. Returns `{ success: false, value: null, errors }` immediately when `topology === null || density === null`, and skips `AutoMoviePhysicsClothProperties.prepare` when `cut.fabric` is already provided, so the density of a prepared cloth is not read again.
-- Direct calculation: reviewed and applied. Delegates flat piece layout and sheet writing directly without running cloth simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run inside `garment`.
-- Decomposition: reviewed and applied. Separates geometry layout (`@automovie/geometry`), physics cloth material/sheet construction (`@automovie/physics`), and kinematics site/solid wiring (`garmentSites`, `garmentSolids`).
-- Bounds: reviewed and applied. Emits a `missed` warning whenever flat layout seam gap exceeds `cloth.thickness`, as at a seam that joins two edges of unequal length.
-- Simplification: reviewed and applied. Reuses caller-supplied `cut.fabric` when present and builds the single-link rig directly.
-- Approximation: reviewed and not applicable. Exact flat-piece topological layout.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Reuses `cut.fabric` when already prepared by the caller, delegates sheet/cloth math to `@automovie/physics` and `@automovie/geometry` with no global caches or `WeakMap`, and requires zero playback solves. Every value of the rig is made from the arguments of the call, so an edit and its undo are built anew.
+`siteNames` is stateless and retains no cache; callers reuse its returned Map for one rig construction.
 
 - satisfied: true
 
@@ -154,85 +28,25 @@ Reuses `cut.fabric` when already prepared by the caller, delegates sheet/cloth m
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-In `src/internal/rig-making/modelSheets.ts`, loads and sites on one laid sheet use one `readCarryingPoints` reader in that sheet's frame. The first query walks the triangles directly. On the second query Geometry's `prepareCarryingPoints` takes a snapshot for this mesh and preserves input face order for ties. Only the weights leave the reader. The builder fills typed arrays for rest positions, triangle indices and thread directions directly in panel order. Each triangle takes its panel's thread vector, with no temporary list of tuples. The separate fan used in `sheetHold.ts` to project placed weights before laying exists only when an estimate needs the centre. A supplied accuracy needs the breadth and the measured diameter after laying. An omitted accuracy keeps the spacing estimate and Physics warning. For each sheet the same membership set classifies holds and sites. With one sheet and no rigid part, sites transfer directly without a contact index. The sheet and cord builders each keep a local `partPlace.reader` for their own loads. It takes a stated centre first, then indexes features in declaration order only until the first matching part. The sizing pass and the later mesh assignment read the same rest frame even for duplicate features. This source trace gives no runtime measurement.
-
-Compiles model products (`IModelSource`) into an unadmitted `IMade` rig (links, joints, couplings, sites, ends, loose springs/sheets/ropes/cords, materials, and symmetries) while collecting all declaration findings via `src/internal/rig-making/modelRig.ts`. Contains no motion-, action-, character-, or rig-specific branches. Delegates model tree construction and symmetry charting to `@automovie/geometry` (`AutoMovieGeometryRigReadingOperations.{modelTree,chartSymmetries}`) and drag normalization to `@automovie/physics` (`AutoMoviePhysicsFluidDrag.normalizeLinks`). Cord, sheet and beam laws come from `AutoMoviePhysicsCordMechanics` and its neighbours, and the course of a drawn cord from `AutoMovieGeometryCordCourseOperations`. Each builder reads only fields of the source, such as a stated matter, length, hold or beam. No branch reads the name of a model, body or part.
-
-Compiler asks for this rig in `packages/compiler/src/internal/rig-reading/readModelRig.ts`, and `partModelRig.ts` reaches the same builder for part models. Both receive the rig beside every error and warning, because `modelRig` goes on after each fault and sorts the findings once at its end.
+`model` delegates to `modelRig` (`src/internal/rig-making/modelRig.ts`), which builds pure kinematic links (`modelLinks` sets `mass: null` and places geometric solids and forms), declared joints (`tree.joints`, `modelStrengths`, `layHomes`), sites (`modelSites`, `modelWheels`), materials (`modelMaterials` without rolling-resistance physics), symmetries (`chartSymmetries`), and ends (`placeEnds`). It is generic across models and rigs, uses only Geometry and Interface, and performs zero mass, inertia, fluid-drag, cord/sheet, rolling-resistance, or elastic-beam physics calculations.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Skips re-running `linkParts` when `withoutParts` returns `source === whole` (zero limp parts), omits `loose` when empty, and runs only the feature sub-builders applicable to the compiled model source (`modelRig.ts`).
-- Direct calculation: reviewed and applied. Constructs rig links, joints, sites, loose items, and symmetries directly from compiled products without pose solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run inside `model`.
-- Decomposition: reviewed and applied. Separates rigid links from limp sheets/ropes/cords (`withoutParts`), delegates geometry/physics sub-steps to their owners, and builds independent rig facets while accumulating all findings.
-- Bounds: reviewed and applied. The thickness check uses half the bending length. For declared accuracy, Physics limits the diameter from the original panel areas and any measured breadth. Kinematics checks the diameter reported by Geometry after clamping and joining. An estimate cannot satisfy this request.
-- Simplification: reviewed and applied. `src/internal/rig-making/modelRig.ts` populates `taken` directly into a `Set` with plain loops (eliminating three spread/map allocations) and partitions `report` and `placed` findings into `errors` and `warnings` in a single pass instead of two `report.filter` scans.
-- Approximation: reviewed and applied to cords and sheets. The sheet declaration selects an explicit spacing estimate or a diameter bound over the entire motion. A hanging or guided cord becomes straight pieces. Physics chooses their number from the declared deviation and the curvature of each stretch. `AutoMoviePhysicsCordMechanics.chordError` then bounds the miss from above, and a warning gives that bound. Its proof needs the length of the curve that a piece replaces. `partCords.ts` therefore passes the greatest length along the way of one piece. It passed the greatest chord before, which is nearly zero where a piece of a coiled part holds a whole turn. In `modelCords.ts` every piece passes its length along the way, and a piece of a contact holds at most an eighth of half a turn.
-
-Several builders now follow the changed contracts of Physics. `modelCords.ts` and `partCords.ts` divide each stretch of a line by its own curvature, and a free end hangs straight. `modelSheets.ts` asks for the cell length and the density of a limp part before the part leaves its link, so a refused part stays rigid beside the sound ones. `modelSprings.ts` sends all sprung joints of a rig in one call, which reads the masses once for any number of beams, and makes no call without a beam. A joint whose beam is refused keeps its declared motion and does not swing, and each finding names the joint of its beam. `rigProperty.ts` adds the place in the declaration to every finding. `modelLosses.ts` no longer names a lost drag, because `normalizeLinks` reports each reason itself and `modelRig.ts` forwards it. A cord with several hanging spans tells once that it assumes a vertical axis, also where its first piece lies over a guide.
-
-The wind pushes a limb with the leaves that its beam declares. [modelLeaves](../../src/internal/rig-making/modelLeaves.ts) raises the drag of the link by the share that the leaves add to the area which Physics measures on its solids. That is exact at rest for a wind along the way in which the limb bends, and in proportion to the shown solids from any other side. A measured drag of the whole body holds the leaves already and stays. Where the limb shows no solid a warning tells that the wind passes its leaves. Before, the area was dropped without a finding. The weight that the density of a beam states beside that of the parts is not in the rig, because the compiled beam does not say over which length it counts, and [modelLosses](../../src/internal/rig-making/modelLosses.ts) names each such joint.
-Joints with three coordinates and ranges led by another joint now reach the rig from every kind of model. `coupledJoints.ts` therefore also names the joint that leads a `rangeBy`, so one that is held at 0 keeps the coordinate that the range reads. `assumedBorders.ts` reads the joints with their stated ranges and leaves out a ball that states its own border.
-
-A guide of the rig holds the centreline at its `radius`. `layGuided` in `modelCords.ts` therefore adds the clearance that the declaration states for the body, as Geometry does when it lays the line of the model. It read the bare radius before, so a line with a clearance lay closer in the rig than in the model and counted the difference as slack.
-
-A slack line over round guides hangs in the rig as in the model. `layGuided` asks `AutoMovieGeometryModel.layLine` for its contacts and free stretches, with the stops, the length and the `hangs` that the model reads. The slack lies in the named stretches and lengthens the contacts beside them. Each contact is bounded by the inverse of its radius and each stretch by `catenaryCurvature` at its own length. Before, every stretch was bounded with the whole slack, and the rest lengths spread it over all pieces, so neither the deviation nor the reported miss held.
-
-Where a hanging stretch leaves a guide at one end only, that place is found within a sixteenth of the deviation. The pieces keep fifteen sixteenths of it, so both together stay within the deviation, and the reported miss adds both. A line without a deviation takes a sixteenth of half its thickness. An infinite deviation is an accepted limit that limits nothing, so `limitOf` takes it as absent, and no difference of two infinities reaches Physics. A tight line has exact places and gives nothing away. A line whose slack is within the rounding of `fitLength` is laid tight too. Before, it hung by that rounding, and a taut vertical stretch of 10 m with a deviation of 1 mm was cut into about 5000 pieces. A line that is stretched at rest is shorter than its way by the same share in every piece.
-
-Where a stretch hangs between two guides, its two places depend on each other. `packages/geometry/src/internal/model-lines/departuresWithin.ts` encloses both of them. Over the whole box of arcs that are longer or shorter by a sixteenth of the tolerance it shows that the condition of touch changes its sign at both ends, so an exact pair lies in the box. With that bound the miss of such a stretch counts like that of any other one.
-
-Where Geometry cannot show the bound it tells `contact`, for the two places of a stretch or for a bend of more than a sixteenth of the tolerance on a guide between them. The rig then warns that the places are not shown to be right and names the miss as about, not up to. It does the same where a stretch cannot hang over all bodies that it meets. So an undecided case is never given as a bound. The fallback to the curve itself is not possible here, because the pieces are the product.
-
-A limp part is laid out in the cells of `AutoMoviePhysicsSheetMechanics.cellLength`. `sheetHold.ts` gives it the hold of a flat part from the corners of its one held site, cut off at the outline: the width of a level line, or of a patch across its pull, and the breadth of the sheet along it. A line that is not level has the width 0, because the whole weight can gather at its upper end. Its level share was taken before, which was no bound. A line that only rounding puts beside the outline lies on it, by the same distance with which Geometry finds the points that it holds. A sheet that nothing holds counts as lying on a point. Several holds, distinct joined panels and a curved or missed line have an unknown tension, so no hold is given and Physics takes the cells that serve every tension of a straight bend. The weight of a print is part of the spread mass, and only a stiff part (`weighsAtPlace.ts`) counts as a load at one place.
-
-`modelSheets.ts` hands the corners of every hold to `AutoMovieGeometrySheetMeshOperations.layHeldSheet`, and takes the held points of each hold from its answer. The mesh follows a straight hold, so the sheet bends from the line itself and not from a row of cells inside of it. A line is clamped over 1 / 262144 of the side of a square of the sheet's area.
-
-Without declared motion bounds the strip estimate uses the extent of a rectangle held along one whole level side. The Physics derivation is for a one-dimensional strip. Its clamp estimate does not bound all errors of a two-dimensional mesh. The cell factor at large depths comes from sampled values. `derivedFrom` in `sheetHold.ts` gives the least bending length covered by the strip calculation.
-
-| Rectangle on one whole level side | `derivedFrom` | Basis |
-| --- | --- | --- |
-| It leaves the line downward, level or at most 30 degrees upward | 0, so at any depth | The error of the clamp is proved below 11 times its width. The constant of the cells was calculated over a range of depths and is no proof for all of them |
-| It leaves the line more steeply | Its depth | The error of the clamp is proved below its width where the sheet is no deeper than its bending length |
-| It is less than 100 clamps deep, or a coordinate exceeds 500,000 sides | `Infinity` | The clamp is no small part of the depth, or rounding makes it wider |
-| The line lies inside of the sheet | `Infinity` | Parts of the sheet leave it on both sides |
-
-Every other sheet has `Infinity` too: a point, a patch and a curved line hold whole cells, and below the deepest part of an uneven sheet the pull is up to twice the weight for the breadth. A cell can be shorter than the sheet is thick, so `modelSheets.ts` no longer takes it for the limit of what bends. It compares the thickness with half of `AutoMoviePhysicsClothProperties.bendingLength` at the areal density of the part with all that it carries. This is the limit that held before the cells became shorter.
-
-For an omitted accuracy declaration, [sheetCellLength](../../../physics/src/internal/sheet-mechanics/sheetCellLength.ts) returns an undecided warning with every positive spacing in metres. [rigProperty](../../src/internal/rig-making/rigProperty.ts) prefixes the part address and preserves the producer and severity. A simple horizontal hem receives this warning too. On unsupported holds or concentrated loads Kinematics adds the measured width or kilograms when known. The static strip estimate cannot bound even an initially level hold through arbitrary motion. A swing can accelerate the cloth and a slant can concentrate load at one end.
-
-No finer cells are a fallback for all of them. A hold at a point has no bound at any length, because the held triangle keeps a slope that a point does not give, so it needs an input that says more. A deep sheet that leaves its line more than 30 degrees upward and several joined panels need an analysis of their tension, which Physics owns. Comparing two cell sizes on particular loads supplies no error bound for other loads or narrower holds. [modelSheets](../../src/internal/rig-making/modelSheets.ts) passes every outline to Physics so that acute corners enter the cell size. Geometry also supplies a lower bound on the span from a placed corner of the first panel to the farthest placed corner across the forms. For a straight level grip on a single convex panel, [sheetHold](../../src/internal/rig-making/sheetHold.ts) gives Physics the clipped interval and the full transverse depth. The first nonzero component along the threads fixes the direction. The start is measured from the least projection and cannot exceed the breadth less the clipped width. Points, patches and slants supply neither extra measurement. Neither projected mass nor the measured span supplies a lower bound on the length s of a folded seam. A weight W hanging on it requires mean reaction W/s, which the area and corner angles alone cannot limit. A moving hold can also have acceleration that gravity at rest cannot bound.
-
-[uniformStrips](../../src/internal/rig-making/uniformStrips.ts) recognizes one rectangular sheet described by parallel strips. The boxes must have the same orientation, transverse section, material, declaration and mass per unit length. Their intervals must meet exactly along an axis other than the thickness. For estimated spacing [modelSheets](../../src/internal/rig-making/modelSheets.ts) measures the hold and lays out the cells once on that rectangle. The merged sheet keeps the list of part names. Unequal densities retain the warning, and a gap or an overlap prevents the merge.
-
-With motion bounds, the allowance follows from the panel areas and the breadth, so a merged rectangle would admit more nodal error than its panels allow, and the panels alone would lose the breadth measurement. [modelSheets](../../src/internal/rig-making/modelSheets.ts) now uses the combined rectangle only to measure the hold on bounded strips. Physics receives every original panel and the common breadth. Geometry lays those panels separately so a triangle cannot cross a seam where the material tangent may change.
-
-For a single flat form, `joinHem` also recognizes an axis-aligned line split across sites on the same rigid link. The ends must coincide in all three coordinates and the segments must cover the interval without overlap. Both the sizing and mesh receive the same endpoints. So a hem given in adjacent portions is held like the whole one. A gap retains the warning, and separate links, folded forms and independent holds are read one by one.
-
-For a single partial level hold, [sheetHold](../../src/internal/rig-making/sheetHold.ts) measures the undeformed centre of mass along the same axis and from the same origin as the clipped interval. [modelSheets](../../src/internal/rig-making/modelSheets.ts) gives it spread kilograms and stiff loads in the root frame. The area centroid locates the spread. Geometry projects each stiff load to the nearest point of a triangle fan covering the convex outline. An unknown projection sends no centre. A full interval skips the centroid and fan for this moment because all loads project inside it. The mean is weighted by the kilograms, so it does not depend on the direction of the site. The two-end moment in Physics does not bound local mesh error, motion of a support or traction across a seam.
-
-[modelSheets](../../src/internal/rig-making/modelSheets.ts) now takes both the cell and the bending length from the [Physics sizing result](../../../physics/src/services/AutoMoviePhysicsSheetMechanics.ts). A valid cell with an unrepresentable bending length still asks for the separate material finding. Bending is read once for both, and a refused rigidity on one sheet leaves the others as they are.
-
-The optional [surface accuracy](../../../interface/src/model/declaration/IAutoMovieModelYieldSheet.ts) applies to the final scaled occurrence over its entire motion. [Geometry assembly](../../../geometry/src/internal/model-runtime/placeAssembly.ts) and [part compilation](../../../geometry/src/internal/model-compiler/assembleDeformables.ts) remap the supports while keeping these bounds. [modelSheets](../../src/internal/rig-making/modelSheets.ts) passes the declaration unchanged with the actual forms and measured breadth. A bounded request skips the pre-mesh mass projection. Carried loads still enter the bending length and are placed on the finished mesh.
-
-[Physics](../../../physics/src/internal/sheet-mechanics/boundedSheetCell.ts) reserves the declared nodal error once and limits interpolation by traction and compliance or the variation of the material tangent. The position allowance is 0.5% of the smaller of the square root of the largest panel area and the measured breadth when available. [Geometry](../../../geometry/src/internal/sheet-mesh/layHeldSheet.ts) lays out the mesh in diameter mode. Kinematics compares the returned upper bound over the final reference edges with the requested diameter. A missing or excessive diameter gives an undecided error alongside the mesh. Insufficient resolution or an exhausted allowance leaves that part rigid with a finding. The guarantee depends on the caller covering every load, seam, attachment, integration and rounding error at the final scale. Kinematics cannot establish those inputs from a static model.
-
-[sizeSheetRows](../../../geometry/src/internal/sheet-mesh/sizeSheetRows.ts) accounts for drift along a sloping edge. [measureSheetDiameter](../../../geometry/src/internal/sheet-mesh/measureSheetDiameter.ts) checks a near-limit edge on a common dyadic grid.
-
-The static estimate alone cannot establish a motion-wide guarantee, and a supplied bound cannot be checked against an arbitrary motion from a static model.
-
-The model operation preserves the requested accuracy mode. The rest mesh either satisfies the supplied diameter limit or comes with a finding, including when no mesh can be laid. Without motion bounds every positive spacing is identified as an estimate. The separate hold and load findings still reach the rig. This establishes the sizing contract under the stated material and motion assumptions. It does not verify those assumptions for an individual production.
+- Demand: Each model part and affordance is processed once with per-part error isolation, performing zero mass, gravity, volume, inertia, equilibrium, or dynamics work.
+- Direct calculation: Rig tree frames, joints, solids, sites, wheels, materials, symmetries, and ends are assembled directly from the supplied geometric products (`modelTree`, `modelSites`, `modelLinks`, `modelWheels`, `modelMaterials`, `layStated`).
+- Solving: No animation pose, cord/sheet equilibrium, or beam-mechanics solve runs; zero dynamics starts, zero physics fallbacks, and zero weighing.
+- Decomposition: Tree construction, sites, rigid links, rolling wheels, materials, stated rig extensions, symmetries, and ends are computed in independent passes with localized findings.
+- Bounds: Geometry model checks and `assumedBorders` report declared range/joint findings without relaxing tolerances.
+- Simplification: Omitting legacy fluid-drag, inertia-combination, cord, sheet, and spring passes reduces rig construction to pure geometric assembly.
+- Approximation: Geometric transforms and declared solids are copied directly with no physical discretization or approximation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`modelRig.ts` builds the tree once and hands it to every builder. It reads the parts of each link once where no part is limp, and a second time only for the source without its limp parts. One set of taken ids serves sheets, ropes and cords. Within `modelCords.ts` and `partCords.ts` the lookups of contacts, frames and carriers are built at their first use and end with the call. Tree, symmetry and drag come from their owners in Geometry and Physics. No result is kept between calls, and nothing registers with playback.
-
-Every lookup is made from the source of the call, so a repeated call, an edit and its undo build the rig from that source alone. The way of a line over its guides comes from `AutoMovieGeometryModel.layLine` in one call for each line. The model draws its line by the same internal pass. `routeGuidedCord.ts`, which laid the tight way a second time and stopped by a bound of its own, is deleted.
+`model` is stateless per call, builds a fresh pure-kinematic rig with `mass: null` on every link, and retains no module-level or cross-request cache.
 
 - satisfied: true
 
@@ -240,31 +54,103 @@ Every lookup is made from the source of the call, so a repeated call, an edit an
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Builds an unadmitted `IMade` rig from a compiled part model (`IAutoMovieGeometryPartCompiled`) including joint-home range shifting, optional fill measurement, rolling bands, and named controls via `src/internal/rig-making/partModelRig.ts`. Contains no motion-, action-, character-, or rig-specific branches. Delegates fill measurement to `@automovie/geometry` (`AutoMovieGeometryModel.measurePartFills`) and core rig assembly to `modelRig`. The solids, joints, controls and yields come from the compiled part model.
+`partModel` delegates to `partModelRig` (`src/internal/rig-making/partModelRig.ts`), which shifts finite joint ranges by `jointHomes`, attaches compiled controls, and calls pure-kinematic `modelRig` (`src/internal/rig-making/modelRig.ts`) with `omitMass: true` and without invoking `measurePartFills`. It is generic over compiled part models and performs zero mass, inertia, volume, gravity, cord/sheet, or dynamics calculation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Skips `AutoMovieGeometryModel.measurePartFills(compiled)` and `compiled.scene.outputs` scanning completely when `extra?.fills !== undefined`, so no output is read, returns unchanged `compiled.joints` by identity when all `jointHomes` are `0`, and returns `made.value` directly without copying when `compiled.controls` is empty.
-- Direct calculation: reviewed and applied. Shifts joint ranges by `home` and delegates directly to `modelRig` without solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run inside `partModel`.
-- Decomposition: reviewed and applied. Reuses `modelRig` directly rather than duplicating model rig assembly for part models.
-- Bounds: reviewed and not applicable. Exact coordinate shifting and finding forwarding.
-- Simplification: reviewed and applied. `src/internal/rig-making/partModelRig.ts` skips mapping `compiled.joints` when all `jointHomes` are `0` and builds `controls` in one plain `for...in` loop with `Object.hasOwn` instead of `Object.entries` + `.map` + `Object.fromEntries`.
-- Approximation: reviewed and not applicable to the shift of ranges and the controls. Cords are divided in `modelRig`.
-
-`partModel` passes its products to `modelRig`, whose cord, sheet, beam and drag steps have changed. It reads each home once, copies the joint array only for a shifted range and copies just the affected axis records. An unrestricted axis keeps its identity. With no extra controls or fill findings the complete result of `modelRig` passes through unchanged. [partModelRig](../../src/internal/rig-making/partModelRig.ts) passes the compiled solids, masses and `compiled.model.yields` together. In particular it does not rescale the declared motion accuracy with the geometry. A supplied bound must already cover that occurrence, because the position allowance shrinks with the scale while the declared nodal error does not. [scaleYield](../../../geometry/src/internal/part-model/scaleYield.ts) scales the material stiffness while preserving the occurrence bounds.
-
-A slack line over round guides is bounded in `modelRig` by its own contacts and stretches, and part models get the same bound without a step of their own. The bound of a stretch between two guides belongs to the answer of `model`, whose step decides it. The verdict here rests on the shift of ranges, the controls and the forwarding, which are exact in source.
+- Demand: Compiled joints, solids, affordances, sites, controls, and rolling bands are processed once with `omitMass: true` and zero mass, fill, inertia, gravity, or equilibrium work.
+- Direct calculation: Joint home shifts, controls, and geometric products are passed directly into `modelRig` and assembled directly.
+- Solving: No pose, cord/sheet, or dynamics solve runs; zero weighing.
+- Decomposition: Joint home shifting, control mapping, and `modelRig` assembly run independently with localized findings.
+- Bounds: Compiled finite joint ranges are shifted per axis without altering tolerances or inventing ranges.
+- Simplification: Unshifted joints and axes are shared directly without copying; `omitMass: true` skips all fill and mass measurement work.
+- Approximation: Exact geometric conversion with no physical approximation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses caller-supplied `extra.fills`, keeps `compiled.joints` by identity when all homes are `0`, delegates core assembly to `modelRig`, and uses no global caches or `WeakMap`, requiring zero playback solves. It keeps nothing between calls, so an edit and its undo are built from the compiled part model given. In Compiler, `registerPartRig.ts` keeps this rig for as long as the fields it reads are the same.
+`partModel` is stateless per call, delegates cleanly to `modelRig`, and retains no cache; repeated calls on the same compiled part produce identical pure-kinematic rigs.
 
-`modelRig` now takes the way over round guides from Geometry, so no step under this call calculates it a second time.
+- satisfied: true
+
+# src/services/AutoMovieKinematicsRigMaking.ts#AutoMovieKinematicsRigMaking.garment
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`garment` delegates to `garmentRig` (`src/internal/rig-making/garmentRig.ts`), which explicitly rejects excluded cloth-physics garment sheet and inertia rig preparation with an `unsupported` finding and `value: null`. It imports no Physics cloth, garment-sheet, inertia, or gravity modules and performs zero mass, gravity, inertia, or cloth-simulation work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: Performs O(1) rejection with zero cloth-property, gravity, mass, volume, inertia, or sheet-discretization work.
+- Direct calculation: Returns a structured `unsupported` finding directly via `rigFinding`.
+- Solving: Zero solves, zero dynamics starts, zero physics fallbacks, and zero weighing.
+- Decomposition: Single direct refusal without downstream helper dispatch.
+- Bounds: Explicit `unsupported` finding with no tolerance relaxation.
+- Simplification: Short-circuits immediately before any cloth or mesh work.
+- Approximation: No approximation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`garment` is completely stateless per call, retains no cache, and returns deterministic refusal results.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsRigMaking.ts#AutoMovieKinematicsRigMaking.dressing
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`dressing` delegates to `dressingRig` (`src/internal/rig-making/dressingRig.ts`), which returns a pure-kinematic root rig with `mass: null` and explicitly reports an `unsupported` finding for each cloth layer rather than invoking `AutoMoviePhysicsGarmentSheet` or `AutoMoviePhysicsLinkInertia`. It performs zero cloth-sheet, mass, gravity, inertia, or dynamics calculation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: Builds a single `mass: null` root link and one finding per supplied layer, performing zero cloth-property, mass, inertia, gravity, or equilibrium work.
+- Direct calculation: Constructs the empty root rig and per-layer `unsupported` findings directly via `rigAnswer` and `rigFinding`.
+- Solving: Zero solves, zero dynamics starts, zero physics fallbacks, and zero weighing.
+- Decomposition: Each layer produces an independent localized finding.
+- Bounds: Explicit `unsupported` findings per layer without relaxing tolerances.
+- Simplification: Avoids all garment-sheet writing and inertia combination.
+- Approximation: No approximation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`dressing` is completely stateless per call, retains no cache, and builds fresh pure-kinematic output deterministically.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsRigMaking.ts#AutoMovieKinematicsRigMaking.environment
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`environment` delegates to `environmentRig` (`src/internal/rig-making/environmentRig.ts`), which builds static ground links, optional riding links and joints, sites, materials, and release metadata from the environment collision world. It declares link `mass: null`, performs no mass, inertia, or gravity calculation, and only converts geometric shapes, anchors, and placements; explicit releases are preserved as declarations. It is generic over environments and rigs.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: Anchored solids, anchors, and riding places are processed once; no body motion or excluded physics calculation runs.
+- Direct calculation: Solids, sites, flat-patch triangulation, and riding-local frames are computed directly by Geometry helpers (`anchoredSolid`, `flatGroundPatch`, `triangulateRegion`).
+- Solving: No coordinate or target pose is solved; only direct local-frame composition for riding links.
+- Decomposition: Static ground vs ordered riding links are separated; each riding path builds parent-before-child joints and link-local solids and sites.
+- Bounds: Sites and frames are placed at declared frames; ambiguous surface bindings are excluded and reported via reserved-name logic, and no tolerance is changed.
+- Simplification: Flat ground patches are triangulated once; duplicate riding paths are deduplicated, and release metadata is attached to placements without recomputation.
+- Approximation: Flat patches are triangulated into the declared ground geometry; no dynamic or physical approximation is introduced.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`environment` is stateless per call and builds fresh rig objects; it keeps no cache and declares all ground and ride links once in parent-before-child order.
 
 - satisfied: true
 
@@ -272,24 +158,50 @@ Reuses caller-supplied `extra.fills`, keeps `compiled.joints` by identity when a
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Converts one static environment collision shape (`IAutoMovieEnvironmentCollisionShape`) into an `IAutoMovieRigSolid` (terrain, hull, or primitive solid with material fallback `unknown`) via `src/internal/rig-making/anchoredSolid.ts`. Contains no motion-, action-, character-, or rig-specific branches. The shape given decides the kind and size of the solid.
+`solid` delegates to `anchoredSolid` (`src/internal/rig-making/anchoredSolid.ts`), converting an environment collision shape into an `IAutoMovieRigSolid` with its id, material, and transform. It is a direct geometric conversion with no mass, gravity, equilibrium, or simulation calculation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Direct constant-time descriptor conversion per shape.
-- Direct calculation: reviewed and applied. Maps `ground` to `terrain`, `hull` to `hull`, and other primitives directly with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run.
-- Decomposition: reviewed and applied. Shared helper reused by `environmentRig` and exported for callers converting individual shapes.
-- Bounds: reviewed and not applicable. Exact shape conversion.
-- Simplification: reviewed and rejected removing hull point copy. In `src/internal/rig-making/anchoredSolid.ts`, `points: [...geometry.points]` is required by `@automovie/interface` because `IAutoMovieRigSolid` declares hull `points` as mutable `IAutoMovieVector3[]` while `IAutoMovieEnvironmentCollisionShape` provides `readonly IAutoMovieVector3[]`, so assigning the source array to it is a type error.
-- Approximation: reviewed and not applicable. Exact shape conversion.
+- Demand: It reads only the supplied shape fields once; no body, span, or physics work.
+- Direct calculation: The solid object is assembled directly from shape fields and frame; hull points and terrain ground are passed through.
+- Solving: No solve or simulation.
+- Decomposition: One shape maps to one solid.
+- Bounds: No numeric bound or tolerance is evaluated.
+- Simplification: Direct object construction with no intermediate physics prep.
+- Approximation: Exact shape conversion; no approximation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Shared directly by `environmentRig` with no global caches or `WeakMap`, requiring zero preparation and zero playback solves. The hull point copy is required by the mutable `IAutoMovieRigSolid` interface contract.
+`solid` is stateless and retains no cache; the returned solid is reused by the environment rig builder.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsRigMaking.ts#AutoMovieKinematicsRigMaking.drawn
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`drawn` delegates to `modelDrawn` (`src/internal/rig-making/modelDrawn.ts`), which measures drawn clearance outside solids via `AutoMovieGeometrySurfaceClearanceOperations.measureDrawnClearance`. It is a generic geometric measurement using Geometry and Interface, and performs no mass, gravity, equilibrium, or dynamics simulation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: Only links with both a solid and drawn part are measured; loose moving parts are excluded from link drawing via `attachedParts`, and no physics work runs.
+- Direct calculation: Drawn clearance is measured directly by Geometry `measureDrawnClearance` from the model tree, placed parts, and rig solids.
+- Solving: No coordinate or target solve; geometry clearance is measured directly.
+- Decomposition: Model tree and parts-by-link map are built once; each link's drawn clearance is measured independently.
+- Bounds: Returns the Geometry-measured displacement per link; missing solids or parts are omitted without inventing a value.
+- Simplification: `modelTree`/`linkParts` reuse shared tree construction; placed part ids are marked once.
+- Approximation: Geometry measurement uses its exact shape-based clearance operation; no extra fitting.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`drawn` is stateless per call and reuses the Geometry model-tree and clearance operations with no retained cache; `attachedParts` filters loose movers from the measured drawing.
 
 - satisfied: true

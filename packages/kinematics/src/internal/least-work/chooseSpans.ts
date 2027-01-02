@@ -68,10 +68,6 @@ export function chooseSpans(
     if (start >= end) continue;
     placedLock(props, roots, row, { start, end }, addPlacement);
   }
-  for (const { bodies, interval, leads } of props.masses)
-    if (leads !== false)
-      for (const body of bodies)
-        addPlacement({ unknown: roots[body]!, interval, mass: true });
   // One joined correction may cross a declared base. Its free side still
   // needs a root, while solveSpan and joinSpan protect each placed section.
   type Section = { start: number; end: number; afterStart: boolean };
@@ -102,22 +98,8 @@ export function chooseSpans(
     separated,
   );
 
-  // A support miss whose body is already mass-led (and not unled-mass-shifted) is dropped by
-  // `mendableSpans`. Dropping it before `settle` and `linkDrafts` prevents it from opening
-  // unrelated joints and widening overlapping contact or goal spans, while keeping the miss in
-  // `checked.violations` for findings, scoring and `findTipped`.
-  const isUnmendableSupport = (miss: IFinding): boolean => {
-    if (miss.statement >= 0 || miss.of.type !== "limit" || miss.of.field !== "support")
-      return false;
-    let coveredByLed: boolean = false;
-    for (const { bodies, interval: { start, end }, leads } of props.masses) {
-      if (start > miss.worst || miss.worst > end) continue;
-      if (!bodies.some((body) => miss.bodies.includes(body))) continue;
-      if (leads === false) return false;
-      coveredByLed = true;
-    }
-    return coveredByLed;
-  };
+  const isUnmendableSupport = (miss: IFinding): boolean =>
+    miss.statement < 0 && miss.of.type === "limit" && miss.of.field === "support";
   let drafts: readonly ISpanDraft[] = findings
     .flatMap((miss, index: number): readonly ISpanDraft[] => {
       if (isUnmendableSupport(miss)) return [];

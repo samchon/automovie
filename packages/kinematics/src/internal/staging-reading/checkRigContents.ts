@@ -1,8 +1,6 @@
 import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type { IAutoMovieRigContents } from "@automovie/interface";
 
-import { checkRigMass } from "./checkRigMass";
-
 /** Test what one room of a link holds: its channels, and its rows in rising order. */
 export function checkRigContents(
   { names }: AutoMovieGeometryRigReadingOperations.IRigLayout,
@@ -21,7 +19,7 @@ export function checkRigContents(
       fix: "Name a channel that the rig has.",
     });
   });
-  rows.forEach(({ share, mass }, index: number): void => {
+  rows.forEach(({ share }, index: number): void => {
     const at: AutoMovieGeometryRigReadingOperations.ReadingPath = [...segments, "rows", index];
     AutoMovieGeometryRigReadingOperations.checkNumber(
       report,
@@ -31,6 +29,5 @@ export function checkRigContents(
         ? { least: 0, most: 1 }
         : { above: rows[index - 1]!.share, most: 1 },
     );
-    checkRigMass(report, [...at, "mass"], mass);
   });
 }

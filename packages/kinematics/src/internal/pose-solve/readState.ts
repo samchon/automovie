@@ -17,7 +17,6 @@ import { SETTLED } from "./SETTLED";
 import { bendRow } from "./bendRow";
 import { departPose } from "./departPose";
 import { easeWeights } from "./easeWeights";
-import { massRows } from "./massRows";
 import { measureLimb } from "./measureLimb";
 import { pairRows } from "./pairRows";
 import { poseRow } from "./poseRow";
@@ -162,8 +161,6 @@ export function readState(
   if (!skipMargins)
     for (const { rank, row } of pairRows(problem, scene, findings, pruned))
       rankOf(1, rank).push(row);
-  for (const { rank, row } of massRows(problem, scene, findings))
-    (rank === null ? rankOf(4, 0) : rankOf(1, rank)).push(row);
   for (const bend of bends) {
     const row: IPoseRow | null = takeStaged(
       bendRow(problem, scene, bend),

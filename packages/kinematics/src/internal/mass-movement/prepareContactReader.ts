@@ -1,11 +1,12 @@
 import type { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import type { IPhaseContactReader } from "./IPhaseContactReader";
-import { preparePhaseContacts } from "./preparePhaseContacts";
+import { readMassContacts } from "./readMassContacts";
 
-/** Defer the schedule and all contact work until the first anchor is requested. */
+/**
+ * Return a stateless contact reader that rejects excluded mass-contact bearing work in Kinematics.
+ */
 export function prepareContactReader(
   props: Omit<AutoMovieKinematicsContactReading.IProps, "second" | "side">,
 ): IPhaseContactReader["readAt"] {
-  let reader: IPhaseContactReader | undefined;
-  return (second, side) => (reader ??= preparePhaseContacts(props)).readAt(second, side);
+  return (second, side) => readMassContacts({ ...props, second, side });
 }

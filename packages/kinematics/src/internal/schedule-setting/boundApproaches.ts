@@ -1,18 +1,14 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionInterval,
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsEasedStep } from "../../services/AutoMovieKinematicsEasedStep";
-import { flightsOf } from "../flight-timing/flightsOf";
 import { lessAdded } from "../frame-adding/lessAdded";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { rateAlong } from "../joint-keeping/rateAlong";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
-import { rootSections } from "../root-carrying/rootSections";
 import type { IApproach } from "../target-solving/IApproach";
 import type { IApproachPlan } from "../target-solving/IApproachPlan";
 import type { IArrival } from "../target-solving/IArrival";
@@ -50,13 +46,7 @@ export function boundApproaches(
   const { passes, staging, reads, schedule } = timed;
   const shapeOf = preparePeakShapes(passes);
   const { seconds } = schedule;
-  const hasGravity: boolean =
-    AutoMovieGeometryVector3.length(staging.staging.gravity) > 0;
-  let flightsByBody: Map<number, IAutoMovieMotionInterval[]> | null | undefined;
-  const planBodies: Set<number> = new Set();
   const slotsOf = indexArrivals(plans);
-  for (const plan of plans)
-    if (!staging.bodies[plan.body]!.fixed) planBodies.add(plan.body);
   const fastestWays: Set<number> = new Set();
   for (const { way: { statement, path, shortest } } of timed.ways)
     if (path.pace.type === "fastest" && shortest !== null)
@@ -64,39 +54,10 @@ export function boundApproaches(
   let bodyMomentsBySecond: Map<number, Map<number, number>> | undefined;
   let anyMomentBySecond: Map<number, number> | undefined;
   const overlapsGravityFlight = (
-    body: number,
-    start: number,
-    end: number,
-  ): boolean => {
-    if (!hasGravity || staging.bodies[body]!.fixed) return false;
-    if (flightsByBody === undefined) {
-      const hasFreeUnfixed: boolean = timed.holders.some(
-        (one) =>
-          one.holder === -1 &&
-          one.relations.length === 0 &&
-          planBodies.has(one.body),
-      );
-      if (!hasFreeUnfixed) {
-        flightsByBody = null;
-      } else {
-        const grouped: Map<number, IAutoMovieMotionInterval[]> = new Map();
-        for (const flight of flightsOf(timed, rootSections(timed, true), planBodies)) {
-          const list: IAutoMovieMotionInterval[] | undefined = grouped.get(
-            flight.body,
-          );
-          if (list === undefined) grouped.set(flight.body, [flight.interval]);
-          else list.push(flight.interval);
-        }
-        flightsByBody = grouped;
-      }
-    }
-    const own: readonly IAutoMovieMotionInterval[] | undefined =
-      flightsByBody?.get(body);
-    return (
-      own !== undefined &&
-      own.some((flight) => flight.start < end && start < flight.end)
-    );
-  };
+    _body: number,
+    _start: number,
+    _end: number,
+  ): boolean => false;
   const slowest: Map<string, IAskedDuration> = new Map(timed.approaches);
   for (const [index, target] of targets.entries()) {
     const slots = slotsOf(index);

@@ -26,7 +26,6 @@ import { stopSlack } from "../joint-keeping/stopSlack";
 import { comparedFrames } from "../least-work/comparedFrames";
 import { movementIndex } from "../least-work/movementIndex";
 import { poseBody } from "../least-work/poseBody";
-import { readsMass } from "../least-work/readsMass";
 import { refuseWay } from "../path-laying/refuseWay";
 import { findPieces } from "../pose-joining/findPieces";
 import { meetsPose } from "../pose-solve/meetsPose";
@@ -793,7 +792,6 @@ function placeWanted(
   const frames: readonly IAutoMovieResolvedFrame[] = wanted.map(
     (one) => comparedFrames(staging.statements[one.statement]!, one)[1],
   );
-  const mass: boolean = frames.some(readsMass);
   const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = staging.bodies.map(
     () => null,
   );
@@ -804,7 +802,7 @@ function placeWanted(
       pose: one,
       want: {
         velocities: one.velocity !== null && one.rates !== null,
-        mass,
+        mass: false,
       },
     });
     if (!swept.success) return null;

@@ -8,7 +8,6 @@ import type {
   IAutoMovieStagingValue,
 } from "@automovie/interface";
 
-import { askBalance } from "./askBalance";
 import { atEdge } from "./atEdge";
 import { atMoment } from "./atMoment";
 import { baseOf } from "./baseOf";
@@ -87,10 +86,10 @@ export function createPersonWalk(stature: number, mass: number, variant: TrialVa
   ];
   const legs = (id: string, name: TrialSide, from: number, to: number, at: (share: number) => IAutoMovieInstantReference): IAutoMovieStagingStatement =>
     baseOf(id, "person", spanOf(at(from), at(to)), SWING.filter(({ share }) => share >= from && share <= to).map((row) => ({ at: at(row.share), values: swing(name, row) })));
-  const massAt = (id: string, at: IAutoMovieInstantReference, second: number): IAutoMovieStagingGoal => ({
+  const rootAt = (id: string, at: IAutoMovieInstantReference, second: number): IAutoMovieStagingGoal => ({
     type: "goal", id, when: { type: "moment", at },
     aim: {
-      type: "frame", in: TRIAL_WORLD, frame: { type: "mass", bodies: ["person"] },
+      type: "frame", in: TRIAL_WORLD, frame: onBody("person"),
       hold: {
         x: { type: "open" }, y: { type: "open" }, z: { type: "held", value: second * speed },
         turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" },
@@ -134,12 +133,11 @@ export function createPersonWalk(stature: number, mass: number, variant: TrialVa
       contact("rightToesBefore", "right", "Toes", spanOf(atMoment("begin"), inFirst(TOE_OFF - 0.5)), heelAt - 0.5 * stride),
       contact("leftHeelAfter", "left", "Heel", spanOf(atMoment("last"), atMoment("last", HEEL_OFF * period)), heelAt + 2 * stride),
       contact("leftToesAfter", "left", "Toes", spanOf(atMoment("last", FLAT * period)), heelAt + 2 * stride),
-      askBalance("person"),
       ...(variant === "bare" ? [] : [
         legs("rightSwingBefore", "right", 0.5, 1, (share) => inFirst(share - 0.5)),
         legs("leftSwingAfter", "left", 0, 0.5, (share) => atMoment("last", share * period)),
       ]),
-      massAt("massBegin", atMoment("begin"), 0), massAt("massEnd", atMoment("close"), close),
+      rootAt("massBegin", atMoment("begin"), 0), rootAt("massEnd", atMoment("close"), close),
     ],
   };
 }

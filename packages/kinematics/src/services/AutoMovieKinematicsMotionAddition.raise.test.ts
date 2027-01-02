@@ -340,16 +340,13 @@ describe("Additions on frames over a finished movement", (): void => {
     const last: IAutoMovieStagingAdditionTarget = {
       type: "frame", frame: onBody("block"), in: onBody("row", "bLink"), move: { ...zero, x: 0.05 }, turn: { ...zero, z: 10 },
     };
-    const mass: IAutoMovieStagingAdditionTarget = {
-      type: "frame", frame: { type: "mass", bodies: ["block"] }, in: last.in, move: { ...zero, x: 0.05 },
-    };
     const attitude = (degrees: number) => {
       const { x, y, z, w } = turnBy("z", degrees);
       return standCurve("attitude", [x, y, z, w], interval);
     };
     const block = (id: string) => createBlockRig({ id, mass: 1, half: { x: 0.1, y: 0.2, z: 0.3 }, sites: [] });
     const orders: readonly IAutoMovieStagingAddition["on"][] = [
-      [last], [a!, b!, last], [last, a!, b!], [first, last], [last, first], [first, mass], [a!, b!, mass], [first, a!, last],
+      [last], [a!, b!, last], [last, a!, b!], [first, last], [last, first], [first, a!, last],
     ];
     for (const on of orders) for (const ramp of [0, RAMP]) {
       const start = { type: "instant", id: "start" } as const;

@@ -764,8 +764,8 @@ test("curve interval witnesses isolate once across repeated pieces and denser ou
     const first = ask(0.75);
     assert.deepEqual(first.filter((part) => !part.keeps).map((part) => part.worst),
       Array.from({ length: count }, (_, index) => 2 * index + 1));
-    // One hull check, one threshold and one stationary polynomial.
-    assert.deepEqual(visits, [3, 3, 3, 3]);
+    // One hull check, one threshold and one stationary polynomial (stationary skips bound[0]).
+    assert.deepEqual(visits, [2, 3, 3, 3]);
     assert.equal(copies, 1);
     for (const fps of [30, 60]) {
       const frames = reader.batch(Array.from({ length: 2 * fps * count }, (_, index) => ({
@@ -778,19 +778,19 @@ test("curve interval witnesses isolate once across repeated pieces and denser ou
       }
       assert.deepEqual(ask(0.75), first);
       assert.equal(copies, 1);
-      assert.deepEqual(visits, [3, 3, 3, 3]);
+      assert.deepEqual(visits, [2, 3, 3, 3]);
     }
     assert.equal(ask(0.1875)[1]!.interval.start, 0.75);
-    assert.deepEqual(visits, [6, 5, 5, 5]);
+    assert.deepEqual(visits, [4, 5, 5, 5]);
     assert.equal(copies, 2);
     const moving = ask(0.75, -0.75);
     assert.deepEqual(moving.filter((part) => !part.keeps).map(({ interval, worst }) => [interval, worst]),
       [[{ start: 0.75, end: 1 }, 0.875]]);
-    // A moving bound requires a new derivative. It bypasses the constant hull check.
-    assert.deepEqual(visits, [8, 10, 7, 7]);
+    // A moving bound requires a new derivative. It bypasses the constant hull check after reading bound[1].
+    assert.deepEqual(visits, [5, 8, 7, 7]);
     assert.deepEqual(ask(0.75), first);
     assert.deepEqual(ask(0.75, -0.75), moving);
-    assert.deepEqual(visits, [8, 10, 7, 7]);
+    assert.deepEqual(visits, [5, 8, 7, 7]);
     assert.equal(copies, 3);
 
     // Keep the level and the two-second clock. Changing only the
@@ -806,7 +806,7 @@ test("curve interval witnesses isolate once across repeated pieces and denser ou
       [[{ start: 0.25, end: 1.25 }, 0.75]]);
     assert.deepEqual(ask(0.75), first);
     assert.deepEqual(ask(0.75, 0, revised), changed);
-    assert.deepEqual(visits, [11, 13, 10, 10]);
+    assert.deepEqual(visits, [7, 11, 10, 10]);
     assert.equal(copies, 4);
   }
 });

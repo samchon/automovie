@@ -9,13 +9,11 @@ import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKi
 import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoMovieKinematicsStatementMeasuring";
 import type { IFrameScene } from "../frame-reading/IFrameScene";
 import { holdLines } from "../frame-reading/holdLines";
-import { massGroup } from "../frame-reading/massGroup";
 import { placeFrame } from "../frame-reading/placeFrame";
 import { readTracks } from "../frame-reading/readTracks";
 import { sameContent } from "../frame-reading/sameContent";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { takeStaged } from "../staged-answers/takeStaged";
-import { weighLinks } from "../tree-sweep/weighLinks";
 import type { IGroundReuse } from "./IGroundReuse";
 import type { IMeasuringGround } from "./IMeasuringGround";
 import type { IMeasuringScene } from "./IMeasuringScene";
@@ -55,21 +53,6 @@ function sameKeptFrames(
     if (!other || !sameFrameList(frames, other)) return false;
   }
   return true;
-}
-
-/** A held child belongs to its own moment. A delayed child has its own track. */
-function localMasses(
-  frames: readonly IAutoMovieResolvedFrame[],
-): readonly IAutoMovieResolvedFrameDerived[] {
-  const found: IAutoMovieResolvedFrameDerived[] = [];
-  const visit = (frame: IAutoMovieResolvedFrame): void => {
-    if (frame.type !== "derived" || frame.rule.type === "held" || frame.rule.type === "delayed")
-      return;
-    for (const child of frame.of) visit(child);
-    if (frame.rule.type === "mass") found.push(frame);
-  };
-  for (const frame of frames) visit(frame);
-  return found;
 }
 
 /**
@@ -151,9 +134,7 @@ export function prepareGround(
   const stays: AutoMovieKinematicsFrameReading.IKept[] = tracks.length === 0
     ? []
     : [...readTracks(tracks, frames, second, side)];
-  const masses: readonly IAutoMovieResolvedFrameDerived[] = fixedOnly
-    ? []
-    : innerFrames(frames, "mass");
+  const masses: readonly IAutoMovieResolvedFrameDerived[] = [];
   const projected: readonly IAutoMovieResolvedFrameDerived[] = fixedOnly
     ? []
     : innerFrames(frames, "projected");
@@ -199,46 +180,14 @@ export function prepareGround(
       reuse.bodiesWithLines = bodiesWithLines;
     }
   }
-  const currentMasses = purpose === "measure" && masses.length > 0
-    ? localMasses(frames)
-    : masses;
   const whole: Pick<IFrameScene, "bodies" | "relations"> = {
     // The solids under a laid frame are prepared once for every pose that is tried.
     bodies: bodiesWithLines,
-    relations: purpose === "solve" || currentMasses.length > 0
+    relations: purpose === "solve"
       ? holding(second)
       : [],
   };
   const precomputedMasses: Map<number, readonly IAutoMovieRigMass[]> = new Map();
-  const relationsAt: Map<number, IFrameScene["relations"]> = new Map();
-  if (masses.length > 0) {
-    // Keep the order of mass findings, including bodies carried only at a kept moment.
-    const demanded = new Map<number, Set<IAutoMovieResolvedFrameDerived>>();
-    if (currentMasses.length) {
-      relationsAt.set(second, whole.relations);
-      demanded.set(second, new Set(currentMasses));
-    }
-    for (const { moment } of moments) {
-      if (needed && !needed.has(moment)) continue;
-      const required = needed ? localMasses(needed.get(moment)!) : masses;
-      if (required.length === 0) continue;
-      const at: number = seconds[moment]!;
-      let group = demanded.get(at);
-      if (!group) {
-        demanded.set(at, group = new Set());
-        relationsAt.set(at, holding(at));
-      }
-      for (const frame of required) group.add(frame);
-    }
-    for (const [at, relations] of relationsAt)
-      for (const frame of demanded.get(at)!)
-        for (const body of massGroup(relations, frame.bodies)) {
-          if (precomputedMasses.has(body)) continue;
-          const weighed = (reuse?.weigh ?? weighLinks)(staging.bodies[body]!.rig);
-          precomputedMasses.set(body, weighed.masses);
-          findings.push(...weighed.findings);
-        }
-  }
   const bases: IFrameScene["bases"] = props.bases !== null && based.length > 0
     ? sweepBodies(whole, props.bases, based.flatMap(({ of }) => of), null, true, null, precomputedMasses).links
     : null;
@@ -307,7 +256,7 @@ export function prepareGround(
     if (!asked) continue;
     const then: Pick<IFrameScene, "bodies" | "relations"> = {
       bodies: bodiesWithLines,
-      relations: relationsAt.get(seconds[moment]!) ?? [],
+      relations: purpose === "solve" ? holding(seconds[moment]!) : [],
     };
     let previous = sweeps ? sweeps.get(pose) ?? prior?.get(pose) : undefined;
     if (!previous || !sameFrameList(asked, previous.frames)) {

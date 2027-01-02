@@ -2,25 +2,25 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Writes seven-component rigid transforms `(x, y, z, qx, qy, qz, qw)` for every prepared link at one `(second, side)` into a caller-supplied `Float64Array` buffer (`src/internal/staged-motion/prepareTravel.ts`, `preparePlacing`, `placeLinks`). General across arbitrary rig topologies and carrier hierarchies (`EXCAVATOR_RIG`, `BALL_AND_SLIDE_RIG`, `SIX_LEGGED_RIG`, `FOUR_LEGGED_RIG` in `src/services/AutoMovieKinematicsLinkTravel.test.ts`), delegating per-body evaluation to `placeBody` with zero pose solves. Earlier checks passed (935/935 Kinematics files, 6,391/6,391 tests).
+`IPlaces.place` is the callback returned by `prepareTravel` (`src/internal/staged-motion/prepareTravel.ts`) through `preparePlacing`, which writes frame placements for the prepared links at a requested second and side using `placeLinks`/`placeBody`. It reads only timing curves and rig structure through Geometry, is generic over rigs/motions, and performs no gravity, mass, equilibrium or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Evaluates only the bodies prepared in `order` (and their `sweepLinks`/`activeCoords` when restricted internally) with `wantVelocity = false`, performing zero bound or jerk calculations and zero body-table re-reads from the first `place` read (`prepared places perform zero body-table reads from the first read and preserve edit/restore parity`, previously passed).
-- Direct calculation: reviewed and applied. Evaluates prepared curves and forward kinematics in topological carrier-before-child order in one linear pass over `bodies`.
-- Solving: reviewed and not applicable. Pure forward kinematics curve evaluation; zero iterative solves or simulations.
-- Decomposition: reviewed and applied. Separates frame-only placement (`IPlaces.place`) from travel variation (`vary`) and acceleration (`bend`) bounds.
-- Bounds: reviewed and not applicable. Exact point evaluation at `(second, side)`.
-- Simplification: reviewed and applied. `src/internal/staged-motion/prepareTravel.ts` `preparePlacing` reuses depth-indexed reentrant scratch `Float64Array[]` buffers and allocates a reentrant `placements` `Map` pool only when `bodies.some(({ curves }) => curves.carrier >= 0)` (passing `null` with zero `Map` allocations when uncarried, and clearing/reusing the pooled `Map` when carried).
-- Approximation: reviewed and not applicable. Bit-identical to `AutoMovieKinematicsMotionPlaying` (`the places are those of the player to the last bit, from inside at both ends`).
+- Demand: The callback writes only the prepared link subset in one pass over the prepared order; absent or omitted links are never visited.
+- Direct calculation: Each link frame is composed directly by `placeBody` from its curve, holder and coordinates at `second`/`side`, with no solve.
+- Solving: No coordinate or target is solved; no dynamics simulation or physics fallback is used.
+- Decomposition: Bodies are ordered carrier-before-child during preparation, and `placeLinks` composes each body's link chain only once per call.
+- Bounds: Intervals are clipped and tracked with curve-cut times; out-of-range intervals are reported during preparation, not hidden by the callback.
+- Simplification: `preparePlacing` reuses scratch buffers and per-carrier placement maps across calls of one preparation without repeated allocation.
+- Approximation: The callback evaluates prepared cubic/constant pieces exactly at the requested side; no between-sample interpolation error is introduced.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses prepared body lists, curves, reentrant scratch buffers, and pooled `placements` maps (omitted when uncarried) across repeated `place` calls with zero body-table re-reads from the first read, zero global caches or `WeakMap`, zero playback solves, order-independent results, and exact edit/restore parity (`AutoMovieKinematicsLinkTravel.test.ts`, previously passed).
+The callback belongs to one explicit `prepareTrail` preparation: it caches scratch arrays and carrier maps only inside the returned function and never retains results between calls. Changing the movement or interval requires a new preparation function; within one preparation, `placed` maps are cleared after each call, so forward/reverse/arbitrary seeks give the same placement.
 
 - satisfied: true
 
@@ -28,24 +28,24 @@ Reuses prepared body lists, curves, reentrant scratch buffers, and pooled `place
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Prepares link-hierarchy placements (`"places"` overload) or full continuous clearance travel evaluators (`links`, `first`, `knots`, `jumps`, `place`, `vary`, `bend`, optional `shapes`) over an interval for both in-flight `pieces` and compiled `motion` inputs (`src/internal/staged-motion/prepareTravel.ts`). General across unrelated rigs, held carrier chains, repeating curves, and multi-body trains (`src/services/AutoMovieKinematicsLinkTravel.test.ts`), delegating curve tracking to `trackCurve`, form shapes to `prepareFormShapes`, and clearance proofs to `@automovie/physics` callers with zero pose solves. Earlier checks passed (935/935 Kinematics files, 6,391/6,391 tests).
+`prepare` delegates to `prepareTravel` (`src/internal/staged-motion/prepareTravel.ts`), which indexes body curves, carriers, cut times and leap bounds and exposes the `ITravel` callbacks expected by Physics clearance proofs. It is generic over motions/rigs, imports only public Geometry/Physics/Interface roots, and computes no gravity, mass, inertia, equilibrium or simulation; it only prepares kinematic curve evaluation and bounds for explicitly requested clearance proofs.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. The `"places"` overload skips `trackCurve`, `trackJumps`, `prepareFormShapes`, `knots`, `jumps`, `vary`, and `bend`; carrier chain traversal visits each body once (`a carrier chain visits %i body declarations once, including shared tails`, `Validate named bodies once and share ordered travel searches for %i clocks`, and `prepared places perform zero body-table reads from the first read`, previously passed).
-- Direct calculation: reviewed and applied. Computes carrier-before-child topological order once, shares `grids` across curves with identical knot grids, and computes exact polynomial variation and bend bounds (`varyLinks`, `bendLinks`).
-- Solving: reviewed and not applicable. Preparation computes bounds and evaluators directly without iterative pose solving or simulation.
-- Decomposition: reviewed and applied. Evaluates each link relative to its carrier so co-moving bodies incur zero relative travel (`two bodies that ride on one that drives do not move against it`, `two wagons 10 mm apart are proven clear with two readings while their train drives 600 m around a curve` asserts `readings === 2`).
-- Bounds: reviewed and applied. Certified outward travel and derivative bounds handle partial quaternion turns (`a partial turn uses the norm within the query, including either side of its minimum`) and avoid catastrophic prefix-sum cancellation (`prior motion of %d metres cannot hide a later metre`, `large movement before the query cannot certify clearance across a hidden crossing`).
-- Simplification: reviewed and applied. Shares curve knot grids in `grids`, skips non-link and non-form channels when tracking coordinates, and reuses depth-indexed scratch coordinate buffers and carrier `placements` maps in `preparePlacing` (`null` when uncarried; previously passed).
-- Approximation: reviewed and applied. Uses certified conservative motion bounds (`vary`, `bend`) so `@automovie/physics` clearance proof never misses a crossing and splits only where bounds leave a span undecided (`no link covers more than its bound, and a joint of one axis covers all of it`, `no link is faster or bends harder than its bound, over knots too`, previously passed).
+- Demand: Only requested bodies, their carrier chains and the queried interval are indexed; a body whose way is unknown or whose holder changes is excluded with an error and its dependents are omitted.
+- Direct calculation: Curve pieces, knots, jumps and frame placements are read directly from prepared cubics through `trackCurve`, `placeBody`, `varyLinks` and `bendLinks`.
+- Solving: No free coordinate is solved; no dynamics simulation or physics fallback is run (clearance proof is a separate explicitly requested Physics call).
+- Decomposition: Bodies are ordered by carrier chains (`found`, `order`), and each link's offsets are numbered once; bounds are derived per body/link from its own curves.
+- Bounds: `varyLinks` and `bendLinks` bound link motion between seconds from the curve coefficients and stated side behavior; knots/jumps mark every discontinuity so intervals without jumps can be bounded.
+- Simplification: Curve knots are shared in a `grids` map, scratch buffers are reused by `preparePlacing`, and only links in the requested closure are swept when `askedLinks` is given.
+- Approximation: Curve pieces are evaluated exactly; between-second bounds are proven by derivative/coefficient bounds and exposed as `vary`/`bend`, with no unproved linear interpolation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Prepares curve tracks, knots, jumps, reentrant scratch buffers, and pooled carrier maps once in `prepare()` before queries, performs zero body-table re-reads or rebuilds from the first read, uses zero global caches or `WeakMap`, preserves order-independent queries and edit/restore parity against fresh preparation (`AutoMovieKinematicsLinkTravel.test.ts`, previously passed), and requires zero playback solves.
+`prepare` builds all curves, placements and bounds once in a single call and returns a reader whose callbacks are pure functions of its arguments; it holds no global cache. Callers reuse the returned `place`/`vary`/`bend` across all queries of an explicitly requested clearance proof instead of re-preparing per sample.
 
 - satisfied: true

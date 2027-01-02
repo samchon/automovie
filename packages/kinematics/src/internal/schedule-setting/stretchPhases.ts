@@ -1,4 +1,3 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedCoordinateUse,
@@ -10,12 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
-import { flightsOf } from "../flight-timing/flightsOf";
 import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { coordinateName } from "../least-work/coordinateName";
 import { statementInterval } from "../least-work/statementInterval";
 import type { ITimed } from "../leg-solving/ITimed";
-import { rootSections } from "../root-carrying/rootSections";
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IClockViolation } from "./IClockViolation";
 import { firstPhaseEndingAfter } from "./firstPhaseEndingAfter";
@@ -453,46 +450,11 @@ interface IIndexedBodies {
 const EMPTY_MOMENTS: readonly IIndexedMoment[] = [];
 
 function indexGravityFlights(
-  timed: Pick<ITimed, "staging" | "schedule"> &
+  _timed: Pick<ITimed, "staging" | "schedule"> &
     Partial<Omit<ITimed, "staging" | "schedule">>,
-  neededBodies: ReadonlySet<number>,
+  _neededBodies: ReadonlySet<number>,
 ): ReadonlyMap<number, readonly IAutoMovieMotionInterval[]> | null {
-  const { staging, holders, reads, ways } = timed;
-  if (
-    holders === undefined ||
-    reads === undefined ||
-    ways === undefined ||
-    AutoMovieGeometryVector3.length(staging.staging.gravity) === 0
-  )
-    return null;
-  let hasFreeUnfixed: boolean = false;
-  for (let i: number = 0; i < holders.length; ++i) {
-    const one = holders[i]!;
-    if (
-      one.holder === -1 &&
-      one.relations.length === 0 &&
-      neededBodies.has(one.body) &&
-      !staging.bodies[one.body]!.fixed
-    ) {
-      hasFreeUnfixed = true;
-      break;
-    }
-  }
-  if (!hasFreeUnfixed) return null;
-  const full: ITimed = timed as ITimed;
-  const flights = flightsOf(full, rootSections(full, true), neededBodies);
-  if (flights.length === 0) return null;
-  const grouped: Map<number, IAutoMovieMotionInterval[]> = new Map();
-  for (let i: number = 0; i < flights.length; ++i) {
-    const flight = flights[i]!;
-    if (!neededBodies.has(flight.body)) continue;
-    const list: IAutoMovieMotionInterval[] | undefined = grouped.get(
-      flight.body,
-    );
-    if (list === undefined) grouped.set(flight.body, [flight.interval]);
-    else list.push(flight.interval);
-  }
-  return grouped.size === 0 ? null : grouped;
+  return null;
 }
 
 function duplicateCoordinateNames(

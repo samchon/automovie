@@ -46,7 +46,7 @@ export function plainNumber(
   origin?: IDrawOrigin,
   drawKey?: (path: AutoMovieGeometryRigReadingOperations.ReadingPath) => string | undefined,
 ): number | null {
-  const { report, staging } = reading;
+  const { report } = reading;
   const resolveOperand = (
     operand: IAutoMovieStagingNumber,
     path: AutoMovieGeometryRigReadingOperations.ReadingPath,
@@ -146,31 +146,12 @@ export function plainNumber(
       return null;
     }
     case "pendulum": {
-      const length: number | null = resolveOperand(
-        value.length,
-        [...segments, "length"],
-      );
-      const fall: number = AutoMovieGeometryVector3.length(staging.gravity);
-      if (
-        length === null ||
-        AutoMovieGeometryRigReadingOperations.checkNumber(report, [...segments, "length"], length, { above: 0, unit: "m" }) === false
-      )
-        return null;
-      if (fall > 0) {
-        const share: number | null = resolveOperand(
-          value.share as IAutoMovieStagingNumber,
-          [...segments, "share"],
-        );
-        return share === null
-          ? null
-          : share * Math.sqrt(value.as === "time" ? length / fall : length * fall);
-      }
       refuse(
-        "range",
+        "unsupported",
         "as",
-        "A staging with weight",
-        "Without weight nothing swings.",
-        "State the number itself, or the gravity.",
+        "An authored duration or speed number independent of gravity",
+        "Gravity-derived pendulum timing/speed numbers are excluded from Kinematics.",
+        "Author the duration or speed directly as a plain number or range.",
       );
       return null;
     }

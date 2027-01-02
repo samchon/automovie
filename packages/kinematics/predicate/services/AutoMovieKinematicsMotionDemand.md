@@ -2,38 +2,24 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[MotionDemand.trace](../../src/services/AutoMovieKinematicsMotionDemand.ts) calls [traceMotionDemand](../../src/internal/least-work/traceMotionDemand.ts), which walks back from requested outputs, judged conditions, required goals, contact-sampling reports and branch choices to the coordinates, moments and statements that they need.
-
-The demand follows holders, the path of joints to the root and the statements needed for the requested judgments.
-
-A body that falls or swings by its own mechanics can meet a solid that no statement names. Without a declared clearance the trace left such a solid out. Its root then stood at the world origin while the requested body was simulated against it. The answer of this method still leaves the meeting out, because the seconds decide which bodies fall, and its description now says so. [playLeg](../../src/internal/staging-playing/playLeg.ts) lists those bodies with [selfMoving](../../src/internal/staging-playing/selfMoving.ts) after each clock. [solidLifetimes](../../src/internal/movement-plan/solidLifetimes.ts) joins closed body lifetimes transitively within the time tolerance. Only groups with a free or released member can introduce an extra encounter without declared clearance. Unknown clocks, loose matter, choice or cycle changes, riding and discovered touches keep the broad fallback.
-
-[forceBodies](../../src/internal/least-work/forceBodies.ts) follows each resolved measure through listAtoms. [sourceLoad](../../src/internal/motion-measuring/sourceLoad.ts) asks for the unfixed sides of a relation. [sourcePower](../../src/internal/motion-measuring/sourcePower.ts) can ask for either side of each incident load. [measureEffort](../../src/internal/motion-measuring/measureEffort.ts) can reach [gatherForces](../../src/internal/motion-measuring/gatherForces.ts) through several contacts. A carrier traversal limited to movable roots could omit a reaction through a leading contact. Kinematics now follows these participants separately from carried bodies in traceMotionDemand.readLoads. A fixed support ends the traversal unless the measure names it directly. The first effort or power read indexes the [bodies named by derived relation frames](../../src/internal/motion-measuring/forceBodies.ts), including held or delayed frames that cannot anchor a force. Their relation still has to reach measurement to report the missing anchor.
-
-The traversal reaches at least what the measures read. `gatherForces` goes from a body over every relation in force to each other body that is not fixed, and `readLoads` goes over all relations of a body at any second to the same bodies. Power reads the loads at its own body, so its traversal ends after one relation. Every relation of a reached body is read with it. An influence on a reached body is among the writers of its unknowns.
+`trace` delegates to `traceMotionDemand` (`src/internal/least-work/traceMotionDemand.ts`), which walks geometric dependencies backward from requested outputs, choices, and required statements across arbitrary rigs and actions. Excluded mass, gravity, equilibrium, force-load, and loose-simulation demand closure have been removed (`declaredMasses`, `forceBodies`, `needLoose`, `readLoads`, `heavyOf`/`listHeavy`, `falling`, and `staging.staging.gravity` checks removed from `traceMotionDemand.ts`); demand traces strictly authored targets, curves, frames, ties, attachments, and explicitly requested clearance groups.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-A fitted sheet needs the carrier pose even when no statement relates the two. The body visit in [traceMotionDemand](../../src/internal/least-work/traceMotionDemand.ts) keeps both fitting moments and requests loose movement once for the lifetime, including the motion that survives release.
-
-- Demand: reviewed and applied. `outputs === null` returns everything at once. [requiredStatement](../../src/internal/least-work/requiredStatement.ts) retains conditions, environment changes, required goals, events and conditional locks. With no outputs or decisions, the early return also requires no branch predicates, contact samples, required statements or setless meetings. An empty worklist skips the index of `reads.ties`.
-- Direct calculation: reviewed and applied. Resolved reads, link ancestors and mass levers decide the closure. No pose is evaluated and no second is set.
-- Solving: reviewed and inapplicable. The backward closure has no unknown value.
-- Decomposition: reviewed and applied. Coordinates, statements and moments have separate worklists. A shared row of ties propagates only an interval that [addMomentSpan](../../src/internal/least-work/addMomentSpan.ts) enlarges.
-- Bounds: reviewed and applied. [restedCoordinates](../../src/internal/least-work/restedCoordinates.ts) bounds how far the unread joints can move the centre of mass together. Without stated masses every joint stays.
-- Simplification: reviewed and applied. Once the clock separates groups, [traceMotionDemand](../../src/internal/least-work/traceMotionDemand.ts) expands each reached group once. Before the clock or where the solver can alter the group, every solid remains a possible obstacle. No spatial separation is inferred from the initial pose.
-- Approximation: reviewed and applied. Joints under a balance may be left out while they move the centre by less than a tenth of `tolerance.distance`.
-
-For each demanded effort, readLoads expands a set once per reached body and scans the participants of each incident relation. The incidence rows share one participant set per relation. The additional index visits derived frame parts once per trace that asks for effort or power and keeps the corresponding relation numbers. A statement without a force measure and without a carried mass ends before the traversal. Relations on disjoint parts of the clock widen the set, because no second is known before scheduling. That reads more and never less.
+- Demand: Empty demand paths return zero work early, output spans and link filters restrict demanded unknowns, and zero mass, gravity, volume, equilibrium, loose-simulation, or unrequested collision work runs.
+- Direct calculation: Dependency closure follows statement reads and writes, geometric frame sources, ties, and moment bounds directly without solving curves or poses.
+- Solving: No numeric coordinate is solved, with zero dynamics starts, zero physics fallbacks, and zero weighing.
+- Decomposition: Unknowns are indexed by `numberOwners`/`unknownNumbers`, grouped with `addMomentSpan` and tie rows, and walked backward only from requested outputs, decisions, and required statements.
+- Bounds: Moment spans are clipped with `momentBounds`; only needed statements are marked active and skipped statements are listed in `unread`.
+- Simplification: `outputs === null` short-circuits to all bodies and statements; matching `plan.staging === staging && plan.reads === reads` reuses expanded statement demands, and overlapping spans merge once.
+- Approximation: Demand is a conservative graph-reachability closure over statement dependencies with no numeric approximation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The caller supplies the reads, so one reading serves the trace, the solving order and the report. The list of heavy joints is prepared once per body and call. No global cache exists and playback calls nothing here. [playLeg](../../src/internal/staging-playing/playLeg.ts) traces again after a clock change instead of keeping an answer whose falling bodies may have changed. It lays an omitted path after all when the new demand reads it, through [readsOmitted](../../src/internal/staging-playing/readsOmitted.ts).
-
-The force traversal belongs to one trace. [playLeg](../../src/internal/staging-playing/playLeg.ts) revisits selection when the settled reading introduces contacts or riding supports. The answer depends on the reading and the outputs alone and is kept nowhere, so an edit or its undo gives what a fresh reading gives.
+`trace` builds all lookup maps locally per call and retains no module-level cache; optional caller-supplied `plan` reuse is guarded by exact object identity (`plan.staging === staging && plan.reads === reads`), agreeing identically with a fresh trace on edits and undo.
 
 - satisfied: true

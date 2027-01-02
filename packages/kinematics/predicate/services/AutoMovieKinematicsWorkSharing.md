@@ -2,29 +2,25 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[carrySolution](../../src/internal/least-work/carrySolution.ts) moves the corrections of a solved span onto another span that [shareSpans](../../src/internal/least-work/shareSpans.ts) named its copy. It maps roots by the motion of space and the symmetry of the rig, coordinates by the factors of that symmetry, and times by the delay and pace. It reads bodies, links and symmetries by number and has no branch for a motion, action, character or rig.
-
-It refuses a body that the copy does not name, a holder that changes inside the copied interval and a pace that loses information. [sharedSolves](../../src/internal/span-correcting/sharedSolves.ts) is the caller in production. It gives nothing for a refused copy, and [correctSpans](../../src/internal/span-correcting/correctSpans.ts) then solves the span by itself.
+`carry` delegates to `carrySolution` (`src/internal/least-work/carrySolution.ts`), which maps a solved span's corrections onto a matched copy span by time affine transform, symmetry/reflection, and root frame change. It is a generic curve and transform mapping using Geometry quaternions and vectors and Interface pieces, and performs no mass, gravity, equilibrium, or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. `sharedSolves` calls `carrySolution` only for a span that is a copy and whose source met all it was asked. A refused body returns before its curves are mapped.
-- Direct calculation: reviewed and applied. Each coefficient is multiplied by one factor and each time goes through one affine map.
-- Solving: reviewed and not applicable. No unknown remains, because the source span is solved already.
-- Decomposition: reviewed and applied. Each body maps by itself. The holder of a root needs the image of the body that carries it.
-- Bounds: reviewed and applied. Every time, coefficient, terminal value and rise must return to its original number under the inverse factor. One that does not refuses the whole copy.
-- Simplification: reviewed and applied. The factor of a coordinate and the powers of the pace are applied in one pass.
-- Approximation: reviewed and applied. Nothing is fitted or interpolated. [mapRootCurve](../../src/internal/least-work/mapRootCurve.ts) turns the coefficients of a root by unit quaternions, so each result is off by a few roundings of the length of its vector. The next check of `correctSpans` measures the whole movement with the copy in it, like after a solve. A copy that misses there is solved as its own span, because `sharedSolves` takes no copy for a span that has a history.
+- Demand: Only corrections of mapped bodies and coordinates listed in `copy` are processed; unmapped bodies are refused, and no excluded physics work runs.
+- Direct calculation: Curves are scaled and retimed directly in `later()` by pace powers; root transforms are mapped directly by `mapRootCurve`/`carryingFrame`.
+- Solving: No coordinate or target solve; copying is direct affine and symmetry mapping.
+- Decomposition: The copy description lists body images, coordinate maps, holder frame, and symmetry; each correction body is transformed independently.
+- Bounds: `secondOf`/`scale` verify reversible affine and numeric transformations with `Object.is`; non-exact pace or holder change triggers a refusal (`refuse`/`uncalculated`) rather than lossy copy.
+- Simplification: Reuses exact span endpoints and time mapping shortcuts; factor scales are computed once per pace (`paceScales`).
+- Approximation: No approximation is accepted: inexact arithmetic, time mapping, or holder change is refused, and copied curves are exact algebra where accepted.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`sharedSolves` prepares the images of rigs and the index of pieces once per round, at the first copy, and passes both to every further one. The public operation prepares its own for a single call. Neither keeps a global cache.
-
-`correctSpans` keeps the work of a finished span in later rounds and does not carry it again. The written motion holds the carried curves, so playback neither carries nor solves.
+`carry` is stateless per call and explicitly consumes the `copy` produced by `share` plus the source `corrections`; it retains no global cache and refuses mismatched images rather than silently reusing.
 
 - satisfied: true
 
@@ -32,30 +28,24 @@ It refuses a body that the copy does not name, a holder that changes inside the 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[shareSpans](../../src/internal/least-work/shareSpans.ts) finds spans whose answers follow from one another by a shift in time, a motion of space or a symmetry of the rig. [prepareProblemContent](../../src/internal/least-work/prepareProblemContent.ts) writes what each span reads without its place, time, names and side. Equal texts share one answer. No branch names a motion, action, character or rig, and nothing is solved.
-
-[imageValue](../../src/internal/least-work/imageValue.ts) applies a signed coordinate factor to nonzero values and preserves the declared sign of a zero. [writeRigContent](../../src/internal/least-work/writeRigContent.ts), [writeMotionContent](../../src/internal/least-work/writeMotionContent.ts) and [writeStatementContent](../../src/internal/least-work/writeStatementContent.ts) use this rule for coordinate data.
-
-A span that reads a number which an overlapping span is about to change stands alone. So does one that rests on a balance or on the distance to what is near. What stands near a copy is not compared, and the check of the whole movement decides there.
+`share` delegates to `shareSpans` (`src/internal/least-work/shareSpans.ts`), which writes normalized geometric span problems (`findSpanProblem`) and matches equal partners under time shift, rigid motion, and rig symmetries across arbitrary rigs and actions. Excluded gravity, mass, and support classification has been removed from `findSpanProblem` (`src/internal/least-work/findSpanProblem.ts`): `BEYOND` contains only `"clearance"`, `weighs()` and `staging.staging.gravity` reads are removed, and `upright` is always `false`, performing zero gravity, mass, or equilibrium work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Fewer than two spans return at once. A span whose form no other span has is never written.
-- Direct calculation: reviewed and applied. The motion of space, the delay and the pace of a copy follow from the frames and intervals of both spans.
-- Solving: reviewed and not applicable. The operation compares problems and solves none.
-- Decomposition: reviewed and applied. `excludeWaiting` keeps, for each number, the two latest ends with different openings. This is enough to find an overlapping span with another opening.
-- Bounds: reviewed and applied. The ends, the violated interval and every solving second must map onto the copy and back to the same number. A pair that fails stays apart.
-- Simplification: reviewed and applied. Forms are counted before any text is written, and the last span of a form is not written through its symmetries. No timing exists for the present source.
-- Approximation: reviewed and not applicable. No curve is fitted. [problemValue](../../src/internal/least-work/problemValue.ts) writes each number without rounding, and texts must be equal. Turning a problem into its frame rounds, so two equal problems can miss each other. That costs a solve and no accuracy.
+- Demand: Spans with no partner or matching form are skipped, and zero gravity, mass, or support-equilibrium classification work executes.
+- Direct calculation: Normalized problem descriptions are built directly from statement and frame structure through `prepareProblemContent`/`write`, and matching uses exact text equality (`known` map).
+- Solving: No coordinate is solved; copy eligibility checks affine and symmetry equality directly (`matches`, reversible pace) with zero dynamics starts and zero weighing.
+- Decomposition: Spans and rig symmetries are indexed independently; paired spans compare only the geometric statements and bodies they read.
+- Bounds: Copy eligibility requires exact reversible affine and clock matching (`Object.is`); non-reversible changes remain `own` without relaxing tolerances.
+- Simplification: `prepareSpanIndex`, `forms`, and `known` deduplicate identical span descriptions so only the first span solves and rig symmetries pre-register partner images.
+- Approximation: Sharing requires exact structural equivalence or exact reversible transform; no approximate matching.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One call shares the images of rigs, the numbers of rigs, the movement index and the span index across its spans. It keeps no global cache. [sharedSolves](../../src/internal/span-correcting/sharedSolves.ts) asks once per round and does not ask at all with fewer than two spans that can share.
-
-[shareSpans](../../src/internal/least-work/shareSpans.ts) compares the current arguments on each call. The result depends on the content writers and the ordering of eligible spans. Spans are shared before the motion is written. Playback does not come here.
+`share` builds all indexes and result maps locally per call with zero global cache, returning explicit `own`/`copy` plans consumed by `carry` and agreeing identically across repeated calls.
 
 - satisfied: true

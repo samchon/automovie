@@ -2,25 +2,25 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/internal/placed-continuity/measureContinuity.ts` inspects observed custody, placement and displacement. The earlier binding also owned cue compilation and particle trajectories. Now `../compiler/src/internal/session/statelessMotion.ts` supplies the operation table from `../compiler/src/internal/effect-runtime/presentation.ts`. Compiler admits each cue and preserves its findings. `../physics/src/services/AutoMoviePhysicsEffect.ts` and `AutoMoviePhysicsFluid.ts` prepare the respective physical readers. Kinematics receives the operations as an argument and never reads a recipe or a fluid domain.
+`AutoMovieKinematicsMotion.create` is a general composition point: it binds `AutoMoviePhysicsInspection` from the public `@automovie/physics` root into the compiler motion contract and freezes the supplied `physics` callbacks (`src/kinematics/AutoMovieKinematicsMotion.ts`). It contains no action, rig or body-name branch, and performs no mass, gravity, equilibrium or simulation work; the excluded dynamics remain absent because only inspection and host callback wiring occurs.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. A cut, broken or unavailable step needs no endpoint lookup. A continuous step reads the supplied endpoints.
-- Direct calculation: reviewed and applied. The default step uses displacement and normalized quaternion angle on the supplied endpoints.
-- Solving: reviewed and inapplicable. No unknown pose or physical response remains in an observation.
-- Decomposition: reviewed and applied. Each binding owns its audit. The supplied operation table is independent of that audit.
-- Bounds: reviewed and applied. The step compares finite measurements with the supplied inclusive limits. An unavailable step returns unsupported before looking up a placement.
-- Simplification: reviewed and applied. For a mutable source only the three methods are bound once.
-- Approximation: reviewed and inapplicable. Construction forwards references. Observed endpoints are measured directly without interpolation.
+- Demand: Only the object copy and three callback bindings in `AutoMovieKinematicsMotion.create` run; no body, channel or span is touched.
+- Direct calculation: All work is direct object assembly around `AutoMoviePhysicsInspection`; no curves or poses are evaluated.
+- Solving: No free coordinate, target or joint-limit constraint exists, so no solve, dynamics start or physics fallback occurs.
+- Decomposition: The frozen audit and physics objects are independent components; the host `physics` callbacks stay caller-owned.
+- Bounds: No numeric bound is computed; existing callback findings and tolerances are passed through untouched.
+- Simplification: The implementation already returns the single frozen family object with no intermediate copies.
+- Approximation: No interpolation or fitting occurs; callbacks are passed through exactly.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The binding keeps its own inspection and shares the frozen operation table. A reader keeps the recipe snapshot used at its creation. Seeking within that reader does not compile the cues again.
+`create` reuses the single `AutoMoviePhysicsInspection` object and binds each supplied callback once; it keeps no global or hidden cache and returns a frozen result from the current inputs. Invalidity follows the caller supplying new `physics` or `continuity` values.
 
 - satisfied: true
 
@@ -28,24 +28,24 @@ The binding keeps its own inspection and shares the frozen operation table. A re
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`../compiler/src/internal/placed-continuity/installMotion.ts` installs the Compiler operation table once. The returned getter supplies that family alongside either the default placement checks or the caller's observer. Cue handling remains in Compiler and sampling remains in Physics.
+`install` prepares one immutable motion family by calling `create` (`src/kinematics/AutoMovieKinematicsMotion.ts`) and returns a closure yielding that same family for repeated host use. The behavior is generic across motions and rigs, uses only the public physics root and injected callbacks, and introduces no dynamics calculation or motion-specific branch.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Installing and retrieving the family invokes zero inspections and zero readers.
-- Direct calculation: reviewed and applied. One call to `create` and one closure suffice. The getter returns a captured reference.
-- Solving: reviewed and inapplicable. Installation has no physical or geometric unknown.
-- Decomposition: reviewed and applied. The injected audit remains specific to its installation. Fluid domains and particle streams are supplied only to their separate operations.
-- Bounds: reviewed and inapplicable. Reference retrieval has no search or iteration.
-- Simplification: reviewed and applied. Repeated access returns the same installed family without another construction.
-- Approximation: reviewed and inapplicable. Retrieval preserves the exact family and every finding comes from the selected operation.
+- Demand: Work is one call to `create` during installation and zero work beyond the closure return on each later call.
+- Direct calculation: The installed value is the direct frozen result of `create`; no curves or poses are recomputed.
+- Solving: No coordinates, targets or joint limits are solved and no simulation or fallback resides here.
+- Decomposition: The family is independent of the staging and can be shared across unrelated motions and rigs.
+- Bounds: Tolerances and findings remain those of the supplied inspection and physics callbacks.
+- Simplification: Returning the prebuilt family avoids rebuilding the frozen wrapper on every installation lookup.
+- Approximation: No approximation is introduced; the exact frozen object is reused.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Each installation captures one family. The getter returns it without rebuilding the operation table or retaining another installation's audit.
+`install` is an explicit preparation lifetime: it builds the immutable family once and every consumer receives the same frozen object. It holds no mutable result, global cache or lazily prepared per-call state; callers needing a different `physics` or `continuity` call `install` again.
 
 - satisfied: true

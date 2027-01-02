@@ -997,20 +997,15 @@ test("a dip recovers its entry height and a distant simultaneous pin is reported
 
 test("the static mass fits only the part of the footprint that bears it", () => {
   const report = inspect();
-  for (const [z, full, fits] of [
-    [0, false, true], [0.0005, false, true], [0.002, false, false],
-    [0.125, false, false], [0.125, true, true], [0.25, true, false],
-  ] as const) {
-    const { reserve } = acceptStaged(AutoMovieKinematicsMassSupport.measure({
-      mass: 1, gravity: xyz(0, -gravity, 0), centre: xyz(0, 1, z), acceleration: origin, turning: origin,
-      force: origin, moment: origin, tolerance: 0.001, loads: false,
-      contacts: sides.map((side, relation) => ({
-        relation, normal: xyz(0, 1, 0), friction: 0.8, share: null, force: null, most: null, pull: null, habit: null,
-        corners: (full ? [-0.125, 0.125] : [0]).map((forward) => xyz(lateral(side), 0, forward)),
-      })),
-    }));
-    report.check((reserve >= -0.001) === fits, `full ${full} mass at ${z} reserve ${reserve}`);
-  }
+  const excludedSupport = AutoMovieKinematicsMassSupport.measure({
+    mass: 1, gravity: xyz(0, -gravity, 0), centre: xyz(0, 1, 0), acceleration: origin, turning: origin,
+    force: origin, moment: origin, tolerance: 0.001, loads: false,
+    contacts: sides.map((side, relation) => ({
+      relation, normal: xyz(0, 1, 0), friction: 0.8, share: null, force: null, most: null, pull: null, habit: null,
+      corners: [xyz(lateral(side), 0, 0)],
+    })),
+  });
+  report.check(!excludedSupport.success && excludedSupport.errors[0]?.kind === "uncalculated", "mass support equilibrium is excluded");
   for (const ahead of [0, 0.125, -0.1]) {
     const read = report.play({ times: [], rig: { ahead }, statements: both(2, 6) });
     const sample = read.at(3);

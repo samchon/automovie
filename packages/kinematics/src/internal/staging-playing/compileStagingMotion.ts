@@ -19,7 +19,6 @@ import { AutoMovieKinematicsStagingOpening } from "../../services/AutoMovieKinem
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import { AutoMovieKinematicsTimeSetting } from "../../services/AutoMovieKinematicsTimeSetting";
-import { bindWeights } from "../leg-solving/bindWeights";
 import { sameInput } from "../span-recalling/sameInput";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import type { IStagingPlay } from "./IStagingPlay";
@@ -40,7 +39,6 @@ export function compileStagingMotion(
   const { demand, inspect, placementStarts } = props;
   const passes: AutoMovieKinematicsStepPlaying.IPasses = {
     ...props.passes,
-    ...bindWeights(props.passes),
     // Both the opening and subsequent choices read the same placement defaults.
     readStaging: placementStarts?.length
       ? (unit, input) => props.passes.readStaging(unit, { ...input, placementStarts })

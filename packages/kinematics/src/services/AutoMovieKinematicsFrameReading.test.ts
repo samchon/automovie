@@ -139,14 +139,14 @@ describe("Where a frame is", (): void => {
         bodies: [{ rig: ground }, { rig: carrier }],
         relations: [],
         loose: [],
-        frames: [pin, offsetFrame, alignedFrame, aimedFrame, carriedFrame, massFrame, heldFrame, projectedFrame],
+        frames: [pin, offsetFrame, alignedFrame, aimedFrame, carriedFrame, heldFrame, projectedFrame],
         links,
         bases: null,
         kept: [{ frame: heldFrame, at: keptAt }],
         tolerance: 1e-4 * scale,
       }));
-      const [pPin, pOffset, pAligned, pAimed, pCarried, pMass, pHeld, pProj] = placed;
-      assert.ok(pPin && pOffset && pAligned && pAimed && pCarried && pMass && pHeld && pProj);
+      const [pPin, pOffset, pAligned, pAimed, pCarried, pHeld, pProj] = placed;
+      assert.ok(pPin && pOffset && pAligned && pAimed && pCarried && pHeld && pProj);
       // Offset moves along rotated +Y by scale.
       const offsetDelta = AutoMovieGeometryVector3.subtract(pOffset.at.position, pPin.at.position);
       const expectedStep = AutoMovieGeometryQuaternion.rotateVector(tilted, { x: 0, y: scale, z: 0 });
@@ -160,9 +160,19 @@ describe("Where a frame is", (): void => {
       assert.ok(AutoMovieGeometryVector3.dot(aimedZ, dirToPin) > 1 - 1e-9);
       // Carried moves origin by the world displacement between pin and offset (same attitude `tilted`).
       assert.ok(AutoMovieGeometryVector3.distance(pCarried.at.position, expectedStep) < 1e-9 * scale);
-      // Mass frame matches rotated centre of mass of carrier.
-      const expectedMass = AutoMovieGeometryVector3.add(rootB.position, AutoMovieGeometryQuaternion.rotateVector(tilted, { x: 0.2 * scale, y: 0.5 * scale, z: -0.1 * scale }));
-      assert.ok(AutoMovieGeometryVector3.distance(pMass.at.position, expectedMass) < 1e-9 * scale);
+      // Mass frame is rejected as unsupported.
+      const rejectedMass = AutoMovieKinematicsFrameReading.place({
+        bodies: [{ rig: ground }, { rig: carrier }],
+        relations: [],
+        loose: [],
+        frames: [massFrame],
+        links,
+        bases: null,
+        kept: [],
+        tolerance: 1e-4 * scale,
+      });
+      assert.equal(rejectedMass.success, false);
+      if (!rejectedMass.success) assert.equal(rejectedMass.errors[0]?.kind, "unsupported");
       // Held recalls kept transform verbatim.
       assert.deepEqual(pHeld.at, keptAt);
       // Projected lands on top surface y = 0 directly below pin.
@@ -293,31 +303,30 @@ describe("Where a frame is", (): void => {
       rule: { type: "projected", from: { type: "world" }, onto: ["floor"], direction: { x: 0, y: -1, z: 0 } },
     };
 
-    // Loose + base + degenerate aim + missed projection succeed with expected warnings.
+    // Base + degenerate aim + missed projection succeed with expected warnings; loose is rejected as unsupported.
     const ok = AutoMovieKinematicsFrameReading.place({
       bodies: [{ rig }],
       relations: [],
-      loose: [{ frame: looseFrame, at: looseAt, velocity: looseVel }],
-      frames: [looseFrame, baseFrame, aimSelf, missProj],
+      loose: [],
+      frames: [baseFrame, aimSelf, missProj],
       links: [sweptCurrent],
       bases: [sweptBase],
       kept: [],
       tolerance: 1e-4,
     });
     assert.ok(ok.success);
-    assert.deepEqual(ok.value[0]!.at, looseAt);
-    assert.deepEqual(ok.value[0]!.velocity, looseVel);
-    assert.equal(ok.value[1]!.at.position.x, -3);
-    assert.deepEqual(ok.value[2]!.at.rotation, idRot);
-    assert.deepEqual(ok.value[3]!.at.position, farFixed.transform.position);
+    assert.equal(ok.value[0]!.at.position.x, -3);
+    assert.deepEqual(ok.value[1]!.at.rotation, idRot);
+    assert.deepEqual(ok.value[2]!.at.position, farFixed.transform.position);
+    assert.ok((ok.warnings ?? []).some((w) => w.segments[0] === "frames" && w.segments[1] === 1));
     assert.ok((ok.warnings ?? []).some((w) => w.segments[0] === "frames" && w.segments[1] === 2));
-    assert.ok((ok.warnings ?? []).some((w) => w.segments[0] === "frames" && w.segments[1] === 3));
 
-    // Missing loose and missing bases both fail closed.
-    const missingLoose = AutoMovieKinematicsFrameReading.place({
-      bodies: [{ rig }], relations: [], loose: [], frames: [looseFrame], links: [sweptCurrent], bases: null, kept: [], tolerance: 1e-4,
+    // Loose frames and missing bases both fail closed.
+    const rejectedLoose = AutoMovieKinematicsFrameReading.place({
+      bodies: [{ rig }], relations: [], loose: [{ frame: looseFrame, at: looseAt, velocity: looseVel }], frames: [looseFrame], links: [sweptCurrent], bases: null, kept: [], tolerance: 1e-4,
     });
-    assert.equal(missingLoose.success, false);
+    assert.equal(rejectedLoose.success, false);
+    if (!rejectedLoose.success) assert.equal(rejectedLoose.errors[0]?.kind, "unsupported");
     const missingBases = AutoMovieKinematicsFrameReading.place({
       bodies: [{ rig }], relations: [], loose: [], frames: [baseFrame], links: [sweptCurrent], bases: null, kept: [], tolerance: 1e-4,
     });

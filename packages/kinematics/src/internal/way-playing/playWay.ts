@@ -321,9 +321,9 @@ function timeIn(props: {
   };
 }
 
-/** The heading and the bank of a way as curves over its seconds, and the weight that balances it. */
+/** The heading and the bank of a way as curves over its seconds. */
 function turnsOf(
-  { passes, staging, way, seconds }: Parameters<typeof playWay>[0],
+  { passes, way, seconds }: Parameters<typeof playWay>[0],
   { moments }: IAutoMovieResolvedStatement,
   { start, end }: IAutoMovieMotionInterval,
   origin: number,
@@ -331,11 +331,11 @@ function turnsOf(
   const { course } = way.path;
   const none: Turns = { heading: null, bank: null, balance: null };
   if (course.type === "rate" || course.attitude.type === "free") return none;
-  const weight: AutoMovieKinematicsPathPlaying.IBalanced = {
+  const excludedBalance: AutoMovieKinematicsPathPlaying.IBalanced = {
     type: "balanced",
-    fall: AutoMovieGeometryVector3.length(staging.staging.gravity),
+    fall: 0,
   };
-  const balance: Turns["balance"] = course.attitude.balanced ? weight : null;
+  const balance: Turns["balance"] = course.attitude.balanced ? excludedBalance : null;
   if (course.attitude.type !== "along") return { ...none, balance };
   // The moments of the interval and of the points stand before those of the turns.
   const stops: readonly { readonly at?: unknown }[] =
@@ -353,7 +353,7 @@ function turnsOf(
     const turn = course.attitude[name];
     if (turn === undefined) continue;
     if (turn === "balanced") {
-      turns.bank = weight;
+      turns.bank = excludedBalance;
       continue;
     }
     const keys: Int32Array = typeof turn === "number"

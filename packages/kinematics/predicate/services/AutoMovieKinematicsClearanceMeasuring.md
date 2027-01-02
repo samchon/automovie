@@ -2,27 +2,25 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Lists the active clearance pairs and placed link bounds that a pose solve at one `(second, side)` must obey (`src/internal/clearance-measuring/prepareReader.ts`, `pairsNear`). General across all rigs, links, and solids with no motion-, action-, character-, or rig-specific branches (`src/services/AutoMovieKinematicsClearanceMeasuring.test.ts`). Shares `solidSlack(allowed) = allowed / 2` (`src/internal/staging-reporting/solidSlack.ts`), delegates solid placement to `AutoMovieKinematicsLinkTravel.prepare`, and performs zero pose solves during reads. Earlier Kinematics checks passed across 935/935 files and 6,391/6,391 tests. Local checks passed 49/49 cases across 4 files.
-
-Where several meetings name one pair at one time, [compareMeetings](../../src/internal/contact-resting/compareMeetings.ts) alone says which one counts: a stated rank over none, the smaller rank over the greater, of one rank the law that restricts more, and otherwise the later statement. The search ([meetingStatementsOf](../../src/internal/contact-resting/meetingStatementsOf.ts)), the clearance proof and judgment ([findMeetings](../../src/internal/staging-reporting/findMeetings.ts) and [pairLaw](../../src/internal/staging-reporting/pairLaw.ts)) and the movement of loose things ([contactsOfLoose](../../src/internal/loose-running/contactsOfLoose.ts)) all take it from there. Where peers of one rank let unlike sides give way, the pair law lets both give way. [checkMeetings](../../src/internal/staging-reading/checkMeetings.ts) warns of two meetings of one rank that state unlike laws for the same solids, unless fixed seconds show that they never hold together.
+`IReader.at` is implemented by the reader returned from `prepareReader` (`src/internal/clearance-measuring/prepareReader.ts`) through `pairsNear`, and lists link pairs near a pose for an explicitly requested clearance query. It delegates solid preparation/proof to the public `@automovie/physics` root with Geometry curve/box queries only; it computes no mass, gravity, equilibrium or simulation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Lazily prepares each distinct piece-curve slice's `AutoMovieKinematicsLinkTravel.prepare(..., "places")` on first query (`once`) so unqueried slices and stage-only readers incur zero link-travel preparation (`1` placement across shared slices, `0` for stage-only), skips ball reads when no pair is active (`empty pair selections keep travel findings without placing a single link`), and skips links outside bounding-sphere proximity unless named or in `alternate` (`AutoMovieKinematicsClearanceMeasuring.test.ts`, previously passed `49/49`).
-- Direct calculation: reviewed and applied. Locates the active slice by binary search over sorted slice boundaries (`find`) and filters pairs directly by bounding-sphere overlap and `named` overrides.
-- Solving: reviewed and not applicable. Performs no iterative pose solve or simulation; returns pairs for downstream pose solvers.
-- Decomposition: reviewed and applied. Partitions time by pair-law changes and piece boundaries via `prepareSpanIndex` / `prepareBodySpans` so each slice prepares link travel only for bodies appearing in that slice's laws (`<= 4` interval reads per input piece for `N = 16, 32` reverse-cut windows, down from `2,058`, previously passed).
-- Bounds: reviewed and applied. Uses outward bounding spheres (`prepared.bodies.balls`) to cull distant link pairs while preserving all `named` pairs and `alternate` pose pairs.
-- Simplification: reviewed and applied. Shares one `ITravelSlice` across adjacent slices whose underlying piece curves are identical (`samePieces`, `travels() === 1`) and indexes piece spans upfront via `prepareSpanIndex` / `prepareBodySpans`. Eagerly preparing unqueried slices was reviewed and rejected because `a stage schedule needs no link travel` requires zero placement cost on slices never passed to `at()` (`49/49` previously passed).
-- Approximation: reviewed and not applicable. Exact bounding-sphere proximity filter with conservative inclusion; narrowphase proving belongs to `measure`.
+- Demand: Pairs are filtered by prepared pair laws and broad-phase balls; only links near enough or named are listed, and no excluded physics work runs.
+- Direct calculation: Pair candidates come directly from precomputed laws and `pairsNear` box/ball pruning at the requested second/side.
+- Solving: No coordinate is solved; Physics clearance is an explicit geometric proof, not dynamics simulation or fallback.
+- Decomposition: Pair tables and travel slices are prepared per time slice; named/global pairs are merged with near pairs in one pass.
+- Bounds: Ball distance bounds and the supplied slack determine candidacy; pairs that cannot be decided stay named/untested rather than being invented.
+- Simplification: `prepareReader` builds pair tables and lazy travel slices once per reader; `at` reuses those tables instead of rescanning all rigs.
+- Approximation: Only conservative broad-phase ball bounds are used; narrow clearance proof is exact/delegated to Physics and unresolved pairs remain open.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses `ITravelSlice` placements, ranked pair lists, and indexed spans across repeated `at` queries (`samePieces`, `ranked` map, `once` memoization, `1` placement across shared slices, `0` for stage-only) with no module-level cache or `WeakMap`, zero playback solves, order-independent results, declaration-order restoration including point cuts, and exact fresh parity (`AutoMovieKinematicsClearanceMeasuring.test.ts`, previously passed `49/49`).
+`at` belongs to an explicit prepared reader; it reuses the reader's prepared pair laws and lazily built travel slices, caches nothing globally, and rebuilds when a new reader is prepared for changed movement/rigs.
 
 - satisfied: true
 
@@ -30,25 +28,25 @@ Reuses `ITravelSlice` placements, ranked pair lists, and indexed spans across re
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Lists active link pairs and their required clearance gaps over a time interval, split at instants where pair laws change (`src/internal/clearance-measuring/prepareReader.ts`, `listStages`). General across all rigs and meeting statements (`the gaps over a time are cut where a statement changes them` in `src/services/AutoMovieKinematicsClearanceMeasuring.test.ts`), with no rig-specific branches. Runs zero pose solves or link-travel preparations. Earlier Kinematics checks passed across 935/935 files and 6,391/6,391 tests. Local checks passed 49/49 cases across 4 files.
+`IReader.during` is implemented by `stages.during` in `prepareReader` (`src/internal/clearance-measuring/prepareReader.ts`), returning pair laws and gaps over an interval via `listStages`/`table.during`/`table.pairsOf`. It is a geometric clearance law query with no mass, gravity, equilibrium or simulation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Computes `stagePairs[index]` once per queried time interval and triggers zero link-travel preparations (`travels() === 0`, verified in `AutoMovieKinematicsClearanceMeasuring.test.ts`, `49/49` previously passed).
-- Direct calculation: reviewed and applied. Reads directly from the prebuilt `IPairTable` interval partition (`table.times`, `listStages`).
-- Solving: reviewed and not applicable. Performs no solving or simulation.
-- Decomposition: reviewed and applied. Decouples stage law lookup (`during`) from link-travel placement (`at`) so stage-only readers (`read(movement, "stages")`) skip slice setup.
-- Bounds: reviewed and not applicable. Exact interval partition lookup without search pruning.
-- Simplification: reviewed and applied. Caches per-interval `IStagePair[]` in the reader-local `stagePairs` array so repeated `during` calls on overlapping intervals reuse cached pairs with fresh parity (`AutoMovieKinematicsClearanceMeasuring.test.ts`, previously passed `49/49`).
-- Approximation: reviewed and not applicable. Exact law schedule without fitting or interpolation.
+- Demand: Only pair-law cut times inside the queried interval are visited; table slices already prepared are reused and no excluded physics work occurs.
+- Direct calculation: Pair laws are read directly from staged statements and rig rules by `preparePairTable`; `listStages` groups them by time without solving poses.
+- Solving: No coordinate or target is solved; no dynamics or physics fallback runs.
+- Decomposition: Time is cut at law changes and pair rows are grouped per stage with statements; independent pairs share the same table.
+- Bounds: Stage boundaries are exact table cut times; gaps are those stated by rig/statement rules, with no tolerance relaxation.
+- Simplification: `stagePairs` memoizes each table time's pairs, and `listStages` avoids rebuilding unchanged multi-pair stages.
+- Approximation: Stage laws are exact piecewise-constant intervals; no numeric interpolation is introduced.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses reader-scoped `table` and `stagePairs` across repeated `during` calls with no global cache or `WeakMap`, zero link-travel preparations, zero playback solves, and verified fresh parity (`AutoMovieKinematicsClearanceMeasuring.test.ts`, previously passed `49/49`).
+`during` uses only its prepared reader's pair table and cached stage rows; it keeps no global state and recomputes nothing outside the queried interval's missing stage entries.
 
 - satisfied: true
 
@@ -56,25 +54,25 @@ Reuses reader-scoped `table` and `stagePairs` across repeated `during` calls wit
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Lists ordered observation seconds (curve/law changes, reversals, span midpoints, and drawn frames) over an interval for clearance way searches (`src/internal/clearance-measuring/prepareReader.ts`, `prepareSpanIndex`, `prepareBodySpans`, `readerCuts`, `seenSeconds`). General across all rigs and curve shapes (`samples a reversal and both sides of a law change between drawn frames` in `src/services/AutoMovieKinematicsClearanceMeasuring.test.ts`), with zero pose solves or link-travel preparations. Earlier Kinematics checks passed across 935/935 files and 6,391/6,391 tests. Local checks passed 49/49 cases across 4 files.
+`IReader.seconds` is implemented by `stages.seconds` in `prepareReader`, which returns curve/law cut times, reversals, midpoints and drawn frames through `seenSeconds`/`readerCuts` with a per-call `turnsCache` keyed by curve. It is a pure kinematic sampling schedule with no mass, gravity, equilibrium or simulation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Triggers zero link-travel preparations (`travels() === 0`) and indexes piece spans upfront via `prepareSpanIndex`/`prepareBodySpans` so `N = 16, 32` reverse-cut windows perform `<= 4` interval reads per input piece (down from `2,058`) and zero repeat `seconds` reads (`0` vs `64` previously; verified in `AutoMovieKinematicsClearanceMeasuring.test.ts`, previously passed `49/49`).
-- Direct calculation: reviewed and applied. Computes polynomial turning points and law cut seconds directly from staged curves and `table.times` via `readerCuts` and `seenSeconds`.
-- Solving: reviewed and not applicable. Uses exact polynomial derivative roots for reversals; no iterative pose solve or simulation.
-- Decomposition: reviewed and applied. Separates span indexing (`prepareSpanIndex`/`prepareBodySpans`) and cut extraction (`readerCuts`) from interval sampling grid merging (`seenSeconds`).
-- Bounds: reviewed and applied. Restricts returned seconds strictly to the queried `interval` in rising order without duplicates, preserving declaration order including point cuts.
-- Simplification: reviewed and applied. Reuses reader-local `turnsCache` (`Map<IAutoMovieStagedCurve, (readonly number[] | undefined)[]>`) and indexed piece spans so cubic reversal roots are computed at most once per curve piece and repeated `seconds` queries incur zero repeat interval/turn-coefficient reads (verified in `AutoMovieKinematicsClearanceMeasuring.test.ts`, previously passed `49/49`).
-- Approximation: reviewed and not applicable. Exact cut and reversal instants combined with deterministic frame-step spacing.
+- Demand: Only cuts/turns inside the requested interval are returned; identical request bounds reuse the last copy, and no excluded physics work occurs.
+- Direct calculation: Candidate times are collected directly from prepared curve knots/turn caches and pair-table times.
+- Solving: No coordinate or target is solved; no dynamics simulation or physics fallback occurs.
+- Decomposition: `readerCuts` merges piece times, piece boundaries and holder/jump cuts independently; `seenSeconds` deduplicates/sorts them.
+- Bounds: Interval endpoints and motion/stone cuts are included exactly; no time is omitted inside the requested window.
+- Simplification: `turnsCache` reuses computed turn arrays per curve; identical `(start,end)` reuses the previous seconds list and returns a copy.
+- Approximation: No numeric approximation; it returns exact candidate seconds for subsequent exact proofs.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Shares reader-local `table.times`, indexed piece spans (`prepareSpanIndex`/`prepareBodySpans`), shared bounds, and `turnsCache` across repeated `seconds` calls with zero repeat reads, zero global caches or `WeakMap`, zero playback solves, and declaration-order/fresh parity (`AutoMovieKinematicsClearanceMeasuring.test.ts`, previously passed `49/49`).
+`seconds` caches only the last interval and per-curve turn arrays inside the explicit prepared reader; it returns a fresh array copy so callers cannot mutate cache state, and it retains no global/hidden cache across readers.
 
 - satisfied: true
 
@@ -82,25 +80,25 @@ Shares reader-local `table.times`, indexed piece spans (`prepareSpanIndex`/`prep
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Concatenates per-rig `IPrepared` solid preparations and shifts finding link indices into combined staging link order (`src/internal/clearance-measuring/joinSolids.ts`). General across arbitrary rig lists (`TWO_LEGGED_RIG`, `FOUR_LEGGED_RIG`, `EXCAVATOR_RIG`, `RAIL` in `rigs that were prepared one by one are joined to the bit as if all their links had been one list` in `src/services/AutoMovieKinematicsClearanceMeasuring.test.ts` and `N = 4, 8` controls in `src/internal/clearance-measuring/joinSolids.test.ts`), delegating solid buffer concatenation to `AutoMoviePhysicsClearancePreparing.join` with zero solves. Full `AutoMovieKinematicsClearanceMeasuring.test.ts` passed in the earlier suite (935/935 Kinematics files, 6,391/6,391 tests). Earlier local checks also passed `joinSolids.test.ts`.
+`join` delegates to `joinSolids` (`src/internal/clearance-measuring/joinSolids.ts`), combining per-rig prepared solid answers and Physics-joined bodies into one prepared clearance table for an explicitly requested clearance use. It uses only public Physics/Interface roots, is generic over rigs, and performs no mass, gravity, equilibrium or simulation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Reuses pre-prepared per-rig `IPrepared` values and caller-joined `bodies` without re-preparing any solid geometry (`src/internal/clearance-measuring/joinSolids.test.ts` confirms `0` `AutoMoviePhysicsClearancePreparing.prepare` calls during `join` across initial, edited, restored, and reordered malformed inputs at `[1, N-1]` and `part.value` reads equal to prepared part count).
-- Direct calculation: reviewed and applied. Single prefix-sum pass computes `begins` and `first` (`Int32Array`) and adjusts finding `segments` indices in O(parts + findings).
-- Solving: reviewed and not applicable. Pure array concatenation and index offsetting.
-- Decomposition: reviewed and applied. Separates per-rig solid preparation (`prepare({ rigs: [rig] })`) from multi-body assembly (`join`) so unchanged rigs stay prepared across stagings.
-- Bounds: reviewed and not applicable. No search or pruning loop.
-- Simplification: reviewed and applied. Uses `Int32Array` for `first` offsets, fast-paths single-entry joins, and reuses `value.rules` arrays by reference (`joinSolids.ts`, verified in `joinSolids.test.ts` in earlier testing).
-- Approximation: reviewed and not applicable. Bit-exact equivalence with joint `prepare({ rigs })`.
+- Demand: Only the supplied body parts are merged; already prepared rigs are reused by `join` input and no dynamics work runs.
+- Direct calculation: The joined body topology comes directly from `AutoMoviePhysicsClearancePreparing.join`; per-body rules are concatenated without recomputing solids.
+- Solving: No coordinate or target is solved; no dynamics or physics fallback is used.
+- Decomposition: Each body's `first` offset and rules are concatenated in staging order, preserving independent rig preparations.
+- Bounds: Findings and missing solids are preserved by `answerWith`; no tolerance or proof is widened during joining.
+- Simplification: `prepare` memoizes per-rig results by rig identity; `join` avoids re-preparing solids already present in `parts`.
+- Approximation: No approximation is introduced; joined prepared bodies are passed to Physics unchanged.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Enables callers to prepare each rig once and assemble stagings without duplicate solid preparation or global caches (`rigs that were prepared one by one are joined to the bit as if all their links had been one list` in `AutoMovieKinematicsClearanceMeasuring.test.ts`, previously passed across 935/935 Kinematics files and 6,391/6,391 tests). Verified with edit, undo, and fresh parity plus zero `AutoMoviePhysicsClearancePreparing.prepare` calls during `join` in `src/internal/clearance-measuring/joinSolids.test.ts` and multi-body compiler pass reuse (`packages/compiler/src/internal/staging-compilation/registerPasses.test.ts#only a new shape reaches physics when a clearance assembly changes`, `N = 4, 8` single changed shape, move, undo, fresh parity, zero solids reads).
+`join` is a pure combination of already prepared per-rig answers; it adds one pass over `parts` and a `PhysicsClearancePreparing.join` call, retains no cache, and lets callers reuse one prepared rig across multiple stagings.
 
 - satisfied: true
 
@@ -108,29 +106,25 @@ Enables callers to prepare each rig once and assemble stagings without duplicate
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Proves clearance gaps between active link pairs across moving body intervals and returns clear bounds, breach intervals, or explicit untested intervals (`src/internal/clearance-measuring/measureClearances.ts`). General across unrelated rigs, moving spheres, articulated rails, and rig/staging meeting overrides (`src/services/AutoMovieKinematicsClearanceMeasuring.test.ts`, `src/internal/clearance-measuring/prepareEarlier.test.ts`), delegating continuous clearance proving to `@automovie/physics` via `provePlaced` and pair-table laws to `preparePairTable`. Shares `solidSlack(allowed) = allowed / 2` (`src/internal/staging-reporting/solidSlack.ts`) across `pairsNear.ts`, `pairLaw.ts`, and `readClearances.ts`, and runs zero pose solves. Earlier Kinematics checks passed across 935/935 files and 6,391/6,391 tests. Local checks passed 67/67 cases across 6 files.
+`measure` delegates to `measureClearances` (`src/internal/clearance-measuring/measureClearances.ts`), proving stated gaps between moving bodies through `preparePairTable`, `boundApartLinks`, `placeUnits` and Physics `provePlaced` over explicit clearance pairs. It is a standalone geometric clearance measurement explicitly requested by the caller, delegates proof to the public Physics root, and performs no mass, gravity, equilibrium or automatic collision response.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Skips intervals with no `moving` bodies (`own.size === 0`), skips pairs involving `later` bodies, skips pairs with no clearance law (`law === null`), and checks recalled proofs before running AABB bounds (`boundApartLinks`) or full narrowphase (`provePlaced`). `src/internal/clearance-measuring/prepareEarlier.test.ts` proves O(1) `proveOver` work on single-interval edits and undos (`coldCalls: 8/16`, `warmCalls: 1/1`, `undoCalls: 1/1` for `N = 8, 16`), exact public `lastSearch` three-pair jump edit (`2` calls, `0` unchanged/restore), and `1` solid read on shared rigs in `boundApartLinks` (down from `17/33`; 67/67 previously passed).
-- Direct calculation: reviewed and applied. Rejects separated pairs with outward AABB distance bounds (`boundApartLinks`, now measuring grounds per resolved link with 1 solid read and fallback for missing/whole terrain) before placing units or running continuous narrowphase, requiring strictly positive separation (`least > 0 && least > law.gap`, verified by `never clears overlapping spheres when allowed depth makes law.gap negative`).
-- Solving: reviewed and applied. Only non-excluded near pairs enter continuous breach isolation in `provePlaced` (delegated to `@automovie/physics`); no pose solve or physics dynamics simulation runs.
-- Decomposition: reviewed and applied. Splits time at law-change instants (`table.times`), separates independent box-bound clears from shared-budget narrowphase searches (`searches` map), and joins per-unit readings cleanly via `joinMeasured`.
-- Bounds: reviewed and applied. Uses outward AABB bounds (`boundApartLinks`) and conservative continuous clearance bounds in `provePlaced` with time tolerance `staging.staging.tolerance.time`; reports unresolved spans as `untested`.
-- Simplification: reviewed and applied. Keeps request-local `solidCache` across intervals, measures grounds per resolved link in `boundApartLinks`, unions spans in `readerCuts` (`1/2/1/1` contiguous/split/reverse/restored scans), uses sorted index scans (`seen`, `ownSeen`, `candidates`) to avoid duplicate symmetric pair checks, and validates shared search reuse (`samePairSearch`) before replaying observations (`67/67` previously passed).
-- Approximation: reviewed and applied. Uses conservative outward AABB separation for pruning and falls back to exact solid placement and `@automovie/physics` proving when AABBs overlap or separation is not strictly greater than `law.gap`. `src/internal/clearance-measuring/measureClearances.contact.test.ts` verifies an analytical articulated pad across far/graze/breach regimes (`0/1/1` total `proveOver` requests across `8` and `16` public `lastSearch` repetitions, clearance residual vs exact cosine formula `<= 1e-6 m`, and both signs at `+-2^40 m`; 12/12 previously passed).
-
-`pairChanges.ts` now keeps the last interval, or `null` before the first one, for which it knows the unchanged bodies. It compared two `NaN` numbers before. An interval that begins at -0 now shares the list of one that begins at 0, because both name the same time. `measureClearances.ts`, `preparePairGround.ts` and `preparePairHistory.ts` state their conditions directly, with the same answers for every admitted time and gap.
-
-The verdict rests on the source. `src/internal/clearance-measuring/prepareEarlier.test.ts`, `measureClearances.contact.test.ts` and `src/services/AutoMovieKinematicsClearanceMeasuring.test.ts` have not run on it. These runs, independent review and CI are open.
+- Demand: Only moving bodies' pairs with stated laws are measured; box bounds and recalled proofs skip exact work where clear, and excluded dynamics work is zero.
+- Direct calculation: Pairs directly proven clear by `boundApartLinks` or complete recalled searches are recorded without placement; only remaining pairs call `placeUnits`/`provePlaced`.
+- Solving: No pose coordinate is solved; clearance proof uses Physics intervals/placements with no physics fallback or dynamics simulation.
+- Decomposition: Times are cut where pair laws change; pairs are separated by body/link and box bounds, and complete searches are replayed only as whole collections.
+- Bounds: `boundApartLinks` gives a positive lower bound; proof brackets use the time tolerance, and open/unresolved intervals remain `untested` rather than relaxed.
+- Simplification: `solidCache` reuses measured solid sizes/grounds per rig; `last`/`lastSearch`/`besideSearch` replay whole proofs only when the complete search matches.
+- Approximation: Lower bounds from boxes are conservative; exact placement/proof resolves near pairs, and any unproved remainder is reported as untested.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses prepared `IPrepared` solids, optional `IMovementGround`, and prior `last`/`lastSearch` complete searches with strict `samePairSearch` curve and rig validation (`a pair of which neither link has moved keeps its answer, and another one is measured again`, `re-measures instead of clamping worst when a cached breach subinterval excludes the old minimum`), with no module-level cache or `WeakMap`. `src/internal/clearance-measuring/prepareEarlier.test.ts` proves O(1) edit/undo proof work (`8/16 -> 1/1` calls), `1` shared-rig solid read in `boundApartLinks`, and exact public `lastSearch` three-pair edit/unchanged/restore reuse (`2/0/0` calls vs fresh parity; 67/67 previously passed).
+`measure` is stateless per call: local `history`, `solidCache` and `searches` caches are cleared on return. Explicit `last`/`lastSearch`/`besideSearch` reuse is validated by `samePairSearch` and complete-budget proof entries, never by a global cache, so an edited movement rebuilds changed searches while unchanged spans replay.
 
 - satisfied: true
 
@@ -138,25 +132,25 @@ Reuses prepared `IPrepared` solids, optional `IMovementGround`, and prior `last`
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Prepares collision solids and rig-level internal clearance rules (`apart`/`inside`) for a list of resolved rigs (`src/internal/clearance-measuring/prepareSolids.ts`). General across unrelated rigs (`TWO_LEGGED_RIG`, `FOUR_LEGGED_RIG`, `EXCAVATOR_RIG`, `RAIL` in `src/services/AutoMovieKinematicsClearanceMeasuring.test.ts` and `N = 4, 8` repeated-rig controls in `src/internal/clearance-measuring/joinSolids.test.ts`), delegating solid preparation and joining to `AutoMoviePhysicsClearancePreparing.prepare` and `AutoMoviePhysicsClearancePreparing.join`, and rule extraction to `findRigRules`. Reads no movement or time and performs zero solves. Full `AutoMovieKinematicsClearanceMeasuring.test.ts` passed in the earlier suite (935/935 Kinematics files, 6,391/6,391 tests). Earlier local checks also passed `joinSolids.test.ts`.
+`prepare` delegates to `prepareSolids` (`src/internal/clearance-measuring/prepareSolids.ts`), preparing each rig's solids through `AutoMoviePhysicsClearancePreparing.prepare` and reading rig-stated rules through `findRigRules`. This is an explicitly requested standalone clearance preparation that uses Geometry/Physics public roots and no mass, gravity, equilibrium or simulation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Prepares only unique supplied rigs without evaluating any curves or time intervals, and deduplicates repeated rig references within a single call (`src/internal/clearance-measuring/prepareSolids.ts`, verified by `joinSolids.test.ts` reducing `AutoMoviePhysicsClearancePreparing.prepare` calls from `4/4/4/4` and `8/8/8/8` to `1/2/2/1` across initial, edit, undo, and fresh runs).
-- Direct calculation: reviewed and applied. Maps rig links to `AutoMoviePhysicsClearancePreparing.prepare` using a per-rig `Map<string, IAutoMovieRigLink>` for O(1) link lookup, then delegates concatenation to `joinSolids`.
-- Solving: reviewed and not applicable. Pure geometry/rule preparation with no solver or simulation.
-- Decomposition: reviewed and applied. Prepares each unique rig independently (`prepareRig`) and combines them via `joinSolids` and `AutoMoviePhysicsClearancePreparing.join`.
-- Bounds: reviewed and not applicable. No search or iterative loop.
-- Simplification: reviewed and applied. `src/internal/clearance-measuring/prepareSolids.ts` fast-paths `if (rigs.length === 1) return prepareRig(rigs[0]!);` and reuses one call-local `Map<IAutoMovieResolvedRig, IPrepared>` for repeated rig references (`joinSolids.test.ts` previously passed).
-- Approximation: reviewed and not applicable. Exact delegation to physics solid preparation.
+- Demand: Each distinct rig is prepared once; a single-rig request skips the memo map, and no excluded dynamics work runs.
+- Direct calculation: Solid topology is handed directly to Physics preparation and rules are extracted directly from the rig (`findRigRules`).
+- Solving: No pose or coordinate is solved; no dynamics or physics fallback exists.
+- Decomposition: Rig preparations are independent; `prepareSolids` concatenates them into one indexed body list with `first` offsets.
+- Bounds: Physics preparation findings/errors are relayed unchanged; no tolerance is altered.
+- Simplification: The `prepared` Map reuses identical rig objects within one call instead of preparing the same solids twice.
+- Approximation: No numeric approximation is introduced; solid preparation is exact delegation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Produces a movement-independent `IPrepared` structure reusable across all `measure` and `read` calls for a staging and deduplicates identical rig references within each `prepare` call using a call-local `Map` with no global cache or `WeakMap`. Verified across initial, single-rig edit, restore, and fresh runs (`1/2/2/1` `AutoMoviePhysicsClearancePreparing.prepare` calls for `N = 4, 8`) with exact output and finding parity in `src/internal/clearance-measuring/joinSolids.test.ts` and `AutoMovieKinematicsClearanceMeasuring.test.ts` (earlier results across 935/935 Kinematics files, 6,391/6,391 tests).
+`prepare` keeps its rig memo local to one call and allows callers to retain the result or combine per-rig results via `join`; it stores no global cache. Re-preparing different rigs or an edited rig rebuilds from current inputs.
 
 - satisfied: true
 
@@ -164,24 +158,24 @@ Produces a movement-independent `IPrepared` structure reusable across all `measu
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Constructs a clearance `IReader` (or lightweight `"stages"` subset) over one compiled movement to answer `at`, `during`, and `seconds` queries (`src/internal/clearance-measuring/prepareReader.ts`, `prepareSpanIndex`, `prepareBodySpans`). General across all rigs, pieces, and meeting laws (`src/services/AutoMovieKinematicsClearanceMeasuring.test.ts`), delegating pair-law tables to `preparePairTable`, movement ground to `prepareMovementGround`, and link travel to `AutoMovieKinematicsLinkTravel.prepare`. Performs zero pose solves. Earlier Kinematics checks passed across 935/935 files and 6,391/6,391 tests. Local checks passed 49/49 cases across 4 files.
+`read` delegates to `prepareReader` (`src/internal/clearance-measuring/prepareReader.ts`), returning an explicit reader for pair laws, stages and sampling seconds over a movement. It is a kinematic clearance reader using Geometry/Physics types only and performs no mass, gravity, equilibrium or simulation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. The `"stages"` overload returns immediately after building `table` and `stages`, skipping slice partitioning, `mayMove` computation, and `owners` allocation (`travels() === 0`), while full `read()` indexes piece spans upfront via `prepareSpanIndex`/`prepareBodySpans` (`<= 4` interval reads per input piece for `N = 16, 32` reverse-cut windows, down from `2,058`, and zero repeat `seconds` reads; previously passed `49/49`).
-- Direct calculation: reviewed and applied. Indexes `pieceEdges` once via `prepareSpanIndex`/`prepareBodySpans` and slices each `table.times` interval with binary search instead of rescanning all pieces per law span.
-- Solving: reviewed and not applicable. Performs no iterative solve or simulation.
-- Decomposition: reviewed and applied. Separates stage-only queries (`during`, `seconds`) from per-slice spatial queries (`at`) and reuses optional caller-supplied `movement.ground`.
-- Bounds: reviewed and applied. Slice intervals match law cuts and piece boundaries exactly, including isolated zero-duration instants (`begin`/`finish`) and point cuts in declaration order.
-- Simplification: reviewed and applied. Reuses one `owners` `Int32Array`, one `ranked` pair map, and indexed piece spans (`prepareSpanIndex`/`prepareBodySpans`), merges adjacent identical-piece slices via `samePieces`, and defers `AutoMovieKinematicsLinkTravel.prepare` to the first `at()` query on each distinct slice so unqueried slices pay zero placement cost (`1` placement across shared slices, `0` for stage-only; previously passed `49/49`).
-- Approximation: reviewed and not applicable. Exact interval partitioning and law table preparation.
+- Demand: Preparation builds pair laws and slice schedules once; lazy slices and travel preparations are created only when first queried, and no excluded physics work occurs.
+- Direct calculation: Pair laws come directly from `preparePairTable`; `LinkTravel.prepare` creates curve/travel callbacks for the queried slice.
+- Solving: No pose is solved by `read`; travel/placement read the supplied pieces directly.
+- Decomposition: Reader separates `stages` (during/seconds) from at-query travel slices, grouping distinct piece edge times and pair laws.
+- Bounds: Copying `seconds` returns a new interval list and slice boundaries preserve exact piece edges; no tolerance changes occur.
+- Simplification: `stagePairs` and ranked pair maps are memoized per table state; identical consecutive piece sets reuse the previous travel slice.
+- Approximation: Travel and pair laws are exact piecewise data; later Physics proof handles unresolved continuous bounds.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Builds the pair table and span indices once per movement and reuses `movement.ground` when provided, keeping all caches (`stagePairs`, `turnsCache`, `ranked`, `once` slices) strictly reader-local with no module-level cache or `WeakMap`, zero repeat `seconds` reads, zero playback solves, and declaration-order/fresh parity (`AutoMovieKinematicsClearanceMeasuring.test.ts`, previously passed `49/49`).
+`read` explicitly prepares a reader for repeated queries of one movement; it caches tables/slices inside that returned reader and is invalidated only by creating a new reader, with no global or hidden cache. It reuses `LinkTravel.prepare` instead of duplicating curve placement.
 
 - satisfied: true

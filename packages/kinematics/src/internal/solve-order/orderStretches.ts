@@ -29,11 +29,12 @@ export function orderStretches(
   props: AutoMovieKinematicsStretchOrder.IProps,
   sets: ReturnType<typeof prepareSets>,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> {
-  const { staging: { bodies }, schedule: { seconds }, begin, requests = [] } = props;
+  const { staging: { bodies }, schedule: { seconds }, begin } = props;
+  const requests: readonly NonNullable<AutoMovieKinematicsStretchOrder.IProps["requests"]>[number][] = [];
   const first: number = begin === undefined
     ? Number.NEGATIVE_INFINITY
     : seconds[begin]!;
-  const found: IBodyReadings = findBodyReadings(props, sets);
+  const found: IBodyReadings = findBodyReadings({ ...props, requests }, sets);
   const { waits }: IBodyReadings = found;
   // Behind the bodies stand the requests, which are ordered in the same way.
   const count = bodies.length + requests.length;

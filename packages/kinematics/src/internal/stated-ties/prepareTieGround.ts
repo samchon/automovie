@@ -61,24 +61,7 @@ export function prepareTieGround(
   const held: readonly IAutoMovieResolvedFrameDerived[] = valid
     ? innerFrames(frames, "held")
     : [];
-  let hasMassFrames: boolean = false;
-  const detectMass = (list: readonly IAutoMovieResolvedFrame[]): void => {
-    for (let i: number = 0; i < list.length; ++i) {
-      const frame = list[i]!;
-      if (frame.type !== "derived") continue;
-      if (frame.rule.type === "mass") {
-        hasMassFrames = true;
-        return;
-      }
-      detectMass(frame.of);
-      if (hasMassFrames) return;
-    }
-  };
-  detectMass(frames);
-  if (!hasMassFrames && held.length > 0) {
-    for (let i: number = 0; i < held.length && !hasMassFrames; ++i)
-      detectMass(held[i]!.of);
-  }
+  const hasMassFrames: boolean = false;
 
   const staticSweepRead: Map<number, Set<number>> = new Map();
   const addLink = (body: number, link: number): void => {

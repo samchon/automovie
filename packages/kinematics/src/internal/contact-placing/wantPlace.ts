@@ -1,12 +1,7 @@
-import {
-  AutoMovieGeometryRigidTransform,
-  AutoMovieGeometryRotationVectorOperations,
-  AutoMovieGeometryVector3,
-} from "@automovie/geometry";
+import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { refuseWay } from "../path-laying/refuseWay";
@@ -20,7 +15,6 @@ import type { IPlacedLinks } from "./IPlacedLinks";
 import type { IWantedPlace } from "./IWantedPlace";
 import { placeLinks } from "./placeLinks";
 import { placeSide } from "./placeSide";
-import { turnAbout } from "./turnAbout";
 
 /**
  * Place an end under its carrier in the middle of its contact, or at a stated second, seen from the
@@ -114,44 +108,15 @@ export function wantPlace(
   const rest: IAutoMovieRigidTransform = site.type === "link"
     ? compose(declared.rest, relative(site.frame, tip.transform))
     : declared.rest;
-  let carrier: IAutoMovieRigidTransform = bodies[1]!.links[0]!;
+  const carrier: IAutoMovieRigidTransform = bodies[1]!.links[0]!;
   if (declared.hangs) {
-    const { x, y, z } = staging.staging.gravity;
-    const weight: number = Math.sqrt(x * x + y * y + z * z);
-    if (weight === 0) {
-      findings.push(...refuseWay(PRODUCER, {
-        kind: "missing",
-        value: 0,
-        expected: "A weight along which the rest place hangs",
-        reason: `The rest place of "${declared.id}" of ${id} hangs along the weight, and the staging has none. It leans with its carrier.`,
-        fix: "State the gravity, or a rest place that does not hang.",
-      }, ["gravity"]).errors.map((one): StagedFinding => ({ ...one, severity: "warning" })));
-      return complete(relative(grounds[1]!, compose(carrier, rest)));
-    }
-    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
-      { x, y, z },
-      -1 / weight,
-    );
-    const heading: number | null = turnAbout(carrier.rotation, up);
-    if (heading === null)
-      findings.push(...refuseWay(PRODUCER, {
-        kind: "undecided",
-        value: middle,
-        expected: "A carrier that is not upside down",
-        reason: `The carrier of "${declared.id}" of ${id} is upside down at ${middle} s, so it has no direction about the vertical. It is read as if it was not turned about it.`,
-        fix: "Hold the direction at a value.",
-      }, ["bodies", tip.body]).errors);
-    const angle: number = heading ?? 0;
-    const turn: Float64Array = new Float64Array(4);
-    AutoMovieGeometryRotationVectorOperations.turnOfVector(
-      angle * up.x,
-      angle * up.y,
-      angle * up.z,
-      turn,
-      0,
-    );
-    carrier =
-      { position: carrier.position, rotation: { x: turn[0]!, y: turn[1]!, z: turn[2]!, w: turn[3]! } };
+    findings.push(...refuseWay(PRODUCER, {
+      kind: "uncalculated",
+      value: declared.id,
+      expected: "An explicitly authored rest place independent of gravity",
+      reason: `Gravity-hanging rest place for "${declared.id}" of ${id} is excluded from Kinematics. It leans with its carrier.`,
+      fix: "Author an explicit rest place without hanging along gravity.",
+    }, ["bodies", tip.body]).errors.map((one): StagedFinding => ({ ...one, severity: "warning" })));
   }
   return complete(relative(grounds[1]!, compose(carrier, rest)));
 }

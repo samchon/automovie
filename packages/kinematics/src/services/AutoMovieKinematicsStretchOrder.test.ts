@@ -154,16 +154,15 @@ describe("Whose movement is settled first", (): void => {
     assert.deepEqual(spansOf(staging, from("start")), spansOf(staging, orderOf(staging)));
   });
 
-  test("loose things come behind what leads them and before what reads them", (): void => {
+  test("loose simulation requests are excluded from stretch ordering while body order stays intact", (): void => {
     const staging = read([goal("catches", "two", "one", "late")]);
     const readers = Int32Array.of(staging.statements.findIndex(({ address }) => address.path.at(-1) === "catches"));
     const order = (leaders: readonly number[]) => acceptStaged(AutoMovieKinematicsStretchOrder.order({
       staging, schedule: cutStaged(staging, 3), reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })), open: [],
       requests: [{ leaders: Int32Array.from(leaders), readers, from: 0, to: 1 }],
     })).map(({ stretches, runs }) => [stretches.map(({ body }) => body), runs.map(({ request, from, to }) => [request, staging.moments[from]?.second ?? 0, staging.moments[to]?.second ?? 3])]);
-    assert.deepEqual(order([0]), [[[0], []], [[], [[0, 0, 3]]], [[1], []]]);
-    // Who leads them and catches them at 2 s is one step with them up to there, and leads them on behind it.
-    assert.deepEqual(order([1]), [[[0], []], [[1], [[0, 0, 2]]], [[1], []], [[], [[0, 2, 3]]]]);
+    assert.deepEqual(order([0]), [[[0], []], [[1], []]]);
+    assert.deepEqual(order([1]), [[[0], []], [[1], []]]);
   });
 
   /** An addition on a joint of one body that trails the same joint of another one. */

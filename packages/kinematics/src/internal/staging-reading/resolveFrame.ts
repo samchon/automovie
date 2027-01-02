@@ -86,12 +86,14 @@ export function resolveFrame(
         resolveFrame(names, report, [...segments, "attitude"], frame.attitude),
       ]);
     case "mass": {
-      if (frame.bodies.length === 0)
-        refuse("missing", "bodies", "One body at least", "The mass of no body has no centre.", "Name the bodies whose masses count.");
-      const bodies: readonly number[] = findBodies("bodies", frame.bodies);
-      return bodies.includes(-1)
-        ? null
-        : derived({ bodies: Int32Array.from(bodies) });
+      refuse(
+        "unsupported",
+        "bodies",
+        "A geometric link, site, or world frame",
+        "Centre-of-mass frames are excluded from Kinematics.",
+        "Reference a body link, site, or world frame instead of a mass frame.",
+      );
+      return null;
     }
     case "between": {
       const { members } = frame;
@@ -255,7 +257,7 @@ export function resolveFrame(
   }
 
   function refuse(
-    kind: "missing" | "range" | "conflict",
+    kind: "missing" | "range" | "conflict" | "unsupported",
     field: string,
     expected: string,
     reason: string,

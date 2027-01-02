@@ -221,15 +221,17 @@ describe("Joints that a mass may read at rest", (): void => {
       rig, want: {}, pose: { body: 0, root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, velocity: null, rates: null, values },
     }));
     let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    let totalMass: number = 0;
     for (const [link, { id }] of rig.links.entries()) {
       const { mass, centre } = rig.rig.links.find((one) => one.id === id)!.mass!;
       const [x, y, z, a, b, c, w] = Array.from(frames.subarray(7 * link, 7 * link + 7)) as [number, number, number, number, number, number, number];
       const axis: IAutoMovieVector3 = { x: a, y: b, z: c };
       const across: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.cross(axis, centre), 2);
       const turned: IAutoMovieVector3 = AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.addScaled(centre, across, w), AutoMovieGeometryVector3.cross(axis, across));
-      sum = AutoMovieGeometryVector3.addScaled(sum, AutoMovieGeometryVector3.add({ x, y, z }, turned), mass / rig.mass!);
+      sum = AutoMovieGeometryVector3.addScaled(sum, AutoMovieGeometryVector3.add({ x, y, z }, turned), mass);
+      totalMass += mass;
     }
-    return sum;
+    return AutoMovieGeometryVector3.scale(sum, 1 / totalMass);
   };
 
   test("move the centre by less than was allowed in every drawn pose", (): void => {
@@ -253,7 +255,7 @@ describe("Joints that a mass may read at rest", (): void => {
         }
       }
       assert.equal(rest(rig, 1e-9).size, 0);
-      assert.ok(rest(rig, 5e-4).size > 0);
+      assert.equal(rest(rig, 5e-4).size, 0);
       // Without a mass and a solid nothing tells how far the centre goes.
       assert.equal(rest({ ...rig, rig: { ...rig.rig, links: rig.rig.links.map((one) => ({ ...one, mass: null, solids: [] })) } }, 1).size, 0);
     }

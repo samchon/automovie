@@ -2,28 +2,24 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Prepares a playback reader (`read`, `batch`) that evaluates arbitrary staging frame references (body links, sites, offsets, between, aimed, held, mass, loose cloth/cord sites) and their world velocities directly from a compiled `IAutoMovieStagedMotion` without evaluating unrequested bodies or whole skeletons (`src/internal/staged-motion/prepareFrames.ts`). General across unrelated rigs and stagings, delegating rig layout lookups to `@automovie/geometry` (`AutoMovieGeometryRigReadingOperations`) and frame tracking to `followFrames` with zero pose solves.
-
-The lengths along a held cord come from Geometry in [followGrip](../../src/internal/staged-motion/followGrip.ts).
+`prepare` delegates to `prepareFrames` (`src/internal/staged-motion/prepareFrames.ts`), which resolves requested geometric frame references via `settleFrame`/`resolveFrame`, builds a `FramePlacer` with `followFrames` (`src/internal/staged-motion/followFrames.ts`) and `markChains` (`src/internal/staged-motion/markChains.ts`), and returns a prepared playback reader. It is generic over actions, bodies, and rigs, uses only Geometry and Interface alongside Kinematics helpers, and excludes mass and loose point-cloud placement: `settleFrame` (`src/internal/staged-motion/settleFrame.ts`) and `resolveFrame` (`src/internal/staging-reading/resolveFrame.ts`) reject `mass` frames with `unsupported`, `markChains` never sets `want.mass` or marks loose point clouds, `followFrames` constructs no `prepareWeights`, and `placeFrame` rejects `mass` and `loose` frames.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Lazily builds `layoutRig` only for bodies referenced by `props.frames`, deduplicates identical frame references during preparation, and `followFrames` computes only ancestor chains above the asked frames.
-- Direct calculation: reviewed and applied. Resolves all frame references, body indices, and moment seconds once during `prepare`, then evaluates curves and ancestor chain sweeps directly on `read`.
-- Solving: reviewed and not applicable. Performs zero pose solves or physics simulations during preparation or playback.
-- Decomposition: reviewed and applied. Separates reference validation/resolution (`settleFrame`, `resolveFrame`), moment indexing (`StagedMoments`), and runtime evaluation (`followFrames`); faulty frames yield `null` with localized findings without breaking sibling frames.
-- Bounds: reviewed and applied. Clamps out-of-range query seconds to motion endpoints and rejects out-of-range moment offsets or `between` shares at prepare time.
-- Simplification: reviewed and applied. `src/internal/staged-motion/prepareFrames.ts` fast-paths `!props.frames.length` returning `{ read: () => [], batch: (requests) => requests.map(() => []) }` without calling `wholeMotion` or `followFrames`, skips allocating `known` and calling `JSON.stringify` when `props.frames.length <= 1`, and `followFrames.ts` hoists `baseKept` and `lateEntries`.
-- Approximation: reviewed and not applicable. The reader evaluates the compiled cubics and their frame velocities directly.
+- Demand: Only ancestor links above the requested geometric frames are marked by `markChains` and swept, identical frame references resolve once, and zero mass, gravity, volume, equilibrium, or loose-simulation work runs.
+- Direct calculation: Fixed, derived, offset, carried, aligned, aimed, between, held, delayed, and projected frames are composed directly by `resolveFrame`/`placeFrames`.
+- Solving: Zero free coordinates are solved during preparation or playback, with zero dynamics starts, zero physics fallbacks, and zero weighing.
+- Decomposition: Frame resolution separates rig-name lookup (`layoutRig`, `StagedMoments`) from playback evaluation and sweeps only ancestor link chains required by each asked frame.
+- Bounds: `followFrames` passes the declared tolerance to surface projection and reports unresolved or excluded frames as findings without relaxing tolerances.
+- Simplification: Reference deduplication (`sameInput`) and per-body layouts avoid repeated resolution, and partial-tree sweeps evaluate only requested chains.
+- Approximation: Rigid and derived frame rules are exact; surface projection uses the declared tolerance and reports missing or ambiguous placements explicitly.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Prepares frame resolution, moment seconds, and `followFrames` once in `prepare()` before playback with no module-level cache or `WeakMap`, traces every `read(t)` and `batch(requests)` directly to that prepared structure with zero preparations/rebuilds/solves from the first read, zero rig reads on unasked bodies, order independence, batch equivalence, and edit/restore parity.
-
-[followFrames](../../src/internal/staged-motion/followFrames.ts) weighs each rig at most once for a whole preparation, also where several centres of mass and bodies share it. What the rig assumes of its masses is still told at each body.
+`prepareFrames` resolves frames, link chains, and playback plans once in `prepare()` before playback and scopes `layouts`, `StagedMoments`, `known`, and `plans` strictly to the returned reader with zero global cache. Subsequent `read`/`batch` calls evaluate forward, reverse, and arbitrary seeks directly from the prepared representation without rebuilding or solving.
 
 - satisfied: true

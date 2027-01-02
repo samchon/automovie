@@ -16,8 +16,6 @@ import type { IStatementRow } from "./IStatementRow";
 import { findCarried } from "./findCarried";
 import { findParts } from "./findParts";
 import { findShared } from "./findShared";
-import { frameBodies } from "./frameBodies";
-import { groupMasses } from "./groupMasses";
 import { indexTies } from "./indexTies";
 import { leaveUnread } from "./leaveUnread";
 import { orderRowIdentity } from "./orderRowIdentity";
@@ -81,7 +79,7 @@ export function prepareOrder(
     stated: IAsked["open"],
     kept: Int32Array,
   ): IAutoMovieResolvedOrder {
-    const { statements, based, ways, leads, shares } = led;
+    const { statements, based, shares } = led;
     const openSet: Set<number> = stated === null
       ? movable(statements)
       : new Set<number>(stated.flatMap((one) => unknownNumbers(roots, one)));
@@ -167,28 +165,11 @@ export function prepareOrder(
       }
     }
     const open: ReadonlySet<number> = openSet;
-    let holderByBody: Int32Array | undefined;
-    const holderOf = (body: number): number => {
-      if (holderByBody === undefined) {
-        holderByBody = new Int32Array(staging.bodies.length).fill(-1);
-        for (let b: number = 0; b < staging.bodies.length; ++b) {
-          const leader: number = led.leaders[b]!;
-          if (leader < 0) continue;
-          const frames = staging.statements[leader]!.frames;
-          const a = frameBodies(frames[0]!);
-          const other = a.length === 1 && a[0] === b
-            ? frameBodies(frames[1]!)
-            : a;
-          if (other[0] !== undefined) holderByBody[b] = other[0];
-        }
-      }
-      return holderByBody[body]!;
-    };
     const read: readonly IStatementRow[] = statements.filter((
       one: number,
     ): boolean => carriers.has(one) === false).map(
       (one: number): IStatementRow =>
-        readRow(one, open, holders, carryHolders, walks, carryWalks, led.leaders, holderOf),
+        readRow(one, open, holders, carryHolders, walks, carryWalks, led.leaders),
     );
     const moving: readonly IStatementRow[] = read.filter(
       ({ own }): boolean => own.length > 0,
@@ -202,14 +183,7 @@ export function prepareOrder(
           ({ statement }): number => statement,
         ),
       ),
-      masses: groupMasses(
-        staging,
-        roots,
-        leads,
-        ways,
-        open,
-        new Set<number>(carried.map(({ body }): number => body)),
-      ),
+      masses: [],
     };
   }
 
@@ -257,9 +231,8 @@ export function prepareOrder(
     walks: ReturnType<typeof prepareWays>,
     carryWalks: ReturnType<typeof prepareWays> | null,
     leading: Int32Array,
-    holderOf: (body: number) => number,
   ): IStatementRow {
-    const { unknowns, masses } = reads.statements[statement]!;
+    const { unknowns } = reads.statements[statement]!;
     let read: Iterable<number> = reads.statements[statement]!.reads;
     let may: Iterable<number> = reads.statements[statement]!.moves;
     if (
@@ -301,42 +274,17 @@ export function prepareOrder(
       read = new Set<number>([...read, ...walked.reads]);
       for (const extra of limited) moving.push(extra);
     }
-    // What a body carries weighs with it, so a common mass reads the joints of both.
-    const loads: number[] = [];
-    if (masses.length > 0) {
-      for (let body: number = 0; body < staging.bodies.length; ++body) {
-        if (!isBorne(body, masses, holderOf)) continue;
-        const first: number = roots[body]! + (holders[body] === null ? 0 : 1);
-        const end: number = roots[body + 1]!;
-        for (let unknown: number = first; unknown < end; ++unknown)
-          loads.push(unknown);
-      }
-    }
-    const own: readonly number[] = (moving.length > 0 ? moving.concat(loads) : moving).filter(
+    const own: readonly number[] = moving.filter(
       (one: number): boolean => open.has(one),
     );
     const moved: ReadonlySet<number> = new Set<number>(own);
     return {
       statement,
       own: Array.from(moved),
-      uses: Array.from(new Set<number>([...read, ...loads])).filter(
+      uses: Array.from(new Set<number>(read)).filter(
         (one: number): boolean => open.has(one) && moved.has(one) === false,
       ),
     };
-  }
-
-  /** Whether a body is led, step by step, by one of some others. */
-  function isBorne(
-    body: number,
-    by: Int32Array,
-    holderOf: (body: number) => number,
-  ): boolean {
-    for (let at: number = body; ;) {
-      const holder: number = holderOf(at);
-      if (holder < 0) return false;
-      if (by.includes(holder)) return true;
-      at = holder;
-    }
   }
 }
 

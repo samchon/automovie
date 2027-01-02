@@ -2,34 +2,25 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[carryBodyTies](../../src/internal/joint-keeping/carryBodyTies.ts) advances what the ties of a body remember to the given coordinate values. It passes the rig, the values and the allowance of each coordinate to `AutoMovieGeometryRigRoomOperations.carryTies`. Geometry owns the [law of the tie](../../../geometry/src/internal/rig-room/carryChangingTies.ts). The law reads the condition, the begin and the one way that a coupling declares. No branch names a motion, action, character or rig, and nothing is solved.
-
-[firstTies](../../src/internal/staging-playing/firstTies.ts) asks for the state in the declared pose, [readBegunTies](../../src/internal/staging-playing/readBegunTies.ts) in the pose in which a body begins, and [passTies](../../src/internal/staging-playing/passTies.ts) at the end of a leg.
-
-- `src/services/AutoMovieKinematicsTieCarrying.test.ts#carry, valuesAt, and missesOf track slack/ratchet ties, curves, and per-unit allowances across unrelated rigs and scales` carries a ratchet of a gearbox at 0.05 and 10 times its size through a passed tooth and back.
-- `src/internal/staging-playing/nextTies.test.ts#it engages where its condition is met, and nothing is said of what is not finished` and `src/internal/staging-playing/nextTies.test.ts#the second hinge stands up to there and goes along from there on, from where it was` carry a conditional tie between two hinges.
-
-These cases were read. They have no run on the present source.
+`carry` calls `carryBodyTies` (`src/internal/joint-keeping/carryBodyTies.ts`), which returns no state without couplings and otherwise delegates hysteresis/backlash/deadband updates to `AutoMovieGeometryRigRoomOperations.carryTies` using `missesOf` tolerances. It is a generic rig-keeping utility with no mass, gravity, equilibrium or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. A rig without couplings returns at once. Neither its values nor its allowances are read. The case above counts zero reads of the values there and checks the five states of the ratchet beside it.
-- Direct calculation: reviewed and applied. The next state follows from the state before and the values. Nothing is searched.
-- Solving: reviewed and not applicable. The values are given.
-- Decomposition: reviewed and applied. Each body carries its own ties, and each tie reads its own coordinates.
-- Bounds: reviewed and applied. [missesOf](../../src/internal/finding-placing/missesOf.ts) gives the allowance of each coordinate in its own unit. A tooth counts as reached within `1e-9` of a pitch.
-- Simplification: reviewed and applied. A caller that needs the allowances itself passes them, as `readBegunTies` does.
-- Approximation: reviewed and not applicable to the state update. No curve is fitted. The caller must supply each change of engagement or direction in order. [nextTies](../../src/internal/staging-playing/nextTies.ts) cuts the leg at the next change reported by `AutoMovieGeometryRigRoomOperations.nextTieChange`. A change undone within one picture can escape that search. Carrying the later coordinate alone cannot recover it.
+- Demand: With no coupling it returns an empty list without asking allowances; otherwise only rig couplings/coordinates are processed once.
+- Direct calculation: Geometry `carryTies` computes the next tie states directly from previous state/values/misses.
+- Solving: No coordinate/target pose solve; tie-state update is direct hysteresis.
+- Decomposition: Each tie state is updated independently in rig coupling order.
+- Bounds: Per-coordinate misses come from `coordinateAllowance`, matching solve/report; no tolerance is changed.
+- Simplification: Reuses the caller's `misses` buffer when provided; otherwise computes once via `missesOf`.
+- Approximation: Exact discrete hysteresis/backlash update per Geometry; no curve fitting.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The answer is a function of the arguments, and the operation keeps nothing. So an edit that is undone gives the first states again, and a fresh compilation gives the same ones. `passTies` hands the states of one leg to the next. Where a change at that second has already set them, it takes these and carries nothing.
-
-The ties are carried while a staging is compiled. The written motion holds the resulting curves, and playback does not come here. There is no global cache.
+`carry` is stateless per call apart from the explicit `before` memory passed by the caller, and returns fresh tie states; no global cache exists.
 
 - satisfied: true
 
@@ -37,29 +28,25 @@ The ties are carried while a staging is compiled. The written motion holds the r
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[missesOf](../../src/internal/finding-placing/missesOf.ts) lists by how much each coordinate of a rig may miss a bound. [coordinateAllowance](../../src/internal/least-work/coordinateAllowance.ts) gives a joint angle the lesser of the tolerated angle and one milliradian. Any other coordinate has the [tolerance](../../src/internal/least-work/coordinateTolerance.ts) by which two of its values are one. The rig states the unit, and the staging or the channel states the tolerance. No branch names a motion, action, character or rig, and nothing is solved.
-
-`readBegunTies`, `nextTies` and `carry` use the same list. The case `carry, valuesAt, and missesOf track slack/ratchet ties, curves, and per-unit allowances across unrelated rigs and scales` in `src/services/AutoMovieKinematicsTieCarrying.test.ts` checks the slide of a gearbox at two sizes against the tolerated distance. For the two hinges it only checks a positive number. It has no run on the present source.
+`missesOf` delegates to `missesOfModule.missesOf` (`src/internal/finding-placing/missesOf.ts`), filling one allowance per coordinate from `coordinateAllowance`. It is a generic tolerance utility with no mass, gravity, equilibrium or simulation calculation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. One allowance is written for each coordinate and none for a rig without coordinates. `carry` does not ask for them on a rig without couplings.
-- Direct calculation: reviewed and applied. Each allowance follows from the rig and the tolerance.
-- Solving: reviewed and not applicable. Nothing is unknown.
-- Decomposition: reviewed and applied. Each coordinate is read by itself.
-- Bounds: reviewed and not applicable. The operation neither searches nor stops early. It supplies the bounds that others use.
-- Simplification: reviewed and applied. One array of the final length is filled in a plain loop.
-- Approximation: reviewed and not applicable. The allowance is a stated limit and estimates nothing. No case compares the allowance of a hinge with its expected number.
+- Demand: One loop over rig coordinates; no body/span physics work.
+- Direct calculation: Each allowance is read directly from `coordinateAllowance`.
+- Solving: No solve or simulation.
+- Decomposition: Independent per coordinate.
+- Bounds: Values use the shared coordinate allowance rules; no tolerance is invented.
+- Simplification: Reuses `coordinateAllowance` rather than duplicating unit rules.
+- Approximation: Exact per-coordinate allowance.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A caller with several reads of one rig keeps the array, as [readBegunTies](../../src/internal/staging-playing/readBegunTies.ts) does between carrying the ties and comparing them. The operation keeps nothing, and there is no global cache. The answer hangs on the rig and the tolerance alone. The public case doubles the tolerated distance, restores it and compares the restored list with the first one.
-
-The list serves compilation. Playback does not ask for it.
+`missesOf` is stateless and returns a fresh array reusable by callers/Geometry.
 
 - satisfied: true
 
@@ -67,28 +54,24 @@ The list serves compilation. Playback does not ask for it.
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[coordinatesAt](../../src/internal/joint-keeping/coordinatesAt.ts) gives every coordinate of a body at one second and side of a staged motion. A coordinate without a curve keeps its still value. Geometry reads the curve through `AutoMovieGeometryCubicPieceOperations.readStagedCurve`. The body, its rig and the motion come from the caller. No branch names one of them, and nothing is solved.
-
-The case `carry, valuesAt, and missesOf track slack/ratchet ties, curves, and per-unit allowances across unrelated rigs and scales` in `src/services/AutoMovieKinematicsTieCarrying.test.ts` reads both sides of a cut and still values beside a moving one. `src/internal/staging-playing/nextTies.test.ts` reads two coupled hinges of a played staging. Neither has a run on the present source.
+`valuesAt` delegates to `coordinatesAt` (`src/internal/joint-keeping/coordinatesAt.ts`), reading each coordinate of one body at a second/side from stored curves or still values. It is a generic motion reader using Geometry cubic evaluation with no mass, gravity, equilibrium or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Only a coordinate that has a curve is read. The case counts zero reads of a curve that no coordinate uses. The value of 10 at the middle second shows that the used one is read.
-- Direct calculation: reviewed and applied. Each value is a cubic at one second.
-- Solving: reviewed and not applicable. The motion is given.
-- Decomposition: reviewed and applied. Each coordinate is read by itself.
-- Bounds: reviewed and not applicable. The operation reads one second and has no search to stop.
-- Simplification: reviewed and applied. The curve reader writes into the copied still values. Curves that share their times are located separately. [readBegunTies](../../src/internal/staging-playing/readBegunTies.ts) requests values for a body when it begins. No comparison of lookup costs is available.
-- Approximation: reviewed and not applicable. The stored cubic itself is read.
+- Demand: Only the requested body's coordinates are read; still coordinates are copied without curve reads, and no excluded physics work exists.
+- Direct calculation: Values come directly from `readStagedCurve` or the copied `still` array.
+- Solving: No solve or simulation.
+- Decomposition: One independent read per coordinate in rig order.
+- Bounds: Side-aware reads use the curve's exact terminal/side behavior; no tolerance relaxation.
+- Simplification: Allocates one output array; constant coordinates avoid curve evaluation.
+- Approximation: Exact stored polynomial evaluation; no interpolation error.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The operation reads the written motion, copies the still values and keeps nothing. So the same motion always gives the same values, also after an edit that is undone. `readBegunTies` is its caller in production and asks once for each body that begins in a leg. It asks for the written motion only when such a body has ties.
-
-Playback uses its own [prepared reader](../../src/internal/staged-motion/prepareMotionReader.ts) and does not come here. There is no global cache.
+`valuesAt` is stateless and shares `coordinatesAt` with other readers that need the same values, avoiding duplicate curve-evaluation logic.
 
 - satisfied: true

@@ -55,7 +55,7 @@ export function reportStaging(
   props: AutoMovieKinematicsStagingReporting.IProps,
   work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<IAutoMovieStagingReport> {
-  const { assumed, held, laid, masses, measured = [], motion, rounds, schedule, staging, tracks = [], untested, violations = [], wanted = [] } = props;
+  const { assumed, held, laid, measured = [], motion, rounds, schedule, staging, tracks = [], untested, violations = [], wanted = [] } = props;
   const { id, report: asked = [] } = staging.staging;
   const askedSet: ReadonlySet<AutoMovieStagingReportPart> | null = asked.length > 0 ? new Set(asked) : null;
   const isAsked = (part: AutoMovieStagingReportPart): boolean => askedSet !== null && askedSet.has(part);
@@ -89,7 +89,7 @@ export function reportStaging(
   const basis: IReportBasis = {
     context,
     reads,
-    masses,
+    masses: [],
     held,
     wanted,
     instants: prepareInstants(context, props.missedEvents),

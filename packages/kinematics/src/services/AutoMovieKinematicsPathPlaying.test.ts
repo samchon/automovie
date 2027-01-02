@@ -86,9 +86,12 @@ describe("A way over time", (): void => {
     assert.equal(roll, null);
   });
 
-  test("a balanced lean is none on a straight way, and a stated one tells how fast it rolls", (): void => {
-    const { attitude, roll } = play(straight, { attitude: upright, bank: { type: "balanced", fall: 9.80665 } });
-    assert.ok(Math.abs(evaluateStagedCurve(attitude, 6)[2] ?? 1) < 1e-6 && Math.abs(roll ?? 1) < 1e-6);
+  test("a balanced lean reports uncalculated, and a stated bank tells how fast it rolls", (): void => {
+    const balancedAnswer = AutoMovieKinematicsPathPlaying.play({
+      place: straight, attitude: upright, heading: null, bank: { type: "balanced", fall: 9.80665 }, balance: null, progress: smooth, begin: 5, tolerance: { distance: 1e-3, angle: 0.1, time: 1e-3 },
+    });
+    assert.equal(balancedAnswer.success, false);
+    if (!balancedAnswer.success) assert.equal(balancedAnswer.errors[0]?.kind, "uncalculated");
     assert.ok(Math.abs((play(straight, { attitude: upright, bank: angle(20) }).roll ?? 0) - 10) < 0.05);
   });
 });
@@ -226,7 +229,6 @@ describe("A frame that leans and faces aside on its way", (): void => {
   type Curve = IAutoMovieStagedCurve;
   type Course = AutoMovieKinematicsPathLaying.ICourse["course"];
   type Legs = Extract<Course, { readonly type: "route" }>["pieces"];
-  type Vector = readonly [x: number, y: number, z: number];
   const FALL: number = 9.81;
   const TOLERANCE = { distance: 0.005, angle: 0.5, time: 1e-3 } as const;
   const attitude: Course["attitude"] = { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } };
@@ -249,98 +251,25 @@ describe("A frame that leans and faces aside on its way", (): void => {
   });
   const steady = (degrees: number, seconds: number): Curve => ({ kind: "scalar", width: 1, times: Float64Array.of(0, seconds), coefficients: Float64Array.of(degrees, 0, 0, 0) });
   const balanced = { type: "balanced", fall: FALL } as const;
-  /** The attitude of the axes of the way. */
-  const steadyTurn: Curve = { kind: "attitude", width: 4, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0) };
   const play = (laid: AutoMovieKinematicsPathLaying.ILaid, progress: Curve, more: Partial<AutoMovieKinematicsPathPlaying.IProps>): AutoMovieKinematicsPathPlaying.IPlayed =>
     acceptStaged(AutoMovieKinematicsPathPlaying.play({ place: laid.place, attitude: laid.attitude, heading: null, bank: null, balance: null, progress, begin: 0, tolerance: TOLERANCE, ...more }));
-  /** An axis of the frame in space, by the matrix of its quaternion. */
-  const axisOf = (curve: Curve | null, second: number, axis: 0 | 1 | 2): Vector => {
-    const [x = 0, y = 0, z = 0, w = 0] = evaluateStagedCurve(curve, second);
-    const size: number = x * x + y * y + z * z + w * w;
-    const columns: readonly Vector[] = [
-      [w * w + x * x - y * y - z * z, 2 * (x * y + w * z), 2 * (x * z - w * y)],
-      [2 * (x * y - w * z), w * w - x * x + y * y - z * z, 2 * (y * z + w * x)],
-      [2 * (x * z + w * y), 2 * (y * z - w * x), w * w - x * x - y * y + z * z],
-    ];
-    const [a, b, c] = columns[axis] ?? assert.fail();
-    return [a / size, b / size, c / size];
-  };
   const dot = (a: readonly number[], b: readonly number[]): number => a.reduce((sum, one, index) => sum + one * (b[index] ?? Number.NaN), 0);
   const DEGREES: number = 180 / Math.PI;
-  /** Degrees by which weight and turning press aside of the support, from the place over time alone. */
-  const aside = (laid: AutoMovieKinematicsPathLaying.ILaid, progress: Curve, turned: Curve | null, second: number, slip: number = 0): number => {
-    const [at = 0, speed = 0, gain = 0] = ([0, 1, 2] as const).map((order) => evaluateStagedCurve(progress, second, order)[0] ?? 0);
-    const [first, bend] = [evaluateStagedCurve(laid.place, at, 1), evaluateStagedCurve(laid.place, at, 2)];
-    const pull: readonly number[] = first.map((one, c) => one * gain + (bend[c] ?? 0) * speed * speed + (c === 1 ? FALL : 0));
-    // Across the direction of travel, which a frame that faces aside does not have as its axis.
-    const [left, ahead] = [axisOf(turned, second, 0), axisOf(turned, second, 2)];
-    const [cosine, sine] = [Math.cos(slip / DEGREES), Math.sin(slip / DEGREES)];
-    const across: readonly number[] = left.map((one, c) => one * cosine + (ahead[c] ?? 0) * sine);
-    return Math.asin(dot(across, pull) / Math.hypot(...pull)) * DEGREES;
-  };
-
-  test("60 m/s on 500 m lean by 36.3 degrees to the inside, and the lean grows without a jump", (): void => {
-    const laid = route([{ kind: "straight", length: 600 }, { kind: "turn", radius: 500, angle: 90 }, { kind: "straight", length: 600 }]);
-    const seconds: number = laid.length / 60;
-    const { attitude: turned, roll, error } = play(laid, even(seconds), { bank: balanced });
-    assert.ok(error.angle <= TOLERANCE.angle);
-    const [left] = axisOf(turned, seconds / 2, 0).slice(1);
-    assert.ok(Math.abs(Math.asin(-(left ?? 0)) * DEGREES - Math.atan(3600 / 500 / FALL) * DEGREES) <= TOLERANCE.angle);
-    let before: number = 0;
-    for (let step = 0; step <= 4000; step += 1) {
-      const lean: number = Math.asin(-(axisOf(turned, (seconds * step) / 4000, 0)[1])) * DEGREES;
-      assert.ok(Math.abs(lean - before) <= ((roll ?? 0) * seconds) / 4000 + 2 * TOLERANCE.angle);
-      before = lean;
-    }
-    assert.ok(Math.abs(before) <= TOLERANCE.angle);
-  });
-
-  test("weight and turning press straight into the support on every level way, also backward and from rest", (): void => {
-    const levels: readonly (readonly [laid: AutoMovieKinematicsPathLaying.ILaid, progress: Curve])[] = [
-      ...[2, 9, 40].map((radius) => {
-        const laid = route([{ kind: "straight", length: radius }, { kind: "turn", radius, angle: 100 }, { kind: "turn", radius: 1.5 * radius, angle: -70 }]);
-        return [laid, resting(laid.length / Math.sqrt(3 * radius), [0, 1])] as const;
-      }),
-      ((): readonly [AutoMovieKinematicsPathLaying.ILaid, Curve] => {
-        const laid = route([{ kind: "turn", radius: 6, angle: 80 }, { kind: "turn", radius: 5, angle: 60, reverse: true }]);
-        return [laid, resting(4, [0, laid.corners[0] ?? assert.fail(), 1])];
-      })(),
-    ];
-    for (const [laid, progress] of levels) {
-      const { attitude: turned, error } = play(laid, progress, { bank: balanced });
-      assert.ok(error.angle <= TOLERANCE.angle);
-      const seconds: number = progress.times.at(-1) ?? 0;
-      for (let step = 1; step < 300; step += 1) assert.ok(Math.abs(aside(laid, progress, turned, (seconds * step) / 300)) <= 1.5 * TOLERANCE.angle);
-    }
-  });
-
-  test("a way that starts from rest in its own shape leans as well", (): void => {
-    const points = [[0, 4], [3, 7], [9, 8]].map(([x = 0, z = 0]) => ({ place: { x, y: 0, z } }));
-    // Laid over time, so the way itself rests at its ends and the progress is even.
-    const laid = acceptStaged(AutoMovieKinematicsPathLaying.lay({
-      tolerance: TOLERANCE,
-      way: {
-        type: "course", seconds: Float64Array.of(1.5, 3, 4.5), keys: null, surface: null, solid: null, heights: null, course: { type: "points", frame: { type: "world" }, in: { type: "world" }, attitude, points },
-        start: { at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, along: null, bend: null, rate: null },
-      },
-    }));
-    const progress = even(4.5);
-    const { attitude: turned } = play(laid, progress, { bank: balanced });
-    for (let step = 1; step < 300; step += 1) assert.ok(Math.abs(aside(laid, progress, turned, (4.5 * step) / 300)) <= 1.5 * TOLERANCE.angle);
-    assert.ok(Math.abs(axisOf(turned, 0, 0)[1]) < 1e-3);
-  });
-
-  test("a frame that faces aside leans about its way and not about itself", (): void => {
+  test("gravity-balanced bank and balance requests report uncalculated and skip gravity leaning", (): void => {
     const laid = route([{ kind: "straight", length: 20 }, { kind: "turn", radius: 20, angle: 90 }]);
     const progress = even(laid.length / 12);
-    const second: number = 0.8 * (laid.length / 12);
-    const plain = play(laid, progress, { bank: balanced }).attitude;
-    const facing = play(laid, progress, { bank: balanced, heading: steady(30, laid.length / 12) }).attitude;
-    // The upright axis is the same, and the frame is turned by 30 degrees to the left about it.
-    assert.ok(Math.acos(Math.min(1, dot(axisOf(plain, second, 1), axisOf(facing, second, 1)))) * DEGREES <= 2 * TOLERANCE.angle);
-    assert.ok(Math.abs(Math.acos(dot(axisOf(plain, second, 2), axisOf(facing, second, 2))) * DEGREES - 30) <= 2 * TOLERANCE.angle);
-    assert.ok(dot(axisOf(plain, second, 0), axisOf(facing, second, 2)) > 0);
-    assert.ok(Math.abs(aside(laid, progress, facing, second, 30)) <= 2 * TOLERANCE.angle);
+    const banked = AutoMovieKinematicsPathPlaying.play({
+      place: laid.place, attitude: laid.attitude, heading: null, bank: balanced, balance: null, progress, begin: 0, tolerance: TOLERANCE,
+    });
+    assert.equal(banked.success, false);
+    if (!banked.success) assert.ok(banked.errors.some((e) => e.kind === "uncalculated"));
+    assert.ok(banked.value?.attitude !== null);
+    const equilibrated = AutoMovieKinematicsPathPlaying.play({
+      place: laid.place, attitude: laid.attitude, heading: null, bank: null, balance: balanced, progress, begin: 0, tolerance: TOLERANCE,
+    });
+    assert.equal(equilibrated.success, false);
+    if (!equilibrated.success) assert.ok(equilibrated.errors.some((e) => e.kind === "uncalculated"));
+    assert.ok(equilibrated.value?.attitude !== null);
   });
 
   test("a stated heading and bank follow their formula within the told error", (): void => {
@@ -383,93 +312,14 @@ describe("A frame that leans and faces aside on its way", (): void => {
     assert.ok(Math.abs((evaluateStagedCurve(play({ ...laid, place: line, attitude: null }, even(2), {}).place, 1.5)[2] ?? 0) - 1.5) < 1e-12);
   });
 
-  test("a lean on a way that jumps in its bend is taken half before it and half behind, and one straight up is told", (): void => {
+  test("a short heading warns missing and a heading without an attitude reports conflict", (): void => {
     const laid = route([{ kind: "straight", length: 5 }]);
-    const kink: Curve = {
-      kind: "place", width: 3, times: Float64Array.of(0, 0.5, 1),
-      coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 5, 10, 0, 0),
-    };
-    const upward: Curve = { ...kink, coefficients: Float64Array.of(0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 10, 0, 0, 0, 0, 0, 0) };
-    for (const place of [kink, upward]) {
-      const answer = AutoMovieKinematicsPathPlaying.play({ place, attitude: laid.attitude, heading: null, bank: balanced, balance: null, progress: even(1), begin: 0, tolerance: TOLERANCE });
-      assert.equal(answer.success ? "" : answer.errors[0]?.kind, "conflict");
-      const { attitude: turned } = answer.value ?? assert.fail("Nothing is played.");
-      assert.ok(turned && turned.coefficients.every(Number.isFinite));
-      // No knot of the attitude jumps, up to the side of its four numbers.
-      for (let piece = 1; piece < turned.times.length - 1; piece += 1) {
-        const at = turned.times[piece] ?? Number.NaN;
-        const [before, after] = [evaluateStagedCurve(turned, at - 1e-9), evaluateStagedCurve(turned, at)];
-        assert.ok(Math.abs(Math.abs(dot(before, after)) / Math.hypot(...before) / Math.hypot(...after) - 1) < 1e-9);
-      }
-    }
-    // A way straight on and then around a circle at once: the frame leans by half at the joint.
-    const joint: Curve = { ...kink, coefficients: kink.coefficients.slice() };
-    const leaned = AutoMovieKinematicsPathPlaying.play({ place: joint, attitude: laid.attitude, heading: null, bank: balanced, balance: null, progress: even(1), begin: 0, tolerance: TOLERANCE });
-    // At the joint 10 m/s with a sideways acceleration of 40 m/s² ask for atan(40 / 9.81).
-    const [i = 0, j = 0, k = 0, r = 0] = evaluateStagedCurve(leaned.value?.attitude ?? null, 0.5);
-    const lean = 2 * Math.atan2(Math.hypot(i, j, k), Math.abs(r)) * DEGREES;
-    assert.ok(Math.abs(lean - (Math.atan(40 / FALL) * DEGREES) / 2) < 1);
     const short = AutoMovieKinematicsPathPlaying.play({ place: laid.place, attitude: laid.attitude, heading: steady(5, 0.5), bank: null, balance: null, progress: even(1), begin: 0, tolerance: TOLERANCE });
     assert.deepEqual(short.success ? (short.warnings ?? []).map((one) => one.kind) : [], ["missing"]);
     assert.deepEqual(evaluateStagedCurve(short.value?.attitude ?? null, 0.4), evaluateStagedCurve(short.value?.attitude ?? null, 1));
     const bare = AutoMovieKinematicsPathPlaying.play({ place: laid.place, attitude: null, heading: steady(5, 1), bank: null, balance: null, progress: even(1), begin: 0, tolerance: TOLERANCE });
     assert.equal(bare.success ? "" : bare.errors[0]?.kind, "conflict");
     assert.deepEqual(evaluateStagedCurve(bare.value?.place ?? null, 1), evaluateStagedCurve(laid.place, 1));
-  });
-
-  /** Acceleration less gravity of a way under an even pace. */
-  const pushOf = (place: Curve, seconds: number, second: number): readonly number[] =>
-    evaluateStagedCurve(place, second / seconds, 2).map((one, c) => one / seconds ** 2 + (c === 1 ? FALL : 0));
-
-  test("a balanced frame of any attitude turns its up onto the push of its support, on any way", (): void => {
-    const next = draw(11);
-    for (let round = 0; round < 40; round += 1) {
-      const place: Curve = { kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: Float64Array.from({ length: 12 }, () => 3 * next()) };
-      const numbers: readonly number[] = [next(), next(), next(), 1.5];
-      const size: number = Math.hypot(...numbers);
-      const own: Curve = { kind: "attitude", width: 4, times: Float64Array.of(0, 1), coefficients: Float64Array.from(numbers.flatMap((one) => [one / size, 0, 0, 0])) };
-      const seconds: number = 2 + next();
-      const { attitude: turned, error } = acceptStaged(AutoMovieKinematicsPathPlaying.play({
-        place, attitude: own, heading: null, bank: null, balance: balanced, progress: even(seconds), begin: 0, tolerance: TOLERANCE,
-      }));
-      assert.ok(error.angle <= TOLERANCE.angle);
-      for (let step = 0; step <= 50; step += 1) {
-        const second: number = (seconds * step) / 50;
-        const push: readonly number[] = pushOf(place, seconds, second);
-        for (const axis of [0, 1, 2] as const)
-          assert.ok(Math.abs(dot(axisOf(turned, second, axis), push) / Math.hypot(...push) - axisOf(own, 0, axis)[1]) <= TOLERANCE.angle / DEGREES + 1e-9);
-      }
-    }
-  });
-
-  test("a balanced frame leans forward as it gains speed and back as it brakes, and stands upright at rest", (): void => {
-    const laid = route([{ kind: "straight", length: 10 }]);
-    const pace: Curve = resting(4, [0, 1]);
-    const answer = AutoMovieKinematicsPathPlaying.play({
-      place: laid.place, attitude: laid.attitude, heading: null, bank: null, balance: balanced, progress: pace, begin: 0, tolerance: TOLERANCE,
-    });
-    assert.deepEqual(answer.success ? (answer.warnings ?? []).map((one) => one.kind) : [], ["missed"]);
-    const forward = (second: number): number => {
-      const [ahead, up] = [evaluateStagedCurve(laid.place, 0.5, 1), axisOf(answer.value?.attitude ?? null, second, 1)];
-      return Math.asin(dot(ahead, up) / Math.hypot(...ahead)) * DEGREES;
-    };
-    // The acceleration falls evenly from 3.75 to -3.75 m/s², and the first and the last second ease it.
-    for (const second of [1, 1.5, 2, 2.5, 3]) assert.ok(Math.abs(forward(second) - Math.atan((3.75 * (1 - second / 2)) / FALL) * DEGREES) <= 2 * TOLERANCE.angle);
-    for (const second of [0, 4]) assert.ok(Math.abs(forward(second)) <= 2 * TOLERANCE.angle);
-  });
-
-  test("a frame in free fall has no support to turn onto, and one without weight points along its push", (): void => {
-    const thrown: Curve = { kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, 0, 0, 0, 0, 5, -FALL / 2, 0, 0, 3, 0, 0) };
-    const loose = AutoMovieKinematicsPathPlaying.play({
-      place: thrown, attitude: steadyTurn, heading: null, bank: null, balance: balanced, progress: even(1), begin: 0, tolerance: TOLERANCE,
-    });
-    assert.deepEqual(loose.success ? (loose.warnings ?? []).map((one) => one.kind) : [], ["undecided"]);
-    assert.ok(Math.abs(axisOf(loose.value?.attitude ?? null, 0.5, 1)[1] - 1) < 1e-9);
-    const pushed: Curve = { ...thrown, coefficients: Float64Array.of(0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0) };
-    const free = acceptStaged(AutoMovieKinematicsPathPlaying.play({
-      place: pushed, attitude: steadyTurn, heading: null, bank: null, balance: { type: "balanced", fall: 0 }, progress: even(1), begin: 0, tolerance: TOLERANCE,
-    }));
-    assert.ok(Math.abs(axisOf(free.attitude, 0.5, 1)[0] - 1) < 1e-6);
   });
 });
 

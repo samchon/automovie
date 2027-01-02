@@ -4,7 +4,6 @@ import { test } from "vitest";
 
 import type { ITimed } from "../leg-solving/ITimed";
 import { addressKey } from "../staging-reading/addressKey";
-import { momentKeys } from "../staging-opening/momentKeys";
 import { acceptStaged } from "../test/acceptStaged";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -16,7 +15,7 @@ import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { layTouches } from "./layTouches";
 
-test("the moments of a touch before the leg pass under the names that the laid staging gives them", (): void => {
+test("layTouches is a pure-animator no-op that preserves staging and leg unchanged", (): void => {
   const rig = createBlockRig({ id: "piece", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
   const timed: ITimed = timeStaging({
     ...TRIAL_SETTING, id: "sticks", end: atMoment("end"),
@@ -29,13 +28,12 @@ test("the moments of a touch before the leg pass under the names that the laid s
   const meeting: string = addressKey(timed.staging.statements.find(({ statement }) => statement.type === "meeting")!.address);
   const on = (body: number): IAutoMovieResolvedFrameFixed => ({ type: "fixed", body, link: 0, site: -1, transform: TRIAL_ORIGIN });
   const touchAt = (second: number, until: number | null) => ({ meeting, moment: null, second, until, a: on(0), b: on(1) });
+  const inputLeg = { second: 1.5, by: null, decided: [], passed: new Map(), curved: new Map(), locks: [] };
   const { staging, leg } = acceptStaged(layTouches({
     passes: timed.passes, staging: timed.staging, reads: timed.reads,
-    leg: { second: 1.5, by: null, decided: [], passed: new Map(), curved: new Map(), locks: [] },
+    leg: inputLeg,
     touches: [touchAt(0.5, 1), touchAt(1.25, 2)],
   }));
-  const names: readonly string[] = momentKeys(staging).slice(timed.staging.moments.length);
-  assert.equal(names.length, 4);
-  // The second touch began before the leg and parts behind its begin.
-  assert.deepEqual([...leg.passed], [[names[0], 0.5], [names[1], 1], [names[2], 1.25]]);
+  assert.equal(staging.moments.length, timed.staging.moments.length);
+  assert.deepEqual([...leg.passed], []);
 });

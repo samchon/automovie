@@ -60,14 +60,14 @@ test("bodySpeed reuses linksById, sideVelocity skips loose scan without speeds, 
   const state = sample.bodies[0]!;
   assert.ok(state.type === "present");
 
-  // bodySpeed with caller-prepared linksById skips rig.rig indexing completely.
+  // bodySpeed computes pure kinematic link speed without mass-weighted rig.rig reads.
   const linksById = new Map(rig.rig.links.map((link) => [link.id, link]));
   let rigReads = 0;
   const watchedRig = { ...rig, get rig() { ++rigReads; return rig.rig; } };
   const speedPrepared = AutoMovieKinematicsStagedSampling.bodySpeed(watchedRig, state, linksById);
   assert.equal(rigReads, 0);
   const speedFresh = AutoMovieKinematicsStagedSampling.bodySpeed(watchedRig, state);
-  assert.equal(rigReads, 1);
+  assert.equal(rigReads, 0);
   assert.equal(speedPrepared, speedFresh);
 
   // sideVelocity skips reading loose point buffers when looseSpeeds is null.

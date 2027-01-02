@@ -1,156 +1,26 @@
-# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.bodiesOfRequest
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Returns the unique sorted body numbers (`Int32Array`) that either move as members of or lead a loose-simulation request (`src/internal/loose-running/bodiesOfRequest.ts`). Contains no motion-, action-, character-, or rig-specific branches.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Demand: reviewed and applied. Visits only `request.members` and `request.leaders`.
-- Direct calculation: reviewed and applied. Deduplicates and sorts body numbers directly in one pass with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run.
-- Decomposition: reviewed and applied. Standalone helper shared across loose-running passes.
-- Bounds: reviewed and not applicable. Exact set union and integer sort.
-- Simplification: reviewed and applied. `src/internal/loose-running/bodiesOfRequest.ts` populates a `Set<number>(leaders)` in one plain loop over `members` and returns `Int32Array.from(bodies).sort()` without intermediate spread arrays.
-- Approximation: reviewed and not applicable. Exact integer set union.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless utility with no global caches or `WeakMap`, requiring zero preparation and zero playback solves.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.bodiesOfStatement
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Returns unique rising body numbers whose movement decides what a resolved statement measures, including bodies referenced transitively via `asked.statements` (`src/internal/staging-opening/bodiesOfStatement.ts`). Contains no motion-, action-, character-, or rig-specific branches.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Demand: reviewed and applied. Inspects only `asked` and statements directly named in `asked.statements`.
-- Direct calculation: reviewed and applied. Collects body indices into a `Set` and sorts numerically with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run.
-- Decomposition: reviewed and applied. Reuses `bodiesOfFrame` without duplicating frame traversal.
-- Bounds: reviewed and not applicable. Exact body-index collection.
-- Simplification: reviewed and applied. `src/internal/staging-opening/bodiesOfStatement.ts` iterates directly from `i = -1` over `asked` and `asked.statements` with nested plain loops over `frames`, avoiding `[asked, ...Array.from(...)]` and `frames.flatMap` spreads.
-- Approximation: reviewed and not applicable. Exact set union.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Reuses `bodiesOfFrame` directly with no global caches or `WeakMap`, requiring zero preparation and zero playback solves.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.cycleAt
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Looks up the authored `IAutoMovieStagingCycle` at a statement address inside a declared statement tree, returning `null` if another statement type or nothing stands there (`src/internal/staging-opening/declaredCycle.ts` -> `findDeclaration`). Contains no motion-, action-, character-, or rig-specific branches.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Demand: reviewed and applied. Walks only along the path segments of `address` via `findDeclaration`.
-- Direct calculation: reviewed and applied. Direct tree lookup with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run.
-- Decomposition: reviewed and applied. Delegates declaration path traversal to `findDeclaration`.
-- Bounds: reviewed and not applicable. Exact path lookup.
-- Simplification: reviewed and applied. Thin two-line wrapper over `findDeclaration`.
-- Approximation: reviewed and not applicable. Exact lookup.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Reuses `findDeclaration` directly with no global caches or `WeakMap`, requiring zero preparation and zero playback solves.
-
-- satisfied: true
-
 # src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.nameAddress
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Serializes an `IAutoMovieStagingAddress | null` into a canonical string key (`JSON.stringify(address === null ? null : [address.path, address.passes])`) so occurrences match across readings (`src/internal/staging-reading/addressKey.ts`). Contains no motion-, action-, character-, or rig-specific branches.
+`nameAddress` delegates to `addressKey` (`src/internal/staging-reading/addressKey.ts`), serializing a staging address or `null` into a stable text key. It is a generic identity utility with no mass, gravity, equilibrium or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Constant-time serialization proportional to `address.path.length + address.passes.length`.
-- Direct calculation: reviewed and applied. Direct canonical string encoding with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run.
-- Decomposition: reviewed and applied. Single canonical address-key owner shared across staging passes.
-- Bounds: reviewed and not applicable. Exact bijection on `(path, passes)`.
-- Simplification: reviewed and applied. `src/internal/staging-reading/addressKey.ts` returns `"null"` directly without invoking `JSON.stringify(null)` when `address === null`.
-- Approximation: reviewed and not applicable. Exact key serialization.
+- Demand: One address is encoded; no body/channel/physics work.
+- Direct calculation: `addressKey` directly encodes path and pass identity.
+- Solving: No solve or simulation.
+- Decomposition: Address path/pass components are encoded independently.
+- Bounds: No numeric tolerance or range.
+- Simplification: Reuses the shared address encoder so readers agree on occurrence identity.
+- Approximation: Exact string key.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Shared canonical address-key helper with no global caches or `WeakMap`, requiring zero preparation and zero playback solves.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.nameDurations
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Assigns stable reading-independent string keys to every declared duration in `staging.durations` from its statement address, limit, moment keys, and per-key occurrence count (`src/internal/staging-opening/durationKeys.ts`). Contains no motion-, action-, character-, or rig-specific branches.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Demand: reviewed and applied. Visits each duration once in a single linear pass using caller-supplied `moments` keys.
-- Direct calculation: reviewed and applied. Direct string key formatting and `Map` counting with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run.
-- Decomposition: reviewed and applied. Accepts precomputed `moments` keys from `nameMoments` instead of recomputing moment keys.
-- Bounds: reviewed and not applicable. Exact deterministic key generation.
-- Simplification: reviewed and applied. Linear pass reusing `addressKey` and `moments` array.
-- Approximation: reviewed and not applicable. Exact canonical naming.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Reuses `moments` from `nameMoments` and `addressKey` with no global caches or `WeakMap`, requiring zero playback solves.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.nameLoose
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Builds a deterministic reading-independent string key identifying the moving loose parts in a request from `(body.id, part.loose)` pairs (`src/internal/loose-running/looseKey.ts`). Contains no motion-, action-, character-, or rig-specific branches.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Demand: reviewed and applied. Reads only `request.members` and the referenced `bodies[body].id`.
-- Direct calculation: reviewed and applied. Direct injective length-prefixed encoding, deduplication, and code-unit sort with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run.
-- Decomposition: reviewed and applied. Standalone key helper independent of numeric body renumbering across readings.
-- Bounds: reviewed and not applicable. Exact canonical key.
-- Simplification: reviewed and applied. `src/internal/loose-running/looseKey.ts` encodes unique `(body.id, loose)` entries using injective length-prefixed strings (`${id.length}:${id}:${loose}` joined as `${parts.length}|${part.length}:${part}`) with zero `JSON.stringify` calls and zero spread arrays.
-- Approximation: reviewed and not applicable. Exact canonical key.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless naming helper with no global caches or `WeakMap`, requiring zero preparation and zero playback solves.
+`nameAddress` is stateless and shared by finding location and rereading callers to avoid duplicate address formats.
 
 - satisfied: true
 
@@ -158,24 +28,154 @@ Stateless naming helper with no global caches or `WeakMap`, requiring zero prepa
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Assigns stable reading-independent string keys to every moment of a resolved staging (including offset and share moments anchored to earlier moments) via `src/internal/staging-opening/momentKeys.ts` -> `prepareMomentKey`. Contains no motion-, action-, character-, or rig-specific branches.
+`nameMoments` delegates to `momentKeys` (`src/internal/staging-opening/momentKeys.ts`), naming each declared moment by owner/side/offset/share dependencies. It is a generic moment identity utility with no mass, gravity, equilibrium or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Prepares `prepareMomentKey(staging)` once and memoizes moment keys across DAG dependencies while mapping `staging.moments`.
-- Direct calculation: reviewed and applied. Direct memoized key formatting over the staging's moment dependency DAG with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run.
-- Decomposition: reviewed and applied. Separates per-staging moment-key preparation (`prepareMomentKey`) from array materialization (`momentKeys`).
-- Bounds: reviewed and not applicable. Exact deterministic key generation.
-- Simplification: reviewed and applied. Reuses `prepareMomentKey` memoization across all moments in one pass.
-- Approximation: reviewed and not applicable. Exact canonical naming.
+- Demand: One name per moment is generated from moments/durations; no physics work.
+- Direct calculation: Names are composed directly from owner address, side and derived moment links.
+- Solving: No solve or simulation.
+- Decomposition: Each moment is named independently in moment order; derived offset/share moments reference their parent names.
+- Bounds: Uses declared moment identities, not seconds; no tolerance.
+- Simplification: Reuses the shared `momentKeys` implementation for all staging readers.
+- Approximation: Exact structural naming.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Reuses `prepareMomentKey` locally per call with no global caches or `WeakMap`, requiring zero playback solves.
+`nameMoments` is stateless and its names are reused to match moments across readings without re-indexing declarations.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.nameDurations
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`nameDurations` delegates to `durationKeys` (`src/internal/staging-opening/durationKeys.ts`), naming declared durations by asking statement, endpoints and kind. It is a generic identity utility with no dynamics calculation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: One name per duration from staging/moment names; no body/channel/physics work.
+- Direct calculation: Composes duration names directly from endpoints and ask kind.
+- Solving: No solve or simulation.
+- Decomposition: Durations are named independently with a per-kind counter for duplicates.
+- Bounds: Uses moment names/indices; no numeric tolerance.
+- Simplification: Reuses `durationKeys` across readers.
+- Approximation: Exact structural naming.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`nameDurations` is stateless and reuses caller-supplied `moments` names, avoiding duplicate identity logic.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.nameLoose
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`nameLoose` delegates to `looseKey` (`src/internal/loose-running/looseKey.ts`), producing a stable key from a staging body list and request members. It is a generic request-identity utility with no mass/gravity/equilibrium/simulation calculation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: Encodes only request members once; no physics work.
+- Direct calculation: Composes the key directly from sorted member identities.
+- Solving: No solve or simulation.
+- Decomposition: Member ids are sorted/canonicalized into one key.
+- Bounds: No numeric tolerance.
+- Simplification: Reuses the shared loose-key encoder.
+- Approximation: Exact key.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`nameLoose` is stateless; its key is reused by touch/request matching without re-preparing member lists.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.bodiesOfRequest
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`bodiesOfRequest` delegates to `bodiesOfRequestModule.bodiesOfRequest` (`src/internal/loose-running/bodiesOfRequest.ts`), collecting unique sorted bodies from members and leaders. It is a generic set utility with no dynamics calculation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: Scans request members/leaders once; no excluded work.
+- Direct calculation: Unique sorted numbers are produced from the two lists.
+- Solving: No solve or simulation.
+- Decomposition: Members and leaders are independent sources combined into one set.
+- Bounds: No tolerance.
+- Simplification: Deduplication/sorting in one pass with shared helper.
+- Approximation: Exact set result.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`bodiesOfRequest` is stateless and reused by order/loose-run callers so each computes the same body set.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.bodiesOfStatement
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`bodiesOfStatement` delegates to `bodiesOfStatementModule.bodiesOfStatement` (`src/internal/staging-opening/bodiesOfStatement.ts`), finding unique sorted bodies whose movement decides a statement's measure, including named force relations. It is a generic read-set utility with no numeric mass/gravity/equilibrium/simulation calculation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: Follows only the asked statement's reads/bodies; no motion/physics computation.
+- Direct calculation: Collects body numbers directly from frames/sets/read references.
+- Solving: No solve or simulation.
+- Decomposition: Statement frames, sets and named dependencies are traversed independently and unioned.
+- Bounds: Missing statements contribute no bodies; no tolerance.
+- Simplification: Uses shared read-resolution helpers and deduplicates in sorted order.
+- Approximation: Exact dependency body set.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`bodiesOfStatement` is stateless and its result is reused by findings/demand callers; no cache is retained.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsStagingNaming.ts#AutoMovieKinematicsStagingNaming.cycleAt
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`cycleAt` delegates to `declaredCycle` (`src/internal/staging-opening/declaredCycle.ts`), returning the declared cycle at an address or `null`. It is a generic address lookup with no dynamics work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: Single address lookup in declarations; no body/physics work.
+- Direct calculation: Traverses/matches declaration address directly.
+- Solving: No solve or simulation.
+- Decomposition: One address traversal per call.
+- Bounds: No tolerance.
+- Simplification: Reuses shared declaration lookup.
+- Approximation: Exact structural match.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`cycleAt` is stateless and retains no cache.
 
 - satisfied: true

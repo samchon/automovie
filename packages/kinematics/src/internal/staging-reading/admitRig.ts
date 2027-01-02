@@ -408,14 +408,12 @@ function readRig(rig: IAutoMovieRig): IRead {
     report,
   );
   const loose: number = checkRigLoose(layout, report);
+  void loose;
   checkRigMaterials(layout, report);
   checkRigRelations(layout, report);
   checkRigLandmarks(layout, report);
   checkRigSounds(layout, report);
   const refused: boolean = report.errors.length > 0;
-  const masses: readonly (number | null)[] = rig.links.map(
-    ({ mass }): number | null => mass && mass.mass,
-  );
   const value: IAutoMovieResolvedRig = {
     rig,
     ...(refused ? { digest: "" } : digestRig(rig)),
@@ -428,12 +426,7 @@ function readRig(rig: IAutoMovieRig): IRead {
     ends,
     carriers,
     symmetries,
-    mass: masses.includes(null)
-      ? null
-      : masses.reduce(
-          (total: number, mass: number | null): number => total + mass!,
-          loose,
-        ),
+    mass: null,
   };
   return {
     report,

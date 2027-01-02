@@ -34,7 +34,7 @@ const PERIOD: number = 1 / 24;
 /**
  * Find the spans in which a body of a staging stays still outside its declared holds.
  *
- * A body is still while the root mean square speed of its mass, and that of the
+ * A body is still while the root mean square speed of its link points, and that of the
  * points of each loose part, stay below a share of its own size per second. The
  * speeds are sampled at the frames of a film, because what moves only between two
  * frames is in no picture. Whether a still span looks wrong is left to the reviewer
@@ -334,7 +334,6 @@ export function measureStagedAttention(
       continue;
     }
     const task: IAttentionSubjectTask = tasks[entry.taskIndex]!;
-    let open: boolean = false;
     const subjectSpans: IAutoMovieCompilerFilm.IAttentionSpan[] = [];
     for (const freeTask of task.freeTasks) {
       const { free, staticStill, speeds } = freeTask;
@@ -351,10 +350,6 @@ export function measureStagedAttention(
           (): number => speeds![cursor++]!,
         );
       }
-      open ||=
-        still.length !== 1 ||
-        still[0]!.start > free.start ||
-        still[0]!.end < free.end;
       for (const span of still) {
         const whole: IAutoMovieStagedBound | undefined = volumeOf(
           task.number,
@@ -384,17 +379,6 @@ export function measureStagedAttention(
         "A body whose place is known",
         task.failed,
         "Compile the staging again.",
-      );
-    else if (
-      open &&
-      task.body.rig.rig.links.some(({ mass }): boolean => mass === null)
-    )
-      pushSubjectFault(
-        task.index,
-        task.subject,
-        "A body whose links state their masses",
-        "Some part of this body moves, and without the masses nobody can tell whether the body as a whole does.",
-        "State the mass of every link of its rig.",
       );
     else {
       ++answered;

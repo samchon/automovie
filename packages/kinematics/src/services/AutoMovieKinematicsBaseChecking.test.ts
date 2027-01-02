@@ -534,7 +534,7 @@ function stand({ out, rig = rack(1), load, rises = 0, leaves, statements = [], l
   const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
     type: "staging", id: "stands", tolerance: { distance: 0.005, angle: 0.5, time: 0.001 }, gravity: { x: 0, y: -9.81, z: 0 }, clearance: null, end: instant("s60"),
     bodies: [
-      { id: "ground", rig: GROUND_RIG, fixed: true, start }, { id: "rack", rig, start, ...(fixed === undefined ? {} : { fixed }), ...(rig.loose === undefined ? {} : { simulates: rig.loose.map(({ id }) => id) }) },
+      { id: "ground", rig: GROUND_RIG, fixed: true, start }, { id: "rack", rig, start, ...(fixed === undefined ? {} : { fixed }) },
       ...(load === undefined ? [] : [{ id: "load", rig: box(load), start: { in: frameOf("rack", "hand"), place: HERE } }]),
     ],
     statements: [
@@ -617,10 +617,10 @@ describe("Where a speed changes at once", (): void => {
     assert.equal(jumps({ load: 1, kink, last: struck.look }).length, 1);
   });
 
-  test("a joint that moves by its own law may change its speed at once", (): void => {
+  test("loose joint declarations do not bypass speed-jump checking", (): void => {
     const rig: IAutoMovieRig = { ...rack(2), loose: [{ type: "joints", id: "hangs", joints: ["slide-0"] }] };
     assert.equal(jumps({ rig: rack(2), kink: { second: 25, speed: 0.02 } }).length, 1);
-    assert.equal(jumps({ rig, kink: { second: 25, speed: 0.02 } }).length, 0);
+    assert.equal(jumps({ rig, kink: { second: 25, speed: 0.02 } }).length, 1);
   });
 
   test("what meets or parts at that second explains it, also through what a body carries", (): void => {

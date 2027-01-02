@@ -17,7 +17,6 @@ import { addWarnings } from "../staged-answers/addWarnings";
 import type { IFrameScene } from "./IFrameScene";
 import { moveFrame } from "./moveFrame";
 import { placeLink } from "./placeLink";
-import { placeMass } from "./placeMass";
 import { placeProjected } from "./placeProjected";
 import { refuseFrame } from "./refuseFrame";
 import { sameContent } from "./sameContent";
@@ -70,30 +69,13 @@ export function placeFrame(
   };
 
   if (frame.type === "loose") {
-    const site: AutoMovieKinematicsFrameReading.ILoose | undefined = scene.loose.find(
-      (one) => sameContent(one.frame, frame),
+    return refuseFrame(
+      "unsupported",
+      frame.site,
+      "A geometric link or derived frame without loose simulation state",
+      "Loose point-cloud frame placement is excluded from Kinematics.",
+      "Name a rigid link site or an authored geometric frame.",
     );
-    if (site)
-      return { success: true, value: { at: site.at, sources: [], given: give(site.velocity) } };
-    const track: AutoMovieKinematicsFrameReading.IKept | undefined = scene.kept.find(
-      (one) => sameContent(one.frame, frame),
-    );
-    return track
-      ? {
-          success: true,
-          value: {
-            at: track.at,
-            sources: [],
-            given: give(track.velocity ?? null),
-          },
-        }
-      : refuseFrame(
-          "missing",
-          frame.site,
-          `The place of site ${frame.site} on a loose part`,
-          "A frame follows the points of a loose part, and they are not known at this moment.",
-          "Compute the loose part first, or name a site on a link.",
-        );
   }
   if (frame.type === "fixed") {
     if (frame.body < 0)
@@ -155,7 +137,14 @@ export function placeFrame(
       },
     };
   }
-  if (rule.type === "mass") return placeMass(scene, frame.bodies, velocityOnly);
+  if (rule.type === "mass")
+    return refuseFrame(
+      "unsupported",
+      null,
+      "A geometric link or derived frame without centre-of-mass calculation",
+      "Centre-of-mass frame placement is excluded from Kinematics.",
+      "Reference a body link, site, or authored geometric frame instead of a mass frame.",
+    );
 
   const of: AutoMovieGeometryFrameRuleOperations.IFramePlace[] = [];
   const named: IAutoMovieStagingResult<AutoMovieGeometryFrameRuleOperations.IFramePlace>[] = [];

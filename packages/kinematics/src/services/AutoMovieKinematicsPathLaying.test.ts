@@ -690,7 +690,7 @@ describe("Ways of every kind", (): void => {
     near(place(acceptStaged(lay(both)).place, 1)[1], 2 + held, 1e-9);
   });
 
-  test("a route over a hanging deck goes down to where the deck hangs under its load", (): void => {
+  test("a route over a hanging deck reports uncalculated and stays geometrically flat without gravity sag", (): void => {
     const over = (lengths: readonly number[], mass: number | null): ReturnType<typeof lay> => lay({
       ...along([{ kind: "straight", length: 4 }], end(0, 1, -4, { x: 0, y: 0, z: 1 })),
       heights: {
@@ -709,17 +709,10 @@ describe("Ways of every kind", (): void => {
       return [place(curve, 1)[1]! - place(curve, 0)[1]!, answer.success ? [] : answer.errors.map(({ kind }) => kind)];
     };
 
-    // Two pieces of 5 m between holds that are 8 m apart are two triangles of 3, 4 and 5 m under every load.
-    for (const mass of [1, 100]) {
-      const [rise, kinds] = read(over([5, 5], mass));
-      near(rise, -3, 1e-3);
-      assert.deepEqual(kinds, ["undecided"]);
-    }
-    // No pull holds a load on a straight cord that does not stretch, and an unknown one says nothing.
-    for (const [lengths, mass, cause] of [[[4, 4], 100, "conflict"], [[5, 5], null, "missing"]] as const) {
+    for (const [lengths, mass] of [[[5, 5], 1], [[5, 5], 100], [[4, 4], 100], [[5, 5], null]] as const) {
       const [rise, kinds] = read(over(lengths, mass));
       near(rise, 0, 1e-12);
-      assert.deepEqual(kinds, [cause, "uncalculated"]);
+      assert.deepEqual(kinds, ["uncalculated"]);
     }
   });
 

@@ -1,80 +1,26 @@
-# src/services/AutoMovieKinematicsStagedSampling.ts#AutoMovieKinematicsStagedSampling.bodySpeed
+# src/services/AutoMovieKinematicsStagedSampling.ts#AutoMovieKinematicsStagedSampling.prepareNearestSolid
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Computes the kinetic-energy RMS speed `sqrt(2 E / M)` of a whole staged body from link frames, velocities, and link inertia properties via Koenig's theorem (`src/internal/staged-motion/bodySpeed.ts`). Contains no motion-, action-, character-, or rig-specific branches. Delegates quaternion inversion and vector rotation to `@automovie/geometry` (`AutoMovieGeometryQuaternion`).
+`prepareNearestSolid` returns the Geometry/Interface reader from `nearestSolid` (`src/internal/staged-motion/nearestSolid.ts`), which finds the nearest solid and point distance on a staged sample. It is a generic geometric query over rig solids with no mass, gravity, equilibrium, or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. `src/internal/staged-motion/bodySpeed.ts` checks `if (!velocities) return null;` before constructing the fallback `linksById` map and skips `rig.rig` indexing completely when caller-prepared `linksById` is supplied.
-- Direct calculation: reviewed and applied. Evaluates Koenig's theorem analytically per link in one pass with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run inside `bodySpeed`.
-- Decomposition: reviewed and applied. Accumulates each link's translational and rotational kinetic energy independently while delegating quaternion rotation to `@automovie/geometry`.
-- Bounds: reviewed and not applicable. Exact floating-point arithmetic with `Math.max(0, energy / total)` guarding tiny negative rounding noise.
-- Simplification: reviewed and applied. Defers `linksById` construction until after `!velocities`, populates it in a plain loop, and reads quaternion components directly from `sample.frames[7 * i + 3 .. +6]` without calling `linkFrame`; retaining `AutoMovieGeometryQuaternion.{inverse,rotateVector}` avoids duplicating geometry-owned math.
-- Approximation: reviewed and not applicable. Exact Koenig kinetic-energy formula.
+- Demand: Preparation reads only the rig's solids and links once; querying examines sample frames and candidate solids, with no excluded physics work.
+- Direct calculation: `nearestSolid` directly transforms and measures candidate solids against the point and chooses the least distance.
+- Solving: No pose coordinate or target is solved.
+- Decomposition: Solids are grouped by link via prepared rig data; each sample query is independent.
+- Bounds: Distance is Euclidean and returns the nearest or `null` when no solid exists; no tolerance is applied.
+- Simplification: `prepareNearestSolid` reuses its prepared solid list across sample queries instead of rebuilding.
+- Approximation: Distances are exact to the geometry shape evaluation; no fitting.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Accepts caller-prepared `linksById` map to avoid re-indexing links across repeated samples of one rig, reads quaternions directly from `sample.frames` without `linkFrame`, delegates geometry math to `@automovie/geometry`, and uses no global caches or `WeakMap`, requiring zero playback solves.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsStagedSampling.ts#AutoMovieKinematicsStagedSampling.isBodyStillOn
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Checks whether a staged body is provably stationary throughout `[start, end]` by requiring free placements with constant cubic pieces, continuous seams across adjacent placements, constant coordinate curves, and zero overlapping loose simulations, parted links, or opened locks (`src/internal/staged-motion/isBodyStillOn.ts`). Contains no motion-, action-, character-, or rig-specific branches. Delegates seam curve reading to `@automovie/geometry` (`AutoMovieGeometryCubicPieceOperations.readStagedCurve`).
-
-The [public service](../../src/services/AutoMovieKinematicsStagedSampling.ts) delegates without changing the requested seconds. This follows from the source.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Demand: reviewed and applied. A binary search skips placements ending before the request. A gap rejects the shortcut before either new root curve is read. A constant slot with index −1 reads no coordinate curve. A moving slot requires the pieces touching the interval.
-- Direct calculation: reviewed and applied. Inspects cubic polynomial slope/acceleration/jerk coefficients (`c1 === c2 === c3 === 0`) and constant knot equality directly without sampling or solving.
-- Solving: reviewed and not applicable. Zero solves or simulations run inside `isBodyStillOn`.
-- Decomposition: reviewed and applied. Checks loose/parted/opened guards first, then root placements, then active coordinate curves independently.
-- Bounds: reviewed and applied. Exact zero-coefficient check over all overlapping pieces plus `terminal` endpoint check and opposite-sign quaternion equivalence (`sameAt`).
-- Simplification: reviewed and applied. Two Geometry lookups per overlapping multi-piece curve replace the local pass division and knot searches. Within one pass only the selected pieces are inspected. Across passes a nonzero rise rejects stillness and otherwise at most one whole copy is inspected. The seam buffer holds eight numbers and is allocated only for adjacent placements.
-- Approximation: reviewed and not applicable. [Geometry](../../../geometry/src/operations/AutoMovieGeometryCubicPieceOperations.ts) selects the start from the left and the end from the right in motion seconds. Subtracting a rounded pass duration could formerly omit a moving neighbour.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Operates directly on compiled `motion.curves` and `body` metadata using a single lazily allocated call-local `Float64Array(8)` scratch buffer for placement seam comparisons, with no global caches or `WeakMap` and zero playback solves. Nothing is kept between calls, so an edit or its undo is read from the motion that is handed.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsStagedSampling.ts#AutoMovieKinematicsStagedSampling.linkFrame
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Unpacks one link's world rigid transform (`position`, `rotation`) from the 7-number stride `sample.frames` buffer (`src/internal/staged-motion/linkFrame.ts`). Contains no motion-, action-, character-, or rig-specific branches.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Demand: reviewed and applied. Reads only the 7 numbers at `7 * link`.
-- Direct calculation: reviewed and applied. Constant-time indexed read with zero loops, solves, or simulations.
-- Solving: reviewed and not applicable. Zero solves or simulations run.
-- Decomposition: reviewed and applied. Shared primitive reused across kinematics samplers.
-- Bounds: reviewed and not applicable. Exact buffer slice read.
-- Simplification: reviewed and applied. Direct arithmetic index reads with no intermediate arrays.
-- Approximation: reviewed and not applicable. Exact value unpack.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Shared primitive reused directly by `sidePlace` and `nameStagedBodies` with no global caches or `WeakMap`, requiring zero preparation and zero playback solves.
+`prepareNearestSolid` is an explicit reader preparation bound to one rig; the returned closure reuses prepared solids across samples and stores no global cache.
 
 - satisfied: true
 
@@ -82,77 +28,51 @@ Shared primitive reused directly by `sidePlace` and `nameStagedBodies` with no g
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Finds the index and Euclidean distance of the loose-part point nearest to a world position (`src/internal/staged-motion/nearestLoosePoint.ts`). Contains no motion-, action-, character-, or rig-specific branches. Delegates `hypot` to `@automovie/geometry` (`AutoMovieGeometryMath.hypot`).
+`nearestLoosePoint` delegates to `nearestLoosePointModule.nearestLoosePoint` (`src/internal/staged-motion/nearestLoosePoint.ts`), finding the nearest point in a flat point array. It is a generic geometric scan with no mass, gravity, equilibrium, or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Returns `null` immediately when `points` is undefined or empty.
-- Direct calculation: reviewed and applied. Single linear scan over `points` with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run.
-- Decomposition: reviewed and applied. Standalone point-distance helper reused by `sideVelocity`.
-- Bounds: reviewed and applied. Prunes each coordinate axis (`Math.abs(a) >= best`, `Math.abs(b) >= best`, `Math.abs(c) >= best`) before calling `AutoMovieGeometryMath.hypot` and breaks immediately on `best === 0`.
-- Simplification: reviewed and applied. `src/internal/staged-motion/nearestLoosePoint.ts` prunes all three axes before canonical `AutoMovieGeometryMath.hypot(a, b, c)`.
-- Approximation: reviewed and not applicable. Exact nearest point.
+- Demand: Returns null immediately for an undefined or empty part; otherwise one linear scan over point triples.
+- Direct calculation: Euclidean squared distance is computed directly per point.
+- Solving: No solve or simulation.
+- Decomposition: Each point is independent; only the best index and distance are kept.
+- Bounds: Exact arithmetic comparison of squared distances; no tolerance.
+- Simplification: Single pass with running minimum, no temporary distance array.
+- Approximation: Exact Euclidean distance chosen, no approximation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`sideVelocity` shares this search on the supplied sample. The nearest point belongs to that sample and no result is kept for another pose.
+`nearestLoosePoint` is stateless and computes only from its point and query arguments.
 
 - satisfied: true
 
-# src/services/AutoMovieKinematicsStagedSampling.ts#AutoMovieKinematicsStagedSampling.pointVelocity
+# src/services/AutoMovieKinematicsStagedSampling.ts#AutoMovieKinematicsStagedSampling.linkFrame
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Computes the world velocity of a point rigidly attached to a link (`v_origin + omega x (point - origin)`, converting angular velocity from deg/s to rad/s) via `src/internal/staged-motion/pointVelocity.ts`. Contains no motion-, action-, character-, or rig-specific branches. Delegates radians conversion and vector arithmetic to `@automovie/geometry` (`AutoMovieGeometryMath.radians`, `AutoMovieGeometryVector3`).
+`linkFrame` delegates to `linkFrameModule.linkFrame` (`src/internal/staged-motion/linkFrame.ts`), reading seven frame numbers for a link from a staged sample. It is a generic numeric reader with no mass, gravity, equilibrium, or simulation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Returns `null` immediately when `sample.velocities` is absent.
-- Direct calculation: reviewed and applied. Exact rigid-body velocity transfer formula in constant time with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run.
-- Decomposition: reviewed and applied. Shared primitive reused by `sideVelocity` while delegating radians and cross/add operations to `@automovie/geometry`.
-- Bounds: reviewed and not applicable. Exact vector arithmetic.
-- Simplification: reviewed and applied. `src/internal/staged-motion/pointVelocity.ts` subtracts `sample.frames[7 * link .. +2]` directly without calling `linkFrame` (eliminating unused `rotation` quaternion object allocation); retaining `AutoMovieGeometryVector3.{cross,add}` avoids duplicating geometry-owned vector primitives.
-- Approximation: reviewed and not applicable. Exact rigid-body kinematics.
+- Demand: Reads one link's seven numbers directly; no body loop and no excluded work.
+- Direct calculation: Constructs position and quaternion from the frame offset in the sample array.
+- Solving: No solve or simulation.
+- Decomposition: One link entry per call.
+- Bounds: Indices come from the sample; no tolerance.
+- Simplification: O(1) array slice and object assembly.
+- Approximation: Exact stored numbers.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`sideVelocity` uses this helper with the existing frames and rates. It reads the link origin from `sample.frames` without constructing another link frame or solving motion.
-
-- satisfied: true
-
-# src/services/AutoMovieKinematicsStagedSampling.ts#AutoMovieKinematicsStagedSampling.prepareNearestSolid
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Prepares a per-rig nearest-solid query closure (`SolidReader`) against world points on staged samples via `src/internal/staged-motion/nearestSolid.ts`. Contains no motion-, action-, character-, or rig-specific branches. Delegates solid preparation and distance queries to `@automovie/physics` (`AutoMoviePhysicsClearancePreparing.prepare`, `AutoMoviePhysicsClearance.prepare`).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Demand: reviewed and applied. `src/internal/staged-motion/nearestSolid.ts` returns `() => null` immediately when `!solids.length`, avoiding `@automovie/physics` clearance preparation and per-query buffers on rigs without solids.
-- Direct calculation: reviewed and applied. Prepares physics clearance pairs once and reads all point-to-solid distances directly on each query with zero simulation.
-- Solving: reviewed and not applicable. Delegates exact geometric distance computation to `@automovie/physics`.
-- Decomposition: reviewed and applied. Separates per-rig solid preparation (`prepareNearestSolid`) from per-sample point queries (`SolidReader`).
-- Bounds: reviewed and not applicable. Exact minimum distance across all rig solids, breaking ties by link order.
-- Simplification: reviewed and applied. Indexes `rig.rig.links` by ID in a `Map` once during preparation and reuses reentrant `buffers[slot]` `Float64Array` buffers across queries without allocating per-call arrays.
-- Approximation: reviewed and not applicable. Exact point-to-solid clearance via `@automovie/physics`.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Prepares `@automovie/physics` clearance structures once per rig before playback, with no global caches or `WeakMap` and zero playback solves; `sideVelocity` accepts a caller-supplied `SolidSearch` factory for cross-call reuse.
+`linkFrame` is stateless and reuses the caller's sample array directly without copying or cache.
 
 - satisfied: true
 
@@ -160,25 +80,25 @@ Prepares `@automovie/physics` clearance structures once per rig before playback,
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Evaluates the world position (metres) of a resolved relation frame (`fixed`, `loose`, or derived `aimed`/`offset`/`between`) on a staged sample (`src/internal/staged-motion/sidePlace.ts`), returning `null` for absent bodies or unsupported derived rules. Contains no motion-, action-, character-, or rig-specific branches. Delegates rigid transform point application and vector scaling to `@automovie/geometry`.
+`sidePlace` delegates to `sidePlaceModule.sidePlace` (`src/internal/staged-motion/sidePlace.ts`), evaluating a resolved frame side's world position from sampled links and loose points. It is a generic geometric frame reader using Interface and Geometry only and performs no mass, gravity, equilibrium, or simulation calculation; non-matter sides return null.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Returns immediately for world frames (`side.body === -1`), absent bodies, or non-placeable derived rules.
-- Direct calculation: reviewed and applied. Composes rigid transforms and weighted sums directly from sampled link frames and loose points with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run.
-- Decomposition: reviewed and applied. Recursively decomposes derived frames (`aimed`, `offset`, `between`) onto base `fixed` and `loose` frames.
-- Bounds: reviewed and not applicable. Exact transform/barycentric evaluation.
-- Simplification: reviewed and applied. `src/internal/staged-motion/sidePlace.ts` uses `AutoMovieGeometryRigidTransform.preparePoint(linkFrame(body, side.link))(side.transform.position)` on fixed frames (skipping unused composed quaternion calculation) and checks `rig.sites?.[side.site]` directly before falling back to linear `rig.sites?.find` on loose sites.
-- Approximation: reviewed and not applicable. Exact kinematic evaluation.
+- Demand: Fixed, loose, between, offset, and aimed sides are handled; body-absent or unsupported rules return null, and no excluded physics work runs.
+- Direct calculation: Link transforms compose directly; loose sides take the weighted mean of supplied points; between sides take weighted mean recursively.
+- Solving: No coordinate or target solve.
+- Decomposition: Recursive derived sides (`of` members) are evaluated independently and combined by weights.
+- Bounds: Unsupported derived rules and missing bodies return null; weights normalize by total without tolerance.
+- Simplification: Uses direct transforms and points without constructing full motion states; aimed side delegates to its origin frame.
+- Approximation: Exact supplied-frame arithmetic; no motion fitting.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The helper reads the supplied sample through `linkFrame` and applies the Geometry point transform. It prepares no movement and retains no state.
+`sidePlace` is stateless and reads the caller's sample and motion directly; it has no cache and is reused by surface-rolling and touch preparation.
 
 - satisfied: true
 
@@ -186,24 +106,102 @@ The helper reads the supplied sample through `linkFrame` and applies the Geometr
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Evaluates the world velocity (m/s) of the matter represented by a resolved frame (`loose`, `fixed`, or derived `held`/`offset`/`aimed`/`projected`/`between`) at `point` on a staged sample (`src/internal/staged-motion/sideVelocity.ts`). Contains no motion-, action-, character-, or rig-specific branches. Delegates point velocity to `pointVelocity`, loose-point lookup to `nearestLoosePoint`, and solid search to caller `search` (defaulting to `nearestSolid`).
+`sideVelocity` delegates to `sideVelocityModule.sideVelocity` (`src/internal/staged-motion/sideVelocity.ts`), giving world velocity of matter at a frame side from sample link and point velocities. It is generic geometric kinematics and performs no mass, gravity, equilibrium, or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Returns zero immediately for world or `held` frames, returns `null` for absent bodies or non-matter derived rules, checks `if (!speeds) return null;` before reading `body.loose`, and queries `search` only for `projected` frames on present bodies.
-- Direct calculation: reviewed and applied. Evaluates link point velocity, nearest loose-point velocity, or weighted sums directly with zero solving or simulation.
-- Solving: reviewed and not applicable. Zero solves or simulations run.
-- Decomposition: reviewed and applied. Reuses `pointVelocity`, `nearestLoosePoint`, and `search` (`prepareNearestSolid`) without duplicating velocity math.
-- Bounds: reviewed and not applicable. Exact instantaneous velocity evaluation.
-- Simplification: reviewed and applied. Accepts optional `search` factory so callers querying many points memoize `prepareNearestSolid` per rig, and short-circuits missing `looseSpeeds` before calling `nearestLoosePoint`.
-- Approximation: reviewed and not applicable. Exact instantaneous velocity evaluation.
+- Demand: Only the requested side and point are evaluated; absent, rate-less, or non-matter sides return null, and no excluded work runs.
+- Direct calculation: Fixed, loose, projected, and between sides are derived directly from sample velocities and point velocity.
+- Solving: No coordinate or target solve.
+- Decomposition: Projected sides search candidate bodies via the supplied `search` reader; between sides recursively combine member velocities by weight.
+- Bounds: Nearest solid search picks least distance; no tolerance is changed.
+- Simplification: Caller can pass a shared `SolidSearch` to avoid rebuilding nearest-solid readers across points; projected search tracks best distance in one pass.
+- Approximation: Exact supplied velocity transforms; no interpolation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Accepts caller-supplied `search` factory for cross-call `SolidReader` reuse, skips `nearestLoosePoint` when `looseSpeeds` is absent, and uses no global caches or `WeakMap`, requiring zero playback solves.
+`sideVelocity` is stateless per call; its optional `search` factory lets callers reuse one solid reader across queries, while no state is hidden inside Kinematics.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsStagedSampling.ts#AutoMovieKinematicsStagedSampling.pointVelocity
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`pointVelocity` delegates to `pointVelocityModule.pointVelocity` (`src/internal/staged-motion/pointVelocity.ts`), computing world velocity of a point rigidly attached to a sampled link. It uses Geometry vector and quaternion operations and has no mass, gravity, equilibrium, or simulation work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: One link and point are evaluated; a sample without velocities returns null immediately.
+- Direct calculation: Linear velocity plus angular cross offset is computed directly from stored frame and velocity values.
+- Solving: No solve or simulation.
+- Decomposition: One rigid-link velocity composition per call.
+- Bounds: No tolerance or validation beyond sample presence; exact vector arithmetic.
+- Simplification: Direct formula with no frame allocation beyond the result vector.
+- Approximation: Exact rigid-body point velocity.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`pointVelocity` is stateless and reads the caller's sample directly; its formula is shared by side and frame velocity readers.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsStagedSampling.ts#AutoMovieKinematicsStagedSampling.bodySpeed
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`bodySpeed` delegates to `bodySpeedModule.bodySpeed` (`src/internal/staged-motion/bodySpeed.ts`), which computes pure kinematic RMS linear speed `sqrt((1 / N) * sum(|v_i|^2))` over the rig's sampled link linear velocities. It is generic over all rigs and actions and performs zero link mass, centre-of-mass, inertia, gravity, or dynamics calculation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: Returns `null` immediately when `sample.velocities` is absent or `rig.links.length === 0`; otherwise executes one linear pass over `rig.links.length` link linear velocities with zero mass, inertia, or excluded physics work.
+- Direct calculation: Sums squared linear velocity magnitudes `vx*vx + vy*vy + vz*vz` directly from `sample.velocities` and takes `Math.sqrt(sumSq / count)`.
+- Solving: No iterative solve, zero dynamics starts, and zero weighing.
+- Decomposition: Each link's squared linear speed contributes independently in one O(L) accumulation.
+- Bounds: Exact Euclidean RMS over link linear speeds; no tolerance applied.
+- Simplification: Single scalar accumulator with zero per-link object or map allocations.
+- Approximation: Exact RMS linear speed of sampled link origins; no fitting or physical approximation.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`bodySpeed` is completely stateless per call, reads the caller's prepared sample array directly with zero allocations, and keeps no cache.
+
+- satisfied: true
+
+# src/services/AutoMovieKinematicsStagedSampling.ts#AutoMovieKinematicsStagedSampling.isBodyStillOn
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`isBodyStillOn` delegates to `isBodyStillOnModule.isBodyStillOn` (`src/internal/staged-motion/isBodyStillOn.ts`), proving a staged body stays still over `[start,end]` from its curves, placements, parted links, opened joints, and coordinates. It is a generic geometric motion check with no mass, gravity, equilibrium, or simulation work.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Demand: The check quickly accepts or rejects based on body structure and only inspects curves relevant to stillness; no physics work runs.
+- Direct calculation: It reads curves and values directly with Geometry cubic constants and rates to prove zero motion.
+- Solving: No solve or simulation; pure polynomial constancy proof.
+- Decomposition: Body placements, loose states, parted links, opened joints, and coordinate curves are checked independently.
+- Bounds: Stillness is exact via constant coefficient and zero rate checks, not sampled tolerance; any moving or undefined element returns false.
+- Simplification: Constant shortcuts avoid sampling; early returns stop at the first moving element.
+- Approximation: Exact curve constancy tests; no interpolation error.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+`isBodyStillOn` is stateless and reuses Geometry cubic constant checks; it prepares no curves and retains no cache.
 
 - satisfied: true

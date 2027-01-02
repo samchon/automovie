@@ -2,24 +2,24 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Adds compatible cubic motion corrections into base body pieces, strips unread coordinate curves according to demand, collapses constant curves to still scalars, merges collinear/identical adjacent cubic spans, shares equal knot arrays across a body's curves, re-projects drifted root attitudes, and optionally folds repeated passes (`last: true`) via `src/internal/least-work/foldMotion.ts`. Contains no motion-, action-, character-, or rig-specific branches.
+`fold` delegates to `foldMotion` (`src/internal/least-work/foldMotion.ts`), which sums corrections into movement curves, folds equal cubics, shares knots and applies demand filtering. It is rig-, action- and body-agnostic, uses only Geometry cubic operations, and performs no gravity, mass, equilibrium or simulation calculation; demand filtering only affects which curves are kept.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. `readOf(demand)` indexes demanded bodies once, unread coordinates drop their curves and skip corrections, and `indexOverlays` limits correction lookup per piece.
-- Direct calculation: reviewed and applied. Adds overlapping cubic pieces directly in polynomial basis (`correctCurves`), detects constant and continued cubics algebraically (`foldCurve`), and shares identical knot vectors (`shareKnots`) without solving or sampling loops.
-- Solving: reviewed and not applicable. Performs no optimization search or physical simulation.
-- Decomposition: reviewed and applied. Groups corrections by body via `indexBodies` (`groupPieces` + `indexOverlays`), processes each body piece independently, and isolates unread coordinates from active ones while keeping non-overlapping base spans untouched.
-- Bounds: reviewed and applied. Exact cubic equality guards knot elimination while preserving rates, acceleration, jerk, repeated bends, and distinct steps/rests at representable clock boundaries (`addCurves.ts`, `correctCurve.ts`, `rewriteCurve.ts`, and `locateCut.ts` use exact `t1 === t2` or continuous `adjacentFloat64` guards), and attitude quaternion re-projection uses `tolerance.angle` with a `1e-6` drift threshold and `1e-12` degeneracy guard.
-- Simplification: reviewed and applied. `src/internal/least-work/foldMotion.ts` defers `indexBodies(pieces)` in `findFault` until a root correction (`place` or `attitude`) is seen and copies `piece.still` lazily on first still-value change.
-- Approximation: reviewed and applied. Cubic addition and knot merging are exact up to floating-point representation; root attitude re-projection onto unit quaternions (`unitAttitude`) is bounded by `tolerance.angle` and emits `projectionWarning` on failure.
+- Demand: A coordinate no demand names at any time loses its curve and keeps its still value; an unread body performs no correction math, and no excluded physics runs.
+- Direct calculation: Curve sums and drops are computed directly by `correctCurves`, `foldCurve` and `standCurve`; the sum of two cubics on the same knots is exact.
+- Solving: No coordinate or target is solved; no dynamics simulation or physics fallback exists.
+- Decomposition: Each body's corrections are grouped by overlap in `indexBodies`/`indexOverlays` and folded independently; curves share knots through `shareKnots`.
+- Bounds: Joining equal numbers is exact; damaged attitude renormalization is bounded by the supplied angular tolerance and `projectionWarning` reports when it could exceed it.
+- Simplification: Equal cubics, constant pieces, repeated passes and shared knot grids are merged (`repeatCurve`, `foldCurve`, `shareKnots`), with keyed curves kept once in the last fold.
+- Approximation: Only damaged quaternion projection may approximate, reported against the angular tolerance; all other curve operations are exact polynomial sums.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Preserves curve and piece object identity when nothing changes, preserves untouched coordinate curve identity across single-joint edits with exact restore parity, reuses `props.replay` cubic comparisons across editions, shares equal knot arrays within each body (`shareKnots`), uses no global caches or `WeakMap`, and requires zero playback solves.
+`fold` processes the supplied pieces/corrections once and returns new pieces; no global cache is kept. The optional `replay` carries caller-owned comparisons from a previous edition, and reuse is guarded by `meetsCorrection`/identity checks so changed curves are refolded. Unchanged pieces keep identity for downstream reuse.
 
 - satisfied: true

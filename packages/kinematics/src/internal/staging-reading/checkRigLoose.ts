@@ -10,7 +10,6 @@ import type {
 import { checkPanels } from "./checkPanels";
 import { checkPointsOnLoose } from "./checkPointsOnLoose";
 import { checkSheetMatter } from "./checkSheetMatter";
-import { measureLoose } from "./measureLoose";
 import { refuseMaterial } from "./refuseMaterial";
 
 /**
@@ -151,13 +150,9 @@ export function checkRigLoose(
       });
     });
     if (report.errors.length > before) return 0;
-    const mass: number = measureLoose(report, segments, part);
     if (part.type === "sheet" && report.errors.length === before)
       checkSheetMatter(report, segments, part);
-    return (part.carries ?? []).reduce(
-      (sum: number, carried): number => sum + (carried.mass ?? 0),
-      mass,
-    );
+    return 0;
   }
 
   /** Test the lines on which a part is weaker than its matter. */

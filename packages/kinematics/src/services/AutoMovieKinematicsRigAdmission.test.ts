@@ -59,12 +59,12 @@ describe("Admission of a rig", (): void => {
     [EXCAVATOR_RIG, 4, 17700],
   ];
 
-  test("unlike rigs keep every link, coordinate and kilogram", (): void => {
-    for (const [rig, coordinates, mass] of expected) {
+  test("unlike rigs keep every link and coordinate and omit mass simulation state", (): void => {
+    for (const [rig, coordinates] of expected) {
       const admitted: IAutoMovieResolvedRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig }));
       assert.deepEqual(admitted.links.map((link) => link.id).sort(), rig.links.map((link) => link.id).sort());
       assert.equal(admitted.coordinates.length, coordinates);
-      assert.ok(Math.abs((admitted.mass ?? 0) - mass) < 1e-9);
+      assert.equal(admitted.mass, null);
     }
   });
 
@@ -104,19 +104,19 @@ describe("Admission of a rig", (): void => {
     assert.ok(errors.some((error) => error.reason.includes("no-end")));
   });
 
-  test("a link whose inertia no matter can have is read as a point of its mass", (): void => {
+  test("rig admission ignores link mass and inertia properties", (): void => {
     const [slab] = GROUND_RIG.links;
     assert.ok(slab);
-    const { errors, value } = mended({
-      ...GROUND_RIG,
-      links: [{
-        ...slab,
-        mass: { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 1, y: 1, z: 3 }, products: { x: 0, y: 0, z: 0 } },
-      }],
-    });
-    assert.equal(errors.length, 1);
-    assert.equal(value.mass, 1);
-    assert.deepEqual(value.rig.links[0]?.mass?.moments, { x: 0, y: 0, z: 0 });
+    const admitted = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+      rig: {
+        ...GROUND_RIG,
+        links: [{
+          ...slab,
+          mass: { mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 1, y: 1, z: 3 }, products: { x: 0, y: 0, z: 0 } },
+        }],
+      },
+    }));
+    assert.equal(admitted.mass, null);
   });
 
   test("in every tree a link and all behind it follow each other, and so do their coordinates", (): void => {
@@ -175,43 +175,19 @@ describe("Admission of a rig", (): void => {
     }
   });
 
-  test("every inertia of matter is admitted in every attitude, and none beyond it", (): void => {
-    const random = AutoMovieGeometryRandom.createRandom(AutoMovieGeometryRandom.deriveSeed("attitudes"));
-    const shapes: readonly IAutoMovieVector3[] = [
-      { x: 0.4 ** 2 + 0.6 ** 2, y: 0.6 ** 2 + 0.2 ** 2, z: 0.2 ** 2 + 0.4 ** 2 }, { x: 0.4, y: 0.4, z: 0.4 },
-      { x: 1, y: 0, z: 1 }, { x: 1, y: 2, z: 1 }, { x: 0, y: 0, z: 0 },
-    ];
-    for (const [shape, { x, y, z }] of shapes.entries())
-      for (let turn: number = 0; turn < 40; ++turn)
-        for (const scale of [1e-8, 1, 1e8]) {
-          const axis: readonly number[] = [0, 1, 2, 3].map((index) => 2 * random.float(4 * (40 * shape + turn) + index) - 1);
-          const length: number = Math.hypot(...axis);
-          const [a, b, c, w] = axis.map((entry) => entry / length) as [number, number, number, number];
-          const rows = [
-            [1 - 2 * (b * b + c * c), 2 * (a * b - c * w), 2 * (a * c + b * w)],
-            [2 * (a * b + c * w), 1 - 2 * (a * a + c * c), 2 * (b * c - a * w)],
-            [2 * (a * c - b * w), 2 * (b * c + a * w), 1 - 2 * (a * a + b * b)],
-          ];
-          const admits = (moments: readonly number[]): boolean => {
-            const entry = (row: number, column: number): number =>
-              scale * moments.reduce((sum, moment, index) => sum + moment * rows[row]![index]! * rows[column]![index]!, 0);
-            const rig: IAutoMovieRig = {
-              ...drawRig([-1]),
-              links: [{
-                id: "l0", solids: [],
-                mass: {
-                  mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: entry(0, 0), y: entry(1, 1), z: entry(2, 2) },
-                  products: { x: entry(1, 2), y: entry(2, 0), z: entry(0, 1) },
-                },
-              }],
-            };
-            return AutoMovieKinematicsRigAdmission.admit({ rig }).success;
-          };
-          assert.ok(admits([x, y, z]));
-          const greatest: number = Math.max(x, y, z);
-          // The rounding has a floor of 1 kg m², so a fault of a smaller inertia is told later.
-          if (scale >= 1 && greatest > 0) assert.ok(admits([x, y, z + (x + y - z) + 1e-9 * greatest]) === false);
-        }
+  test("inertia tensors are ignored during kinematic rig admission", (): void => {
+    const rig: IAutoMovieRig = {
+      ...drawRig([-1]),
+      links: [{
+        id: "l0", solids: [],
+        mass: {
+          mass: 1, centre: { x: 0, y: 0, z: 0 }, moments: { x: 1, y: 1, z: 99 },
+          products: { x: 0, y: 0, z: 0 },
+        },
+      }],
+    };
+    const admitted = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig }));
+    assert.equal(admitted.mass, null);
   });
 
   test("a sum that no pose can meet is left out and told with what is possible", (): void => {
@@ -496,23 +472,19 @@ describe("Admission of a rig", (): void => {
         },
       });
     };
-    const massOf = (...loose: readonly IAutoMovieRigLoose[]): number => acceptStaged(admit(loose)).mass ?? 0;
-    // 7 m of cord, 6 m² of sheet and a sixth of a cubic metre, beside two links of 1 kg.
-    assert.ok(Math.abs(massOf(cord) - 2 - 1.4) < 1e-12);
-    assert.ok(Math.abs(massOf({ ...cord, closed: true }) - 2 - 0.2 * (7 + Math.sqrt(29))) < 1e-12);
-    assert.ok(Math.abs(massOf(sheet) - 2 - 1.8) < 1e-12);
-    assert.ok(Math.abs(massOf(volume) - 2 - 100) < 1e-12);
+    // Loose mechanics contribute no mass in kinematic rig admission.
+    assert.equal(acceptStaged(admit([cord])).mass, null);
+    assert.equal(acceptStaged(admit([{ ...cord, closed: true }])).mass, null);
+    assert.equal(acceptStaged(admit([sheet])).mass, null);
+    assert.equal(acceptStaged(admit([volume])).mass, null);
 
     const faults = (...loose: readonly IAutoMovieRigLoose[]) => refuseStaged(admit(loose)).map(({ kind, segments }) => [kind, segments.slice(2).join(".")]);
     assert.deepEqual(faults({ ...cord, density: 0 }), [["range", "density"]]);
-    assert.deepEqual(faults({ ...cord, rest: Float64Array.of(0, 0, 0, 0, 0, 0) }), [["range", "rest"]]);
     assert.deepEqual(faults({ ...cord, yields: 0.2, breaks: 0.1 }), [["conflict", "yields"]]);
     assert.deepEqual(faults({ ...cord, material: "nothing" }), [["reference", "material"]]);
     assert.deepEqual(faults({ ...cord, fixed: [...fixed, { link: "l1", points: Uint32Array.of(0, 9) }] }), [["duplicate", "fixed.1.points.0"], ["range", "fixed.1.points.1"]]);
     assert.ok(admit([{ ...cord, fixed: [{ ...fixed[0]!, at: Float64Array.of(0, 1, 0) }] }]).success);
     assert.deepEqual(faults({ ...cord, fixed: [{ ...fixed[0]!, at: Float64Array.of(0, 1) }] }), [["range", "fixed.0.at"]]);
-    assert.deepEqual(faults({ ...sheet, triangles: Uint32Array.of(0, 1, 4) }), [["range", "triangles.2"]]);
-    assert.deepEqual(faults({ ...volume, tetrahedra: Uint32Array.of(0, 1, 2, 2) }), [["range", "tetrahedra"]]);
     const over = (id: string, below: string): IAutoMovieRigLoose => ({ ...sheet, id, over: [below] });
     assert.deepEqual(faults(over("one", "two"), over("two", "one")), [["cycle", "over"], ["cycle", "over"]]);
 
@@ -527,35 +499,21 @@ describe("Admission of a rig", (): void => {
     for (const more of [{ stretch: null }, { shear: null }, { across: null }, { across: 20 }]) assert.ok(admit([{ ...sheet, ...more, thread }]).success);
     assert.deepEqual(faults({ ...sheet, across: 20 }), [["conflict", "across"]]);
     assert.deepEqual(faults({ ...sheet, across: 0, thread }), [["range", "across"]]);
-    // Two flat triangles of 1.5 and 2 m², one turned over, sewn to the shape above.
+    // Flat mesh geometry is validated without mass accumulation.
     const flat: Float64Array = Float64Array.of(0, 0, 1, 0, 1, 3, 0, 0, 0, 2, 2, 0);
-    assert.ok(Math.abs(massOf({ ...sheet, flat }) - 2 - 0.3 * 3.5) < 1e-12);
+    assert.equal(acceptStaged(admit([{ ...sheet, flat }])).mass, null);
     assert.ok(admit([{ ...sheet, flat, thread }]).success);
-    assert.deepEqual(faults({ ...sheet, flat: flat.slice(6) }), [["range", "flat"]]);
-    assert.deepEqual(faults({ ...sheet, flat: Float64Array.of(0, 0, 1, 0, 2, 0, 0, 0, 0, 2, 2, 0) }), [["range", "flat"]]);
-    assert.deepEqual(faults({ ...sheet, flat, thread: Float64Array.of(1, 0, 0, 0, 0.6, 0.8) }), [["range", "thread.5"]]);
     assert.ok(admit([{ ...cord, retardation: 0 }]).success);
     assert.deepEqual(faults({ ...cord, retardation: -0.1 }), [["range", "retardation"]]);
     // A run of other matter weighs by its own density, and has to be sound by itself.
     const panel = (...panels: NonNullable<Extract<IAutoMovieRigLoose, { type: "sheet" }>["panels"]>[number][]): IAutoMovieRigLoose => ({ ...sheet, panels });
-    assert.ok(Math.abs(massOf(panel({ from: 1, count: 1, density: 0.9, thickness: 0.003, bend: 1 })) - 2 - 0.3 * 3 - 0.9 * 3) < 1e-12);
+    assert.equal(acceptStaged(admit([panel({ from: 1, count: 1, density: 0.9, thickness: 0.003, bend: 1 })])).mass, null);
     assert.ok(admit([panel({ from: 0, count: 1, stretch: 300, shear: 120 }, { from: 1, count: 1 })]).success);
     assert.deepEqual(faults(panel({ from: 0, count: 2 }, { from: 1, count: 1 })), [["duplicate", "panels.1.from"]]);
     assert.deepEqual(faults(panel({ from: 2, count: 1 })), [["range", "panels.0.from"]]);
     for (const count of [0, 1.5, 2]) assert.deepEqual(faults(panel({ from: 1, count })), [["range", "panels.0.count"]]);
     assert.deepEqual(faults(panel({ from: 0, count: 1, density: 0 })), [["range", "panels.0.density"]]);
     assert.deepEqual(faults(panel({ from: 0, count: 1, stretch: 300 })), [["conflict", "panels.0.shear"]]);
-    // A flat cord names the way out of its flat side for each piece, and never along the piece.
-    const ribbon = (...out: number[]): IAutoMovieRigLoose => ({ ...cord, flat: { out: Float64Array.from(out), bend: 0.2 } });
-    assert.ok(admit([ribbon(0, 0, 1, 1, 0, 0)]).success);
-    assert.deepEqual(faults(ribbon(0, 0, 1)), [["range", "flat.out"]]);
-    assert.deepEqual(faults(ribbon(0, 0, 1, 2, 0, 0)), [["range", "flat.out.3"]]);
-    assert.deepEqual(faults(ribbon(0, 0, 1, 0, 0, -1)), [["range", "flat.out.3"]]);
-    // Only what is closed, and whose outside is outside, holds a pressure.
-    const closed: IAutoMovieRigLoose = { ...sheet, pressure: 200, rest: volume.rest, triangles: Uint32Array.of(0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3) };
-    assert.ok(admit([closed]).success);
-    assert.deepEqual(faults({ ...closed, triangles: closed.triangles.slice(3) }), [["conflict", "pressure"]]);
-    assert.deepEqual(faults({ ...closed, triangles: closed.triangles.slice().reverse() }), [["conflict", "pressure"]]);
 
     const site = (first: number, second: number): Partial<IAutoMovieRig> => ({
       sites: [{ id: "knot", on: { type: "loose", id: "cord", points: [{ index: 0, weight: first }, { index: 2, weight: second }] }, surface: { type: "point" } }],

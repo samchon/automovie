@@ -1,32 +1,26 @@
-# src/services/AutoMovieKinematicsMovementWriting.ts#AutoMovieKinematicsMovementWriting.measureStruts
+# src/services/AutoMovieKinematicsMovementWriting.ts#AutoMovieKinematicsMovementWriting.write
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Tells where a tie that cannot be stretched would have to be longer than it is, because both of its ends are led and a tie leads nothing. It applies to every influence whose law is a tie with `stretch: null`, whatever it joins. [measureStruts](../../src/internal/piece-joining/measureStruts.ts) names no action, body or rig.
-
-[playStagingMotion](../../src/internal/staging-playing/playStagingMotion.ts) is its one shipped caller. It hands over the movement and the motion that was written from it, for a whole staging and for the prefix that a failed staging leaves. Places come from `frameMotion` and `followLoose`, the length from `writeSize`, and the moving frames of the proof from [moveBodies](../../src/internal/motion-measuring/moveBodies.ts).
-
-No pose is solved and nothing is simulated.
+`write` delegates to `writeMovement` (`src/internal/piece-joining/writeMovement.ts`) -> `assembleMovement` (`src/internal/piece-joining/assembleMovement.ts`), assembling a timed kinematic movement into a draft or final `IAutoMovieStagedMotion`. `writeMovement` removes `eventsOfImpacts` (`strike-resolving`) and passes no impact synthesis callback into `assembleMovement`, operating purely on compiled kinematic curves, placements, relations, and authored events across arbitrary rigs and actions with zero gravity, mass, equilibrium, or impact-impulse calculation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Only ties with `stretch: null` are read. One that no requested output depends on (`timed.demand.unread`) is left out, because its bodies were not solved for. The time in which something on the way moves by itself is left out, because the simulation holds the length there.
-- Direct calculation: reviewed and applied. The way is the sum of the distances from one point to the next, read from the curves.
-- Solving: reviewed and not applied. The question is whether a known function passes a known bound, so nothing is unknown.
-- Decomposition: reviewed and applied. Each tie is judged alone. Readings that show a miss come first, and only a tie without one asks for the proof.
-- Bounds: reviewed and applied. [findStrutOpen](../../src/internal/piece-joining/findStrutOpen.ts) bounds the way over a whole span from its middle. With `r` from one point to the next, the second rate of `|r|` is at least `-|r''|`, so the way is at most its straight continuation to one of both ends and `h² / 2` times the greatest `|r''|` more. The length of the tie is bounded from below in the same way. [curveSpread](../../src/internal/motion-measuring/curveSpread.ts) bounds how far the second rates can be from those in the middle, and `SPREAD_ROUNDING` adds what rounding can take. [findUnproved](../../src/internal/motion-measuring/findUnproved.ts) halves an open span down to the time tolerance and at most 512 times for one tie.
-- Simplification: reviewed and applied. The members that move by themselves and the grouped pieces are listed once for all ties, and one draft serves all ties when no motion was handed over.
-- Approximation: reviewed and applied. Readings at the moments, the bends, the middles between them and the pictures can show a miss and never prove its absence. What the curves do not prove is told as an `undecided` warning at the first open second. A tie with an end on a loose part, or on a place between several frames, has no such bound and is told the same way.
+- Demand: Writes only supplied pieces, placements, relations, and authored events once, with zero mass, gravity, equilibrium, impact-impulse, or loose-simulation work.
+- Direct calculation: Curves, placements, relations, and events are assembled directly by `assembleMovement` and `writeStagedMotion` from compiled pieces and starts.
+- Solving: No pose is solved, with zero dynamics starts, zero physics fallbacks, and zero weighing.
+- Decomposition: Separates curves, body placements, holder orders, relations, and instants per body cleanly.
+- Bounds: Structural and continuity findings are preserved without relaxing tolerances.
+- Simplification: Curves are written once per body and equal passes are shared without synthesizing impact events.
+- Approximation: Written curves reproduce the compiled cubic pieces directly with no additional fitting or smoothing.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The proof takes the span bounds of `motion-measuring`, which [prepareBearingMeasure](../../src/internal/motion-measuring/prepareBearingMeasure.ts) uses for its own measure, and reads the motion that playback is given. So `playStagingMotion` writes no second motion for it. A direct caller without a motion gets one draft, and only once a tie needs a proof. The draft tells nothing, because whoever wrote the motion has told what its writing changed.
-
-Nothing is kept between calls. The check runs once behind the compilation of a staging or of its prefix, and playback asks for none of it.
+`write` is completely stateless per call, builds the draft or final named motion once from supplied pieces without retaining any cache across calls, and agrees identically on repeated invocations.
 
 - satisfied: true
 
@@ -34,56 +28,50 @@ Nothing is kept between calls. The check runs once behind the compilation of a s
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Gives every body the pieces of a movement in which it stays where it starts, from [standPieces](../../src/internal/piece-joining/standPieces.ts). Places come from `placeStarts`, which reads the declared start of any rig, and nothing in it asks which rig that is.
-
-[compileStagingMotion](../../src/internal/staging-playing/compileStagingMotion.ts) calls it where a staging has no movement that could be played, so that the bodies are still shown at their starts. No unknown is left, so nothing is solved.
+`stand` delegates to `standPieces` (`src/internal/piece-joining/standPieces.ts`), which places each existing body at its declared start (or origin) for its life through `placeStarts`/`standParted`. It is a generic still-pose builder using Interface and Geometry frame placement with no mass, gravity, equilibrium, or simulation work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. A body that exists for no time gets no piece. A coordinate that stays gets `null` for its curve and its value in `still`.
-- Direct calculation: reviewed and applied. The start gives the place and the attitude, and one constant curve holds each.
-- Solving: reviewed and not applicable. Nothing is unknown.
-- Decomposition: reviewed and applied. The starts are found once for all bodies, because one can lie on another. Each piece then follows from its own start.
-- Bounds: reviewed and not applicable. A constant needs none.
-- Simplification: reviewed and applied. The starts are indexed by body once, so each piece finds its own without a search.
-- Approximation: reviewed and not applicable. The curves hold the start itself.
+- Demand: Bodies with `from === to` are skipped; only existing bodies get standing pieces, and no excluded physics work runs.
+- Direct calculation: Start places and values are read directly by `placeStarts`; `standAtOrigin` provides the origin fallback; curves are constant pieces.
+- Solving: No coordinate or target is solved.
+- Decomposition: Each body is handled independently via `staging.bodies.flatMap`, with `standParted` handling parted links.
+- Bounds: Start findings are relayed through `passes.tell`; no tolerance is applied or changed.
+- Simplification: Constant `standCurve` pieces avoid cubic coefficients; one start lookup per body.
+- Approximation: Exact constant placement at the declared start, no interpolation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-It takes the start poses from the pass that the compiler injects (`startsOf`, `sweepTree` and `placeFrames` by way of `placeStarts`) and calculates none of them again. Playback reads the written motion and never calls it.
+`stand` prepares starts once per call and retains no state; callers reuse the returned still pieces for fallback motions without re-solving.
 
 - satisfied: true
 
-# src/services/AutoMovieKinematicsMovementWriting.ts#AutoMovieKinematicsMovementWriting.write
+# src/services/AutoMovieKinematicsMovementWriting.ts#AutoMovieKinematicsMovementWriting.measureStruts
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Puts the pieces of a movement, the runs of what moved by itself, the joint loops that opened and the impacts into one motion, by [writeMovement](../../src/internal/piece-joining/writeMovement.ts) and [assembleMovement](../../src/internal/piece-joining/assembleMovement.ts). It knows bodies, parts and seconds by number.
-
-Its callers want different motions of one movement. [playStagingMotion](../../src/internal/staging-playing/playStagingMotion.ts) wants the named one and the draft that a later decision reads, [playLeg](../../src/internal/staging-playing/playLeg.ts) the draft that a leg is checked by, and [reportPlayed](../../src/internal/staging-playing/reportPlayed.ts) the movement before its corrections. Serialization belongs to `AutoMovieKinematicsMotionWriting`, attitudes to `unitAttitude` and impacts to `eventsOfImpacts` and `impactsOfRuns`. Nothing is solved here.
+`measureStruts` delegates to `piece-joining/measureStruts` (`src/internal/piece-joining/measureStruts.ts`), which verifies non-stretchable explicit `influence` tie lengths purely from compiled kinematic curves and frames (`writeSize`, `frameMotion`, `findStrutOpen`). Loose-simulation exclusion (`followLoose`, `listMatter`, `timed.requests`, `movement.runs`) has been removed from `measureStruts.ts`, so every active tie is verified purely geometrically across its full lifetime with zero dynamics simulation, gravity, mass, or equilibrium work.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. A single demanded second drops all that lies before it: [trimPrefixForPoint](../../src/internal/piece-joining/trimPrefixForPoint.ts) keeps the pieces from the seam on. It leaves the motion whole where a loose part, an opened loop, a parted link or a tie reads the past. Pieces are split only for bodies that an impact names.
-- Direct calculation: reviewed and applied. States are merged, attitudes brought to unit length and curves cut at the impacts. All of that is closed.
-- Solving: reviewed and not applicable. The movement is given.
-- Decomposition: reviewed and applied. Attitudes are brought to unit length before a piece is cut, because doing it behind the cut would change the turn away from it. What a run leaves is merged for each body and part alone.
-- Bounds: reviewed and applied. An attitude that is valid already stays untouched. One that is not is halved at most eight times until its direction is proved within the angle tolerance of the staging.
-- Simplification: reviewed and applied. Unchanged pieces and attitudes stay the same objects, and known loose parts are found by a set.
-- Approximation: reviewed and applied. An attitude whose direction stays without a proof is told with its first open time by `projectionWarning`. A cut keeps the cubic of a piece, so it adds no error of fitting. The seam keeps whole cubics and moves none of their coefficients.
+- Demand: Unread ties and non-tie statements are skipped immediately, and only ties with valid life intervals and stated lengths are checked, with zero loose-simulation or excluded physics work.
+- Direct calculation: Frame positions and tie lengths are evaluated directly by `writeSize` and `frameMotion` at moments, curve bends, and picture seconds.
+- Solving: No pose is solved, with zero dynamics starts, zero physics fallbacks, and zero weighing.
+- Decomposition: Ties are checked independently per tie statement, grouping body bends via `groupPieces` and `bodiesOfFrame`.
+- Bounds: Excess length is measured against `staging.staging.tolerance.distance`, and `findStrutOpen` proves intervals between readings or reports remaining gaps as `undecided` without relaxing tolerances.
+- Simplification: `groups` and lazy `written` draft motion (`loose: []`) are built at most once per call and shared across ties.
+- Approximation: Pointwise readings are exact on the compiled curves, and `findStrutOpen` conservatively bounds intervals between readings or reports `undecided`.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A named motion goes through the writer that the compiler injects (`passes.writeMotion`), a draft directly to `AutoMovieKinematicsMotionWriting.draft`. Cutting and trimming use the pieces that the movement has and build none anew.
-
-The motion is written before playback. A reader of it calls neither this function nor a solver.
+`measureStruts` keeps all local indexes (`groups`, optional `written` draft) strictly within one call, retains no module-level cache, and evaluates purely from the prepared curves without simulation state.
 
 - satisfied: true
