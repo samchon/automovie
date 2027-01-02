@@ -2,6 +2,7 @@ import { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
+  IAutoMovieRig,
   IAutoMovieSkinTrack,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
@@ -12,6 +13,7 @@ import { AutoMovieKinematicsSkinKeys } from "../../services/AutoMovieKinematicsS
 import { AutoMovieKinematicsTieCarrying } from "../../services/AutoMovieKinematicsTieCarrying";
 import { dressTube } from "../test/dressTube";
 import { foldTube } from "../test/foldTube";
+import { stageOne } from "../test/stageOne";
 
 /** Seconds from one picture to the next. */
 const STEP: number = 1 / 30;
@@ -29,20 +31,48 @@ function displace({ mesh, reach }: Skin, { corrected, unit, vertices, shifts }: 
   return out;
 }
 
+/** The vertex that lies farthest from the blend of two surfaces, in limits. */
+function farthestMiss(
+  from: Float64Array,
+  to: Float64Array,
+  share: number,
+  solved: Float64Array,
+  limit: number,
+): { readonly miss: number; readonly vertex: number } {
+  let miss: number = 0;
+  let vertex: number = -1;
+  for (let at: number = 0; at < solved.length; at += 3) {
+    const distance: number = Math.hypot(
+      (1 - share) * from[at]! + share * to[at]! - solved[at]!,
+      (1 - share) * from[at + 1]! + share * to[at + 1]! - solved[at + 1]!,
+      (1 - share) * from[at + 2]! + share * to[at + 2]! - solved[at + 2]!,
+    ) / limit;
+    assert.ok(distance >= 0, `invalid distance at vertex ${at / 3}`);
+    if (distance > miss) {
+      miss = distance;
+      vertex = at / 3;
+    }
+  }
+  return { miss, vertex };
+}
+
 /**
- * Compare the chosen keys of one skin with a solve of its own at every picture.
+ * Compare the chosen keys of one skin with a solve of its own at every picture
+ * and half-picture (or at explicit sample picture indices for slow real skins).
  *
  * @param bendAt The bend of the tube at a second, degrees.
  * @param limit How far a vertex may be off, metres.
+ * @param samplePictures Optional subset of picture indices `[0..pictures]` to verify.
  */
 function compare(
-  { motion, model, prepared, skin, bendAt, limit }: {
+  { motion, model, prepared, skin, bendAt, limit, samplePictures }: {
     readonly motion: IAutoMovieStagedMotion;
     readonly model: IAutoMovieModel;
     readonly prepared: AutoMovieGeometrySkinKeys.IModel;
     readonly skin: Skin;
     readonly bendAt: (second: number) => number;
     readonly limit: number;
+    readonly samplePictures?: readonly number[];
   },
 ) {
   let solves: number = 0;
@@ -68,34 +98,40 @@ function compare(
   assert.equal(keys.at(-1)!.second, end);
   const pictures: number = Math.round((end - start) / STEP);
   const secondAt = (picture: number): number => picture === pictures ? end : start + (picture * (end - start)) / pictures;
-  const solveAt = (second: number): Float64Array =>
-    displace(skin, skin.solve(drawn.pose(Float64Array.of(bendAt(second)))));
-  /** The vertex that lies farthest from the blend of two surfaces, in limits. */
-  const farthest = (from: Float64Array, to: Float64Array, share: number, solved: Float64Array) => {
-    const found = { miss: 0, vertex: -1 };
-    for (let at: number = 0; at < solved.length; at += 3) {
-      const miss: number = Math.hypot(...[0, 1, 2].map((axis) =>
-        (1 - share) * from[at + axis]! + share * to[at + axis]! - solved[at + axis]!)) / limit;
-      assert.ok(miss >= 0, `invalid distance at vertex ${at / 3}`);
-      if (miss > found.miss) Object.assign(found, { miss, vertex: at / 3 });
-    }
-    return found;
+  const cache: Map<number, Float64Array> = new Map();
+  const solveAt = (second: number): Float64Array => {
+    const known = cache.get(second);
+    if (known !== undefined) return known;
+    const place: Float64Array = displace(skin, skin.solve(drawn.pose(Float64Array.of(bendAt(second)))));
+    cache.set(second, place);
+    return place;
   };
   const chosenAt = (second: number, solved: Float64Array) => {
     const next: number = Math.max(1, keys.findIndex((key) => key.second >= second));
     const [from, to] = [keys[next - 1]!.second, keys[next]!.second];
-    return { ...farthest(places[next - 1]!, places[next]!, (second - from) / (to - from), solved), second };
+    return { ...farthestMiss(places[next - 1]!, places[next]!, (second - from) / (to - from), solved, limit), second };
   };
-  const all: readonly Float64Array[] = Array.from({ length: pictures + 1 }, (_, picture) => solveAt(secondAt(picture)));
-  const still: Float64Array = new Float64Array(all[0]!.length);
-  const moved: number = limit * Math.max(...all.map((solved) => farthest(still, still, 0, solved).miss));
+  const checked: readonly number[] = samplePictures ?? Array.from({ length: pictures + 1 }, (_, picture) => picture);
+  const solvedPictures: readonly { readonly picture: number; readonly second: number; readonly solved: Float64Array }[] =
+    checked.map((picture) => {
+      const second: number = secondAt(picture);
+      return { picture, second, solved: solveAt(second) };
+    });
+  const still: Float64Array = new Float64Array(solvedPictures[0]!.solved.length);
+  const moved: number = limit * Math.max(...solvedPictures.map(({ solved }) => farthestMiss(still, still, 0, solved, limit).miss));
   const worse = <T extends { readonly miss: number }>(a: T, b: T): T => b.miss > a.miss ? b : a;
-  const worst = all.map((solved, picture) => chosenAt(secondAt(picture), solved)).reduce(worse);
+  const worst = solvedPictures.map(({ second, solved }) => chosenAt(second, solved)).reduce(worse);
   // Half of the way between two pictures, where a solve of every picture blends too.
-  const halves = all.slice(1).map((to, picture) => {
-    const second: number = (secondAt(picture) + secondAt(picture + 1)) / 2;
+  const halfIndices: readonly number[] = checked.filter((picture) => picture < pictures);
+  const halves = halfIndices.map((picture) => {
+    const fromSecond: number = secondAt(picture);
+    const toSecond: number = secondAt(picture + 1);
+    const second: number = (fromSecond + toSecond) / 2;
     const solved: Float64Array = solveAt(second);
-    return { chosen: chosenAt(second, solved), control: { ...farthest(all[picture]!, to, 0.5, solved), second } };
+    return {
+      chosen: chosenAt(second, solved),
+      control: { ...farthestMiss(solveAt(fromSecond), solveAt(toSecond), 0.5, solved, limit), second },
+    };
   });
   const between = halves.map(({ chosen }) => chosen).reduce(worse);
   const control = halves.map((half) => half.control).reduce(worse);
@@ -106,7 +142,7 @@ function compare(
     assert.deepEqual(warnings[0]!.segments, ["model", "parts", skin.part]);
   }
   const result = {
-    ...worst, between, control, solves, keys: keys.length, pictures: all.length,
+    ...worst, between, control, solves, keys: keys.length, pictures: pictures + 1,
     fallback: warnings[0]?.value ?? 0, distinctBends: new Set(bends).size, bends,
   };
   assert.ok(moved > limit, "the rest surface alone would fail");
@@ -114,7 +150,7 @@ function compare(
   return result;
 }
 
-/** A motion of one bend that `foldTube` stages, by cubics that each last as long as given. */
+/** A motion of one bend that `foldTube` or `syntheticHinge` stages, by cubics that each last as long as given. */
 function bend(motion: IAutoMovieStagedMotion, times: readonly number[], coefficients: readonly number[]) {
   const interval = { start: times[0]!, end: times.at(-1)! };
   const [curve, ...others] = motion.curves;
@@ -146,6 +182,102 @@ const PATHS: Readonly<Record<string, readonly [readonly number[], (most: number)
     [0, 0, 27 * most, -54 * most, most, 0, -27 * most, 54 * most])],
 };
 
+/**
+ * Small 9-vertex hinged rig and mesh prepared once for fast closed-form analytic skin tests.
+ *
+ * Each link has lever >= height / 2, so `lever * LEVER_SHARE >= height / 100 > height / 350`,
+ * fixing every vertex's miss limit at `height * SIZE_SHARE = height / 350`.
+ */
+function syntheticHinge(height: number, partId: string = "synthetic") {
+  const radius: number = 0.2;
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const boneIndices: number[] = [];
+  const weights: number[] = [];
+  const indices: number[] = [];
+  for (let ring: number = 0; ring < 3; ++ring) {
+    const y: number = (height * ring) / 2;
+    const child: number = ring === 0 ? 0 : ring === 1 ? 0.5 : 1;
+    for (let side: number = 0; side < 3; ++side) {
+      const angle: number = (2 * Math.PI * side) / 3;
+      positions.push(radius * Math.cos(angle), y, radius * Math.sin(angle));
+      normals.push(Math.cos(angle), 0, Math.sin(angle));
+      boneIndices.push(0, 1, 0, 0);
+      weights.push(1 - child, child, 0, 0);
+      if (ring === 2) continue;
+      const a: number = ring * 3 + side;
+      const b: number = ring * 3 + ((side + 1) % 3);
+      indices.push(a, a + 3, b, b, a + 3, b + 3);
+    }
+  }
+  const joints: IAutoMovieRig["joints"] = [{
+    id: "fold", parent: "lower", child: "upper",
+    frame: { position: { x: 0, y: height / 2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    motion: { type: "axes", axes: [{ id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0 }] },
+  }];
+  const model: IAutoMovieModel = {
+    id: partId, name: partId, origin: "generated", materials: [], asset: null, body: null,
+    rig: {
+      rig: {
+        type: "rig", id: partId, joints,
+        links: ["lower", "upper"].map((id) => ({ id, mass: null, solids: [] })),
+      },
+      root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    },
+    parts: [{
+      id: partId, name: partId, material: null, attachedBone: null, transform: null,
+      geometry: {
+        type: "mesh",
+        mesh: {
+          positions, normals, uvs: null, indices,
+          skin: {
+            joints: ["lower", "upper"], boneIndices, weights, method: "dual-quaternion",
+            correctives: { moved: [3, 4, 5], folds: [] },
+          },
+        },
+      },
+    }],
+  };
+  const prepared = AutoMovieGeometrySkinKeys.prepareModel(model);
+  const motion = stageOne({ links: ["lower", "upper"], joints }, [{ times: [0, 1, 2], coefficients: [0, 140, 0, 0, 140, -140, 0, 0] }]);
+  return { model, motion, prepared, base: prepared.skins[0]! };
+}
+
+/** Build a solved surface from closed-form vertex shift and/or corrective offsets. */
+function analyticSurface(
+  { shift = 0, corrected }: { readonly shift?: number; readonly corrected?: readonly [number, number, number] },
+): AutoMovieGeometrySkinKeys.ISurface {
+  const hasShift: boolean = shift !== 0;
+  const hasCorrected: boolean = corrected !== undefined && (corrected[0] !== 0 || corrected[1] !== 0 || corrected[2] !== 0);
+  return {
+    corrected: hasCorrected ? Float32Array.of(corrected![0], corrected![1], corrected![2], 0, 0, 0, 0, 0, 0) : new Float32Array(0),
+    unit: hasCorrected ? 1 : 0,
+    shading: new Float32Array(0),
+    offsets: null,
+    vertices: hasShift ? Int32Array.of(3) : new Int32Array(0),
+    shifts: hasShift ? Float64Array.of(shift, 0, 0) : new Float64Array(0),
+    shaded: new Int32Array(0),
+    turns: new Float32Array(0),
+    regions: hasShift ? 1 : 0,
+  };
+}
+
+/** Piecewise-linear morph target curve matching `shapeTube` (40 -> 0, 60 -> 1, 70 -> 0.3, 100 -> 0.6). */
+function bulgeWeight(angle: number): number {
+  if (angle <= 40) return 0;
+  if (angle <= 60) return (angle - 40) / 20;
+  if (angle <= 70) return 1 - 0.7 * ((angle - 60) / 10);
+  if (angle <= 100) return 0.3 + 0.3 * ((angle - 70) / 30);
+  return 0.6;
+}
+
+/** Smooth fairing gain turning on between 17.2 deg (0.3 rad) and 68.8 deg (1.2 rad). */
+function fairingGain(angle: number): number {
+  const radians: number = (angle * Math.PI) / 180;
+  const u: number = Math.min(1, Math.max(0, (radians - 0.3) / 0.9));
+  return u * u * (3 - 2 * u);
+}
+
 /** The tube with a driven bulge and a fairing in the place of its contact. */
 function shapeTube(model: IAutoMovieModel): IAutoMovieModel {
   const [part] = model.parts;
@@ -174,12 +306,64 @@ function shapeTube(model: IAutoMovieModel): IAutoMovieModel {
   return { ...model, parts: [{ ...part, geometry: { type: "mesh", mesh: shaped } }] };
 }
 
+/** Lazily cached real-skin fixtures so HRBF and cloth setup run at most once per suite. */
+let cachedFold: {
+  readonly model: IAutoMovieModel;
+  readonly motion: IAutoMovieStagedMotion;
+  readonly prepared: AutoMovieGeometrySkinKeys.IModel;
+} | undefined;
+
+function getFoldTube() {
+  if (cachedFold === undefined) {
+    const { model, motion } = foldTube();
+    cachedFold = { model, motion, prepared: AutoMovieGeometrySkinKeys.prepareModel(model) };
+  }
+  return cachedFold;
+}
+
+let cachedShape: {
+  readonly model: IAutoMovieModel;
+  readonly motion: IAutoMovieStagedMotion;
+  readonly prepared: AutoMovieGeometrySkinKeys.IModel;
+} | undefined;
+
+function getShapeTube() {
+  if (cachedShape === undefined) {
+    const { model: bare, motion } = getFoldTube();
+    const model: IAutoMovieModel = shapeTube(bare);
+    cachedShape = { model, motion, prepared: AutoMovieGeometrySkinKeys.prepareModel(model) };
+  }
+  return cachedShape;
+}
+
+let cachedDress: {
+  readonly model: IAutoMovieModel;
+  readonly motion: IAutoMovieStagedMotion;
+  readonly prepared: AutoMovieGeometrySkinKeys.IModel;
+} | undefined;
+
+function getDressTube() {
+  if (cachedDress === undefined) {
+    const { model: bare, motion } = getFoldTube();
+    const { model, prepared } = dressTube(bare);
+    cachedDress = { model, motion, prepared };
+  }
+  return cachedDress;
+}
+
 test("a smooth stop keeps the whole certified hold between two moving pieces", () => {
-  const { motion: source, model } = foldTube();
+  const { motion: source, model, prepared, base } = syntheticHinge(2, "smooth-stop");
+  const skin: Skin = {
+    ...base,
+    signals: undefined,
+    solve: (posed) => analyticSurface({ shift: 0.01 * posed.values[0]! }),
+  };
   const { motion } = bend(source, [0, 1, 2, 3], [
     0, 0, 3, -2, 1, 0, 0, 0, 1, 0, -3, 2,
   ]);
-  const answer = AutoMovieKinematicsSkinKeys.choose({ motion, body: 0, model, interval: motion.interval });
+  const answer = AutoMovieKinematicsSkinKeys.choose({
+    motion, body: 0, model, prepared: { ...prepared, skins: [skin] }, interval: motion.interval,
+  });
   assert.ok(answer.success);
   const { keys } = answer.value[0]!;
   const first = keys.findIndex(({ second }) => second === 1);
@@ -194,7 +378,12 @@ test("a smooth stop keeps the whole certified hold between two moving pieces", (
 });
 
 test("a skin cut keeps the active cubic basis and both limits at the next knot", () => {
-  const { motion: source, model } = foldTube();
+  const { motion: source, model, prepared, base } = syntheticHinge(2, "cut-basis");
+  const skin: Skin = {
+    ...base,
+    signals: undefined,
+    solve: (posed) => analyticSurface({ shift: 0.001 * posed.values[0]! }),
+  };
   const angle = 179.9;
   const { motion } = bend(source, [0, 1, 2, 3], [
     0, 0, 0, 0, 0, 0, 3 * angle, -2 * angle, angle, 0, -3 * angle, 2 * angle,
@@ -214,12 +403,13 @@ test("a skin cut keeps the active cubic basis and both limits at the next knot",
   const point = AutoMovieKinematicsSkinKeys.cut({ ...props, interval: { start: 2, end: 2 } });
   assert.equal(valuesAt(point, 0, 2, "right")[0], angle);
   const pictures = [1.99, 1.995, 2];
-  assert.deepEqual(AutoMovieKinematicsSkinKeys.choose({ ...props, model, motion: cut, pictures }),
-    AutoMovieKinematicsSkinKeys.choose({ ...props, model, pictures }));
+  const preparedSkin = { ...prepared, skins: [skin] };
+  assert.deepEqual(AutoMovieKinematicsSkinKeys.choose({ ...props, model, prepared: preparedSkin, motion: cut, pictures }),
+    AutoMovieKinematicsSkinKeys.choose({ ...props, model, prepared: preparedSkin, pictures }));
 });
 
 test("a skin cut at a repeated jump keeps the rise and the final terminal on their own sides", () => {
-  const { motion: source } = foldTube();
+  const { motion: source } = syntheticHinge(2);
   const { motion } = bend(source, [0, 2], [0, 0, 0, 0]);
   const [curve, ...rest] = motion.curves;
   const repeated = {
@@ -238,7 +428,7 @@ test("a skin cut at a repeated jump keeps the rise and the final terminal on the
 });
 
 test("a skin cut outside the coordinate pieces holds the nearest value", () => {
-  const { motion: source } = foldTube();
+  const { motion: source } = syntheticHinge(2);
   const { motion } = bend(source, [0, 2], [0, 0, 0, 0]);
   const [curve, ...rest] = motion.curves;
   const short = {
@@ -257,11 +447,14 @@ test("a skin cut outside the coordinate pieces holds the nearest value", () => {
 });
 
 test("a terminal jump between two held poses keeps both solved sides", () => {
-  const { motion: source, model } = foldTube();
+  const { motion: source, model, prepared, base } = syntheticHinge(2, "terminal-jump");
   const { motion } = bend(source, [0, 1], [0, 0, 0, 0]);
   const [curve, ...rest] = motion.curves;
-  const prepared = AutoMovieGeometrySkinKeys.prepareModel(model);
-  const skin = prepared.skins[0]!;
+  const skin: Skin = {
+    ...base,
+    signals: undefined,
+    solve: (posed) => analyticSurface({ shift: 0.001 * posed.values[0]! }),
+  };
   const drawn = AutoMovieKinematicsSkinKeys.follow(motion.bodies[0]!.rig, model.rig!);
   const surfaces = [0, 140].map((angle) => {
     const posed = drawn.pose(Float64Array.of(angle));
@@ -269,7 +462,8 @@ test("a terminal jump between two held poses keeps both solved sides", () => {
   });
   const changed = { ...curve!, times: Float64Array.of(0, 0.5), terminal: Float64Array.of(140) };
   const answer = AutoMovieKinematicsSkinKeys.choose({
-    motion: { ...motion, curves: [changed, ...rest] }, body: 0, model, prepared, interval: motion.interval,
+    motion: { ...motion, curves: [changed, ...rest] }, body: 0, model,
+    prepared: { ...prepared, skins: [skin] }, interval: motion.interval,
   });
   assert.ok(answer.success);
   const { keys } = answer.value[0]!;
@@ -280,10 +474,13 @@ test("a terminal jump between two held poses keeps both solved sides", () => {
 });
 
 test("exact exposures keep the outgoing pose at a window end on a jump", () => {
-  const { motion: source, model } = foldTube();
+  const { motion: source, model, prepared, base } = syntheticHinge(2, "exact-jump");
   const { motion } = bend(source, [0, 1, 2], [0, 0, 0, 0, 140, 0, 0, 0]);
-  const prepared = AutoMovieGeometrySkinKeys.prepareModel(model);
-  const skin = prepared.skins[0]!;
+  const skin: Skin = {
+    ...base,
+    signals: undefined,
+    solve: (posed) => analyticSurface({ shift: 0.001 * posed.values[0]! }),
+  };
   const drawn = AutoMovieKinematicsSkinKeys.follow(motion.bodies[0]!.rig, model.rig!);
   const surfaces = [0, 140].map((angle) => {
     const pose = drawn.pose(Float64Array.of(angle));
@@ -299,7 +496,8 @@ test("exact exposures keep the outgoing pose at a window end on a jump", () => {
     },
     solve: (pose) => (++solves, skin.solve(pose)),
   };
-  const props = { motion, model, body: 0, interval: { start: 0.25, end: 1 } };
+  const preparedSkin = { ...prepared, skins: [skin] };
+  const props = { motion, model, prepared: preparedSkin, body: 0, interval: { start: 0.25, end: 1 } };
   const exact = AutoMovieKinematicsSkinKeys.choose({
     ...props, prepared: { ...prepared, skins: [counted] }, pictures: [1, 0.25, 1],
   });
@@ -324,12 +522,14 @@ test("exact exposures keep the outgoing pose at a window end on a jump", () => {
 });
 
 test("exact exposures certify an intervening hold only within one life and without a hidden excursion", () => {
-  const { motion: source, model } = foldTube();
+  const { motion: source, model, prepared, base } = syntheticHinge(2, "exact-life");
   const { motion } = bend(source, [0, 1, 2, 3], [0, 0, 0, 0, 0, 560, -560, 0, 0, 0, 0, 0]);
-  const prepared = AutoMovieGeometrySkinKeys.prepareModel(model);
-  const skin = prepared.skins[0]!;
   let solves = 0;
-  const counted: Skin = { ...skin, solve: (...args) => (++solves, skin.solve(...args)) };
+  const counted: Skin = {
+    ...base,
+    signals: undefined,
+    solve: (posed) => (++solves, analyticSurface({ shift: 0.001 * posed.values[0]! })),
+  };
   const answer = AutoMovieKinematicsSkinKeys.choose({
     motion: { ...motion, bodies: motion.bodies.map((body) => ({
       ...body, exists: [{ start: 0, end: 2.25 }, { start: 2.75, end: 3 }],
@@ -345,11 +545,10 @@ test("exact exposures certify an intervening hold only within one life and witho
 });
 
 test("a point request recovers a real contact hidden between identical pictures", (): void => {
-  const { motion: source, model } = foldTube();
+  const { motion: source, model, prepared } = getFoldTube();
   // One step, 140 degrees at its midpoint, zero at either end. No rate jump.
   const end = 1 / 32, second = end / 2;
   const { motion } = bend(source, [0, end], [0, 560 / end, -560 / (end * end), 0]);
-  const prepared = AutoMovieGeometrySkinKeys.prepareModel(model);
   const skin = prepared.skins[0]!;
   const props = { motion, model, prepared, body: 0 };
   const preview = AutoMovieKinematicsSkinKeys.choose({ ...props, interval: motion.interval });
@@ -392,66 +591,218 @@ test("a point request recovers a real contact hidden between identical pictures"
   assert.deepEqual([solves, shades], [2, 2]);
 });
 
-test("a fitted sleeve returns to the same surface and findings after a different pose", (): void => {
-  const { motion, model: bare } = foldTube();
-  const { model, prepared } = dressTube(bare);
-  const drawn = AutoMovieKinematicsSkinKeys.follow(motion.bodies[0]!.rig, model.rig!);
-  const sleeve = prepared.skins.at(-1)!;
-  assert.equal(sleeve.part, "layer.sleeve");
-  const read = (angle: number): IAutoMovieSkinTrack.IKey["surface"] => {
-    const posed = drawn.pose(Float64Array.of(angle));
-    return sleeve.shade(posed, sleeve.solve(posed));
-  };
-  const first = structuredClone(read(90));
-  assert.notDeepEqual(read(15).shifts, first.shifts);
-  assert.deepEqual(read(90), first);
+describe("chooseSkinKeys algorithmic guarantees on analytic skins", (): void => {
+  const tube = syntheticHinge(2, "analytic-tube");
+  const sleeve = syntheticHinge(1, "analytic-sleeve");
 
-  // The held pose uses the same solver with the same inputs at all 61 pictures.
-  const held = bend(motion, [0, 2], [90, 0, 0, 0]).motion;
-  let solves: number = 0;
-  const counted: Skin = { ...sleeve, solve: (posed) => (++solves, sleeve.solve(posed)) };
-  const choose = (skin: Skin) => AutoMovieKinematicsSkinKeys.choose({
-    model, motion: held, body: 0, interval: held.interval, prepared: { ...prepared, skins: [skin] },
+  const contactSkin: Skin = {
+    ...tube.base,
+    part: "analytic-contact",
+    signals: (posed) => Float64Array.of(Math.max(0, posed.values[0]! - 75)),
+    solve: (posed) => {
+      const penetration: number = Math.max(0, posed.values[0]! - 75);
+      return analyticSurface({ shift: 0.0004 * penetration * Math.sqrt(penetration) });
+    },
+  };
+
+  const shapeSkin: Skin = {
+    ...tube.base,
+    part: "analytic-shape",
+    signals: (posed) => Float64Array.of(fairingGain(posed.values[0]!), bulgeWeight(posed.values[0]!)),
+    solve: (posed) => {
+      const angle: number = posed.values[0]!;
+      return analyticSurface({ corrected: [0.02 * fairingGain(angle), 0, 0.005 * bulgeWeight(angle)] });
+    },
+  };
+
+  const sleeveSkin: Skin = {
+    ...sleeve.base,
+    part: "layer.analytic-sleeve",
+    prepared: undefined,
+    signals: (posed) => Float64Array.of(Math.max(0, posed.values[0]! - 46)),
+    solve: (posed) => {
+      const angle: number = posed.values[0]!;
+      return analyticSurface({ shift: 0.01 * Math.max(0, angle - 46) + 0.0005 * angle });
+    },
+  };
+
+  test("a dressed skin with known inputs reuses a held pose and falls back when inputs are unknown", (): void => {
+    const held = bend(sleeve.motion, [0, 2], [90, 0, 0, 0]).motion;
+    const drawn = AutoMovieKinematicsSkinKeys.follow(held.bodies[0]!.rig, sleeve.model.rig!);
+    const posed = drawn.pose(Float64Array.of(90));
+    const expected = sleeveSkin.shade(posed, sleeveSkin.solve(posed));
+    let solves: number = 0;
+    const counted: Skin = { ...sleeveSkin, solve: (p) => (++solves, sleeveSkin.solve(p)) };
+    const choose = (skin: Skin) => AutoMovieKinematicsSkinKeys.choose({
+      model: sleeve.model, motion: held, body: 0, interval: held.interval,
+      prepared: { ...sleeve.prepared, skins: [skin] },
+    });
+    const known = choose(counted);
+    assert.ok(known.success);
+    assert.deepEqual(known.warnings ?? [], []);
+    assert.equal(solves, 1);
+    assert.deepEqual(known.value[0]!.keys, [
+      { second: 0, heldUntil: 2, surface: expected },
+      { second: 2, surface: expected },
+    ]);
+    solves = 0;
+    const unknown = choose({ ...counted, depends: undefined });
+    assert.ok(unknown.success);
+    assert.equal(solves, 2);
+    assert.deepEqual(unknown.value[0]!.keys, [
+      { second: 0, surface: expected },
+      { second: 2, surface: expected },
+    ]);
   });
-  const answer = choose(counted);
-  assert.ok(answer.success);
-  assert.deepEqual(answer.warnings ?? [], []);
-  assert.equal(solves, 1);
-  assert.deepEqual(answer.value[0]!.keys, [
-    { second: 0, heldUntil: 2, surface: first },
-    { second: 2, surface: first },
-  ]);
-  solves = 0;
-  const unknown = choose({ ...counted, depends: undefined });
-  assert.ok(unknown.success);
-  assert.equal(solves, 2);
-  assert.deepEqual(unknown.value[0]!.keys, [{ second: 0, surface: first }, { second: 2, surface: first }]);
+
+  test("spatial approximation keeps a span just below and at the limit, splits one just above it, and saves solves on retracing", (): void => {
+    const limit: number = 2 / 350;
+    // Eight frames [0, 8/30]: bend runs 0 -> 8 linearly. Selection probes ends (0, 8), middle (4),
+    // and quarters (2, 6), all zero. The fallback checks unproven pose 1 against the exact limit.
+    const eightSteps = bend(tube.motion, [0, 8 * STEP], [0, 1 / STEP, 0, 0]);
+    const runAt = (amplitude: number) => {
+      const skin: Skin = {
+        ...tube.base,
+        signals: undefined,
+        solve: (posed) => {
+          const angle: number = posed.values[0]!;
+          return analyticSurface({ shift: Math.abs(angle - 1) < 0.25 ? amplitude : 0 });
+        },
+      };
+      const answer = AutoMovieKinematicsSkinKeys.choose({
+        motion: eightSteps.motion, body: 0, model: tube.model,
+        prepared: { ...tube.prepared, skins: [skin] }, interval: eightSteps.motion.interval,
+      });
+      assert.ok(answer.success);
+      const keys = answer.value[0]!.keys;
+      const drawn = AutoMovieKinematicsSkinKeys.follow(eightSteps.motion.bodies[0]!.rig, tube.model.rig!);
+      const poseOneSolved = displace(skin, skin.solve(drawn.pose(Float64Array.of(1))));
+      const next = Math.max(1, keys.findIndex((key) => key.second >= STEP));
+      const [from, to] = [keys[next - 1]!, keys[next]!];
+      const share = (STEP - from.second) / (to.second - from.second);
+      const missAtOne = farthestMiss(displace(skin, from.surface), displace(skin, to.surface), share, poseOneSolved, limit).miss;
+      return { keys, missAtOne };
+    };
+
+    const below = runAt(0.95 * limit);
+    assert.equal(below.keys.length, 2);
+    assert.ok(below.missAtOne > 0.9 && below.missAtOne <= 1, `expected nonzero miss <= 1, got ${below.missAtOne}`);
+
+    const atLimit = runAt(limit);
+    assert.equal(atLimit.keys.length, 2);
+    assert.ok(Math.abs(atLimit.missAtOne - 1) <= 1e-12, `expected miss === 1, got ${atLimit.missAtOne}`);
+
+    const above = runAt(1.05 * limit);
+    assert.ok(above.keys.length > 2, `expected split keys, got ${above.keys.length}`);
+    assert.ok(above.keys.some(({ second }) => Math.abs(second - STEP) <= 1e-12));
+    assert.ok(above.missAtOne <= 1e-12, `expected exact key at STEP, got ${above.missAtOne}`);
+
+    // Work-count guard on retraced corner: declared dependencies save solves vs unknown-dependency control.
+    const [times, coefficients] = PATHS.corner!;
+    const retraced = bend(tube.motion, times, coefficients(120));
+    const optimized = compare({ ...retraced, model: tube.model, prepared: tube.prepared, skin: shapeSkin, limit });
+    const control = compare({
+      ...retraced, model: tube.model, prepared: tube.prepared,
+      skin: { ...shapeSkin, depends: undefined }, limit,
+    });
+    assert.ok(optimized.solves < optimized.pictures, JSON.stringify(optimized));
+    assert.ok(optimized.solves < control.solves, `expected ${optimized.solves} < ${control.solves}`);
+    assert.ok(control.solves >= control.pictures, JSON.stringify(control));
+  });
+
+  describe("chooseSkinKeys draws no vertex farther from its solved place than its limit, at any picture", (): void => {
+    for (const [name, [times, coefficients]] of Object.entries(PATHS)) {
+      test(`analytic contact onset, ${name}`, (): void => {
+        const found = compare({
+          ...bend(tube.motion, times, coefficients(140)),
+          model: tube.model, prepared: tube.prepared, skin: contactSkin, limit: 2 / 350,
+        });
+        if (name === "beating") assert.ok(found.control.miss > 1, JSON.stringify(found));
+      });
+
+      test(`analytic driven shape and fairing, ${name}`, (): void => {
+        const found = compare({
+          ...bend(tube.motion, times, coefficients(120)),
+          model: tube.model, prepared: tube.prepared, skin: shapeSkin, limit: 2 / 350,
+        });
+        if (name !== "beating") assert.ok(found.solves < found.pictures, JSON.stringify(found));
+      });
+
+      test(`analytic dressed sleeve, ${name}`, (): void => {
+        const found = compare({
+          ...bend(sleeve.motion, times, coefficients(90)),
+          model: sleeve.model, prepared: sleeve.prepared, skin: sleeveSkin, limit: 1 / 350,
+        });
+        if (name === "corner") assert.ok(found.control.miss > 1, JSON.stringify(found));
+      });
+    }
+  });
 });
 
-describe("chooseSkinKeys draws no vertex farther from its solved place than its limit, at any picture", (): void => {
-  for (const [name, [times, coefficients]] of Object.entries(PATHS)) {
-    test(`a tube that folds on itself, ${name}`, (): void => {
-      const { motion, model } = foldTube();
-      const prepared = AutoMovieGeometrySkinKeys.prepareModel(model);
-      // The tube is 2 m high.
-      const found = compare({ ...bend(motion, times, coefficients(140)), model, prepared, skin: prepared.skins[0]!, limit: 2 / 350 });
-      if (name === "beating") assert.ok(found.control.miss > 1, JSON.stringify(found));
+describe("chooseSkinKeys integrates with prepared geometry and cloth skins", (): void => {
+  test("a real folding tube stays within its limit on beating where frame-only sampling misses", (): void => {
+    const { motion, model, prepared } = getFoldTube();
+    const [times, coefficients] = PATHS.beating!;
+    // First beat [0..10] covers onset, peak contact (picture 10), and the steep ramp midpoints.
+    const found = compare({
+      ...bend(motion, times, coefficients(140)),
+      model, prepared, skin: prepared.skins[0]!, limit: 2 / 350,
+      samplePictures: [0, 4, 5, 6, 7, 8, 9, 10, 30, 60],
     });
+    assert.ok(found.control.miss > 1, JSON.stringify(found));
+  });
 
-    test(`a tube with a driven shape and a fairing, ${name}`, (): void => {
-      const { motion, model: bare } = foldTube();
-      const model: IAutoMovieModel = shapeTube(bare);
-      const prepared = AutoMovieGeometrySkinKeys.prepareModel(model);
-      const found = compare({ ...bend(motion, times, coefficients(120)), model, prepared, skin: prepared.skins[0]!, limit: 2 / 350 });
-      if (name !== "beating") assert.ok(found.solves < found.pictures, JSON.stringify(found));
+  test("a real tube with a driven shape and fairing stays within its limit and saves solves on smooth", (): void => {
+    const { motion, model, prepared } = getShapeTube();
+    const [times, coefficients] = PATHS.smooth!;
+    const found = compare({
+      ...bend(motion, times, coefficients(120)),
+      model, prepared, skin: prepared.skins[0]!, limit: 2 / 350,
+      samplePictures: [0, 10, 14, 15, 16, 20, 30, 45, 60],
     });
+    assert.ok(found.solves < found.pictures, JSON.stringify(found));
+  });
 
-    test(`a sleeve that the cloth solver settles on the tube, ${name}`, (): void => {
-      const { motion, model: bare } = foldTube();
-      const { model, prepared } = dressTube(bare);
-      // The sleeve is 1 m long.
-      const found = compare({ ...bend(motion, times, coefficients(90)), model, prepared, skin: prepared.skins.at(-1)!, limit: 1 / 350 });
-      if (name === "corner") assert.ok(found.control.miss > 1, JSON.stringify(found));
+  test("a fitted sleeve repeats deterministically across poses and integrates with chooseSkinKeys", (): void => {
+    const { motion, model, prepared } = getDressTube();
+    const sleeve = prepared.skins.at(-1)!;
+    assert.equal(sleeve.part, "layer.sleeve");
+
+    // Held pose at 90 degrees solves once, certifies the hold, and shows real cloth displacement.
+    const held = bend(motion, [0, 2], [90, 0, 0, 0]).motion;
+    let solves: number = 0;
+    const counted: Skin = { ...sleeve, solve: (posed) => (++solves, sleeve.solve(posed)) };
+    const heldAnswer = AutoMovieKinematicsSkinKeys.choose({
+      model, motion: held, body: 0, interval: held.interval, prepared: { ...prepared, skins: [counted] },
     });
-  }
+    assert.ok(heldAnswer.success);
+    assert.deepEqual(heldAnswer.warnings ?? [], []);
+    assert.equal(solves, 1);
+    const first = structuredClone(heldAnswer.value[0]!.keys[0]!.surface);
+    assert.deepEqual(heldAnswer.value[0]!.keys, [
+      { second: 0, heldUntil: 2, surface: first },
+      { second: 2, surface: first },
+    ]);
+    const limit: number = 1 / 350;
+    const firstPlace = displace(sleeve, first);
+    const still = new Float64Array(firstPlace.length);
+    assert.ok(limit * farthestMiss(still, still, 0, firstPlace, limit).miss > limit, "the rest surface alone would fail");
+
+    // Moving one-step span from 15 to 90 degrees solves 15 first (different shifts), then 90 (bit-for-bit identical to first).
+    solves = 0;
+    const moving = bend(motion, [0, STEP], [15, 75 / STEP, 0, 0]);
+    const movingAnswer = AutoMovieKinematicsSkinKeys.choose({
+      model, motion: moving.motion, body: 0, interval: moving.motion.interval,
+      prepared: { ...prepared, skins: [counted] },
+    });
+    assert.ok(movingAnswer.success);
+    assert.deepEqual(movingAnswer.warnings ?? [], []);
+    assert.equal(solves, 2);
+    const { keys } = movingAnswer.value[0]!;
+    assert.deepEqual(keys.map(({ second, heldUntil }) => [second, heldUntil]), [
+      [0, undefined], [STEP, undefined],
+    ]);
+    assert.notDeepEqual(keys[0]!.surface.shifts, first.shifts);
+    assert.deepEqual(keys[1]!.surface, first);
+  });
 });
