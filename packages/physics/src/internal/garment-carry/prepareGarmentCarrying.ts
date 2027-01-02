@@ -26,7 +26,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
   );
   if (!followed.success) return followed;
   const follow = followed.value;
-  const bearer: IGarmentTouch = prepareGarmentTouch(
+  const bearer: ReturnType<typeof prepareGarmentTouch> = prepareGarmentTouch(
     sheet,
     neutral,
     skin.thickness,
@@ -100,6 +100,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
       thread: cloth.thread,
       tolerance: cloth.tolerance,
       anchors,
+      bearer,
       middle,
       choose: stated?.choose,
       indices: cloth.indices,

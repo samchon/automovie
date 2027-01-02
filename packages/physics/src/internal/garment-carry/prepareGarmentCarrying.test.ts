@@ -42,6 +42,79 @@ const upper = grid(8, 0.02, 0.006);
 const wide = grid(10, 0.02, 0.003);
 
 describe("garment carrying", () => {
+  it("uses the neutral winner only on the private bearer and still walks a stated face", () => {
+    const body = grid(1, 2, 0);
+    const sheet = AutoMovieGeometryMeshFollow.prepareSheet(body.indices, 4);
+    let walks: number = 0;
+    const bearer = prepareGarmentTouch({
+      ...sheet,
+      get starts(): Uint32Array {
+        ++walks;
+        return sheet.starts;
+      },
+    }, body.positions);
+    const cloth = grid(1, 0.5, 0.125);
+    const bound = wear(cloth);
+    // Four particles, five edge middles and two face middles. The two
+    // diagonal particles tie and the first triangle owns both.
+    for (const mode of ["private", "ordinary", "other", "stated"] as const) {
+      const anchors = new Uint32Array(4);
+      walks = 0;
+      const result = prepareGarmentSettle({
+        ...bound, chart: cloth.positions, anchors,
+        ...(mode === "ordinary" ? {} : { bearer }),
+        choose: (rows) => mode === "stated" && rows.length === 1 && rows[0] === 0 ? 1 : undefined,
+        under: [{
+          touch: mode === "other" ? { ...bearer } : bearer,
+          gap: bound.clearance, solid: true,
+        }],
+      });
+      assert.deepEqual(result.errors, []);
+      assert.deepEqual([...anchors], [mode === "stated" ? 1 : 0, 0, 1, 0]);
+      assert.equal(walks, mode === "private" ? 0 : mode === "stated" ? 1 : 11, mode);
+    }
+  });
+
+  it("keeps the neutral owner across a free rim miss and walks the displaced surface", () => {
+    const { positions, indices } = grid(1, 2, 0);
+    const sheet = AutoMovieGeometryMeshFollow.prepareSheet(indices, 4);
+    const touch = prepareGarmentTouch(sheet, positions);
+    const place = new Float64Array(8);
+    const expected = new Float64Array(8);
+    for (const x of [-0.5, 0, 0.5]) {
+      const face = touch.own(x, 0, -0.125);
+      assert.equal(face, x < 0 ? 1 : 0);
+      const room = touch.near(face, x, 0, -0.125, expected);
+      assert.equal(room, -0.125);
+      assert.deepEqual(touch.initial(x, 0, -0.125, place), [face, room]);
+      assert.deepEqual(place, expected);
+    }
+    // At the same diagonal point the larger half-thickness wins over ordinal.
+    const thicker = prepareGarmentTouch(sheet, positions, {
+      base: 1 / 64, faces: Float64Array.of(1 / 64, 3 / 64),
+    });
+    assert.deepEqual(thicker.initial(0, 0, 0.125, place), [1, 0.125]);
+    assert.equal(place[6], 1 / 64);
+    assert.equal(place[7], 1);
+    assert.equal(thicker.near(1, 0, 0, 0.125, expected), 0.125);
+    assert.deepEqual(place, expected);
+    place.set([1, -0, 3, 4, 5, 6, 7, 8]);
+    const prior = place.slice();
+    assert.deepEqual(touch.initial(1, 0, 0.125, place), [0, Infinity]);
+    assert.deepEqual(place, prior);
+
+    // The point crosses the diagonal in the shifted frame. The neutral
+    // seed remains zero while the supporting plane now comes from face one.
+    touch.pose(positions.map((value, i) => i % 3 === 0 ? value + 1 : value));
+    assert.deepEqual(touch.initial(0.5, 0, 0.125, place), [0, 0.125]);
+    assert.equal(place[7], 1);
+    assert.equal(touch.near(0, 0.5, 0, 0.125, expected), 0.125);
+    assert.deepEqual(place, expected);
+    touch.pose(positions);
+    assert.deepEqual(touch.initial(0.5, 0, 0.125, place), [0, 0.125]);
+    assert.equal(place[7], 0);
+  });
+
   it("replays only normals next to an edited point in face order, including undo", () => {
     for (const side of [8, 16]) {
       const { positions, indices } = grid(side, 0.013, 0);

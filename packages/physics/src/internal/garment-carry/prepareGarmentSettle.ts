@@ -20,6 +20,7 @@ import { prepareCarriedSheet } from "./prepareCarriedSheet";
 import type { prepareGarmentCarriers } from "./prepareGarmentCarriers";
 import { prepareGarmentFaceLimit } from "./prepareGarmentFaceLimit";
 import { prepareGarmentRows } from "./prepareGarmentRows";
+import type { prepareGarmentTouch } from "./prepareGarmentTouch";
 
 /**
  * Resolve a prescribed pose through the shared sheet equations. Find the
@@ -33,6 +34,7 @@ import { prepareGarmentRows } from "./prepareGarmentRows";
  * @param props.tolerance Maximum movement in metres for the sheet to be at rest.
  * @param props.chart Particles of the cloth on the neutral skin.
  * @param props.anchors Receives the neutral skin face that carries each particle.
+ * @param props.bearer Private neutral skin whose owner already determines the local contact.
  * @param props.middle The skin without its thickness, on which it carries. Absent where no thickness changes over it, so
  *   that the face in contact carries as well.
  * @param props.choose The face that has to carry what lies between some particles, where the cloth states one.
@@ -57,6 +59,7 @@ export function prepareGarmentSettle(props: {
   readonly tolerance?: number;
   readonly chart: Float64Array;
   readonly anchors?: Uint32Array;
+  readonly bearer?: ReturnType<typeof prepareGarmentTouch>;
   readonly middle?: IGarmentTouch;
   readonly choose?: ReturnType<typeof prepareGarmentCarriers>["choose"];
   readonly indices: ArrayLike<number>;
@@ -204,8 +207,14 @@ export function prepareGarmentSettle(props: {
       const x: number = spot[0]!;
       const y: number = spot[1]!;
       const z: number = spot[2]!;
-      let face: number = touch.own(x, y, z);
-      let room: number = touch.near(face, x, y, z, place);
+      let face: number;
+      let room: number;
+      if (solid && props.bearer && touch === props.bearer)
+        [face, room] = props.bearer.initial(x, y, z, place);
+      else {
+        face = touch.own(x, y, z);
+        room = touch.near(face, x, y, z, place);
+      }
       if (room !== Infinity) face = place[7]!;
       const reach = target(i);
       const stated = solid ? props.choose?.(samples.subarray(3 * i, 3 * i + partsOf(i)), x, y, z) : undefined;

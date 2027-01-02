@@ -19,7 +19,7 @@ export function prepareGarmentTouch(
     sheet,
     neutral,
   ),
-): IGarmentTouch {
+): INeutralTouch {
   const { indices, starts, faces, rim, free, ordinals } = sheet;
   const offsets: Float64Array | undefined = thickness?.faces
     ? Float64Array.from(
@@ -42,6 +42,7 @@ export function prepareGarmentTouch(
   return {
     pose,
     own,
+    initial,
     near,
     any,
     extra,
@@ -165,6 +166,10 @@ export function prepareGarmentTouch(
   }
 
   function own(x: number, y: number, z: number): number {
+    return owner(x, y, z).face;
+  }
+
+  function owner(x: number, y: number, z: number): AutoMovieGeometryMeshFollow.IPlace {
     return AutoMovieGeometryMeshFollow.find(
       root,
       indices,
@@ -173,7 +178,15 @@ export function prepareGarmentTouch(
       Infinity,
       offsets,
       extra,
-    )!.face;
+    )!;
+  }
+
+  function initial(x: number, y: number, z: number, place: Float64Array): readonly [number, number] {
+    const found: AutoMovieGeometryMeshFollow.IPlace = owner(x, y, z);
+    // On the same neutral mesh no neighbour can beat the global winner under the same offset and ordinal order.
+    return [found.face, positions === neutral
+      ? read(found.face, ...found.shares, found.distance, x, y, z, place)
+      : near(found.face, x, y, z, place)];
   }
 
   function near(
@@ -256,4 +269,9 @@ export function prepareGarmentTouch(
       place[2]!) * place[5]!;
     return (side < 0 ? -1 : 1) * Math.sqrt(distance);
   }
+}
+
+interface INeutralTouch extends IGarmentTouch {
+  /** Read the owner and signed room together on the carrier's private neutral skin. */
+  readonly initial: (x: number, y: number, z: number, place: Float64Array) => readonly [number, number];
 }
