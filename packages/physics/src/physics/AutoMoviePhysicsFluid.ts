@@ -1,10 +1,21 @@
 import type {
+  IAutoMovieConstraintValidation,
+  IAutoMovieFluidBudget,
   IAutoMovieFluidDomain,
   IAutoMovieFluidDrops,
+  IAutoMovieFluidFeatureFrame,
+  IAutoMovieFluidGrid,
   IAutoMovieFluidState,
+  IAutoMovieFluidSurface,
+  IAutoMovieFluidSurfaceGeometry,
+  IAutoMovieLowerFluidFeature,
+  IAutoMovieSampleFluidDrops,
   IAutoMovieStagingResult,
+  IAutoMovieValidateFluidDomain,
+  IAutoMovieValidateFluidFeatures,
 } from "@automovie/interface";
 
+import type { AutoMoviePhysicsStepHistoryOperations } from "../operations/AutoMoviePhysicsStepHistoryOperations";
 import { fluidDomainBudget } from "../internal/fluid-budget/fluidDomainBudget";
 import { fluidCourantNumber } from "../internal/fluid-courant/fluidCourantNumber";
 import { fluidStateDigest } from "../internal/fluid-digest/fluidStateDigest";
@@ -24,34 +35,74 @@ import { validateFluidDomain } from "../internal/fluid-validation/validateFluidD
 /** Admit, prepare and sample shallow-water domains. */
 export namespace AutoMoviePhysicsFluid {
   /** Validate bindings, rim boundaries and each basin's sampled bed. */
-  export const validateFeatures = validateFluidFeatures;
+  export function validateFeatures(
+    props: IAutoMovieValidateFluidFeatures.IProps,
+  ): IAutoMovieConstraintValidation {
+    return validateFluidFeatures(props);
+  }
 
   /** Dimensionless fixed-step stability measure for this domain. */
-  export const courantNumber = fluidCourantNumber;
+  export function courantNumber(domain: IAutoMovieFluidDomain): number {
+    return fluidCourantNumber(domain);
+  }
 
   /** Deterministic checksum of the binary64 state and ledgers. */
-  export const digest = fluidStateDigest;
+  export function digest(state: IAutoMovieFluidState): string {
+    return fluidStateDigest(state);
+  }
 
   /** Tell the step of the domain clock at a shot second, however far it can be solved. */
-  export const stepAt = fluidDomainStep;
+  export function stepAt(
+    domain: IAutoMovieFluidDomain,
+    time: number,
+  ): number {
+    return fluidDomainStep(domain, time);
+  }
 
   /** Read an absolute step without retaining a replay history. */
-  export const simulate = simulateFluidDomain;
+  export function simulate(
+    domain: IAutoMovieFluidDomain,
+    step: number,
+  ): IAutoMovieFluidState {
+    return simulateFluidDomain(domain, step);
+  }
 
   /** Read a single shot second on the domain clock. */
-  export const sample = sampleFluidDomain;
+  export function sample(
+    domain: IAutoMovieFluidDomain,
+    time: number,
+  ): IAutoMovieFluidState {
+    return sampleFluidDomain(domain, time);
+  }
 
   /** Bind absolute step reads to one replay with a bounded history. */
-  export const replay = prepareFluidDomainReplay;
+  export function replay(
+    domain: IAutoMovieFluidDomain,
+    history: AutoMoviePhysicsStepHistoryOperations.IStepHistory = {},
+  ): (step: number) => IAutoMovieFluidState {
+    return prepareFluidDomainReplay(domain, history);
+  }
 
   /** Sample the living drops over an already solved state. */
-  export const drops = sampleFluidDrops;
+  export function drops(
+    props: IAutoMovieSampleFluidDrops.IProps,
+  ): IAutoMovieFluidDrops {
+    return sampleFluidDrops(props);
+  }
 
   /** Mesh one solved state without preparing a replay. */
-  export const surface = fluidSurfaceGeometry;
+  export function surface(
+    props: IAutoMovieFluidSurfaceGeometry.IProps,
+  ): IAutoMovieFluidSurface {
+    return fluidSurfaceGeometry(props);
+  }
 
   /** Check the domain before allocating simulation state or surface buffers. */
-  export const validate = validateFluidDomain;
+  export function validate(
+    props: IAutoMovieValidateFluidDomain.IProps,
+  ): IAutoMovieConstraintValidation {
+    return validateFluidDomain(props);
+  }
 
   /** Read the resting state of an admitted domain without retaining history. */
   export function initial(domain: IAutoMovieFluidDomain): IAutoMovieFluidState {
@@ -75,14 +126,31 @@ export namespace AutoMoviePhysicsFluid {
   }
 
   /** Bind the grid once for surface samples with different depths. */
-  export const prepareSurface = prepareFluidSurfaceGeometry;
+  export function prepareSurface(
+    domain: IAutoMovieFluidDomain,
+  ): (state: IAutoMovieFluidState) => IAutoMovieFluidSurface {
+    return prepareFluidSurfaceGeometry(domain);
+  }
 
   /** Retain a single domain replay across arbitrary seeks. */
-  export const prepare = prepareFluidFeature;
+  export function prepare(
+    props: Pick<IAutoMovieLowerFluidFeature.IProps, "feature" | "domain">,
+    history: AutoMoviePhysicsStepHistoryOperations.IStepHistory = {},
+  ): ((time: number) => IAutoMovieFluidFeatureFrame) & {
+    readonly dropsAt: ReturnType<typeof prepareDropsAt>;
+  } {
+    return prepareFluidFeature(props, history);
+  }
 
   /** Count active storage, the most work and the gravity-wave Courant number. */
-  export const domainBudget = fluidDomainBudget;
+  export function domainBudget(
+    domain: IAutoMovieFluidDomain,
+  ): IAutoMovieFluidBudget {
+    return fluidDomainBudget(domain);
+  }
 
   /** Count all corners of the rendered grid. */
-  export const surfaceVertexCount = fluidSurfaceVertexCount;
+  export function surfaceVertexCount(grid: IAutoMovieFluidGrid): number {
+    return fluidSurfaceVertexCount(grid);
+  }
 }
