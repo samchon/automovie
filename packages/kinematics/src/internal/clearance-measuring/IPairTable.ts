@@ -44,7 +44,7 @@ export namespace IPairTable {
 
     /**
      * Prepare the other unit numbers that can have a measured gap with a given unit.
-     * Absent when rules outside the meetings also apply. The report still asks about
+     * Absent when a shared clearance applies. The report still asks about
      * missing laws and passages, so it needs the full table.
      */
     readonly candidates?: () => (unit: number) => readonly number[];

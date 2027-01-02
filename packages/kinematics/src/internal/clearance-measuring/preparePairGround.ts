@@ -49,8 +49,9 @@ export function preparePairGround(
     ? resolved
     : resolved.map((one) => ({ ...one, statement: numbersOf[one.statement]! }));
   const drawn: ReturnType<typeof drawnLinks> = drawnLinks(staging.bodies);
-  const onlyMeetings: boolean = staging.staging.clearance === null && rigs.every(
-    (rules: readonly AutoMovieKinematicsClearanceMeasuring.IRule[]): boolean => rules.length === 0,
+  const sparse: boolean = staging.staging.clearance === null;
+  const hasRules: boolean = sparse && rigs.some(
+    (rules: readonly AutoMovieKinematicsClearanceMeasuring.IRule[]): boolean => rules.length > 0,
   );
   const setsByBody: Map<number, (readonly number[])[]> = new Map();
   for (const { a, b } of meetings) {
@@ -134,16 +135,17 @@ export function preparePairGround(
         touches.length === 0
           ? EMPTY_TOUCHES
           : touches.filter(({ interval }) => holds(interval, second, until));
-      const { known, meetings: active, present, units }: IStage = until > second
+      const stage: IStage = until > second
         ? stand(second, until)
         : stageAt(second);
+      const { known, meetings: active }: IStage = stage;
       const key: string =
         near.length === 0
           ? ""
           : near.map((touch) => `${numberOf(touch)}${placeOf(touch, second, until)}`).join();
       let found: IPairTable.IDuring | undefined = known.get(key);
       if (found === undefined) {
-        found = prepare({ staging, rigs, drawn, second, until, touches: near, meetings: active }, present, units);
+        found = prepare({ staging, rigs, drawn, second, until, touches: near, meetings: active }, stage);
         known.set(key, found);
       }
       return found;
@@ -224,9 +226,21 @@ export function preparePairGround(
     const known: IStage | undefined = distinct.get(key);
     if (known !== undefined) return known;
     const presentSet: ReadonlySet<number> = new Set(present);
+    const units: readonly ISolidUnit[] = all.filter(({ body, until }) =>
+      presentSet.has(body) && (until === undefined || second < until));
+    // Touch changes can alter the law of a pair but cannot add a candidate.
+    let partners: ((unit: number) => readonly number[]) | undefined;
     const stage: IStage = {
       present,
-      units: all.filter(({ body, until }) => presentSet.has(body) && (until === undefined || second < until)),
+      units,
+      ...(sparse && {
+        candidates: (): ((unit: number) => readonly number[]) => {
+          partners ??= indexMeetings(units, active, hasRules
+            ? (append: (from: number[], to: number[]) => void): void => appendRigPairs(units, rigRules, append)
+            : undefined);
+          return partners;
+        },
+      }),
       meetings: active,
       known: new Map(),
     };
@@ -236,22 +250,13 @@ export function preparePairGround(
 
   function prepare(
     rules: IPairRules,
-    present: readonly number[],
-    units: readonly ISolidUnit[],
+    { present, units, candidates }: IStage,
   ): IPairTable.IDuring {
     const laws: Map<number, IPairLaw | string | null> = new Map();
-    let partners: ((unit: number) => readonly number[]) | undefined;
     return {
       present,
       units,
-      ...(onlyMeetings
-        ? {
-            candidates: (): ((unit: number) => readonly number[]) => {
-              partners ??= indexMeetings(units, rules.meetings);
-              return partners;
-            },
-          }
-        : {}),
+      ...(candidates && { candidates }),
       lawOf: (a, b) => {
         const one: number | undefined = numbers.get(a);
         const other: number | undefined = numbers.get(b);
@@ -299,7 +304,7 @@ interface IIndexedRule {
 /** What exists and which meetings hold between two cuts, with what was decided there. */
 interface IStage
   extends
-    Pick<IPairTable.IDuring, "present" | "units">,
+    Pick<IPairTable.IDuring, "present" | "units" | "candidates">,
     Pick<IPairRules, "meetings"> {
   /** What was prepared for each set of touches. */
   readonly known: Map<string, IPairTable.IDuring>;
@@ -358,6 +363,40 @@ function endsOf({ start, end }: IAutoMovieMotionInterval): readonly number[] {
   return [start, end];
 }
 
+/** Units stay in body order after the presence and pickup filters. */
+function appendRigPairs(
+  units: readonly ISolidUnit[],
+  rigs: readonly (readonly IIndexedRule[])[],
+  append: (from: number[], to: number[]) => void,
+): void {
+  let start: number = 0;
+  while (start < units.length) {
+    const body: number = units[start]!.body;
+    let end: number = start + 1;
+    while (end < units.length && units[end]!.body === body) ++end;
+    for (const rule of rigs[body]!) {
+      const first: number[] = [];
+      const second: number[] = [];
+      for (let i: number = start; i < end; ++i) {
+        const unit: ISolidUnit = units[i]!;
+        if (covers(rule.aLinks, rule.aSolids, unit)) first.push(i);
+        if (covers(rule.bLinks, rule.bSolids, unit)) second.push(i);
+      }
+      append(first, second);
+      append(second, first);
+    }
+    start = end;
+  }
+}
+
+function covers(
+  links: ReadonlySet<number>,
+  solids: ReadonlySet<number>,
+  unit: ISolidUnit,
+): boolean {
+  return links.has(unit.link) || unit.numbers.every((number: number): boolean => solids.has(number));
+}
+
 /** Whether a same-body pair has a declared rig relation covering both units. */
 function hasRigRule(
   rigs: readonly (readonly IIndexedRule[])[],
@@ -365,13 +404,6 @@ function hasRigRule(
   b: ISolidUnit,
 ): boolean {
   if (a.body !== b.body) return false;
-  const covers = (
-    links: ReadonlySet<number>,
-    solids: ReadonlySet<number>,
-    unit: ISolidUnit,
-  ): boolean =>
-    links.has(unit.link) ||
-    unit.numbers.every((number) => solids.has(number));
   for (const rule of rigs[a.body]!)
     if (
       (covers(rule.aLinks, rule.aSolids, a) && covers(rule.bLinks, rule.bSolids, b)) ||

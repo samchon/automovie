@@ -6,6 +6,7 @@ import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieK
 import { createContext } from "../motion-measuring/createContext";
 import { viewPieces } from "../motion-measuring/viewPieces";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import { collectPairFindings } from "../staging-reporting/collectPairFindings";
 import { impactsAt } from "../strike-resolving/impactsAt";
 import { strikesAt } from "../strike-resolving/strikesAt";
 import { acceptStaged } from "../test/acceptStaged";
@@ -19,6 +20,7 @@ import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
 import { measureClearances } from "./measureClearances";
 import { openContext } from "./openContext";
+import { pairLinks } from "./pairLinks";
 import { prepareMovementGround } from "./prepareMovementGround";
 import { preparePairTable } from "./preparePairTable";
 
@@ -199,6 +201,76 @@ test("the meeting index and every pair agree on ordered laws, carried links and 
       const expected = read(() => [...units.keys()]);
       assert.deepEqual(read(partners), expected);
       assert.deepEqual(expected.map(({ law }) => law.type), [interval.start === 0 ? "solid" : "clear"]);
+    }
+  }
+});
+
+test("mixed rig and meeting candidates preserve exhaustive laws, passages and uncovered pairs", (): void => {
+  for (const count of [4, 8]) {
+    const base: IAutoMovieRig = rigOf("arm", count, 0.1);
+    const root = base.links[0]!;
+    const arm: IAutoMovieRig = {
+      ...base,
+      links: [{ ...root, solids: [...root.solids, { ...root.solids[0]!, id: "extra" }] }, ...base.links.slice(1)],
+      relations: [
+        { type: "apart", id: "partial", a: ["side0"], b: ["extra"], gap: 0.125 },
+        { type: "apart", id: "whole", a: ["side2"], b: ["side1"], gap: 0.25 },
+      ],
+    };
+    const bodies: playStated.IBody[] = [
+      { id: "arm", rig: arm, place: [[0, 1], 0, 0] },
+      { id: "wall", rig: rigOf("wall", 0, -0.1), fixed: true, place: [20, 0, 0] },
+    ];
+    const a: IAutoMovieStagingMeeting["a"] = { bodies: ["arm"], only: [{ body: "arm", part: "extra" }] };
+    const b: IAutoMovieStagingMeeting["b"] = { bodies: ["wall"] };
+    const during = spanOf(atMoment("start"));
+    for (const order of [bodies, [...bodies].reverse()]) {
+      const played: playStated.IPlayed = playStated({
+        bodies: order, end: 1, instants: { switch: 0.5 },
+        statements: [
+          { type: "meeting", id: "first", a, b, during, law: { type: "solid" } },
+          { type: "meeting", id: "reverse", a: b, b: a, during, law: { type: "clear", margin: 0.5 } },
+          { type: "meeting", id: "pass", a, b, during: spanOf(atMoment("switch")), law: { type: "pass" } },
+        ],
+      });
+      const prepared = acceptStaged(AutoMovieKinematicsClearanceMeasuring.prepare({
+        rigs: played.staging.bodies.map(({ rig }) => rig),
+      }));
+      const context = createContext(played, null);
+      const table = preparePairTable(context, prepared.rules);
+      assert.equal(table.times.length, 2);
+      for (const interval of table.times) {
+        const current = table.during(interval);
+        const { units, present, lawOf, candidates } = current;
+        assert.ok(candidates);
+        const partners = candidates();
+        const all: number[] = [...units.keys()];
+        let visits: number = 0;
+        const read = (row: (i: number) => readonly number[]) => units.flatMap((one, i) =>
+          row(i).flatMap((j: number) => {
+            if (j <= i) return [];
+            ++visits;
+            const law = lawOf(one, units[j]!);
+            return law === null || typeof law === "string" ? [] : [{ i, j, law }];
+          }));
+        const indexed = read(partners);
+        // Two rig pairs and one duplicated meeting. The later passage still needs its law decision.
+        assert.equal(visits, 3);
+        visits = 0;
+        const dense = read(() => all);
+        assert.equal(visits, units.length * (units.length - 1) / 2);
+        assert.deepEqual(indexed, dense);
+        assert.deepEqual(dense.map(({ law }) => law.gap).sort((x, y) => x - y),
+          interval.start === 0 ? [0.125, 0.25, 0.5] : [0.125, 0.25]);
+        const links = pairLinks(current, table.moves, prepared.first);
+        assert.deepEqual(links, pairLinks({ units, present, lawOf }, table.moves, prepared.first));
+        assert.deepEqual(links.map(({ pair }) => pair.gap), [0.25]);
+      }
+      const { findings, passages } = collectPairFindings(context, false, []);
+      assert.deepEqual(findings.filter(({ outcome }) => outcome.type === "untested").map(
+        ({ a, b, interval, outcome }) => [a, b, interval, outcome],
+      ), table.times.map((interval) => [0, 1, interval, { type: "untested", missing: "clearance" }]));
+      assert.deepEqual(passages.map(({ interval }) => interval), [{ start: 0.5, end: 1 }]);
     }
   }
 });
