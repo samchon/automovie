@@ -11,9 +11,12 @@ export function bindWeights(
   { sweepTree, readContacts }: Pick<IPasses, "sweepTree" | "readContacts">,
 ): Required<Pick<IPasses, "sweepTree" | "readContacts" | "weighRig">> {
   const weighRig: Required<IPasses>["weighRig"] = prepareWeights();
+  const read: IPasses["readContacts"] = (props) => readContacts({ weigh: weighRig, ...props });
   return {
     weighRig,
-    readContacts: (props) => readContacts({ weigh: weighRig, ...props }),
+    readContacts: readContacts.prepareContactStage
+      ? Object.assign(read, { prepareContactStage: readContacts.prepareContactStage })
+      : read,
     sweepTree: (props) => {
       if (!props.want.mass || props.masses !== undefined) return sweepTree(props);
       const { masses, findings } = weighRig(props.rig);

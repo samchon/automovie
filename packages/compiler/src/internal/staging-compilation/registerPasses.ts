@@ -644,7 +644,11 @@ export function registerPasses(
       readHolders: AutoMovieKinematicsHolderReading.read,
       orderStretches: AutoMovieKinematicsStretchOrder.bind(),
       orderSolve: AutoMovieKinematicsSolveOrder.order,
-      readContacts: (props) => AutoMovieKinematicsContactReading.read({ ...props, staging: wrapStage(props.staging) }),
+      readContacts: Object.assign(
+        (props: AutoMovieKinematicsContactReading.IProps) =>
+          AutoMovieKinematicsContactReading.read({ ...props, staging: wrapStage(props.staging) }),
+        { prepareContactStage: wrapStage },
+      ),
       measureSupport: AutoMovieKinematicsMassSupport.measure,
       boundReach: AutoMovieKinematicsReach.bound,
       shapeStep: AutoMovieKinematicsEasedStep.shape,

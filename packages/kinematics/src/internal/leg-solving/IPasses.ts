@@ -126,7 +126,10 @@ export interface IPasses {
   readonly orderSolve: typeof AutoMovieKinematicsSolveOrder.order;
   /** Prepare an order reader for one play. Absent, use the local reader. */
   readonly bindOrder?: () => IPasses["orderSolve"];
-  readonly readContacts: typeof AutoMovieKinematicsContactReading.read;
+  readonly readContacts: typeof AutoMovieKinematicsContactReading.read & {
+    /** The stock reader's staging preparation when only the bearing at the anchor is needed. */
+    readonly prepareContactStage?: IPasses["prepareSurfaces"];
+  };
   readonly measureSupport: typeof AutoMovieKinematicsMassSupport.measure;
   readonly boundReach: typeof AutoMovieKinematicsReach.bound;
   readonly shapeStep: typeof AutoMovieKinematicsEasedStep.shape;

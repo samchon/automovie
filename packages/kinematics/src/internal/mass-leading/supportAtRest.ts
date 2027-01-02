@@ -9,10 +9,10 @@ import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKin
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import type { ITimed } from "../leg-solving/ITimed";
-import type { IMovingContact } from "../mass-movement/IMovingContact";
 import { findPieces } from "../pose-joining/findPieces";
 import type { IMassGroup } from "./IMassGroup";
 import { massCentre } from "./massCentre";
+import { readBearingAt } from "./readBearingAt";
 import { readMassPose } from "./readMassPose";
 import { sweepMassValues } from "./sweepMassValues";
 
@@ -53,7 +53,7 @@ export function supportAtRest(
   if (!centres.success) return centres;
   const { mass, centre } = massCentre(centres.value);
   if (mass <= 0) return { success: true, value: null };
-  const bearing: ReturnType<typeof passes.readContacts> = passes.readContacts({
+  const bearing = readBearingAt(passes, {
     staging,
     schedule,
     pieces,
@@ -65,9 +65,7 @@ export function supportAtRest(
   });
   // Between the group and what it carries nothing bears it.
   const missing = new Set(contacts.map(({ at }) => at.relation));
-  const borders = bearing.value.filter(({ patches, at }: IMovingContact) =>
-    !patches?.separatedAtAnchor && missing.delete(at.relation),
-  ).map(({ at }) => at);
+  const borders = bearing((relation) => missing.delete(relation));
   if (missing.size) return { success: true, value: null };
   const support: IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> = passes.measureSupport(
     {
