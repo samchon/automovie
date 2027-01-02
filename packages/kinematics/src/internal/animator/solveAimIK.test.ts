@@ -294,5 +294,22 @@ describe("solveAimIK", (): void => {
       const c = gimbalRig.coordinates[i]!;
       assert.ok(vals2[i]! >= c.least - 1e-9 && vals2[i]! <= c.most + 1e-9);
     }
+
+    // coupledFollowers leaves specified follower coordinates untouched, and skipVerify skips trailing FK.
+    const vals3 = Float64Array.from(gimbalRig.coordinates, ({ rest }) => rest);
+    const pitchCoord: number = gimbalRig.links[headLink]!.first + 1;
+    vals3[pitchCoord] = 12.5;
+    const res3 = solveAimIK(gimbalRig, root, vals3, {
+      link: headLink,
+      target: { x: 1.0, y: 2.0, z: 1.5 },
+      forward: { x: 0, y: 0, z: 1 },
+      up: { x: 0, y: 1, z: 0 },
+      poleVector: { x: 0, y: 1, z: 0 },
+      coupledFollowers: new Set([pitchCoord]),
+      skipVerify: true,
+    });
+    assert.equal(res3.reached, true);
+    assert.equal(vals3[pitchCoord], 12.5, "coupled follower coordinate must remain untouched");
+    assert.notEqual(vals3[gimbalRig.links[headLink]!.first], 0, "free yaw axis must still solve");
   });
 });

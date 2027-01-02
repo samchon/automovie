@@ -37,6 +37,30 @@ export interface IAutoMovieStagingPhasePose {
   /** Optional total forward travel along the starting heading in metres. */
   readonly travel?: IAutoMovieStagingNumber;
 
+  /**
+   * Optional maximum automatic pelvis roll angle in degrees for smoothly distributing
+   * left/right leg reach-ceiling differences across uneven footholds.
+   *
+   * @minimum 0
+   */
+  readonly pelvisRollLimitDeg?: IAutoMovieStagingNumber;
+
+  /**
+   * Optional quintic inertialization duration in seconds for smoothly decaying any
+   * incoming coordinate offset into the phase pose at entry without overshoot.
+   *
+   * @minimum 0
+   */
+  readonly blendIn?: IAutoMovieStagingNumber;
+
+  /**
+   * Optional quintic inertialization duration in seconds for smoothly settling root
+   * and coordinate motion to zero exit velocity at release without overshoot.
+   *
+   * @minimum 0
+   */
+  readonly blendOut?: IAutoMovieStagingNumber;
+
   /** Articulated chains resolved on the rig by explicit upper, bend and end link ids. */
   readonly chains?: readonly IAutoMovieStagingPhasePose.IChain[];
 
@@ -111,6 +135,12 @@ export namespace IAutoMovieStagingPhasePose {
     readonly advance?: IAutoMovieStagingNumber;
 
     /**
+     * Vertical elevation change of this beat along the support +Y axis in metres
+     * (positive ascends stairs or slopes, negative descends). Absent defaults to 0.
+     */
+    readonly elevation?: IAutoMovieStagingNumber;
+
+    /**
      * Ordered keys within the beat, strictly increasing in phase and ending at 1.
      *
      * @minItems 1
@@ -143,6 +173,9 @@ export namespace IAutoMovieStagingPhasePose {
 
     /** Optional chain site targets at this key. */
     readonly targets?: readonly ITarget[];
+
+    /** Optional offset Aim IK targets aligning head, gaze or tool links at this key. */
+    readonly aims?: readonly IAimTarget[];
   }
 
   /** Optional partial vector whose components may be plain numbers or staging numbers. */
@@ -214,6 +247,12 @@ export namespace IAutoMovieStagingPhasePose {
     /** Vertical swing clearance above the station line, metres. */
     readonly lift?: IAutoMovieStagingNumber;
 
+    /**
+     * Optional explicit foothold surface elevation along the support +Y axis in metres
+     * relative to the starting ground level (overrides beat-interpolated elevation).
+     */
+    readonly elevation?: IAutoMovieStagingNumber;
+
     /** Pitch relative to the support plane in degrees. */
     readonly pitch?: IAutoMovieStagingNumber;
 
@@ -222,6 +261,38 @@ export namespace IAutoMovieStagingPhasePose {
 
     /** Yaw relative to the starting heading in degrees. */
     readonly yaw?: IAutoMovieStagingNumber;
+  }
+
+  /** Offset Aim IK target aligning a link's local ray toward a support-frame point. */
+  export interface IAimTarget {
+    /** Link id on the rig whose joint rotates to aim the ray. */
+    readonly link: string;
+
+    /** Target point in the support frame (or starting heading frame when support is absent), metres. */
+    readonly target: IOffset;
+
+    /** Aim axis in link-local coordinates. Absent defaults to `{ x: 0, y: 0, z: 1 }`. */
+    readonly forward?: IAutoMovieVector3;
+
+    /** Up axis in link-local coordinates aligned toward `pole`. Absent defaults to `{ x: 0, y: 1, z: 0 }`. */
+    readonly up?: IAutoMovieVector3;
+
+    /** Reference up / pole direction in the support frame. Absent defaults to `{ x: 0, y: 1, z: 0 }`. */
+    readonly pole?: IAutoMovieVector3;
+
+    /** Optional local ray origin offset on the link in metres. Absent defaults to zero. */
+    readonly offset?: IOffset;
+
+    /** Optional roll twist around the aim ray in degrees. Absent defaults to 0. */
+    readonly twist?: IAutoMovieStagingNumber;
+
+    /**
+     * Optional blend weight in `[0, 1]`. Absent defaults to 1.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    readonly weight?: IAutoMovieStagingNumber;
   }
 
   /** Expanded key emitted into a lowered base after schedule expansion. */
@@ -241,6 +312,12 @@ export namespace IAutoMovieStagingPhasePose {
     /** Distance scale in metres per unit advance (`travel / totalAdvance`, or 0 without travel). */
     readonly advanceUnit: IAutoMovieStagingNumber;
 
+    /** Cumulative vertical elevation in metres along support +Y at this beat's start. */
+    readonly elevationStart?: IAutoMovieStagingNumber;
+
+    /** Vertical elevation change in metres along support +Y across this beat. */
+    readonly elevationDelta?: IAutoMovieStagingNumber;
+
     /** Authored root intent. */
     readonly root?: IRoot;
 
@@ -249,12 +326,24 @@ export namespace IAutoMovieStagingPhasePose {
 
     /** Authored chain targets. */
     readonly targets?: readonly ITarget[];
+
+    /** Authored offset Aim IK targets. */
+    readonly aims?: readonly IAimTarget[];
   }
 
   /** Lowered phase-pose recipe attached to the generated base statement for Kinematics fitting. */
   export interface ILowered {
     /** Optional stationary or moving support reference frame. */
     readonly support?: IAutoMovieFrameReference;
+
+    /** Optional maximum automatic pelvis roll angle in degrees across uneven footholds. */
+    readonly pelvisRollLimitDeg?: IAutoMovieStagingNumber;
+
+    /** Optional quintic inertialization duration in seconds on entry. */
+    readonly blendIn?: IAutoMovieStagingNumber;
+
+    /** Optional quintic inertialization duration in seconds on release. */
+    readonly blendOut?: IAutoMovieStagingNumber;
 
     /** Articulated chains to fit against the resolved rig. */
     readonly chains: readonly IChain[];

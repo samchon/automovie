@@ -194,6 +194,9 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
     }),
     phasePose: record({
       support: frame,
+      pelvisRollLimitDeg: number(least0),
+      blendIn: number(least0),
+      blendOut: number(least0),
       chains: list(
         record({
           upper: value,
@@ -210,6 +213,8 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
           beatDuration: number(above0),
           stationStart: number(),
           advanceUnit: number(),
+          elevationStart: number(),
+          elevationDelta: number(),
           root: record({
             progress: number(),
             offset: record({ x: number(), y: number(), z: number() }),
@@ -234,9 +239,22 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
               progress: number(),
               offset: record({ x: number(), y: number(), z: number() }),
               lift: number(),
+              elevation: number(),
               pitch: number(),
               roll: number(),
               yaw: number(),
+            }),
+          ),
+          aims: list(
+            record({
+              link: value,
+              target: record({ x: number(), y: number(), z: number() }),
+              forward: record({ x: number(), y: number(), z: number() }),
+              up: record({ x: number(), y: number(), z: number() }),
+              pole: record({ x: number(), y: number(), z: number() }),
+              offset: record({ x: number(), y: number(), z: number() }),
+              twist: number(),
+              weight: number(share),
             }),
           ),
         }),

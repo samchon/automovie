@@ -274,4 +274,146 @@ describe("expandPhasePose", (): void => {
     const lowered5 = way5.statements[0] as IAutoMovieStagingBase;
     assert.equal(lowered5.phasePose!.keys[0]!.advanceUnit, 0);
   });
+
+  test("accumulates numeric and symbolic per-beat elevation, passes through pelvisRollLimitDeg/blendIn/blendOut/aims, and validates bounds", (): void => {
+    const stairSpec: IAutoMovieStagingPhasePose = {
+      body: "walker",
+      from: "begin",
+      end: "end",
+      into: "way",
+      duration: 2.0,
+      travel: 0.9,
+      pelvisRollLimitDeg: 10,
+      blendIn: 0.15,
+      blendOut: 0.2,
+      repeat: {
+        count: 3,
+        cycle: [
+          {
+            weight: 1,
+            advance: 1,
+            elevation: 0.18,
+            keys: [
+              {
+                name: "lift",
+                phase: 0.5,
+                root: { progress: 0.5 },
+                aims: [{ link: "upper-arm", target: { x: 0, y: 1.8, z: 2.5 }, weight: 0.8 }],
+              },
+              { name: "land", phase: 1, root: { progress: 1 } },
+            ],
+          },
+        ],
+      },
+      settle: {
+        weight: 0.5,
+        advance: 0,
+        elevation: 0,
+        keys: [{ name: "settled", phase: 1, root: { progress: 0 } }],
+      },
+    };
+    const report = AutoMovieGeometryRigReadingOperations.openReport("expandPhasePose");
+    const expanded = expandPhasePose(makeGroup(stairSpec), stairSpec, report, ["statements", 0]);
+    assert.deepEqual(report.errors, []);
+
+    const way = expanded.statements.find(
+      (s): s is IAutoMovieStagingGroup => s.type === "group" && s.id === "way",
+    )!;
+    const lowered = (way.statements[0] as IAutoMovieStagingBase).phasePose!;
+    assert.equal(lowered.pelvisRollLimitDeg, 10);
+    assert.equal(lowered.blendIn, 0.15);
+    assert.equal(lowered.blendOut, 0.2);
+    // Beat 0: start 0 (omitted), delta 0.18; Beat 1: start 0.18; Beat 2: start 0.36; Settle: start 0.54, delta omitted.
+    assert.equal(lowered.keys[0]!.elevationStart, undefined);
+    assert.equal(lowered.keys[0]!.elevationDelta, 0.18);
+    assert.equal(lowered.keys[0]!.aims?.length, 1);
+    assert.equal(lowered.keys[0]!.aims![0]!.link, "upper-arm");
+    assert.ok(Math.abs((lowered.keys[2]!.elevationStart as number) - 0.18) < 1e-12);
+    assert.ok(Math.abs((lowered.keys[4]!.elevationStart as number) - 0.36) < 1e-12);
+    assert.ok(Math.abs((lowered.keys[6]!.elevationStart as number) - 0.54) < 1e-12);
+    assert.equal(lowered.keys[6]!.elevationDelta, undefined);
+
+    // Symbolic per-beat elevation builds sum expressions across beats.
+    const symElev: IAutoMovieStagingPhasePose = {
+      body: "walker",
+      from: "begin",
+      end: "end",
+      into: "way",
+      duration: 1.0,
+      repeat: {
+        count: 2,
+        cycle: [
+          {
+            weight: 1,
+            elevation: { type: "sum", terms: [{ value: 0.15 }] },
+            keys: [{ name: "step", phase: 1, root: { progress: 1 } }],
+          },
+        ],
+      },
+    };
+    const reportSym = AutoMovieGeometryRigReadingOperations.openReport("expandPhasePose");
+    const expandedSym = expandPhasePose(makeGroup(symElev), symElev, reportSym, ["statements", 0]);
+    assert.deepEqual(reportSym.errors, []);
+    const loweredSym = ((expandedSym.statements.find(
+      (s): s is IAutoMovieStagingGroup => s.type === "group" && s.id === "way",
+    )!.statements[0] as IAutoMovieStagingBase).phasePose)!;
+    assert.equal(loweredSym.keys[0]!.elevationStart, undefined);
+    assert.equal(typeof loweredSym.keys[0]!.elevationDelta, "object");
+    assert.equal(typeof loweredSym.keys[1]!.elevationStart, "object");
+
+    // Negative pelvisRollLimitDeg/blendIn/blendOut and out-of-range aim weight emit ordered static range findings.
+    const invalidOpts: IAutoMovieStagingPhasePose = {
+      body: "walker",
+      from: "begin",
+      end: "end",
+      into: "way",
+      duration: 1.0,
+      pelvisRollLimitDeg: -5,
+      blendIn: -0.1,
+      blendOut: -0.2,
+      repeat: {
+        count: 1,
+        cycle: [{ weight: 1, keys: [{ name: "a", phase: 1 }] }],
+      },
+    };
+    const reportBad1 = AutoMovieGeometryRigReadingOperations.openReport("expandPhasePose");
+    expandPhasePose(makeGroup(invalidOpts), invalidOpts, reportBad1, ["statements", 0]);
+    assert.deepEqual(
+      reportBad1.errors.map(({ kind, segments }) => [kind, segments]),
+      [
+        ["range", ["statements", 0, "pelvisRollLimitDeg"]],
+        ["range", ["statements", 0, "blendIn"]],
+        ["range", ["statements", 0, "blendOut"]],
+      ],
+    );
+
+    const invalidAimWeight: IAutoMovieStagingPhasePose = {
+      body: "walker",
+      from: "begin",
+      end: "end",
+      into: "way",
+      duration: 1.0,
+      repeat: {
+        count: 1,
+        cycle: [
+          {
+            weight: 1,
+            keys: [
+              {
+                name: "a",
+                phase: 1,
+                aims: [{ link: "upper-arm", target: { x: 0, y: 1, z: 1 }, weight: 1.5 }],
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const reportBad2 = AutoMovieGeometryRigReadingOperations.openReport("expandPhasePose");
+    expandPhasePose(makeGroup(invalidAimWeight), invalidAimWeight, reportBad2, ["statements", 0]);
+    assert.deepEqual(
+      reportBad2.errors.map(({ kind, segments }) => [kind, segments]),
+      [["range", ["statements", 0, "repeat", "cycle", 0, "keys", 0, "aims", 0, "weight"]]],
+    );
+  });
 });

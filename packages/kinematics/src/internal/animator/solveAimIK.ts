@@ -83,7 +83,30 @@ export function solveAimIK(
         desiredWorldRot,
       ),
     );
-    writeJointRotation(rig, link, relRot, values);
+    writeJointRotation(rig, link, relRot, values, request.coupledFollowers);
+  }
+
+  if (request.skipVerify === true) {
+    const desiredWorldRot: IAutoMovieQuaternion = solved.reached
+      ? AutoMovieGeometryQuaternion.normalize(
+          AutoMovieGeometryQuaternion.multiply(currentLink.rotation, solved.correction),
+        )
+      : currentLink.rotation;
+    const siteWorld: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+      currentLink.position,
+      rotateVec(desiredWorldRot, offset),
+    );
+    const achievedForward: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+      rotateVec(desiredWorldRot, forward),
+    );
+    return {
+      reached: solved.reached,
+      correction: solved.correction,
+      achievedLink: { position: currentLink.position, rotation: desiredWorldRot },
+      achievedSite: siteWorld,
+      achievedForward,
+      angleErrorRad: 0,
+    };
   }
 
   // Independently verify achieved aim ray error via direct forward kinematics.
@@ -171,6 +194,10 @@ export namespace solveAimIK {
     readonly twistRad?: number;
     /** Optional blend weight in `[0, 1]`. */
     readonly weight?: number;
+    /** Optional set of coupled follower coordinate indices to leave untouched. */
+    readonly coupledFollowers?: ReadonlySet<number>;
+    /** When true, skip the trailing FK verification sweep (for internal curve fitting). */
+    readonly skipVerify?: boolean;
   }
 
   /** Forward-kinematic verification of the Aim IK solve. */
@@ -339,6 +366,7 @@ function writeJointRotation(
   link: number,
   rawTarget: IAutoMovieQuaternion,
   values: Float64Array,
+  coupledFollowers?: ReadonlySet<number>,
 ): void {
   const meta = rig.links[link]!;
   if (meta.count === 0) return;
@@ -377,9 +405,9 @@ function writeJointRotation(
     const c0 = rig.coordinates[meta.first]!;
     const c1 = rig.coordinates[meta.first + 1]!;
     const c2 = rig.coordinates[meta.first + 2]!;
-    values[meta.first] = clamp(s0, c0.least, c0.most);
-    values[meta.first + 1] = clamp(s1, c1.least, c1.most);
-    values[meta.first + 2] = clamp(tDeg, c2.least, c2.most);
+    if (!coupledFollowers?.has(meta.first)) values[meta.first] = clamp(s0, c0.least, c0.most);
+    if (!coupledFollowers?.has(meta.first + 1)) values[meta.first + 1] = clamp(s1, c1.least, c1.most);
+    if (!coupledFollowers?.has(meta.first + 2)) values[meta.first + 2] = clamp(tDeg, c2.least, c2.most);
     return;
   }
 
@@ -387,8 +415,9 @@ function writeJointRotation(
   const turnDirs: IAutoMovieVector3[] = [];
   for (let i: number = 0; i < joint.motion.axes.length; ++i) {
     const ax = joint.motion.axes[i]!;
-    if (ax.motion === "turn") {
-      turnIndices.push(meta.first + i);
+    const coordIndex: number = meta.first + i;
+    if (ax.motion === "turn" && !coupledFollowers?.has(coordIndex)) {
+      turnIndices.push(coordIndex);
       turnDirs.push(ax.direction);
     }
   }

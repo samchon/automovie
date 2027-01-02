@@ -179,16 +179,31 @@ export function readSources(
           }
         }
         for (let k: number = 0; k < statement.phasePose.keys.length; ++k) {
-          const channels = statement.phasePose.keys[k]!.channels;
-          if (channels === undefined) continue;
-          for (let c: number = 0; c < channels.length; ++c) {
-            const ch = channels[c]!;
-            const axis: string | null = ch.axis ?? null;
-            for (let ci: number = 0; ci < bodyRig.coordinates.length; ++ci) {
-              const coord = bodyRig.coordinates[ci]!;
-              if (coord.of === ch.of && coord.axis === axis) {
-                if (coord.least !== coord.most) coordSet.add(ci);
-                break;
+          const key = statement.phasePose.keys[k]!;
+          const channels = key.channels;
+          if (channels !== undefined) {
+            for (let c: number = 0; c < channels.length; ++c) {
+              const ch = channels[c]!;
+              const axis: string | null = ch.axis ?? null;
+              for (let ci: number = 0; ci < bodyRig.coordinates.length; ++ci) {
+                const coord = bodyRig.coordinates[ci]!;
+                if (coord.of === ch.of && coord.axis === axis) {
+                  if (coord.least !== coord.most) coordSet.add(ci);
+                  break;
+                }
+              }
+            }
+          }
+          const aims = key.aims;
+          if (aims !== undefined) {
+            for (let a: number = 0; a < aims.length; ++a) {
+              const li: number | undefined = linkById.get(aims[a]!.link);
+              if (li === undefined) continue;
+              const meta = bodyRig.links[li]!;
+              for (let m: number = 0; m < meta.count; ++m) {
+                const ci: number = meta.first + m;
+                const coord = bodyRig.coordinates[ci]!;
+                if (coord.least !== coord.most && !coupledFollowers.has(ci)) coordSet.add(ci);
               }
             }
           }

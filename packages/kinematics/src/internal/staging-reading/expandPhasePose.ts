@@ -51,6 +51,30 @@ export function expandPhasePose(
       { above: 0, unit: "s" },
     );
   }
+  if (typeof spec.pelvisRollLimitDeg === "number") {
+    AutoMovieGeometryRigReadingOperations.checkNumber(
+      report,
+      [...path, "pelvisRollLimitDeg"],
+      spec.pelvisRollLimitDeg,
+      { least: 0, unit: "deg" },
+    );
+  }
+  if (typeof spec.blendIn === "number") {
+    AutoMovieGeometryRigReadingOperations.checkNumber(
+      report,
+      [...path, "blendIn"],
+      spec.blendIn,
+      { least: 0, unit: "s" },
+    );
+  }
+  if (typeof spec.blendOut === "number") {
+    AutoMovieGeometryRigReadingOperations.checkNumber(
+      report,
+      [...path, "blendOut"],
+      spec.blendOut,
+      { least: 0, unit: "s" },
+    );
+  }
   if (spec.repeat.cycle.length === 0) {
     AutoMovieGeometryRigReadingOperations.addFinding(report, {
       kind: "missing",
@@ -135,6 +159,19 @@ export function expandPhasePose(
         );
         prevPhase = key.phase;
       }
+      if (key.aims !== undefined) {
+        for (let a: number = 0; a < key.aims.length; ++a) {
+          const aim = key.aims[a]!;
+          if (typeof aim.weight === "number") {
+            AutoMovieGeometryRigReadingOperations.checkNumber(
+              report,
+              [...beatPath, "keys", k, "aims", a, "weight"],
+              aim.weight,
+              { least: 0, most: 1 },
+            );
+          }
+        }
+      }
     }
     const lastKey = beat.keys[beat.keys.length - 1]!;
     if (typeof lastKey.phase === "number" && lastKey.phase !== 1) {
@@ -192,11 +229,18 @@ export function expandPhasePose(
         ? 0
         : divideBy(spec.travel!, sumAll(advanceTerms));
 
+  const hasElevation: boolean = scheduled.some(({ beat }) => beat.elevation !== undefined);
+  const allNumericElevation: boolean =
+    !hasElevation ||
+    scheduled.every(({ beat }) => beat.elevation === undefined || typeof beat.elevation === "number");
+
   const emittedInstants: IAutoMovieStagingStatement[] = [];
   const loweredKeys: IAutoMovieStagingPhasePose.ILoweredKey[] = [];
   let prevInstantInParent: IAutoMovieInstantNamed = beginInParent;
   let cumStationNum: number = 0;
   const cumAdvances: IAutoMovieStagingNumber[] = [];
+  let cumElevationNum: number = 0;
+  const cumElevations: IAutoMovieStagingNumber[] = [];
   let writesRoot: boolean = false;
 
   for (let b: number = 0; b < scheduled.length; ++b) {
@@ -211,6 +255,15 @@ export function expandPhasePose(
         : cumAdvances.length === 0
           ? 0
           : multiplyNums(sumAll(cumAdvances), advanceUnit);
+    const elevationStart: IAutoMovieStagingNumber | undefined = !hasElevation
+      ? undefined
+      : allNumericElevation
+        ? (cumElevationNum !== 0 ? cumElevationNum : undefined)
+        : cumElevations.length === 0
+          ? undefined
+          : sumAll(cumElevations);
+    const elevationDelta: IAutoMovieStagingNumber | undefined =
+      beat.elevation !== undefined && beat.elevation !== 0 ? beat.elevation : undefined;
 
     let prevPhase: IAutoMovieStagingNumber = 0;
     for (let k: number = 0; k < beat.keys.length; ++k) {
@@ -239,9 +292,12 @@ export function expandPhasePose(
         beatDuration,
         stationStart,
         advanceUnit,
+        ...(elevationStart !== undefined ? { elevationStart } : {}),
+        ...(elevationDelta !== undefined ? { elevationDelta } : {}),
         ...(key.root !== undefined ? { root: key.root } : {}),
         ...(key.channels !== undefined ? { channels: key.channels } : {}),
         ...(key.targets !== undefined ? { targets: key.targets } : {}),
+        ...(key.aims !== undefined ? { aims: key.aims } : {}),
       });
     }
     if (hasTravel && beat.advance !== undefined) {
@@ -249,6 +305,13 @@ export function expandPhasePose(
         cumStationNum += (beat.advance as number) * advanceUnit;
       } else {
         cumAdvances.push(beat.advance);
+      }
+    }
+    if (hasElevation && beat.elevation !== undefined) {
+      if (allNumericElevation) {
+        cumElevationNum += beat.elevation as number;
+      } else {
+        cumElevations.push(beat.elevation);
       }
     }
   }
@@ -270,6 +333,9 @@ export function expandPhasePose(
     pace: { type: "keyed" },
     phasePose: {
       ...(spec.support !== undefined ? { support: spec.support } : {}),
+      ...(spec.pelvisRollLimitDeg !== undefined ? { pelvisRollLimitDeg: spec.pelvisRollLimitDeg } : {}),
+      ...(spec.blendIn !== undefined ? { blendIn: spec.blendIn } : {}),
+      ...(spec.blendOut !== undefined ? { blendOut: spec.blendOut } : {}),
       chains,
       keys: loweredKeys,
       writesRoot,

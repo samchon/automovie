@@ -25,12 +25,17 @@ import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import { sweepFrames } from "../tree-sweep/sweepFrames";
 import { softminCeiling } from "./softminCeiling";
+import { solveAimIK } from "./solveAimIK";
 import { solveTwoBoneIK } from "./solveTwoBoneIK";
+import { warpApproachCubic } from "./warpApproachCubic";
 
 type ResolvedPhasePose = AutoMovieResolvedNumbers<IAutoMovieStagingPhasePose.ILowered>;
 type ResolvedKey = AutoMovieResolvedNumbers<IAutoMovieStagingPhasePose.ILoweredKey>;
 
 const RAD: number = Math.PI / 180;
+const DEFAULT_PELVIS_ROLL_LIMIT_DEG: number = 8;
+const DEFAULT_AIM_FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+const DEFAULT_AIM_UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const ZERO_VEC: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const IDENTITY_ROT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const UNMOVED: IAutoMovieRigidTransform = { position: ZERO_VEC, rotation: IDENTITY_ROT };
@@ -107,15 +112,23 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
     listLedCoordinates(rig).map(({ follower }) => follower),
   );
 
-  // Build coordinate index lookup by (of, axis).
+  // Build coordinate index lookup by (of, axis) and link index lookup by id.
   const coordIndex = new Map<string, number>();
   for (let i: number = 0; i < rig.coordinates.length; ++i) {
     const c = rig.coordinates[i]!;
     coordIndex.set(coordKey(c.of, c.axis), i);
   }
+  const linkIndexById = new Map<string, number>();
+  for (let i: number = 0; i < rig.links.length; ++i) {
+    linkIndexById.set(rig.links[i]!.id, i);
+  }
 
   // Starting coordinate values and starting root transform in track axes,
   // continuing from any preceding base/phasePose on this body when present.
+  const rigRestValues: Float64Array = Float64Array.from(
+    rig.coordinates,
+    (c, idx) => start?.values[idx] ?? c.rest,
+  );
   const restValues: Float64Array = Float64Array.from(
     rig.coordinates,
     (c, idx) => props.incomingValues?.[idx] ?? start?.values[idx] ?? c.rest,
@@ -150,8 +163,20 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
     false,
   ).frames;
   const siteRestInSupport = new Map<string, IAutoMovieRigidTransform>();
+  const sitePatchCorners = new Map<string, readonly IAutoMovieVector3[]>();
   const hipOffsetInRoot = new Map<string, IAutoMovieVector3>();
   const invStartRoot: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(startRoot);
+
+  const declaredSites = rig.rig.sites ?? [];
+  for (let i: number = 0; i < declaredSites.length; ++i) {
+    const ds = declaredSites[i]!;
+    if (ds.surface?.type === "patch" && ds.surface.outline.length > 0) {
+      sitePatchCorners.set(
+        ds.id,
+        ds.surface.outline.map(({ x, z }) => ({ x, y: 0, z })),
+      );
+    }
+  }
 
   for (let i: number = 0; i < phasePose.chains.length; ++i) {
     const spec = phasePose.chains[i]!;
@@ -193,12 +218,23 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
   }
 
   // Collect ordered timeline entries: initial state at interval.start followed by expanded keys.
+  interface IResolvedAim {
+    readonly link: number;
+    readonly target: IAutoMovieVector3;
+    readonly forward: IAutoMovieVector3;
+    readonly up: IAutoMovieVector3;
+    readonly pole: IAutoMovieVector3;
+    readonly offset: IAutoMovieVector3;
+    readonly twistDeg: number;
+    readonly weight: number;
+  }
   interface ISampleSpec {
     readonly second: number;
     readonly beatDuration: number;
     readonly rootInSupport: IAutoMovieRigidTransform;
     readonly channels: readonly AutoMovieResolvedNumbers<IAutoMovieStagingPhasePose.IChannel>[];
     readonly targets: readonly IResolvedTarget[];
+    readonly aims: readonly IResolvedAim[];
   }
   interface IResolvedTarget {
     readonly chain: string;
@@ -208,6 +244,34 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
     readonly pitchDeg: number;
     readonly rollDeg: number;
     readonly yawDeg: number;
+  }
+
+  // Resolve and validate all referenced Aim IK links up front.
+  const aimedLinkIndices = new Set<number>();
+  const missingAimLinks = new Set<string>();
+  for (let k: number = 0; k < phasePose.keys.length; ++k) {
+    const aims = phasePose.keys[k]!.aims;
+    if (aims === undefined) continue;
+    for (let a: number = 0; a < aims.length; ++a) {
+      const linkId: string = aims[a]!.link;
+      const li: number | undefined = linkIndexById.get(linkId);
+      if (li === undefined) {
+        if (!missingAimLinks.has(linkId)) {
+          missingAimLinks.add(linkId);
+          findings.push(
+            stagedFinding("AutoMovieKinematicsBaseLaying.lay", {
+              kind: "reference",
+              value: linkId,
+              expected: "A declared link id on the body rig",
+              reason: `${name} references an aim link (${linkId}) not found on ${staging.bodies[body]!.id}.`,
+              fix: "Name a valid link id from the rig.",
+            }),
+          );
+        }
+      } else {
+        aimedLinkIndices.add(li);
+      }
+    }
   }
 
   // First pass: resolve each key's station coordinates and local root/site positions in supportStart frame.
@@ -234,26 +298,38 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
     rootInSupport: startInSupport,
     channels: [],
     targets: startTargets,
+    aims: [],
   });
 
   // Pre-compute next landing position per chain for smooth swing interpolation.
   const headingRot: IAutoMovieQuaternion = startInSupport.rotation;
   const shiftInHeading = (dx: number, dy: number, dz: number): IAutoMovieVector3 =>
     rotateVec(headingRot, { x: dx, y: dy, z: dz });
+  const headingUp: IAutoMovieVector3 = rotateVec(headingRot, { x: 0, y: 1, z: 0 });
+  let hasUnevenElevation: boolean = false;
   const keyPositions: Map<string, IAutoMovieVector3>[] = phasePose.keys.map(() => new Map());
   for (let k: number = 0; k < phasePose.keys.length; ++k) {
     const key: ResolvedKey = phasePose.keys[k]!;
+    const elevStart: number = key.elevationStart ?? 0;
+    const elevDelta: number = key.elevationDelta ?? 0;
+    if (elevStart !== 0 || elevDelta !== 0) hasUnevenElevation = true;
     if (key.targets === undefined) continue;
     for (const t of key.targets) {
+      if (t.elevation !== undefined && t.elevation !== 0) hasUnevenElevation = true;
       if (t.mode === "plant" || t.mode === "reach") {
         const restSite = siteRestInSupport.get(`${t.chain}:${t.site}`);
         const basePos: IAutoMovieVector3 = restSite?.position ?? ZERO_VEC;
         const advanceZ: number = t.progress === undefined
           ? 0
           : key.stationStart + t.progress * key.advanceUnit;
+        const elevY: number = t.elevation !== undefined
+          ? t.elevation
+          : t.progress !== undefined
+            ? elevStart + t.progress * elevDelta
+            : elevStart;
         const delta: IAutoMovieVector3 = shiftInHeading(
           t.offset?.x ?? 0,
-          t.offset?.y ?? 0,
+          elevY + (t.offset?.y ?? 0),
           advanceZ + (t.offset?.z ?? 0),
         );
         keyPositions[k]!.set(t.chain, AutoMovieGeometryVector3.add(basePos, delta));
@@ -265,12 +341,17 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
     const second: number = keySeconds[k]!;
     if (second === Infinity || second < interval.start) continue;
     const key: ResolvedKey = phasePose.keys[k]!;
+    const elevStart: number = key.elevationStart ?? 0;
+    const elevDelta: number = key.elevationDelta ?? 0;
     const rootAdvanceZ: number = key.root?.progress === undefined
       ? 0
       : key.stationStart + key.root.progress * key.advanceUnit;
+    const rootElevY: number = key.root?.progress === undefined
+      ? elevStart
+      : elevStart + key.root.progress * elevDelta;
     const rootDelta: IAutoMovieVector3 = shiftInHeading(
       key.root?.offset?.x ?? 0,
-      key.root?.offset?.y ?? 0,
+      rootElevY + (key.root?.offset?.y ?? 0),
       rootAdvanceZ + (key.root?.offset?.z ?? 0),
     );
     const rootPos: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
@@ -293,7 +374,7 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
         let localPos: IAutoMovieVector3;
         if (t.mode === "plant") {
           const explicit = keyPositions[k]!.get(t.chain);
-          localPos = t.progress !== undefined || t.offset !== undefined
+          localPos = t.progress !== undefined || t.offset !== undefined || t.elevation !== undefined
             ? (explicit ?? basePos)
             : (plantedStation.get(t.chain) ?? basePos);
           plantedStation.set(t.chain, localPos);
@@ -308,15 +389,30 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
             }
           }
           const frac: number = t.progress ?? 0.5;
+          const chord: IAutoMovieVector3 = {
+            x: fromPos.x + frac * (toPos.x - fromPos.x),
+            y: fromPos.y + frac * (toPos.y - fromPos.y),
+            z: fromPos.z + frac * (toPos.z - fromPos.z),
+          };
+          const hFrom: number = AutoMovieGeometryVector3.dot(fromPos, headingUp);
+          const hTo: number = AutoMovieGeometryVector3.dot(toPos, headingUp);
+          const hChord: number = AutoMovieGeometryVector3.dot(chord, headingUp);
+          let extraUp: number = 0;
+          if (t.elevation !== undefined) {
+            extraUp = AutoMovieGeometryVector3.dot(basePos, headingUp) + t.elevation - hChord;
+          } else if (Math.abs(hTo - hFrom) > 1e-9 && (t.lift ?? 0) > 0) {
+            // Clear the higher foothold surface (e.g. stair nosing) by the full authored lift.
+            extraUp = Math.max(hFrom, hTo) - hChord;
+          }
           const liftDelta: IAutoMovieVector3 = shiftInHeading(
             t.offset?.x ?? 0,
-            (t.lift ?? 0) + (t.offset?.y ?? 0),
+            extraUp + (t.lift ?? 0) + (t.offset?.y ?? 0),
             t.offset?.z ?? 0,
           );
           localPos = {
-            x: fromPos.x + frac * (toPos.x - fromPos.x) + liftDelta.x,
-            y: fromPos.y + frac * (toPos.y - fromPos.y) + liftDelta.y,
-            z: fromPos.z + frac * (toPos.z - fromPos.z) + liftDelta.z,
+            x: chord.x + liftDelta.x,
+            y: chord.y + liftDelta.y,
+            z: chord.z + liftDelta.z,
           };
         } else {
           localPos = keyPositions[k]!.get(t.chain) ?? basePos;
@@ -332,36 +428,86 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
         });
       }
     }
+    const aims: IResolvedAim[] = [];
+    if (key.aims !== undefined) {
+      for (let a: number = 0; a < key.aims.length; ++a) {
+        const raw = key.aims[a]!;
+        const li: number | undefined = linkIndexById.get(raw.link);
+        if (li === undefined) continue;
+        aims.push({
+          link: li,
+          target: {
+            x: raw.target.x ?? 0,
+            y: raw.target.y ?? 0,
+            z: raw.target.z ?? 0,
+          },
+          forward: raw.forward ?? DEFAULT_AIM_FORWARD,
+          up: raw.up ?? DEFAULT_AIM_UP,
+          pole: raw.pole ?? DEFAULT_AIM_UP,
+          offset: {
+            x: raw.offset?.x ?? 0,
+            y: raw.offset?.y ?? 0,
+            z: raw.offset?.z ?? 0,
+          },
+          twistDeg: raw.twist ?? 0,
+          weight: raw.weight ?? 1,
+        });
+      }
+    }
     specs.push({
       second,
       beatDuration: key.beatDuration > 0 ? key.beatDuration : 1,
       rootInSupport: { position: rootPos, rotation: rootRot },
       channels: key.channels ?? [],
       targets,
+      aims,
     });
   }
 
-  // Collect all coordinates written by chains once up front (channel coords added below).
+  // Collect all coordinates written by chains and aims once up front (channel coords added below).
   const allWrittenCoords = new Set<number>();
+  let maxChainRollLimitDeg: number = Infinity;
   for (const resolved of chains.values()) {
     markLinkCoords(rig, resolved.upperLink, allWrittenCoords, coupledFollowers);
     markLinkCoords(rig, resolved.bendLink, allWrittenCoords, coupledFollowers);
     markLinkCoords(rig, resolved.endLink, allWrittenCoords, coupledFollowers);
+    const lim: number = chainLateralLimitDeg(rig, resolved.upperLink);
+    if (lim < maxChainRollLimitDeg) maxChainRollLimitDeg = lim;
+  }
+  for (const li of aimedLinkIndices) {
+    markLinkCoords(rig, li, allWrittenCoords, coupledFollowers);
   }
 
   // Evaluate a pose at a spec (or interpolated midpoint between adjacent specs) in track axes.
   interface ISolvedSample {
     readonly second: number;
     readonly root: IAutoMovieRigidTransform;
+    readonly rootRate?: IAutoMovieVector3;
     readonly values: Float64Array;
     readonly rates: ReadonlyMap<number, number>;
   }
 
+  const blendIn: number = phasePose.blendIn ?? 0;
+  const blendOut: number = phasePose.blendOut ?? 0;
   const reachesScratch: softminCeiling.IChainReach[] = [];
+  const firstSpanDuration: number =
+    specs.length >= 2 && specs[1]!.second > specs[0]!.second
+      ? specs[1]!.second - specs[0]!.second
+      : 0;
+  const entryEase = (second: number): number => {
+    if (blendIn > 0 || firstSpanDuration <= 1e-9) return 1;
+    const u: number = (second - interval.start) / firstSpanDuration;
+    if (u <= 0) return 0;
+    if (u >= 1) return 1;
+    return u * u * (3 - 2 * u);
+  };
   const solveAt = (spec: ISampleSpec, prevValues: Float64Array): ISolvedSample => {
     const supportAt: IAutoMovieRigidTransform = readSupport(spec.second);
     const values: Float64Array = prevValues.slice();
     let rates: Map<number, number> | null = null;
+    const ceilingEase: number = entryEase(spec.second);
+    const effMargin: number = 0.008 * ceilingEase;
+    const effRadius: number = 0.04 * ceilingEase;
 
     // Apply sparse channels first so upper-body / spine / arm / hip-yaw overrides are in place.
     for (let i: number = 0; i < spec.channels.length; ++i) {
@@ -378,14 +524,21 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
       }
     }
 
-    // Place root in support frame at spec.second, applying softmin pelvis ceiling against chain targets.
+    // Place root in support frame at spec.second, compute independent left/right chain
+    // reach ceilings, smoothly distribute residual lateral reach difference into bounded
+    // pelvis roll, and clamp pelvis height via softminCeiling before 2-bone leg IK.
     const desiredRootWorld: IAutoMovieRigidTransform = composeTf(
       supportAt,
       spec.rootInSupport,
     );
-    reachesScratch.length = 0;
     const targetCount: number = spec.targets.length;
     const siteWorldPositions: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(targetCount);
+    let leftCap: number = 0;
+    let leftXSum: number = 0;
+    let leftCount: number = 0;
+    let rightCap: number = 0;
+    let rightXSum: number = 0;
+    let rightCount: number = 0;
     for (let i: number = 0; i < targetCount; ++i) {
       const t = spec.targets[i]!;
       const resolved = chains.get(t.chain);
@@ -398,6 +551,67 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
       const ankleOffset: IAutoMovieVector3 = siteTf === undefined
         ? ZERO_VEC
         : rotateVec(desiredRootWorld.rotation, siteTf.position);
+      const capY: number = softminCeiling.chainCeiling(
+        desiredRootWorld.position,
+        {
+          hipOffset: hipWorldOffset,
+          target: AutoMovieGeometryVector3.subtract(siteWorldPos, ankleOffset),
+          reach: resolved.upperLength + resolved.lowerLength,
+        },
+        effMargin,
+      );
+      if (hipLocal.x > 1e-4) {
+        leftCap = leftCount === 0 ? capY : softminCeiling.softmin(leftCap, capY, effRadius);
+        leftXSum += hipLocal.x;
+        ++leftCount;
+      } else if (hipLocal.x < -1e-4) {
+        rightCap = rightCount === 0 ? capY : softminCeiling.softmin(rightCap, capY, effRadius);
+        rightXSum += hipLocal.x;
+        ++rightCount;
+      }
+    }
+
+    let rolledRootRot: IAutoMovieQuaternion = desiredRootWorld.rotation;
+    if (leftCount > 0 && rightCount > 0) {
+      const hipSpan: number = leftXSum / leftCount - rightXSum / rightCount;
+      const minCap: number = leftCap < rightCap ? leftCap : rightCap;
+      const requestedLimitDeg: number = phasePose.pelvisRollLimitDeg !== undefined
+        ? phasePose.pelvisRollLimitDeg
+        : (hasUnevenElevation || minCap < desiredRootWorld.position.y + 0.04
+          ? DEFAULT_PELVIS_ROLL_LIMIT_DEG
+          : 0);
+      const effectiveLimitDeg: number = requestedLimitDeg < maxChainRollLimitDeg
+        ? requestedLimitDeg
+        : maxChainRollLimitDeg;
+      // Only distribute *residual* reach-ceiling pressure (clamping each side's
+      // ceiling smoothly against desiredY + headroom) so a lifted swing leg in
+      // mid-air never whips pelvis roll sideways when passing the stance foot.
+      const rollHeadroom: number = 0.06;
+      const capRef: number = desiredRootWorld.position.y + rollHeadroom;
+      const effLeftCap: number = softminCeiling.softmin(leftCap, capRef, rollHeadroom);
+      const effRightCap: number = softminCeiling.softmin(rightCap, capRef, rollHeadroom);
+      const rollRad: number =
+        ceilingEase *
+        softminCeiling.pelvisRollRad(effLeftCap, effRightCap, hipSpan, effectiveLimitDeg * RAD);
+      if (rollRad !== 0) {
+        rolledRootRot = AutoMovieGeometryQuaternion.normalize(
+          AutoMovieGeometryQuaternion.multiply(desiredRootWorld.rotation, eulerYXZ(0, 0, rollRad)),
+        );
+      }
+    }
+
+    reachesScratch.length = 0;
+    for (let i: number = 0; i < targetCount; ++i) {
+      const t = spec.targets[i]!;
+      const resolved = chains.get(t.chain);
+      if (resolved === undefined) continue;
+      const hipLocal: IAutoMovieVector3 = hipOffsetInRoot.get(t.chain) ?? ZERO_VEC;
+      const hipWorldOffset: IAutoMovieVector3 = rotateVec(rolledRootRot, hipLocal);
+      const siteWorldPos: IAutoMovieVector3 = siteWorldPositions[i]!;
+      const siteTf = resolved.sites.get(t.site);
+      const ankleOffset: IAutoMovieVector3 = siteTf === undefined
+        ? ZERO_VEC
+        : rotateVec(rolledRootRot, siteTf.position);
       reachesScratch.push({
         hipOffset: hipWorldOffset,
         target: AutoMovieGeometryVector3.subtract(siteWorldPos, ankleOffset),
@@ -405,18 +619,25 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
       });
     }
     const cappedY: number = reachesScratch.length > 0
-      ? softminCeiling(desiredRootWorld.position.y, reachesScratch, desiredRootWorld.position)
+      ? softminCeiling(
+          desiredRootWorld.position.y,
+          reachesScratch,
+          desiredRootWorld.position,
+          effRadius,
+          effMargin,
+        )
       : desiredRootWorld.position.y;
-    const finalRootWorld: IAutoMovieRigidTransform = cappedY === desiredRootWorld.position.y
-      ? desiredRootWorld
-      : {
-          position: {
-            x: desiredRootWorld.position.x,
-            y: cappedY,
-            z: desiredRootWorld.position.z,
-          },
-          rotation: desiredRootWorld.rotation,
-        };
+    const finalRootWorld: IAutoMovieRigidTransform =
+      cappedY === desiredRootWorld.position.y && rolledRootRot === desiredRootWorld.rotation
+        ? desiredRootWorld
+        : {
+            position: {
+              x: desiredRootWorld.position.x,
+              y: cappedY,
+              z: desiredRootWorld.position.z,
+            },
+            rotation: rolledRootRot,
+          };
 
     // Solve each chain analytically via closed-form 2-bone IK.
     for (let i: number = 0; i < targetCount; ++i) {
@@ -452,20 +673,47 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
       });
     }
 
+    // Solve optional offset Aim IK targets (head, gaze, tool links) in world coordinates
+    // after root placement, pelvis roll, and limb IK so aim compensates automatically.
+    for (let i: number = 0; i < spec.aims.length; ++i) {
+      const aim = spec.aims[i]!;
+      const targetWorld: IAutoMovieVector3 = transformPoint(supportAt, aim.target);
+      const poleWorld: IAutoMovieVector3 = rotateVec(supportAt.rotation, aim.pole);
+      solveAimIK(rig, finalRootWorld, values, {
+        link: aim.link,
+        target: targetWorld,
+        forward: aim.forward,
+        up: aim.up,
+        poleVector: poleWorld,
+        offset: aim.offset,
+        twistRad: aim.twistDeg * RAD,
+        weight: aim.weight,
+        coupledFollowers,
+        skipVerify: true,
+      });
+    }
+
     return { second: spec.second, root: finalRootWorld, values, rates: rates ?? EMPTY_RATES };
   };
 
-  // Solve at all authored keys. At spec 0 (interval.start), hold the body's exact
-  // starting root and coordinates so a standing rest pose never jumps at t = start.
+  // Solve at all authored keys. Without blendIn, spec 0 holds the body's exact starting
+  // root and coordinates so a standing rest pose never jumps at t = start. With blendIn > 0,
+  // solve the unblended phasePose from neutral rig rest and inertialize any incoming offset.
   const solved: ISolvedSample[] = [];
-  let runningValues: Float64Array = restValues.slice();
+  let runningValues: Float64Array = blendIn > 0 ? rigRestValues.slice() : restValues.slice();
   if (specs.length > 0) {
-    solved.push({
-      second: specs[0]!.second,
-      root: startRoot,
-      values: restValues.slice(),
-      rates: EMPTY_RATES,
-    });
+    if (blendIn > 0) {
+      const baseStart: ISolvedSample = solveAt(specs[0]!, rigRestValues);
+      runningValues = baseStart.values;
+      solved.push(baseStart);
+    } else {
+      solved.push({
+        second: specs[0]!.second,
+        root: startRoot,
+        values: restValues.slice(),
+        rates: EMPTY_RATES,
+      });
+    }
   }
   for (let i: number = 1; i < specs.length; ++i) {
     const sample: ISolvedSample = solveAt(specs[i]!, runningValues);
@@ -482,12 +730,19 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
   const writtenCoordList: readonly number[] = Array.from(allWrittenCoords);
   const movingSupport: boolean = supportFrame !== null && "read" in supportFrame;
   const tolSq: number = distanceTolerance * distanceTolerance;
+  const plantedTolSq: number = 0.25 * tolSq;
   interface IPlantedCheck {
     readonly resolved: solveTwoBoneIK.IResolvedChain;
     readonly siteTf: IAutoMovieRigidTransform | undefined;
     readonly localPos: IAutoMovieVector3;
+    readonly localRot: IAutoMovieQuaternion;
+    readonly corners: readonly IAutoMovieVector3[] | undefined;
   }
   const refineSpan = (
+    origA: ISampleSpec,
+    origB: ISampleSpec,
+    uA: number,
+    uB: number,
     prevSample: ISolvedSample | null,
     aSpec: ISampleSpec,
     aSample: ISolvedSample,
@@ -507,10 +762,26 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
         if (tb.chain === ta.chain && tb.mode === "plant") {
           const resolved = chains.get(ta.chain);
           if (resolved !== undefined) {
+            const restSiteRot: IAutoMovieQuaternion =
+              siteRestInSupport.get(`${ta.chain}:${ta.site}`)?.rotation ?? startInSupport.rotation;
+            const midYaw: number = 0.5 * (ta.yawDeg + tb.yawDeg);
+            const midPitch: number = 0.5 * (ta.pitchDeg + tb.pitchDeg);
+            const midRoll: number = 0.5 * (ta.rollDeg + tb.rollDeg);
+            const localRot: IAutoMovieQuaternion =
+              midYaw === 0 && midPitch === 0 && midRoll === 0
+                ? restSiteRot
+                : AutoMovieGeometryQuaternion.normalize(
+                    AutoMovieGeometryQuaternion.multiply(
+                      eulerYXZ(midYaw * RAD, midPitch * RAD, midRoll * RAD),
+                      restSiteRot,
+                    ),
+                  );
             plantedChecks.push({
               resolved,
               siteTf: resolved.sites.get(ta.site),
               localPos: ta.localPos,
+              localRot,
+              corners: sitePatchCorners.get(ta.site),
             });
           }
           break;
@@ -579,31 +850,54 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
           cubicValsScratch,
           check.resolved.full,
         );
-        const siteActual: IAutoMovieVector3 = check.siteTf === undefined
-          ? endFrame.position
-          : transformPoint(endFrame, check.siteTf.position);
-        const siteTarget: IAutoMovieVector3 = transformPoint(supportMid, check.localPos);
-        const dx: number = siteActual.x - siteTarget.x;
-        const dy: number = siteActual.y - siteTarget.y;
-        const dz: number = siteActual.z - siteTarget.z;
-        if (dx * dx + dy * dy + dz * dz > tolSq) {
+        const siteActualTf: IAutoMovieRigidTransform = check.siteTf === undefined
+          ? endFrame
+          : composeTf(endFrame, check.siteTf);
+        const siteTargetTf: IAutoMovieRigidTransform = composeTf(supportMid, {
+          position: check.localPos,
+          rotation: check.localRot,
+        });
+        const dx: number = siteActualTf.position.x - siteTargetTf.position.x;
+        const dy: number = siteActualTf.position.y - siteTargetTf.position.y;
+        const dz: number = siteActualTf.position.z - siteTargetTf.position.z;
+        if (dx * dx + dy * dy + dz * dz > plantedTolSq) {
           needSplit = true;
           break;
+        }
+        if (check.corners !== undefined) {
+          for (let c: number = 0; c < check.corners.length; ++c) {
+            const corner: IAutoMovieVector3 = check.corners[c]!;
+            const actC: IAutoMovieVector3 = transformPoint(siteActualTf, corner);
+            const tgtC: IAutoMovieVector3 = transformPoint(siteTargetTf, corner);
+            const cdx: number = actC.x - tgtC.x;
+            const cdy: number = actC.y - tgtC.y;
+            const cdz: number = actC.z - tgtC.z;
+            if (cdx * cdx + cdy * cdy + cdz * cdz > plantedTolSq) {
+              needSplit = true;
+              break;
+            }
+          }
+          if (needSplit) break;
         }
       }
     }
     if (needSplit) {
-      const midSpec: ISampleSpec = interpolateSpec(aSpec, bSpec, 0.5, midSecond);
+      const uMid: number = 0.5 * (uA + uB);
+      const midSpec: ISampleSpec = interpolateSpec(origA, origB, uMid, midSecond);
       const midSolved: ISolvedSample = solveAt(midSpec, aSample.values);
-      refineSpan(prevSample, aSpec, aSample, midSpec, midSolved, bSample, depth + 1);
+      refineSpan(origA, origB, uA, uMid, prevSample, aSpec, aSample, midSpec, midSolved, bSample, depth + 1);
       dense.push(midSolved);
-      refineSpan(aSample, midSpec, midSolved, bSpec, bSample, nextSample, depth + 1);
+      refineSpan(origA, origB, uMid, uB, aSample, midSpec, midSolved, bSpec, bSample, nextSample, depth + 1);
     }
   };
   for (let i: number = 0; i < solved.length; ++i) {
     dense.push(solved[i]!);
     if (i + 1 >= solved.length) break;
     refineSpan(
+      specs[i]!,
+      specs[i + 1]!,
+      0,
+      1,
       i > 0 ? solved[i - 1]! : null,
       specs[i]!,
       solved[i]!,
@@ -614,6 +908,30 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
     );
   }
 
+  // Apply optional UE 5.8 overshoot-free quintic inertialization on entry and/or release.
+  let finalSamples: ISolvedSample[] = dense;
+  if (blendIn > 0 && finalSamples.length >= 2) {
+    finalSamples = applyQuinticBlendIn(
+      finalSamples,
+      rig,
+      allWrittenCoords,
+      restValues,
+      startRoot,
+      blendIn,
+      minDt,
+    );
+  }
+  if (blendOut > 0 && finalSamples.length >= 2) {
+    finalSamples = applyQuinticBlendOut(
+      finalSamples,
+      rig,
+      allWrittenCoords,
+      phasePose.writesRoot,
+      blendOut,
+      minDt,
+    );
+  }
+
   // Emit standard IBaseUse records for coordinates and root so layTrack/layRoot fold into cubics.
   const pace = { type: "keyed" as const };
   const placeKeys: IBaseKey[] = [];
@@ -621,13 +939,13 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
   const coordKeys = new Map<number, IBaseKey[]>();
   for (const c of allWrittenCoords) coordKeys.set(c, []);
 
-  for (let i: number = 0; i < dense.length; ++i) {
-    const s: ISolvedSample = dense[i]!;
+  for (let i: number = 0; i < finalSamples.length; ++i) {
+    const s: ISolvedSample = finalSamples[i]!;
     if (phasePose.writesRoot) {
       placeKeys.push({
         second: s.second,
         value: [s.root.position.x, s.root.position.y, s.root.position.z],
-        rate: null,
+        rate: s.rootRate === undefined ? null : [s.rootRate.x, s.rootRate.y, s.rootRate.z],
       });
       const q: number[] = [s.root.rotation.x, s.root.rotation.y, s.root.rotation.z, s.root.rotation.w];
       const prev: readonly number[] = attitudeKeys.at(-1)?.value ?? q;
@@ -716,6 +1034,16 @@ function interpolateSpec(
       readonly rollDeg: number;
       readonly yawDeg: number;
     }[];
+    readonly aims: readonly {
+      readonly link: number;
+      readonly target: IAutoMovieVector3;
+      readonly forward: IAutoMovieVector3;
+      readonly up: IAutoMovieVector3;
+      readonly pole: IAutoMovieVector3;
+      readonly offset: IAutoMovieVector3;
+      readonly twistDeg: number;
+      readonly weight: number;
+    }[];
   },
   b: typeof a,
   u: number,
@@ -760,18 +1088,63 @@ function interpolateSpec(
         yawDeg: ta.yawDeg + u * (tb.yawDeg - ta.yawDeg),
       });
     } else {
+      // Smoothstep easing on non-planted swing/reach targets gives zero vertical
+      // landing/liftoff velocity corners across adaptive midpoint splits.
+      const su: number = u * u * (3 - 2 * u);
       targets.push({
         chain: tb.chain,
         site: tb.site,
         mode: tb.mode,
         localPos: {
-          x: ta.localPos.x + u * (tb.localPos.x - ta.localPos.x),
-          y: ta.localPos.y + u * (tb.localPos.y - ta.localPos.y),
-          z: ta.localPos.z + u * (tb.localPos.z - ta.localPos.z),
+          x: ta.localPos.x + su * (tb.localPos.x - ta.localPos.x),
+          y: ta.localPos.y + su * (tb.localPos.y - ta.localPos.y),
+          z: ta.localPos.z + su * (tb.localPos.z - ta.localPos.z),
         },
-        pitchDeg: ta.pitchDeg + u * (tb.pitchDeg - ta.pitchDeg),
-        rollDeg: ta.rollDeg + u * (tb.rollDeg - ta.rollDeg),
-        yawDeg: ta.yawDeg + u * (tb.yawDeg - ta.yawDeg),
+        pitchDeg: ta.pitchDeg + su * (tb.pitchDeg - ta.pitchDeg),
+        rollDeg: ta.rollDeg + su * (tb.rollDeg - ta.rollDeg),
+        yawDeg: ta.yawDeg + su * (tb.yawDeg - ta.yawDeg),
+      });
+    }
+  }
+  const aims: {
+    readonly link: number;
+    readonly target: IAutoMovieVector3;
+    readonly forward: IAutoMovieVector3;
+    readonly up: IAutoMovieVector3;
+    readonly pole: IAutoMovieVector3;
+    readonly offset: IAutoMovieVector3;
+    readonly twistDeg: number;
+    readonly weight: number;
+  }[] = [];
+  for (let i: number = 0; i < b.aims.length; ++i) {
+    const ab = b.aims[i]!;
+    let aa: typeof ab | undefined;
+    for (let j: number = 0; j < a.aims.length; ++j) {
+      if (a.aims[j]!.link === ab.link) {
+        aa = a.aims[j]!;
+        break;
+      }
+    }
+    if (aa === undefined) {
+      aims.push({ ...ab, weight: u * ab.weight });
+    } else {
+      aims.push({
+        link: ab.link,
+        target: {
+          x: aa.target.x + u * (ab.target.x - aa.target.x),
+          y: aa.target.y + u * (ab.target.y - aa.target.y),
+          z: aa.target.z + u * (ab.target.z - aa.target.z),
+        },
+        forward: ab.forward,
+        up: ab.up,
+        pole: ab.pole,
+        offset: {
+          x: aa.offset.x + u * (ab.offset.x - aa.offset.x),
+          y: aa.offset.y + u * (ab.offset.y - aa.offset.y),
+          z: aa.offset.z + u * (ab.offset.z - aa.offset.z),
+        },
+        twistDeg: aa.twistDeg + u * (ab.twistDeg - aa.twistDeg),
+        weight: aa.weight + u * (ab.weight - aa.weight),
       });
     }
   }
@@ -781,7 +1154,380 @@ function interpolateSpec(
     rootInSupport: { position: pos, rotation: rot },
     channels: [],
     targets,
+    aims,
   };
+}
+
+/** Infer the symmetric lateral roll limit in degrees admitted by an upper chain joint. */
+function chainLateralLimitDeg(rig: IAutoMovieResolvedRig, upperLink: number): number {
+  const meta = rig.links[upperLink];
+  if (meta === undefined || meta.count === 0 || meta.joint < 0) return Infinity;
+  const joint = rig.rig.joints?.[meta.joint];
+  if (joint === undefined) return Infinity;
+  if (joint.motion.type === "ball") {
+    const c0 = rig.coordinates[meta.first]!;
+    const c1 = rig.coordinates[meta.first + 1]!;
+    return Math.min(
+      Math.abs(c0.least),
+      Math.abs(c0.most),
+      Math.abs(c1.least),
+      Math.abs(c1.most),
+    );
+  }
+  let best: number = 0;
+  for (let i: number = 0; i < joint.motion.axes.length; ++i) {
+    const ax = joint.motion.axes[i]!;
+    if (ax.motion !== "turn") continue;
+    if (Math.abs(ax.direction.z) > 0.5) {
+      const c = rig.coordinates[meta.first + i]!;
+      const lim: number = Math.min(Math.abs(c.least), Math.abs(c.most));
+      if (lim > best) best = lim;
+    }
+  }
+  return best;
+}
+
+interface IBlendSample {
+  readonly second: number;
+  readonly root: IAutoMovieRigidTransform;
+  readonly rootRate?: IAutoMovieVector3;
+  readonly values: Float64Array;
+  readonly rates: ReadonlyMap<number, number>;
+}
+
+/** Compute Fritsch-Carlson monotone Hermite value and derivative at `u in [0, 1]` on span `[a, b]`. */
+function evalMonotoneHermite(
+  dtPrev: number,
+  vPrev: number,
+  vA: number,
+  dt: number,
+  vB: number,
+  dtNext: number,
+  vNext: number,
+  rateA: number | undefined,
+  rateB: number | undefined,
+  u: number,
+): { readonly value: number; readonly rate: number } {
+  if (dt <= 1e-12) return { value: vA, rate: 0 };
+  const sCur: number = (vB - vA) / dt;
+  let mA: number;
+  if (rateA !== undefined) {
+    mA = rateA;
+  } else if (dtPrev > 0) {
+    const sPrev: number = (vA - vPrev) / dtPrev;
+    if (sPrev * sCur <= 0) {
+      mA = 0;
+    } else {
+      const avg: number = (sPrev * dt + sCur * dtPrev) / (dtPrev + dt);
+      const cap: number = 3 * Math.min(Math.abs(sPrev), Math.abs(sCur));
+      mA = avg > cap ? cap : avg < -cap ? -cap : avg;
+    }
+  } else {
+    mA = 0;
+  }
+  let mB: number;
+  if (rateB !== undefined) {
+    mB = rateB;
+  } else if (dtNext > 0) {
+    const sNext: number = (vNext - vB) / dtNext;
+    if (sCur * sNext <= 0) {
+      mB = 0;
+    } else {
+      const avg: number = (sCur * dtNext + sNext * dt) / (dt + dtNext);
+      const cap: number = 3 * Math.min(Math.abs(sCur), Math.abs(sNext));
+      mB = avg > cap ? cap : avg < -cap ? -cap : avg;
+    }
+  } else {
+    mB = 0;
+  }
+  const u2: number = u * u;
+  const u3: number = u2 * u;
+  const h00: number = 2 * u3 - 3 * u2 + 1;
+  const h10: number = u3 - 2 * u2 + u;
+  const h01: number = -2 * u3 + 3 * u2;
+  const h11: number = u3 - u2;
+  const dh00: number = 6 * u2 - 6 * u;
+  const dh10: number = 3 * u2 - 4 * u + 1;
+  const dh01: number = -6 * u2 + 6 * u;
+  const dh11: number = 3 * u2 - 2 * u;
+  return {
+    value: h00 * vA + h10 * dt * mA + h01 * vB + h11 * dt * mB,
+    rate: (dh00 * vA + dh01 * vB) / dt + dh10 * mA + dh11 * mB,
+  };
+}
+
+/** Sample a sorted list of solved samples at an arbitrary interior time `t` using C1 monotone cubic Hermite interpolation matching `keyedWay`. */
+function sampleTrajectoryAt(
+  samples: readonly IBlendSample[],
+  t: number,
+  writtenCoords: ReadonlySet<number>,
+): {
+  readonly root: IAutoMovieRigidTransform;
+  readonly rootRate: IAutoMovieVector3;
+  readonly values: Float64Array;
+  readonly rates: Map<number, number>;
+} {
+  let idx: number = 0;
+  while (idx + 1 < samples.length - 1 && samples[idx + 1]!.second < t) ++idx;
+  const prev: IBlendSample | null = idx > 0 ? samples[idx - 1]! : null;
+  const a: IBlendSample = samples[idx]!;
+  const b: IBlendSample = samples[Math.min(idx + 1, samples.length - 1)]!;
+  const next: IBlendSample | null = idx + 2 < samples.length ? samples[idx + 2]! : null;
+  const dt: number = b.second - a.second;
+  const dtPrev: number = prev !== null ? a.second - prev.second : 0;
+  const dtNext: number = next !== null ? next.second - b.second : 0;
+  const u: number = dt > 1e-12 ? Math.max(0, Math.min(1, (t - a.second) / dt)) : 0;
+  const rx = evalMonotoneHermite(
+    dtPrev, prev?.root.position.x ?? a.root.position.x, a.root.position.x,
+    dt, b.root.position.x, dtNext, next?.root.position.x ?? b.root.position.x,
+    a.rootRate?.x, b.rootRate?.x, u,
+  );
+  const ry = evalMonotoneHermite(
+    dtPrev, prev?.root.position.y ?? a.root.position.y, a.root.position.y,
+    dt, b.root.position.y, dtNext, next?.root.position.y ?? b.root.position.y,
+    a.rootRate?.y, b.rootRate?.y, u,
+  );
+  const rz = evalMonotoneHermite(
+    dtPrev, prev?.root.position.z ?? a.root.position.z, a.root.position.z,
+    dt, b.root.position.z, dtNext, next?.root.position.z ?? b.root.position.z,
+    a.rootRate?.z, b.rootRate?.z, u,
+  );
+  const root: IAutoMovieRigidTransform = {
+    position: { x: rx.value, y: ry.value, z: rz.value },
+    rotation: slerp(a.root.rotation, b.root.rotation, u),
+  };
+  const rootRate: IAutoMovieVector3 = { x: rx.rate, y: ry.rate, z: rz.rate };
+  const values: Float64Array = a.values.slice();
+  const rates = new Map<number, number>();
+  for (const c of writtenCoords) {
+    const va: number = a.values[c]!;
+    const vb: number = b.values[c]!;
+    const ev = evalMonotoneHermite(
+      dtPrev, prev !== null ? prev.values[c]! : va, va,
+      dt, vb, dtNext, next !== null ? next.values[c]! : vb,
+      a.rates.get(c), b.rates.get(c), u,
+    );
+    values[c] = ev.value;
+    rates.set(c, ev.rate);
+  }
+  return { root, rootRate, values, rates };
+}
+
+/**
+ * Apply UE 5.8 overshoot-free quintic inertialization at entry (`t0 .. t0 + blendIn`),
+ * decaying any incoming coordinate or root offset smoothly into the unblended phasePose.
+ */
+function applyQuinticBlendIn(
+  samples: readonly IBlendSample[],
+  rig: IAutoMovieResolvedRig,
+  writtenCoords: ReadonlySet<number>,
+  incomingValues: Float64Array,
+  incomingRoot: IAutoMovieRigidTransform,
+  blendIn: number,
+  minDt: number,
+): IBlendSample[] {
+  const first: IBlendSample = samples[0]!;
+  const last: IBlendSample = samples[samples.length - 1]!;
+  const t0: number = first.second;
+  const dur: number = Math.min(blendIn, last.second - t0);
+  if (dur <= minDt) return samples.slice();
+
+  const coordPolys = new Map<number, warpApproachCubic.IInertializer>();
+  for (const c of writtenCoords) {
+    const x0: number = incomingValues[c]! - first.values[c]!;
+    if (Math.abs(x0) > 1e-9) {
+      coordPolys.set(c, warpApproachCubic.inertialize(x0, 0, dur));
+    }
+  }
+  const rx0: number = incomingRoot.position.x - first.root.position.x;
+  const ry0: number = incomingRoot.position.y - first.root.position.y;
+  const rz0: number = incomingRoot.position.z - first.root.position.z;
+  const hasRootOffset: boolean = Math.abs(rx0) > 1e-9 || Math.abs(ry0) > 1e-9 || Math.abs(rz0) > 1e-9;
+  const rootPolys = hasRootOffset
+    ? {
+        x: warpApproachCubic.inertialize(rx0, 0, dur),
+        y: warpApproachCubic.inertialize(ry0, 0, dur),
+        z: warpApproachCubic.inertialize(rz0, 0, dur),
+      }
+    : null;
+  if (coordPolys.size === 0 && rootPolys === null) return samples.slice();
+
+  const tEndIn: number = t0 + dur;
+  const knotTimes: number[] = [t0];
+  for (const u of [0.25, 0.5, 0.75, 1.0]) knotTimes.push(t0 + u * dur);
+  for (let i: number = 1; i < samples.length; ++i) {
+    const sec: number = samples[i]!.second;
+    if (sec < tEndIn - 1e-9) knotTimes.push(sec);
+  }
+  knotTimes.sort((a: number, b: number): number => a - b);
+  const uniqueTimes: number[] = [];
+  for (let i: number = 0; i < knotTimes.length; ++i) {
+    const sec: number = knotTimes[i]!;
+    if (uniqueTimes.length === 0 || sec - uniqueTimes[uniqueTimes.length - 1]! > 1e-9) {
+      uniqueTimes.push(sec);
+    }
+  }
+
+  const out: IBlendSample[] = [];
+  for (let i: number = 0; i < uniqueTimes.length; ++i) {
+    const sec: number = uniqueTimes[i]!;
+    const tau: number = sec - t0;
+    const base = sampleTrajectoryAt(samples, sec, writtenCoords);
+    const values: Float64Array = base.values.slice();
+    const rates = new Map<number, number>();
+    for (const [c, poly] of coordPolys) {
+      const { value: dx, rate: dr } = warpApproachCubic.evaluateInertializer(poly, tau);
+      const coord = rig.coordinates[c]!;
+      const raw: number = base.values[c]! + dx;
+      const clamped: number = raw < coord.least ? coord.least : raw > coord.most ? coord.most : raw;
+      values[c] = clamped;
+      if (clamped === raw && tau > 1e-9 && tau < dur - 1e-9) {
+        rates.set(c, (base.rates.get(c) ?? 0) + dr);
+      }
+    }
+    let root: IAutoMovieRigidTransform = base.root;
+    let rootRate: IAutoMovieVector3 | undefined;
+    if (rootPolys !== null) {
+      const ex = warpApproachCubic.evaluateInertializer(rootPolys.x, tau);
+      const ey = warpApproachCubic.evaluateInertializer(rootPolys.y, tau);
+      const ez = warpApproachCubic.evaluateInertializer(rootPolys.z, tau);
+      root = {
+        position: {
+          x: base.root.position.x + ex.value,
+          y: base.root.position.y + ey.value,
+          z: base.root.position.z + ez.value,
+        },
+        rotation: base.root.rotation,
+      };
+      if (tau > 1e-9 && tau < dur - 1e-9) {
+        rootRate = {
+          x: base.rootRate.x + ex.rate,
+          y: base.rootRate.y + ey.rate,
+          z: base.rootRate.z + ez.rate,
+        };
+      }
+    }
+    out.push({
+      second: sec,
+      root,
+      ...(rootRate !== undefined ? { rootRate } : {}),
+      values,
+      rates,
+    });
+  }
+  for (let i: number = 0; i < samples.length; ++i) {
+    if (samples[i]!.second > tEndIn + 1e-9) out.push(samples[i]!);
+  }
+  return out;
+}
+
+/**
+ * Apply UE 5.8 overshoot-free quintic inertialization at release (`tEnd - blendOut .. tEnd`),
+ * smoothly settling coordinates and root motion to exact target pose with zero exit velocity.
+ */
+function applyQuinticBlendOut(
+  samples: readonly IBlendSample[],
+  rig: IAutoMovieResolvedRig,
+  writtenCoords: ReadonlySet<number>,
+  writesRoot: boolean,
+  blendOut: number,
+  minDt: number,
+): IBlendSample[] {
+  const first: IBlendSample = samples[0]!;
+  const last: IBlendSample = samples[samples.length - 1]!;
+  const tEnd: number = last.second;
+  const tRelease: number = Math.max(first.second, tEnd - blendOut);
+  const durOut: number = tEnd - tRelease;
+  if (durOut <= minDt) return samples.slice();
+
+  const atRelease = sampleTrajectoryAt(samples, tRelease, writtenCoords);
+  const coordPolys = new Map<number, warpApproachCubic.IInertializer>();
+  for (const c of writtenCoords) {
+    const x0: number = atRelease.values[c]! - last.values[c]!;
+    const v0: number = atRelease.rates.get(c) ?? 0;
+    if (Math.abs(x0) > 1e-9) {
+      coordPolys.set(c, warpApproachCubic.inertialize(x0, v0, durOut));
+    }
+  }
+  const rootPolys = writesRoot
+    ? {
+        x: warpApproachCubic.inertialize(atRelease.root.position.x - last.root.position.x, atRelease.rootRate.x, durOut),
+        y: warpApproachCubic.inertialize(atRelease.root.position.y - last.root.position.y, atRelease.rootRate.y, durOut),
+        z: warpApproachCubic.inertialize(atRelease.root.position.z - last.root.position.z, atRelease.rootRate.z, durOut),
+      }
+    : null;
+  const unitEase = warpApproachCubic.inertialize(1, 0, durOut);
+
+  const out: IBlendSample[] = [];
+  for (let i: number = 0; i < samples.length; ++i) {
+    if (samples[i]!.second < tRelease - 1e-9) out.push(samples[i]!);
+  }
+  // Exact entry knot at tRelease preserving C1 continuity from the preceding motion.
+  const releaseRates = new Map<number, number>();
+  for (const [c, poly] of coordPolys) {
+    releaseRates.set(c, warpApproachCubic.evaluateInertializer(poly, 0).rate);
+  }
+  const releaseRootRate: IAutoMovieVector3 | undefined = rootPolys !== null
+    ? {
+        x: rootPolys.x.duration > 0 ? warpApproachCubic.evaluateInertializer(rootPolys.x, 0).rate : 0,
+        y: rootPolys.y.duration > 0 ? warpApproachCubic.evaluateInertializer(rootPolys.y, 0).rate : 0,
+        z: rootPolys.z.duration > 0 ? warpApproachCubic.evaluateInertializer(rootPolys.z, 0).rate : 0,
+      }
+    : undefined;
+  out.push({
+    second: tRelease,
+    root: atRelease.root,
+    ...(releaseRootRate !== undefined ? { rootRate: releaseRootRate } : {}),
+    values: atRelease.values,
+    rates: releaseRates,
+  });
+
+  // Sample overshoot-free quintic decay knots across (tRelease, tEnd] with exact rates.
+  for (const u of [0.25, 0.5, 0.75, 1.0]) {
+    const tau: number = u * durOut;
+    const sec: number = u === 1.0 ? tEnd : tRelease + tau;
+    const values: Float64Array = last.values.slice();
+    const rates = new Map<number, number>();
+    for (const c of writtenCoords) {
+      const poly = coordPolys.get(c);
+      if (poly === undefined || poly.duration <= 0) {
+        values[c] = last.values[c]!;
+        rates.set(c, 0);
+        continue;
+      }
+      const { value: dx, rate: dr } = warpApproachCubic.evaluateInertializer(poly, tau);
+      const coord = rig.coordinates[c]!;
+      const raw: number = last.values[c]! + dx;
+      const clamped: number = raw < coord.least ? coord.least : raw > coord.most ? coord.most : raw;
+      values[c] = clamped;
+      rates.set(c, clamped === raw ? dr : 0);
+    }
+    let root: IAutoMovieRigidTransform = last.root;
+    let rootRate: IAutoMovieVector3 | undefined;
+    if (rootPolys !== null) {
+      const ex = warpApproachCubic.evaluateInertializer(rootPolys.x, tau);
+      const ey = warpApproachCubic.evaluateInertializer(rootPolys.y, tau);
+      const ez = warpApproachCubic.evaluateInertializer(rootPolys.z, tau);
+      const alpha: number = 1 - warpApproachCubic.evaluateInertializer(unitEase, tau).value;
+      root = {
+        position: {
+          x: last.root.position.x + ex.value,
+          y: last.root.position.y + ey.value,
+          z: last.root.position.z + ez.value,
+        },
+        rotation: slerp(atRelease.root.rotation, last.root.rotation, alpha),
+      };
+      rootRate = { x: ex.rate, y: ey.rate, z: ez.rate };
+    }
+    out.push({
+      second: sec,
+      root,
+      ...(rootRate !== undefined ? { rootRate } : {}),
+      values,
+      rates,
+    });
+  }
+  return out;
 }
 
 function cubicMidpoint(

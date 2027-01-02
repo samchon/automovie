@@ -135,4 +135,42 @@ describe("softminCeiling", (): void => {
     );
     assert.ok(Math.abs(multiY - 0.7) < 1e-12);
   });
+
+  test("chainCeiling and pelvisRollRad distribute uneven reach ceilings smoothly and strictly within limits", (): void => {
+    const rootPos = { x: 0, y: 1.4, z: 0 };
+    const leftCap: number = softminCeiling.chainCeiling(
+      rootPos,
+      { hipOffset: { x: 0.1, y: -0.5, z: 0 }, target: { x: 0.1, y: 0.24, z: 0 }, reach: 0.84 },
+      0.008,
+    );
+    const rightCap: number = softminCeiling.chainCeiling(
+      rootPos,
+      { hipOffset: { x: -0.1, y: -0.5, z: 0 }, target: { x: -0.1, y: 0.06, z: 0 }, reach: 0.84 },
+      0.008,
+    );
+    assert.ok(Math.abs((leftCap - rightCap) - 0.18) < 1e-12);
+
+    const limitRad: number = (10 * Math.PI) / 180;
+    const hipSpan: number = 0.2;
+
+    // Equal ceilings, zero limit, or zero hip span yield exact zero roll.
+    assert.equal(softminCeiling.pelvisRollRad(1.5, 1.5, hipSpan, limitRad), 0);
+    assert.equal(softminCeiling.pelvisRollRad(1.7, 1.5, hipSpan, 0), 0);
+    assert.equal(softminCeiling.pelvisRollRad(1.7, 1.5, 0, limitRad), 0);
+
+    // Odd symmetry and strict monotonic saturation strictly inside (-limitRad, +limitRad).
+    let prev: number = 0;
+    for (const diff of [0.002, 0.01, 0.05, 0.18, 0.5, 2.0]) {
+      const pos: number = softminCeiling.pelvisRollRad(1.0 + diff, 1.0, hipSpan, limitRad);
+      const neg: number = softminCeiling.pelvisRollRad(1.0, 1.0 + diff, hipSpan, limitRad);
+      assert.ok(pos > prev && pos < limitRad, `roll out of (prev, limit) for diff=${diff}: ${pos}`);
+      assert.ok(Math.abs(pos + neg) < 1e-15, "pelvisRollRad must be strictly odd");
+      prev = pos;
+    }
+
+    // Small-step first-order slope matches raw atan2(diff, hipSpan) -> diff / hipSpan.
+    const tinyDiff: number = 1e-5;
+    const tinyRoll: number = softminCeiling.pelvisRollRad(1.0 + tinyDiff, 1.0, hipSpan, limitRad);
+    assert.ok(Math.abs(tinyRoll - tinyDiff / hipSpan) < 1e-9);
+  });
 });

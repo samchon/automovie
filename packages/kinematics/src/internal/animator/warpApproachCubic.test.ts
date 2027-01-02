@@ -190,5 +190,14 @@ describe("warpApproachCubic", (): void => {
       warpApproachCubic.evaluateInertializer(poly, 0),
     );
     assert.deepEqual(warpApproachCubic.evaluateInertializer(poly, poly.duration + 1), { value: 0, rate: 0 });
+
+    // Arbitrary-order evaluation parity (forward, reverse, shuffled) matches direct evaluation bit-for-bit.
+    const probeTimes: readonly number[] = [0.35, 0.05, 0.2, 0.0, 0.4, 0.12, 0.28, 0.2];
+    const baseline = probeTimes.map((t) => warpApproachCubic.evaluateInertializer(poly, t));
+    for (let i: number = probeTimes.length - 1; i >= 0; --i) {
+      const again = warpApproachCubic.evaluateInertializer(poly, probeTimes[i]!);
+      assert.ok(Object.is(again.value, baseline[i]!.value));
+      assert.ok(Object.is(again.rate, baseline[i]!.rate));
+    }
   });
 });
