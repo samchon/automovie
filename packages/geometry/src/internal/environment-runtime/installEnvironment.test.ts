@@ -939,14 +939,31 @@ test("isolates shared base warnings from driven pose-preparation warnings and di
     path: "door.pose",
     sources: [],
   };
-  const runBuilding = (drivenFirst: boolean) => {
+  const runBuilding = (drivenFirst: boolean, values?: Record<string, number> | null) => {
     let prepareCalls: number = 0;
+    let membershipReads = 0;
+    const states: unknown[] = [];
+    const joints = [{
+      id: "hinge",
+      parent: null,
+      kind: "hinge",
+      rest: identity(),
+      parts: ["leaf"],
+      axes: [{ channel: "angle", direction: { x: 0, y: 1, z: 0 }, unit: "deg", home: 0, range: [0, 90] }],
+    }];
+    const map = joints.map;
+    Object.defineProperty(joints, "map", {
+      get() {
+        ++membershipReads;
+        return map;
+      },
+    });
     const drivenOpening = {
       id: "open_a",
       fill: {
         type: "model",
         model: { type: "reference", target: "model", id: "door" },
-        values: { hinge: 10 },
+        ...(values === null ? {} : { values: values ?? { hinge: 10 } }),
       },
     };
     const idleOpening = {
@@ -988,14 +1005,7 @@ test("isolates shared base warnings from driven pose-preparation warnings and di
           : demand.type === "fixedParts"
             ? []
             : demand.type === "joints"
-              ? [{
-                  id: "hinge",
-                  parent: null,
-                  kind: "hinge",
-                  rest: identity(),
-                  parts: ["leaf"],
-                  axes: [{ channel: "angle", direction: { x: 0, y: 1, z: 0 }, unit: "deg", home: 0, range: [0, 90] }],
-                }]
+              ? joints
               : demand.type === "statedRig"
                 ? null
                 : { leaf: [] };
@@ -1007,7 +1017,10 @@ test("isolates shared base warnings from driven pose-preparation warnings and di
         ++prepareCalls;
         return {
           success: true as const,
-          value: { read: () => ({ success: true as const, value: null }) },
+          value: { read: ({ state }: { state: unknown }) => {
+            states.push(state);
+            return { success: true as const, value: null };
+          } },
           warnings: [prepWarn],
         };
       },
@@ -1026,8 +1039,18 @@ test("isolates shared base warnings from driven pose-preparation warnings and di
       run: (_site: unknown, ask: (context: unknown) => unknown) => ask(ctx),
     } as unknown as IAutoMovieCompilerRequest;
     const res = environmentInput(req, { target: "environment", id: "yard" });
-    return { res, prepareCalls };
+    return { res, prepareCalls, membershipReads, states };
   };
+
+  const idle = runBuilding(false, null);
+  assert.ok(idle.res.success);
+  assert.deepEqual([idle.membershipReads, idle.prepareCalls, idle.states], [0, 0, []]);
+  const empty = runBuilding(false, {});
+  assert.ok(empty.res.success);
+  assert.deepEqual([empty.membershipReads, empty.prepareCalls, empty.states], [0, 2, [{}, {}]]);
+  const driven = runBuilding(false, { unknown: 3, hinge: 17 });
+  assert.ok(driven.res.success);
+  assert.deepEqual([driven.membershipReads, driven.states], [2, [{ hinge: [17] }, { hinge: [17] }]]);
 
   for (const drivenFirst of [true, false]) {
     const { res, prepareCalls } = runBuilding(drivenFirst);

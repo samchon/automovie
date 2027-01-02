@@ -250,8 +250,19 @@ export function installStaging(
     (context, staging) => {
       return resolveStagingRidingSupports({
         staging,
-        readEnvironment: (envId, envScope) =>
-          readEnvironmentDecl(context, envId, envScope),
+        readEnvironment: (envId, envScope) => {
+          const { store } = database;
+          // Keep the complete read sequence when it can be charged, observed or replayed.
+          if (
+            store.activeTrial || store.observe || store.traces.length || store.archive || store.shared ||
+            !activeRequest || !("withPlan" in activeRequest.run) || (activeRequest.run as IBinding).pinned
+          )
+            return readEnvironmentDecl(context, envId, envScope);
+          const node = context.member("environment", envId, envScope);
+          if (!node?.field("entries")?.value) return undefined;
+          const space = node.field("space")?.value;
+          return space ? detachEnvironmentData({ space }) : undefined;
+        },
         resolveSpace: (space) =>
           openPartModelQueries(registry).space(context, {
             space,
@@ -507,6 +518,9 @@ function nameModel(
 function detachEnvironmentData(
   input: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration>,
 ): IAutoMovieEnvironmentDeclaration;
+function detachEnvironmentData(
+  input: IAutoMovieCompilerQueryContext.IData<Pick<IAutoMovieEnvironmentDeclaration, "space">>,
+): Pick<IAutoMovieEnvironmentDeclaration, "space">;
 function detachEnvironmentData(input: unknown): unknown {
   return AutoMovieGeometryPlainContentOperations.copyPlainContent(input);
 }
