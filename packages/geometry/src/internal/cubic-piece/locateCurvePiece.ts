@@ -1,7 +1,7 @@
 import type { AutoMovieCompilerSide } from "@automovie/interface";
 
 import type { ICurveSpot } from "./ICurveSpot";
-import { locateCurvePass } from "./locateCurvePass";
+import { locateShiftedPass } from "./locateShiftedPass";
 
 /**
  * Find the piece of a curve that holds at a second as seen from one side.
@@ -40,7 +40,7 @@ export function locateCurvePiece(
       outside: true,
     };
 
-  const pass: number = passes === 1 ? 0 : locateCurvePass(times, second, side, passes);
+  const pass: number = passes === 1 ? 0 : locateShiftedPass(firstTime, period, second, side, passes);
   // Keep the addition on the knot side of the comparison. Subtracting
   // the shift from the query can change which piece owns a rounded knot.
   // Each piece can have a finite duration even when the whole period overflows.
