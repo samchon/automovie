@@ -15,6 +15,7 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { AutoMovieArchetypeBar } from "../../../primitives/shapes/AutoMovieArchetypeBar";
+import { AutoMovieArchetypeSketch } from "../../../primitives/shapes/AutoMovieArchetypeSketch";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
 import type { AutoMovieArchetypeFryingPan } from "../../../templates/props/AutoMovieArchetypeFryingPan";
 
@@ -83,7 +84,7 @@ export function declareFryingPanPart(
     AutoMovieArchetypeMeasure.product([0.5, floorDiameter]),
     wall,
   ]);
-  const wallAt = (share: number): Measure =>
+  const wallAt = (share: Measure): Measure =>
     AutoMovieArchetypeMeasure.sum([
       foot,
       AutoMovieArchetypeMeasure.product([share, AutoMovieArchetypeMeasure.difference(rim, foot)]),
@@ -98,7 +99,7 @@ export function declareFryingPanPart(
     AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.difference(rim, wall), handleLength]),
     fromZ,
   );
-  const heldShare: number = 1 - build.tang;
+  const heldShare: Measure = AutoMovieArchetypeMeasure.difference(1, build.tang);
   const lineLen: Measure = AutoMovieArchetypeMeasure.sqrt(
     AutoMovieArchetypeMeasure.sum([
       AutoMovieArchetypeMeasure.product([reachZ, reachZ]),
@@ -124,7 +125,9 @@ export function declareFryingPanPart(
     AutoMovieArchetypeMeasure.sum([bracketFromY, bracketToY]),
   ]);
   const bracketThickness: Measure = AutoMovieArchetypeMeasure.product([build.bracketDepth, wall]);
-  const bracketZ: Measure = wallAt(0.5 * (build.bracket.from + build.bracket.to));
+  const bracketZ: Measure = wallAt(
+    AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([build.bracket.from, build.bracket.to])]),
+  );
   const handleBracket: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: handleWidth, height: bracketHeight, depth: bracketThickness },
@@ -154,14 +157,36 @@ export function declareFryingPanPart(
   });
 
   const handleOffset: Measure = AutoMovieArchetypeMeasure.product([
-    -(build.tang + 0.5 * heldShare),
+    -1,
+    AutoMovieArchetypeMeasure.sum([
+      build.tang,
+      AutoMovieArchetypeMeasure.product([0.5, heldShare]),
+    ]),
     lineLen,
   ]);
+  const handleSection = (
+    y: Measure,
+    scale: number,
+  ): AutoMovieArchetypeSketch.ISection => {
+    const hx: Measure = AutoMovieArchetypeMeasure.product([0.5, scale, handleWidth]);
+    const hz: Measure = AutoMovieArchetypeMeasure.product([0.5, scale, handleThickness]);
+    return AutoMovieArchetypeSketch.section<string>(y, [
+      { point: [AutoMovieArchetypeMeasure.product([-1, hx]), AutoMovieArchetypeMeasure.product([-1, hz])], corner: true },
+      { point: [hx, AutoMovieArchetypeMeasure.product([-1, hz])], corner: true },
+      { point: [hx, hz], corner: true },
+      { point: [AutoMovieArchetypeMeasure.product([-1, hx]), hz], corner: true },
+    ]);
+  };
   const handleLeaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {
       shape: { type: "box", width: handleWidth, height: gripLen, depth: handleThickness },
       ...matter("wood", allocated, palette.handle),
     },
+    drawing: AutoMovieArchetypeSketch.loft<string>([
+      handleSection(AutoMovieArchetypeMeasure.product([-0.5, gripLen]), build.ends.tang),
+      handleSection(0, 1),
+      handleSection(AutoMovieArchetypeMeasure.product([0.5, gripLen]), build.ends.tip),
+    ]),
     ports: {
       base: {
         frame: { type: "facing", xyz: [0, handleOffset, 0], out: [0, 1, 0], along: [1, 0, 0] },
@@ -342,7 +367,7 @@ export function declareFryingPanPart(
       ? []
       : [
           {
-            terms: { handleLength: heldShare },
+            terms: { handleLength: 1 - build.tang },
             minimum: build.hold,
             reason: "A whole hand fits on the handle beyond its tang.",
           },

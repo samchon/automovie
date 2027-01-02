@@ -151,11 +151,14 @@ export function declareBagPart(
     kg !== undefined && params.load !== undefined
       ? sum<string>(kg, params.load)
       : kg;
-  const assembly = declareObjectPart({
-    kg: totalKg,
-    ...joined,
-    pieces: paintedPieces,
-  });
+  const assembly: IAutoMoviePartAssembly = {
+    ...declareObjectPart({
+      kg: totalKg,
+      ...joined,
+      pieces: paintedPieces,
+    }),
+    acoustic: form.acoustic,
+  };
   const draw = buildBagDraw(params, form, size, build.wall, kg, isSpecimen);
   return draw === undefined ? assembly : { ...assembly, draw };
 }

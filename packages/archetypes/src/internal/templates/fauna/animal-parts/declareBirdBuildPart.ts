@@ -23,7 +23,7 @@ const SIDES = [
   ["right", -1],
 ] as const;
 
-const scaled = (f: number, v: PartMeasure): PartMeasure =>
+const scaled = (f: PartMeasure, v: PartMeasure): PartMeasure =>
   f === 0 ? 0 : AutoMovieArchetypeMeasure.product([f, v]);
 const diff = (a: PartMeasure, b: PartMeasure): PartMeasure =>
   AutoMovieArchetypeMeasure.difference(a, b);
@@ -31,6 +31,8 @@ const add = (a: PartMeasure, b: PartMeasure): PartMeasure =>
   AutoMovieArchetypeMeasure.sum([a, b]);
 const mul = (a: PartMeasure, b: PartMeasure): PartMeasure =>
   AutoMovieArchetypeMeasure.product([a, b]);
+const ratio = (a: PartMeasure, b: PartMeasure): PartMeasure =>
+  AutoMovieArchetypeMeasure.ratio(a, b);
 const neg = (v: PartMeasure): PartMeasure => AutoMovieArchetypeMeasure.product([-1, v]);
 
 /**
@@ -53,40 +55,46 @@ export function declareBirdBuildPart(
   const span: PartMeasure = input.span ?? 0.585;
   const massKg: PartMeasure = input.massKg ?? 0.3225;
 
-  const boneInv = 1 / build.boneLength;
-  const armShare = (build.humerus + build.ulna) * boneInv;
-  const armLen = scaled(armShare, length);
+  const armShare: PartMeasure = ratio(add(build.humerus, build.ulna), build.boneLength);
+  const armLen = mul(armShare, length);
   const trunkR = scaled(build.trunkRadius, length);
   const trunkHalf = scaled(build.trunkReach, length);
   const headR = scaled(build.headRadius, length);
-  const billAhead = build.neckReach + build.bill + build.headRadius;
-  const tailDepthShare = 1 - billAhead - 2 * build.trunkReach - build.tailRoot * build.trunkRadius;
-  const tailDepth = scaled(tailDepthShare, length);
+  const billAhead: PartMeasure = AutoMovieArchetypeMeasure.sum([build.neckReach, build.bill, build.headRadius]);
+  const tailDepthShare: PartMeasure = diff(
+    diff(diff(1, billAhead), mul(2, build.trunkReach)),
+    mul(build.tailRoot, build.trunkRadius),
+  );
+  const tailDepth = mul(tailDepthShare, length);
   const thickness = scaled(build.wingThickness, length);
   const legR = scaled(build.legRadius, length);
 
-  const aspectNum = typeof build.aspectRatio === "number" ? build.aspectRatio : 6.5;
-  const chordShare = 1 / aspectNum;
-  const armChord = scaled(build.armChord * chordShare, span);
-  const lead = scaled(build.leadShare * build.armChord * chordShare, span);
-  const tipChord = scaled(build.tipChord * chordShare, span);
+  const aspect: PartMeasure = typeof build.aspectRatio === "number" ? build.aspectRatio : 6.5;
+  const chordSpan: PartMeasure = ratio(span, aspect);
+  const armChord = mul(build.armChord, chordSpan);
+  const lead = mul(build.leadShare, armChord);
+  const tipChord = mul(build.tipChord, chordSpan);
   const aft = diff(armChord, lead);
 
-  const toeLen = scaled(build.middleToe * boneInv, length);
+  const toeLen = mul(ratio(build.middleToe, build.boneLength), length);
   const tibiaCos = AutoMovieArchetypeMeasure.cos(build.tibiaSlope);
   const tibiaSin = AutoMovieArchetypeMeasure.sin(build.tibiaSlope);
   const tarsusCos = AutoMovieArchetypeMeasure.cos(build.tarsusSlope);
   const tarsusSin = AutoMovieArchetypeMeasure.sin(build.tarsusSlope);
-  const tibiaY0 = mul(scaled(build.tibiaHidden * build.tibiotarsus * boneInv, length), tibiaCos);
-  const tibiaZ0 = mul(scaled(build.tibiaHidden * build.tibiotarsus * boneInv, length), tibiaSin);
-  const tibiaY1 = mul(scaled(-(1 - build.tibiaHidden) * build.tibiotarsus * boneInv, length), tibiaCos);
-  const tibiaZ1 = mul(scaled(-(1 - build.tibiaHidden) * build.tibiotarsus * boneInv, length), tibiaSin);
-  const shankDy = mul(scaled(-build.tarsometatarsus * boneInv, length), tarsusCos);
-  const shankDz = mul(scaled(build.tarsometatarsus * boneInv, length), tarsusSin);
+  const tibiaTotal: PartMeasure = mul(ratio(build.tibiotarsus, build.boneLength), length);
+  const tibiaHiddenLen: PartMeasure = mul(build.tibiaHidden, tibiaTotal);
+  const tibiaShownLen: PartMeasure = mul(neg(diff(1, build.tibiaHidden)), tibiaTotal);
+  const tibiaY0 = mul(tibiaHiddenLen, tibiaCos);
+  const tibiaZ0 = mul(tibiaHiddenLen, tibiaSin);
+  const tibiaY1 = mul(tibiaShownLen, tibiaCos);
+  const tibiaZ1 = mul(tibiaShownLen, tibiaSin);
+  const shankLen: PartMeasure = mul(ratio(build.tarsometatarsus, build.boneLength), length);
+  const shankDy = mul(neg(shankLen), tarsusCos);
+  const shankDz = mul(shankLen, tarsusSin);
 
   // Place trunk axis so the toes' lower faces (legR below their top) rest on y = 0.
-  const bellyDrop = add(scaled(-build.trunkRadius, length), add(tibiaY1, shankDy));
-  const trunkY = add(scaled(-1, bellyDrop), legR);
+  const bellyDrop = add(neg(trunkR), add(tibiaY1, shankDy));
+  const trunkY = add(neg(bellyDrop), legR);
 
   const trunkPorts: Record<string, ReturnType<typeof AutoMovieArchetypeLocalFrame.port>> = {
     base: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], IDENTITY_Q), "base"),
@@ -95,7 +103,7 @@ export function declareBirdBuildPart(
       "support",
     ),
     tailMount: AutoMovieArchetypeLocalFrame.port(
-      AutoMovieArchetypeLocalFrame.quaternion([0, 0, scaled(-(build.trunkReach + build.tailRoot * build.trunkRadius), length)], IDENTITY_Q),
+      AutoMovieArchetypeLocalFrame.quaternion([0, 0, neg(add(trunkHalf, mul(build.tailRoot, trunkR)))], IDENTITY_Q),
       "support",
     ),
   };
@@ -122,8 +130,8 @@ export function declareBirdBuildPart(
           shape: {
             type: "strut",
             radius: scaled(build.billRadius, length),
-            from: { part: null, offset: { x: 0, y: 0, z: scaled(build.billRoot * build.headRadius, length) } },
-            to: { part: null, offset: { x: 0, y: 0, z: scaled(build.headRadius + build.bill, length) } },
+            from: { part: null, offset: { x: 0, y: 0, z: mul(build.billRoot, headR) } },
+            to: { part: null, offset: { x: 0, y: 0, z: add(headR, scaled(build.bill, length)) } },
             round: true,
           },
           material: "keratin",
@@ -159,14 +167,14 @@ export function declareBirdBuildPart(
   const pairs: (readonly [string, string])[] = [];
 
   for (const [side, x] of SIDES) {
-    const shX = scaled(x * build.shoulderInset * build.trunkRadius, length);
-    const shY = scaled(build.shoulderRise * build.trunkRadius, length);
+    const shX = mul(x, mul(build.shoulderInset, trunkR));
+    const shY = mul(build.shoulderRise, trunkR);
     const shZ = scaled(build.shoulderAhead, length);
     const armWing = `${side}-arm-wing`;
     const handWing = `${side}-hand-wing`;
     const shJoint = `${side}Shoulder`;
     const wrJoint = `${side}Wrist`;
-    const handLen = diff(scaled(0.5 * x, span), scaled(x * (build.shoulderInset * build.trunkRadius + armShare), length));
+    const handLen = diff(mul(x, scaled(0.5, span)), mul(x, add(mul(build.shoulderInset, trunkR), armLen)));
 
     trunkPorts[`${shJoint}_from`] = AutoMovieArchetypeLocalFrame.port(
       AutoMovieArchetypeLocalFrame.facing([shX, shY, shZ], [0, 0, x], [x, 0, 0]),
@@ -182,11 +190,11 @@ export function declareBirdBuildPart(
         },
         ports: {
           base: AutoMovieArchetypeLocalFrame.port(
-            AutoMovieArchetypeLocalFrame.facing([scaled(-0.5 * x, armLen), 0, diff(scaled(0.5, armChord), lead)], [0, 0, x], [x, 0, 0]),
+            AutoMovieArchetypeLocalFrame.facing([mul(x, scaled(-0.5, armLen)), 0, diff(scaled(0.5, armChord), lead)], [0, 0, x], [x, 0, 0]),
             "base",
           ),
           wrist: AutoMovieArchetypeLocalFrame.port(
-            AutoMovieArchetypeLocalFrame.facing([scaled(0.5 * x, armLen), 0, diff(scaled(0.5, armChord), lead)], [0, x, 0], [x, 0, 0]),
+            AutoMovieArchetypeLocalFrame.facing([mul(x, scaled(0.5, armLen)), 0, diff(scaled(0.5, armChord), lead)], [0, x, 0], [x, 0, 0]),
             "support",
           ),
         },
@@ -231,8 +239,8 @@ export function declareBirdBuildPart(
     const knee = `${side}Knee`;
     const hock = `${side}Hock`;
     const foot = `${side}Foot`;
-    const hipX = scaled(x * build.legInset * build.trunkRadius, length);
-    const hipY = scaled(-build.trunkRadius, length);
+    const hipX = mul(x, mul(build.legInset, trunkR));
+    const hipY = neg(trunkR);
     const lateral = { x: 1, y: 0, z: 0 };
 
     trunkPorts[`${knee}_from`] = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([hipX, hipY, 0], IDENTITY_Q), "support");
@@ -296,20 +304,20 @@ export function declareBirdBuildPart(
         },
       }),
     );
-    const straight = build.tibiaSlope + build.tarsusSlope;
+    const straight: PartMeasure = add(build.tibiaSlope, build.tarsusSlope);
     joins[knee] = AutoMovieArchetypePart.ball(AutoMovieArchetypePart.ref("trunk", `${knee}_from`), AutoMovieArchetypePart.ref(tibia, "base"), {
       axis: { x: 0, y: neg(tibiaCos), z: neg(tibiaSin) },
       side: lateral,
-      x: { range: { least: -0.5 * build.kneeFlexion, most: 0.5 * build.kneeFlexion }, rest: 0 },
-      y: { range: { least: -0.5 * build.kneeAbduction, most: 0.5 * build.kneeAbduction }, rest: 0 },
-      twist: { range: { least: -0.5 * build.kneeTwist, most: 0.5 * build.kneeTwist }, rest: 0 },
+      x: { range: { least: scaled(-0.5, build.kneeFlexion), most: scaled(0.5, build.kneeFlexion) }, rest: 0 },
+      y: { range: { least: scaled(-0.5, build.kneeAbduction), most: scaled(0.5, build.kneeAbduction) }, rest: 0 },
+      twist: { range: { least: scaled(-0.5, build.kneeTwist), most: scaled(0.5, build.kneeTwist) }, rest: 0 },
     });
     joins[hock] = AutoMovieArchetypePart.ball(AutoMovieArchetypePart.ref(tibia, "hock"), AutoMovieArchetypePart.ref(shank, "base"), {
       axis: { x: 0, y: neg(tarsusCos), z: tarsusSin },
       side: lateral,
-      x: { range: { least: straight - build.hockFlexion, most: straight }, rest: 0 },
+      x: { range: { least: diff(straight, build.hockFlexion), most: straight }, rest: 0 },
       y: { range: { least: 0, most: 0 }, rest: 0 },
-      twist: { range: { least: -0.5 * build.hockTwist, most: 0.5 * build.hockTwist }, rest: 0 },
+      twist: { range: { least: scaled(-0.5, build.hockTwist), most: scaled(0.5, build.hockTwist) }, rest: 0 },
     });
     joins[foot] = AutoMovieArchetypePart.ball(AutoMovieArchetypePart.ref(shank, "foot"), AutoMovieArchetypePart.ref(toes, "base"), {
       axis: { x: 0, y: 0, z: 1 },

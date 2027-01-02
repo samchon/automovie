@@ -14,7 +14,6 @@ export const CARGO_POD_BUILD: AutoMovieArchetypeCargoPod.IBuild = {
     thickness: 0.014,
     length: 0.4,
     standoff: 0.04,
-    closest: 0.13,
     inset: 0.1,
     posts: 0.8,
   },

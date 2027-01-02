@@ -59,6 +59,7 @@ export function buildAssembly(input: {
   readonly groups?: IAutoMoviePartAssembly["groups"];
   readonly totalKg?: Measure;
   readonly rig?: IAutoMoviePartAssembly["rig"];
+  readonly draw?: IAutoMoviePartAssembly["draw"];
 }): IAutoMoviePartAssembly {
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const framePorts: Record<string, IAutoMoviePartPort> = {
@@ -152,5 +153,6 @@ export function buildAssembly(input: {
     ...(input.groups === undefined ? {} : { groups: input.groups }),
     ...(input.totalKg === undefined ? {} : { totalKg: input.totalKg }),
     ...(input.rig === undefined ? {} : { rig: input.rig }),
+    ...(input.draw === undefined ? {} : { draw: input.draw }),
   });
 }

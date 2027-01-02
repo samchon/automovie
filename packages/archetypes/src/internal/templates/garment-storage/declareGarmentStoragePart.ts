@@ -129,7 +129,7 @@ function hanger(
     [0, 0, -1],
   );
 
-  const place = (sign: 1 | -1, out: number, fall: number): Point => [
+  const place = (sign: 1 | -1, out: Measure, fall: Measure): Point => [
     AutoMovieArchetypeMeasure.product([sign, AutoMovieArchetypeMeasure.product([out, half])]),
     AutoMovieArchetypeMeasure.difference(joint, AutoMovieArchetypeMeasure.product([fall, drop])),
     0,
@@ -199,7 +199,11 @@ function hanger(
     radius: barY,
   }));
   const shoulderAt = (sign: 1 | -1): Point => {
-    const mid = place(sign, 0.5 * (inner.out + outer.out), 0.5 * (inner.fall + outer.fall));
+    const mid = place(
+      sign,
+      AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([inner.out, outer.out])]),
+      AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([inner.fall, outer.fall])]),
+    );
     return [
       AutoMovieArchetypeMeasure.sum([mid[0], AutoMovieArchetypeMeasure.product([sign, AutoMovieArchetypeMeasure.product([halfDeep, armSin])])]),
       AutoMovieArchetypeMeasure.sum([mid[1], AutoMovieArchetypeMeasure.product([halfDeep, armCos])]),

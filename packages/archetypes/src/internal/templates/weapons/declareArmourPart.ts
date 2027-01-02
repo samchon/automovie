@@ -59,9 +59,9 @@ export function declareArmourPart(input: {
   const visorLift = input.build?.visor?.lift ?? 70;
   const cuirassOpen = input.build?.opening?.cuirass ?? 100;
   const limbOpen = input.build?.opening?.limb ?? 120;
-  const handPalm = input.build?.hand?.palm ?? 116 / 193;
+  const handPalm = input.build?.hand?.palm ?? AutoMovieArchetypeMeasure.ratio(116, 193);
   const handDepth = input.build?.hand?.depth ?? 0.75;
-  const handThumb = input.build?.hand?.thumb ?? 1 / 3;
+  const handThumb = input.build?.hand?.thumb ?? AutoMovieArchetypeMeasure.ratio(1, 3);
   const fingerBend = input.build?.hand?.fingerBend ?? 90;
   const thumbBend = input.build?.hand?.thumbBend ?? 60;
   const brimScale = input.build?.crown ?? 0.375;
@@ -122,7 +122,7 @@ export function declareArmourPart(input: {
     parts.visor = {
       shape: {
         type: "box",
-        width: AutoMovieArchetypeMeasure.product([0.8 * visorProud, width]),
+        width: AutoMovieArchetypeMeasure.product([0.8, visorProud, width]),
         height: AutoMovieArchetypeMeasure.product([0.35, height]),
         depth: thickness,
       },
@@ -171,7 +171,7 @@ export function declareArmourPart(input: {
         height: AutoMovieArchetypeMeasure.product([handThumb, height]),
         depth: AutoMovieArchetypeMeasure.product([0.35, depth]),
       },
-      at: [AutoMovieArchetypeMeasure.product([0.55 * sideSign, width]), AutoMovieArchetypeMeasure.product([0.35, height]), AutoMovieArchetypeMeasure.product([0.15, depth])],
+      at: [AutoMovieArchetypeMeasure.product([0.55, sideSign, width]), AutoMovieArchetypeMeasure.product([0.35, height]), AutoMovieArchetypeMeasure.product([0.15, depth])],
       material: "steel", color, weight: { type: "allocated" },
       motion: { type: "hinge", range: [0, thumbBend], control: "thumb" },
     };

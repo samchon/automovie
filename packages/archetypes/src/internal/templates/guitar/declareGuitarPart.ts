@@ -90,7 +90,7 @@ export function declareGuitarPart(params: AutoMovieArchetypeGuitar.IPartParams =
   const nuts = (v: Measure): Measure => AutoMovieArchetypeMeasure.product([v, nut]);
   const long = (v: Measure): Measure => AutoMovieArchetypeMeasure.product([v, bodyLength]);
   const reach = AutoMovieArchetypeMeasure.product([scale, AutoMovieArchetypeMeasure.difference(1, stringLeft(b.joint))]);
-  const boardLength = AutoMovieArchetypeMeasure.product([scale, AutoMovieArchetypeMeasure.difference(1, stringLeft(b.frets + 1))]);
+  const boardLength = AutoMovieArchetypeMeasure.product([scale, AutoMovieArchetypeMeasure.difference(1, stringLeft(AutoMovieArchetypeMeasure.sum([b.frets, 1])))]);
   const board = AutoMovieArchetypeMeasure.product([b.board, neckThickness]);
   const neckT = AutoMovieArchetypeMeasure.difference(neckThickness, board);
   const face = AutoMovieArchetypeMeasure.sum([bodyDepth, board]);
@@ -106,11 +106,11 @@ export function declareGuitarPart(params: AutoMovieArchetypeGuitar.IPartParams =
   const headFace = (beyond: Measure): Measure => AutoMovieArchetypeMeasure.difference(bodyDepth, AutoMovieArchetypeMeasure.product([b.headstock.lean, beyond]));
   const underside = (below: Measure): Measure =>
     AutoMovieArchetypeMeasure.sum([face, low, AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.ratio(AutoMovieArchetypeMeasure.difference(tall, low), scale), below])]);
-  const heelHalf = AutoMovieArchetypeMeasure.product([0.5 * b.heel, bodyDepth]);
+  const heelHalf = AutoMovieArchetypeMeasure.product([0.5, b.heel, bodyDepth]);
   const heelAt: Point = [
-    AutoMovieArchetypeMeasure.sum([long(-b.heelFoot), AutoMovieArchetypeMeasure.product([b.heelButtonUp, reach])]),
+    AutoMovieArchetypeMeasure.sum([long(AutoMovieArchetypeMeasure.product([-1, b.heelFoot])), AutoMovieArchetypeMeasure.product([b.heelButtonUp, reach])]),
     AutoMovieArchetypeMeasure.difference(bodyDepth, heelHalf),
-    AutoMovieArchetypeMeasure.product([-0.5 * high, nut]),
+    AutoMovieArchetypeMeasure.product([-0.5, high, nut]),
   ];
   const tailAt: Point = [long(-1), AutoMovieArchetypeMeasure.product([0.5, bodyDepth]), 0];
   const btnLen = nuts(b.strapButton[1]);
@@ -137,15 +137,15 @@ export function declareGuitarPart(params: AutoMovieArchetypeGuitar.IPartParams =
   };
 
   add("body", bodyPorts, "bodyBlock", ROSEWOOD, { type: "box", width: bodyLength, height: bodyDepth, depth: bodyWidth }, AutoMovieArchetypeLocalFrame.quaternion([long(-0.5), AutoMovieArchetypeMeasure.product([0.5, bodyDepth]), 0], [0, 0, 0, 1]), 383);
-  add("body", bodyPorts, "topPlate", SPRUCE, { type: "box", width: bodyLength, height: AutoMovieArchetypeMeasure.product([b.plate, bodyDepth]), depth: bodyWidth }, AutoMovieArchetypeLocalFrame.quaternion([long(-0.5), AutoMovieArchetypeMeasure.difference(bodyDepth, AutoMovieArchetypeMeasure.product([0.5 * b.plate, bodyDepth])), 0], [0, 0, 0, 1]), 450);
+  add("body", bodyPorts, "topPlate", SPRUCE, { type: "box", width: bodyLength, height: AutoMovieArchetypeMeasure.product([b.plate, bodyDepth]), depth: bodyWidth }, AutoMovieArchetypeLocalFrame.quaternion([long(-0.5), AutoMovieArchetypeMeasure.difference(bodyDepth, AutoMovieArchetypeMeasure.product([0.5, b.plate, bodyDepth])), 0], [0, 0, 0, 1]), 450);
   add("body", bodyPorts, "neck", MAHOGANY, { type: "box", width: reach, height: neckT, depth: nut }, AutoMovieArchetypeLocalFrame.quaternion([AutoMovieArchetypeMeasure.product([0.5, reach]), AutoMovieArchetypeMeasure.difference(bodyDepth, AutoMovieArchetypeMeasure.product([0.5, neckT])), 0], [0, 0, 0, 1]), 540);
   add("body", bodyPorts, "fingerboard", EBONY, { type: "box", width: boardLength, height: board, depth: nut }, AutoMovieArchetypeLocalFrame.quaternion([AutoMovieArchetypeMeasure.difference(reach, AutoMovieArchetypeMeasure.product([0.5, boardLength])), AutoMovieArchetypeMeasure.sum([bodyDepth, AutoMovieArchetypeMeasure.product([0.5, board])]), 0], [0, 0, 0, 1]), 1100);
-  add("body", bodyPorts, "nut", BONE, { type: "box", width: nuts(b.nutLength), height: AutoMovieArchetypeMeasure.sum([board, low]), depth: nut }, AutoMovieArchetypeLocalFrame.quaternion([AutoMovieArchetypeMeasure.sum([reach, nuts(0.5 * b.nutLength)]), AutoMovieArchetypeMeasure.sum([bodyDepth, AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([board, low])])]), 0], [0, 0, 0, 1]), 1900);
+  add("body", bodyPorts, "nut", BONE, { type: "box", width: nuts(b.nutLength), height: AutoMovieArchetypeMeasure.sum([board, low]), depth: nut }, AutoMovieArchetypeLocalFrame.quaternion([AutoMovieArchetypeMeasure.sum([reach, nuts(AutoMovieArchetypeMeasure.product([0.5, b.nutLength]))]), AutoMovieArchetypeMeasure.sum([bodyDepth, AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([board, low])])]), 0], [0, 0, 0, 1]), 1900);
   add("body", bodyPorts, "headstock", MAHOGANY, { type: "box", width: head, height: thick, depth: headWidth }, AutoMovieArchetypeLocalFrame.quaternion([AutoMovieArchetypeMeasure.sum([reach, AutoMovieArchetypeMeasure.product([0.5, head])]), AutoMovieArchetypeMeasure.difference(headFace(AutoMovieArchetypeMeasure.product([0.5, head])), AutoMovieArchetypeMeasure.product([0.5, thick])), 0], [0, 0, 0, 1]), 540);
   add("body", bodyPorts, "bridge", EBONY, { type: "box", width: broad(1), height: bridgeHigh, depth: AutoMovieArchetypeMeasure.product([b.bridge.long, bodyWidth]) }, AutoMovieArchetypeLocalFrame.quaternion([AutoMovieArchetypeMeasure.difference(bridgeX, broad(b.bridgeAhead)), AutoMovieArchetypeMeasure.sum([bodyDepth, AutoMovieArchetypeMeasure.product([0.5, bridgeHigh])]), 0], [0, 0, 0, 1]), 1100);
   add("body", bodyPorts, "saddle", BONE, { type: "box", width: broad(b.saddleSize[0]), height: AutoMovieArchetypeMeasure.sum([board, tall]), depth: AutoMovieArchetypeMeasure.product([b.saddleSize[1], saddle]) }, AutoMovieArchetypeLocalFrame.quaternion([bridgeX, AutoMovieArchetypeMeasure.sum([bodyDepth, AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([board, tall])])]), 0], [0, 0, 0, 1]), 1900);
   add("body", bodyPorts, "tailButton", BONE, { type: "tube", stations: [{ y: AutoMovieArchetypeMeasure.product([-0.5, btnLen]), outer: btnR, inner: 0 }, { y: AutoMovieArchetypeMeasure.product([0.5, btnLen]), outer: btnR, inner: 0 }] }, AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.difference(tailAt[0], AutoMovieArchetypeMeasure.product([0.5, btnLen])), tailAt[1], 0], [-1, 0, 0], [0, 1, 0]), 1900);
-  add("body", bodyPorts, "heelButton", BONE, { type: "tube", stations: [{ y: AutoMovieArchetypeMeasure.product([-0.5, btnLen]), outer: btnR, inner: 0 }, { y: AutoMovieArchetypeMeasure.product([0.5, btnLen]), outer: btnR, inner: 0 }] }, AutoMovieArchetypeLocalFrame.facing([heelAt[0], heelAt[1], AutoMovieArchetypeMeasure.difference(heelAt[2], AutoMovieArchetypeMeasure.product([0.5 * high, btnLen]))], [0, 0, -high], [0, 1, 0]), 1900);
+  add("body", bodyPorts, "heelButton", BONE, { type: "tube", stations: [{ y: AutoMovieArchetypeMeasure.product([-0.5, btnLen]), outer: btnR, inner: 0 }, { y: AutoMovieArchetypeMeasure.product([0.5, btnLen]), outer: btnR, inner: 0 }] }, AutoMovieArchetypeLocalFrame.facing([heelAt[0], heelAt[1], AutoMovieArchetypeMeasure.difference(heelAt[2], AutoMovieArchetypeMeasure.product([0.5, high, btnLen]))], [0, 0, -high], [0, 1, 0]), 1900);
 
   const addSite = (key: string, site: Site): void => {
     bodyPorts[key] = AutoMovieArchetypeLocalFrame.port(site.frame, "support");
@@ -153,34 +153,34 @@ export function declareGuitarPart(params: AutoMovieArchetypeGuitar.IPartParams =
     ports[key] = AutoMovieArchetypePart.ref("body", key);
     sites[key] = AutoMovieArchetypePart.ref("body", key);
   };
-  addSite("lap", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([long(b.lapStation - 1), AutoMovieArchetypeMeasure.product([0.5, bodyDepth]), AutoMovieArchetypeMeasure.product([0.5 * high * b.waist, bodyWidth])], [0, 0, high], [1, 0, 0]), width: long(b.lapContact), depth: bodyDepth, material: "wood" }));
+  addSite("lap", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([long(AutoMovieArchetypeMeasure.difference(b.lapStation, 1)), AutoMovieArchetypeMeasure.product([0.5, bodyDepth]), AutoMovieArchetypeMeasure.product([0.5, high, b.waist, bodyWidth])], [0, 0, high], [1, 0, 0]), width: long(b.lapContact), depth: bodyDepth, material: "wood" }));
   addSite("strapTail", AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing(tailAt, [-1, 0, 0], [0, 1, 0]), material: "ceramic" }));
   addSite("strapHeel", AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing(heelAt, [0, 0, -high], [1, 0, 0]), material: "ceramic" }));
   addSite("neck", AutoMovieArchetypeContact.grip({ frame: AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([0.5, reach]), face, 0], [0, 1, 0], [1, 0, 0]), length: reach, radius: neckThickness, material: "wood" }));
   addSite("body", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([0.5, bridgeX]), underside(AutoMovieArchetypeMeasure.difference(reach, AutoMovieArchetypeMeasure.product([0.5, bridgeX]))), 0], [0, 1, 0], [1, 0, 0]), width: AutoMovieArchetypeMeasure.product([-1, bridgeX]), depth: saddle, material: "steel" }));
 
   for (const [index, { id, across: share, side: own, post: place }] of STRINGS.entries()) {
-    const r = nuts(0.5 * b.strings.gauges[index]!);
+    const r = nuts(AutoMovieArchetypeMeasure.product([0.5, b.strings.gauges[index]!]));
     const side = own === high ? 1 : -1;
     const beyond = AutoMovieArchetypeMeasure.product([b.pegs.along[place]!, head]);
     const px = AutoMovieArchetypeMeasure.sum([reach, beyond]);
-    const postZ = AutoMovieArchetypeMeasure.product([side * b.pegs.across, headWidth]);
+    const postZ = AutoMovieArchetypeMeasure.product([side, b.pegs.across, headWidth]);
     const gearY = AutoMovieArchetypeMeasure.difference(headFace(beyond), AutoMovieArchetypeMeasure.sum([thick, nuts(b.postRadius)]));
-    const atNut: Point = [reach, AutoMovieArchetypeMeasure.sum([face, low, r]), AutoMovieArchetypeMeasure.product([share * high, span])];
-    const atSaddle: Point = [bridgeX, AutoMovieArchetypeMeasure.sum([face, tall, r]), AutoMovieArchetypeMeasure.product([share * high, saddle])];
+    const atNut: Point = [reach, AutoMovieArchetypeMeasure.sum([face, low, r]), AutoMovieArchetypeMeasure.product([share, high, span])];
+    const atSaddle: Point = [bridgeX, AutoMovieArchetypeMeasure.sum([face, tall, r]), AutoMovieArchetypeMeasure.product([share, high, saddle])];
     const peg = `${id}Peg`;
-    const edgeZ = AutoMovieArchetypeMeasure.product([0.5 * side, headWidth]);
+    const edgeZ = AutoMovieArchetypeMeasure.product([0.5, side, headWidth]);
     addStrut("body", bodyPorts, id, r, atSaddle, atNut, STEEL, 7850);
     addStrut("body", bodyPorts, `${id}Tail`, r, [AutoMovieArchetypeMeasure.difference(bridgeX, broad(b.stringTail[0])), AutoMovieArchetypeMeasure.sum([bodyDepth, AutoMovieArchetypeMeasure.product([b.stringTail[1], bridgeHigh])]), atSaddle[2]], atSaddle, STEEL, 7850);
-    addStrut("body", bodyPorts, `${id}End`, r, atNut, [px, AutoMovieArchetypeMeasure.sum([headFace(beyond), nuts(b.postRise[0])]), AutoMovieArchetypeMeasure.difference(postZ, nuts(side * b.postRadius))], STEEL, 7850);
+    addStrut("body", bodyPorts, `${id}End`, r, atNut, [px, AutoMovieArchetypeMeasure.sum([headFace(beyond), nuts(b.postRise[0])]), AutoMovieArchetypeMeasure.difference(postZ, nuts(AutoMovieArchetypeMeasure.product([side, b.postRadius])))], STEEL, 7850);
     addStrut("body", bodyPorts, `${id}Post`, nuts(b.postRadius), [px, gearY, postZ], [px, AutoMovieArchetypeMeasure.sum([headFace(beyond), nuts(b.postRise[1])]), postZ], STEEL, 7850);
     add("body", bodyPorts, `${id}Gear`, STEEL, { type: "box", width: nuts(b.gear[0]), height: nuts(b.gear[1]), depth: nuts(b.gear[2]) }, AutoMovieArchetypeLocalFrame.quaternion([px, gearY, postZ], [0, 0, 0, 1]), 7850);
 
     const pegFrame = AutoMovieArchetypeLocalFrame.facing([px, gearY, postZ], [0, 0, side], [1, 0, 0]);
     bodyPorts[`joint:${peg}`] = AutoMovieArchetypeLocalFrame.port(pegFrame, "support");
     const pegPorts: Record<string, IAutoMoviePartPort> = { root: AutoMovieArchetypeLocalFrame.port(pegFrame, "base") };
-    addStrut(peg, pegPorts, peg, nuts(b.pegRadius), [px, gearY, postZ], [px, gearY, AutoMovieArchetypeMeasure.sum([edgeZ, nuts(side * b.pegReach[0])])], STEEL, 7850);
-    add(peg, pegPorts, `${id}PegHead`, STEEL, { type: "box", width: nuts(b.pegHead[0]), height: nuts(b.pegHead[1]), depth: nuts(b.pegHead[2]) }, AutoMovieArchetypeLocalFrame.quaternion([px, gearY, AutoMovieArchetypeMeasure.sum([edgeZ, nuts(side * b.pegReach[1])])], [0, 0, 0, 1]), 7850);
+    addStrut(peg, pegPorts, peg, nuts(b.pegRadius), [px, gearY, postZ], [px, gearY, AutoMovieArchetypeMeasure.sum([edgeZ, nuts(AutoMovieArchetypeMeasure.product([side, b.pegReach[0]]))])], STEEL, 7850);
+    add(peg, pegPorts, `${id}PegHead`, STEEL, { type: "box", width: nuts(b.pegHead[0]), height: nuts(b.pegHead[1]), depth: nuts(b.pegHead[2]) }, AutoMovieArchetypeLocalFrame.quaternion([px, gearY, AutoMovieArchetypeMeasure.sum([edgeZ, nuts(AutoMovieArchetypeMeasure.product([side, b.pegReach[1]]))])], [0, 0, 0, 1]), 7850);
     uses[peg] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(pegPorts, {}));
     joins[peg] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", `joint:${peg}`), AutoMovieArchetypePart.ref(peg, "root"), "endless");
     controls[peg] = { joint: peg };
@@ -207,7 +207,7 @@ export function declareGuitarPart(params: AutoMovieArchetypeGuitar.IPartParams =
   const fretExport: Record<string, IAutoMoviePartRef> = { "fret{fret}": AutoMovieArchetypePart.ref("body", "fret{fret}") };
   for (const { id, across: share } of STRINGS) {
     const k = `${id}Fret{fret}`;
-    const s: Site = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([fingerX, underside(below), AutoMovieArchetypeMeasure.product([share * high, across])], [0, 1, 0], [0, 0, 1]), material: "steel" });
+    const s: Site = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([fingerX, underside(below), AutoMovieArchetypeMeasure.product([share, high, across])], [0, 1, 0], [0, 0, 1]), material: "steel" });
     fretChildSites[k] = s;
     fretChildPorts[k] = AutoMovieArchetypeLocalFrame.port(s.frame, "support");
     fretExport[k] = AutoMovieArchetypePart.ref("body", k);

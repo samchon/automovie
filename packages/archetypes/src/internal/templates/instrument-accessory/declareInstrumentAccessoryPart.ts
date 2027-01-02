@@ -205,7 +205,7 @@ function declareSaxophoneStrap(
       ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
     })),
     hook: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
-      element: { ...AutoMovieArchetypeMatter.weighed("steel"), shape: { type: "torus", radius: hookRadius, tube: wire, arc: { from: 0, to: 360 - hookMouth } }, weight: w(7850) },
+      element: { ...AutoMovieArchetypeMatter.weighed("steel"), shape: { type: "torus", radius: hookRadius, tube: wire, arc: { from: 0, to: AutoMovieArchetypeMeasure.difference(360, hookMouth) } }, weight: w(7850) },
       ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
     })),
   };
@@ -257,7 +257,7 @@ function declarePlectrum(
   const kg: number | undefined = params.kg ?? (params.build === undefined && params.length === undefined && params.width === undefined && params.thickness === undefined ? 0.0005 : undefined);
   const middle: Measure = AutoMovieArchetypeMeasure.product([0.5, thickness]);
   const corner = (side: 1 | -1) => (pt: AutoMovieArchetypeInstrumentAccessory.IEdgePoint) => ({
-    x: AutoMovieArchetypeMeasure.product([side * pt.out, width]),
+    x: AutoMovieArchetypeMeasure.product([side, pt.out, width]),
     y: AutoMovieArchetypeMeasure.product([pt.up, length]),
   });
   const points = [...outline.map(corner(1)), ...[...outline].reverse().map(corner(-1))];

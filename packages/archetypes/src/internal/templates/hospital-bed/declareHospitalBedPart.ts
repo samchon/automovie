@@ -54,7 +54,7 @@ export function declareHospitalBedPart(params: AutoMovieArchetypeHospitalBed.IPa
   const length: Measure = stated.length ?? 2.13;
   const overallLength: Measure = stated.overallLength ?? 2.394;
   const overallWidth: Measure = stated.overallWidth ?? 1.016;
-  const litter: Measure = stated.litter ?? 0.5 * (0.368 + 0.737);
+  const litter: Measure = stated.litter ?? 0.5525;
   const thickness: Measure = stated.thickness ?? 0.15;
   const railRise: Measure = stated.rail ?? 0.22;
 
@@ -63,27 +63,32 @@ export function declareHospitalBedPart(params: AutoMovieArchetypeHospitalBed.IPa
   const z: Measure = AutoMovieArchetypeMeasure.product([0.5, length]);
   const negZ: Measure = AutoMovieArchetypeMeasure.product([-1, z]);
   const end: Measure = AutoMovieArchetypeMeasure.product([0.5, overallLength]);
-  const crease: Measure = AutoMovieArchetypeMeasure.product([b.backrest - 0.5, length]);
+  const crease: Measure = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(b.backrest, 0.5), length]);
   const frameY: Measure = AutoMovieArchetypeMeasure.difference(litter, b.panel);
   const top: Measure = AutoMovieArchetypeMeasure.sum([litter, thickness]);
   const railPanel: Measure = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.difference(overallWidth, width)]);
   const track: Measure = AutoMovieArchetypeMeasure.product([b.casterSpread, width]);
-  const under: number = b.panel + b.deck;
+  const under: Measure = AutoMovieArchetypeMeasure.sum([b.panel, b.deck]);
+  const halfCasterWidth: Measure = AutoMovieArchetypeMeasure.product([0.5, b.casterWidth]);
+  const halfChassis: Measure = AutoMovieArchetypeMeasure.product([0.5, b.chassis]);
 
-  const radius: number = 0.5 * b.caster;
-  const underside: number = b.caster + b.casterRoom;
-  const mountHeight: number = b.casterMount * b.casterRoom;
-  const mountY: number = underside - mountHeight;
-  const arm: number = 0.5 * b.casterWidth + b.casterArm;
-  const plate: number = arm + b.casterArm;
+  const radius: Measure = AutoMovieArchetypeMeasure.product([0.5, b.caster]);
+  const underside: Measure = AutoMovieArchetypeMeasure.sum([b.caster, b.casterRoom]);
+  const mountHeight: Measure = AutoMovieArchetypeMeasure.product([b.casterMount, b.casterRoom]);
+  const mountY: Measure = AutoMovieArchetypeMeasure.difference(underside, mountHeight);
+  const arm: Measure = AutoMovieArchetypeMeasure.sum([halfCasterWidth, b.casterArm]);
+  const plate: Measure = AutoMovieArchetypeMeasure.sum([arm, b.casterArm]);
   const axle: Measure = AutoMovieArchetypeMeasure.difference(end, radius);
   const pivot: Measure = AutoMovieArchetypeMeasure.difference(axle, b.casterTrail);
   const place: Measure = AutoMovieArchetypeMeasure.product([b.columnPlace, overallLength]);
-  const side: Measure = AutoMovieArchetypeMeasure.sum([track, 0.5 * b.casterWidth]);
+  const side: Measure = AutoMovieArchetypeMeasure.sum([track, halfCasterWidth]);
   const beamEnd: Measure = AutoMovieArchetypeMeasure.sum([pivot, plate]);
   const inner: Measure = AutoMovieArchetypeMeasure.difference(side, b.chassis);
-  const midChassis: number = underside + 0.5 * b.chassis;
-  const stage: number = b.lowest - under - b.columnFloor;
+  const midChassis: Measure = AutoMovieArchetypeMeasure.sum([underside, halfChassis]);
+  const stage: Measure = AutoMovieArchetypeMeasure.difference(
+    AutoMovieArchetypeMeasure.difference(b.lowest, under),
+    b.columnFloor,
+  );
   const raised: Measure = AutoMovieArchetypeMeasure.difference(litter, b.lowest);
   const down: Measure = AutoMovieArchetypeMeasure.product([-1, raised]);
   const up: Measure = AutoMovieArchetypeMeasure.difference(b.highest, litter);
@@ -139,9 +144,14 @@ export function declareHospitalBedPart(params: AutoMovieArchetypeHospitalBed.IPa
 
   const addColumnCopies = (member: string, mp: Record<string, IAutoMoviePartPort>, index: 0 | 1 | 2): void => {
     const id = `${member}-column`;
-    const outer = b.column - index * (b.columnWall + b.columnPlay);
-    const innerR = index === 2 ? 0 : outer - b.columnWall;
-    const foot = AutoMovieArchetypeMeasure.sum([b.columnFloor, AutoMovieArchetypeMeasure.product([0.5 * index, raised])]);
+    const outer: Measure = index === 0
+      ? b.column
+      : AutoMovieArchetypeMeasure.difference(
+          b.column,
+          AutoMovieArchetypeMeasure.product([index, AutoMovieArchetypeMeasure.sum([b.columnWall, b.columnPlay])]),
+        );
+    const innerR: Measure = index === 2 ? 0 : AutoMovieArchetypeMeasure.difference(outer, b.columnWall);
+    const foot = AutoMovieArchetypeMeasure.sum([b.columnFloor, AutoMovieArchetypeMeasure.product([0.5, index, raised])]);
     const drawing = drawings?.[id];
     uses[id] = AutoMovieArchetypePart.repeat(
       AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
@@ -173,18 +183,19 @@ export function declareHospitalBedPart(params: AutoMovieArchetypeHospitalBed.IPa
     [{ key: "left" }, { key: "right" }],
   );
   for (const [copy, bx] of [
-    ["left", AutoMovieArchetypeMeasure.difference(side, 0.5 * b.chassis)],
-    ["right", AutoMovieArchetypeMeasure.difference(0.5 * b.chassis, side)],
+    ["left", AutoMovieArchetypeMeasure.difference(side, halfChassis)],
+    ["right", AutoMovieArchetypeMeasure.difference(halfChassis, side)],
   ] as const) {
     bodyPorts[`solid-beam-${copy}`] = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([bx, midChassis, 0], [0, 0, 0, 1]), "support");
     joins[`body-beam-${copy}`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", `solid-beam-${copy}`), AutoMovieArchetypePart.ref("body-beam", "origin", copy));
   }
+  const topChassis: Measure = AutoMovieArchetypeMeasure.sum([underside, b.chassis]);
   for (const at of ["Head", "Foot"] as const) {
     for (const hand of ["Left", "Right"] as const) {
       const pz = AutoMovieArchetypeMeasure.product([at === "Foot" ? 1 : -1, place]);
       const lowX: Measure = hand === "Left" ? b.column : AutoMovieArchetypeMeasure.product([-1, inner]);
-      const highX: Measure = hand === "Left" ? inner : -b.column;
-      addBlock("body", bodyPorts, `arm${at}${hand}`, steel, [lowX, underside, AutoMovieArchetypeMeasure.difference(pz, 0.5 * b.chassis)], [highX, underside + b.chassis, AutoMovieArchetypeMeasure.sum([pz, 0.5 * b.chassis])], 1.5);
+      const highX: Measure = hand === "Left" ? inner : AutoMovieArchetypeMeasure.product([-1, b.column]);
+      addBlock("body", bodyPorts, `arm${at}${hand}`, steel, [lowX, underside, AutoMovieArchetypeMeasure.difference(pz, halfChassis)], [highX, topChassis, AutoMovieArchetypeMeasure.sum([pz, halfChassis])], 1.5);
     }
   }
 
@@ -270,7 +281,7 @@ export function declareHospitalBedPart(params: AutoMovieArchetypeHospitalBed.IPa
     }));
     sp["solid-fork"] = AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "support");
     joins[`${swivel}-fork`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(swivel, "solid-fork"), AutoMovieArchetypePart.ref(`${swivel}-fork`, "origin"));
-    const rollFrame = AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.difference(cx, 0.5 * b.casterWidth), radius, az], [1, 0, 0], [0, 0, 1]);
+    const rollFrame = AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.difference(cx, halfCasterWidth), radius, az], [1, 0, 0], [0, 0, 1]);
     sp[`${roll}Mount`] = AutoMovieArchetypeLocalFrame.port(rollFrame, "support");
     uses[swivel] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(sp, {}));
     joins[swivel] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", `${swivel}Mount`), AutoMovieArchetypePart.ref(swivel, "root"), "endless");

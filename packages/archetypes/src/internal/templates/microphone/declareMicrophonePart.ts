@@ -359,7 +359,7 @@ function declareLavalier(params: AutoMovieArchetypeMicrophone.IPartParams<"laval
       ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
     })),
     mount: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
-      element: { ...STEEL, shape: { type: "tube", stations: [{ y: AutoMovieArchetypeMeasure.product([-0.5, mountLength]), outer: AutoMovieArchetypeMeasure.product([0.5 * mountR, clipThickness]), inner: 0 }, { y: AutoMovieArchetypeMeasure.product([0.5, mountLength]), outer: AutoMovieArchetypeMeasure.product([0.5 * mountR, clipThickness]), inner: 0 }] }, weight: w(7850) },
+      element: { ...STEEL, shape: { type: "tube", stations: [{ y: AutoMovieArchetypeMeasure.product([-0.5, mountLength]), outer: AutoMovieArchetypeMeasure.product([0.5, mountR, clipThickness]), inner: 0 }, { y: AutoMovieArchetypeMeasure.product([0.5, mountLength]), outer: AutoMovieArchetypeMeasure.product([0.5, mountR, clipThickness]), inner: 0 }] }, weight: w(7850) },
       ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
     })),
     jawFront: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
@@ -471,9 +471,11 @@ function declareDeskStand(params: AutoMovieArchetypeMicrophone.IPartParams<"desk
 
   const LINKS = 8;
   const BEND = 90;
-  const limit = BEND / (LINKS - 1);
+  const limit: Measure = AutoMovieArchetypeMeasure.ratio(BEND, LINKS - 1);
+  const negLimit: Measure = AutoMovieArchetypeMeasure.product([-1, limit]);
+  const linkAngle = (idx: number): Measure => AutoMovieArchetypeMeasure.ratio(AutoMovieArchetypeMeasure.product([90, idx]), LINKS);
   const hingePos = (idx: number): Point => {
-    const deg = 90 * (idx / LINKS);
+    const deg = linkAngle(idx);
     return [
       0,
       AutoMovieArchetypeMeasure.sum([baseHeight, AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.sin(deg), neckRise])]),
@@ -499,7 +501,7 @@ function declareDeskStand(params: AutoMovieArchetypeMicrophone.IPartParams<"desk
 
   add("body", "rubber", RUBBER, { type: "tube", stations: [{ y: AutoMovieArchetypeMeasure.product([-0.5, rubberThickness]), outer: foot, inner: 0 }, { y: AutoMovieArchetypeMeasure.product([0.5, rubberThickness]), outer: foot, inner: 0 }] }, AutoMovieArchetypeLocalFrame.quaternion([0, AutoMovieArchetypeMeasure.product([0.5, rubberThickness]), 0], [0, 0, 0, 1]), w(300));
   add("body", "base", IRON, { type: "tube", stations: [{ y: rubberThickness, outer: foot, inner: 0 }, { y: baseHeight, outer: crown, inner: 0 }] }, IDENTITY_FRAME, { type: "measured", kg: params.baseMass ?? 0.78 });
-  add("body", "gooseneck0", STEEL, { type: "path", radius: wire, points: [{ center: { x: neckReach, y: baseHeight }, radii: { x: neckReach, y: neckRise }, from: 180, to: 180 - 90 / LINKS }] }, AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 1, 0], [0, 0, 1]), w(2000));
+  add("body", "gooseneck0", STEEL, { type: "path", radius: wire, points: [{ center: { x: neckReach, y: baseHeight }, radii: { x: neckReach, y: neckRise }, from: 180, to: AutoMovieArchetypeMeasure.difference(180, linkAngle(1)) }] }, AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 1, 0], [0, 0, 1]), w(2000));
 
   let prev = "body";
   for (let i = 1; i < LINKS; i++) {
@@ -507,9 +509,9 @@ function declareDeskStand(params: AutoMovieArchetypeMicrophone.IPartParams<"desk
     const jf = AutoMovieArchetypeLocalFrame.facing(hingePos(i), [-1, 0, 0], [0, 0, 1]);
     ensure(prev).ports[`joint:${jName}`] = AutoMovieArchetypeLocalFrame.port(jf, "support");
     ensure(jName).ports.root = AutoMovieArchetypeLocalFrame.port(jf, "base");
-    joins[jName] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref(prev, `joint:${jName}`), AutoMovieArchetypePart.ref(jName, "root"), [-limit, limit], i === 1 ? undefined : { drive: "follower" });
+    joins[jName] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref(prev, `joint:${jName}`), AutoMovieArchetypePart.ref(jName, "root"), [negLimit, limit], i === 1 ? undefined : { drive: "follower" });
     if (i > 1) couplings.push(AutoMovieArchetypeCoupling.follow({ id: `neck/${jName}`, leader: "neck", follower: jName }));
-    add(jName, `gooseneck${i}`, STEEL, { type: "path", radius: wire, points: [{ center: { x: neckReach, y: baseHeight }, radii: { x: neckReach, y: neckRise }, from: 180 - (90 * i) / LINKS, to: 180 - (90 * (i + 1)) / LINKS }] }, AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 1, 0], [0, 0, 1]), w(2000));
+    add(jName, `gooseneck${i}`, STEEL, { type: "path", radius: wire, points: [{ center: { x: neckReach, y: baseHeight }, radii: { x: neckReach, y: neckRise }, from: AutoMovieArchetypeMeasure.difference(180, linkAngle(i)), to: AutoMovieArchetypeMeasure.difference(180, linkAngle(i + 1)) }] }, AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 1, 0], [0, 0, 1]), w(2000));
     prev = jName;
   }
 

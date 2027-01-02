@@ -12,6 +12,7 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { AutoMovieArchetypeBlock } from "../../../primitives/shapes/AutoMovieArchetypeBlock";
+import { AutoMovieArchetypeSketch } from "../../../primitives/shapes/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypePillow } from "../../../templates/props/AutoMovieArchetypePillow";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
@@ -41,9 +42,41 @@ export function declarePillowPart(
   const halfWidth = AutoMovieArchetypeMeasure.product([0.5, width]);
   const halfLength = AutoMovieArchetypeMeasure.product([0.5, length]);
   const halfThickness = AutoMovieArchetypeMeasure.product([0.5, thickness]);
-  const corner = { ...stock, ...params.build }.corner;
+  const { corner, swelling } = { ...stock, ...params.build };
   const cornerX = AutoMovieArchetypeMeasure.product([corner, width]);
   const cornerZ = AutoMovieArchetypeMeasure.product([corner, length]);
+  const swellingSections: AutoMovieArchetypeSketch.ISection[] = [
+    ...[...swelling.rows].reverse().map(({ at, rise }) => {
+      const y: Measure = AutoMovieArchetypeMeasure.product([-0.5, rise, thickness]);
+      const scale: Measure = AutoMovieArchetypeMeasure.sum([
+        swelling.side,
+        AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(1, swelling.side), at]),
+      ]);
+      const hx: Measure = AutoMovieArchetypeMeasure.product([scale, halfWidth]);
+      const hz: Measure = AutoMovieArchetypeMeasure.product([scale, halfLength]);
+      return AutoMovieArchetypeSketch.section<string>(y, [
+        { point: [AutoMovieArchetypeMeasure.product([-1, hx]), AutoMovieArchetypeMeasure.product([-1, hz])], corner: true },
+        { point: [hx, AutoMovieArchetypeMeasure.product([-1, hz])], corner: true },
+        { point: [hx, hz], corner: true },
+        { point: [AutoMovieArchetypeMeasure.product([-1, hx]), hz], corner: true },
+      ]);
+    }),
+    ...swelling.rows.map(({ at, rise }) => {
+      const y: Measure = AutoMovieArchetypeMeasure.product([0.5, rise, thickness]);
+      const scale: Measure = AutoMovieArchetypeMeasure.sum([
+        swelling.side,
+        AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(1, swelling.side), at]),
+      ]);
+      const hx: Measure = AutoMovieArchetypeMeasure.product([scale, halfWidth]);
+      const hz: Measure = AutoMovieArchetypeMeasure.product([scale, halfLength]);
+      return AutoMovieArchetypeSketch.section<string>(y, [
+        { point: [AutoMovieArchetypeMeasure.product([-1, hx]), AutoMovieArchetypeMeasure.product([-1, hz])], corner: true },
+        { point: [hx, AutoMovieArchetypeMeasure.product([-1, hz])], corner: true },
+        { point: [hx, hz], corner: true },
+        { point: [AutoMovieArchetypeMeasure.product([-1, hx]), hz], corner: true },
+      ]);
+    }),
+  ];
   const face = (up: boolean): Surface => ({
     frame: { type: "facing", xyz: [0, up ? halfThickness : AutoMovieArchetypeMeasure.product([-1, halfThickness]), 0], out: [0, up ? 1 : -1, 0], along: [1, 0, 0] },
     surface: { type: "rectangle", width: halfWidth, depth: halfLength },
@@ -64,6 +97,7 @@ export function declarePillowPart(
       width,
       height: thickness,
       depth: length,
+      ...(swellingSections.length >= 2 ? { drawing: AutoMovieArchetypeSketch.loft<string>(swellingSections) } : {}),
     }),
     ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
     sites: {

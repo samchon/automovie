@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`ringHandle` delegates once to `src/internal/templates/shear/declareShearRingHandle.ts#declareShearRingHandle`. The public file imports only `@automovie/interface` and its helper; the helper imports only interface types and public `AutoMovieArchetypeContact`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart` and `AutoMovieArchetypeTurned`. It maps ring bore and rim into a torus leaf mounted on a frame with a grip contact and base port, passing measured or density matter unchanged. Geometry builds the torus, frame and site while the compiler resolves expressions and reports invalid dimensions.
+`AutoMovieArchetypeShear.ringHandle` delegates to `src/internal/templates/shear/declareShearRingHandle.ts#declareShearRingHandle`. Its recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. Authored `rimHeight`, `rimWidth`, `ringBore`, `kg`, `matter`, `holds` and `gripMatter` flow symbolically into the ring-handle tube and geometry with no local solving or simulation. `@automovie/compiler` evaluates symbolic expressions and assemblies; `@automovie/geometry` evaluates shapes and frames; `@automovie/kinematics` evaluates declared joints if any; `@automovie/physics` evaluates matter, contact and mass; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -10,7 +10,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`blade` delegates once to `src/internal/templates/shear/declareShearBlade.ts#declareShearBlade`. The helper imports only interface types and public `AutoMovieArchetypeBar`, `AutoMovieArchetypeContact`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure` and `AutoMovieArchetypePart`. It composes a boxed blade and bar shank on frame ports, exports the handle mount and declares cut-edge and tip contacts through `Contact`. Blade, shank and contact positions are symbolic `Measure` expressions; Geometry builds solids and sites while the compiler resolves values and reports faults.
+`AutoMovieArchetypeShear.blade` delegates to `src/internal/templates/shear/declareShearBlade.ts#declareShearBlade`. Its recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. Authored `overlap`, `pivotSide`, `bladeLength`, `bladeWidth`, `thickness`, `shankLength`, `handleOffset`, `kg`, `matter` and `handedness` flow symbolically into the emitted blade and shank geometry with no local solving or simulation. `@automovie/compiler` evaluates symbolic expressions and assemblies; `@automovie/geometry` evaluates shapes and frames; `@automovie/kinematics` evaluates declared joints if any; `@automovie/physics` evaluates matter, contact and mass; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -18,6 +18,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/shear/declareShearPart.ts#declareShearPart`. The helper imports only interface types and public `AutoMovieArchetypeBar`, `AutoMovieArchetypeContact`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart` and `AutoMovieArchetypeTurned`. It composes lower and hinged upper blade, shank and ring leaves with supplied-part slots, publishes pivot control and ring, edge and tip contacts through `Contact`, and allocates the authored total mass. Positions, ring radius and hinge range are symbolic `Measure` expressions; Geometry builds solids, hinge and sites while the compiler resolves values and reports invalid dimensions.
+`AutoMovieArchetypeShear.part` delegates to `src/internal/templates/shear/declareShearPart.ts#declareShearPart`. Its recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. Authored `overlap`, `rimHeight`, `screw` and `handedness` flow symbolically into the composed ring handles, blades and pivot screw with no local solving or simulation. `@automovie/compiler` evaluates symbolic expressions and assemblies; `@automovie/geometry` evaluates shapes and frames; `@automovie/kinematics` evaluates the blade pivot hinge; `@automovie/physics` evaluates matter, contact and mass; Motions retains animation timing and paths.
 
 - satisfied: true

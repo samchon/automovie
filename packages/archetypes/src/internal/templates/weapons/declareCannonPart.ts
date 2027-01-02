@@ -88,7 +88,7 @@ export function declareCannonPart(input: {
       frame: AutoMovieArchetypeLocalFrame.facing([0, axis, length], [0, 0, 1], [1, 0, 0]),
     });
     sites.vent = AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.facing([0, axis + 0.02, 0.2], [0, 1, 0], [1, 0, 0]),
+      frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.sum([axis, 0.02]), 0.2], [0, 1, 0], [1, 0, 0]),
     });
     sites.tiller = AutoMovieArchetypeContact.point({
       frame: AutoMovieArchetypeLocalFrame.facing([0, 0.27, -0.7], [0, 0, -1], [0, 1, 0]),
@@ -145,48 +145,48 @@ export function declareCannonPart(input: {
   };
   parts.screw = {
     shape: { type: "tube", stations: [{ y: 0, outer: 0.02 }, { y: 0.25, outer: 0.02 }] },
-    at: [0, wheelRadius - 0.1, -0.9],
+    at: [0, AutoMovieArchetypeMeasure.difference(wheelRadius, 0.1), -0.9],
     material: "iron", color: colors.iron, weight: { type: "allocated" },
     motion: { type: "hinge", range: "endless", control: "screw" },
   };
   parts.screwHead = {
     shape: { type: "box", width: 0.16, height: 0.03, depth: 0.08 },
-    at: [0, wheelRadius + 0.06, -0.9],
+    at: [0, AutoMovieArchetypeMeasure.sum([wheelRadius, 0.06]), -0.9],
     material: "iron", color: colors.iron, weight: { type: "allocated" },
     motion: { type: "slide", range: [-0.1, 0.1], control: "screwRise" },
   };
   parts.trail = {
     shape: { type: "box", width: 0.14, height: 0.14, depth: 1.9 },
-    at: [0, wheelRadius - 0.1, -0.95],
+    at: [0, AutoMovieArchetypeMeasure.difference(wheelRadius, 0.1), -0.95],
     material: "wood", color: colors.wood, weight: { type: "allocated" },
   };
   sites.mouth = AutoMovieArchetypeContact.point({
     frame: AutoMovieArchetypeLocalFrame.facing([0, axis, length], [0, 0, 1], [1, 0, 0]),
   });
   sites.vent = AutoMovieArchetypeContact.point({
-    frame: AutoMovieArchetypeLocalFrame.facing([0, axis + 0.02, 0.15], [0, 1, 0], [1, 0, 0]),
+    frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.sum([axis, 0.02]), 0.15], [0, 1, 0], [1, 0, 0]),
   });
   sites.axle = AutoMovieArchetypeContact.point({
     frame: AutoMovieArchetypeLocalFrame.turns([0, wheelRadius, 0], []),
   });
   sites.trail = AutoMovieArchetypeContact.point({
-    frame: AutoMovieArchetypeLocalFrame.turns([0, wheelRadius - 0.1, -1.9], []),
+    frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.difference(wheelRadius, 0.1), -1.9], []),
   });
   sites.limber = AutoMovieArchetypeContact.point({
     frame: AutoMovieArchetypeLocalFrame.turns([0, wheelRadius, -2.2], []),
   });
   sites.screw = AutoMovieArchetypeContact.point({
-    frame: AutoMovieArchetypeLocalFrame.turns([0, wheelRadius + 0.06, -0.9], []),
+    frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([wheelRadius, 0.06]), -0.9], []),
   });
   if (kind === "fieldGun" && input.served !== false) {
     sites.handspike = AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.turns([0, wheelRadius - 0.03, -1.5], []),
+      frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.difference(wheelRadius, 0.03), -1.5], []),
     });
     sites.primer = AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.facing([0, axis + 0.02, 0.15], [0, 1, 0], [1, 0, 0]),
+      frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.sum([axis, 0.02]), 0.15], [0, 1, 0], [1, 0, 0]),
     });
     sites.lanyard = AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.turns([0, axis + 0.02, -3.5], []),
+      frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([axis, 0.02]), -3.5], []),
     });
   } else {
     sites.primer = sites.vent;
@@ -200,7 +200,7 @@ export function declareCannonPart(input: {
     ] as const) {
       parts[name] = {
         shape: { type: "tube", stations: [{ y: -0.05, outer: 0.2 }, { y: 0.05, outer: 0.2 }] },
-        frame: AutoMovieArchetypeLocalFrame.turns([x * 0.5, 0.2, z], [{ axis: "z", degrees: 90 }]),
+        frame: AutoMovieArchetypeLocalFrame.turns([AutoMovieArchetypeMeasure.product([x, 0.5]), 0.2, z], [{ axis: "z", degrees: 90 }]),
         material: "wood", color: colors.wood, weight: { type: "allocated" },
         motion: { type: "hinge", range: "endless", control: spin },
         sites: { hub: wheelSite },

@@ -142,8 +142,8 @@ export function declareFlowerPart(
       base: { frame: identity, accepts: "both" },
     };
     for (let i = 0; i < leafCount; ++i) {
-      const bearing = (360 / leafCount) * i;
-      const y = AutoMovieArchetypeMeasure.product([(i + 1) / (leafCount + 1), segLen]);
+      const bearing = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.ratio(360, leafCount), i]);
+      const y = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.ratio(i + 1, leafCount + 1), segLen]);
       hostPorts[`leafMount${i}`] = {
         frame: AutoMovieArchetypeLocalFrame.turns([0, y, 0], [
           { axis: "y", degrees: bearing },
@@ -182,7 +182,9 @@ export function declareFlowerPart(
     AutoMovieArchetypeCoupling.follow({ id: "stemBend2Follows", leader: "stemBend", follower: "stemBend2" }),
     AutoMovieArchetypeCoupling.follow({ id: "stemBend3Follows", leader: "stemBend", follower: "stemBend3" }),
   ];
-  const fixed: Partial<Record<"height" | "bloom" | "leaf" | "mass", number>> = {};
+  const fixed: Partial<Record<"height" | "bloom" | "leaf" | "mass" | "leaves", number>> = {
+    leaves: form.leaves,
+  };
   if (typeof height === "number") fixed.height = height;
   if (typeof bloom === "number") fixed.bloom = bloom;
   if (typeof leafLength === "number") fixed.leaf = leafLength;
@@ -205,18 +207,19 @@ export function declareFlowerPart(
     sites: { bloom: AutoMovieArchetypePart.ref("bloomHead", "bloom") },
     rig: { couplings },
     totalKg: massKg,
-    draw: AutoMovieArchetypeDraw.draw({
+    draw: AutoMovieArchetypeDraw.draw<"height" | "bloom" | "leaf" | "mass" | "leaves">({
       family: "flower",
-      units,
+      units: { ...units, leaves: "" },
       fixed,
       limits: {
         height: AutoMovieArchetypeDraw.limitPositive<"height">("m", "Flower height must be positive."),
         bloom: AutoMovieArchetypeDraw.limitPositive<"bloom">("m", "Bloom diameter must be positive."),
         leaf: AutoMovieArchetypeDraw.limitPositive<"leaf">("m", "Leaf length must be positive."),
         mass: AutoMovieArchetypeDraw.limitPositive<"mass">("kg", "Flower mass must be positive."),
+        leaves: AutoMovieArchetypeDraw.limitCount<"leaves">(0, "Stem leaf count must be a whole number."),
       },
       constraints: [
-        AutoMovieArchetypeDraw.constraint({
+        AutoMovieArchetypeDraw.constraint<"height" | "bloom" | "leaf" | "mass" | "leaves">({
           terms: {
             height: 1,
             bloom: AutoMovieArchetypeMeasure.product([-0.5, AutoMovieArchetypeMeasure.sin(form.tilt)]),

@@ -289,6 +289,16 @@ export function declareStandingLampPart(
       units: LAMP_UNITS,
       fixed,
       limits,
+      ...(params.form === undefined
+        ? {}
+        : {
+            choices: {
+              form: {
+                value: params.form.name,
+                options: { [params.form.name]: {} },
+              },
+            },
+          }),
       constraints: [
         AutoMovieArchetypeDraw.constraint({
           terms: { overall: 1, stem: -1 },

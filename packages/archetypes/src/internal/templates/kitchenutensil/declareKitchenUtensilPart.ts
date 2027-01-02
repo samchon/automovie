@@ -219,6 +219,12 @@ export function declareKitchenUtensilPart(
 
     const reachX: Measure = AutoMovieArchetypeMeasure.product([0.5, holeW]);
     const reachY: Measure = AutoMovieArchetypeMeasure.product([0.5, holeH]);
+    const toothRise: Measure | undefined = params.toothRise;
+    const toothWidth: Measure | undefined = params.toothWidth;
+    const faceZOut: Measure =
+      toothRise === undefined
+        ? AutoMovieArchetypeMeasure.product([0.5, wall])
+        : AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([0.5, wall]), toothRise]);
     const graterHoles =
       Number.isSafeInteger(columns) && columns > 0 && Number.isSafeInteger(rows) && rows > 0
         ? Array.from({ length: rows }, (_, rowIndex) =>
@@ -259,7 +265,7 @@ export function declareKitchenUtensilPart(
         ports: { base: { accepts: "both", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 0, 1], along: [1, 0, 0] } } },
       }),
       sites: {
-        grateFace: site([0, halfH, AutoMovieArchetypeMeasure.product([0.5, wall])], [0, 0, 1], [1, 0, 0], { type: "rectangle", width, depth: height }, "steel"),
+        grateFace: site([0, halfH, faceZOut], [0, 0, 1], [1, 0, 0], { type: "rectangle", width: toothWidth === undefined ? width : AutoMovieArchetypeMeasure.greatest([width, toothWidth]), depth: height }, "steel"),
       },
     };
     const back = AutoMovieArchetypeBlock.part({ matter: steel, width, height, depth: wall });
@@ -292,28 +298,55 @@ export function declareKitchenUtensilPart(
     }, {
       rest: site([0, 0, 0], [0, -1, 0], [1, 0, 0], { type: "rectangle", width, depth }, "steel"),
     });
-    const draw =
-      params.gripRoom === undefined
-        ? undefined
-        : AutoMovieArchetypeDraw.draw<"handleRise" | "gripRoom" | "handleDiameter">({
-            family: "kitchenUtensil",
-            units: { handleRise: "m", gripRoom: "m", handleDiameter: "m" },
-            fixed: {
+    const draw = AutoMovieArchetypeDraw.draw<string>({
+      family: "kitchenUtensil",
+      units: {
+        columns: "",
+        rows: "",
+        ...(params.gripRoom === undefined
+          ? {}
+          : { handleRise: "m" as const, gripRoom: "m" as const, handleDiameter: "m" as const }),
+        ...(toothRise === undefined ? {} : { toothRise: "m" as const }),
+        ...(toothWidth === undefined ? {} : { toothWidth: "m" as const }),
+      },
+      fixed: {
+        columns,
+        rows,
+        ...(params.gripRoom === undefined
+          ? {}
+          : {
               ...(typeof handleRise === "number" ? { handleRise } : {}),
               ...(typeof params.gripRoom === "number" ? { gripRoom: params.gripRoom } : {}),
               ...(typeof handleD === "number" ? { handleDiameter: handleD } : {}),
-            },
+            }),
+        ...(typeof toothRise === "number" ? { toothRise } : {}),
+        ...(typeof toothWidth === "number" ? { toothWidth } : {}),
+      },
+      limits: {
+        columns: AutoMovieArchetypeDraw.limitCount(1, "Grater face has at least one column of openings."),
+        rows: AutoMovieArchetypeDraw.limitCount(1, "Grater face has at least one row of openings."),
+        ...(toothRise === undefined
+          ? {}
+          : { toothRise: AutoMovieArchetypeDraw.limitPositive("m", "Grater tooth rise is positive.") }),
+        ...(toothWidth === undefined
+          ? {}
+          : { toothWidth: AutoMovieArchetypeDraw.limitPositive("m", "Grater tooth width is positive.") }),
+      },
+      ...(params.gripRoom === undefined
+        ? {}
+        : {
             constraints: [
-              AutoMovieArchetypeDraw.constraint<"handleRise" | "gripRoom" | "handleDiameter">({
+              AutoMovieArchetypeDraw.constraint<string>({
                 terms: { handleRise: 1, gripRoom: -1, handleDiameter: -0.5 },
                 minimum: 0,
                 reason: "The fingers pass under the top handle.",
               }),
             ],
-          });
+          }),
+    });
     return AutoMovieArchetypePart.assemble({
       base: "rig",
-      ...(draw === undefined ? {} : { draw }),
+      draw,
       ...(totalKg === undefined ? {} : { totalKg }),
       uses: {
         rig: AutoMovieArchetypePart.use(rig),
@@ -439,8 +472,17 @@ export function declareKitchenUtensilPart(
       handleMount: { accepts: "support", frame: { type: "facing", xyz: [0, 0, AutoMovieArchetypeMeasure.product([0.5, handleLength])], out: [0, 1, 0], along: [1, 0, 0] } },
       bladeMount: { accepts: "support", frame: { type: "facing", xyz: [0, levelY, startZ], out: [0, 0, 1], along: [1, 0, 0] } },
     });
+    const spatulaDraw = AutoMovieArchetypeDraw.draw<"slots">({
+      family: "kitchenUtensil",
+      units: { slots: "" },
+      fixed: { slots },
+      limits: {
+        slots: AutoMovieArchetypeDraw.limitCount(0, "Spatula slot count is a whole number."),
+      },
+    });
     return AutoMovieArchetypePart.assemble({
       base: "rig",
+      draw: spatulaDraw,
       ...(totalKg === undefined ? {} : { totalKg }),
       uses: {
         rig: AutoMovieArchetypePart.use(rig),
@@ -636,6 +678,10 @@ export function declareKitchenUtensilPart(
   const slotW: Measure = params.slotWidth ?? AutoMovieArchetypeMeasure.product([0.3, bladeDepth]);
   const slotL: Measure = params.slotLength ?? AutoMovieArchetypeMeasure.product([0.8, headWidth]);
   const straight: Measure = params.bendPlace ?? AutoMovieArchetypeMeasure.product([0.55, headLength]);
+  const armEnd: Measure =
+    params.endLength === undefined
+      ? headLength
+      : AutoMovieArchetypeMeasure.sum([headLength, params.endLength]);
   const halfW: Measure = AutoMovieArchetypeMeasure.product([0.5, headWidth]);
   const endZ: Measure = AutoMovieArchetypeMeasure.sum([handleLength, headLength]);
   const steel = matterOf("steel", allocated, colors.steel);
@@ -657,7 +703,7 @@ export function declareKitchenUtensilPart(
       points: [
         [0, 0, 0],
         [AutoMovieArchetypeMeasure.product([sign, halfW]), 0, straight],
-        [AutoMovieArchetypeMeasure.product([sign, halfW]), 0, headLength],
+        [AutoMovieArchetypeMeasure.product([sign, halfW]), 0, armEnd],
       ],
       radius: armR,
     });

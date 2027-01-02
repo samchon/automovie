@@ -53,27 +53,32 @@ export function declareGurneyPart(params: AutoMovieArchetypeGurney.IPartParams =
   const length: Measure = stated.length ?? 75.25 * INCH;
   const overallLength: Measure = stated.overallLength ?? 85 * INCH;
   const overallWidth: Measure = stated.overallWidth ?? 26 * INCH;
-  const litter: Measure = stated.litter ?? 0.5 * (0.527 + 0.864);
+  const litter: Measure = stated.litter ?? 0.6955;
   const thickness: Measure = stated.thickness ?? 0.14;
 
+  const halfCasterWidth: Measure = AutoMovieArchetypeMeasure.product([0.5, b.casterWidth]);
+  const halfChassis: Measure = AutoMovieArchetypeMeasure.product([0.5, b.chassis]);
   const track: Measure = AutoMovieArchetypeMeasure.difference(
     AutoMovieArchetypeMeasure.product([0.5, overallWidth]),
-    0.5 * b.casterWidth + 2 * b.casterArm,
+    AutoMovieArchetypeMeasure.sum([halfCasterWidth, AutoMovieArchetypeMeasure.product([2, b.casterArm])]),
   );
-  const radius: number = 0.5 * b.caster;
-  const underside: number = b.caster + b.casterRoom;
-  const mountHeight: number = b.casterMount * b.casterRoom;
-  const mountY: number = underside - mountHeight;
-  const arm: number = 0.5 * b.casterWidth + b.casterArm;
-  const plate: number = arm + b.casterArm;
+  const radius: Measure = AutoMovieArchetypeMeasure.product([0.5, b.caster]);
+  const underside: Measure = AutoMovieArchetypeMeasure.sum([b.caster, b.casterRoom]);
+  const mountHeight: Measure = AutoMovieArchetypeMeasure.product([b.casterMount, b.casterRoom]);
+  const mountY: Measure = AutoMovieArchetypeMeasure.difference(underside, mountHeight);
+  const arm: Measure = AutoMovieArchetypeMeasure.sum([halfCasterWidth, b.casterArm]);
+  const plate: Measure = AutoMovieArchetypeMeasure.sum([arm, b.casterArm]);
   const axle: Measure = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([0.5, overallLength]), radius);
   const pivot: Measure = AutoMovieArchetypeMeasure.difference(axle, b.casterTrail);
   const place: Measure = AutoMovieArchetypeMeasure.product([b.columnPlace, overallLength]);
-  const side: Measure = AutoMovieArchetypeMeasure.sum([track, 0.5 * b.casterWidth]);
+  const side: Measure = AutoMovieArchetypeMeasure.sum([track, halfCasterWidth]);
   const end: Measure = AutoMovieArchetypeMeasure.sum([pivot, plate]);
   const inner: Measure = AutoMovieArchetypeMeasure.difference(side, b.chassis);
-  const midChassis: number = underside + 0.5 * b.chassis;
-  const stage: number = b.lowest - b.deck - b.columnFloor;
+  const midChassis: Measure = AutoMovieArchetypeMeasure.sum([underside, halfChassis]);
+  const stage: Measure = AutoMovieArchetypeMeasure.difference(
+    AutoMovieArchetypeMeasure.difference(b.lowest, b.deck),
+    b.columnFloor,
+  );
   const raised: Measure = AutoMovieArchetypeMeasure.difference(litter, b.lowest);
   const down: Measure = AutoMovieArchetypeMeasure.product([-1, raised]);
   const up: Measure = AutoMovieArchetypeMeasure.difference(b.highest, litter);
@@ -129,9 +134,14 @@ export function declareGurneyPart(params: AutoMovieArchetypeGurney.IPartParams =
 
   const addColumnCopies = (member: string, mp: Record<string, IAutoMoviePartPort>, index: 0 | 1 | 2): void => {
     const id = `${member}-column`;
-    const outer = b.column - index * (b.columnWall + b.columnPlay);
-    const innerR = index === 2 ? 0 : outer - b.columnWall;
-    const foot = AutoMovieArchetypeMeasure.sum([b.columnFloor, AutoMovieArchetypeMeasure.product([0.5 * index, raised])]);
+    const outer: Measure = index === 0
+      ? b.column
+      : AutoMovieArchetypeMeasure.difference(
+          b.column,
+          AutoMovieArchetypeMeasure.product([index, AutoMovieArchetypeMeasure.sum([b.columnWall, b.columnPlay])]),
+        );
+    const innerR: Measure = index === 2 ? 0 : AutoMovieArchetypeMeasure.difference(outer, b.columnWall);
+    const foot = AutoMovieArchetypeMeasure.sum([b.columnFloor, AutoMovieArchetypeMeasure.product([0.5, index, raised])]);
     const drawing = drawings?.[id];
     uses[id] = AutoMovieArchetypePart.repeat(
       AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
@@ -165,18 +175,19 @@ export function declareGurneyPart(params: AutoMovieArchetypeGurney.IPartParams =
     [{ key: "left" }, { key: "right" }],
   );
   for (const [copy, bx] of [
-    ["left", AutoMovieArchetypeMeasure.difference(side, 0.5 * b.chassis)],
-    ["right", AutoMovieArchetypeMeasure.difference(0.5 * b.chassis, side)],
+    ["left", AutoMovieArchetypeMeasure.difference(side, halfChassis)],
+    ["right", AutoMovieArchetypeMeasure.difference(halfChassis, side)],
   ] as const) {
     bodyPorts[`solid-beam-${copy}`] = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([bx, midChassis, 0], [0, 0, 0, 1]), "support");
     joins[`body-beam-${copy}`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", `solid-beam-${copy}`), AutoMovieArchetypePart.ref("body-beam", "origin", copy));
   }
+  const topChassis: Measure = AutoMovieArchetypeMeasure.sum([underside, b.chassis]);
   for (const at of ["Head", "Foot"] as const) {
     for (const hand of ["Left", "Right"] as const) {
       const z = AutoMovieArchetypeMeasure.product([at === "Foot" ? 1 : -1, place]);
       const lowX: Measure = hand === "Left" ? b.column : AutoMovieArchetypeMeasure.product([-1, inner]);
-      const highX: Measure = hand === "Left" ? inner : -b.column;
-      addBlock("body", bodyPorts, `arm${at}${hand}`, steel, [lowX, underside, AutoMovieArchetypeMeasure.difference(z, 0.5 * b.chassis)], [highX, underside + b.chassis, AutoMovieArchetypeMeasure.sum([z, 0.5 * b.chassis])], 1.5);
+      const highX: Measure = hand === "Left" ? inner : AutoMovieArchetypeMeasure.product([-1, b.column]);
+      addBlock("body", bodyPorts, `arm${at}${hand}`, steel, [lowX, underside, AutoMovieArchetypeMeasure.difference(z, halfChassis)], [highX, topChassis, AutoMovieArchetypeMeasure.sum([z, halfChassis])], 1.5);
     }
   }
 
@@ -254,7 +265,7 @@ export function declareGurneyPart(params: AutoMovieArchetypeGurney.IPartParams =
     }));
     sp["solid-fork"] = AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "support");
     joins[`${swivel}-fork`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(swivel, "solid-fork"), AutoMovieArchetypePart.ref(`${swivel}-fork`, "origin"));
-    const rollMount = AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.difference(cx, 0.5 * b.casterWidth), radius, az], [1, 0, 0], [0, 0, 1]);
+    const rollMount = AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.difference(cx, halfCasterWidth), radius, az], [1, 0, 0], [0, 0, 1]);
     sp[`${roll}Mount`] = AutoMovieArchetypeLocalFrame.port(rollMount, "support");
     uses[swivel] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(sp, {}));
     joins[swivel] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", `${swivel}Mount`), AutoMovieArchetypePart.ref(swivel, "root"), "endless");
@@ -296,7 +307,7 @@ export function declareGurneyPart(params: AutoMovieArchetypeGurney.IPartParams =
       addBlock(member, mp, "rail", poly, [sign === 1 ? halfW : AutoMovieArchetypeMeasure.product([-1, outer]), litter, AutoMovieArchetypeMeasure.product([-1, halfL])], [sign === 1 ? outer : AutoMovieArchetypeMeasure.product([-1, halfW]), railTop, halfL], 6);
       const gripName = `${sideName}RailGrip`;
       const gripSite: Site = AutoMovieArchetypeContact.ledge({
-        frame: AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([sign, AutoMovieArchetypeMeasure.sum([halfW, 0.5 * panel])]), AutoMovieArchetypeMeasure.difference(railTop, 0.5 * panel), 0], [sign, 0, 0], [0, 0, 1]),
+        frame: AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([sign, AutoMovieArchetypeMeasure.sum([halfW, AutoMovieArchetypeMeasure.product([0.5, panel])])]), AutoMovieArchetypeMeasure.difference(railTop, AutoMovieArchetypeMeasure.product([0.5, panel])), 0], [sign, 0, 0], [0, 0, 1]),
         length,
         thickness: panel,
       });

@@ -908,9 +908,10 @@ export function declareDrinkwarePart(
         ...(rig === undefined ? {} : { rig }),
       },
     });
-    if (drinkRoomLeaf === undefined) return container;
+    if (drinkRoomLeaf === undefined) return { ...container, acoustic: form.acoustic };
     return {
       ...container,
+      acoustic: form.acoustic,
       uses: { ...container.uses, drinkRoom: AutoMovieArchetypePart.use(drinkRoomLeaf) },
       joins: {
         ...container.joins,
@@ -923,22 +924,25 @@ export function declareDrinkwarePart(
     };
   }
 
-  return AutoMovieArchetypePart.assemble({
-    base: "root",
-    uses: extraUses,
-    joins: extraJoins,
-    ports: publishedPorts,
-    sites: publishedSites,
-    ...(totalKg === undefined ? {} : { totalKg }),
-    ...(rig === undefined ? {} : { rig }),
-    ...(params.fracture === undefined
-      ? {}
-      : {
-          flight: AutoMovieArchetypeMatter.fracture(params.fracture),
-          fragments: [{ id: "shards", uses: ["body", "bottom"], sites: ["body"] }],
-        }),
-    ...(fillOutputs.length === 0 ? {} : { outputs: fillOutputs }),
-    draw,
-    ground: AutoMovieArchetypePart.ground({ stands: true }),
-  });
+  return {
+    ...AutoMovieArchetypePart.assemble({
+      base: "root",
+      uses: extraUses,
+      joins: extraJoins,
+      ports: publishedPorts,
+      sites: publishedSites,
+      ...(totalKg === undefined ? {} : { totalKg }),
+      ...(rig === undefined ? {} : { rig }),
+      ...(params.fracture === undefined
+        ? {}
+        : {
+            flight: AutoMovieArchetypeMatter.fracture(params.fracture),
+            fragments: [{ id: "shards", uses: ["body", "bottom"], sites: ["body"] }],
+          }),
+      ...(fillOutputs.length === 0 ? {} : { outputs: fillOutputs }),
+      draw,
+      ground: AutoMovieArchetypePart.ground({ stands: true }),
+    }),
+    acoustic: form.acoustic,
+  };
 }

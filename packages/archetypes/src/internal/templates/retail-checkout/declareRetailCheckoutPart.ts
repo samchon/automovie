@@ -371,7 +371,7 @@ function declareCounter(
     uses: {
       mount: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
         tread: AutoMovieArchetypeLocalFrame.port(treadFrame, "support"),
-        origin: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0.5 * BELT_RIB.height, 0, 0], [0, 0, 0, 1]), "support"),
+        origin: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([AutoMovieArchetypeMeasure.product([0.5, BELT_RIB.height]), 0, 0], [0, 0, 0, 1]), "support"),
       }, {
         tread: AutoMovieArchetypeContact.pad({ frame: treadFrame, width: BELT_RIB.pitch, depth: beltWidth, material: "rubber" }),
       })),

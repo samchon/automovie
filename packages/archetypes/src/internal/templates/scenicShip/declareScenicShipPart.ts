@@ -101,6 +101,17 @@ const neg = (v: E): E => AutoMovieArchetypeMeasure.product([-1, v]);
 const ratio = (a: E, b: E): E => AutoMovieArchetypeMeasure.ratio(a, b);
 const idFrame = (xyz: Pt = [0, 0, 0]): IAutoMoviePartPort["frame"] => AutoMovieArchetypeLocalFrame.turns(xyz, []);
 const anchor = (xyz: Pt) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
+const floorDiv = (n: number, d: number): number => (n - (n % d)) / d;
+const ceilSteps = (span: number, spacing: number): number => {
+  if (span <= spacing) return 1;
+  const q = span / spacing;
+  if (!(q <= 0xffff_ffff)) return q;
+  const base = q - (q % 1);
+  const estimate = q > base ? base + 1 : base;
+  return estimate > 1 && (estimate - 1) * spacing >= span
+    ? estimate - 1
+    : estimate * spacing < span ? estimate + 1 : estimate;
+};
 
 const q = (d: D): DE => AutoMovieArchetypeMeasure.quantity<D>(d);
 const dProd = (a: DE, b: DE): IAutoMovieModelDeclaration.IArithmetic<D> => AutoMovieArchetypeMeasure.product<D>([a, b]);
@@ -470,18 +481,16 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
       // The draw reports invalid spacing. The terminal post also needs a copy key.
       if (!(spacingNum > 0 && spacingNum < Infinity)) return;
       const span = toZ - fromZ;
-      // Preserve the original product comparison at rounded pitch boundaries.
-      const estimate = span <= spacingNum ? 1 : Math.ceil(span / spacingNum);
-      const steps = estimate > 1 && (estimate - 1) * spacingNum >= span
-        ? estimate - 1
-        : estimate * spacingNum < span ? estimate + 1 : estimate;
+      const steps = ceilSteps(span, spacingNum);
       spans.push({ prefix, sign, fromZ, toZ, steps });
     };
     addSpan("post-starboard", -1, -0.5 * straightNum, 0.5 * straightNum);
     addSpan("post-port-aft", 1, -0.5 * straightNum, -0.5 * gateNum);
     addSpan("post-port-fore", 1, 0.5 * gateNum, 0.5 * straightNum);
     // The three rows share a single list of fitted parts and a single use map.
-    const available = 0xffff_ffff - Math.max(railPostIds.length, Object.keys(uses).length + Object.keys(frames).length);
+    const usedSlots = Object.keys(uses).length + Object.keys(frames).length;
+    const occupied = railPostIds.length > usedSlots ? railPostIds.length : usedSlots;
+    const available = 0xffff_ffff - occupied;
     const postCount = spans.reduce((total, row) => total + row.steps + 1, 0);
     const oversizedSpan = spans.some(({ steps }) => !(steps >= 1 && steps < 0xffff_ffff));
     if (!oversizedSpan && postCount > available)
@@ -498,8 +507,9 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
         continue;
       }
       if (oversizedSpan || postCount > available) continue;
+      const spanExpr: E = diff(toZ, fromZ);
       for (let k = 0; k <= steps; k++) {
-        addPost(`${prefix}-${k}`, sign, edge(beam), fromZ + (toZ - fromZ) * (k / steps));
+        addPost(`${prefix}-${k}`, sign, edge(beam), sum(fromZ, prod(spanExpr, ratio(k, steps))));
       }
     }
   }
@@ -538,10 +548,9 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
     const rig = params.masts ?? build.masts.map(({ at, height, yards }) => ({ at: prod(at, length), height: prod(height, beam), yards }));
     const { top: topShare, taper: taperShare, span: spanShare, over, strap } = build.sails;
     // Each yard publishes three sites. A yielding sail needs three pins in addition to the yard join.
-    const most = Math.min(
-      Math.floor((0xffff_ffff - Object.keys(pubSites).length) / 3),
-      Math.floor((0xffff_ffff - Object.keys(joins).length - rig.length) / (params.sheet === undefined ? 2 : 4)),
-    );
+    const siteBudget = floorDiv(0xffff_ffff - Object.keys(pubSites).length, 3);
+    const joinBudget = floorDiv(0xffff_ffff - Object.keys(joins).length - rig.length, params.sheet === undefined ? 2 : 4);
+    const most = siteBudget < joinBudget ? siteBudget : joinBudget;
     const yards = rig.reduce((n, m) =>
       Number.isInteger(m.yards) && m.yards >= 0 && m.yards <= most ? n + m.yards : n, 0);
     if (yards > most)
@@ -664,7 +673,7 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
     const oarIds: string[] = [];
 
     // Nine leaves and two articulated frames per side share the use map.
-    const most = Math.floor((0xffff_ffff - Object.keys(uses).length - Object.keys(frames).length) / 22);
+    const most = floorDiv(0xffff_ffff - Object.keys(uses).length - Object.keys(frames).length, 22);
     const wholeBenches = Number.isInteger(benches) && benches >= 0 && benches <= most;
     if (!wholeBenches)
       groups.push({

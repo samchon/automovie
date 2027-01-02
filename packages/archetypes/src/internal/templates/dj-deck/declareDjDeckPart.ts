@@ -129,13 +129,13 @@ export function declareDjDeckPart(params: AutoMovieArchetypeDjDeck.IPartParams =
   const thick: Measure = AutoMovieArchetypeMeasure.product([b.deck, height]);
   const bottom: Measure = AutoMovieArchetypeMeasure.difference(height, thick);
   for (const [name, sx, sz] of [["footLeftBack", -1, -1], ["footLeftFront", -1, 1], ["footRightBack", 1, -1], ["footRightFront", 1, 1]] as const) {
-    addDisc("body", name, RUBBER, wide(b.footRadius), 0, foot, wide(b.footPlace[0] * sx), 0, long(b.footPlace[1] * sz), w(1200));
+    addDisc("body", name, RUBBER, wide(b.footRadius), 0, foot, wide(AutoMovieArchetypeMeasure.product([b.footPlace[0], sx])), 0, long(AutoMovieArchetypeMeasure.product([b.footPlace[1], sz])), w(1200));
   }
   addBox("body", "console", PLASTIC, width, depth, AutoMovieArchetypeMeasure.difference(bottom, foot), 0, foot, 0, w(279.5));
   addBox("body", "deck", PLASTIC, wide(b.plate[0]), long(b.plate[1]), thick, 0, bottom, 0, w(1200));
 
   for (const { side, sign, spin } of SIDES) {
-    const px = wide(b.layout.platter.x * sign);
+    const px = wide(AutoMovieArchetypeMeasure.product([b.layout.platter.x, sign]));
     const pz = long(b.layout.platter.z);
     const spindleH = AutoMovieArchetypeMeasure.product([b.spindleHeight, platterHeight]);
     const fromY = over(spindleH);
@@ -144,7 +144,7 @@ export function declareDjDeckPart(params: AutoMovieArchetypeDjDeck.IPartParams =
     addDisc("body", `spindle${side}`, STEEL, AutoMovieArchetypeMeasure.product([b.spindleRadius, platterDiameter]), 0, spindleH, px, height, pz, w(7850));
     addHinge(spin, [px, topY, pz], "endless");
     addDisc(spin, `platter${side}`, PLASTIC, pR, 0, platterHeight, px, fromY, pz, w(1200));
-    addDisc(spin, `platterRim${side}`, PLASTIC, AutoMovieArchetypeMeasure.product([0.5 * b.rim, platterDiameter]), pR, AutoMovieArchetypeMeasure.product([b.rimHeight, platterHeight]), px, fromY, pz, w(1200));
+    addDisc(spin, `platterRim${side}`, PLASTIC, AutoMovieArchetypeMeasure.product([0.5, b.rim, platterDiameter]), pR, AutoMovieArchetypeMeasure.product([b.rimHeight, platterHeight]), px, fromY, pz, w(1200));
     addBox(spin, `platterMark${side}`, PLASTIC, AutoMovieArchetypeMeasure.product([b.platterMark[0], platterDiameter]), AutoMovieArchetypeMeasure.product([b.platterMark[2], platterDiameter]), AutoMovieArchetypeMeasure.product([b.platterMark[1], platterHeight]), px, topY, AutoMovieArchetypeMeasure.difference(pz, AutoMovieArchetypeMeasure.product([b.platterMarkBehind, platterDiameter])), { type: "drawing" });
     addSite(spin, spin, AutoMovieArchetypeContact.round({ frame: AutoMovieArchetypeLocalFrame.facing([px, topY, pz], [0, 1, 0], [1, 0, 0]), radius: pR, material: "plastic" }));
   }
@@ -154,7 +154,7 @@ export function declareDjDeckPart(params: AutoMovieArchetypeDjDeck.IPartParams =
   for (const { side, sign } of SIDES) {
     for (const [row, band] of BANDS.entries()) {
       const id = `eq${band}${side}`;
-      const kx = wide(b.layout.mixer * sign);
+      const kx = wide(AutoMovieArchetypeMeasure.product([b.layout.mixer, sign]));
       const kz = long(b.layout.knobs[row]!);
       addDisc("body", `${id}Shaft`, STEEL, knob(b.knobShaft), 0, knob(b.knobGap), kx, height, kz, w(7850));
       addHinge(id, [kx, knobTop, kz], [AutoMovieArchetypeMeasure.product([-1, knobTravel]), knobTravel]);
@@ -176,7 +176,7 @@ export function declareDjDeckPart(params: AutoMovieArchetypeDjDeck.IPartParams =
   const capTop: Measure = AutoMovieArchetypeMeasure.sum([capFoot, capH]);
   const halfTravel: Measure = AutoMovieArchetypeMeasure.product([0.5, faderTravel]);
   for (const { id, fx, fz, sideways } of [
-    ...SIDES.map(({ side, sign }) => ({ id: `channelFader${side}`, fx: wide(b.layout.mixer * sign), fz: long(b.layout.channel), sideways: false })),
+    ...SIDES.map(({ side, sign }) => ({ id: `channelFader${side}`, fx: wide(AutoMovieArchetypeMeasure.product([b.layout.mixer, sign])), fz: long(b.layout.channel), sideways: false })),
     { id: "crossfader", fx: 0 as Measure, fz: long(b.layout.crossfader), sideways: true },
   ]) {
     const capW = sideways ? btn(b.cap.length) : buttonSize;
@@ -193,7 +193,7 @@ export function declareDjDeckPart(params: AutoMovieArchetypeDjDeck.IPartParams =
   const cueFoot: Measure = AutoMovieArchetypeMeasure.sum([bottom, buttonTravel]);
   for (const { side, sign } of SIDES) {
     const id = `cue${side}`;
-    const cx = wide(b.layout.platter.x * sign);
+    const cx = wide(AutoMovieArchetypeMeasure.product([b.layout.platter.x, sign]));
     addSlide(id, [cx, cueTop, cueZ], [0, -1, 0], [0, buttonTravel]);
     addBox(id, `${id}Cap`, PLASTIC, buttonSize, buttonSize, AutoMovieArchetypeMeasure.difference(cueTop, cueFoot), cx, cueFoot, cueZ, w(1200));
     addSite(id, id, AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([cx, cueTop, cueZ], [0, 1, 0], [1, 0, 0]), width: buttonSize, depth: buttonSize, material: "plastic" }));
@@ -201,14 +201,14 @@ export function declareDjDeckPart(params: AutoMovieArchetypeDjDeck.IPartParams =
 
   const [highest, , lowest] = b.layout.knobs;
   addSite("body", "eqKnobs", AutoMovieArchetypeContact.pad({
-    frame: AutoMovieArchetypeLocalFrame.facing([0, knobTop, long(0.5 * (highest + lowest))], [0, 1, 0], [1, 0, 0]),
-    width: AutoMovieArchetypeMeasure.sum([wide(2 * b.layout.mixer), knobDiameter]),
-    depth: AutoMovieArchetypeMeasure.sum([long(lowest - highest), knobDiameter]),
+    frame: AutoMovieArchetypeLocalFrame.facing([0, knobTop, long(AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([highest, lowest])]))], [0, 1, 0], [1, 0, 0]),
+    width: AutoMovieArchetypeMeasure.sum([wide(AutoMovieArchetypeMeasure.product([2, b.layout.mixer])), knobDiameter]),
+    depth: AutoMovieArchetypeMeasure.sum([long(AutoMovieArchetypeMeasure.difference(lowest, highest)), knobDiameter]),
     material: "plastic",
   }));
   addSite("body", "cueButtons", AutoMovieArchetypeContact.pad({
     frame: AutoMovieArchetypeLocalFrame.facing([0, cueTop, cueZ], [0, 1, 0], [1, 0, 0]),
-    width: AutoMovieArchetypeMeasure.sum([wide(2 * b.layout.platter.x), buttonSize]),
+    width: AutoMovieArchetypeMeasure.sum([wide(AutoMovieArchetypeMeasure.product([2, b.layout.platter.x])), buttonSize]),
     depth: buttonSize,
     material: "plastic",
   }));

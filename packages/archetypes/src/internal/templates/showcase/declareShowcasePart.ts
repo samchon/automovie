@@ -28,12 +28,16 @@ const MODELS = {
   "PW/SC482": { length: 48 * AutoMovieArchetypeUnits.INCH, mass: 170 * AutoMovieArchetypeUnits.POUND },
   "PW/SC702": { length: 70 * AutoMovieArchetypeUnits.INCH, mass: 190 * AutoMovieArchetypeUnits.POUND },
 } as const;
+const SPECIMEN_DEFAULT = {
+  length: 48 * AutoMovieArchetypeUnits.INCH,
+  mass: 170 * AutoMovieArchetypeUnits.POUND,
+} as const;
 
 /** Declare a glass display case whose two rear panes slide past each other for the clerk. */
 export function declareShowcasePart(params: AutoMovieArchetypeShowcase.IPartParams = {}): IAutoMoviePartAssembly {
   const { model = "PW/SC482", shelves: asked = 2, mass, drawings, ...stated } = params;
   const catalogue = params.model !== undefined && params.model !== "specimen" ? params.model : undefined;
-  const entry = MODELS[model === "specimen" ? "PW/SC482" : model];
+  const entry = model === "specimen" ? SPECIMEN_DEFAULT : MODELS[model];
   const length: Measure = stated.length ?? entry.length;
   const height: Measure = stated.height ?? 38 * AutoMovieArchetypeUnits.INCH;
   const depth: Measure = stated.depth ?? 20 * AutoMovieArchetypeUnits.INCH;

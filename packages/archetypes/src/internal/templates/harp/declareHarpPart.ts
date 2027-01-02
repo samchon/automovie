@@ -67,7 +67,7 @@ export function declareHarpPart(params: AutoMovieArchetypeHarp.IPartParams = {})
   const face = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.difference(boxThickness, board)]);
   const flank = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.difference(boxWidth, board)]);
   const cavity = AutoMovieArchetypeMeasure.difference(boxThickness, AutoMovieArchetypeMeasure.product([2, board]));
-  const neckX = AutoMovieArchetypeMeasure.product([-0.5 - pins.aside, neckWidth]);
+  const neckX = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(-0.5, pins.aside), neckWidth]);
   const pillar = AutoMovieArchetypeMeasure.difference(height, footHeight);
 
   const bends = [{ at: 0, rise: 0 }, ...neckPts, { at: 1, rise: 0 }];
@@ -77,11 +77,11 @@ export function declareHarpPart(params: AutoMovieArchetypeHarp.IPartParams = {})
   };
   const course = (at: number): Measure =>
     AutoMovieArchetypeMeasure.sum([
-      AutoMovieArchetypeMeasure.product([1 - at, height]),
+      AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(1, at), height]),
       AutoMovieArchetypeMeasure.product([at, neckEnd]),
       AutoMovieArchetypeMeasure.product([riseAt(at), depth]),
     ]);
-  const courseLinear = (at: number): Measure => {
+  const courseLinear = (at: number, atExpr: Measure): Measure => {
     let lo = bends[0]!;
     let hi = bends[bends.length - 1]!;
     for (let i = 0; i < bends.length - 1; i++) {
@@ -91,19 +91,25 @@ export function declareHarpPart(params: AutoMovieArchetypeHarp.IPartParams = {})
         break;
       }
     }
-    const span = hi.at - lo.at;
-    const t = span === 0 ? 0 : (at - lo.at) / span;
-    const rise = lo.rise + t * (hi.rise - lo.rise);
+    const span: Measure = AutoMovieArchetypeMeasure.difference(hi.at, lo.at);
+    const t: Measure =
+      hi.at === lo.at
+        ? 0
+        : AutoMovieArchetypeMeasure.ratio(AutoMovieArchetypeMeasure.difference(atExpr, lo.at), span);
+    const rise: Measure = AutoMovieArchetypeMeasure.sum([
+      lo.rise,
+      AutoMovieArchetypeMeasure.product([t, AutoMovieArchetypeMeasure.difference(hi.rise, lo.rise)]),
+    ]);
     return AutoMovieArchetypeMeasure.sum([
-      AutoMovieArchetypeMeasure.product([1 - at, height]),
-      AutoMovieArchetypeMeasure.product([at, neckEnd]),
+      AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(1, atExpr), height]),
+      AutoMovieArchetypeMeasure.product([atExpr, neckEnd]),
       AutoMovieArchetypeMeasure.product([rise, depth]),
     ]);
   };
   const edge = (side: 0.5 | -0.5) =>
     bends.map(({ at }) => ({
-      x: AutoMovieArchetypeMeasure.product([1 - at, depth]),
-      y: AutoMovieArchetypeMeasure.sum([course(at), AutoMovieArchetypeMeasure.product([side * neckHeight, neckWidth])]),
+      x: AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(1, at), depth]),
+      y: AutoMovieArchetypeMeasure.sum([course(at), AutoMovieArchetypeMeasure.product([side, neckHeight, neckWidth])]),
     }));
 
   const uses: Record<string, IAutoMoviePartUse> = {};
@@ -162,16 +168,32 @@ export function declareHarpPart(params: AutoMovieArchetypeHarp.IPartParams = {})
   ports.shoulder = AutoMovieArchetypePart.ref("body", "shoulder");
   sites.shoulder = AutoMovieArchetypePart.ref("body", "shoulder");
 
-  const pinLen = AutoMovieArchetypeMeasure.product([1 + pins.out + pins.aside + pins.past, neckWidth]);
-  const pinR = AutoMovieArchetypeMeasure.product([0.5 * pins.thick, neckWidth]);
-  const pinOffX = AutoMovieArchetypeMeasure.product([0.5 * (pins.aside + pins.past - pins.out), neckWidth]);
+  const pinLen = AutoMovieArchetypeMeasure.product([
+    AutoMovieArchetypeMeasure.sum([1, pins.out, pins.aside, pins.past]),
+    neckWidth,
+  ]);
+  const pinR = AutoMovieArchetypeMeasure.product([0.5, pins.thick, neckWidth]);
+  const pinOffX = AutoMovieArchetypeMeasure.product([
+    0.5,
+    AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.sum([pins.aside, pins.past]), pins.out),
+    neckWidth,
+  ]);
   for (const [index, pitch] of pitches.entries()) {
-    const rank = pitches.length <= 1 ? 0 : index / (pitches.length - 1);
-    const at = row.from + (row.to - row.from) * rank;
-    const pz = AutoMovieArchetypeMeasure.product([1 - at, depth]);
-    const topY = courseLinear(at);
-    const bottomY = AutoMovieArchetypeMeasure.sum([footHeight, AutoMovieArchetypeMeasure.product([at, climb]), faceRise]);
-    const r = AutoMovieArchetypeMeasure.product([0.5 * (1 - (1 - highest) * rank), stringDiameter]);
+    const rankNum = pitches.length <= 1 ? 0 : index / (pitches.length - 1);
+    const rank: Measure = pitches.length <= 1 ? 0 : AutoMovieArchetypeMeasure.ratio(index, pitches.length - 1);
+    const atNum = row.from + (row.to - row.from) * rankNum;
+    const atExpr: Measure = AutoMovieArchetypeMeasure.sum([
+      row.from,
+      AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(row.to, row.from), rank]),
+    ]);
+    const pz = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(1, atExpr), depth]);
+    const topY = courseLinear(atNum, atExpr);
+    const bottomY = AutoMovieArchetypeMeasure.sum([footHeight, AutoMovieArchetypeMeasure.product([atExpr, climb]), faceRise]);
+    const r = AutoMovieArchetypeMeasure.product([
+      0.5,
+      AutoMovieArchetypeMeasure.difference(1, AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(1, highest), rank])),
+      stringDiameter,
+    ]);
     const len = AutoMovieArchetypeMeasure.difference(topY, bottomY);
     const midY = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([bottomY, topY])]);
     add(`string${pitch}`, NYLON, { type: "tube", stations: [{ y: AutoMovieArchetypeMeasure.product([-0.5, len]), outer: r, inner: 0 }, { y: AutoMovieArchetypeMeasure.product([0.5, len]), outer: r, inner: 0 }] }, AutoMovieArchetypeLocalFrame.quaternion([0, midY, pz], [0, 0, 0, 1]), w(1140));

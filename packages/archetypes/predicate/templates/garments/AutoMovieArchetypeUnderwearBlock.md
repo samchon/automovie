@@ -2,6 +2,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieArchetypeUnderwearBlock.block` forwards its arguments to `src/internal/templates/garments/AutoMovieArchetypeUnderwear/underwear/underwearPanels.ts#underwearPanels`. The public call in `src/internal/templates/garment-drafts/declareUnderwear.ts#declareUnderwear` uses this operation directly. The selected cut supplies panel charts. Their ordered quarter ports follow the waist or bra rim, with side runs only for boxer briefs. An attached waist leaves the rim available to sew, and an optional id scopes the block. The garment compiler and Physics own panel fit and drape.
+`AutoMovieArchetypeUnderwearBlock.block` delegates to `src/internal/templates/garments/AutoMovieArchetypeUnderwear/underwear/underwearPanels.ts#underwearPanels`, the shared two-layer declaration helper paired with `AutoMovieArchetypeUnderwear.block`. Its recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles, forwarding authored inputs unchanged with no local solving or simulation. `@automovie/compiler` compiles the declaration and evaluates garment cuts; `@automovie/geometry` evaluates shapes and fit; `@automovie/kinematics` evaluates closure controls; `@automovie/physics` evaluates declared fabric and contact metadata; Motions retains animation timing and paths.
 
 - satisfied: true

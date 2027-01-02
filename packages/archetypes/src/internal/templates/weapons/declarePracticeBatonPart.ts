@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automo
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 import { buildAssembly } from "./buildAssembly";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
@@ -18,8 +19,8 @@ export function declarePracticeBatonPart(input: {
   readonly colors?: Readonly<Partial<Record<"shaft", string>>>;
 } = {}): IAutoMoviePartAssembly {
   const model = input.model ?? "mp24";
-  const length = input.length ?? (model === "mp26" ? 26 * 0.0254 : 24 * 0.0254);
-  const diameter = input.diameter ?? 1.25 * 0.0254;
+  const length = input.length ?? AutoMovieArchetypeMeasure.product([model === "mp26" ? 26 : 24, AutoMovieArchetypeUnits.INCH]);
+  const diameter = input.diameter ?? AutoMovieArchetypeMeasure.product([1.25, AutoMovieArchetypeUnits.INCH]);
   const radius = AutoMovieArchetypeMeasure.product([0.5, diameter]);
   const hold = input.hold ?? 0.08;
   const sweet = input.sweet ?? 0.14;

@@ -24,12 +24,13 @@ const RELIEF: number = 0.00002;
 export function declarePaymentCardPart(
   params: AutoMovieArchetypePaymentHardware.IPartParams,
   reference: typeof AutoMovieArchetypePaymentHardware.REFERENCE.paymentCard,
-  { chip, corner, stripe }: AutoMovieArchetypePaymentHardware.IBuild,
+  { chip, corner, film, stripe }: AutoMovieArchetypePaymentHardware.IBuild,
 ): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes(reference, params);
   const { width, height, thickness } = size;
   const middle: Measure = scaled<string>(0.5, thickness);
   const side: Measure = scaled<string>(0.5, width);
+  const filmThickness: Measure = scaled<string>(film, thickness);
   /** A mark on one face, its middle and sizes in shares of the card. */
   const mark = (
     { x, y, width: wide, height: deep }: AutoMovieArchetypePaymentHardware.IPatch,
@@ -51,6 +52,16 @@ export function declarePaymentCardPart(
           along: "y",
           corner: scaled<string>(corner, height),
           round: scaled<string>(0.2, thickness),
+        },
+      }),
+      laminate: boxPiece([width, filmThickness, height], {
+        matter: "plastic",
+        drawn: true,
+        at: [0, difference<string>(thickness, scaled<string>(0.5, filmThickness)), 0],
+        slab: {
+          along: "y",
+          corner: scaled<string>(corner, height),
+          round: scaled<string>(0.2, filmThickness),
         },
       }),
       chip: mark(chip, sum<string>(thickness, scaled<never>(0.5, RELIEF)), "steel"),

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { buildAssembly } from "./buildAssembly";
@@ -91,14 +92,25 @@ export function declareProjectilePart(input: {
       };
     }
     const feathers = input.fletching;
+    let draw: IAutoMoviePartAssembly["draw"];
     if (feathers !== undefined) {
       const count = feathers.count ?? (kind === "bolt" ? 2 : 3);
-      const radial = AutoMovieArchetypeMeasure.sum([radius, feathers.height * 0.5]);
+      draw = AutoMovieArchetypeDraw.draw<"fletchingCount">({
+        family: "projectile",
+        units: { fletchingCount: "" },
+        fixed: { fletchingCount: count },
+        limits: {
+          fletchingCount: AutoMovieArchetypeDraw.limitCount(0, "Fletching vane count is a whole number."),
+        },
+      });
+      const radial = AutoMovieArchetypeMeasure.sum([radius, HALF(feathers.height)]);
       const vaneKg = count > 0
         ? AutoMovieArchetypeMeasure.ratio(feathers.mass, count)
         : feathers.mass;
       for (let index = 0; index < count; index += 1) {
-        const angle = count === 0 ? 0 : (360 * index) / count;
+        const angle: Measure = count === 0
+          ? 0
+          : AutoMovieArchetypeMeasure.ratio(AutoMovieArchetypeMeasure.product([360, index]), count);
         parts[`vane${index}`] = {
           shape: {
             type: "box",
@@ -135,7 +147,12 @@ export function declareProjectilePart(input: {
       length: woodLength,
       radius,
     });
-    return buildAssembly({ parts, sites, totalKg: statedMass ?? shaftDefault.mass });
+    return buildAssembly({
+      parts,
+      sites,
+      ...(draw === undefined ? {} : { draw }),
+      totalKg: statedMass ?? shaftDefault.mass,
+    });
   }
   const ballDefaults = {
     ball: { diameter: 0.0176, mass: 0.0324, material: "lead" },

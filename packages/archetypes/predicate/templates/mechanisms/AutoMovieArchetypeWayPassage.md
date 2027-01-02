@@ -2,8 +2,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieArchetypeWayPassage.way` delegates once to `src/internal/templates/way-passage/declareWayPassage.ts#declareWayPassage`. The helper imports only the shared `IAutoMovieEnvironmentWay` contract (`packages/interface/src/environment/declaration/IAutoMovieEnvironmentWay.ts`) and the public input type. It returns an object carrying the authored `id`, `from` and `to` place anchors, ordered `points`, and optional `support`, `width`, `height`, `direction` and `joints`; unstated optional fields are omitted rather than defaulted, and no other builder helper or runtime package is imported.
-
-No route, slope, headroom, direction rule, joint gate or point clearance is evaluated locally and no state is stored. The environment compiler and geometry runtime own way placement, route graph construction, directional traversal, joint gating, headroom checks and all findings.
+`AutoMovieArchetypeWayPassage.way` delegates once to `src/internal/templates/way-passage/declareWayPassage.ts#declareWayPassage`, forwarding its authored arguments unchanged. Its recursive relative closure (1 internal modules plus referenced public primitives and templates) imports only `@automovie/interface` and relative declaration modules, has no public-template cycle and calls no other builder's private implementation. It returns the authored declaration directly for compiler evaluation. It authors no animation timing or paths, store, local random draw or physics simulation; `@automovie/compiler` compiles the declarations and evaluates draw laws, limits and findings, `@automovie/geometry` evaluates shapes, placement, fit, attachment frames and requested clearance, `@automovie/kinematics` evaluates declared joints, couplings and control ranges, `@automovie/physics` evaluates declared matter, contact, rolling bands and mass metadata, and Motions retains animation timing and paths.
 
 - satisfied: true

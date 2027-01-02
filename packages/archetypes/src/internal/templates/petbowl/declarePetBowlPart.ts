@@ -223,23 +223,48 @@ function bag(
     ...(params.stream === undefined ? [] : [{ id: "pouring", unit: "share" as const, range: { least: 0, most: 1 }, rest: 0 }]),
   ];
   const draw =
-    params.fill === undefined
+    params.fill === undefined && params.repose === undefined
       ? undefined
-      : AutoMovieArchetypeDraw.draw<"bagHeight" | "wallThickness" | "fill">({
+      : AutoMovieArchetypeDraw.draw<string>({
           family: "petBowl",
-          units: { bagHeight: "m", wallThickness: "m", fill: "m" },
-          fixed: {
-            ...(typeof bagHeight === "number" ? { bagHeight } : {}),
-            ...(typeof wall === "number" ? { wallThickness: wall } : {}),
-            ...(typeof params.fill === "number" ? { fill: params.fill } : {}),
+          units: {
+            ...(params.fill === undefined
+              ? {}
+              : { bagHeight: "m" as const, wallThickness: "m" as const, fill: "m" as const }),
+            ...(params.repose === undefined ? {} : { repose: "degrees" as const }),
           },
-          constraints: [
-            AutoMovieArchetypeDraw.constraint<"bagHeight" | "wallThickness" | "fill">({
-              terms: { bagHeight: 1, wallThickness: -1, fill: -1 },
-              minimum: 0,
-              reason: "The food lies below the open top.",
-            }),
-          ],
+          fixed: {
+            ...(params.fill === undefined
+              ? {}
+              : {
+                  ...(typeof bagHeight === "number" ? { bagHeight } : {}),
+                  ...(typeof wall === "number" ? { wallThickness: wall } : {}),
+                  ...(typeof params.fill === "number" ? { fill: params.fill } : {}),
+                }),
+            ...(typeof params.repose === "number" ? { repose: params.repose } : {}),
+          },
+          ...(params.repose === undefined
+            ? {}
+            : {
+                limits: {
+                  repose: AutoMovieArchetypeDraw.limitAngle(
+                    0,
+                    90,
+                    "Angle of repose lies between 0 and 90 degrees.",
+                  ),
+                },
+              }),
+          ...(params.fill === undefined
+            ? {}
+            : {
+                constraints: [
+                  AutoMovieArchetypeDraw.constraint<string>({
+                    terms: { bagHeight: 1, wallThickness: -1, fill: -1 },
+                    minimum: 0,
+                    reason: "The food lies below the open top.",
+                  }),
+                ],
+              }),
         });
   const asm = mount(
     { bag: AutoMovieArchetypePart.use(body) },

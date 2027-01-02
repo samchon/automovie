@@ -150,7 +150,9 @@ export function declareUmbrellaPart(
     );
   }
   // Reserve the root and runner, then a rib, a stretcher and each open canopy gore.
-  const mostRibs = Math.floor((0xffff_ffff - Object.keys(uses).length - 2) / (open ? 3 : 2));
+  const perRib: number = open ? 3 : 2;
+  const availableRibUses: number = 0xffff_ffff - Object.keys(uses).length - 2;
+  const mostRibs: number = (availableRibUses - (availableRibUses % perRib)) / perRib;
   const ribCount = Number.isInteger(ribs) && ribs >= 3 && ribs <= mostRibs ? ribs : 0;
   const runnerRest: M = AutoMovieArchetypeMeasure.difference(notch, open ? openDrop : closedDrop);
   const runnerFrame = open

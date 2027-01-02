@@ -34,15 +34,21 @@ export function declarePellPart(input: {
     },
   };
   if (!ground) {
-    for (const [name, x, z] of [["footA", 1, 0], ["footB", -1, 0], ["footC", 0, 1], ["footD", 0, -1]] as const) {
-      parts[name] = {
+    const feet = [
+      ["footA", "braceA", 0.225, 0, 90],
+      ["footB", "braceB", -0.225, 0, 90],
+      ["footC", "braceC", 0, 0.225, 0],
+      ["footD", "braceD", 0, -0.225, 0],
+    ] as const;
+    for (const [footName, braceName, fx, fz, yaw] of feet) {
+      parts[footName] = {
         shape: { type: "box", width: 0.09, height: 0.045, depth: 0.45 },
-        frame: AutoMovieArchetypeLocalFrame.turns([x * 0.225, 0.0225, z * 0.225], [{ axis: "y", degrees: z === 0 ? 90 : 0 }]),
+        frame: AutoMovieArchetypeLocalFrame.turns([fx, 0.0225, fz], [{ axis: "y", degrees: yaw }]),
         material: "wood", color, weight: { type: "allocated" },
       };
-      parts[`brace${name.slice(4)}`] = {
+      parts[braceName] = {
         shape: { type: "box", width: 0.045, height: brace, depth: 0.045 },
-        at: [x * 0.225, AutoMovieArchetypeMeasure.product([0.5, brace]), z * 0.225],
+        at: [fx, AutoMovieArchetypeMeasure.product([0.5, brace]), fz],
         material: "wood", color, weight: { type: "allocated" },
       };
     }

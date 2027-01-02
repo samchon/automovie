@@ -441,12 +441,21 @@ export function declareStoragePart(
     ...(form.front === "drawers"
       ? [
           AutoMovieArchetypeDraw.constraint<Dimension>({
-            terms: { height: 1, ...(raised ? { plinth: -1 } : {}), boxRoom: -2 * storageCount, wall: -storageCount },
+            terms: {
+              height: 1,
+              ...(raised ? { plinth: -1 } : {}),
+              boxRoom: AutoMovieArchetypeMeasure.product([-2, storageCount]),
+              wall: AutoMovieArchetypeMeasure.product([-1, storageCount]),
+            },
             minimum: 0,
             reason: "Each drawer has walls above its bottom.",
           }),
           AutoMovieArchetypeDraw.constraint<Dimension>({
-            terms: { height: 1, ...(raised ? { plinth: -1 } : {}), slideHeight: -storageCount },
+            terms: {
+              height: 1,
+              ...(raised ? { plinth: -1 } : {}),
+              slideHeight: AutoMovieArchetypeMeasure.product([-1, storageCount]),
+            },
             minimum: 0,
             reason: "The slides of one drawer end below the next.",
           }),
@@ -484,8 +493,8 @@ export function declareStoragePart(
         : [
             AutoMovieArchetypeDraw.constraint<Dimension>({
               terms: raised
-                ? { height: 1, plinth: -1, panel: -(storageCount + 1) }
-                : { height: 1, panel: -(storageCount + 2) },
+                ? { height: 1, plinth: -1, panel: AutoMovieArchetypeMeasure.product([-1, AutoMovieArchetypeMeasure.sum([storageCount, 1])]) }
+                : { height: 1, panel: AutoMovieArchetypeMeasure.product([-1, AutoMovieArchetypeMeasure.sum([storageCount, 2])]) },
               minimum: 0,
               reason: "Every shelf has room above it.",
             }),

@@ -2,10 +2,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieArchetypeGamingChip.part` delegates directly to `declareGamingChipPart` in `src/internal/templates/gaming-chip/table-prop-parts/declareGamingChipPart.ts` with `params` and `REFERENCE`. All private helpers live exclusively under `src/internal/templates/gaming-chip/`, composing `@automovie/interface` and public `AutoMovieArchetypePart` and `AutoMovieArchetypeSketch`.
-
-`declareGamingChipPart` resolves `diameter`, `thickness`, and `kg` via `ownSizes` (keeping `reference.mass` only when unchanged) and emits one plastic cylinder `chip` (`kgPerM3: FILLED`) dressed via `dressPieces`/`GAMING_CHIP_DRESS`. It exposes port `top` at `[0, thickness, 0]` and tabletop stacking sites via `stackSites` and `bodyGrip` (`grip`, `rest`, `top`).
-
-The Model Compiler and geometry/physics engines evaluate cylinder geometry, high-detail dressing, mass allocation, and port/site frames; no local solving, tolerances, hidden repairs, or stores occur.
+The public signature accepts `IPartParams`. `AutoMovieArchetypeGamingChip.part` delegates to `src/internal/templates/gaming-chip/table-prop-parts/declareGamingChipPart.ts#declareGamingChipPart`, passing `params` and the imported declaration tables unchanged. Its private helper closure has 39 files under `src/internal/templates/gaming-chip` (src/internal/templates/gaming-chip/table-prop-parts/declareGamingChipPart.ts, src/internal/templates/gaming-chip/table-prop-parts/stackSites.ts, src/internal/templates/gaming-chip/object-parts/OBJECT_TURNS.ts, and others) and imports only `@automovie/interface` and relative declaration modules, public primitives and public templates without cycles. The helper composes public declarations and emits `ports`, `sites`, `controls`, `joins`, `uses`, `rig`, `bands`, `groups`, `counts` using symbolic `AutoMovieArchetypeMeasure` expressions and shared interface declarations; no local solver, fit or clearance verdict, tolerance, random draw, hidden repair, store, motion timing/path or physics simulation is authored. Authored measures, choices, colours and references remain unchanged for `@automovie/compiler`, `@automovie/geometry` and `@automovie/kinematics` to evaluate dimensions, placement, mass/contact quantities, joints and frame relations.
 
 - satisfied: true

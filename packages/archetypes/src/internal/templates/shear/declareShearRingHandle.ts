@@ -18,19 +18,26 @@ export function declareShearRingHandle(params: AutoMovieArchetypeShear.IRingHand
   };
   const outer = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([params.ringBore, AutoMovieArchetypeMeasure.product([2, params.rimWidth])])]);
   const centerZ = AutoMovieArchetypeMeasure.product([-1, outer]);
+  const tubeRadius =
+    params.rimHeight === undefined
+      ? AutoMovieArchetypeMeasure.product([0.5, params.rimWidth])
+      : AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.least([params.rimWidth, params.rimHeight])]);
   const ring: IAutoMoviePartLeaf = AutoMovieArchetypeTurned.torus({
     matter,
     radius: outer,
-    tube: AutoMovieArchetypeMeasure.product([0.5, params.rimWidth]),
+    tube: tubeRadius,
   });
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
-  const grip = AutoMovieArchetypeContact.handle({
-    frame: AutoMovieArchetypeLocalFrame.turns([0, 0, centerZ], []),
-    length: params.ringBore,
-    radius: params.rimWidth,
-    ...(params.holds === undefined ? {} : { holds: params.holds }),
-    ...(params.gripMatter === undefined ? {} : { material: params.gripMatter }),
-  });
+  const grip = {
+    ...AutoMovieArchetypeContact.handle({
+      frame: AutoMovieArchetypeLocalFrame.turns([0, 0, centerZ], []),
+      length: params.ringBore,
+      radius: params.rimWidth,
+      ...(params.holds === undefined ? {} : { holds: params.holds }),
+      ...(params.gripMatter === undefined ? {} : { material: params.gripMatter }),
+    }),
+    ...(params.rimHeight === undefined ? {} : { height: params.rimHeight }),
+  };
   const root = AutoMovieArchetypePart.frame({
     base: { frame: identity, accepts: "both" },
     ringMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, centerZ], []), accepts: "support" },

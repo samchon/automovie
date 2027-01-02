@@ -21,11 +21,7 @@ import type { Measure } from "../cookingpot/Measure";
 import { POT_WALL } from "../cookingpot/POT_WALL";
 import { matterOf } from "../cookingpot/matterOf";
 
-const LONG_HANDLE_LENGTH: number = 0.18;
-
 const HANDLE_DIAMETER = { saucepan: 0.025, stockpot: 0.012 } as const;
-
-const SIDE_HANDLE = { length: 0.1, stand: 0.03 } as const;
 
 /** A steel saucepan or stockpot with handle(s) and optional sliding lid. */
 export function declareCookingPotPart(
@@ -41,11 +37,12 @@ export function declareCookingPotPart(
   const palette = { ...defaultColors[kind], ...params.colors };
   const diameter: Measure = params.diameter ?? own.diameter;
   const height: Measure = params.height ?? own.height;
-  const wall: Measure = params.wall ?? POT_WALL.wall;
+  const wall: Measure = params.wall ?? build.wall;
   const grip: Measure = params.grip ?? build.grip;
   const handleDiameter: Measure = params.handleDiameter ?? HANDLE_DIAMETER[kind];
   const handleRadius: Measure = AutoMovieArchetypeMeasure.product([0.5, handleDiameter]);
   const radius: Measure = AutoMovieArchetypeMeasure.product([0.5, diameter]);
+  const footRadius: Measure = AutoMovieArchetypeMeasure.product([build.foot, radius]);
   const level: Measure = AutoMovieArchetypeMeasure.difference(height, grip);
   const matterKind: AutoMovieArchetypeMatter.Kind = params.matter ?? "steel";
   const authored: boolean =
@@ -61,13 +58,13 @@ export function declareCookingPotPart(
   const totalKg: Measure | undefined = statedKg ?? (isSpecimen || authored ? undefined : own.mass);
 
   const body: IAutoMoviePartLeaf = AutoMovieArchetypeTurned.vessel({
-    matter: matterOf(matterKind, allocated, palette.body),
+    matter: { ...matterOf(matterKind, allocated, palette.body), roughness: build.roughness },
     stations: [
-      { y: 0, radius },
+      { y: 0, radius: footRadius },
       { y: height, radius },
     ],
     wall,
-    floor: POT_WALL.floor,
+    floor: build.floor,
   });
 
   const rigPorts: Record<string, IAutoMoviePartLeaf.IPort> = {
@@ -107,7 +104,7 @@ export function declareCookingPotPart(
   };
 
   if (kind === "saucepan") {
-    const length: Measure = params.handleLength ?? LONG_HANDLE_LENGTH;
+    const length: Measure = params.handleLength ?? build.handle ?? 0.18;
     const totalLength: Measure = AutoMovieArchetypeMeasure.sum([length, wall]);
     const handleLeaf: IAutoMoviePartLeaf = {
       ...AutoMovieArchetypeBar.straight({
@@ -145,9 +142,9 @@ export function declareCookingPotPart(
     );
     sites.grip = AutoMovieArchetypePart.ref("handle", "grip");
   } else {
-    const barLength: Measure = params.handleLength ?? SIDE_HANDLE.length;
+    const barLength: Measure = params.handleLength ?? build.sides?.bar ?? 0.1;
     const halfBar: Measure = AutoMovieArchetypeMeasure.product([0.5, barLength]);
-    const stand: Measure = SIDE_HANDLE.stand;
+    const stand: Measure = build.sides?.stand ?? 0.03;
     for (const [side, sign] of [
       ["left", 1],
       ["right", -1],
@@ -203,6 +200,8 @@ export function declareCookingPotPart(
             AutoMovieArchetypePotLid.part({
               diameter,
               wall,
+              lip: build.lid.lip,
+              plate: build.lid.plate,
               matter: matterKind,
               colors: { lid: palette.lid, knob: palette.knob },
             }),

@@ -2,13 +2,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieArchetypeJewelrySmall.part` delegates directly to `declareJewelrySmallPart` in `src/internal/templates/jewelry-small/jewelry-small/declareJewelrySmallPart.ts` with `params` and `REFERENCE`. All private helpers live exclusively under `src/internal/templates/jewelry-small/`, composing `@automovie/interface` and public `AutoMovieArchetypePart` and `AutoMovieArchetypeSketch`.
-
-`declareJewelrySmallPart` dispatches by `params.kind` (default `"earring"`) to only the active builder:
-- `earring`: glass `stone` sphere, steel `drop` rod, torus `hoop`, hinge `dropSwing` (`[-swing, swing]`), dressed via `JEWELRY_DRESS`, exposing `leftLobeWear`/`rightLobeWear` and `grip`.
-- `bracelet`: single steel torus `bangle` exposing `wristWear` and `grip`.
-- `decorativeHairpin`: two `rodBetween` prongs (`leftProng`, `rightProng`) and glass `ornament` sphere dressed via `JEWELRY_DRESS`, exposing `hairWear` and `grip`.
-
-All sizing uses `ownSizes` and symbolic `MEASURE` expressions; geometry, hinge motion, mass allocation, and site frames are evaluated by the Model Compiler and geometry/physics engines. Inactive kinds are not constructed.
+The public signature accepts `IPartParams`. `AutoMovieArchetypeJewelrySmall.part` delegates to `src/internal/templates/jewelry-small/jewelry-small/declareJewelrySmallPart.ts#declareJewelrySmallPart`, passing `params` and the imported declaration tables unchanged. Its private helper closure has 38 files under `src/internal/templates/jewelry-small` (src/internal/templates/jewelry-small/jewelry-small/declareJewelrySmallPart.ts, src/internal/templates/jewelry-small/jewelry-small/JEWELRY_DRESS.ts, src/internal/templates/jewelry-small/detail-forms/turnedForm.ts, and others) and imports only `@automovie/interface` and relative declaration modules, public primitives and public templates without cycles. The helper composes public declarations and emits `ports`, `sites`, `controls`, `joins`, `uses`, `moves`, `rig`, `bands`, `groups`, `counts` using symbolic `AutoMovieArchetypeMeasure` expressions and shared interface declarations; no local solver, fit or clearance verdict, tolerance, random draw, hidden repair, store, motion timing/path or physics simulation is authored. Authored measures, choices, colours and references remain unchanged for `@automovie/compiler`, `@automovie/geometry` and `@automovie/kinematics` to evaluate dimensions, placement, mass/contact quantities, joints and frame relations.
 
 - satisfied: true

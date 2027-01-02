@@ -27,6 +27,10 @@ export function declareScissorsPart(
   const thickness: M = get("thickness", 0.002);
   const ring: M = get("ring", 0.02);
   const bow: M = get("bow", 0.004);
+  const bowHeight: M | undefined = (params as Readonly<Record<string, M | undefined>>).bowHeight;
+  const overlap: M | undefined = (params as Readonly<Record<string, M | undefined>>).overlap;
+  const screw: M | undefined = (params as Readonly<Record<string, M | undefined>>).screw;
+  const handSign: 1 | -1 = params.handedness === "left" ? -1 : 1;
   const opening: M = get("opening", 30);
   const allocated = params.kg !== undefined;
   const matter = (material: string, color: string, density: number) => ({
@@ -36,11 +40,19 @@ export function declareScissorsPart(
   });
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const ringRadius = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([ring, bow])]);
+  const ringTube =
+    bowHeight === undefined
+      ? AutoMovieArchetypeMeasure.product([0.5, bow])
+      : AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.least([bow, bowHeight])]);
   const zRing = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([-1, AutoMovieArchetypeMeasure.difference(length, blade)]), ringRadius);
-  const xRing = ringRadius;
+  const xRing = AutoMovieArchetypeMeasure.product([handSign, ringRadius]);
   const thumbX = AutoMovieArchetypeMeasure.product([-1, xRing]);
   const thumbFrame = AutoMovieArchetypeLocalFrame.turns([thumbX, 0, zRing], []);
   const halfLength = AutoMovieArchetypeMeasure.product([0.5, blade]);
+  const bladeCenterZ =
+    overlap === undefined
+      ? halfLength
+      : AutoMovieArchetypeMeasure.difference(halfLength, AutoMovieArchetypeMeasure.product([0.5, overlap]));
   const makeBlade = (color: string): IAutoMoviePartLeaf => AutoMovieArchetypePart.leaf({
     element: { ...matter("steel", color, 7850), shape: { type: "box", width: bladeWidth, height: thickness, depth: blade } },
     ports: { base: { frame: identity, accepts: "both" } },
@@ -48,7 +60,7 @@ export function declareScissorsPart(
   const ringLeaf = (color: string): IAutoMoviePartLeaf => AutoMovieArchetypeTurned.torus({
     matter: matter("steel", color, 7850),
     radius: ringRadius,
-    tube: AutoMovieArchetypeMeasure.product([0.5, bow]),
+    tube: ringTube,
   });
   const shank = (x: M, color: string): IAutoMoviePartLeaf => AutoMovieArchetypeBar.between({
     matter: matter("steel", color, 7850),
@@ -61,8 +73,8 @@ export function declareScissorsPart(
     const { part: inner, ...rest } = part;
     return AutoMovieArchetypePart.use(inner, { ...rest, slot: { demand: { mount: "base" } } });
   };
-  const lowerBladeMount = AutoMovieArchetypeLocalFrame.turns([0, 0, halfLength], []);
-  const upperBladeMount = AutoMovieArchetypeLocalFrame.turns([0, 0, halfLength], []);
+  const lowerBladeMount = AutoMovieArchetypeLocalFrame.turns([0, 0, bladeCenterZ], []);
+  const upperBladeMount = AutoMovieArchetypeLocalFrame.turns([0, 0, bladeCenterZ], []);
   const upperFrame = AutoMovieArchetypePart.frame({
     base: { frame: identity, accepts: "both" },
     fingerMount: { frame: thumbFrame, accepts: "support" },
@@ -124,6 +136,16 @@ export function declareScissorsPart(
       frame: AutoMovieArchetypeLocalFrame.turns([0, 0, blade], []),
     }),
   });
+  const screwLeaf: IAutoMoviePartLeaf | undefined =
+    screw === undefined
+      ? undefined
+      : AutoMovieArchetypeTurned.solid({
+          matter: { material: "steel", color: colors.lowerBlade, weight: { type: "drawing" } },
+          stations: [
+            { y: AutoMovieArchetypeMeasure.product([-0.5, thickness]), radius: AutoMovieArchetypeMeasure.product([0.5, screw]) },
+            { y: AutoMovieArchetypeMeasure.product([0.5, thickness]), radius: AutoMovieArchetypeMeasure.product([0.5, screw]) },
+          ],
+        });
   return AutoMovieArchetypePart.assemble({
     base: "root",
     uses: {
@@ -133,12 +155,16 @@ export function declareScissorsPart(
         : useOf(params.lowerBlade),
       lowerRing: params.fingerHandle === undefined ? AutoMovieArchetypePart.use(ringLeaf(colors.lowerRing)) : useOf(params.fingerHandle),
       lowerShank: AutoMovieArchetypePart.use(shank(xRing, colors.lowerBlade)),
+      ...(screwLeaf === undefined ? {} : { screw: AutoMovieArchetypePart.use(screwLeaf) }),
       upper: AutoMovieArchetypePart.use(upperUnit),
     },
     joins: {
       lowerBlade: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", "bladeMount"), AutoMovieArchetypePart.ref("lowerBlade", "base")),
       lowerRing: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", "fingerMount"), AutoMovieArchetypePart.ref("lowerRing", "base")),
       lowerShank: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", "shankMount"), AutoMovieArchetypePart.ref("lowerShank", "base")),
+      ...(screwLeaf === undefined
+        ? {}
+        : { screw: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", "pivotMount"), AutoMovieArchetypePart.ref("screw", "base")) }),
       pivot: AutoMovieArchetypePart.hinge(
         AutoMovieArchetypePart.ref("root", "pivotMount"),
         AutoMovieArchetypePart.ref("upper", "base"),

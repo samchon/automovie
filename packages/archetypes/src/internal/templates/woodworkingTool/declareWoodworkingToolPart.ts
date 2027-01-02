@@ -12,9 +12,11 @@ import type {
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypeFinish } from "../../../primitives/shapes/AutoMovieArchetypeFinish";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSketch } from "../../../primitives/shapes/AutoMovieArchetypeSketch";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
 import type { AutoMovieArchetypeWoodworkingTool } from "../../../templates/props/tool/AutoMovieArchetypeWoodworkingTool";
 
@@ -69,19 +71,62 @@ export function declareWoodworkingToolPart(
     );
   };
 
-  const fixed: Partial<Record<"leaves", number>> = {};
+  const fixed: Partial<Record<AutoMovieArchetypeWoodworkingTool.Dimension, number>> = {};
+  const putFixed = (key: MeasureKey, value: M | undefined): void => {
+    if (typeof value === "number") fixed[key] = value;
+  };
+  const tapeBuild = {
+    back: params.build?.back ?? [],
+    button: {
+      slot: params.build?.button?.slot ?? 1,
+      width: params.build?.button?.width ?? 0.4,
+      topWidth: params.build?.button?.topWidth ?? 0.5,
+      topLength: params.build?.button?.topLength ?? 0.8,
+      edge: params.build?.button?.edge ?? 0.1,
+    },
+  };
+  const chiselBuild = {
+    butt: params.build?.butt ?? 0.1,
+    waist: params.build?.waist ?? 0.4,
+  };
 
   if (kind === "sandingBlock") {
     const blockLength = get("blockLength");
     const blockWidth = get("blockWidth");
     const blockHeight = get("blockHeight");
     const sheetThickness = get("sheetThickness");
+    const topInset: M | undefined = params.topInset;
+    const cornerCut: M | undefined = params.cornerCut;
+    const sheetRise: M | undefined = params.sheetRise;
+    putFixed("topInset", topInset);
+    putFixed("cornerCut", cornerCut);
+    putFixed("sheetRise", sheetRise);
     const blockY = AutoMovieArchetypeMeasure.sum([sheetThickness, AutoMovieArchetypeMeasure.product([0.5, blockHeight])]);
+    const halfLen = AutoMovieArchetypeMeasure.product([0.5, blockLength]);
+    const halfWid = AutoMovieArchetypeMeasure.product([0.5, blockWidth]);
+    const topHalfLen = topInset === undefined ? halfLen : AutoMovieArchetypeMeasure.difference(halfLen, topInset);
+    const topHalfWid = topInset === undefined ? halfWid : AutoMovieArchetypeMeasure.difference(halfWid, topInset);
+    const rectOutline = (hx: M, hz: M): AutoMovieArchetypeSketch.ISection["outline"] => [
+      { point: [AutoMovieArchetypeMeasure.product([-1, hx]), AutoMovieArchetypeMeasure.product([-1, hz])], corner: true },
+      { point: [hx, AutoMovieArchetypeMeasure.product([-1, hz])], corner: true },
+      { point: [hx, hz], corner: true },
+      { point: [AutoMovieArchetypeMeasure.product([-1, hx]), hz], corner: true },
+    ];
+    const blockDrawing =
+      topInset !== undefined
+        ? AutoMovieArchetypeSketch.loft<string>([
+            AutoMovieArchetypeSketch.section<string>(AutoMovieArchetypeMeasure.product([-0.5, blockHeight]), rectOutline(halfLen, halfWid)),
+            AutoMovieArchetypeSketch.section<string>(AutoMovieArchetypeMeasure.product([0.5, blockHeight]), rectOutline(topHalfLen, topHalfWid)),
+          ])
+        : cornerCut !== undefined
+          ? AutoMovieArchetypeFinish.eased({ edge: cornerCut })
+          : undefined;
     attach(
       "block",
       AutoMovieArchetypePart.leaf({
         element: { ...matter("wood", colors.block, 800), shape: { type: "box", width: blockLength, height: blockHeight, depth: blockWidth } },
         ports: { base: { frame: identity, accepts: "both" } },
+        ...(blockDrawing === undefined ? {} : { drawing: blockDrawing }),
       }),
       AutoMovieArchetypeLocalFrame.turns([0, blockY, 0], []),
     );
@@ -90,6 +135,7 @@ export function declareWoodworkingToolPart(
       AutoMovieArchetypePart.leaf({
         element: { ...matter("composite", colors.sheet, 1200), shape: { type: "box", width: blockLength, height: sheetThickness, depth: blockWidth } },
         ports: { base: { frame: identity, accepts: "both" } },
+        ...(sheetRise === undefined ? {} : { drawing: AutoMovieArchetypeFinish.eased({ edge: sheetRise }) }),
       }),
       AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([0.5, sheetThickness]), 0], []),
     );
@@ -112,6 +158,24 @@ export function declareWoodworkingToolPart(
     const bladeThickness = get("bladeThickness");
     const travel = get("travel");
     const lockTravel = get("lockTravel");
+    const caseWall = params.caseWall;
+    const cornerLength = params.cornerLength;
+    const cornerHeight = params.cornerHeight;
+    const bladeCurve = params.bladeCurve;
+    const hookDrop = params.hookDrop;
+    const hookThickness = params.hookThickness;
+    const lockPlace = params.lockPlace;
+    const lockLength: M = params.lockLength ?? 0.02;
+    const buttonRise: M = params.buttonRise ?? 0.005;
+    putFixed("caseWall", caseWall);
+    putFixed("cornerLength", cornerLength);
+    putFixed("cornerHeight", cornerHeight);
+    putFixed("bladeCurve", bladeCurve);
+    putFixed("hookDrop", hookDrop);
+    putFixed("hookThickness", hookThickness);
+    putFixed("lockPlace", lockPlace);
+    putFixed("lockLength", params.lockLength);
+    putFixed("buttonRise", params.buttonRise);
     const rawLeaves: number = params.leaves ?? reference.measuringTape.leaves;
     fixed.leaves = rawLeaves;
     // Compiler builds no blade leaves when leaves count violates draw.limits.leaves.
@@ -120,17 +184,22 @@ export function declareWoodworkingToolPart(
         ? rawLeaves
         : 0;
     const caseY = AutoMovieArchetypeMeasure.product([0.5, caseHeight]);
+    const caseEdge = cornerLength ?? cornerHeight;
     attach(
       "case",
       AutoMovieArchetypePart.leaf({
         element: { ...matter("plastic", colors.case, 1050), shape: { type: "box", width: caseWidth, height: caseHeight, depth: caseLength } },
         ports: { base: { frame: identity, accepts: "both" } },
+        ...(caseEdge === undefined && tapeBuild.back.length === 0
+          ? {}
+          : { drawing: AutoMovieArchetypeFinish.eased({ edge: caseEdge ?? 0.002 }) }),
       }),
       AutoMovieArchetypeLocalFrame.turns([0, caseY, 0], []),
     );
     const bladeLeaf = AutoMovieArchetypePart.leaf({
       element: { ...matter("steel", colors.tape, 7850), shape: { type: "box", width: bladeWidth, height: bladeThickness, depth: leafLength } },
       ports: { base: { frame: alongZ, accepts: "both" } },
+      ...(bladeCurve === undefined ? {} : { drawing: AutoMovieArchetypeFinish.eased({ edge: bladeCurve }) }),
     });
     const bladeStart = AutoMovieArchetypeMeasure.sum([
       AutoMovieArchetypeMeasure.product([0.5, caseLength]),
@@ -166,13 +235,22 @@ export function declareWoodworkingToolPart(
         );
       }
     }
+    const buttonWidth: M = AutoMovieArchetypeMeasure.product([tapeBuild.button.width, caseWidth]);
+    const buttonDepth: M = AutoMovieArchetypeMeasure.product([tapeBuild.button.slot, lockLength]);
+    const buttonPadWidth: M = AutoMovieArchetypeMeasure.product([tapeBuild.button.topWidth, buttonWidth]);
+    const buttonPadDepth: M = AutoMovieArchetypeMeasure.product([tapeBuild.button.topLength, buttonDepth]);
+    const buttonZ: M =
+      lockPlace === undefined
+        ? AutoMovieArchetypeMeasure.product([0.5, caseLength])
+        : AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([0.5, caseLength]), lockPlace);
     const buttonLeaf = AutoMovieArchetypePart.leaf({
-      element: { ...matter("plastic", colors.button, 1050), shape: { type: "box", width: AutoMovieArchetypeMeasure.product([0.4, caseWidth]), height: 0.005, depth: 0.02 } },
+      element: { ...matter("plastic", colors.button, 1050), shape: { type: "box", width: buttonWidth, height: buttonRise, depth: buttonDepth } },
       ports: { base: { frame: alongZ, accepts: "both" } },
+      drawing: AutoMovieArchetypeFinish.eased({ edge: tapeBuild.button.edge }),
     });
     ports.buttonMount = {
       frame: AutoMovieArchetypeLocalFrame.turns(
-        [0, AutoMovieArchetypeMeasure.sum([caseHeight, 0.0025]), AutoMovieArchetypeMeasure.product([0.5, caseLength])],
+        [0, AutoMovieArchetypeMeasure.sum([caseHeight, AutoMovieArchetypeMeasure.product([0.5, buttonRise])]), buttonZ],
         [{ axis: "x", degrees: 90 }],
       ),
       accepts: "support",
@@ -189,32 +267,46 @@ export function declareWoodworkingToolPart(
       radius: AutoMovieArchetypeMeasure.product([0.5, caseLength]),
     });
     sites.bladeLockPush = AutoMovieArchetypeContact.pad({
-      frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([caseHeight, 0.005]), AutoMovieArchetypeMeasure.product([0.5, caseLength])], []),
-      width: AutoMovieArchetypeMeasure.product([0.4, caseWidth]),
-      depth: 0.02,
+      frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([caseHeight, buttonRise]), buttonZ], []),
+      width: buttonPadWidth,
+      depth: buttonPadDepth,
     });
     sites.hookTip = AutoMovieArchetypeContact.face({
-      frame: AutoMovieArchetypeLocalFrame.facing([0, caseY, AutoMovieArchetypeMeasure.sum([caseLength, leafLength])], [0, 0, -1], [1, 0, 0]),
+      frame: AutoMovieArchetypeLocalFrame.facing(
+        [0, hookDrop === undefined ? caseY : AutoMovieArchetypeMeasure.difference(caseY, AutoMovieArchetypeMeasure.product([0.5, hookDrop])), AutoMovieArchetypeMeasure.sum([caseLength, leafLength])],
+        [0, 0, -1],
+        [1, 0, 0],
+      ),
       width: bladeWidth,
-      depth: bladeThickness,
+      depth: hookThickness ?? bladeThickness,
     });
     controls.bladeLock = { joint: "bladeLock" };
   } else {
     const handleLength = get("handleLength");
     const handleDiameter = get("handleDiameter");
+    const buttDiameter: M = params.buttDiameter ?? handleDiameter;
+    const waistDiameter: M = params.waistDiameter ?? handleDiameter;
     const ferruleLength = get("ferruleLength");
     const ferruleDiameter = get("ferruleDiameter");
     const neckDiameter = get("neckDiameter");
     const neckLength = get("neckLength");
+    const shoulderLength = params.shoulderLength;
     const bladeLength = get("bladeLength");
     const bladeWidth = get("bladeWidth");
     const bladeThickness = get("bladeThickness");
+    const bevelLength = params.bevelLength;
+    putFixed("buttDiameter", params.buttDiameter);
+    putFixed("waistDiameter", params.waistDiameter);
+    putFixed("shoulderLength", shoulderLength);
+    putFixed("bevelLength", bevelLength);
     attach(
       "handle",
       AutoMovieArchetypeTurned.solid({
         matter: matter("wood", colors.handle, 800),
         stations: [
-          { y: 0, radius: AutoMovieArchetypeMeasure.product([0.5, handleDiameter]) },
+          { y: 0, radius: AutoMovieArchetypeMeasure.product([0.5, buttDiameter]) },
+          { y: AutoMovieArchetypeMeasure.product([chiselBuild.butt, handleLength]), radius: AutoMovieArchetypeMeasure.product([0.5, handleDiameter]) },
+          { y: AutoMovieArchetypeMeasure.product([chiselBuild.waist, handleLength]), radius: AutoMovieArchetypeMeasure.product([0.5, waistDiameter]) },
           { y: handleLength, radius: AutoMovieArchetypeMeasure.product([0.5, handleDiameter]) },
         ],
       }),
@@ -243,12 +335,16 @@ export function declareWoodworkingToolPart(
       }),
       AutoMovieArchetypeLocalFrame.turns([0, neckY, 0], []),
     );
-    const bladeBase = AutoMovieArchetypeMeasure.sum([neckY, neckLength]);
+    const bladeBase =
+      shoulderLength === undefined
+        ? AutoMovieArchetypeMeasure.sum([neckY, neckLength])
+        : AutoMovieArchetypeMeasure.sum([neckY, neckLength, shoulderLength]);
     attach(
       "blade",
       AutoMovieArchetypePart.leaf({
         element: { ...matter("steel", colors.blade, 7850), shape: { type: "box", width: bladeWidth, height: bladeLength, depth: bladeThickness } },
         ports: { base: { frame: identity, accepts: "both" } },
+        ...(bevelLength === undefined ? {} : { drawing: AutoMovieArchetypeFinish.eased({ edge: bevelLength }) }),
       }),
       AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([bladeBase, AutoMovieArchetypeMeasure.product([0.5, bladeLength])]), 0], []),
     );

@@ -93,12 +93,13 @@ export function declareLoadPart(params: AutoMovieArchetypeLoad.IPartParams = {})
     addBlock("bottom", "pine", [westIn, 0, AutoMovieArchetypeMeasure.sum([negZ, wall])], [eastIn, wall, AutoMovieArchetypeMeasure.difference(z, wall)], 6);
     const lip = AutoMovieArchetypeMeasure.difference(height, hole.drop);
     const sill = AutoMovieArchetypeMeasure.difference(lip, hole.height);
-    const half = 0.5 * hole.width;
+    const half: Measure = AutoMovieArchetypeMeasure.product([0.5, hole.width]);
+    const negHalf: Measure = AutoMovieArchetypeMeasure.product([-0.5, hole.width]);
     for (const [side, lowX, highX] of [["Left", eastIn, x], ["Right", negX, westIn]] as const) {
       addBlock(`end${side}Sill`, "pine", [lowX, 0, negZ], [highX, sill, z], 3);
       addBlock(`end${side}Lip`, "pine", [lowX, lip, negZ], [highX, height, z], 0.4);
       addBlock(`end${side}Fore`, "pine", [lowX, sill, half], [highX, lip, z], 0.2);
-      addBlock(`end${side}Rear`, "pine", [lowX, sill, negZ], [highX, lip, -half], 0.2);
+      addBlock(`end${side}Rear`, "pine", [lowX, sill, negZ], [highX, lip, negHalf], 0.2);
     }
   } else {
     const inner = AutoMovieArchetypeMeasure.difference(x, edge);
@@ -137,7 +138,7 @@ export function declareLoadPart(params: AutoMovieArchetypeLoad.IPartParams = {})
     crate
       ? AutoMovieArchetypeContact.ledge({
           frame: AutoMovieArchetypeLocalFrame.facing(
-            [AutoMovieArchetypeMeasure.product([sign, AutoMovieArchetypeMeasure.difference(x, 0.5 * wall)]), AutoMovieArchetypeMeasure.difference(height, hole.drop), 0],
+            [AutoMovieArchetypeMeasure.product([sign, AutoMovieArchetypeMeasure.difference(x, AutoMovieArchetypeMeasure.product([0.5, wall]))]), AutoMovieArchetypeMeasure.difference(height, hole.drop), 0],
             [sign, 0, 0],
             [0, 0, 1],
           ),
@@ -171,7 +172,7 @@ export function declareLoadPart(params: AutoMovieArchetypeLoad.IPartParams = {})
   const payloadLow: Point = [AutoMovieArchetypeMeasure.sum([negX, wall]), wall, AutoMovieArchetypeMeasure.sum([negZ, wall])];
   const payloadHigh: Point = [
     AutoMovieArchetypeMeasure.difference(x, wall),
-    AutoMovieArchetypeMeasure.difference(height, hole.drop + hole.height),
+    AutoMovieArchetypeMeasure.difference(height, AutoMovieArchetypeMeasure.sum([hole.drop, hole.height])),
     AutoMovieArchetypeMeasure.difference(z, wall),
   ];
   const hasSag = !crate && sag !== undefined;

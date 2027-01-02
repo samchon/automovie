@@ -133,7 +133,7 @@ function declareSeedling(
     leafLength: params.leafLength ?? reference.leafLength,
     leafWidth: params.leafWidth ?? reference.leafWidth,
   };
-  const pot = buildNurseryPot(potSize, mergedForm.rim, mergedColors.pot, allocated);
+  const pot = buildNurseryPot(potSize, mergedForm.rim, mergedColors.pot, allocated, mergedForm.potDensity);
   const shoot = buildRootedShoot(pot.room, shootSize, mergedForm, mergedColors, allocated);
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const rootPorts: Record<string, IAutoMoviePartPort> = {
@@ -161,6 +161,7 @@ function declareSeedling(
   const root = AutoMovieArchetypePart.frame(rootPorts, rootSites);
   return AutoMovieArchetypePart.assemble({
     base: "root",
+    ...(shoot.draw === undefined ? {} : { draw: shoot.draw }),
     uses: { root: AutoMovieArchetypePart.use(root), ...uses },
     joins,
     ports: { base: AutoMovieArchetypePart.ref("root", "base") },
@@ -234,6 +235,7 @@ function declareSeedlingPlug(
   const root = AutoMovieArchetypePart.frame(rootPorts, rootSites);
   return AutoMovieArchetypePart.assemble({
     base: "root",
+    ...(shoot.draw === undefined ? {} : { draw: shoot.draw }),
     uses: { root: AutoMovieArchetypePart.use(root), ...uses },
     joins,
     ports: { base: AutoMovieArchetypePart.ref("root", "base") },

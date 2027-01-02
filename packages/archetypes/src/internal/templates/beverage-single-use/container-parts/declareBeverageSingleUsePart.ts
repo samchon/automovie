@@ -77,11 +77,11 @@ function cupPart(
     scaled<string>(0.5, size.sleeveHeight),
   );
   const supplied = typeof params.lid === "object" ? params.lid : undefined;
+  const straw = params.straw;
   const lid =
     params.lid === false || supplied !== undefined
       ? undefined
-      : lidOf(size, size.height);
-  const straw = params.straw;
+      : lidOf(size, size.height, straw?.diameter);
   return declareObjectPart({
     kg,
     pieces: {
@@ -172,6 +172,7 @@ function lidOf(
     Record<"rimDiameter" | "wallThickness" | "lidHeight" | "sipDiameter", Measure>
   >,
   seat: Measure,
+  strawDiameter?: Measure,
 ): {
   readonly pieces: Record<string, IObjectPart.IPiece>;
   readonly sites: Record<string, IObjectPart.ISite>;
@@ -186,9 +187,14 @@ function lidOf(
     radius,
     scaled<string>(build.spoutInset, size.sipDiameter),
   );
+  const strawBore: Measure | undefined =
+    strawDiameter === undefined
+      ? undefined
+      : scaled<string>(0.5, scaled<string>(build.strawHole, strawDiameter));
   return {
     pieces: {
       lidPlate: rodPiece(radius, wall, {
+        ...(strawBore === undefined ? {} : { bore: strawBore }),
         matter: "plastic",
         at: [0, difference<string>(top, scaled<string>(0.5, wall)), 0],
         drawing: FIXTURE_DRESSES.disc,

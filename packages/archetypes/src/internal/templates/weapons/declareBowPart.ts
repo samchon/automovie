@@ -246,12 +246,12 @@ export function declareBowPart(input: {
     return {
       ...block,
       ports: {
-        tip: portAt([0, scaled(0.5 * nameSign, limbLen), 0], "support"),
-        root: portAt([0, scaled(-0.5 * nameSign, limbLen), 0], "base", nameSign === 1 ? Y_TO_POS_X : Y_TO_NEG_X),
+        tip: portAt([0, AutoMovieArchetypeMeasure.product([0.5, nameSign, limbLen]), 0], "support"),
+        root: portAt([0, AutoMovieArchetypeMeasure.product([-0.5, nameSign, limbLen]), 0], "base", nameSign === 1 ? Y_TO_POS_X : Y_TO_NEG_X),
       },
       sites: {
         tip: {
-          frame: frameAt([0, scaled(0.5 * nameSign, limbLen), 0]),
+          frame: frameAt([0, AutoMovieArchetypeMeasure.product([0.5, nameSign, limbLen]), 0]),
           surface: { type: "point" },
         },
       },
@@ -368,7 +368,7 @@ export function declareBowPart(input: {
         ? [caughtUntil("string", "trigger", scaled(BOW_CROSSBOW.release, triggerTravel), [drawTravel])]
         : []),
       ...(hasCranequin
-        ? [pushedBy("string", "crank", drawTravel, 360 * BOW_CROSSBOW.turns)]
+        ? [pushedBy("string", "crank", drawTravel, AutoMovieArchetypeMeasure.product([360, BOW_CROSSBOW.turns]))]
         : []),
     ],
   };

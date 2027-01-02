@@ -4,6 +4,8 @@ import { CRAFT_TOOL_UNITS } from "./CRAFT_TOOL_UNITS";
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartPort, IAutoMoviePartUse } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypeFinish } from "../../../primitives/shapes/AutoMovieArchetypeFinish";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -43,6 +45,10 @@ export function declareCraftToolPart(
   const bellyHeight = get("bellyHeight");
   const knob = get("knob", 0.0025);
   const knobLength = get("knobLength", 0.006);
+  const knobChamfer: M | undefined = (params as Readonly<Record<string, M | undefined>>).knobChamfer;
+  const flat: M | undefined = (params as Readonly<Record<string, M | undefined>>).flat;
+  const eyeWidth: M | undefined = (params as Readonly<Record<string, M | undefined>>).eyeWidth;
+  const give: M | undefined = params.give;
   const loop = get("loop");
   const wire = get("wire");
   const kg = params.kg;
@@ -80,6 +86,7 @@ export function declareCraftToolPart(
             { y: shaftEnd, radius: AutoMovieArchetypeMeasure.product([0.2, radius]) },
           ]
         : [{ y: 0, radius }, { y: shaftEnd, radius }],
+    ...(flat === undefined ? {} : { drawing: AutoMovieArchetypeFinish.eased({ edge: flat }) }),
   });
   const suppliedHandle = params.handle !== undefined;
   const handleUse: IAutoMoviePartUse = params.handle === undefined
@@ -126,8 +133,9 @@ export function declareCraftToolPart(
       bellyHeight,
       AutoMovieArchetypeMeasure.product([0.5, tipLength]),
     ]);
+    const hairDensity = "density" in form && typeof form.density === "number" ? form.density : 575;
     const hairs = AutoMovieArchetypeTurned.solid({
-      matter: matter("fabric", colors.hairs, 575),
+      matter: matter("fabric", colors.hairs, hairDensity),
       stations: [
         { y: 0, radius: AutoMovieArchetypeMeasure.greatest([radius, tipRadius]) },
         { y: bellyMid, radius: AutoMovieArchetypeMeasure.greatest([bellyRadius, radius, tipRadius]) },
@@ -141,8 +149,9 @@ export function declareCraftToolPart(
       AutoMovieArchetypePart.ref("hairs", "base"),
     );
   } else if (form.end === "loop") {
+    const loopDensity = "density" in form && typeof form.density === "number" ? form.density : 7850;
     const loopLeaf = AutoMovieArchetypeTurned.torus({
-      matter: matter("steel", colors.loop, 7850),
+      matter: matter("steel", colors.loop, loopDensity),
       radius: loop,
       tube: wire,
     });
@@ -157,13 +166,20 @@ export function declareCraftToolPart(
     );
   }
   if (form.butt !== "plain" && form.butt !== "eye") {
+    const endScale = "ends" in form.butt && typeof form.butt.ends === "number" ? form.butt.ends : 1;
+    const endRadius = AutoMovieArchetypeMeasure.product([endScale, knob]);
     const knobLeaf = AutoMovieArchetypeTurned.solid({
       matter: matter(
         form.butt.material === "cork" ? "cork" : "wood",
         form.butt.material === "cork" ? colors.cork : colors.knob,
         form.butt.material === "cork" ? 240 : 800,
       ),
-      stations: [{ y: 0, radius: knob }, { y: knobLength, radius: knob }],
+      stations: [
+        { y: 0, radius: endRadius },
+        { y: AutoMovieArchetypeMeasure.product([0.5, knobLength]), radius: knob },
+        { y: knobLength, radius: endRadius },
+      ],
+      ...(knobChamfer === undefined ? {} : { drawing: AutoMovieArchetypeFinish.eased({ edge: knobChamfer }) }),
     });
     ports.knobMount = { frame: atZ(0), accepts: "support" };
     uses.knob = AutoMovieArchetypePart.use(knobLeaf);
@@ -203,9 +219,15 @@ export function declareCraftToolPart(
     });
   }
   if (form.butt === "eye") {
-    rootSites.eye = AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.5, get("eye")])], []),
-    });
+    rootSites.eye = eyeWidth === undefined
+      ? AutoMovieArchetypeContact.point({
+          frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.5, get("eye")])], []),
+        })
+      : AutoMovieArchetypeContact.pad({
+          frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.5, get("eye")])], []),
+          width: eyeWidth,
+          depth: get("eye"),
+        });
   }
   const root = AutoMovieArchetypePart.frame(ports, rootSites);
   const publishedSites: Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>> =
@@ -224,11 +246,23 @@ export function declareCraftToolPart(
     ...(kg === undefined ? {} : { totalKg: kg }),
     draw: {
       family: "craftTool",
-      units,
+      units: { ...units, ...(give === undefined ? {} : { give: "m" as const }) },
+      ...(typeof give === "number" ? { fixed: { give } } : {}),
+      ...(give === undefined
+        ? {}
+        : {
+            limits: {
+              give: AutoMovieArchetypeDraw.limitRange("m", 0, null, "Tip give is non-negative."),
+            },
+          }),
       choices: {
         kind: {
           value: kind,
           options: { paintbrush: {}, baton: {}, needle: {}, knittingNeedle: {}, loopTool: {} },
+        },
+        form: {
+          value: form.name,
+          options: { [form.name]: {} },
         },
       },
     },

@@ -36,7 +36,7 @@ export function declareMattressPart(
   const thickness: Measure = stated.thickness ?? 0.2;
   const x: Measure = AutoMovieArchetypeMeasure.product([0.5, width]);
   const z: Measure = AutoMovieArchetypeMeasure.product([0.5, length]);
-  const crease: Measure = AutoMovieArchetypeMeasure.product([0.5 - FLAP, length]);
+  const crease: Measure = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(0.5, FLAP), length]);
   const foam = AutoMovieArchetypeMatter.weighed("polyurethaneFoam");
 
   const uses: Record<string, IAutoMoviePartUse> = {};
@@ -181,14 +181,15 @@ export function declareMattressPart(
   controls.footLift = { joint: "footLift" };
   uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts, bodySites));
   uses.footLift = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(footPorts, footSites));
-  const liftDraw = AutoMovieArchetypeDraw.draw<"flap" | "footLift" | "run">({
+  const liftDraw = AutoMovieArchetypeDraw.draw<"length" | "flap" | "footLift" | "run">({
     family: "mattressLift",
-    units: { flap: "m", footLift: "m", run: "m" },
+    units: { length: "m", flap: "m", footLift: "m", run: "m" },
     fixed: {
-      ...(typeof length === "number" ? { flap: FLAP * length } : {}),
+      ...(typeof length === "number" ? { length } : {}),
       ...(typeof footLift === "number" ? { footLift } : {}),
     },
     laws: {
+      flap: AutoMovieArchetypeMeasure.product([FLAP, AutoMovieArchetypeMeasure.quantity("length")]),
       run: { type: "offset", distance: "flap", perpendicular: "footLift", sense: "positive" },
     },
   });

@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`section` delegates once to `src/internal/primitives/sketch/declareSketchSection.ts#declareSketchSection`, which returns the Interface section `{ station, outline }` and adds `curve` only when authored. Station, outline knots/arcs and curve parameters pass unchanged as bound values; no section sampling, interpolation or validation occurs here. Geometry's construction/drawing loft code evaluates the section and curves, and the compiler reports findings at authored paths.
+`AutoMovieArchetypeSketch.section` delegates its declaration through `src/internal/primitives/sketch/declareSketchSection.ts#declareSketchSection`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -10,7 +10,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`loft` calls only `src/internal/primitives/sketch/declareSketchLoft.ts#declareSketchLoft`. It wraps the authored section list in one `outer` loop with the Interface `level` axis when omitted and forwards a supplied axis unchanged. No interpolation, smoothing, curve expansion or meshing runs in the primitive; Geometry owns those calculations when compiling the drawing form.
+`AutoMovieArchetypeSketch.loft` delegates its declaration through `src/internal/primitives/sketch/declareSketchLoft.ts#declareSketchLoft`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -18,7 +18,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`sweep` delegates once to `src/internal/primitives/sketch/declareSketchSweep.ts#declareSketchSweep`, returning the Interface `{ type: "sweep", sweep }` with the authored spine, correspondence and stations unchanged. It computes no spine frames, section transport or closure. Geometry and the drawing compiler own sweep evaluation and findings.
+`AutoMovieArchetypeSketch.sweep` delegates its declaration through `src/internal/primitives/sketch/declareSketchSweep.ts#declareSketchSweep`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -26,7 +26,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`revolve` delegates once to `src/internal/primitives/sketch/declareSketchRevolve.ts#declareSketchRevolve`, emitting `{ type: "revolve", profile }` with the optional arc included unchanged when authored. It performs no rotation, arc tessellation or solid-of-revolution calculation; Geometry owns those operations.
+`AutoMovieArchetypeSketch.revolve` delegates its declaration through `src/internal/primitives/sketch/declareSketchRevolve.ts#declareSketchRevolve`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -34,7 +34,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`bevel` delegates once to `src/internal/primitives/sketch/declareSketchBevel.ts#declareSketchBevel`, returning the Interface `{ type: "bevel", ...box }` with authored width, height, depth and inset unchanged. It cuts no edges and checks no bounds; Geometry owns the edge-cut construction and invalid-size findings.
+`AutoMovieArchetypeSketch.bevel` delegates its declaration through `src/internal/primitives/sketch/declareSketchBevel.ts#declareSketchBevel`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -42,7 +42,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`padded` calls only `src/internal/primitives/sketch/declareSketchPadded.ts#declareSketchPadded`, wrapping the authored dimensions, axis, end round, corner radius and crown in the Interface `padded` form unchanged. No corner fitting, clamp or mesh generation occurs locally; Geometry owns rounding, crown construction and constraint findings.
+`AutoMovieArchetypeSketch.padded` delegates its declaration through `src/internal/primitives/sketch/declareSketchPadded.ts#declareSketchPadded`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -50,7 +50,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`tube` delegates once to `src/internal/primitives/sketch/declareSketchTube.ts#declareSketchTube`, returning `{ type: "tube", ...tube }` with authored start, runs, radius and setback unchanged. It computes no bends, tangents or run intersections; Geometry owns tube construction and reports impossible runs.
+`AutoMovieArchetypeSketch.tube` delegates its declaration through `src/internal/primitives/sketch/declareSketchTube.ts#declareSketchTube`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -58,7 +58,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`cage` delegates once to `src/internal/primitives/sketch/declareSketchCage.ts#declareSketchCage`, which returns the authored Interface `IAutoMoviePartCage` declaration unchanged. It does not validate vertex keys, faces, sharp edges, deviation or topology; the compiler and Geometry subdivision-cage path own those checks and surface generation.
+`AutoMovieArchetypeSketch.cage` delegates its declaration through `src/internal/primitives/sketch/declareSketchCage.ts#declareSketchCage`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -66,7 +66,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`web` calls only `src/internal/primitives/sketch/declareSketchWeb.ts#declareSketchWeb`, returning the bound Interface web declaration unchanged. Attached port references, optional offsets, material look, conditions, closure and smooth flags pass through untouched; no line evaluation, offset application or mesh construction occurs in the primitive. The compiler and Geometry web/assembly path resolve and build it.
+`AutoMovieArchetypeSketch.web` delegates its declaration through `src/internal/primitives/sketch/declareSketchWeb.ts#declareSketchWeb`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -74,7 +74,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`cover` calls only `src/internal/primitives/sketch/declareSketchCover.ts#declareSketchCover`, returning the authored cover declaration unchanged with its part names, meridian count, look and conditions. No meridian sampling, sector matching or surface calculation occurs here; Geometry owns cover generation from the named sectors.
+`AutoMovieArchetypeSketch.cover` delegates its declaration through `src/internal/primitives/sketch/declareSketchCover.ts#declareSketchCover`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -82,7 +82,7 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`group` delegates once to `src/internal/primitives/sketch/declareSketchGroup.ts#declareSketchGroup`, returning `{ type: "group", bodies }` with the authored body forms and offset/turn/reach placement values unchanged. It performs no local transform composition or body merging; Geometry owns grouped drawing placement and form construction.
+`AutoMovieArchetypeSketch.group` delegates its declaration through `src/internal/primitives/sketch/declareSketchGroup.ts#declareSketchGroup`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true
 
@@ -90,6 +90,6 @@
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`mesh` delegates once to `src/internal/primitives/sketch/declareSketchMesh.ts#declareSketchMesh`, returning the Interface `{ type: "mesh", mesh }` with the authored positions, indices, normals, UVs and skin arrays unchanged. It does not validate indices, rewrite winding or normalize buffers; Geometry and the compiler own mesh validation, drawing and findings.
+`AutoMovieArchetypeSketch.mesh` delegates its declaration through `src/internal/primitives/sketch/declareSketchMesh.ts#declareSketchMesh`. The recursive relative closure imports only `@automovie/interface` and relative declaration modules, contains no runtime cycle, and calls no other builder's private implementation. Authored inputs, expressions, bindings, slots and references pass unchanged into the emitted primitive declaration; the source states no animation timing or paths, no local numeric solving, tolerances, random draws, hidden fallbacks or stores, and no physics rule required to construct, dress or pose the result. `@automovie/compiler` compiles the declaration and evaluates symbolic expressions, draws, limits, choices, assemblies; `@automovie/geometry` evaluates shapes, local frames, placement, fit and requested clearance; `@automovie/kinematics` evaluates declared joints, couplings, controls and ranges; `@automovie/physics` evaluates declared matter, contact, mass and band metadata; Motions retains animation timing and paths.
 
 - satisfied: true

@@ -1,6 +1,7 @@
 import { FEEDING_BOTTLE_REFERENCE } from "./FEEDING_BOTTLE_REFERENCE";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeFeedingBottle } from "../../../../templates/props/AutoMovieArchetypeFeedingBottle";
 import { difference } from "../authored-measures/difference";
@@ -30,7 +31,7 @@ export function declareFeedingBottlePart(
     teat: { ...FEEDING_BOTTLE_BUILD.teat, ...params.build?.teat },
   };
   const colors = { ...FEEDING_BOTTLE_COLORS, ...params.colors };
-  const { wall, teat } = build;
+  const { wall, neck, teat, barrelOpacity } = build;
   const matter: IObjectPart.Matter = params.matter ?? "plastic";
   const { size, kg } = ownSizes(reference, params, [params.matter, params.build, params.milk]);
   const milk = params.milk;
@@ -41,12 +42,13 @@ export function declareFeedingBottlePart(
   const radius: Measure = scaled<string>(0.5, size.diameter);
   const barrel: Measure = difference<string>(size.height, size.teatLength);
   const foot: Measure = scaled<string>(0.5, size.teatDiameter);
+  const neckRadius: Measure = scaled<string>(neck, foot);
   const tip: Measure = scaled<string>(teat.tip, foot);
   const vessel = roundVessel({
     outline: [
       { y: 0, radius },
       { y: difference<string>(barrel, scaled<string>(SHOULDER, radius)), radius },
-      { y: barrel, radius: foot },
+      { y: barrel, radius: neckRadius },
     ],
     wall,
     floor: wall,
@@ -56,6 +58,7 @@ export function declareFeedingBottlePart(
   const bodyPiece: IObjectPart.IPiece = {
     ...vessel.pieces.body,
     color: colors.barrel,
+    opacity: barrelOpacity,
     drawing: turnedForm([
       [0.9, 0],
       [0.98, 0.02],
@@ -118,7 +121,15 @@ export function declareFeedingBottlePart(
       drawn: AutoMovieArchetypePart.use(bottle, {
         draw: {
           family: "feedingBottle",
-          units: { mass: "kg", teatMass: "kg", milkMass: "kg" },
+          units: { mass: "kg", teatMass: "kg", milkMass: "kg", milkLevel: "" },
+          limits: {
+            milkLevel: AutoMovieArchetypeDraw.limitRange(
+              "",
+              0,
+              1,
+              "The milk level lies between empty and full.",
+            ),
+          },
           constraints: [
             {
               terms: { mass: 1, teatMass: -1, milkMass: -1 },
@@ -133,6 +144,7 @@ export function declareFeedingBottlePart(
           mass: kg ?? reference.mass,
           teatMass: size.teatMass,
           milkMass: milk.mass,
+          milkLevel: milk.level,
         },
       }),
     },

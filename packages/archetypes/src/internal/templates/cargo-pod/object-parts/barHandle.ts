@@ -29,10 +29,12 @@ export function barHandle(name: string, bar: IBarHandle): {
     matter: bar.matter,
     ...(bar.on !== undefined ? { on: bar.on } : {}),
   };
-  const apart: IObjectPart.Measure = difference<string>(
-    scaled<string>(0.5, bar.length),
-    bar.radius,
-  );
+  const apart: IObjectPart.Measure = bar.posts !== undefined
+    ? scaled<string>(0.5, scaled<string>(bar.posts, bar.length))
+    : difference<string>(
+        scaled<string>(0.5, bar.length),
+        bar.radius,
+      );
   const post = (side: 1 | -1): IObjectPart.IPiece => {
     const along = scaled<string>(side, apart);
     const turn = POST_TURNS[bar.lay.charAt(2) as "x" | "y" | "z"];
@@ -102,6 +104,9 @@ interface IBarHandle extends Pick<IObjectPart.IPiece, "matter" | "on"> {
 
   /** From the face to the bar's axis. */
   readonly stand: IObjectPart.Measure;
+
+  /** Optional fraction of the bar length separating the two posts. */
+  readonly posts?: IObjectPart.Measure;
 
   /** Round wall whose tangent plane carries the bar. Absent for a flat face. */
   readonly wall?: { readonly radius: IObjectPart.Measure; readonly thickness: IObjectPart.Measure };

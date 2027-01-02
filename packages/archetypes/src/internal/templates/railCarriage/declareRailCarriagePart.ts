@@ -44,11 +44,28 @@ const SIDES = [["far", -1], ["platform", 1]] as const;
 
 const half = (v: E): E => AutoMovieArchetypeMeasure.product([0.5, v]);
 
+const prod = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.product(vs);
+
+const ratio = (a: E, b: E): E => AutoMovieArchetypeMeasure.ratio(a, b);
+
 const sum = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.sum(vs);
 
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
 
 const idFrame = (xyz: Pt = [0, 0, 0]): IAutoMoviePartPort["frame"] => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
+const floorDiv = (n: number, d: number): number => (n - (n % d)) / d;
+
+const ceilSteps = (span: number, pitch: number): number => {
+  if (span <= pitch) return 1;
+  const q = span / pitch;
+  if (!(q <= 0xffff_ffff)) return q;
+  const base = q - (q % 1);
+  const estimate = q > base ? base + 1 : base;
+  return estimate > 1 && (estimate - 1) * pitch >= span
+    ? estimate - 1
+    : estimate * pitch < span ? estimate + 1 : estimate;
+};
 
 /** Declare a rapid-transit rail carriage on swiveling bogie trucks with sliding paired doors and rowed seats. */
 export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IAutoMoviePartAssembly {
@@ -153,11 +170,7 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     const windows = intervals.map(([aft, fore]) => {
       const span = fore - aft;
       if (!(win.pitch > 0 && win.pitch < Infinity)) return { aft, fore, cells: 0 };
-      // Preserve the original product comparison at rounded pitch boundaries.
-      const estimate = span <= win.pitch ? 1 : Math.ceil(span / win.pitch);
-      const cells = estimate > 1 && (estimate - 1) * win.pitch >= span
-        ? estimate - 1
-        : estimate * win.pitch < span ? estimate + 1 : estimate;
+      const cells = ceilSteps(span, win.pitch);
       return { aft, fore, cells };
     });
     return { side, sign, doorways, windows };
@@ -165,7 +178,7 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
   // Preflight both walls before emitting even the first post and pane.
   const windowCells = sides.reduce((total, { windows }) =>
     total + windows.reduce((n, { cells }) => n + cells, 0), 0);
-  const maxCells = Math.floor((0xffff_ffff - Object.keys(uses).length) / 2)
+  const maxCells = floorDiv(0xffff_ffff - Object.keys(uses).length, 2)
     - sides.reduce((n, { windows }) => n + windows.length + 1, 0);
   const oversizedRow = sides.some(({ windows }) =>
     windows.some(({ cells }) => !(cells <= 0xffff_ffff)));
@@ -176,14 +189,14 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     });
   }
   for (const { side, sign, doorways, windows } of sides) {
-    const plate = (owner: string, key: string, [inner, outer]: readonly [number, number], [low, high]: readonly [number, number], [aft, fore]: readonly [number, number], matter = steelM()) =>
-      box(owner, key, outer - inner, high - low, fore - aft, [0.5 * sign * (inner + outer), 0.5 * (low + high), 0.5 * (aft + fore)], matter);
+    const plate = (owner: string, key: string, [inner, outer]: readonly [E, E], [low, high]: readonly [E, E], [aft, fore]: readonly [E, E], matter = steelM()) =>
+      box(owner, key, diff(outer, inner), diff(high, low), diff(fore, aft), [prod(sign, half(sum(inner, outer))), half(sum(low, high)), half(sum(aft, fore))], matter);
 
-    plate("body", `${side}Edge`, [halfW - threshold, halfW], [under, floor], [-endZ, endZ], steelM("#7a7f85"));
-    plate("body", `${side}Header`, [halfW - wall, halfW], [head, ceiling], [-endZ, endZ]);
+    plate("body", `${side}Edge`, [diff(halfW, threshold), halfW], [under, floor], [-endZ, endZ], steelM("#7a7f85"));
+    plate("body", `${side}Header`, [diff(halfW, wall), halfW], [head, ceiling], [-endZ, endZ]);
     windows.forEach(({ aft, fore, cells }, gi) => {
-      plate("body", `${side}Sill${gi}`, [halfW - wall, halfW], [floor, floor + win.sill], [aft, fore]);
-      plate("body", `${side}Lintel${gi}`, [halfW - wall, halfW], [head - win.lintel, head], [aft, fore]);
+      plate("body", `${side}Sill${gi}`, [diff(halfW, wall), halfW], [floor, sum(floor, win.sill)], [aft, fore]);
+      plate("body", `${side}Lintel${gi}`, [diff(halfW, wall), halfW], [diff(head, win.lintel), head], [aft, fore]);
       if (cells === 0) return;
       if (!(cells >= 1 && cells <= 0xffff_ffff)) {
         groups.push({
@@ -193,16 +206,18 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
         return;
       }
       if (oversizedRow || windowCells > maxCells) return;
-      const cell = (fore - aft) / cells;
+      const cell: E = ratio(diff(fore, aft), cells);
+      const paneH: E = diff(diff(head, win.lintel), sum(floor, win.sill));
+      const paneY: E = half(sum(sum(floor, win.sill), diff(head, win.lintel)));
       for (let ci = 0; ci < cells; ci++) {
-        const z0 = aft + ci * cell;
-        plate("body", `${side}Post${gi}_${ci}`, [halfW - wall, halfW], [floor + win.sill, head - win.lintel], [z0, z0 + win.post]);
-        const gx = sign * (halfW - 0.5 * wall);
+        const z0: E = sum(aft, prod(ci, cell));
+        plate("body", `${side}Post${gi}_${ci}`, [diff(halfW, wall), halfW], [sum(floor, win.sill), diff(head, win.lintel)], [z0, sum(z0, win.post)]);
+        const gx: E = prod(sign, diff(halfW, half(wall)));
         const paneDepth = AutoMovieArchetypeMeasure.greatest([
           0.01,
-          AutoMovieArchetypeMeasure.difference(cell, win.post),
+          diff(cell, win.post),
         ]);
-        box("body", `${side}Pane${gi}_${ci}`, PANE, head - win.lintel - (floor + win.sill), paneDepth, [gx, 0.5 * (floor + win.sill + head - win.lintel), AutoMovieArchetypeMeasure.sum([z0 + win.post, AutoMovieArchetypeMeasure.product([0.5, paneDepth])])], glassM);
+        box("body", `${side}Pane${gi}_${ci}`, PANE, paneH, paneDepth, [gx, paneY, sum(sum(z0, win.post), half(paneDepth))], glassM);
       }
     });
 
@@ -233,7 +248,7 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     // Rowed double seats along each stretch.
     build.rows.forEach(({ station, count: rows, side: only }, stretch) => {
       if (only !== undefined && only !== side) return;
-      const most = Math.floor(0xffff_ffff / (only === undefined ? 6 : 3));
+      const most = only === undefined ? 715_827_882 : 1_431_655_765;
       if (!Number.isInteger(rows) || rows < 0 || rows > most) {
         if (only !== undefined || side === SIDES[0][0])
           groups.push({
@@ -303,8 +318,9 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
   // rotating frame, shaft and two wheels to the same set of occurrence keys.
   const axleCount = (place: IRailCarriageBuild["trucks"][number]): number =>
     typeof place.axles === "number" ? place.axles : place.axles?.length ?? 2;
-  const axleCapacity = Math.floor(
-    (0xffff_ffff - Object.keys(uses).length - Object.keys(frames).length - 3 * build.trucks.length) / 4,
+  const axleCapacity = floorDiv(
+    0xffff_ffff - Object.keys(uses).length - Object.keys(frames).length - 3 * build.trucks.length,
+    4,
   );
   const requestedAxles = build.trucks.reduce((total, place) => {
     const count = axleCount(place);
@@ -337,20 +353,22 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     const stations = typeof place.axles === "number" ? undefined : place.axles;
     const axleWheelParts: string[][] = [];
     for (let ai = 0; ai < count; ai++) {
-      const along = stations === undefined ? -0.5 * truck.wheelbase + (truck.wheelbase * ai) / (count - 1) : stations[ai]!;
+      const along: E = stations === undefined
+        ? sum(prod(-0.5, truck.wheelbase), ratio(prod(truck.wheelbase, ai), count - 1))
+        : stations[ai]!;
       const axName = ai === count - 1 ? `${place.id}FrontAxle` : ai === 0 ? `${place.id}RearAxle` : `${place.id}MiddleAxle${ai}`;
-      const z = place.station + along;
+      const z: E = sum(place.station, along);
       const across = AutoMovieArchetypeLocalFrame.facing([0, truck.wheel, z], [1, 0, 0], [0, 0, 1]);
-      const leftX = 0.5 * (truck.gauge - truck.tread);
-      const rightX = -0.5 * (truck.gauge + truck.tread);
+      const leftX: E = half(diff(truck.gauge, truck.tread));
+      const rightX: E = prod(-0.5, sum(truck.gauge, truck.tread));
       frames[place.id]![`${axName}Pivot`] = AutoMovieArchetypeLocalFrame.port(across, "support");
       frames[axName] = {
         root: AutoMovieArchetypeLocalFrame.port(across, "base"),
-        [`${axName}Mark`]: AutoMovieArchetypeLocalFrame.port(idFrame([0.5 * truck.gauge, truck.wheel, z + truck.wheel]), "both"),
+        [`${axName}Mark`]: AutoMovieArchetypeLocalFrame.port(idFrame([half(truck.gauge), truck.wheel, sum(z, truck.wheel)]), "both"),
         leftTread: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([leftX, truck.wheel, z], [1, 0, 0], [0, 0, 1]), "support"),
         rightTread: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([rightX, truck.wheel, z], [1, 0, 0], [0, 0, 1]), "support"),
       };
-      addLeaf(axName, "axle", { type: "tube", stations: [{ y: 0, outer: truck.axle, inner: 0 }, { y: truck.gauge, outer: truck.axle, inner: 0 }] }, steelM("#4a4f55"), AutoMovieArchetypeLocalFrame.facing([-0.5 * truck.gauge, truck.wheel, z], [1, 0, 0], [0, 0, 1]));
+      addLeaf(axName, "axle", { type: "tube", stations: [{ y: 0, outer: truck.axle, inner: 0 }, { y: truck.gauge, outer: truck.axle, inner: 0 }] }, steelM("#4a4f55"), AutoMovieArchetypeLocalFrame.facing([prod(-0.5, truck.gauge), truck.wheel, z], [1, 0, 0], [0, 0, 1]));
       addLeaf(axName, "wheelLeft", { type: "tube", stations: [{ y: 0, outer: truck.wheel, inner: 0 }, { y: truck.tread, outer: truck.wheel, inner: 0 }] }, steelM("#4a4f55"), AutoMovieArchetypeLocalFrame.facing([leftX, truck.wheel, z], [1, 0, 0], [0, 0, 1]));
       addLeaf(axName, "wheelRight", { type: "tube", stations: [{ y: 0, outer: truck.wheel, inner: 0 }, { y: truck.tread, outer: truck.wheel, inner: 0 }] }, steelM("#4a4f55"), AutoMovieArchetypeLocalFrame.facing([rightX, truck.wheel, z], [1, 0, 0], [0, 0, 1]));
       joins[axName] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref(place.id, `${axName}Pivot`), AutoMovieArchetypePart.ref(axName, "root"), "endless");

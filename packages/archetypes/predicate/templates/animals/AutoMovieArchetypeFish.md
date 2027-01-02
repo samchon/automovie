@@ -2,6 +2,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/aquatic/animal-parts/declareFishPart.ts#declareFishPart`, composing `@automovie/interface`, public primitives and public templates through owned helpers in `src/internal/templates/aquatic/`. It forwards authored profile sections, peduncle, `dorsal` station (omitting `dorsalMount` when out of range so the compiler reports the fault), fins, bend, fin-beat, `sizes` (`"specimen"` omits `totalKg` on both the top assembly and `declareSegmentChainPart` body chain when `massKg` is absent — no manufactured zero or default mass), mass, material and drawing values into segment-chain, plate, web and joint declarations. Geometry, Kinematics and Compiler evaluate chain morphology, bends, shapes, mass and findings.
+`AutoMovieArchetypeFish.part` delegates to `src/internal/templates/aquatic/animal-parts/declareFishPart.ts#declareFishPart`. Its recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. Authored `dorsal` indices are declared and bounded via `AutoMovieArchetypeDraw` limits evaluated by `@automovie/compiler` rather than silently dropped, with no local solving or simulation. `@automovie/compiler` evaluates symbolic expressions, draws and limits; `@automovie/geometry` evaluates shapes and frames; `@automovie/kinematics` evaluates body and fin joints; `@automovie/physics` evaluates matter, contact and mass; Motions retains animation timing and paths.
 
 - satisfied: true

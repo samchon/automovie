@@ -47,7 +47,7 @@ export function declareSideDrumPart(params: AutoMovieArchetypeSideDrum.IPartPara
 
   const addLayer = (key: string, matter: ReturnType<typeof AutoMovieArchetypeMatter.weighed>, outer: Measure, inner: Measure, from: Measure, to: Measure, density: number): void => {
     const h = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(to, from), depth]);
-    const y = AutoMovieArchetypeMeasure.sum([foot, AutoMovieArchetypeMeasure.product([0.5 * 1, AutoMovieArchetypeMeasure.sum([from, to]), depth])]);
+    const y = AutoMovieArchetypeMeasure.sum([foot, AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([from, to]), depth])]);
     uses[key] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
       element: {
         ...matter,
@@ -60,18 +60,26 @@ export function declareSideDrumPart(params: AutoMovieArchetypeSideDrum.IPartPara
     joins[key] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", `piece:${key}`), AutoMovieArchetypePart.ref(key, "origin"));
   };
 
-  addLayer("shell", WOOD, radius, AutoMovieArchetypeMeasure.product([0.5 - shell, diameter]), skin, 1 - skin, 800);
-  addLayer("shellHead", PLASTIC, radius, 0, 1 - skin, 1, 285);
+  const upperSkinFrom: Measure = AutoMovieArchetypeMeasure.difference(1, skin);
+  const topHoopFrom: Measure = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.sum([1, hoop.proud]), hoop.height);
+  const topHoopTo: Measure = AutoMovieArchetypeMeasure.sum([1, hoop.proud]);
+  const lowHoopFrom: Measure = AutoMovieArchetypeMeasure.product([-1, hoop.proud]);
+  const lowHoopTo: Measure = AutoMovieArchetypeMeasure.difference(hoop.height, hoop.proud);
+  addLayer("shell", WOOD, radius, AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(0.5, shell), diameter]), skin, upperSkinFrom, 800);
+  addLayer("shellHead", PLASTIC, radius, 0, upperSkinFrom, 1, 285);
   addLayer("shellResonant", PLASTIC, radius, 0, 0, skin, 285);
-  addLayer("shellHoop", STEEL, AutoMovieArchetypeMeasure.product([hoop.wide, radius]), radius, 1 + hoop.proud - hoop.height, 1 + hoop.proud, 3773);
-  addLayer("shellResonantHoop", STEEL, AutoMovieArchetypeMeasure.product([hoop.wide, radius]), radius, -hoop.proud, hoop.height - hoop.proud, 3773);
+  addLayer("shellHoop", STEEL, AutoMovieArchetypeMeasure.product([hoop.wide, radius]), radius, topHoopFrom, topHoopTo, 3773);
+  addLayer("shellResonantHoop", STEEL, AutoMovieArchetypeMeasure.product([hoop.wide, radius]), radius, lowHoopFrom, lowHoopTo, 3773);
 
   const groups: IAutoMoviePartAssembly.IGroup[] = [];
   if (rods !== null) {
-    const rim = AutoMovieArchetypeMeasure.product([0.5 * hoop.wide, diameter]);
-    const wall = AutoMovieArchetypeMeasure.product([0.5 * (1 - shell), diameter]);
-    const rodLen = AutoMovieArchetypeMeasure.product([1 + 2 * hoop.proud - hoop.height, depth]);
-    const rodR = AutoMovieArchetypeMeasure.product([0.5 * rods.thick, diameter]);
+    const rim = AutoMovieArchetypeMeasure.product([0.5, hoop.wide, diameter]);
+    const wall = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.difference(1, shell), diameter]);
+    const rodLen = AutoMovieArchetypeMeasure.product([
+      AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.sum([1, AutoMovieArchetypeMeasure.product([2, hoop.proud])]), hoop.height),
+      depth,
+    ]);
+    const rodR = AutoMovieArchetypeMeasure.product([0.5, rods.thick, diameter]);
     const angle = AutoMovieArchetypeMeasure.ratio(AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.sum([0.5, AutoMovieArchetypeMeasure.quantity("{rod.previous}")]), 360]), rods.count);
     groups.push({
       count: { name: "rods", value: rods.count, least: 1, most: 0xffff_ffff, reason: "Each rod holds its own lug." },
@@ -81,7 +89,7 @@ export function declareSideDrumPart(params: AutoMovieArchetypeSideDrum.IPartPara
         uses: {
           "bearing{rod}Frame": AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
             base: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base"),
-            "piece:rod{rod}": AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([rim, AutoMovieArchetypeMeasure.product([0.5 + hoop.proud, depth]), 0], [0, 0, 0, 1]), "support"),
+            "piece:rod{rod}": AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([rim, AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.sum([0.5, hoop.proud]), depth]), 0], [0, 0, 0, 1]), "support"),
             "piece:lug{rod}": AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([rim, wall])]), AutoMovieArchetypeMeasure.sum([foot, AutoMovieArchetypeMeasure.product([0.5, depth])]), 0], [0, 0, 0, 1]), "support"),
           }, {})),
           "rod{rod}": AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
@@ -107,9 +115,9 @@ export function declareSideDrumPart(params: AutoMovieArchetypeSideDrum.IPartPara
     });
   }
   if (snares !== null) {
-    const strand = AutoMovieArchetypeMeasure.product([0.5 * snares.thick, diameter]);
+    const strand = AutoMovieArchetypeMeasure.product([0.5, snares.thick, diameter]);
     const snareLen = AutoMovieArchetypeMeasure.product([snares.long, diameter]);
-    const fraction = AutoMovieArchetypeMeasure.ratio(AutoMovieArchetypeMeasure.quantity("{snare.previous}"), snares.count - 1);
+    const fraction = AutoMovieArchetypeMeasure.ratio(AutoMovieArchetypeMeasure.quantity("{snare.previous}"), AutoMovieArchetypeMeasure.difference(snares.count, 1));
     const pz = AutoMovieArchetypeMeasure.product([snares.wide, AutoMovieArchetypeMeasure.difference(fraction, 0.5), diameter]);
     groups.push({
       count: { name: "snares", value: snares.count, least: 2, most: 0xffff_ffff, reason: "Two outer strands span the snare width." },
@@ -140,7 +148,7 @@ export function declareSideDrumPart(params: AutoMovieArchetypeSideDrum.IPartPara
     material: "plastic",
   });
   const slingSite: Site = AutoMovieArchetypeContact.point({
-    frame: AutoMovieArchetypeLocalFrame.facing([radius, AutoMovieArchetypeMeasure.sum([foot, AutoMovieArchetypeMeasure.product([1 + hoop.proud - hoop.height, depth])]), 0], [0, 1, 0], [1, 0, 0]),
+    frame: AutoMovieArchetypeLocalFrame.facing([radius, AutoMovieArchetypeMeasure.sum([foot, AutoMovieArchetypeMeasure.product([topHoopFrom, depth])]), 0], [0, 1, 0], [1, 0, 0]),
     material: "steel",
   });
   bodyPorts.head = AutoMovieArchetypeLocalFrame.port(headSite.frame, "support");

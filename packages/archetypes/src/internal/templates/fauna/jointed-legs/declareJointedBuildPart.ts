@@ -35,21 +35,31 @@ function copiesOf(paired?: boolean): readonly Copy[] {
     : [{ sign: 1, prefix: "" }];
 }
 
-function diffPt(a: Point, b: Point, size: PartMeasure, sign: 1 | -1): readonly [PartMeasure, PartMeasure, PartMeasure] {
-  const d = (x: number, y: number): PartMeasure =>
-    x === y ? 0 : AutoMovieArchetypeMeasure.product([x - y, size]);
-  return [d(sign * a[0], sign * b[0]), d(a[1], b[1]), d(a[2], b[2])];
+type MeasurePoint = readonly [PartMeasure, PartMeasure, PartMeasure];
+
+function diffPt(a: Point, b: Point, size: PartMeasure, sign: 1 | -1): MeasurePoint {
+  const d = (x: PartMeasure, y: PartMeasure): PartMeasure =>
+    x === y ? 0 : AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(x, y), size]);
+  return [
+    d(AutoMovieArchetypeMeasure.product([sign, a[0]]), AutoMovieArchetypeMeasure.product([sign, b[0]])),
+    d(a[1], b[1]),
+    d(a[2], b[2]),
+  ];
 }
 
-function wayOf([x, y, z]: Point, sign: 1 | -1): Point {
-  return [sign * x, y, z];
+function wayOf([x, y, z]: Point, sign: 1 | -1): MeasurePoint {
+  return [sign === 1 ? x : AutoMovieArchetypeMeasure.product([sign, x]), y, z];
 }
 
-function axisOf([x, y, z]: Point, sign: 1 | -1): Point {
-  return [x, sign * y, sign * z];
+function axisOf([x, y, z]: Point, sign: 1 | -1): MeasurePoint {
+  return [
+    x,
+    sign === 1 ? y : AutoMovieArchetypeMeasure.product([sign, y]),
+    sign === 1 ? z : AutoMovieArchetypeMeasure.product([sign, z]),
+  ];
 }
 
-function unitVector([x, y, z]: Point): Bind<IAutoMovieVector3> {
+function unitVector([x, y, z]: MeasurePoint): Bind<IAutoMovieVector3> {
   if (x === 0 && y === 0 && z === 0) return { x: 0, y: 0, z: -1 };
   const nonzero = (x !== 0 ? 1 : 0) + (y !== 0 ? 1 : 0) + (z !== 0 ? 1 : 0);
   if (nonzero === 1) {
@@ -57,7 +67,11 @@ function unitVector([x, y, z]: Point): Bind<IAutoMovieVector3> {
     if (single === 1 || single === -1) return { x, y, z };
   }
   const len = AutoMovieArchetypeMeasure.sqrt(
-    AutoMovieArchetypeMeasure.sum([x * x, y * y, z * z]),
+    AutoMovieArchetypeMeasure.sum([
+      AutoMovieArchetypeMeasure.product([x, x]),
+      AutoMovieArchetypeMeasure.product([y, y]),
+      AutoMovieArchetypeMeasure.product([z, z]),
+    ]),
   );
   return {
     x: x === 0 ? 0 : AutoMovieArchetypeMeasure.ratio(x, len),
@@ -67,10 +81,10 @@ function unitVector([x, y, z]: Point): Bind<IAutoMovieVector3> {
 }
 
 function limbLateral(root: Point, tip: Point, sign: 1 | -1): Bind<IAutoMovieVector3> {
-  const lx = root[2] - tip[2];
-  const lz = tip[0] - root[0];
-  if (lx === 0 && lz === 0) return { x: -1, y: 0, z: 0 };
-  return unitVector(axisOf([lx, 0, lz], sign));
+  if (root[2] === tip[2] && tip[0] === root[0]) return { x: -1, y: 0, z: 0 };
+  const lx: PartMeasure = AutoMovieArchetypeMeasure.difference(root[2], tip[2]);
+  const lz: PartMeasure = AutoMovieArchetypeMeasure.difference(tip[0], root[0]);
+  return unitVector([lx, 0, sign === 1 ? lz : AutoMovieArchetypeMeasure.product([sign, lz])]);
 }
 
 function mirroredRange(
@@ -301,7 +315,11 @@ export function declareJointedBuildPart<Colored extends string>(input: {
         const limits = limb.joints[index] ?? {};
         const relAt = diffPt(from, prevAnchor, size, sign);
         const endOff = diffPt(to, from, size, sign);
-        const boneAxis = unitVector([sign * (to[0] - from[0]), to[1] - from[1], to[2] - from[2]]);
+        const boneAxis = unitVector([
+          AutoMovieArchetypeMeasure.product([sign, AutoMovieArchetypeMeasure.difference(to[0], from[0])]),
+          AutoMovieArchetypeMeasure.difference(to[1], from[1]),
+          AutoMovieArchetypeMeasure.difference(to[2], from[2]),
+        ]);
         const parentPort = `${joinKey}_from`;
 
         addPort(prevUse, parentPort, AutoMovieArchetypeLocalFrame.quaternion(relAt, IDENTITY_Q), "support");

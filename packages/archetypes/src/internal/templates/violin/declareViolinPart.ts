@@ -95,43 +95,47 @@ export function declareViolinPart(params: AutoMovieArchetypeViolin.IPartParams =
   const pegboxLen = AutoMovieArchetypeMeasure.difference(scroll, fingerboard);
   const bridgeX = AutoMovieArchetypeMeasure.difference(neck, scale);
   const boardLen = AutoMovieArchetypeMeasure.product([b.neck.length, scale]);
-  const strR = AutoMovieArchetypeMeasure.product([0.5 * b.string / 3, bridgeSpacing]);
+  const strR = scaleMeasure(b.string / 6, bridgeSpacing);
   const bowX = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([bridgeX, AutoMovieArchetypeMeasure.difference(neck, boardLen)])]);
-  const bodyTop = AutoMovieArchetypeMeasure.sum([middle, middle]);
+  const bodyTop = depth;
 
   const bowedRing = (grow: number): readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, string>[] => {
-    const upAt = (share: number): Measure => scaleMeasure(0.5 + grow * (share - 0.5), bodyLength);
+    const upAt = (share: Measure): Measure =>
+      AutoMovieArchetypeMeasure.product([
+        AutoMovieArchetypeMeasure.sum([0.5, AutoMovieArchetypeMeasure.product([grow, AutoMovieArchetypeMeasure.difference(share, 0.5)])]),
+        bodyLength,
+      ]);
     const bout = (
       boutWidth: Measure,
-      middleShare: number,
+      middleShare: Measure,
       halfShare: number,
       from: number,
       to: number,
     ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, string> => ({
       center: { x: 0, y: upAt(middleShare) },
-      radii: { x: scaleMeasure(0.5 * grow, boutWidth), y: scaleMeasure(halfShare * grow, bodyLength) },
+      radii: { x: AutoMovieArchetypeMeasure.product([0.5, grow, boutWidth]), y: AutoMovieArchetypeMeasure.product([halfShare, grow, bodyLength]) },
       from,
       to,
     });
     const waistPoints = (side: 1 | -1): IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, string>[] =>
       b.outline.waist.map((pt) => ({
-        x: scaleMeasure(side * grow * pt.wide, waist),
+        x: AutoMovieArchetypeMeasure.product([side, grow, pt.wide, waist]),
         y: upAt(pt.up),
       }));
     return [
       bout(lowerBout, b.outline.lower, b.outline.lower, -180 - b.outline.lowerEnd, b.outline.lowerEnd),
       ...waistPoints(1),
-      bout(upperBout, 1 - b.outline.upper, b.outline.upper, -b.outline.upperEnd, 180 + b.outline.upperEnd),
+      bout(upperBout, AutoMovieArchetypeMeasure.difference(1, b.outline.upper), b.outline.upper, -b.outline.upperEnd, 180 + b.outline.upperEnd),
       ...waistPoints(-1).reverse(),
     ];
   };
   const opening = (side: 1 | -1): readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, string>[] => {
     const wHole = scaleMeasure(b.soundHole.width, waist);
     const hHole = scaleMeasure(b.soundHole.length, bodyLength);
-    const corner = scaleMeasure(b.soundHoleCorner * b.soundHole.width, waist);
+    const corner = AutoMovieArchetypeMeasure.product([b.soundHoleCorner, b.soundHole.width, waist]);
     const dx = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([0.5, wHole]), corner);
     const dy = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([0.5, hHole]), corner);
-    const cx = scaleMeasure(side * b.soundHole.across, waist);
+    const cx = AutoMovieArchetypeMeasure.product([side, b.soundHole.across, waist]);
     const cy = AutoMovieArchetypeMeasure.sum([bodyLength, bridgeX]);
     const arc = (right: 1 | -1, upDir: 1 | -1, from: number): IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, string> => ({
       center: {
@@ -213,10 +217,10 @@ export function declareViolinPart(params: AutoMovieArchetypeViolin.IPartParams =
   add("frame", bodyPorts, "fingerboard", EBONY, { type: "box", width: boardLen, height: boardT, depth: fingerboard }, AutoMovieArchetypeLocalFrame.quaternion([AutoMovieArchetypeMeasure.difference(neck, AutoMovieArchetypeMeasure.product([0.5, boardLen])), AutoMovieArchetypeMeasure.sum([bodyTop, AutoMovieArchetypeMeasure.product([0.5, boardT])]), 0], [0, 0, 0, 1]), 1100, FINISH);
   add("frame", bodyPorts, "nut", EBONY, { type: "box", width: nutLen, height: nutDepth, depth: fingerboard }, AutoMovieArchetypeLocalFrame.quaternion([AutoMovieArchetypeMeasure.sum([neck, AutoMovieArchetypeMeasure.product([0.5, nutLen])]), AutoMovieArchetypeMeasure.sum([bodyTop, AutoMovieArchetypeMeasure.product([0.5, nutDepth])]), 0], [0, 0, 0, 1]), 1100);
   add("frame", bodyPorts, "bridge", MAPLE, { type: "box", width: AutoMovieArchetypeMeasure.product([0.136, bridgeHeight]), height: bridgeHeight, depth: bridgeSpacing }, AutoMovieArchetypeLocalFrame.quaternion([bridgeX, AutoMovieArchetypeMeasure.sum([bodyTop, AutoMovieArchetypeMeasure.product([0.5, bridgeHeight])]), 0], [0, 0, 0, 1]), 700, FINISH);
-  add("frame", bodyPorts, "pegbox", MAPLE, { type: "box", width: pegboxLen, height: fingerboard, depth: fingerboard }, AutoMovieArchetypeLocalFrame.quaternion([AutoMovieArchetypeMeasure.sum([neck, AutoMovieArchetypeMeasure.product([0.5, pegboxLen])]), AutoMovieArchetypeMeasure.difference(middle, AutoMovieArchetypeMeasure.product([0.5 * b.pegboxLean, pegboxLen])), 0], [0, 0, 0, 1]), 700, FINISH);
+  add("frame", bodyPorts, "pegbox", MAPLE, { type: "box", width: pegboxLen, height: fingerboard, depth: fingerboard }, AutoMovieArchetypeLocalFrame.quaternion([AutoMovieArchetypeMeasure.sum([neck, AutoMovieArchetypeMeasure.product([0.5, pegboxLen])]), AutoMovieArchetypeMeasure.difference(middle, AutoMovieArchetypeMeasure.product([0.5, b.pegboxLean, pegboxLen])), 0], [0, 0, 0, 1]), 700, FINISH);
   add("frame", bodyPorts, "scroll", MAPLE, { type: "box", width: AutoMovieArchetypeMeasure.product([2, scrollR]), height: AutoMovieArchetypeMeasure.product([2, scrollR]), depth: AutoMovieArchetypeMeasure.product([1.4, scrollR]) }, AutoMovieArchetypeLocalFrame.quaternion([scrollX, middle, 0], [0, 0, 0, 1]), 700, FINISH);
   add("frame", bodyPorts, "scrollEyes", EBONY, { type: "box", width: AutoMovieArchetypeMeasure.product([0.44, scrollR]), height: AutoMovieArchetypeMeasure.product([0.44, scrollR]), depth: fingerboard }, AutoMovieArchetypeLocalFrame.quaternion([scrollX, middle, 0], [0, 0, 0, 1]), 1100);
-  const spacing: Measure = AutoMovieArchetypeMeasure.product([1 / 3, bridgeSpacing]);
+  const spacing: Measure = AutoMovieArchetypeMeasure.ratio(bridgeSpacing, 3);
   const tailLow: Measure = AutoMovieArchetypeMeasure.sum([negBody, AutoMovieArchetypeMeasure.product([0.05, bodyLength])]);
   const tailHigh: Measure = AutoMovieArchetypeMeasure.sum([negBody, AutoMovieArchetypeMeasure.product([0.3, bodyLength])]);
   const tailYLow: Measure = AutoMovieArchetypeMeasure.sum([bodyTop, AutoMovieArchetypeMeasure.product([0.15, bridgeHeight])]);
@@ -231,7 +235,7 @@ export function declareViolinPart(params: AutoMovieArchetypeViolin.IPartParams =
     AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([tailYLow, tailYHigh])]),
     0,
   ], [0, 0, 0, 1]), 685, FINISH);
-  addStrut("frame", bodyPorts, "endButton", AutoMovieArchetypeMeasure.product([b.endButton[0], bridgeSpacing]), [AutoMovieArchetypeMeasure.product([-(1 + b.endButton[1]), bodyLength]), middle, 0], [AutoMovieArchetypeMeasure.product([b.endButton[2] - 1, bodyLength]), middle, 0], EBONY, 1100);
+  addStrut("frame", bodyPorts, "endButton", AutoMovieArchetypeMeasure.product([b.endButton[0], bridgeSpacing]), [AutoMovieArchetypeMeasure.product([-1, AutoMovieArchetypeMeasure.sum([1, b.endButton[1]]), bodyLength]), middle, 0], [AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(b.endButton[2], 1), bodyLength]), middle, 0], EBONY, 1100);
 
   addSite("neck", AutoMovieArchetypeContact.grip({ frame: AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([0.5, neck]), AutoMovieArchetypeMeasure.sum([bodyTop, AutoMovieArchetypeMeasure.product([0.5, boardT])]), 0], [0, 1, 0], [1, 0, 0]), length: neck, radius: AutoMovieArchetypeMeasure.product([0.5, neckThickness]), material: "wood" }));
 
@@ -240,12 +244,12 @@ export function declareViolinPart(params: AutoMovieArchetypeViolin.IPartParams =
     const id = `string${i + 1}`;
     const sh = shares[i]!;
     const side = i < 2 ? 1 : -1;
-    const stringLateral: Measure = AutoMovieArchetypeMeasure.product([Math.abs(sh), nutGap]);
+    const stringLateral: Measure = AutoMovieArchetypeMeasure.product([sh < 0 ? -sh : sh, nutGap]);
     const drop0: Measure = AutoMovieArchetypeMeasure.product([strR, AutoMovieArchetypeMeasure.difference(nutOuter, nutRatio(stringLateral, nutRise))]);
     const drop1: Measure = AutoMovieArchetypeMeasure.product([strR, AutoMovieArchetypeMeasure.difference(nutOuter, nutRatio(stringLateral, AutoMovieArchetypeMeasure.sum([nutRise, drop0])))]);
     const drop: Measure = AutoMovieArchetypeMeasure.product([strR, AutoMovieArchetypeMeasure.difference(nutOuter, nutRatio(stringLateral, AutoMovieArchetypeMeasure.sum([nutRise, drop1])))]);
-    const atNut: Point = [neck, AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.sum([bodyTop, boardT, AutoMovieArchetypeMeasure.product([0.05, bridgeHeight]), strR]), drop), AutoMovieArchetypeMeasure.product([sh * high, nutSpacing])];
-    const atBridge: Point = [bridgeX, AutoMovieArchetypeMeasure.sum([bodyTop, bridgeHeight, strR]), AutoMovieArchetypeMeasure.product([sh * high, bridgeSpacing])];
+    const atNut: Point = [neck, AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.sum([bodyTop, boardT, AutoMovieArchetypeMeasure.product([0.05, bridgeHeight]), strR]), drop), AutoMovieArchetypeMeasure.product([sh, high, nutSpacing])];
+    const atBridge: Point = [bridgeX, AutoMovieArchetypeMeasure.sum([bodyTop, bridgeHeight, strR]), AutoMovieArchetypeMeasure.product([sh, high, bridgeSpacing])];
     addStrut("frame", bodyPorts, id, strR, atBridge, atNut, STEEL, 7850);
     const mid: Point = [
       AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([atBridge[0], atNut[0]])]),
@@ -279,7 +283,7 @@ export function declareViolinPart(params: AutoMovieArchetypeViolin.IPartParams =
     ];
     addSite(`${id}Bow`, AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing(atBow, out, along), material: "steel" }));
     for (let s = 1; s <= b.stops; s++) {
-      const f = AutoMovieArchetypeMeasure.power(2, -s / 12);
+      const f = AutoMovieArchetypeMeasure.power(2, AutoMovieArchetypeMeasure.ratio(-s, 12));
       const at: Point = [
         AutoMovieArchetypeMeasure.sum([atBridge[0], AutoMovieArchetypeMeasure.product([f, wayX])]),
         AutoMovieArchetypeMeasure.sum([atBridge[1], AutoMovieArchetypeMeasure.product([f, wayY])]),
@@ -292,7 +296,7 @@ export function declareViolinPart(params: AutoMovieArchetypeViolin.IPartParams =
     const pf = AutoMovieArchetypeLocalFrame.facing([px, middle, 0], [0, 0, side * high], [1, 0, 0]);
     bodyPorts[`joint:${peg}`] = AutoMovieArchetypeLocalFrame.port(pf, "support");
     const pegPorts: Record<string, IAutoMoviePartPort> = { root: AutoMovieArchetypeLocalFrame.port(pf, "base") };
-    addStrut(peg, pegPorts, `${peg}Stick`, AutoMovieArchetypeMeasure.product([0.08, fingerboard]), [px, middle, AutoMovieArchetypeMeasure.product([-0.6 * side * high, fingerboard])], [px, middle, AutoMovieArchetypeMeasure.product([1.2 * side * high, fingerboard])], EBONY, 1100);
+    addStrut(peg, pegPorts, `${peg}Stick`, AutoMovieArchetypeMeasure.product([0.08, fingerboard]), [px, middle, AutoMovieArchetypeMeasure.product([-0.6, side, high, fingerboard])], [px, middle, AutoMovieArchetypeMeasure.product([1.2, side, high, fingerboard])], EBONY, 1100);
     uses[peg] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(pegPorts, {}));
     joins[peg] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("frame", `joint:${peg}`), AutoMovieArchetypePart.ref(peg, "root"), "endless");
     controls[peg] = { joint: peg };

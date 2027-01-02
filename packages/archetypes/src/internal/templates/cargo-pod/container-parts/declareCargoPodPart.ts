@@ -37,13 +37,22 @@ export function declareCargoPodPart(
     depth: difference<string>(depth, scaled<string>(2, wall)),
     wall,
   };
+  const baseBox = {
+    width: scaled<string>(build.baseWidth, width),
+    depth: scaled<string>(build.baseWidth, depth),
+    wall,
+  };
+  const capBox = {
+    width: scaled<string>(build.capWidth, width),
+    depth: scaled<string>(build.capWidth, depth),
+  };
   const foot: Measure = scaled<string>(build.base, height);
   const shell: Measure = scaled<string>(difference<never>(difference<never>(1, build.base), build.cap), height);
   const crown: Measure = sum<string>(foot, shell);
   const capRise: Measure = scaled<string>(build.cap, height);
   const roof: Measure = scaled<string>(build.roof, capRise);
   const base = {
-    ...inner,
+    ...baseBox,
     height: foot,
     floor: scaled<string>(build.floor, foot),
   };
@@ -52,13 +61,13 @@ export function declareCargoPodPart(
   const x: Measure = scaled<string>(0.5, width);
   const capWall: Measure = difference<string>(capRise, roof);
   const capMiddle: Measure = sum<string>(crown, scaled<string>(0.5, capWall));
-  const capX: Measure = scaled<string>(0.5, difference<string>(inner.width, wall));
-  const capZ: Measure = scaled<string>(0.5, difference<string>(inner.depth, wall));
+  const capX: Measure = scaled<string>(0.5, difference<string>(capBox.width, wall));
+  const capZ: Measure = scaled<string>(0.5, difference<string>(capBox.depth, wall));
   const side: IObjectPart.Point = [wall, shell, difference<string>(depth, scaled<string>(2, wall))];
   const capSide: IObjectPart.Point = [
     wall,
     capWall,
-    difference<string>(inner.depth, scaled<string>(2, wall)),
+    difference<string>(capBox.depth, scaled<string>(2, wall)),
   ];
   const shellX: Measure = difference<string>(x, scaled<string>(0.5, wall));
   const shellZ: Measure = difference<string>(z, scaled<string>(0.5, wall));
@@ -68,6 +77,7 @@ export function declareCargoPodPart(
     length: scaled<string>(build.handle.length, shell),
     radius: scaled<never>(0.5, build.handle.thickness),
     stand: build.handle.standoff,
+    posts: build.handle.posts,
     matter,
     on: "hatch",
   });
@@ -87,14 +97,14 @@ export function declareCargoPodPart(
           on: "hatch",
           at: [0, middle, shellZ],
         }),
-        capFront: boxPiece([inner.width, capWall, wall], { matter, at: [0, capMiddle, capZ] }),
-        capBack: boxPiece([inner.width, capWall, wall], {
+        capFront: boxPiece([capBox.width, capWall, wall], { matter, at: [0, capMiddle, capZ] }),
+        capBack: boxPiece([capBox.width, capWall, wall], {
           matter,
           at: [0, capMiddle, scaled<string>(-1, capZ)],
         }),
         capLeft: boxPiece(capSide, { matter, at: [capX, capMiddle, 0] }),
         capRight: boxPiece(capSide, { matter, at: [scaled<string>(-1, capX), capMiddle, 0] }),
-        roof: boxPiece([inner.width, roof, inner.depth], {
+        roof: boxPiece([capBox.width, roof, capBox.depth], {
           matter,
           at: [0, difference<string>(height, scaled<string>(0.5, roof)), 0],
         }),
@@ -123,12 +133,12 @@ export function declareCargoPodPart(
         surface: { type: "rectangle", width: inner.width, depth: shell },
       },
       mount: {
-        surface: { type: "rectangle", width: inner.width, depth: inner.depth },
+        surface: { type: "rectangle", width: baseBox.width, depth: baseBox.depth },
         matter,
       },
       top: {
         at: [0, height, 0],
-        surface: { type: "rectangle", width: inner.width, depth: inner.depth },
+        surface: { type: "rectangle", width: capBox.width, depth: capBox.depth },
         matter,
       },
       grip: handle.site,

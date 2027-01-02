@@ -251,7 +251,7 @@ export function declareTreePart(
       },
     });
     for (let i = 0; i < branches; ++i) {
-      const angle = divergence * i;
+      const angle = AutoMovieArchetypeMeasure.product([divergence, i]);
       const y = AutoMovieArchetypeMeasure.sum([branchHeight, AutoMovieArchetypeMeasure.product([i, branchGap])]);
       const jointId = `branch${i}Bend`;
       ports[`branch${i}Mount`] = {

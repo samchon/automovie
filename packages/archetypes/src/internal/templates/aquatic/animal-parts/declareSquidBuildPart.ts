@@ -60,16 +60,17 @@ export function declareSquidBuildPart(
   const tentacleLength: PartMeasure = input.tentacleLength ?? 0.32;
   const massKg: PartMeasure = input.massKg ?? 0.45;
 
-  const share = (f: number): PartMeasure => scaled(f, mantleDiameter);
-  const along = (f: number): PartMeasure => scaled(f, mantleLength);
-  const mantleShape = (widthFactor: number): Bind<IAutoMoviePartLeaf.Shape> => ({
+  const share = (f: PartMeasure): PartMeasure => scaled(f, mantleDiameter);
+  const along = (f: PartMeasure): PartMeasure => scaled(f, mantleLength);
+  const ratio = (a: PartMeasure, b: PartMeasure): PartMeasure => AutoMovieArchetypeMeasure.ratio(a, b);
+  const mantleShape = (widthFactor: PartMeasure): Bind<IAutoMoviePartLeaf.Shape> => ({
     type: "tube",
     stations: made.mantle.map(([place, r]) => ({
       y: along(place),
-      outer: share(0.5 * r * widthFactor),
+      outer: AutoMovieArchetypeMeasure.product([0.5, r, widthFactor, mantleDiameter]),
     })),
   });
-  const mouthZ = share(-(made.headBack + made.mouth * made.headRadius));
+  const mouthZ = neg(share(add(made.headBack, scaled(made.mouth, made.headRadius))));
 
   const rootPorts: Record<string, ReturnType<typeof AutoMovieArchetypeLocalFrame.port>> = {
     base: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], IDENTITY_Q), "base"),
@@ -84,7 +85,7 @@ export function declareSquidBuildPart(
         ],
         [
           `${side}EyeMount`,
-          AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([share(x * made.eyeOut), 0, share(-made.headBack)], IDENTITY_Q), "support"),
+          AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([AutoMovieArchetypeMeasure.product([x, made.eyeOut, mantleDiameter]), 0, neg(share(made.headBack))], IDENTITY_Q), "support"),
         ],
       ]),
     ),
@@ -150,8 +151,8 @@ export function declareSquidBuildPart(
     );
 
     const finKey = `${side}Fin`;
-    const halfThick = 0.5 * made.finThickness;
-    const outerX = scaled(0.5 * x, finSpan);
+    const halfThick: PartMeasure = scaled(0.5, made.finThickness);
+    const outerX = AutoMovieArchetypeMeasure.product([0.5, x, finSpan]);
     const finNear = diff(along(made.finWidest), share(halfThick));
     const finFar = add(along(made.finWidest), share(halfThick));
     uses[finKey] = AutoMovieArchetypePart.use(
@@ -170,7 +171,7 @@ export function declareSquidBuildPart(
                 [near, 0.5],
               ] as const).map(([z, up]) => ({
                 x: out,
-                y: share(up * made.finThickness),
+                y: AutoMovieArchetypeMeasure.product([up, made.finThickness, mantleDiameter]),
                 z,
               })),
             ),
@@ -198,7 +199,7 @@ export function declareSquidBuildPart(
   const addLimbChain = (
     partBase: string,
     jointBase: string,
-    deg: number,
+    deg: PartMeasure,
     links: number,
     rFactor: number,
     rootOut: number,
@@ -207,8 +208,8 @@ export function declareSquidBuildPart(
   ): void => {
     const c = AutoMovieArchetypeMeasure.cos(deg);
     const s = AutoMovieArchetypeMeasure.sin(deg);
-    const pt = (t: number): readonly [PartMeasure, PartMeasure, PartMeasure] => {
-      const radial = share((1 - t) * rootOut + t * tipOut);
+    const pt = (t: PartMeasure): readonly [PartMeasure, PartMeasure, PartMeasure] => {
+      const radial = share(add(scaled(diff(1, t), rootOut), scaled(t, tipOut)));
       return [
         AutoMovieArchetypeMeasure.product([radial, c]),
         AutoMovieArchetypeMeasure.product([radial, s]),
@@ -220,8 +221,8 @@ export function declareSquidBuildPart(
     for (let k = 1; k <= links; k += 1) {
       const partKey = k === 1 ? partBase : `${partBase}Link${k}`;
       const jointKey = k === 1 ? jointBase : `${jointBase}Link${k}`;
-      const p0 = pt((k - 1) / links);
-      const p1 = pt(k / links);
+      const p0 = pt(ratio(k - 1, links));
+      const p1 = pt(ratio(k, links));
       const rel = [diff(p0[0], parentPos[0]), diff(p0[1], parentPos[1]), diff(p0[2], parentPos[2])] as const;
       const vec = [diff(p1[0], p0[0]), diff(p1[1], p0[1]), diff(p1[2], p0[2])] as const;
       if (parentUse === "root") {
@@ -254,7 +255,7 @@ export function declareSquidBuildPart(
             },
             material,
             color: colors.limbs,
-            weight: { type: "allocated", share: 0.22 / ((made.arms + 2) * links) },
+            weight: { type: "allocated", share: ratio(0.22, AutoMovieArchetypeMeasure.product([add(made.arms, 2), links])) },
           },
           ports: {
             base: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], IDENTITY_Q), "base"),
@@ -282,7 +283,7 @@ export function declareSquidBuildPart(
     addLimbChain(
       `limb${i + 1}`,
       `arm${i + 1}`,
-      (i * 360) / made.arms,
+      AutoMovieArchetypeMeasure.product([i, ratio(360, made.arms)]),
       made.armLinks,
       made.armRadius,
       made.armRoot,
@@ -294,7 +295,7 @@ export function declareSquidBuildPart(
     addLimbChain(
       `${side}Limb`,
       `${side}Tentacle`,
-      idx * 180,
+      AutoMovieArchetypeMeasure.product([idx, 180]),
       made.tentacleLinks,
       made.tentacleRadius,
       made.tentacleRoot,

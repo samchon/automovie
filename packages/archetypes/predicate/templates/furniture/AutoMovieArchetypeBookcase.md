@@ -2,8 +2,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/bookcase/part-templates/furniture/declareBookcasePart.ts#declareBookcasePart`, which delegates directly to public `AutoMovieArchetypeStorage.part({ ...params, kind: "bookcase" })` without cycles or private cross-builder imports. Authored sizes, shelf count, mass and caller `drawings` pass unchanged; evaluation of expressions, geometry, placement, mass, detail finishes and findings remains owned by `@automovie/geometry` and `@automovie/compiler`.
-
-Slide length uses the stated value or the authored travel without a local clamp, with the existing constraints enforcing fit; `src/internal/templates/storage/declareStoragePart.ts` has no host `Math` calls.
+`AutoMovieArchetypeBookcase.part` delegates to `src/internal/templates/bookcase/part-templates/furniture/declareBookcasePart.ts#declareBookcasePart`, composing `AutoMovieArchetypeStorage.part` (`src/internal/templates/storage/declareStoragePart.ts#declareStoragePart`). Its recursive relative closure imports only `@automovie/interface` and relative declaration modules without cycles. Storage constraints use symbolic coefficients and foreign-key validation is forwarded via `draw.choices.kind` to `@automovie/compiler` with no local solving or simulation. `@automovie/compiler` evaluates symbolic expressions, draws and limits; `@automovie/geometry` evaluates shapes and frames; `@automovie/kinematics` evaluates declared joints if any; `@automovie/physics` evaluates matter, contact and mass; Motions retains animation timing and paths.
 
 - satisfied: true

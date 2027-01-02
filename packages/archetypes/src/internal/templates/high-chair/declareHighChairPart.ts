@@ -20,6 +20,8 @@ type Point = readonly [Measure, Measure, Measure];
 type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
 
 const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]);
+/** Reference masses of the two high-chair forms (wooden plain chair vs moulded tray chair), kg. */
+const VARIANT_MASS = { plain: 7, tray: 3.6 } as const;
 
 /** Declare a child's seat on four splayed legs, with a tray over its sides where one is asked. */
 export function declareHighChairPart(
@@ -197,6 +199,6 @@ export function declareHighChairPart(
     joins,
     ports,
     sites,
-    totalKg: p.mass ?? (tray ? 3.6 : 7),
+    totalKg: p.mass ?? (tray ? VARIANT_MASS.tray : VARIANT_MASS.plain),
   });
 }

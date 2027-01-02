@@ -6,6 +6,7 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeOutline } from "../../../primitives/shapes/AutoMovieArchetypeOutline";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
+import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 import { buildAssembly } from "./buildAssembly";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
@@ -51,7 +52,13 @@ export function declareHandgunPart(input: {
   const defaults = {
     fullSize: { length: 0.202, height: 0.139, width: 0.03, mass: 0.708, barrel: 0.114 },
     compact: { length: 0.185, height: 0.128, width: 0.03, mass: 0.67, barrel: 0.1 },
-    revolver: { length: 0.33, height: 5.5 * 0.0254, width: 0.04, mass: 1.15666, barrel: 0.19 },
+    revolver: {
+      length: 0.33,
+      height: AutoMovieArchetypeMeasure.product([5.5, AutoMovieArchetypeUnits.INCH]),
+      width: 0.04,
+      mass: 1.15666,
+      barrel: 0.19,
+    },
     flintlock: { length: 0.397, height: 0.14, width: 0.04, mass: 1.16, barrel: 0.2286 },
   }[frame]!;
   const baseKg = input.kg ?? defaults.mass;
@@ -203,13 +210,23 @@ export function declareHandgunPart(input: {
     const centerY = sub(sub(height, bore), pitch);
     const diameter = build.chambers ?? 0.012;
     const cylinder = build.cylinder ?? 0.04;
-    const full = build.hammerTravel?.full ?? ((1.75 * 0.0254) / 0.045) * (180 / Math.PI);
+    const full: Measure = build.hammerTravel?.full ?? AutoMovieArchetypeMeasure.ratio(
+      AutoMovieArchetypeMeasure.product([1.75, AutoMovieArchetypeUnits.INCH, 180]),
+      AutoMovieArchetypeMeasure.product([0.045, Math.PI]),
+    );
     const cylinderFrame = AutoMovieArchetypeLocalFrame.facing([0, centerY, 0.07], [0, 0, 1], [1, 0, 0]);
     const rear = mul(cylinder, -0.5);
     const holes: AutoMovieArchetypeOutline.Ring[] = [];
     const cylinderSites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>> = {};
-    for (let index = 1; index <= 6; index += 1) {
-      const angle = (index - 1) * 60;
+    const chamberSpecs = [
+      [1, 0],
+      [2, 60],
+      [3, 120],
+      [4, 180],
+      [5, 240],
+      [6, 300],
+    ] as const;
+    for (const [index, angle] of chamberSpecs) {
       const cx = mul(AutoMovieArchetypeMeasure.sin(angle), -pitch);
       const cy = mul(AutoMovieArchetypeMeasure.cos(angle), pitch);
       holes.push(AutoMovieArchetypeOutline.bore({ diameter, middle: [cx, cy] }));
@@ -277,7 +294,7 @@ export function declareHandgunPart(input: {
       partSites,
       totalKg,
       rig: {
-        couplings: [AutoMovieArchetypeCoupling.notch({ id: "hammerSear", drawn: "hammer", by: "trigger", freed, notches: [mul(full, 1 / 1.75), full] }), {
+        couplings: [AutoMovieArchetypeCoupling.notch({ id: "hammerSear", drawn: "hammer", by: "trigger", freed, notches: [AutoMovieArchetypeMeasure.ratio(full, 1.75), full] }), {
           type: "table",
           id: "hammerCylinder",
           leader: { of: "hammer" },
