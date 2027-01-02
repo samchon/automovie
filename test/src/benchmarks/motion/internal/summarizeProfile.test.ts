@@ -123,7 +123,9 @@ test("motion profile keeps stance measurements separate from mismatches and exce
       { phase: prefix + "reverse.read.observed", value: {
         calls: {}, work: {}, hash: outputs[prefix + "reverse"], components: { poses: fresh ? "b" : "a", report: "r" },
         misses: ["person-1 touch5 patch"], metrics: [{ id: "person-1", finish: 0.02,
-          rootJump: 0, maxKneeRate: 30, contacts: [{ name: "touch5", part: "leftSole", slip: 0.021,
+          rootJump: 0, rootPeak: { second: 0.25, left: [1, 2, 3], right: [1, 2, 3] },
+          maxKneeRate: 30, kneePeak: { joint: "leftLowerLeg", second: 0.5, side: "right", rate: -30 },
+          contacts: [{ name: "touch5", part: "leftSole", slip: 0.021,
             gap: 0.0001, penetration: 0.002, originGap: 0, wrongSide: 0, tilt: 0 }] }],
       } },
       { phase: "complete.observed", value: { outputs, parity } });
@@ -134,6 +136,8 @@ test("motion profile keeps stance measurements separate from mismatches and exce
   assert.match(summary, /friction limit/u);
   assert.match(summary, /walk\.poseSearch\.person-1.*40/u);
   assert.match(summary, /person-1.*touch5.*0\.021/u);
+  assert.match(summary, /person-1 leftLowerLeg peak -30 deg\/s at 0\.5 s right/u);
+  assert.match(summary, /person-1 root jump 0 m at 0\.25 s, left \[1,2,3\] to right \[1,2,3\]/u);
   assert.match(summary, /Pose.*reverse changed person-1/u);
   assert.match(summary, /Work.*undo walk\.opaqueRevisit 18/u);
   assert.match(summary, /reverse differs from fresh.*poses/u);
@@ -205,6 +209,36 @@ test("motion profile compares every sampled digest against the measured baseline
   assert.deepEqual(report().failures, ["wall-2 editHash differs from the sampled run", "wall-2 findingsHash differs from the sampled run"]);
 });
 
+test("flat walk requires separate cold requests with identical inputs and motion", () => {
+  const { write, report } = capture("flat-motion", "flat-checked");
+  const load = { stage: "module-load", workload: "flat-walk", seed: 307, counts: null, castCounts: false };
+  const row = {
+    stage: "row", workload: "flat-walk", outcome: "measured", inputHash: "a".repeat(64),
+    outputHash: "b".repeat(64), findings: [], findingsHash: "c".repeat(64),
+  };
+  const motion = { ...row, input: { request: "motion" }, compileMs: 12 };
+  const checked = { ...row, input: { request: "checked" }, compileMs: 17, reportHash: "d".repeat(64) };
+  for (const request of ["motion", "checked"])
+    write("flat-" + request, "phases.jsonl", phase("declare", 0), phase(request, 4),
+      phase("consume", 30), phase("closed", 38));
+  write("flat-motion", "result.jsonl", load, motion);
+  write("flat-checked", "result.jsonl", load, checked);
+  assert.deepEqual(report().failures, []);
+  assert.match(report().summary, /staging\.motion 12 ms/u);
+  assert.match(report().summary, /staging\.compile with report 17 ms/u);
+  write("flat-checked", "result.jsonl", load, { ...checked, inputHash: "e".repeat(64), outputHash: "f".repeat(64) });
+  assert.deepEqual(report().failures, [
+    "flat walk inputHash differs between requests", "flat walk outputHash differs between requests",
+  ]);
+  for (const bad of [
+    [load, motion], [load, checked, checked], [load, { ...checked, reportHash: undefined }],
+    [{ ...load, counts: [] }, checked], [load, { ...checked, outcome: "refused" }],
+  ]) {
+    write("flat-checked", "result.jsonl", ...bad);
+    assert.match(report().failures[0]!, /flat-checked requires one uninstrumented cold checked request/u);
+  }
+});
+
 test("motion profile does not report a thrown phase as completed during teardown", () => {
   const { write, report } = capture("audit-1");
   write("audit-1", "completion.json", { wallMs: 30, exit: 1 });
@@ -217,4 +251,22 @@ test("motion profile does not report a thrown phase as completed during teardown
   assert.match(summary, /unexpected frame/u);
   assert.match(summary, /sweepFrames.*240/u);
   assert(failures.includes("audit-1 has no final audit"));
+});
+
+test("missing construction phases, physical paths and mesh defects remain separate failures", () => {
+  const { name, write, report, mesh, phases, boot } = construction(55);
+  write(name, "phases.jsonl", ...phases.filter(({ phase }) =>
+    phase !== "human.prepareField" && phase !== "human.contour"));
+  write(name, "result.jsonl", boot, {
+    ...mesh,
+    boundaryCount: 0,
+    inspection: { ...mesh.inspection, selfIntersections: 14,
+      findings: [{ kind: "selfIntersection", detail: "14 crossings" }] },
+    diagnostics: [{ node: "skin", contract: "crossing", detail: "first 3187 and 3298" }],
+  });
+  const { failures, summary } = report();
+  for (const reason of ["physical boundary count", "unresolved surface", "sealed mesh", "ordered fresh construction"])
+    assert.ok(failures.some((message) => message.includes(reason)), reason);
+  assert.match(summary, /selfIntersection\. 14 crossings/u);
+  assert.doesNotMatch(summary, /Target of/u);
 });

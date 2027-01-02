@@ -31,7 +31,7 @@ jobs:
     steps:
       - id: list
         run: |
-          'names=["audit-2","audit-2-fresh","audit-1","wall-4","people-2","people-1","wall-2","wall-1","human-first","human-stacks"]' >> $env:GITHUB_OUTPUT
+          'names=["audit-2","audit-2-fresh","audit-1","wall-4","people-2","people-1","wall-2","wall-1","human-first","human-stacks","flat-motion","flat-checked"]' >> $env:GITHUB_OUTPUT
 
   capture:
     needs: cases
@@ -83,6 +83,8 @@ jobs:
           $options = if ($kind -eq 'human') {
             '--workload', 'human-construction'
             if ($case -eq 'human-stacks') { '--profile' }
+          } elseif ($kind -eq 'flat') {
+            '--workload', 'flat-walk', '--seed', '307', '--input', "request=$size"
           } else {
             '--seed', '307', '--input', "count=$size"
             if ($kind -eq 'audit') {

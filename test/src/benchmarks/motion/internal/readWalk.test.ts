@@ -9,7 +9,7 @@ const outline = [{ x: 0, z: 0 }, { x: -0.0005, z: 0 }, { x: 0, z: 0.0005 }];
 const frame = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
 /** Exercise the full audit and count accesses to the actual transformed material points. */
-function audit(size: number, position: (index: number) => [number, number]) {
+function audit(size: number, position: (index: number) => [number, number], rates?: (index: number) => number[]) {
   const knots = Array.from({ length: size + 1 }, (_, i) => i / 60);
   const end = knots[size]!;
   const motion = {
@@ -20,7 +20,8 @@ function audit(size: number, position: (index: number) => [number, number]) {
     bodies: [{
       id: "person-0",
       rig: {
-        coordinates: [], links: [{ id: "foot" }],
+        coordinates: rates ? ["leftLowerLeg", "rightLowerLeg"].map((of) => ({ of, axis: "flexion" })) : [],
+        links: [{ id: "foot" }],
         rig: { sites: [{ id: "leftSole", on: { type: "link", id: "foot", frame }, surface: { type: "patch", outline } }] },
       },
     }],
@@ -45,7 +46,7 @@ function audit(size: number, position: (index: number) => [number, number]) {
     reads.push(index);
     const [x, z] = position(index);
     const frames = Float64Array.of(x, 0, z, 1, 0, 0, 0);
-    return { second, side, bodies: [{ type: "present", frames, rates: [] }], relations: [0] } as unknown as IAutoMovieStagedSample;
+    return { second, side, bodies: [{ type: "present", frames, rates: rates?.(index) ?? [] }], relations: [0] } as unknown as IAutoMovieStagedSample;
   }, rigid, 307, false);
 
   const track = result.metrics[0]!.contacts[0]!;
@@ -77,8 +78,17 @@ function audit(size: number, position: (index: number) => [number, number]) {
     "person-0 contact count", "person-0 knees, root or finish",
     ...(expected <= 0.001 ? [] : ["person-0 touch7 patch"]),
   ]);
-  return { accesses, brute: 4 * pairs, track };
+  return { accesses, brute: 4 * pairs, track, actor: result.metrics[0]! };
 }
+
+test("walk audit locates the first signed knee peak separately from the sided root jump", () => {
+  const { actor } = audit(16, (i) => [i === 12 || i === 20 ? 0.25 : 0, 0],
+    (i) => [i === 10 ? 42 : 0, i === 5 ? -42 : 0]);
+  assert.equal(actor.maxKneeRate, 42);
+  assert.deepEqual(actor.kneePeak, { second: 1 / 60, side: "right", joint: "rightLowerLeg", rate: -42 });
+  assert.equal(actor.rootJump, 0.25);
+  assert.deepEqual(actor.rootPeak, { second: 3 / 60, left: [0.25, 0, 0], right: [0, 0, 0] });
+});
 
 test.each([32, 64])("walk audit bounds corner visits over %i intervals", (size) => {
   const { accesses, brute, track } = audit(size, (i) => [i / 4096, -i / 8192]);
