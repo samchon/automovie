@@ -12,7 +12,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieRecoveryHumanPhoto, AutoMovieRecoveryPhoto as photo } from "../../index";
+import { AutoMovieRecoveryHumanPhoto, AutoMovieRecoveryPhoto } from "../../index";
 import type * as autoMovieRecoveryHumanPhoto from "../../photo/AutoMovieRecoveryHumanPhoto";
 import { createPhotoHead } from "../test/createPhotoHead";
 import { RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS } from "./RECOVERY_HUMAN_PHOTO_ANATOMY_FIELDS";
@@ -113,9 +113,9 @@ describe("resolvePhotoParameters", (): void => {
   test("preserves partial products, warnings and ordered findings across both Recovery entries for valid, repaired, unavailable and reordered inputs", (): void => {
     const entries: readonly { readonly resolve: typeof AutoMovieRecoveryHumanPhoto.resolve }[] = [
       AutoMovieRecoveryHumanPhoto,
-      photo.AutoMovieRecoveryHumanPhoto,
+      AutoMovieRecoveryPhoto.AutoMovieRecoveryHumanPhoto,
     ];
-    assert.equal(AutoMovieRecoveryHumanPhoto.resolve, photo.AutoMovieRecoveryHumanPhoto.resolve);
+    assert.equal(AutoMovieRecoveryHumanPhoto.resolve, AutoMovieRecoveryPhoto.AutoMovieRecoveryHumanPhoto.resolve);
 
     interface ITestEstimate {
       readonly observed: Readonly<IAutoMovieHumanBodyAnatomy>;
