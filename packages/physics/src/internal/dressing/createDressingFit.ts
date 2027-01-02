@@ -16,6 +16,7 @@ import type {
   IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
+import { upperHalf } from "../clearance/upperHalf";
 import { bounds } from "./bounds";
 import { branchClearance } from "./branchClearance";
 import { carriedPanelFabrics } from "./carriedPanelFabrics";
@@ -27,6 +28,7 @@ import { createCoverageReader } from "./createCoverageReader";
 import { readRigidMotion } from "./readRigidMotion";
 import { requiresGarmentDrape } from "./requiresGarmentDrape";
 import { separated } from "./separated";
+import { upperMidpoint } from "./upperMidpoint";
 
 /**
  * Map draw corners to sewn particles before changes of stance. A particle
@@ -651,7 +653,12 @@ export function createDressingFit(
       for (const warning of carrier.warnings ?? []) warnings.push(warning.reason);
       if (!carrier.success) carrier = undefined;
     }
-    const body: IAutoMovieSoftBounds = bounds(skin, work);
+    const body: IAutoMovieSoftBounds | undefined = charts.length ? bounds(skin, work) : undefined;
+    const emptyWearer: IAutoMovieGarmentWearer = {
+      positions: [],
+      indices: [],
+      joints: neutral.joints,
+    };
     const boxes: IAutoMovieSoftBounds[] = [];
     const physicalBoxes: IAutoMovieSoftBounds[] = [];
     function admitted(index: number, rows: Float64Array | Float32Array): boolean {
@@ -752,7 +759,7 @@ export function createDressingFit(
       let underDiffers: boolean = false;
       for (let i = 0; i < index; ++i) {
         const lower = limits[i]!.thickness;
-        const distance = AutoMovieGeometryMath.midpoint(lower.maximum, limit.thickness.maximum);
+        const distance = upperMidpoint(lower.maximum, limit.thickness.maximum);
         if (separated(physBox, physicalBoxes[i]!, distance)) {
           // A rounded lower layer can enter the margin even when this
           // layer is exact. Its physical box says nothing about that draw.
@@ -776,9 +783,9 @@ export function createDressingFit(
           ),
         });
       }
-      const margin: number = Math.max(limit.clearance, limit.thickness.maximum / 2);
-      const overlapPhysical: boolean = underPhysical.length > 0 ||
-        !separated(physBox, body, margin);
+      const margin: number = Math.max(limit.clearance, upperHalf(limit.thickness.maximum));
+      const bodyNearPhysical: boolean = !separated(physBox, body!, margin);
+      const overlapPhysical: boolean = underPhysical.length > 0 || bodyNearPhysical;
       let physicalClearanceOk: boolean = true;
       let preparedPhysicalClear: ReturnType<IAutoMovieGarmentSolver["prepareClearance"]> | undefined;
       if (overlapPhysical || (solver && (!translation || limit.sewn))) {
@@ -789,7 +796,9 @@ export function createDressingFit(
         work?.debit("operations");
         preparedPhysicalClear = solver.prepareClearance({
           support: {
-            wearer: { ...joinedSkin(skin), joints: neutral.joints },
+            wearer: bodyNearPhysical
+              ? { ...joinedSkin(skin), joints: neutral.joints }
+              : emptyWearer,
             fabric: limit.fabric,
             clearance: limit.clearance,
           },
@@ -813,7 +822,7 @@ export function createDressingFit(
         for (let i = 0; i < index; ++i) {
           const lower = limits[i]!.thickness;
           if (
-            separated(drawBox, boxes[i]!, AutoMovieGeometryMath.midpoint(lower.maximum, limit.thickness.maximum))
+            separated(drawBox, boxes[i]!, upperMidpoint(lower.maximum, limit.thickness.maximum))
           )
             continue;
           if (!solver)
@@ -835,8 +844,8 @@ export function createDressingFit(
             ),
           });
         }
-        const overlapDrawn: boolean = underDrawn.length > 0 ||
-          !separated(drawBox, body, margin);
+        const bodyNearDrawn: boolean = !separated(drawBox, body!, margin);
+        const overlapDrawn: boolean = underDrawn.length > 0 || bodyNearDrawn;
         if (overlapDrawn || (solver && (!translation || limit.sewn))) {
           if (!solver)
             return refuse("Overlapping bounds require a clearance solver.");
@@ -845,13 +854,16 @@ export function createDressingFit(
           const canReuse: boolean = preparedPhysicalClear !== undefined &&
             preparedPhysicalClear.success &&
             !drawnUnderChanged &&
-            underDrawn.length === underPhysical.length;
+            underDrawn.length === underPhysical.length &&
+            (!bodyNearDrawn || bodyNearPhysical);
           if (!canReuse) work?.debit("operations");
           const clearDrawn = canReuse
             ? preparedPhysicalClear!
             : solver.prepareClearance({
                 support: {
-                  wearer: { ...joinedSkin(skin), joints: neutral.joints },
+                  wearer: bodyNearDrawn
+                    ? { ...joinedSkin(skin), joints: neutral.joints }
+                    : emptyWearer,
                   fabric: limit.fabric,
                   clearance: limit.clearance,
                 },

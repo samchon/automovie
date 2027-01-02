@@ -12,6 +12,7 @@ import type {
   IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
+import { lowerSum } from "../clearance/lowerSum";
 import { upperDiv } from "../clearance/upperDiv";
 import { upperProduct } from "../clearance/upperProduct";
 import { upperSum } from "../clearance/upperSum";
@@ -64,6 +65,7 @@ export function createCoverageReader(
   const requested = regions.filter(({ eligible }) => eligible.length);
   // Keep the initial split only until a valid refit carries that topology.
   const baseHierarchies: (IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined)[] = [];
+  let emptyHierarchy: IAutoMovieMeshQueryHierarchy<IClothFace> | undefined;
 
   // Keep one immutable refit per reached layer. A direct coverage proof
   // retains only its version token, never a superseded hierarchy.
@@ -206,11 +208,11 @@ export function createCoverageReader(
         const pending: IAutoMovieMeshQueryHierarchy<IClothFace>[] = [];
         for (let i: number = 0; i < skin.length; i += 3) {
           const x: number = skin[i]!;
-          if (lowX - x > maximum || x - highX > maximum) continue;
+          if (lowerSum(lowX, -x) > maximum || lowerSum(x, -highX) > maximum) continue;
           const y: number = skin[i + 1]!;
-          if (lowY - y > maximum || y - highY > maximum) continue;
+          if (lowerSum(lowY, -y) > maximum || lowerSum(y, -highY) > maximum) continue;
           const z: number = skin[i + 2]!;
-          if (lowZ - z > maximum || z - highZ > maximum) continue;
+          if (lowerSum(lowZ, -z) > maximum || lowerSum(z, -highZ) > maximum) continue;
           at[0] = x;
           at[1] = y;
           at[2] = z;
@@ -232,11 +234,11 @@ export function createCoverageReader(
       if (known !== undefined) return known;
       const triangles = layers[layer]!.indices;
       if (triangles.length === 0) {
-        const empty = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy<IClothFace>(
+        emptyHierarchy ??= AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy<IClothFace>(
           [],
         );
-        prepared.set(layer, empty);
-        return empty;
+        prepared.set(layer, emptyHierarchy);
+        return emptyHierarchy;
       }
       const buf = buffers[layer]!;
       const previous = last[layer];
@@ -445,6 +447,7 @@ export function createCoverageReader(
               minimum,
               maximum: maximum + extra,
             };
+            const hollowLimit: number = upperSum(maximum, extra);
             const hollowPrism: Box | null = prismBounds(
               bounds,
               fnx / twiceArea,
@@ -452,14 +455,14 @@ export function createCoverageReader(
               fnz / twiceArea,
               directionError,
               minimum,
-              range.maximum,
+              hollowLimit,
             );
             let bridge: Project | undefined;
             for (const [at, layer] of eligible.entries()) {
               if (patches.every((patch) => patch.empty())) break;
               const list: IClothFace[] = hollowPrism
                 ? candidatesInBox(roots[at]!, hollowPrism, work)
-                : candidates(roots[at]!, bounds, range.maximum, work);
+                : candidates(roots[at]!, bounds, hollowLimit, work);
               for (const candidate of list) {
                 if (
                   patches.every((patch: GarmentCoverageMask): boolean => patch.empty())
@@ -797,41 +800,60 @@ function prismBounds(
   maximum: number,
 ): Box | null {
   // A projected normal or an unbounded interval cannot give a bounded extrusion.
-  if (AutoMovieGeometryMath.overflowsBinary64(nx) || AutoMovieGeometryMath.overflowsBinary64(ny) ||
-      AutoMovieGeometryMath.overflowsBinary64(nz) || AutoMovieGeometryMath.overflowsBinary64(minimum) ||
-      AutoMovieGeometryMath.overflowsBinary64(maximum))
+  if (
+    AutoMovieGeometryMath.overflowsBinary64(nx) ||
+    AutoMovieGeometryMath.overflowsBinary64(ny) ||
+    AutoMovieGeometryMath.overflowsBinary64(nz) ||
+    AutoMovieGeometryMath.overflowsBinary64(minimum) ||
+    AutoMovieGeometryMath.overflowsBinary64(maximum) ||
+    !(directionError < 1)
+  )
     return null;
-  const lx: number = faceBox.low[0]!;
-  const ly: number = faceBox.low[1]!;
-  const lz: number = faceBox.low[2]!;
-  const hx: number = faceBox.high[0]!;
-  const hy: number = faceBox.high[1]!;
-  const hz: number = faceBox.high[2]!;
-  const scale: number =
-    Math.abs(lx) +
-    Math.abs(hx) +
-    Math.abs(ly) +
-    Math.abs(hy) +
-    Math.abs(lz) +
-    Math.abs(hz) +
-    Math.abs(maximum) +
-    1;
-  // An overflowing padding scale would combine opposite infinities in the bounds.
-  if (scale === Infinity) return null;
-  if (!(directionError < 1)) return null;
-  const pad: number = upperSum(64 * Number.EPSILON * scale, upperProduct(maximum, directionError));
-  const ax0: number = minimum * nx;
-  const ax1: number = maximum * nx;
-  const ay0: number = minimum * ny;
-  const ay1: number = maximum * ny;
-  const az0: number = minimum * nz;
-  const az1: number = maximum * nz;
-  const lowX: number = lx + Math.min(ax0, ax1) - pad;
-  const lowY: number = ly + Math.min(ay0, ay1) - pad;
-  const lowZ: number = lz + Math.min(az0, az1) - pad;
-  const highX: number = hx + Math.max(ax0, ax1) + pad;
-  const highY: number = hy + Math.max(ay0, ay1) + pad;
-  const highZ: number = hz + Math.max(az0, az1) + pad;
+  const pad: number = upperProduct(maximum, directionError);
+  if (AutoMovieGeometryMath.overflowsBinary64(pad)) return null;
+  const { signedProductLower, signedProductUpper } = AutoMovieGeometryBinary64Operations;
+  const lowX: number = lowerSum(
+    lowerSum(
+      faceBox.low[0]!,
+      Math.min(signedProductLower(minimum, nx), signedProductLower(maximum, nx)),
+    ),
+    -pad,
+  );
+  const lowY: number = lowerSum(
+    lowerSum(
+      faceBox.low[1]!,
+      Math.min(signedProductLower(minimum, ny), signedProductLower(maximum, ny)),
+    ),
+    -pad,
+  );
+  const lowZ: number = lowerSum(
+    lowerSum(
+      faceBox.low[2]!,
+      Math.min(signedProductLower(minimum, nz), signedProductLower(maximum, nz)),
+    ),
+    -pad,
+  );
+  const highX: number = upperSum(
+    upperSum(
+      faceBox.high[0]!,
+      Math.max(signedProductUpper(minimum, nx), signedProductUpper(maximum, nx)),
+    ),
+    pad,
+  );
+  const highY: number = upperSum(
+    upperSum(
+      faceBox.high[1]!,
+      Math.max(signedProductUpper(minimum, ny), signedProductUpper(maximum, ny)),
+    ),
+    pad,
+  );
+  const highZ: number = upperSum(
+    upperSum(
+      faceBox.high[2]!,
+      Math.max(signedProductUpper(minimum, nz), signedProductUpper(maximum, nz)),
+    ),
+    pad,
+  );
   // Extrusion or padding can overflow the rounded endpoints.
   if (
     AutoMovieGeometryMath.overflowsBinary64(lowX) ||
@@ -860,15 +882,15 @@ function overlaps(a: Box, b: Box): boolean {
   );
 }
 
-/** Whether two boxes come within a distance along every axis. */
+/** Whether two boxes come within a distance along every axis using outward-rounded gap bounds. */
 function near(a: Box, b: Box, maximum: number): boolean {
   return (
-    a.low[0]! - b.high[0]! <= maximum &&
-    b.low[0]! - a.high[0]! <= maximum &&
-    a.low[1]! - b.high[1]! <= maximum &&
-    b.low[1]! - a.high[1]! <= maximum &&
-    a.low[2]! - b.high[2]! <= maximum &&
-    b.low[2]! - a.high[2]! <= maximum
+    lowerSum(a.low[0]!, -b.high[0]!) <= maximum &&
+    lowerSum(b.low[0]!, -a.high[0]!) <= maximum &&
+    lowerSum(a.low[1]!, -b.high[1]!) <= maximum &&
+    lowerSum(b.low[1]!, -a.high[1]!) <= maximum &&
+    lowerSum(a.low[2]!, -b.high[2]!) <= maximum &&
+    lowerSum(b.low[2]!, -a.high[2]!) <= maximum
   );
 }
 
