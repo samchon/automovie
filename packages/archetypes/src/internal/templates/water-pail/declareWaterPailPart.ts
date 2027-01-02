@@ -18,11 +18,7 @@ import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieA
 import { AutoMovieArchetypeBar } from "../../../primitives/shapes/AutoMovieArchetypeBar";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
 import type { AutoMovieArchetypeWaterPail } from "../../../templates/props/AutoMovieArchetypeWaterPail";
-import {
-  WATER_PAIL_COLORS,
-  WATER_PAIL_REFERENCE,
-  WATER_PAIL_UNITS,
-} from "./WATER_PAIL_CONSTANTS";
+import { WATER_PAIL_CONSTANTS } from "./WATER_PAIL_CONSTANTS";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
@@ -48,8 +44,8 @@ function matterOf(
 export function declareWaterPailPart(
   params: AutoMovieArchetypeWaterPail.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const ref = WATER_PAIL_REFERENCE;
-  const colors = { ...WATER_PAIL_COLORS, ...params.colors };
+  const ref = WATER_PAIL_CONSTANTS.reference;
+  const colors = { ...WATER_PAIL_CONSTANTS.colors, ...params.colors };
 
   const height: Measure = params.height ?? ref.height;
   const topDiameter: Measure = params.topDiameter ?? ref.topDiameter;
@@ -275,8 +271,8 @@ export function declareWaterPailPart(
     : AutoMovieArchetypeDraw.draw<Dimension>({
         family: "waterPail",
         units: Object.fromEntries(
-          (Object.keys(fixed) as Dimension[]).map((key) => [key, WATER_PAIL_UNITS[key]]),
-        ) as Record<Dimension, (typeof WATER_PAIL_UNITS)[Dimension]>,
+          (Object.keys(fixed) as Dimension[]).map((key) => [key, WATER_PAIL_CONSTANTS.units[key]]),
+        ) as Record<Dimension, (typeof WATER_PAIL_CONSTANTS.units)[Dimension]>,
         fixed,
         limits,
         ...(hasAllNumeric

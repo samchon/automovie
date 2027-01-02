@@ -1,14 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-/** Authored colours of a water pail / bucket. */
-export const WATER_PAIL_COLORS = {
-  body: "#9da4ab",
-  bail: "#737a82",
-  grip: "#a47449",
-} as const;
-
-/** Reference dimensions of a tapered water pail in metres, degrees and kilograms. */
-export const WATER_PAIL_REFERENCE = {
+const REFERENCE = {
   height: 0.28,
   topDiameter: 0.3,
   bottomDiameter: 0.22,
@@ -23,8 +15,7 @@ export const WATER_PAIL_REFERENCE = {
   mass: 1.2,
 } as const;
 
-/** Unit of each water pail dimension. */
-export const WATER_PAIL_UNITS: Readonly<Record<keyof typeof WATER_PAIL_REFERENCE, AutoMovieModelUnit>> = {
+const UNITS: Readonly<Record<keyof typeof REFERENCE, AutoMovieModelUnit>> = {
   height: "m",
   topDiameter: "m",
   bottomDiameter: "m",
@@ -38,3 +29,14 @@ export const WATER_PAIL_UNITS: Readonly<Record<keyof typeof WATER_PAIL_REFERENCE
   bailSwing: "degrees",
   mass: "kg",
 };
+
+/** Default colours, reference dimensions and units of a tapered water pail. */
+export const WATER_PAIL_CONSTANTS = {
+  colors: {
+    body: "#9da4ab",
+    bail: "#737a82",
+    grip: "#a47449",
+  } as const,
+  reference: REFERENCE,
+  units: UNITS,
+} as const;

@@ -4,11 +4,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  WATER_PAIL_COLORS,
-  WATER_PAIL_REFERENCE,
-  WATER_PAIL_UNITS,
-} from "../../internal/templates/water-pail/WATER_PAIL_CONSTANTS";
+import { WATER_PAIL_CONSTANTS } from "../../internal/templates/water-pail/WATER_PAIL_CONSTANTS";
 import { declareWaterPailPart } from "../../internal/templates/water-pail/declareWaterPailPart";
 
 /**
@@ -20,19 +16,19 @@ export namespace AutoMovieArchetypeWaterPail {
   export type Affordance = "base" | "inside" | "mouth" | "rim" | "grip" | "bail";
 
   /** Authored dimensions, metres except `bailSwing` in degrees and `mass` in kilograms. */
-  export type Dimension = keyof typeof WATER_PAIL_UNITS;
+  export type Dimension = keyof typeof WATER_PAIL_CONSTANTS.units;
 
   /** Coloured parts of the pail. */
-  export type Colored = keyof typeof WATER_PAIL_COLORS;
+  export type Colored = keyof typeof WATER_PAIL_CONSTANTS.colors;
 
   /** Default colours as `#rrggbb`. */
-  export const COLORS: Readonly<Record<Colored, string>> = WATER_PAIL_COLORS;
+  export const COLORS: Readonly<Record<Colored, string>> = WATER_PAIL_CONSTANTS.colors;
 
   /** Unit of each dimension. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = WATER_PAIL_UNITS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = WATER_PAIL_CONSTANTS.units;
 
   /** Reference dimensions of a standard water pail. */
-  export const REFERENCE: Readonly<Record<Dimension, number>> = WATER_PAIL_REFERENCE;
+  export const REFERENCE: Readonly<Record<Dimension, number>> = WATER_PAIL_CONSTANTS.reference;
 
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;

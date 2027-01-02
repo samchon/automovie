@@ -18,7 +18,7 @@ import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieA
 import { AutoMovieArchetypeBar } from "../../../primitives/shapes/AutoMovieArchetypeBar";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
 import type { AutoMovieArchetypeHandPump } from "../../../templates/props/AutoMovieArchetypeHandPump";
-import { HAND_PUMP_COLORS, HAND_PUMP_REFERENCE, HAND_PUMP_UNITS } from "./HAND_PUMP_CONSTANTS";
+import { HAND_PUMP_CONSTANTS } from "./HAND_PUMP_CONSTANTS";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
@@ -44,8 +44,8 @@ function matterOf(
 export function declareHandPumpPart(
   params: AutoMovieArchetypeHandPump.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const ref = HAND_PUMP_REFERENCE;
-  const colors = { ...HAND_PUMP_COLORS, ...params.colors };
+  const ref = HAND_PUMP_CONSTANTS.reference;
+  const colors = { ...HAND_PUMP_CONSTANTS.colors, ...params.colors };
 
   const height: Measure = params.height ?? ref.height;
   const baseDiameter: Measure = params.baseDiameter ?? ref.baseDiameter;
@@ -263,8 +263,8 @@ export function declareHandPumpPart(
     : AutoMovieArchetypeDraw.draw<Dimension>({
         family: "handPump",
         units: Object.fromEntries(
-          (Object.keys(fixed) as Dimension[]).map((key) => [key, HAND_PUMP_UNITS[key]]),
-        ) as Record<Dimension, (typeof HAND_PUMP_UNITS)[Dimension]>,
+          (Object.keys(fixed) as Dimension[]).map((key) => [key, HAND_PUMP_CONSTANTS.units[key]]),
+        ) as Record<Dimension, (typeof HAND_PUMP_CONSTANTS.units)[Dimension]>,
         fixed,
         limits,
         ...(hasAllNumeric

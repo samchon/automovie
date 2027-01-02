@@ -1,14 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-/** Authored colours of a manual hand water pump. */
-export const HAND_PUMP_COLORS = {
-  body: "#2f4f3e",
-  lever: "#2a3b32",
-  grip: "#8c5c38",
-} as const;
-
-/** Reference dimensions of a manual yard hand water pump in metres, degrees and kilograms. */
-export const HAND_PUMP_REFERENCE = {
+const REFERENCE = {
   height: 0.85,
   baseDiameter: 0.24,
   baseHeight: 0.03,
@@ -27,8 +19,7 @@ export const HAND_PUMP_REFERENCE = {
   mass: 18,
 } as const;
 
-/** Unit of each hand water pump dimension. */
-export const HAND_PUMP_UNITS: Readonly<Record<keyof typeof HAND_PUMP_REFERENCE, AutoMovieModelUnit>> = {
+const UNITS: Readonly<Record<keyof typeof REFERENCE, AutoMovieModelUnit>> = {
   height: "m",
   baseDiameter: "m",
   baseHeight: "m",
@@ -46,3 +37,14 @@ export const HAND_PUMP_UNITS: Readonly<Record<keyof typeof HAND_PUMP_REFERENCE, 
   leverStroke: "degrees",
   mass: "kg",
 };
+
+/** Default colours, reference dimensions and units of a manual hand water pump. */
+export const HAND_PUMP_CONSTANTS = {
+  colors: {
+    body: "#2f4f3e",
+    lever: "#2a3b32",
+    grip: "#8c5c38",
+  } as const,
+  reference: REFERENCE,
+  units: UNITS,
+} as const;
