@@ -1,3 +1,11 @@
+# src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.base
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+`act` groups the author's start and optional cut with a single public keyed base. Each `after` declaration places the supplied interval after its predecessor. The root starts at the identity in its local frame. Root and joint keys then reference the same labelled instants, with their transforms and values unchanged. The last instant names the end. Neither the primitive nor the statement helpers add durations, sample curves or solve poses.
+
+- satisfied: true
+
 # src/primitives/pose/AutoMovieMotionPosture.ts#AutoMovieMotionPosture.show
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation

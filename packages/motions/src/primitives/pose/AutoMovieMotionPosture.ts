@@ -1,5 +1,6 @@
 import type {
   IAutoMovieEnvironmentCoupling,
+  IAutoMovieRigidTransform,
   IAutoMovieStagingAddition,
   IAutoMovieStagingApproach,
   IAutoMovieStagingBindings,
@@ -13,6 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IActParts } from "../../internal/statement/IActParts";
+import { LEVEL } from "../../internal/statement/LEVEL";
+import { ORIGIN } from "../../internal/statement/ORIGIN";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { after } from "../../internal/statement/after";
 import { clockNumber } from "../../internal/statement/clockNumber";
@@ -140,6 +143,46 @@ export namespace AutoMovieMotionPosture {
         }),
       ],
     }));
+  }
+
+  /** A keyed base for the root and joints, below any stronger wishes. */
+  export interface IBase extends IAutoMovieMotionStart {
+    readonly body: string;
+    /** The joints at the begin, with the root at its starting frame. */
+    readonly initial: IPlay.IKey["values"];
+    /** Successive named poses, in time order. */
+    readonly poses: readonly [...IBase.IPose[], IBase.IPose];
+  }
+  export namespace IBase {
+    export interface IPose {
+      /** Name of the moment within the act. */
+      readonly name: string;
+      /** Seconds since the preceding pose or the begin. */
+      readonly seconds: number;
+      /** Root transform relative to the carrying path or the initial root. */
+      readonly place: IAutoMovieRigidTransform;
+      readonly values: IPlay.IKey["values"];
+    }
+  }
+
+  /** Join named poses by keyed curves on one clock, ending at the last pose. */
+  export function base(props: IBase): IAutoMovieStagingGroup {
+    return act(props, ({ body, initial, poses }) => {
+      const first = { name: "begin", place: { position: ORIGIN, rotation: LEVEL }, values: initial };
+      const keys = [first, ...poses];
+      return {
+        moments: [
+          ...poses.map(({ name, seconds }, index) => after(name, at(keys[index]!.name), seconds)),
+          after("end", at(keys.at(-1)!.name), 0),
+        ],
+        way: [{
+          type: "base", id: "poses", body, pace: { type: "keyed" },
+          during: during(at("begin"), at("end")),
+          root: { keys: keys.map(({ name, place }) => ({ at: at(name), place })) },
+          keys: keys.map(({ name, values }) => ({ at: at(name), values })),
+        }],
+      };
+    });
   }
 
   /** A rhythm of joints. */
