@@ -371,7 +371,7 @@ export function prepareGround(
       clearance = last.solids === solids ? last : { ...last, solids };
     } else {
       let reader: ReturnType<typeof prepareSolidReader> | undefined;
-      clearance = {
+      const original = {
         solids,
         owner: prepareSolidOwners(solids),
         reader: () => {
@@ -379,6 +379,7 @@ export function prepareGround(
           return reader;
         },
       };
+      clearance = { ...original, original };
     }
     if (reuse) reuse.clearance = clearance;
   }

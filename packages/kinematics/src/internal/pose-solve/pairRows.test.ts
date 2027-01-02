@@ -24,6 +24,7 @@ import { timeStaging } from "../test/trial/timeStaging";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
 import { answerPose } from "./answerPose";
+import { leaveSaddle } from "./leaveSaddle";
 import { pairRows } from "./pairRows";
 import { readState } from "./readState";
 import { stateProblem } from "./stateProblem";
@@ -213,6 +214,77 @@ function watchRows(
   }
   return { rows, measured, near };
 }
+
+describe("Clearance demand at neighbouring poses", () => {
+  function nearby(explicit: boolean = false) {
+    const { problem: { props } } = buildScenario({ xsA: [2, 0], xsB: [0.19], least: 0.02, most: Infinity });
+    const one = props.solids!.pairs[1]!;
+    let reads = 0;
+    const pair = { ...one.pair, get gap() {
+      ++reads;
+      return one.pair.gap;
+    } };
+    const problem = stateProblem({
+      ...props,
+      part: {
+        ...props.part,
+        statements: explicit ? props.part.statements : new Int32Array(),
+        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+      },
+      costs: Float64Array.of(1),
+      solids: { ...props.solids!, pairs: [{ ...one, pair, statement: explicit ? one.statement : null }] },
+    });
+    return { problem, reads: () => reads };
+  }
+
+  test("a pulling margin still reads its numeric slope beside the pose", () => {
+    const { problem, reads } = nearby();
+    const state = readState(problem, problem.props.near, undefined, true);
+    const margin = state.rows.flat().find((row) => row.pair === 0);
+    assert.ok(margin && margin.lower > 1 && margin.change[0] === 0);
+    const before = reads();
+    // The slide is tangent to the overlapping faces. Neither direction improves the gap.
+    assert.equal(leaveSaddle(problem, state, 1).state, null);
+    assert.ok(reads() > before);
+  });
+
+  test("only unmetered, unrequested shared margins can be omitted", () => {
+    const { problem, reads } = nearby();
+    const at = problem.props.near;
+    const before = reads();
+    const slopes = readState(problem, at, undefined, "nonPairSlopes");
+    assert.equal(reads(), before);
+    const full = readState(problem, at, undefined, true);
+    assert.ok(reads() > before);
+    assert.deepEqual(slopes.rows, full.rows.map((rank) => rank.filter((row) => row.pair === -1)));
+    const calls: string[] = [];
+    const metered: IPoseProblem = { ...problem, work: {
+      debit(resource, count = 1) { calls.push(`${resource}/${count}`); },
+      reserve(bytes) {
+        calls.push(`reserve/${bytes}`);
+        return () => { calls.push(`release/${bytes}`); };
+      },
+    } };
+    const expected = readState(metered, at, undefined, true);
+    const charges = calls.splice(0);
+    assert.ok(charges.includes("attempts/1"));
+    assert.deepEqual(readState(metered, at, undefined, "nonPairSlopes").rows, expected.rows);
+    assert.deepEqual(calls, charges);
+    const explicit = nearby(true).problem;
+    const requested = readState(explicit, explicit.props.near, undefined, "nonPairSlopes");
+    assert.ok(requested.rows.flat().some((row) => row.statement === 2 && row.pair === 0));
+    assert.deepEqual(requested.rows, readState(explicit, explicit.props.near, undefined, true).rows);
+  });
+
+  test("a replacement reader can refuse a neighbouring pose", () => {
+    const { problem } = nearby();
+    const clearance = problem.ground.clearance!;
+    const refusal = new Error("clearance unavailable");
+    const ground = { ...problem.ground, clearance: { ...clearance, reader: () => { throw refusal; } } };
+    assert.throws(() => readState({ ...problem, ground }, problem.props.near, undefined, "nonPairSlopes"),
+      (error: unknown) => error === refusal);
+  });
+});
 
 describe("pairRows bounded-statement ordering and soundness", (): void => {
   test.each(["first", "last", "reverse", "signed zero", "boundary", "upper only", "missing", "invalid", "mixed"] as const)(
