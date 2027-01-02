@@ -10,13 +10,17 @@ const transform = { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 const left = assembleSeparationCore(transform, [origin], [], [], 0);
 
 function project(...vertices: IAutoMovieVector3[]) {
+  return read(vertices, false);
+}
+
+function read(vertices: IAutoMovieVector3[], witnesses: boolean) {
   const right = assembleSeparationCore(transform, vertices, [], [], 0);
   const frame = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
   // Packing appends one integer triple per vertex. The general triangle
   // search appends retained simplex vertices again after each improvement.
   const writes = vi.spyOn(Array.prototype, "push");
   try {
-    const gap = refineCoreGap(left, frame, 0, right, frame, 0);
+    const gap = refineCoreGap(left, frame, 0, right, frame, 0, witnesses);
     const triples = writes.mock.calls.filter(([value]) =>
       Array.isArray(value) && value.length === 3 && typeof value[0] === "bigint",
     ).length;
@@ -91,4 +95,39 @@ test("a singleton retaining the face determinant 192 still projects in vertex un
   assert.equal(gap.denominator, 5n * unit * unit);
   assert.deepEqual(gap.direction, [12n * cube, 10n * cube, 6n * cube]);
   assert.equal(gap.squared, 280n * cube * cube);
+});
+
+test("three tied faces keep the first face divisor and the same clipped witness", () => {
+  const p = { x: 41, y: 246, z: 82 };
+  const q = { x: 164, y: -41, z: 246 };
+  const r = { x: 164, y: 164, z: 41 };
+  const s = { x: 96, y: 128, z: 128 };
+  // PQR projects to its centroid, leaving [R,Q,P]. Both R-S and
+  // Q-S are perpendicular to S. Their cross product is -3485*(3,4,4).
+  // The other two faces tie at S as an endpoint with divisor one.
+  const { gap, unit } = project(p, q, r, s);
+  const square = unit * unit;
+  const divisor = 41n * 3485n * 3485n * square * square;
+  const scale = divisor * unit;
+  assert.equal(gap.denominator, divisor);
+  assert.deepEqual(gap.direction, [96n * scale, 128n * scale, 128n * scale]);
+  assert.equal(gap.squared, 41984n * scale * scale);
+  assert.deepEqual(read([p, q, r, s], true).gap, {
+    ...gap, grid: [0n, 0n, 0n, 0n, 0n, 0n, 96n * scale, 128n * scale, 128n * scale],
+    several: false,
+  });
+});
+
+test("the three-face projection agrees with the isolated winning edge and both witnesses", () => {
+  const p = { x: 8, y: 48, z: 16 };
+  const q = { x: 32, y: -8, z: 48 };
+  const r = { x: 32, y: 32, z: 8 };
+  const s = { x: 24, y: 24, z: 21 };
+  // The foot lies 9/1817 of the way from S to Q.
+  const { gap, unit } = project(p, q, r, s);
+  const cube = unit * unit * unit;
+  assert.equal(gap.denominator, 1817n * unit * unit);
+  assert.deepEqual(gap.direction, [43680n * cube, 43320n * cube, 38400n * cube]);
+  assert.deepEqual(gap, project(s, q).gap);
+  assert.deepEqual(read([p, q, r, s], true).gap, read([s, q], true).gap);
 });

@@ -1,4 +1,6 @@
+import type { IExactTriangleWitness } from "../triangle-geometry/IExactTriangleWitness";
 import { projectTriangleGrid } from "../triangle-geometry/projectTriangleGrid";
+import { projectTriangleProducts } from "../triangle-geometry/projectTriangleProducts";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISphereSeparationGrid } from "./ISphereSeparationGrid";
 import { nearestSupportPlane } from "./nearestSupportPlane";
@@ -77,25 +79,38 @@ export function refineCoreGap(
     let denominator = divisor;
     let projected = point;
     let kept = simplex;
-    // A closer boundary feature must include the new support. The
-    // triangle projection also handles a single edge and its endpoints.
-    for (let i = 0; i < simplex.length; ++i)
-      for (let j = simplex.length === 1 ? i : i + 1; j < simplex.length; ++j) {
-        const u = subtract(simplex[i]!, next), v = subtract(simplex[j]!, next);
-        const q = projectTriangleGrid([-next[0], -next[1], -next[2], ...u, ...v, 1n]);
-        if (q.residual * denominator >= closest * q.divisor) continue;
-        denominator = q.divisor;
-        closest = q.residual;
-        projected = [component(0), component(1), component(2)];
-        kept = [];
-        if (q.s + q.t < denominator) kept.push(next);
-        if (q.s > 0n) kept.push(simplex[i]!);
-        if (q.t > 0n) kept.push(simplex[j]!);
+    // Every closer boundary feature includes the new support. The three
+    // faces share the query and each edge occurs twice. Preserve pair
+    // order because equal projections can have different divisors.
+    const u = subtract(simplex[0]!, next);
+    if (simplex.length === 3) {
+      const v = subtract(simplex[1]!, next), w = subtract(simplex[2]!, next);
+      const pp = dot(next, next);
+      const pu = -dot(next, u), pv = -dot(next, v), pw = -dot(next, w);
+      const uu = dot(u, u), vv = dot(v, v), ww = dot(w, w);
+      consider(0, 1, u, v, projectTriangleProducts(pp, pu, pv, uu, dot(u, v), vv));
+      consider(0, 2, u, w, projectTriangleProducts(pp, pu, pw, uu, dot(u, w), ww));
+      consider(1, 2, v, w, projectTriangleProducts(pp, pv, pw, vv, dot(v, w), ww));
+    } else {
+      const j = simplex.length - 1;
+      const v = subtract(simplex[j]!, next);
+      consider(0, j, u, v, projectTriangleGrid([-next[0], -next[1], -next[2], ...u, ...v, 1n]));
+    }
 
-        function component(k: number): bigint {
-          return next[k]! * denominator + u[k]! * q.s + v[k]! * q.t;
-        }
+    function consider(i: number, j: number, firstEdge: Point, secondEdge: Point, q: IExactTriangleWitness): void {
+      if (q.residual * denominator >= closest * q.divisor) return;
+      denominator = q.divisor;
+      closest = q.residual;
+      projected = [component(0), component(1), component(2)];
+      kept = [];
+      if (q.s + q.t < denominator) kept.push(next);
+      if (q.s > 0n) kept.push(simplex[i]!);
+      if (q.t > 0n) kept.push(simplex[j]!);
+
+      function component(k: number): bigint {
+        return next[k]! * denominator + firstEdge[k]! * q.s + secondEdge[k]! * q.t;
       }
+    }
     // With the origin inside a tetrahedron none of its boundary
     // triangles need improve the previous projection.
     if (kept === simplex) break;
