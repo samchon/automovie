@@ -11,6 +11,7 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
+import { createRowRig } from "../test/trial/createRowRig";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
@@ -22,6 +23,63 @@ import { findRequirements } from "./findRequirements";
 import { keepAnswers } from "./keepAnswers";
 import { prepareCheck } from "./prepareCheck";
 import { prepareHeldReads } from "./prepareHeldReads";
+
+test.each([8, 16])("a first look shares one empty lookup and charges every new part of %i hinges", (count: number) => {
+  const hinges: string[] = Array.from({ length: count }, (_, i) => `hinge${i}`);
+  const { staging, schedule, reads } = timeStaging({
+    ...TRIAL_SETTING, id: "cold", end: atMoment("end"),
+    bodies: [placeBody("arm", createRowRig("arm", hinges, { speed: 1 }), {}, true)],
+    statements: [momentAt("begin", 0), momentAt("end", 1)],
+  });
+  const props: AutoMovieKinematicsBaseChecking.IProps = {
+    staging, schedule, reads, interval: { start: 0, end: 1 },
+    pieces: [{
+      body: 0, holder: -1, interval: { start: 0, end: 1 },
+      place: null, attitude: null, still: new Float64Array(count),
+      coordinates: hinges.map(() => lineCurve("scalar", 0, 1, [0], [10])),
+    }],
+    masses: [], clearances: [], wanted: [], last: null, beside: [],
+  };
+  const keep: ReturnType<typeof keepAnswers> = keepAnswers(props);
+  type Standing = ReturnType<typeof keep>;
+  const seen: Set<Standing> = new Set();
+  let visits: number = 0;
+  let debits: number = 0;
+  const actual: ReturnType<typeof findRequirements> = findRequirements(props, (...args) => {
+    ++visits;
+    const result: Standing = keep(...args);
+    seen.add(result);
+    return result;
+  }, prepareHeldReads(props), undefined, undefined, {
+    debit(resource, amount = 1) {
+      assert.equal(resource, "operations");
+      debits += amount;
+    },
+    reserve: () => assert.fail("Unexpected scratch reservation"),
+  });
+  assert.equal(visits, actual.length);
+  assert.equal(seen.size, 1);
+  const [empty] = seen;
+  assert.ok(empty && Object.isFrozen(empty) && Object.isFrozen(empty.sources));
+  assert.equal(new Set(actual).size, actual.length);
+  assert.equal(actual.filter((answer) => answer.violations.some(
+    ({ of }) => of.type === "limit" && of.field === "speed",
+  )).length, count);
+  let misses: number = 0;
+  const reference: ReturnType<typeof findRequirements> = findRequirements(props, () => ({
+    whole: null,
+    sources: [{ contacts: null, part: () => { ++misses; return null; } }],
+  }), prepareHeldReads(props));
+  assert.ok(misses >= count);
+  assert.equal(debits, misses);
+  assert.deepEqual(actual, reference);
+  assert.deepEqual(findRequirements(props, keep, prepareHeldReads(props)), reference);
+  const stop: Error = new Error("Exhausted");
+  assert.throws(() => findRequirements(props, keep, prepareHeldReads(props), undefined, undefined, {
+    debit: () => { throw stop; },
+    reserve: () => assert.fail("Unexpected scratch reservation"),
+  }), (error: unknown) => error === stop);
+});
 
 test("independent wanted edit keeps both earlier sides and the other prescribed track at a late seam", () => {
   for (const duration of [10, 20, 100]) {
