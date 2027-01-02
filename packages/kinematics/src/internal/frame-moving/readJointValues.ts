@@ -25,6 +25,7 @@ export function readJointValues(
   const left = side === "left";
   let hint: number | undefined;
   let searching = true;
+  let missed = false;
   for (const coordinate of only) {
     const curve: IAutoMovieStagedCurve | null | undefined = pieces.coordinates[coordinate];
     if (!curve) continue;
@@ -34,7 +35,19 @@ export function readJointValues(
     ) {
       const { times, coefficients } = curve;
       let seconds: number | undefined;
-      if (hint === undefined) {
+      if (hint !== undefined && hint + 1 < times.length) {
+        // Only the index is shared. Each clock supplies its own two knots.
+        const start = times[hint]! + 0;
+        const end = times[hint + 1]! + 0;
+        if (left ? start < second && second <= end : start <= second && second < end) {
+          seconds = Math.max(0, second - start);
+          missed = false;
+        }
+      }
+      // A new group can start at a different piece. Use its required
+      // lookup as the next hint, but stop after two consecutive misses.
+      if (seconds === undefined && !missed) {
+        missed = hint !== undefined;
         const spot = locateCurvePiece(times, second, side);
         if (spot.outside) {
           searching = false;
@@ -46,20 +59,13 @@ export function readJointValues(
         }
         hint = spot.piece;
         seconds = spot.seconds;
-      } else if (hint + 1 < times.length) {
-        // Only the index is shared. Each clock supplies its own two knots.
-        const start = times[hint]! + 0;
-        const end = times[hint + 1]! + 0;
-        if (left ? start < second && second <= end : start <= second && second < end)
-          seconds = Math.max(0, second - start);
       }
-      if (seconds !== undefined) {
+      if (seconds !== undefined && hint !== undefined) {
         const offset = 4 * hint;
         values[coordinate] = cubicValue(coefficients, offset, seconds) + 0;
         if (rates !== null) rates[coordinate] = cubicRate(coefficients, offset, seconds);
         continue;
       }
-      // Uneven clocks pay for at most one unsuccessful bracket check.
       searching = false;
     }
     readStagedCurve(curve, second, side, values, rates, coordinate);

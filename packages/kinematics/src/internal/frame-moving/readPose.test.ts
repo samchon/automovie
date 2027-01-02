@@ -16,6 +16,67 @@ import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { readPose } from "./readPose";
 
+test("a new joint clock shares its piece across a cut after the first clock misses", () => {
+  const { staging, passes } = timeStaging({
+    ...TRIAL_SETTING, id: "clocks", end: atMoment("end"),
+    bodies: [placeBody("rail", createRowRig("rail", ["a", "b", "c", "d", "e"]))],
+    statements: [momentAt("begin", 0), momentAt("end", 3)],
+  });
+  const interval = { start: 0, end: 3 };
+  const curve: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1, 2),
+    coefficients: Float64Array.of(2, 3, 0, 0, 9, -2, 0, 0),
+    terminal: Float64Array.of(17),
+  };
+  const earlier = {
+    ...curve, times: Float64Array.of(0, 0.5, 1, 3),
+    coefficients: Float64Array.of(1, 0, 0, 0, 4, 2, 0, 0, 8, 1, 0, 0),
+  };
+  let probes = 0;
+  const watched = {
+    ...curve,
+    times: new Proxy(Float64Array.of(0.5, 1, 3), {
+      get(target, key) {
+        if (key !== "length") ++probes;
+        return Reflect.get(target, key, target);
+      },
+    }),
+  };
+  const single = { ...curve, times: Float64Array.of(0, 3), coefficients: Float64Array.of(-0, -0, -0, -0) };
+  const repeated = { ...curve, repeats: { count: 2, rise: Float64Array.of(20) } };
+  const ask = (second: number, side: "left" | "right", coordinates: IAutoMovieStagedCurve[]) => {
+    probes = 0;
+    return acceptStaged(readPose({
+      staging, passes, bodies: [0], second, side,
+      pieces: [{
+        body: 0, interval, holder: -1, still: new Float64Array(5), coordinates,
+        place: standCurve("place", [0, 0, 0], interval),
+        attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      }],
+    })).bodies[0]!;
+  };
+  const rows = [earlier, curve, single, repeated, watched];
+  const end = ask(2, "right", rows);
+  assert.deepEqual(end.values, Float64Array.of(9, 17, 0, 22, 7));
+  assert.deepEqual(end.rates, Float64Array.of(1, 0, -0, 3, -2));
+  const alternating = ask(1, "right", [earlier, curve, earlier, watched, repeated]);
+  assert.deepEqual(alternating.values, Float64Array.of(8, 9, 8, 9, 9));
+  assert.deepEqual(alternating.rates, Float64Array.of(1, -2, 1, -2, -2));
+  for (const side of ["right", "left"] as const) {
+    // Asked first, the watched clock needs a search beyond its two bracket knots.
+    const control = ask(1, side, [watched, curve, single, repeated, earlier]);
+    assert.ok(probes > 2);
+    const pose = ask(1, side, rows);
+    assert.ok(probes <= 2, String(probes));
+    assert.deepEqual(pose.values, side === "left"
+      ? Float64Array.of(5, 5, 0, 5, 3.5) : Float64Array.of(8, 9, 0, 9, 9));
+    assert.deepEqual(pose.rates, side === "left"
+      ? Float64Array.of(2, 3, -0, 3, 3) : Float64Array.of(1, -2, -0, -2, -2));
+    assert.ok(Object.is(control.values[0], pose.values[4]));
+    assert.ok(Object.is(control.rates![0], pose.rates![4]));
+  }
+});
+
 test.each([
   { link: "root", deep: false },
   { link: "aLink", deep: false },
