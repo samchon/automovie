@@ -321,7 +321,7 @@ export function prepareKktFactor(
   // by Liu's elimination-tree theorem, `li[lp[c - 1]] === c` and
   // `len(c - 1) === len(c) + 1` guarantees identical tail row indices across
   // all columns in the supernode.
-  const superEnd: Int32Array = new Int32Array(size);
+  const superRemaining: Int32Array = new Int32Array(size);
   const superStartsScratch: Int32Array = new Int32Array(size + 1);
   let superCount: number = 0;
   let sCol: number = 0;
@@ -342,7 +342,7 @@ export function prepareKktFactor(
         break;
       }
     }
-    for (let c: number = sCol; c < endCol; c++) superEnd[c] = endCol;
+    for (let c: number = sCol; c < endCol; c++) superRemaining[c] = endCol - c;
     sCol = endCol;
   }
   superStartsScratch[superCount] = size;
@@ -555,7 +555,7 @@ export function prepareKktFactor(
         updateStarts,
         updateRows,
         updateSlots,
-        superEnd,
+        superRemaining,
         factor,
         h,
         y,
@@ -1172,7 +1172,7 @@ function refactorNumeric(
   updateStarts: Int32Array,
   updateRows: Int32Array,
   updateSlots: Int32Array,
-  superEnd: Int32Array,
+  superRemaining: Int32Array,
   factor: IKktNumericFactor,
   h: Float64Array,
   y: Float64Array,
@@ -1207,11 +1207,11 @@ function refactorNumeric(
     let entry: number = uStart;
     while (entry < uEnd) {
       const row: number = updateRows[entry]!;
-      const sEnd: number = superEnd[row]!;
+      const remaining: number = superRemaining[row]!;
       // Check if a contiguous run of >= 4 columns from this fundamental
       // supernode appears in `updateRows[entry ..]`.
       const maxRun: number =
-        sEnd - row < uEnd - entry ? sEnd - row : uEnd - entry;
+        remaining > 1 && remaining > uEnd - entry ? uEnd - entry : remaining;
       if (maxRun >= 4 && updateRows[entry + 3] === row + 3) {
         // Find exact contiguous supernode run length in `updateRows`.
         let runLen: number = 4;
