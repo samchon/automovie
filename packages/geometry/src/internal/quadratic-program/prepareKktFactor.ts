@@ -396,8 +396,6 @@ export function prepareKktFactor(
     sumsLow: Float64Array,
     pair: Float64Array,
   ): number {
-    sumsHigh.set(rhs);
-    sumsLow.fill(0);
     let xSmall: boolean = avSmall;
     for (let at: number = 0; at < size; at++) {
       const v: number = x[at]!;
@@ -412,12 +410,15 @@ export function prepareKktFactor(
         diagonal,
         ai,
         av,
+        rhs,
         x,
         sumsHigh,
         sumsLow,
         error,
       );
     } else if (strictUpper) {
+      sumsHigh.set(rhs);
+      sumsLow.fill(0);
       for (let column: number = 0; column < size; column++) {
         const value: number = x[column]!;
         const start: number = ap[column]!;
@@ -431,6 +432,8 @@ export function prepareKktFactor(
         addCompensatedSplit(sumsHigh, sumsLow, column, -av[diag]!, value, pair);
       }
     } else {
+      sumsHigh.set(rhs);
+      sumsLow.fill(0);
       for (let column: number = 0; column < size; column++) {
         const value: number = x[column]!;
         const end: number = ap[column + 1]!;
@@ -2936,6 +2939,7 @@ function accumulateCompensatedFast(
   diagonal: Int32Array,
   ai: Int32Array,
   av: Float64Array,
+  rhs: Float64Array,
   x: Float64Array,
   sumsHigh: Float64Array,
   sumsLow: Float64Array,
@@ -2948,8 +2952,8 @@ function accumulateCompensatedFast(
     const valLow: number = value - valHigh;
     // Every off-diagonal row refers to a column already visited.
     xHigh[column] = valHigh;
-    let colHigh: number = sumsHigh[column]!;
-    let colLow: number = sumsLow[column]!;
+    let colHigh: number = rhs[column]!;
+    let colLow: number = 0;
     const start: number = ap[column]!;
     const diag: number = diagonal[column]!;
     for (let at: number = start; at < diag; at++) {
