@@ -3,9 +3,9 @@
 Keep motion compilation and audits in Kinematics.
 
 - Assemble rigs, compute forward kinematics, solve poses, synchronize clocks, set path timing and fit clips.
-- Order staging passes, motion additions and simulations.
+- Order staging passes, motion additions and attachment changes.
 - Identify the dependencies and validity of compiled spans. Let Compiler retain and invalidate them across requests.
-- Audit compiled motion for support, bearing, clearance, slip, chatter and interval coverage.
+- Audit compiled motion for target fidelity, requested clearance, slip, chatter and interval coverage.
 
 Delegate other work to the owners below. Move legacy implementations to their owners instead of extending them in Kinematics.
 
@@ -13,16 +13,14 @@ Delegate other work to the owners below. Move legacy implementations to their ow
 | --- | --- |
 | Reusable action declarations and timing dependencies | Motions |
 | Shapes, static queries at a pose, joint ranges, certified signs and roots, reproducible draws and general samplers | Geometry |
-| Physical constraint projection, continuous clearance, contact mechanics, physical durations and effects including particle and fluid playback | Physics |
+| Requested geometric measurements and clearance witnesses | Physics |
 | Shot cue timing and placement in the edit | Film |
 | Binding SDK requests to the declared shot and its inputs | Compiler |
 | Sessions, memoization across requests and stores | Compiler |
 
 ## Loose parts
 
-In the staging report, list each simulated part [reported by Physics](../../../../physics/.agents/skills/dynamics/loose-parts.md#report), in retained run order. Give the body, part and interval in the finished motion. Preserve partial results and findings.
-
-Separately, when a previously carried body loses its last carrier, warn only for unsimulated loose matter with no anchor to a link. Never infer release from the absence of a simulation record.
+Use local curves for secondary motion. On release preserve the outgoing pose and follow the authored path. Report unavailable frames with affected intervals. Preserve partial results and findings.
 
 ## Placement continuity
 

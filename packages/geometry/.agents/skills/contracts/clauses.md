@@ -6,7 +6,7 @@ Trace each [Geometry operation](../mission/SKILL.md) to the caller's inputs and 
 
 Trace how the same implementation handles different valid inputs, including unrelated shapes and hierarchies where applicable. Derive thresholds and exceptions from geometric properties. Reject rules tailored to one caller, model, body part or mesh.
 
-Keep static measurements and support loads in Geometry. Leave motion compilation to Kinematics and continuous clearance, contact mechanics and simulation to Physics.
+Keep static measurements in Geometry. Leave motion compilation to Kinematics and separately requested clearance measurements to Physics.
 
 ## Calculation, accuracy and efficiency
 
@@ -20,7 +20,7 @@ Derive results, invariants and ordered findings from the implementation and comp
 
 Give an input-derived work bound the optimized operation meets and the unoptimized method exceeds.
 
-- [ ] Requested properties: Derive shape build and mass aggregation counts from demand. Show zero work exclusive to a skipped property and positive work for a required calculation unless a valid result is reused.
+- [ ] Requested properties: Derive shape and frame build counts from demand. Show zero work exclusive to a skipped property and positive work for a required calculation unless a valid result is reused.
 - [ ] Shape construction: Count evaluations and faces saved by simpler formulas or representations. Check the final shape against its generating law. Trace faces through joins and trims.
 - [ ] Spatial queries: Justify pruning with outward-rounded bounds. Count node visits and primitive comparisons. Trace tie order and show why each witness lies on its surface.
 - [ ] Coupling: Use dependencies to justify which direct calculations and solves to couple or separate. Identify unknowns left by stated dimensions and closed forms. Derive stopping bounds from output tolerance.
@@ -35,7 +35,7 @@ Justify direct evaluation or preparation from the probe count and storage cost. 
 
 Trace invalidation to the inputs each result reads. Show why edits and undo leave unaffected retained results intact and produce the same results and ordered findings as a fresh calculation.
 
-Require zero geometry builds when only appearance changes and zero rebuilds of mass-independent shapes when only mass changes.
+Require zero geometry builds when only appearance changes and zero shape rebuilds when only an attachment label changes.
 
 For coordinate changes alone, verify that writable mesh hierarchies refit in place and retain source triangle ordinals.
 

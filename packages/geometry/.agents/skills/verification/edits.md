@@ -5,7 +5,7 @@ Record which queries run after each edit and undo. Compare measurements and orde
 - Rename the joints in a hierarchy and update their references. Hold [draw inputs](../numerics/draws.md) fixed and require unchanged values. Test edits to seeded identifiers separately against a fresh calculation.
 - Move a parent and check child placements and clearances.
 - Change appearance alone and require zero geometry builds.
-- Change mass alone and require zero rebuilds of mass-independent shapes.
+- Move an attachment site and require unchanged independent shapes.
 - Supply a malformed color swatch. Require an assembly finding identifying the color and its value. Preserve the shapes, valid material fields and other materials.
 
 ## Placement and stops
@@ -16,7 +16,7 @@ For an axis stop defined by a moving point and a fixed plane, check that point a
 
 For a cast local to one leaf, use the same stop frame as for a placed anchor. Check a rotated stop and a missed ray. Reject casts that require unavailable parts, contacts or assembly bounds. Verify plain offsets separately.
 
-## Mass demand
+## Rig preparation
 
-- Request shapes or joints alone and require zero mass aggregations.
-- Request total mass without a reusable result and check that aggregation runs.
+- Request joints and attachment sites on an open surface. Verify their frames against the authored transforms.
+- Count zero volume integrations, part mass evaluations and inertia aggregations during preparation and seeking.

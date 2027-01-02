@@ -8,8 +8,8 @@ State which edges each closure joins and which opening stays free. Declare closu
 
 Give every fastener site its rigid part in `solids` so a hand taking the site takes the hardware.
 
-Declare shape, offset, turn and material in `IAutoMovieGarmentSolid`. Follow [physical inputs](../construction/materials.md) and state either measured `mass` or actual material `density`. Omitting both leaves mass unknown and produces zero mass with a finding; supplying both uses `mass` with a finding.
+Declare shape, offset, turn and material in `IAutoMovieGarmentSolid`. Match the [finish and attachment](../construction/materials.md) to the panel frame and preserve the fastening point through changes of pose.
 
 For moving hardware, use a `ledge` site with `stops` in closing order, each specifying `closure` and `at`. Require the site and its solids to follow the last shut stop or stay at `at` when none is shut.
 
-Mark unmeasured fastener sizes, densities, masses and finishes as `ESTIMATE` and expose them for author override through template parameters. Require measured mass or material density rather than an `ESTIMATE` value whenever a use depends on fastener mass.
+Mark unmeasured fastener sizes and finishes as `ESTIMATE` and expose them for author override through template parameters.

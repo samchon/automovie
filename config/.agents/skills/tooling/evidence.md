@@ -14,6 +14,8 @@ Answer each selected heading once under `## @evidence .agents/skills/contracts/<
 
 Trace each control through aliases, helpers, registrations, callbacks and fallbacks to the result and its consumers. Cite the production source paths and symbols that establish each step. Explain how the operation composes its result and meets or violates the clause. Report every untraced path.
 
+For animation claims, trace authored timing, curves, target frames and attachments to the sampled output. Include arbitrary seeks and unsupported targets. A declaration alone cannot establish that playback reaches a target.
+
 Base every item and answer solely on the implementation. Keep tests, their citations, coverage, run results and CI status out of clauses, answers and reviews. Their presence or absence never determines satisfaction.
 
 ## Judge each answer

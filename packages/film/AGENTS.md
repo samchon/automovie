@@ -1,6 +1,6 @@
 # Film
 
-Plan the edit, picture and sound in `@automovie/film`. Leave staged motion, drawing and encoding to [their owners](.agents/skills/mission/ownership.md).
+AutoMovie is an animator. Plan the edit, picture and sound in `@automovie/film` around the [authored action and cue](.agents/skills/composition/picture.md). Leave staged motion, drawing and encoding to [their owners](.agents/skills/mission/ownership.md).
 
 - Apply [general rules](.agents/skills/mission/boundaries.md) to every subject, without joint-name or pose-recognition branches.
 - Use [exact rational frame clocks](.agents/skills/composition/edit.md).

@@ -13,7 +13,7 @@ Clean or reduce an asset only when a measured defect or cost warrants it.
 2. Inspect with `AutoMovieIngestGltf.inspect` from `@automovie/exchange` and settle findings.
 3. Verify meters, right-handed axes, +Y up and +Z front. Apply only conversions the exporter missed, in one step. Place the origin at the base or, for hinged or mounted parts, the pivot.
 4. Load with Three.js's glTF loader and wrap with `AutoMovieRenderImportedModel.create` from `@automovie/render`.
-5. Register collision and measurement proxies and place contact sites on them explicitly.
+5. Register attachment sites on the moving parts. Supply geometry for required clearance and measurement checks.
 6. Drive moving parts by node path, [separating](parts.md#parts) fused parts first.
 
 Before adopting a rigged body, check its skin follows a staged action. See [rigging](rigging.md) for new skins.
@@ -29,7 +29,7 @@ Compare GLB and stage under identical lighting. Check UVs, base color, normals, 
 
 Bake or rebuild required MDL shading lost in export.
 
-Use physics layers and GLB extras only as references. Declare the action's joints and proxies in AutoMovie.
+Use imported metadata only as a reference. Declare the joints and attachment frames in AutoMovie.
 
 Move each mechanism through its declared range and check its working surfaces at both limits.
 

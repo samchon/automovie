@@ -1,6 +1,6 @@
 ---
 name: dynamics
-description: Guides contact checks, cloth calibration and motion of coupled bodies.
+description: Guides geometric checks and attachment continuity.
 ---
 
 # Dynamics
@@ -12,15 +12,15 @@ description: Guides contact checks, cloth calibration and motion of coupled bodi
 
 ## Cloth
 
-- [Calibrate and settle cloth](cloth.md)
+- [Check garment placement](cloth.md)
 
 ## Loose parts
 
-- [Choose between following a carrier and simulation](loose-parts.md)
+- [Follow a moving carrier](loose-parts.md)
 
-## Simulation
+## Attachments
 
-- [Advance and resume coupled bodies](simulation.md)
+- [Preserve motion across changes of anchor](simulation.md)
 
 ## Determinism
 

@@ -21,4 +21,4 @@ Derive contacts from posed surfaces, never from bounding spheres.
 - Read a known partner's pose at the event. When both paths are free, solve for a shared meeting frame and time.
 - Split corrections only in proportions specified by the declaration or a cited source. Assign no correction to a fixed role.
 
-For the [active staging demand](../compiler/reads.md), request [Physics simulation](../../../../physics/.agents/skills/mission/solvers.md#choose-the-response) only when [simpler methods](../../../../../.agents/skills/optimization/work.md#method) cannot supply the required response. Pass prescribed carrier motion and all coupled participants.
+For the [active staging demand](../compiler/reads.md), resolve position and orientation against the moving target at the intended time. Report residual errors.

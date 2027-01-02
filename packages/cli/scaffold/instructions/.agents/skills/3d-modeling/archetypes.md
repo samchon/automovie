@@ -40,7 +40,7 @@ Write full public names in production declarations, such as `AutoMovieArchetypeM
 - Join and repeat parts with `AutoMovieArchetypePart.assemble` and `AutoMovieArchetypePart.repeat`.
 - Draft a covering with `AutoMovieArchetypeGarmentDraft.draft`.
 - Compose a template with `AutoMovieArchetypeFrame.part`, `AutoMovieArchetypeShell.part`, `AutoMovieArchetypeChain.link` and `AutoMovieArchetypeSkin.declare`.
-- Declare contacts and physical inputs with `AutoMovieArchetypeContact.of`, `AutoMovieArchetypeFit.pair` and `AutoMovieArchetypeMatter.weighed`.
+- Declare contact sites and mating geometry with `AutoMovieArchetypeContact.of` and `AutoMovieArchetypeFit.pair`. Give the motion author the local frames and travel limits.
 
 A primitive declares one solid or relation and takes matter and look separately. Pass draw expressions unchanged; do not calculate their values in the production.
 

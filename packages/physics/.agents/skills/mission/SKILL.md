@@ -1,6 +1,6 @@
 ---
 name: mission
-description: Assigns physical laws to packages and selects solvers.
+description: Assigns animation and measurement responsibilities.
 ---
 
 # Physics mission
@@ -11,11 +11,11 @@ description: Assigns physical laws to packages and selects solvers.
 
 ## Boundaries and targets
 
-- [Design or correct a general solver](solvers.md)
+- [Choose measurement inputs](solvers.md)
 
 ## Algorithmic strategy
 
-- [Choose what to simulate](solvers.md#choose-the-response)
+- [Select the visible response](solvers.md#choose-the-response)
 - [Decide when a bound justifies skipping narrowphase](../dynamics/clearance.md)
-- [Schedule coupled bodies](../dynamics/simulation.md)
-- [Verify the law and its cost](../verification/SKILL.md)
+- [Track attachments across cuts](../dynamics/simulation.md)
+- [Verify the measurement and its cost](../verification/SKILL.md)

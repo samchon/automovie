@@ -1,5 +1,7 @@
 # Host
 
+AutoMovie is an animator. Deliver the same timed animation through preview, export and saved playback.
+
 Use `@automovie/host` to define production commands, manage processes and publish artifacts. Leave host resolution and argument forwarding to the CLI, drawing to `@automovie/render` and calculations and verdicts to the SDK. Deliver results and findings unchanged, even for unapproved films.
 
 Keep the [command definition](.agents/skills/commands/define.md), help and production callers consistent.

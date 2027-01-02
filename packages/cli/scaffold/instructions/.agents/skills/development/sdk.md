@@ -31,7 +31,7 @@ Change SDK source only when the user authorizes work in its repository. Follow t
 
 Submit declarations to an `AutoMovieCompiler` session from `@automovie/compiler`. Request results through its `model`, `parts`, `environment`, `staging`, `motion` and `film` facades. Close the session after use.
 
-Request a result only when an output, effect or check uses it. Read `success` before taking measurements. Keep errors and warnings in their reported order, beside the picture when available.
+Start with the sampled motion the scene needs. Request a result only when an output, effect or check uses it. Read `success` before taking measurements. Keep errors and warnings in their reported order, beside the picture when available.
 
 Apply the [human subject safeguards](../visual-debugging/capture.md#human-subjects) to every view, including partial results. Keep nonvisual findings and report omitted views as unverified.
 

@@ -1,6 +1,6 @@
 # Solver arithmetic
 
-Use Geometry's [binary64 arithmetic and scaling rules](../../../../geometry/.agents/skills/numerics/arithmetic.md) for physical laws.
+Use Geometry's [binary64 arithmetic and scaling rules](../../../../geometry/.agents/skills/numerics/arithmetic.md) for geometric measurements.
 
 ## Decisions
 

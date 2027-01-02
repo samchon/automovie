@@ -1,10 +1,10 @@
-# Calibrate and settle cloth
+# Check garment placement
 
 ## Fabric
 
-Use the [sheet solver](../mission/solvers.md) with one set of measured coefficients for all pieces of the same fabric.
+Follow material points in their carrier frames. Compare the flat panel with the posed mesh.
 
-- Take rest lengths, angles and areas from the flat panel to preserve preload.
+- Take rest lengths, angles and areas from the flat panel.
 - Measure strain over whole faces even when all edges pass.
 - Keep fabric thickness separate from added collision clearance.
 - Distinguish the fabric's extension limit from the delivery threshold.
@@ -12,10 +12,9 @@ Use the [sheet solver](../mission/solvers.md) with one set of measured coefficie
 ## Layers
 
 - Weld stitched corners that move together. Keep coincident unjoined layers separate.
-- Count mass once per layer.
-- Settle layers from the inside out, using each settled layer to guide the next.
+- Preserve layer order and attachment tracks through handovers.
 - Check self-contact only where declared.
 
 ## Contact forces
 
-Report force and support from contacts in the delivered state. Leave pressure unverified unless both calibrated material response and contact forces are available.
+Report measured gaps and witnesses. Never infer pressure, load or friction from placement.

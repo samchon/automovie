@@ -52,7 +52,7 @@ Test every asset in commissioned use with its promised views and controls. Check
 
 Read the full change with callers, inputs, consumers, error paths and tests.
 
-Review custom actions, models, places and helpers under the [installed declaration guides](../development/sdk.md#declarations). Verify that models declare no motion.
+Review custom actions, models, places and helpers under the [installed declaration guides](../development/sdk.md#declarations). Verify that models declare no motion. Reject algorithms hidden in actions, including callbacks that derive poses or timing.
 
 - Compare documented behavior against implementation and cited sources, flagging unsupported claims.
 - Verify every public option serves a caller and no type admits invalid combinations.

@@ -6,7 +6,7 @@ Trace every parameter, choice, variant, control, table, callback and fallback th
 
 Verify that primitives and their helpers in `src/internal/primitives/` compose only shared `@automovie/interface` declarations and other public primitives without cycles, never calling any template or another builder's private implementation.
 
-Identify where the primitive selects, names, structures and connects declarations, and name the compiler or engine owner responsible for evaluating each symbolic expression, shape, placement, fit, mass, joint, site, garment cut or physical response.
+Identify where the primitive selects, names, structures and connects declarations, and name the compiler or engine owner responsible for evaluating each symbolic expression, shape, placement, fit, joint, site, garment cut or attachment frame.
 
 Verify that authored inputs, expressions and references pass unchanged to the compiler without local domain calculations, numeric solving, tolerances, heuristics, fallbacks, hidden input repairs or stores.
 

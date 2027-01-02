@@ -19,6 +19,8 @@ Prefix public top-level names with `AutoMovie` and the singular PascalCase packa
 
 ## Declarations
 
+Keep Motions entirely declarative. Write authored poses, named cues, attachments and artistic targets. Never prescribe a physical law, insert balance or load requirements, or perform an algorithm in a motion, primitive, helper or callback. Leave phase and stride arithmetic, interpolation, frame transforms and inverse kinematics to general engine operations. Never dispatch an engine calculation by action name.
+
 - Annotate variable, parameter and return types. Allow type inference for a curried arrow's function type.
 - Declare named functions with `function` and write each signature once.
 - Name object types. Give each object variant in a union a named interface with a literal discriminant, in its own file for a public union.

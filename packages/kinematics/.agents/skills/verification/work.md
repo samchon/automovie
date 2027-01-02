@@ -1,6 +1,6 @@
 # Measure compilation and playback work
 
-Count solver and simulation starts, pose evaluations, root isolations, coupled group sizes, affected pieces and retained entries. Distinguish a reused answer from a skipped search.
+Require zero simulation starts and zero weighing on every animation path. Count pose solves, pose evaluations, root isolations, coupled group sizes, affected pieces and retained entries. Distinguish a reused answer from a skipped search.
 
 For each required path, count one build during preparation if the path is new or invalidated and zero if Compiler [retains a valid result](../../../../../.agents/skills/optimization/reuse.md#change-an-input).
 

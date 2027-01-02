@@ -2,6 +2,8 @@
 
 ## Design
 
+Design AutoMovie as an animator. Trace the [visible performance](../optimization/work.md#animation) through the original callers before changing an engine. Keep the compiler responsible for planning and the engines responsible for their general operations.
+
 Look for an existing operation before writing one. Choose methods under [optimization](../optimization/SKILL.md).
 
 Compute each quantity at one owner from its inputs and governing declaration or law. Read it there. Never duplicate another package's solver, query engine, decoder or drawing pipeline.

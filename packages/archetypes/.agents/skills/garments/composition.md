@@ -22,4 +22,4 @@ Join matching ports from named blocks in stitch-loop order through the public ga
 
 ## Choose fabric
 
-Cite sources for stiffness, density, thickness and limits. Replace default estimates in the public garment fabric primitive with measurements of the chosen cloth when available.
+Use garment references for thickness, seam placement and fold direction. Describe where fabric follows the body and where it may move independently.

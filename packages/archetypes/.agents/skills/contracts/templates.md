@@ -6,7 +6,7 @@ Trace every parameter, slot, choice, variant, control, joint, coupling, site, ga
 
 Verify that templates and their helpers in `src/internal/templates/` compose only shared `@automovie/interface` declarations, public primitives and other public templates without cycles, never calling another builder's private implementation.
 
-Identify where the template names parts, defines slots, wires symbolic relations and exposes public ports, sites, controls and bands, and name the compiler or engine owner responsible for evaluating geometry, placement, fit, mass, motion, drape and clearance.
+Identify where the template names parts, defines slots, wires symbolic relations and exposes public ports, sites, controls and bands, and name the compiler or engine owner responsible for evaluating geometry, placement, fit, motion, drape and clearance.
 
 Verify that authored inputs, slot bindings and references pass unchanged to the compiler without local domain calculations, solved placements, fit or clearance checks, local random draws, tolerances, hidden repairs or stores.
 

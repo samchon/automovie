@@ -1,5 +1,10 @@
 # AGENTS.md
 
+AutoMovie is an animator. Start with the performance the audience should see.
+
+- Author [motion](.agents/skills/optimization/work.md#animation) with timed curves, targets and attachments. Reach the intended pose, follow moving anchors and blend into release.
+- Require natural movement and accurate targets on [playback and arbitrary seeks](.agents/skills/development/testing/unit.md#work-count-guards). Keep simulation out of animation.
+
 ## Principles
 
 Work from evidence and fix by cause.
@@ -63,7 +68,7 @@ Each member `AGENTS.md` defines ownership and local skills; give each new member
 
 | Member | Use when |
 | --- | --- |
-| [archetypes](packages/archetypes/AGENTS.md) | Design or verify model, garment, site or physical-input declarations |
+| [archetypes](packages/archetypes/AGENTS.md) | Design or verify models, garments, joints and attachment sites |
 | [cli](packages/cli/AGENTS.md) | Change scaffold, shipped instructions, launcher or `pnpm-workspace.yaml` |
 | [compiler](packages/compiler/AGENTS.md) | Change executable SDK root, sessions, database, dependencies or stores |
 | [config](config/AGENTS.md) | Change shared TypeScript, lint, Vitest, build config or test helpers |
@@ -75,9 +80,9 @@ Each member `AGENTS.md` defines ownership and local skills; give each new member
 | [host](packages/host/AGENTS.md) | Change production commands, processes or artifact publication |
 | [human](packages/human/AGENTS.md) | Build, parameterize, rig, research or audit realistic or polygon-man humans |
 | [interface](packages/interface/AGENTS.md) | Decide type placement or change AST, shared contracts or query registries |
-| [kinematics](packages/kinematics/AGENTS.md) | Compile rig motion, solve poses, schedule clocks, fit paths or audit motion |
+| [kinematics](packages/kinematics/AGENTS.md) | Compile curves and attachments, pose rigs, schedule clocks or audit motion |
 | [motions](packages/motions/AGENTS.md) | Author or verify motion primitives, templates and builders |
-| [physics](packages/physics/AGENTS.md) | Change physical laws, collision, clearance, contact or dynamics over compiled shapes |
+| [physics](packages/physics/AGENTS.md) | Change independent geometric measurements over supplied paths and shapes |
 | [recovery](packages/recovery/AGENTS.md) | Reconstruct meshes or derive Human parameters from photos |
 | [render](packages/render/AGENTS.md) | Build, draw, inspect or capture scenes |
 | [test](test/AGENTS.md) | Write benchmarks or check the no-emit test type program |

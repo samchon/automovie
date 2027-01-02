@@ -20,7 +20,7 @@ Capture the actual consumer. Record the revision, uncommitted changes affecting 
 
 Separate construction, finished appearance and delivery. Select the geometry and state before shading. Never rely on clay shading to remove clothing, attachments or other occluders.
 
-Judge form, pose, apparent contact, staging and silhouette in `clay` under scene lighting with material detail off. Use measurements for physical contact. Compare the structural passes together. Add `beauty` and `albedo` for finished appearance. Inspect delivery in the delivery renderer without diagnostic marks.
+Judge form, pose, apparent contact, staging and silhouette in `clay` under scene lighting with material detail off. Measure site separation, orientation and drift in the moving anchor frame. Compare the structural passes together. Add `beauty` and `albedo` for finished appearance. Inspect delivery in the delivery renderer without diagnostic marks.
 
 | Pass | Inspect |
 | --- | --- |

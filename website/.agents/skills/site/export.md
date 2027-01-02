@@ -11,3 +11,5 @@ From `website/`, serve the matching export with `pnpm run serve`. Run [`pnpm run
 Limit claims from reduced-motion stills to visible states. During authorized visual verification, bring every changed region into view. Inspect affected interactions, including hover and keyboard focus. Inspect affected motion with reduced motion off. Report unseen regions and unobserved states as unverified.
 
 Judge the pictures under [visual debugging](../../../../.agents/skills/visual-debugging/SKILL.md) and [Design](../../../DESIGN.md).
+
+For animated examples, inspect approach, arrival, hold and departure at speed and frame by frame. Seek directly to the middle of a hold and back across release. Check that the same pose appears at the same time and that the attached point follows its moving reference without sliding.

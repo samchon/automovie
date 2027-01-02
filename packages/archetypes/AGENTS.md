@@ -1,5 +1,7 @@
 # Archetypes
 
+AutoMovie is an animator. Declare joints, local frames and attachment sites that work across shots. Leave timing and paths to Motions.
+
 Use `@automovie/archetypes` to declare and assemble parametric objects, machines, vehicles, animals, plants and coverings through two layers: primitives and templates. Leave [derived geometry, fit and motion](.agents/skills/construction/principle.md#what-belongs-here) to their owners.
 
 Compose [public builders](.agents/skills/construction/files.md#primitive-and-template-bodies). Keep [calculations](.agents/skills/construction/principle.md#recognize-a-bypass) out of declarations and helpers. [Request missing capabilities](.agents/skills/construction/principle.md#missing-capabilities) from their owners.

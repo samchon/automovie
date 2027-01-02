@@ -1,6 +1,6 @@
 # Join moving actions
 
-Start from the displayed state at the cut. Carry its rates, active supports, held objects and engagement state.
+Start from the displayed state at the cut. Carry its rates, active anchors and offsets, held objects and engagement state.
 
 When shortening an action, discard its events at or after the cut.
 

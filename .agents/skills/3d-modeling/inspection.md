@@ -8,8 +8,8 @@ Require every applicable check for acceptance. During visual verification, [scre
 - For intended closed solids, verify closed-manifold topology with zero open boundary edges and one connected component per solid shell.
 - For an adopted asset, check a dimension you know.
 - At drawn frames, measure the gap between placed surfaces for each clearance an action or view depends on. Never infer contact from overlapping bounds or clearance from a collider that fails to enclose its surface.
-- For a form standing, leaning or hanging at rest, stage each contact as a relation and check weight and contact friction on each support plane with its `support` limit.
-- Report missed or untested support as unverified, including when no contacts are declared.
+- For a standing, leaning or hanging form, check each [attachment](rigging.md#attachments) against its support. Measure gap, penetration, relative drift and orientation through the hold, including on moving supports.
+- Report a missing or unmeasured attachment as unverified. Keep a measured miss visible with its time and magnitude.
 
 ## Pictures
 

@@ -8,4 +8,6 @@
 | Build or install the scaffold from this repository | The CLI's unpublished skills |
 | Record decisions for one production | Its `PROJECT.md` and production-owned skills |
 
+Teach the intended performance before SDK calls. Keep motion authoring in the installed motion guide. Give ordinary callers the same animation behavior at creation, export and replay. Never direct users to a simulator, a mode switch or an archive to recover missing movement.
+
 Keep scene composition examples in the scaffold. Route declaration design and verification to the package even when the production owns the custom declaration.

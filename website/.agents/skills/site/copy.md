@@ -2,6 +2,8 @@
 
 Lead with the screenplay, its staged performance and deterministic frame generation.
 
+Describe how the subject approaches a target, follows it and lets go. Demonstrate the authored timing and attachment in playback. Never advertise a simulated physical result from an animated trajectory.
+
 Apply the [writing rules](../../../../.agents/skills/prompting/documentation.md) to every page, label and document. Make one plain claim in each landing page headline.
 
 Tell the filmmaker what to do, what happens and why. Link to the owning package's rule, API or format instead of restating it.

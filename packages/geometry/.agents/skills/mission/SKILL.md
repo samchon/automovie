@@ -7,4 +7,4 @@ description: Defines Geometry responsibilities, dependencies and calculation lim
 
 - [Choose the package responsible for an operation](ownership.md)
 - [Design a general operation and choose its dependencies](operations.md)
-- [Decide which shapes, properties and loads to compute](demand.md)
+- [Decide which shapes and frames to compute](demand.md)

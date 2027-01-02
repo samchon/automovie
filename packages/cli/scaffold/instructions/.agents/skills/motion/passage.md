@@ -2,9 +2,10 @@
 
 ## Stage the beat
 
-1. Name the change the audience must see and its cue.
-2. In the registered shot, stage one actor from the pre-beat pose through the consequence. Include the supports and [props](../3d-modeling/archetypes.md) they touch.
-3. Add the partner and ensemble. During verification, play the solo case first and judge shared contacts with all participants present.
+1. Name the visible change, its cue and the intended arrival time. Identify the moving part, target site, reference frame and required orientation. Mark the axes the performer may vary.
+2. Stage one performer in the registered shot. Author the path through anticipation, approach, arrival, hold, departure and recovery as the beat requires. Shape the curves for the studied pace and follow-through. Include the supports and [props](../3d-modeling/archetypes.md) in the action.
+3. Bring the moving site to the intended position and orientation at the cue. Bind plants, grips and carried objects through [attachments](../3d-modeling/rigging.md#attachments) for their full intervals. For a foot roll, name the pivot and when the planted site changes.
+4. Add partners and the ensemble. During verification, play the solo case first and judge the shared movement with everyone present.
 
 ## Choose an action
 
@@ -27,17 +28,17 @@ Copy the closest available starter beat from `src/examples/` and its imported he
 | `socialDuet.ts` | Hugging, whispering and walking hand in hand |
 | `dialogueShot.ts` | A two-person conversation in a film shot |
 
-Declare the action and let the compiler solve it.
+Declare the curves, poses, cues and attachment changes that produce the performance. Leave evaluation to the installed SDK.
 
 Compile all performers and props in one staging with `compiler.staging.compile({ staging })` on the [compiler session](../development/sdk.md#compiler).
 
-- Name both meeting sites. Never substitute hand coordinates.
+- Name both meeting sites. Never substitute hand coordinates. For gaze or reach, animate the performer and leave the referenced subject on its own path.
 - Anchor opening acts to `start`. For dependent acts, name the `<act>/<event>` moment in another act or line. Never compute start times.
 - Start a reaction only when its performer can perceive the cue.
 - Place face, gaze, posture or gesture acts alongside an act on joints it leaves free.
 - Write a shared interaction as one act naming a site on each participant.
 - Layer breath and unrest over acts with `AutoMovieMotionPosture.layOver`.
-- State what supports each performer at every instant outside flight, starting each foothold where the previous one ends.
+- Name each plant and release. For a jump or throw, author the departure, arc, timing and landing in the intended frame.
 - Take dialogue words, phonemes and sample times from the accepted recording.
 - Give each performer their own dimensions, keeping an example value only when the scene or a source supports it.
 
@@ -49,11 +50,6 @@ For a missed target or limit, format the finding with `AutoMovieCompiler.describ
 
 ## Physical response
 
-Unless the commission requires simulation, choose the first option that shows the required response.
+Show the reaction with timed motion. For a bend, bounce or recoil, place the extreme pose and shape the return. For cloth, hair or a carried accessory, attach the moving part and author its delay, swing and settling relative to the carrier.
 
-1. Passive lag of a loose part following its body.
-2. An installed act, effect or base motion with an overlaid target.
-3. A path, cycle or constraint.
-4. Simulation of only the affected loose parts, listed by id in the body's `simulates`.
-
-Limit simulation to affected intervals, and play each simulated part throughout its body's lifetime.
+Keep gravity, mass, volume, force, balance and collision calculations out of animation. Never use simulation to generate, repair or validate a performance, including through an imported take or saved state. If a movement cannot be expressed, [report the missing capability](custom-actions.md#missing-capability).

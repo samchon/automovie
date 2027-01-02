@@ -20,11 +20,11 @@ Identify unresolved paths and explain why they remain open.
 
 - [ ] Demand: Show zero work for a skipped calculation and a positive count when required.
 - [ ] Direct calculation: Identify work avoided by declarations or closed forms.
-- [ ] Solving: Name the remaining unknowns. Justify any simulation.
+- [ ] Solving: Name the remaining unknowns. Establish zero simulation starts for motion, including failure paths.
 - [ ] Decomposition: Use dependencies to justify which calculations are coupled or separate.
 - [ ] Bounds: Give pruning and stopping bounds.
 - [ ] Simplification: Count savings from simpler formulas or representations.
-- [ ] Approximation: Bound interpolation or fitting error conservatively. Verify fallback to the original law for undecided cases or inputs outside the fit.
+- [ ] Approximation: Bound interpolation or fitting error conservatively. Verify direct evaluation or an explicit finding for undecided cases or inputs outside the fit.
 
 ## Reuse and preparation
 

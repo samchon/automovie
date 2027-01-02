@@ -10,6 +10,7 @@ Test public data and callable fields through their consumers across unrelated ri
 
 ## Picture
 
+- Compare a direct seek with playback through a moving target cue. Check the relative position and orientation during the hold and the world pose on both sides of release.
 - Test with an occluder outside the selected cast, a loose part in front of the lens and a camera move that clips only between two keys.
 - Require Film's shared tone curves and film looks to match the `@automovie/render` shaders. Report parity as unverified until tested against the shaders.
 

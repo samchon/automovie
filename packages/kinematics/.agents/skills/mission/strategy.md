@@ -1,6 +1,8 @@
 # Choose how to compile motion
 
-Trace [staging demand](../compiler/reads.md) before choosing a method. Never simulate forces, balance or momentum to reproduce a prescribed path, cycle or base motion. Pass that motion as a known input when [Physics simulates](../../../../physics/.agents/skills/mission/solvers.md#choose-the-response) a coupled response.
+Trace [staging demand](../compiler/reads.md) from the visible target, cue and held interval. Compile every action into sampled motion using authored curves and [attachments](../solving/balance.md). Never infer a writer from a referenced target.
+
+Exclude gravity, mass, volume, automatic contact, equilibrium, impulse and ballistic calculations before preparing inputs. Never run a simulator as a fallback. Report an unsupported target with the best available pose.
 
 For unmet constraints, [solve poses](../solving/poses.md) only at the affected instants. Vary only the root coordinates, joint coordinates and times the declaration leaves free. Stop at the [effective tolerance](../solving/tolerances.md).
 

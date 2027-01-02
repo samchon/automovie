@@ -21,7 +21,7 @@ The pin placement, frame centering and period procedures are recorded in the JSD
 
 Derive both mating features from their connection so a dimension edit moves them together.
 
-If a cut or missing part invalidates a connection, mass, constraint or site, omit that item. Report the cause and build the rest.
+If a cut or missing part invalidates a connection, constraint or site, omit that item. Report the cause and build the rest.
 
 ## Edits
 

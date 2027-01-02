@@ -14,7 +14,7 @@ Leave these tasks to their owners.
 | Owner | Tasks |
 | --- | --- |
 | `@automovie/kinematics` | Staged action, motion schedules, resolved-frame evaluation and body motion queries |
-| `@automovie/physics` | Physical durations, continuous clearance and swept-obstacle distance |
+| `@automovie/physics` | Explicit checks of continuous clearance and swept-obstacle distance |
 | `@automovie/render` | Drawing, GPU morph texture layout, semantic masks and surface detail planning |
 | `@automovie/render`, `@automovie/geometry` | Particle billboarding and effect mesh tessellation |
 | `@automovie/exchange` | Encoding, decoding and measurement of export losses |

@@ -18,10 +18,12 @@ Keep explicitly requested drawn still times exact, even between frames or at the
 
 Read only the rig and sample, never an action or body part. In pose views, draw any rig's bones or, on request, the named landmarks on each body whose rig or supply declares them.
 
-Correct a wrong pose in the declaration or compiler service that produced it. Never offset, smooth or solve it in Render.
+Draw the sampled position and orientation at the cue. Use the published world frame of a riding placement directly. Apply a relative transform only when the input supplies a rest frame and a delta instead of a posed frame.
 
-- Apply morph weights before posing. Read skin contacts and strain from the geometry service using both morphs and pose.
-- Read prepared motion without solving again. Request a contact solve through the SDK only for a live pose without a matching retained result.
+Preserve findings for missing targets and attachments. Correct a wrong pose in the declaration or compiler service that produced it. Never offset, smooth or simulate motion in Render, even when a sample is missing.
+
+- Apply morph weights before posing. Use the sampled pose and morphs for declared skin deformation. Reuse prepared surface tracks when available.
+- Keep explicit [contact checks](../mission/ownership.md#physical-verdicts) separate from frame placement. Never use a check to generate a missing track.
 - Invalidate each affected skinned mesh's pose after writing bones or morph influences outside the pose writer.
 - Restore rest vertices when a contact ends.
 

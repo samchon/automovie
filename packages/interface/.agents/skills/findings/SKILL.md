@@ -13,7 +13,7 @@ description: Defines how shared results report errors, warnings and verdicts.
 
 ## Causes
 
-[Represent upstream failures, missing laws and solver termination](causes.md).
+[Represent upstream failures, missing capabilities and solver termination](causes.md).
 
 ## Verdicts
 

@@ -9,8 +9,8 @@
 
 ## Support
 
-- Give each unsupported piece a support or document its flight.
-- Name each support the motion audit does not measure and [measure](inspection.md#measures) its contact.
+- Anchor each placed piece to its support frame. Author the path and landing of a piece that leaves it.
+- Track the selected surface through changes of level, moving platforms and cuts. [Measure](inspection.md#measures) every required contact the motion audit leaves unchecked.
 
 ## Clearance
 

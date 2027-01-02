@@ -6,7 +6,7 @@ Keep unrelated objects and coverings in separate templates even when they share 
 
 Compose an unlisted object or covering from public primitives in the production. Add a template or variant to the package only when existing compositions cannot express a requirement.
 
-Declare the [assembly](assembly.md), [physical inputs](materials.md), [contact sites](sites.md) and [visual detail](detail.md).
+Declare the [assembly](assembly.md), [appearance and attachment](materials.md), [contact sites](sites.md) and [visual detail](detail.md).
 
 Follow the [package layout](files.md) for reusable templates. Keep production declarations in the production's source.
 

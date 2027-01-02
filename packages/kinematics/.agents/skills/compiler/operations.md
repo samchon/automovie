@@ -2,7 +2,7 @@
 
 Try existing operations first. If a pass misses a feasible combination, fix the general rule for every rig without adding an operation.
 
-Request a new law only when the existing operations cannot give the required picture, result or check. Report unsupported requests even when another part of the declaration can play.
+Request a general animation capability only when the existing operations cannot give the required picture, result or check. Report unsupported requests even when another part of the declaration can play.
 
 Name a new operation for its outcome. Apply the [shared type criteria](../../../../interface/.agents/skills/types/admission.md) to unrelated actions and rigs.
 

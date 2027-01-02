@@ -4,7 +4,7 @@ Return only declaration nodes and references from public functions. In shipped p
 
 Design each primitive and template for every body it accepts without changing numbers.
 
-Start with a path, cycle, constraint or base motion and a target, then declare the remaining joint, contact and partner requirements.
+Start with the visible action. Declare its path, orientation, target frame and named arrival. Describe the hold, release and recovery with authored curves and relative attachments. Never generate mass, balance, gravity, force or collision requirements.
 
 Use one function when only values differ and include alternative names as search terms in its documentation.
 
@@ -29,7 +29,7 @@ Keep out of declarations and helpers, including in productions:
 
 Expose missing design choices as [authored parameters](variation.md).
 
-Pass measurements from particular bodies as inputs with their sources; never use them as defaults. Never substitute a provisional value for a missing law or coefficient.
+Pass measurements from particular bodies as inputs with their sources; never use them as defaults. Never substitute a provisional value for a missing input.
 
 ## Recognize a hidden calculation
 
@@ -37,7 +37,7 @@ Trace every call through [permitted builders](#source-layout), helpers and neste
 
 Limit builders to assembling declarations, wiring references and grouping unchanged declarations, preserving order, references and each draw's identity even for independent draws with identical settings.
 
-Perform no arithmetic or algorithms anywhere in the declaration call path, even on authored inputs. Leave scheduling, retiming and pose solving to Kinematics and physical response to Physics; never compute a delay, infer support or sample a target or distribution in a builder.
+Perform no arithmetic or algorithms anywhere in the declaration call path, including helpers. Never derive phases, strides or delays, interpolate a target, compute inverse kinematics, infer support or sample a distribution. Leave all evaluation to general engines without motion-name branches.
 
 When a result depends on a body, support, target or neighboring action, declare that dependency by reference so retiming propagates automatically.
 

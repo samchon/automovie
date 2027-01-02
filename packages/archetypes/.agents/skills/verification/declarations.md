@@ -9,12 +9,12 @@ Change one input at a time through an independent public caller and compare comp
 | Change | Expected result |
 | --- | --- |
 | Increase one value | Only dependent results change |
-| Replace a number with an equal named dimension | Joints, controls, sites, solids, mass and findings stay equal |
+| Replace a number with an equal named dimension | Joints, controls, sites, solids and findings stay equal |
 | Mirror the use | Sites and joints change sides and signs follow the declared pairs |
 | Rotate the parent | Each joint axis stays in its port's frame |
 | Supply a different size with different internal names | Public names stay fixed and the assembly follows the new size |
 | Omit a required port | The finding identifies the supplied part at the slot |
-| Remove an optional part | Its mass, limits, sites and controls disappear and independent results remain |
+| Remove an optional part | Its limits, sites and controls disappear and independent results remain |
 
 ## Repetition and scaling
 

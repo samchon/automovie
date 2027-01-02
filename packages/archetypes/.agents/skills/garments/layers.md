@@ -6,7 +6,7 @@ Give each occurrence a distinct layer ID passing a complete garment declaration 
 
 When a cut references body measurements from a different wearer than the dressing's wearer, set `cutFor` and keep the layer's supports on the dressing's wearer.
 
-State each layer's placement, [supports](supports.md), opening passages, cut-matching fabric density and permitted stretch.
+State each layer's placement, [supports](supports.md), opening passages, visible thickness and fold direction.
 
 For a cut with closures, list shut closures in `fastened` or pass `[]` for an open garment.
 

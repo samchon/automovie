@@ -15,6 +15,7 @@ Trace helpers against the [declaration exclusions](../place-design/principle.md#
 | Add, remove or reorder a key | Resulting keys match the request and order, while retained occurrences keep their names, contents and draws |
 | Close a passable opening | Routes cannot cross it while independent routes stay usable |
 | Open one of two initially closed copies of a door | The addressed door opens and the other stays closed |
+| Move and turn a carrier during a hold | A direct seek preserves the same local attachment as forward playback, and release preserves the last attached world pose |
 
 ## Visual limits
 

@@ -4,6 +4,8 @@ For each claim, select the units that answer a requirement as hosts and the mate
 
 Trace every subject, event, scene and gate across story layers into code.
 
+For a claim about animated interaction, follow the intended target, timing and attachment through the responsible declarations. Distinguish a citation establishing intent from evidence that the visible performance fulfills it.
+
 Add no claim, exclusion or folder for one production or story. Pass layers as data, keep hardcoded layer names out of claim builders, and extend [the layer options](../../../src/narrative/IAutoMovieEvidenceLayer.ts) only with properties any layer can use.
 
 - Select every responsible host and no others.

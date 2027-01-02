@@ -7,7 +7,7 @@ Compile declarations written after the implementation.
 
 Check the final composed pose on drawn frames and on both sides of every cut. Verify joint limits, contact gaps, slip, penetration, clearance and ownership transfers.
 
-After changing a [balance correction](../solving/balance.md#correct-the-root), compare positions, rates, support residuals and ordered findings with an independent control. Include a flight between supports and a change in lift. Check inside each interval and on both sides of its boundaries.
+After changing [root placement](../solving/balance.md#correct-the-root), compare positions, rates, local offsets and ordered findings with an independent control. Include moving targets, alternating plants, turns and arcs. Seek directly to interior times and both sides of each boundary.
 
 Reorder bodies and statements without changing precedence or dependencies. Require each moment to retain its time in seconds.
 

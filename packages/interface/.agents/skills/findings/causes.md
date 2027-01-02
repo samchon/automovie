@@ -6,4 +6,4 @@ Give missing input its own cause.
 
 Encode solver termination separately from prose. Accept only `infeasible` as proof of no solution; distinguish non-proof stop reasons and leave feasibility undecided for them.
 
-For a missing law, identify the unsupported request and the service that owns the law. If the author declares an alternative for that case, include it in the contract for the compiler to evaluate.
+For a missing capability, identify the unsupported request and the service that owns the capability. If the author declares an animation alternative for that case, include it in the contract for the compiler to evaluate.

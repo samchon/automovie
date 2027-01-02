@@ -1,5 +1,7 @@
 # Solve and search
 
+Apply these methods only to a requested calculation. For animation, evaluate authored curves and attachments directly wherever they determine the pose. Keep any necessary geometric fitting within the affected channels during preparation. Never search for an equilibrium or replay a trajectory to answer a seek.
+
 ## Simplify
 
 - Prepare common coefficients once. Use analytic derivatives where they replace finite differences at lower cost.

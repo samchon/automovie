@@ -7,6 +7,7 @@ description: Reduces calculation cost at equal quality.
 
 | Task | Read |
 | --- | --- |
+| Plan animation from the intended performance | [Animation](work.md#animation) |
 | Choose a method or representation, divide or share work, or limit pending work | [Work](work.md) |
 | Simplify calculations, solve for unknowns, allocate tolerance or judge solutions | [Solving](solving.md) |
 | Check final rotation, position or size | [Spatial approximation errors](spatial-error.md) |

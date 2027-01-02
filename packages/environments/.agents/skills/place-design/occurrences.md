@@ -22,3 +22,5 @@ Use a finish for a pattern whose members no shot addresses; declare any individu
 ## Placement and instancing
 
 Keep each addressable occurrence's identity and frame independent of renderer mesh grouping. Leave batching and draw order to the renderer.
+
+Name the occurrence and local frame an action targets. For a moving floor or mounted object, identify its carrier and preserve the local offset and orientation. Leave the approach curve, attachment times and departure to the motion declaration. Never derive them from gravity, collision or a simulation.
