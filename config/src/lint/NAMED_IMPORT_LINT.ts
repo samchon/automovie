@@ -12,3 +12,5 @@ export const NAMED_IMPORT_LINT = {
     ],
   },
 } as const satisfies ITtscLintConfig;
+
+export default NAMED_IMPORT_LINT;
