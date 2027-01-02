@@ -155,6 +155,7 @@ export function readSupports(
   if (!held.success) return held;
   const indexed = new Map<readonly AutoMovieKinematicsBaseChecking.IForces[], Map<number, AutoMovieKinematicsBaseChecking.IForces[]>>();
   const paths = prepareRootPaths(props);
+  const influences = { absent: false };
   function forcesFor(
     list: AutoMovieKinematicsBaseChecking.IProps["forces"],
     phase: number,
@@ -263,7 +264,7 @@ export function readSupports(
         kept?.whole ?? {
           ...testGroup(
             { ...props, schedule }, group, phase, own, window, forces, kept?.sources[0] ?? null, paths,
-            touching.flatMap(({ onMass, moving }) => onMass ? moving : []), work,
+            touching.flatMap(({ onMass, moving }) => onMass ? moving : []), influences, work,
           ),
           asked,
         },
@@ -547,6 +548,7 @@ function testGroup(
   before: IKept | null,
   pathsOfRoots: ReturnType<typeof prepareRootPaths>,
   carriers: readonly number[],
+  influences: { absent: boolean },
   work: IAutoMovieWorkObserver | undefined,
 ): IFindings {
   const { staging, schedule, pieces } = props;
@@ -619,7 +621,7 @@ function testGroup(
     ? keepBorne(before, borne.contacts, schedule.phases[phase]!.interval)
     : () => null;
   const pushes: readonly IAutoMovieMotionInterval[] = unknown.length
-    ? pushedIntervals(props, unknown)
+    ? pushedIntervals(props, unknown, influences)
     : [];
   // A proof over contacts that never slip says nothing about the stated ones.
   const proof: IReserveReader["within"] = open === null ? within : undefined;
