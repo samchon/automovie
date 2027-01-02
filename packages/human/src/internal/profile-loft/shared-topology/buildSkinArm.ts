@@ -160,6 +160,7 @@ export function buildSkinArm(
   }
 
   const thumbHoleLoop: number[] = holeLoops.get("thumb")!;
+  builder.recordBoundary(`thumb.root${suffix}`, thumbHoleLoop);
   const thumbNailSketch: IHumanSkinSketch =
     (isRight ? sketches["thumbNail.right"] : undefined) ?? sketches.thumbNail!;
   buildSkinDigit(
@@ -190,6 +191,7 @@ export function buildSkinArm(
     return { name, sketch, nail, mirror, center };
   });
   const palmRing: number[] = spanSkinDigits(builder, topLoop, fingerData[0]!.center, fingerData[3]!.center);
+  builder.recordBoundary(`palm${suffix}`, palmRing);
   const palmStation: number = sampleSketchStation(armPlaces, rPalmEnd, false);
   const fingerRoots: number[][] = builder.splitRingComb(
     palmRing,

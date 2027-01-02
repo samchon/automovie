@@ -84,6 +84,7 @@ export function buildSkinLeg(
     share: 0,
   });
   builder.capLoop(heelLoop, heelApex);
+  builder.recordBoundary(`heel${suffix}`, heelLoop);
 
   const ankleHoleLoop: number[] = footHoles.get("ankle")!;
   const targetAnkleLoop: number[] = reverseLoop(ankleHoleLoop);
@@ -215,6 +216,7 @@ export function buildSkinLeg(
     prevLoop = nextLoop;
   }
   builder.stitchLoops(prevLoop, alignedAnkleLoop);
+  builder.recordBoundary(`ankle${suffix}`, alignedAnkleLoop);
   for (const v of alignedAnkleLoop) seamVertices.add(v);
 
   const toeData = SKIN_TOES.map((name) => {
@@ -231,6 +233,7 @@ export function buildSkinLeg(
     return { name, sketch, nail, mirror, center };
   });
   const footRing: number[] = spanSkinDigits(builder, forefootLoop, toeData[0]!.center, toeData[4]!.center);
+  builder.recordBoundary(`ball${suffix}`, footRing);
   const footDistalStation: number = sampleSketchStation(footPlaces, rFootDistal, false);
   const toeRoots: number[][] = builder.splitRingComb(
     footRing,

@@ -296,8 +296,8 @@ export function summarizeProfile(run: IRun, read: (path: string) => string | und
         }
         const expected = ["call", "preparation", "surface", "human.surfaceMeasures", "human.surfaceHead",
           "human.sketchSkin", "human.fitTrunk", "human.sketchFace", "human.sketchBody",
-          "human.faceStations", "human.oralLining", "human.buildSurface", "human.prepareField",
-          "human.buildCharts", "human.contour", "human.finalize", "human.sealLips", "human.sealedClearance",
+          "human.faceStations", "human.oralLining", "human.buildSurface",
+          "human.buildCharts", "human.finalize", "human.sealLips", "human.sealedClearance",
           "human.registerSurface", "trim", "normals", "materialized", "consume", "inspect", "complete"];
         if (phases.length !== expected.length || phases[0]?.label !== "1" ||
           phases.some((p, i) => p.phase !== expected[i] || !Number.isSafeInteger(p.atUs) ||
