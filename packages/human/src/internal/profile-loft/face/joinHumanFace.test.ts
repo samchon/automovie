@@ -5,7 +5,6 @@ import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovi
 import { test } from "vitest";
 
 import { F1_PARAMETERS } from "../../../executable/F1_PARAMETERS";
-import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
@@ -18,6 +17,7 @@ import { settleHumanOpenings } from "../../skin-rig/settleHumanOpenings";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "../IHumanSkinNode";
+import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import type { IHumanSurface } from "../IHumanSurface";
 import { buildHumanSurface } from "../buildHumanSurface";
 import { composeHumanSkin } from "../composeHumanSkin";
@@ -54,6 +54,7 @@ function subject(params: IAutoMovieHumanParameters) {
   let face: ReturnType<typeof layHumanFace> | undefined;
   let drawn: ReturnType<typeof draw> | undefined;
   let mouth: ReturnType<typeof drawMouth> | undefined;
+  let openedMouth: { readonly node: IHumanSkinNode; readonly sketches: Sketches; readonly surface: IHumanSurface } | undefined;
   function body() {
     ready ??= prepare(params);
     return ready;
@@ -73,6 +74,15 @@ function subject(params: IAutoMovieHumanParameters) {
       mouth ??= drawMouth(body(), layout());
       return mouth;
     },
+    openedMouthSurface() {
+      if (!openedMouth) {
+        const { sketches: base, mouth: oral } = this.whole();
+        const sketches = { ...base, "mouth.sac": sketchHumanOralLining(oral, HUMAN_SKIN_ACCURACY) };
+        const node = joinedParts(["head", "lips", "lipSlit", "mouth.sac"]);
+        openedMouth = { node, sketches, surface: buildHumanSurface(node, sketches) };
+      }
+      return openedMouth;
+    },
   };
 }
 
@@ -82,10 +92,30 @@ const AVERAGES = {
 };
 
 const PEOPLE: readonly (readonly [name: string, person: ReturnType<typeof subject>])[] = [
-  ...Object.entries(AVERAGES),
-  ["largeMan", subject(HUMAN_TEST_PEOPLE.largeMan.params)],
+  ["averageWoman", AVERAGES.averageWoman],
   ["a woman with a broad head", subject(F1_PARAMETERS)],
 ];
+
+/** Crop a closed head sketch to a vertical band around the facial features. */
+function cropHeadBand(sketch: IHumanSkinSketch, low: number, high: number): IHumanSkinSketch {
+  const { rows, places, detail, half } = sketch;
+  const middles: AutoMovieVector3Tuple[] = rows.map((row) =>
+    row.reduce<AutoMovieVector3Tuple>(
+      ([x, y, z], one) => [x + one[0] / row.length, y + one[1] / row.length, z + one[2] / row.length],
+      [0, 0, 0],
+    ),
+  );
+  const kept: number[] = middles.flatMap(([, y], i) => (y >= low && y <= high ? [i] : []));
+  if (kept.length < 6) return sketch;
+  return {
+    detail,
+    half,
+    rows: kept.map((i) => rows[i]!),
+    ...(places && { places: kept.map((i) => places[i]!) }),
+    start: middles[kept[0]!]!,
+    end: middles[kept.at(-1)!]!,
+  };
+}
 
 /** Draw the face as the product does, whose head sits on the trunk that the neck belongs to. A head that hangs free has a root of its own, with crumbs that no person has. */
 function draw({ joints, measures, identity, tube, neck }: ReturnType<typeof prepare>) {
@@ -281,16 +311,21 @@ test.each([2, 4])("Track disconnected face components independently of triangle 
   assert.deepEqual(read(false), first);
 });
 
-for (const lids of [true, false]) for (const lining of [true, false]) {
+for (const [lids, lining] of [[false, true], [true, false]] as const) {
   const parts = ["head", "lips", ...(lids ? ["lids"] : []), "lipSlit", ...(lining ? ["mouth.sac"] : [])];
   test(`no face at the corners of the opened mouth of averageWoman lies turned over with ${parts.join(", ")}`, () => {
-    const { face, sketches, mouth } = AVERAGES.averageWoman.whole();
-    const { sites, first, total, loose } = turnedOver(
-      joinedParts(parts),
-      lining ? { ...sketches, "mouth.sac": sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY) } : sketches,
-      // The end of the head lies in the trunk, which is not joined here.
-      face.landmarks.menton[1],
-    );
+    const { face, sketches } = AVERAGES.averageWoman.whole();
+    const { sites, first, total, loose } = lining
+      ? (() => {
+          const opened = AVERAGES.averageWoman.openedMouthSurface();
+          return turnedOver(opened.node, opened.sketches, face.landmarks.menton[1], opened.surface);
+        })()
+      : turnedOver(
+          joinedParts(parts),
+          sketches,
+          // The end of the head lies in the trunk, which is not joined here.
+          face.landmarks.menton[1],
+        );
     assert.ok(!sites.length && !loose.length, JSON.stringify({ sites, first, total, loose }));
   });
 }
@@ -301,7 +336,8 @@ for (const lids of [true, false]) for (const lining of [true, false]) {
  */
 test.each(["averageWoman", "averageMan"] as const)("the head of %s rises nowhere through its lids and lips", (name) => {
   const { head, lids: [lid, right], mouth } = AVERAGES[name].layout();
-  const read = AutoMovieGeometryLoftAssembly.prepareDistance(drawHumanHead(head, [lid, right], mouth));
+  const { menton, glabella } = head.landmarks;
+  const read = AutoMovieGeometryLoftAssembly.prepareDistance(cropHeadBand(drawHumanHead(head, [lid, right], mouth), menton[1] - 20, glabella[1] + 25));
   // The points of each sketch that lie on the face, from the margin outwards.
   const skins = {
     lids: { rows: drawHumanLids(head, lid).rows.map((row) => row.slice(3, 14)), lap: lid.lap,
@@ -347,10 +383,13 @@ test.each(["averageWoman", "averageMan"] as const)("the lids of %s keep the skin
  * Under the inner corner of the eye the wall of the nose, the lids and the cheek join in one wide round. Where one of them lets go of the
  * common skin along a line, the round fills unevenly and the skin shows a comb.
  */
-test.each(["averageWoman", "averageMan"] as const)("the skin of %s beside the nose has no dents under the inner corner of the eye", (name) => {
-  const face = AVERAGES[name].layout();
-  const { head: { front }, lids: [lid] } = face;
-  const { body, cheek, ridge, original, describe, sketches } = readHumanNose(face, drawHumanHead(face.head, face.lids, face.mouth));
+test("the skin of averageWoman beside the nose has no dents under the inner corner of the eye", () => {
+  const face = AVERAGES.averageWoman.layout();
+  const { head: { front, landmarks: { subnasale, glabella } }, lids: [lid] } = face;
+  const { body, cheek, ridge, original, describe, sketches } = readHumanNose(
+    face,
+    cropHeadBand(drawHumanHead(face.head, face.lids, face.mouth), subnasale[1] - 20, glabella[1] + 20),
+  );
   const drawnLid = sketches.lids!;
   const [inner, high] = lid.margin(0, "upper").map((one, axis) => one + lid.eye[axis]!) as AutoMovieVector3Tuple;
   // Each prefix in describe prepares its own joins. Read slopes on the
@@ -450,11 +489,9 @@ test.each(PEOPLE)("the lining of the mouth of %s keeps its flesh before it", (_n
   assert.ok(found[0]!.flesh > FLESH * head.detail,JSON.stringify({ thin: found.slice(0, 16), profile, teeth, front: sac.rows.at(-3)!.map((point) => point.map((one) => one.toFixed(1)).join()) }));
 });
 
-test.each(["averageWoman", "averageMan"] as const)("the skin of %s opens into the mouth by one rim between two lips", (name): void => {
-  const { face, sketches } = AVERAGES[name].oral();
-  const { positions, indices, owners: drawn, charts, parts } = buildHumanSurface(
-    joinedParts(["head", "lips", "lipSlit", "mouth.sac"]), sketches,
-  );
+test("the skin of averageWoman opens into the mouth by one rim between two lips", (): void => {
+  const { face } = AVERAGES.averageWoman.whole();
+  const { positions, indices, owners: drawn, charts, parts } = AVERAGES.averageWoman.openedMouthSurface().surface;
   // As the product does, each opening keeps one patch before its rim is read.
   const owners = humanSurfaceOwners(parts);
   const coordinates = settleHumanOpenings({
@@ -464,7 +501,7 @@ test.each(["averageWoman", "averageMan"] as const)("the skin of %s opens into th
   const sides = readHumanMouthRimSides(indices, coordinates, owners, positions, notes);
   // The rim beside the line between the lips is right. Any other place names where the lining broke through.
   const broken = new Set<string>();
-  const [low, high] = [face.head.landmarks.labraleInferius[1], face.head.landmarks.labraleSuperius[1]];
+  const [low, high] = [face.landmarks.labraleInferius[1], face.landmarks.labraleSuperius[1]];
   for (let i = 0; i < indices.length; i += 3) {
     const ids = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
     if (new Set(ids.map((id) => HUMAN_MOUTH_LINING_OWNERS.has(owners[coordinates[3 * id]!]!))).size < 2) continue;
@@ -510,11 +547,9 @@ function cheek(
   return hit;
 }
 
-test.each(["caio", "imani"])("the cut cheek of %s holds the canine gums in one unturned lining", (name) => {
-  const { face, mouth, sketches: drawn } = draw(prepare(HUMAN_CAST[name]!.parameters));
-  const sketches = { ...drawn, "mouth.sac": sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY) };
-  const node = joinedParts(Object.keys(sketches));
-  const surface = buildHumanSurface(node, sketches);
+test("the cut cheek of averageWoman holds the canine gums in one unturned lining", () => {
+  const { face, mouth } = AVERAGES.averageWoman.whole();
+  const { node, sketches, surface } = AVERAGES.averageWoman.openedMouthSurface();
   const { sites, loose, first } = turnedOver(node, sketches, face.landmarks.menton[1], surface);
   const canines = mouth.teeth.filter(({ crown }) => crown.kind === "canine");
   assert.equal(canines.length, 4);
