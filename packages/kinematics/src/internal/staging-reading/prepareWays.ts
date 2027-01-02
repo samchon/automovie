@@ -105,7 +105,11 @@ export function prepareWays(
   function walk(
     { body, link }: Pick<IReadSource["ends"][number], "body" | "link">,
   ): ILinkWalk {
-    const links = (walked[body] ??= new Map<number, ILinkWalk>());
+    let links: Map<number, ILinkWalk> | undefined = walked[body];
+    if (links === undefined || links === null) {
+      links = new Map<number, ILinkWalk>();
+      walked[body] = links;
+    }
     let found: ILinkWalk | undefined = links.get(link);
     if (found === undefined)
       links.set(link, found = walkUp(staging, roots, holders, { body, link }));
