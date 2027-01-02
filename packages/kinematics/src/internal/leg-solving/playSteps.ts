@@ -242,35 +242,28 @@ export function playSteps(
     // a replay. The raw base used to order requests still has two places.
     movement = valueOrBefore(timed.passes, [], playMovement(timed, movement), movement);
   }
-  // Independent keyed bases already have their curves on the common clock.
-  // Check their full movement once. A demand or a resumed leg can select
-  // only some stretches, so it keeps their separate steps. The joined step
-  // stays in here. A later leg reads from the steps which bodies depend on
-  // each other, and these do not.
-  const joinFixed: boolean = timed.steps.length > 1 && !isResumed && timed.demand === undefined &&
-    timed.begin === 0 && timed.cut === null && timed.staging.staging.clearance === null &&
-    timed.staging.bodies.every(({ fixed }) => fixed) &&
+  // Group only complete independent stretches. A resumed or partial play
+  // needs the original plan to select which stretches to visit.
+  const keyed: boolean = !isResumed && timed.demand === undefined && timed.begin === 0 &&
+    timed.cut === null && timed.staging.staging.clearance === null &&
     timed.staging.statements.every(({ statement }) =>
       statement.type === "instant" || (statement.type === "base" && statement.pace.type === "keyed")) &&
     timed.steps.every(({ after, runs, stretches }) => after.length === 0 && runs.length === 0 &&
       stretches.every(({ from, to }) => from === 0 && to === 1));
-  const baseOnly: boolean = laid.success && !isResumed && timed.demand === undefined &&
-    timed.begin === 0 && timed.cut === null && timed.requests.length === 0 &&
+  const fixed: boolean = keyed && timed.staging.bodies.every((body) => body.fixed);
+  const joinFixed: boolean = fixed && timed.steps.length > 1;
+  const owners = keyed && laid.success && timed.requests.length === 0 &&
     timed.open.length === 0 && !timed.touches?.length && !timed.struck?.size &&
     timed.ways.length === 0 && timed.rates.length === 0 && timed.tracks.length === 0 &&
     timed.curved.length === 0 && state.wanted.length === 0 &&
-    timed.passes.canPlayBase?.(timed.staging, declared.passes.checkBase) === true &&
-    (joinFixed || timed.steps.every(({ after, runs, stretches }) =>
-      after.length === 0 && runs.length === 0 &&
-      stretches.every(({ from, to }) => from === 0 && to === 1))) &&
-    (joinFixed || timed.staging.bodies.every(({ fixed }) => fixed) || hasIndependentRoot(timed)) &&
-    strikesAt(timed).size === 0;
-  const isJoined: boolean = joinFixed || (baseOnly && timed.steps.length > 1);
-  // Only the keyed body can ask for more time. Keep its original step number
-  // and duration key even when its stationary neighbours share the check.
-  const actorStep: number = isJoined && !joinFixed
-    ? timed.staging.bodies.findIndex(({ fixed }) => !fixed)
-    : -1;
+    timed.passes.canPlayBase?.(timed.staging, declared.passes.checkBase) === true
+    ? baseSteps(timed, fixed)
+    : null;
+  const baseOnly: boolean = owners !== null && strikesAt(timed).size === 0;
+  // Independent movers can share the laid curves but each keeps its own
+  // correction rounds and duration key. Only inert neighbours join a mover.
+  const actorStep: number = baseOnly && owners?.length === 1 && timed.steps.length > 1 ? owners[0]! : -1;
+  const isJoined: boolean = joinFixed || actorStep >= 0;
   if (isJoined)
     timed = { ...timed, steps: [{
       stretches: timed.steps.flatMap((step) => step.stretches),
@@ -864,35 +857,52 @@ export function playSteps(
   }
 }
 
-/** A stationary starting frame can supply a keyed root only for a whole independent play. */
-function hasIndependentRoot(timed: ITimed): boolean {
-  const { staging, steps, schedule } = timed;
-  const { bodies } = staging;
-  const { seconds } = schedule;
-  // A root section labels each phase by its midpoint. Check the actual
-  // declaration and key endpoints too, including offsets within that phase.
-  let found: boolean = false;
-  for (const { statement, from, to, moments } of staging.statements) {
-    if (statement.type === "instant") continue;
-    if (found || statement.type !== "base" || !statement.root) return false;
-    const first: number = 2 + statement.keys.length;
-    const last: number = first + statement.root.keys.length - 1;
-    if (seconds[from] !== seconds[0] || seconds[to] !== seconds[1] ||
-        seconds[moments[first]!] !== seconds[0] || seconds[moments[last]!] !== seconds[1]) return false;
-    found = true;
+/**
+ * Original steps that own moving roots, or null if any step needs the ordinary passes.
+ * @reference [MovieSceneCompiledDataManager](https://github.com/EpicGames/UnrealEngine/blob/5.8/Engine/Source/Runtime/MovieScene/Private/Compilation/MovieSceneCompiledDataManager.cpp)
+ *   Keep ordered evaluation groups separate where work must finish before the next group.
+ */
+function baseSteps(timed: ITimed, fixed: boolean): number[] | null {
+  const { staging: { bodies, statements }, steps, schedule: { seconds } } = timed;
+  for (const body of bodies) {
+    if (body.from !== 0 || body.to !== 1 || body.pickup !== undefined || body.simulates?.length ||
+        body.fittings?.length || body.layers?.length || body.settles || body.start?.in.type !== "fixed") return null;
+    const origin = body.start.in.body;
+    if (origin !== -1 && (body.fixed || !bodies[origin]?.fixed)) return null;
+    if (!fixed && body.fixed && (body.rig.coordinates.length || body.rig.rig.relations?.length)) return null;
   }
-  if (!found) return false;
-  const sections: ReturnType<typeof rootSections> = rootSections(timed, true);
-  // Require one complete stretch and one root giver per body, in declaration
-  // order, so the joined clearance look covers the same spans as the final one.
-  return steps.length === bodies.length && sections.length === bodies.length &&
-    steps.every(({ stretches }, body) => {
-      const section: (typeof sections)[number] = sections[body]!;
-      return stretches.length === 1 && stretches[0]!.body === body &&
-        section.body === body && section.holder === -1 && section.depth === 0 &&
-        section.interval.start === schedule.seconds[0] && section.interval.end === schedule.seconds[1] &&
-        section.by === (bodies[body]!.fixed ? "rest" : "base");
-    });
+  const roots = new Set<number>();
+  for (const { statement, bodies: members, from, to, moments } of statements) {
+    if (statement.type !== "base") continue;
+    const { root } = statement;
+    if (root?.in && root.in.type !== "world") return null;
+    if (fixed) continue;
+    const body = members[0]!;
+    if (!root || bodies[body]!.fixed || roots.has(body)) return null;
+    // A phase midpoint alone cannot prove coverage of offset keys.
+    const first = 2 + statement.keys.length;
+    if (seconds[from] !== seconds[0] || seconds[to] !== seconds[1] ||
+        seconds[moments[first]!] !== seconds[0] ||
+        seconds[moments[first + root.keys.length - 1]!] !== seconds[1]) return null;
+    roots.add(body);
+  }
+  if (fixed) return [];
+  const sections = rootSections(timed, true);
+  if (steps.length !== bodies.length || sections.length !== bodies.length) return null;
+  const owners: number[] = [];
+  for (const [step, { stretches }] of steps.entries()) {
+    if (stretches.length !== 1) return null;
+    const { body } = stretches[0]!;
+    const section = sections[body]!;
+    if (section.body !== body || section.holder !== -1 || section.depth !== 0 ||
+        section.interval.start !== seconds[0] || section.interval.end !== seconds[1] ||
+        section.by !== (bodies[body]!.fixed ? "rest" : "base")) return null;
+    if (!bodies[body]!.fixed) {
+      if (!roots.delete(body)) return null;
+      owners.push(step);
+    }
+  }
+  return roots.size === 0 ? owners : null;
 }
 
 /** From where steps are played, with what those before have made. */

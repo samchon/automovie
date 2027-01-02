@@ -105,6 +105,37 @@ test.each(["moving", "following", "simultaneous", "partial", "shortKeys"] as con
   assert.deepEqual(read(staging, true, true), ordinary);
 });
 
+test.each(["world", "stationary", "following", "shortKeys", "limited"] as const)(
+  "a second keyed mover preserves separate clocks and findings with a %s start or constraint",
+  (kind) => {
+    const source: IAutoMovieStaging = walk(kind === "world" ? "stationary" : kind);
+    const keys: IAutoMovieStagingBase | undefined = source.statements.find(
+      (statement) => statement.type === "base",
+    );
+    assert.ok(keys);
+    const staging: IAutoMovieStaging = {
+      ...source,
+      bodies: [
+        ...(kind === "world"
+          ? [placeBody("actor", createRowRig("roller", ["hinge"]), { place: place(2) })]
+          : source.bodies),
+        placeBody("spindle", createRowRig("axle", ["hinge"]), { place: place(5) }),
+      ],
+      // Reverse the order of declarations relative to the bodies. The second
+      // body has its own full root even if the first follows a frame or stops early.
+      statements: [
+        { ...keys, id: "spindleKeys", body: "spindle", root: {
+          keys: keys.keys.map(({ at }, index) => ({ at, place: place(-index) })),
+        } },
+        ...source.statements,
+      ],
+    };
+    const ordinary: IRead = read(staging, true, false, kind !== "limited");
+    assert.ok(ordinary.checks > 1);
+    assert.deepEqual(read(staging, true, true, kind !== "limited"), ordinary);
+  },
+);
+
 test("a missed acceleration limit keeps the actor's clock, rounds and ordered findings", () => {
   const staging: IAutoMovieStaging = walk("limited");
   const ordinary: IRead = read(staging, true, false, false);

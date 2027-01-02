@@ -100,6 +100,27 @@ test("a fixed world start carries alternating keyed swings without target, mass 
     assert.equal(body.values[0], turn);
     assert.equal(body.values[1], turn === 0 ? 0 : -turn);
   }
+  const pair = {
+    ...staging,
+    bodies: [placeBody("north", row, { place: place(2) }), placeBody("south", row, { place: place(-2) })],
+    statements: [
+      ...staging.statements.slice(0, 2),
+      ...["south", "north"].map((body, index) => baseOf(body + "Base", body, during, keys, {
+        root: { keys: keys.map(({ at }, i) => ({ at, place: place((index ? 1 : -1) * i / 8) })) },
+      })),
+    ],
+  };
+  const separate = play(pair, false);
+  const grouped = play(pair, true);
+  assert.ok(separate.plans > 0);
+  assert.equal(grouped.plans, 0);
+  assert.ok(grouped.calls.checked >= 2);
+  assert.equal(grouped.calls.checked, separate.calls.checked);
+  assert.equal(grouped.calls.mass, 0);
+  assert.equal(grouped.calls.pose, 0);
+  assert.deepEqual(grouped.motion, separate.motion);
+  assert.deepEqual(grouped.findings, separate.findings);
+  assert.deepEqual(grouped.warnings, separate.warnings);
   const constrained = play({
     ...staging,
     bodies: [...staging.bodies, placeBody("barrier", box, { place: place(8) }, true)],
