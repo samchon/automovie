@@ -298,11 +298,10 @@ test("a second look reads each contact once for all bodies that stand", (): void
   assert.equal(visits, count);
 });
 
-test("editing either of two independent translations to 1.30 m rechecks only its support", () => {
-  const input = checkInput(2, [seat, { ...seat, id: "other", b: onBody("load1", "face") }]);
-  // Both loads pass through the middle of the floor at 1.5 s. The floor
-  // bears them from 1 to 2 s, within 0.163 m of its centre on either path.
-  const travel = (a: number, b: number): AutoMovieKinematicsBaseChecking.IProps => ({
+/** Both loads cross the centre of the floor at 1.5 s, halfway through contact. */
+function translations(contact: IAutoMovieStagingRelation) {
+  const input = checkInput(2, [contact, { ...contact, id: "other", b: onBody("load1", "face") }]);
+  return (a: number, b: number): AutoMovieKinematicsBaseChecking.IProps => ({
     ...input,
     pieces: input.pieces.map((one) => {
       if (one.body === 0) return one;
@@ -312,6 +311,36 @@ test("editing either of two independent translations to 1.30 m rechecks only its
       return { ...one, place: lineCurve("place", 0, 4, [-3 * distance / 8, y, z], [5 * distance / 8, y, z]) };
     }),
   });
+}
+
+test("a planted patch keeps its first edge as each translating load tips past it", () => {
+  const travel = translations(seat);
+  for (const distances of [[1.3, 1.3], [1.25, 1.3], [1.3, 1.25]] as const) {
+    const props = travel(distances[0], distances[1]);
+    const answers = acceptStaged(readSupports(props, keepAnswers(props), prepareHeldReads(props)));
+    const groups = answers.filter(({ asked }) => asked?.name.startsWith("1/"));
+    assert.deepEqual(groups.map(({ asked }) => asked!.name), ["1/1", "1/2"]);
+    for (const [index, group] of groups.entries()) {
+      assert.deepEqual(group.untested, []);
+      assert.equal(group.violations.length, 1);
+      const miss = group.violations[0]!;
+      assert.equal(miss.interval.end, 2);
+      assert.equal(miss.worst, 2);
+      const witness = group.parts?.flatMap(({ faults }) => faults).at(-1)?.remains.reserve;
+      assert.equal(witness?.second, 2);
+      assert.equal(witness?.side, "left");
+      // At 1 s the right edge is 0.5 - d/8. At 2 s the 2 kg offset
+      // puts the centre of the 10 kg load at d/8 + 0.2.
+      const reserve = 0.5 - distances[index]! / 4 - 0.2;
+      assert.ok(miss.remains.value < 0);
+      assert.ok(Math.abs(miss.remains.value - reserve) <= props.staging.staging.tolerance.distance);
+    }
+  }
+});
+
+test("editing either of two independent translations to 1.30 m rechecks only its support", () => {
+  // Constant speed requires free travel along x without a friction force.
+  const travel = translations({ ...seat, hold: { x: { type: "open" } }, friction: 0 });
   const final = travel(1.3, 1.3);
   const read = (last: AutoMovieKinematicsBaseChecking.ILast | null) => {
     const props = { ...final, last };
