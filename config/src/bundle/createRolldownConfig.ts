@@ -15,7 +15,7 @@ export function createRolldownConfig(): IRolldownConfig {
   };
 }
 
-interface IRolldownConfig {
+export interface IRolldownConfig {
   readonly input: Readonly<Record<string, string>>;
   readonly external: (id: string) => boolean;
   readonly output: IRolldownOutput;
