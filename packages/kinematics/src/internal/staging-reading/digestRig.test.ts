@@ -137,4 +137,82 @@ describe("digestRig", (): void => {
     assert.deepEqual(nested, expectedLarge);
     assert.deepEqual(digestRig(small), expectedSmall);
   });
+
+  test("computes digest and structure in a single rig pass across multi-link and >8 KiB drawn rigs", (): void => {
+    let solidsReads: number = 0;
+    const makeLink = (id: string, drawn: number | undefined, vertices: number) => {
+      const solids: IAutoMovieRig["links"][number]["solids"] = vertices > 0
+        ? [
+            {
+              kind: "mesh",
+              id: `${id}-hull`,
+              material: "default",
+              transform: {
+                position: { x: 0, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+              positions: Float64Array.from({ length: vertices * 3 }, (_, i) => i * 0.25),
+              indices: Uint32Array.of(0, 1, 2),
+              closed: false,
+            },
+          ]
+        : [];
+      return {
+        id,
+        mass: null,
+        get solids() {
+          ++solidsReads;
+          return solids;
+        },
+        ...(drawn !== undefined ? { drawn } : {}),
+      };
+    };
+
+    const withDrawn: IAutoMovieRig = {
+      type: "rig",
+      id: "multi-drawn",
+      links: [
+        makeLink("root", 0.02, 512),
+        makeLink("mid", undefined, 256),
+        makeLink("tip", 0.15, 512),
+      ],
+      joints: [],
+    };
+    const withoutDrawn: IAutoMovieRig = {
+      type: "rig",
+      id: "multi-drawn",
+      links: [
+        makeLink("root", undefined, 512),
+        makeLink("mid", undefined, 256),
+        makeLink("tip", undefined, 512),
+      ],
+      joints: [],
+    };
+
+    solidsReads = 0;
+    const resDrawn = digestRig(withDrawn);
+    // Single-pass encoding must read each link's `solids` exactly once even when producing both digest and structure.
+    assert.equal(solidsReads, 3);
+
+    solidsReads = 0;
+    const resPlain = digestRig(withoutDrawn);
+    assert.equal(solidsReads, 3);
+
+    assert.equal(resPlain.structure, undefined);
+    assert.ok(resDrawn.structure !== undefined);
+    assert.notEqual(resDrawn.digest, resPlain.digest);
+    assert.equal(resDrawn.structure, resPlain.digest);
+
+    // Re-entrant call inside a drawn rig getter keeps both digest and structure isolated.
+    let nestedDrawn: ReturnType<typeof digestRig> | undefined;
+    const reentrantDrawn: IAutoMovieRig = {
+      ...withDrawn,
+      get id(): string {
+        nestedDrawn = digestRig(makeRig({ id: "inner", drawn: 0.05 }));
+        return "multi-drawn";
+      },
+    };
+    assert.deepEqual(digestRig(reentrantDrawn), resDrawn);
+    assert.deepEqual(nestedDrawn, digestRig(makeRig({ id: "inner", drawn: 0.05 })));
+  });
 });

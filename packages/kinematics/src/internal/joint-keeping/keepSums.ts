@@ -56,7 +56,7 @@ export function keepSums(
     // A large ratio may overflow an otherwise representable driving curve.
     if (curve.coefficients.some(AutoMovieGeometryMath.overflowsBinary64)) continue;
     const before = joints.coordinates[follower];
-    const value = before ? readKnot(before, interval.start, "right").value[0]! : joints.still[follower]!;
+    const value = before ? readKnot.scalarValue(before, interval.start, "right") : joints.still[follower]!;
     const first = readKnot(curve, interval.start, "right");
     if (Math.abs(first.value[0]! - value) > coordinateTolerance(rig, follower, tolerance)) continue;
     if (start && statedStart(staging, body, follower).rate && first.rate[0] !== start.rates[follower]) continue;

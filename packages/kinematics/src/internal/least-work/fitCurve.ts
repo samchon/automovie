@@ -88,13 +88,24 @@ export function fitCurve(
     const found: ICurveKnot | string = read(second, side);
     return typeof found === "string" ? found : align(found, against);
   };
+  const width: number = kind === "scalar" ? 1 : kind === "place" ? 3 : 4;
+  const compareVal: Float64Array = new Float64Array(width);
+  const compareRate: Float64Array = new Float64Array(width);
   /** Compare a reading with a piece. */
   const compare = (piece: IAutoMovieStagedCurve, knot: ICurveKnot): IReading => {
-    const { value, rate }: ICurveKnot = readKnot(piece, knot.second, "right");
+    readKnot.into(piece, knot.second, "right", compareVal, compareRate);
+    let missSq: number = 0;
+    let driftSq: number = 0;
+    for (let c: number = 0; c < width; ++c) {
+      const dv: number = compareVal[c]! - knot.value[c]!;
+      const dr: number = compareRate[c]! - knot.rate[c]!;
+      missSq += dv * dv;
+      driftSq += dr * dr;
+    }
     return {
       knot,
-      miss: lengthOf(value.map((one: number, c: number): number => one - knot.value[c]!)),
-      drift: lengthOf(rate.map((one: number, c: number): number => one - knot.rate[c]!)),
+      miss: Math.sqrt(missSq),
+      drift: Math.sqrt(driftSq),
     };
   };
   /** Whether the four numbers of an attitude surely keep their sign over some seconds. Others have none. */

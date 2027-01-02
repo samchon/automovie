@@ -65,7 +65,7 @@
 - Solving: Only unmet geometric targets, joint limits, and requested clearances invoke `PoseSolve` (`stateProblem`/`readState` with zero mass/support rows), with zero dynamics starts, zero physics fallbacks, and zero weighing.
 - Decomposition: Legs and steps split by `orderStretches` and `neededSteps` so independent bodies compile separately without mass or loose coupling.
 - Bounds: Round limits, time tolerances, and pose tolerances bound work strictly without relaxing tolerances; conflicts and exhausted budgets are reported explicitly.
-- Simplification: `purePhasePose` and keyed shortcuts bypass unnecessary checks; `looks` and `independent` reuse unchanged step results; demand filters unread bodies.
+- Simplification: `purePhasePose` and keyed shortcuts bypass unnecessary initial `playMovement` compositions, `baseSteps` scans, and checks; `looks` and `independent` reuse unchanged step results; demand filters unread bodies.
 - Approximation: Curve and pose fits are tolerance-bounded and report `undecided` when unproved.
 
 - satisfied: true

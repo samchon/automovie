@@ -217,7 +217,7 @@ export function followCouplings(
       left.delete(next);
       const starts = ([, own]: IFollowed[number]): number => (own instanceof Float64Array
         ? own[0]!
-        : readKnot(own, life.start, "right").value[0]!);
+        : readKnot.scalarValue(own, life.start, "right"));
       const agrees: boolean = followed.every((part): boolean =>
         !statedStart(staging, body, part[0]).value || Math.abs(starts(part) - joints.still[part[0]]!) <= near(part[0]));
       if (agrees)

@@ -6,7 +6,6 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
-import type { ICurveKnot } from "./ICurveKnot";
 import { foldCurve } from "./foldCurve";
 import { followLed } from "./followLed";
 import { pushCurve } from "./pushCurve";
@@ -79,11 +78,10 @@ export function followRange(
   // A greater sum is a greater value only with a factor above 0.
   const isLow: boolean = (bound === least) === (own > 0);
   const curve: IAutoMovieStagedCurve | null = joints.coordinates[follower]!;
-  const begin: ICurveKnot = curve === null
-    ? { second: interval.start, value: [joints.still[follower]!], rate: [0] }
-    : readKnot(curve, interval.start, "right");
-  const value: number = begin.value[0]!;
-  const first: number = readKnot(laid, interval.start, "right").value[0]!;
+  const value: number = curve === null
+    ? joints.still[follower]!
+    : readKnot.scalarValue(curve, interval.start, "right");
+  const first: number = readKnot.scalarValue(laid, interval.start, "right");
   const other: number = isLow ? first + slack : first - slack;
   if (Math.min(Math.abs(value - first), Math.abs(value - other)) > near)
     return null;

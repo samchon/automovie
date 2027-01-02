@@ -73,30 +73,56 @@ function joinKeys(
       }),
     );
   } else {
-    const seconds: number[] = keys.map(({ second }: IBaseKey): number => second);
-    const rates: number[][] = keys[0]!.value.map(
-      (_: number, c: number): number[] =>
-        keyedRates(
-          seconds,
-          keys.map(({ value }: IBaseKey): number => value[c]!),
-          keys.map(({ rate }: IBaseKey, index: number): number | null =>
-            rate !== null
-              ? rate[c]!
-              : index === 0
-                ? from[c]!
-                : index === keys.length - 1
-                  ? 0
-                  : null,
-          ),
-        ),
-    );
-    knots = keys.map(
-      ({ second, value }: IBaseKey, index: number): ICurveKnot => ({
-        second,
-        value,
-        rate: rates.map((row: number[]): number => row[index]!),
-      }),
-    );
+    const n: number = keys.length;
+    const width: number = keys[0]!.value.length;
+    const seconds: number[] = new Array<number>(n);
+    for (let i: number = 0; i < n; ++i) seconds[i] = keys[i]!.second;
+    if (width === 1) {
+      const vals: number[] = new Array<number>(n);
+      const stated: (number | null)[] = new Array<number | null>(n);
+      for (let i: number = 0; i < n; ++i) {
+        const key: IBaseKey = keys[i]!;
+        vals[i] = key.value[0]!;
+        stated[i] = key.rate !== null
+          ? key.rate[0]!
+          : i === 0
+            ? from[0]!
+            : i === n - 1
+              ? 0
+              : null;
+      }
+      const row: number[] = keyedRates(seconds, vals, stated);
+      knots = new Array<ICurveKnot>(n);
+      for (let i: number = 0; i < n; ++i) {
+        const key: IBaseKey = keys[i]!;
+        knots[i] = { second: key.second, value: key.value, rate: [row[i]!] };
+      }
+    } else {
+      const rates: number[][] = new Array<number[]>(width);
+      for (let c: number = 0; c < width; ++c) {
+        const vals: number[] = new Array<number>(n);
+        const stated: (number | null)[] = new Array<number | null>(n);
+        for (let i: number = 0; i < n; ++i) {
+          const key: IBaseKey = keys[i]!;
+          vals[i] = key.value[c]!;
+          stated[i] = key.rate !== null
+            ? key.rate[c]!
+            : i === 0
+              ? from[c]!
+              : i === n - 1
+                ? 0
+                : null;
+        }
+        rates[c] = keyedRates(seconds, vals, stated);
+      }
+      knots = new Array<ICurveKnot>(n);
+      for (let i: number = 0; i < n; ++i) {
+        const key: IBaseKey = keys[i]!;
+        const knotRate: number[] = new Array<number>(width);
+        for (let c: number = 0; c < width; ++c) knotRate[c] = rates[c]![i]!;
+        knots[i] = { second: key.second, value: key.value, rate: knotRate };
+      }
+    }
   }
   const way: IAutoMovieStagedCurve | null = knots.length > 1
     ? write

@@ -155,6 +155,7 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
 
   // Resolve articulated chains on the actual rig and measure their rest site locations in supportStart.
   const chains = new Map<string, solveTwoBoneIK.IResolvedChain>();
+  const qScratch: Float64Array = new Float64Array(4);
   const startFrames: Float64Array = sweepFrames(
     rig,
     { body, root: startRoot, values: restValues, velocity: null, rates: null },
@@ -162,9 +163,39 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
     false,
     false,
   ).frames;
-  const siteRestInSupport = new Map<string, IAutoMovieRigidTransform>();
+  let resolveContext: solveTwoBoneIK.IResolveContext | undefined;
+  if (phasePose.chains.length > 0) {
+    const pureRestValues: Float64Array = Float64Array.from(rig.coordinates, ({ rest }) => rest);
+    const sameAsStart: boolean =
+      startRoot.position.x === 0 &&
+      startRoot.position.y === 0 &&
+      startRoot.position.z === 0 &&
+      startRoot.rotation.x === 0 &&
+      startRoot.rotation.y === 0 &&
+      startRoot.rotation.z === 0 &&
+      startRoot.rotation.w === 1 &&
+      pureRestValues.every((v, idx) => Object.is(v, restValues[idx]));
+    const restFrames: Float64Array = sameAsStart
+      ? startFrames
+      : sweepFrames(
+          rig,
+          { body: 0, root: UNMOVED, values: pureRestValues, velocity: null, rates: null },
+          null,
+          false,
+          false,
+        ).frames;
+    resolveContext = {
+      linkIndex: linkIndexById,
+      coupledFollowers,
+      restValues: pureRestValues,
+      restFrames,
+      qScratch,
+    };
+  }
+  const siteRestByChain = new Map<string, Map<string, IAutoMovieRigidTransform>>();
   const sitePatchCorners = new Map<string, readonly IAutoMovieVector3[]>();
   const hipOffsetInRoot = new Map<string, IAutoMovieVector3>();
+  const plantedStation = new Map<string, IAutoMovieVector3>();
   const invStartRoot: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(startRoot);
 
   const declaredSites = rig.rig.sites ?? [];
@@ -180,7 +211,11 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
 
   for (let i: number = 0; i < phasePose.chains.length; ++i) {
     const spec = phasePose.chains[i]!;
-    const resolved: solveTwoBoneIK.IResolvedChain | null = solveTwoBoneIK.resolveChain(rig, spec);
+    const resolved: solveTwoBoneIK.IResolvedChain | null = solveTwoBoneIK.resolveChain(
+      rig,
+      spec,
+      resolveContext,
+    );
     if (resolved === null) {
       findings.push(
         stagedFinding("AutoMovieKinematicsBaseLaying.lay", {
@@ -197,24 +232,22 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
     const upperPos: IAutoMovieVector3 = readPos(startFrames, resolved.upperLink);
     hipOffsetInRoot.set(spec.upper, transformPoint(invStartRoot, upperPos));
     const endStart: IAutoMovieRigidTransform = readFrame(startFrames, resolved.endLink);
+    let bySite: Map<string, IAutoMovieRigidTransform> | undefined = siteRestByChain.get(spec.upper);
+    if (bySite === undefined) {
+      bySite = new Map<string, IAutoMovieRigidTransform>();
+      siteRestByChain.set(spec.upper, bySite);
+    }
     for (const [siteId, localTf] of resolved.sites) {
       const worldSite: IAutoMovieRigidTransform = composeTf(
         endStart,
         localTf,
       );
-      siteRestInSupport.set(
-        `${spec.upper}:${siteId}`,
-        composeTf(invSupportStart, worldSite),
-      );
+      const inSupport: IAutoMovieRigidTransform = composeTf(invSupportStart, worldSite);
+      bySite.set(siteId, inSupport);
     }
-  }
-
-  // Track each chain's planted station in support coordinates.
-  const plantedStation = new Map<string, IAutoMovieVector3>();
-  for (const chainId of chains.keys()) {
-    const firstSite: string = phasePose.chains.find((c) => c.upper === chainId)!.sites[0]!;
-    const restSite: IAutoMovieRigidTransform | undefined = siteRestInSupport.get(`${chainId}:${firstSite}`);
-    if (restSite !== undefined) plantedStation.set(chainId, restSite.position);
+    const firstSite: string = spec.sites[0]!;
+    const restSite: IAutoMovieRigidTransform | undefined = bySite.get(firstSite);
+    if (restSite !== undefined) plantedStation.set(spec.upper, restSite.position);
   }
 
   // Collect ordered timeline entries: initial state at interval.start followed by expanded keys.
@@ -317,7 +350,7 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
     for (const t of key.targets) {
       if (t.elevation !== undefined && t.elevation !== 0) hasUnevenElevation = true;
       if (t.mode === "plant" || t.mode === "reach") {
-        const restSite = siteRestInSupport.get(`${t.chain}:${t.site}`);
+        const restSite = siteRestByChain.get(t.chain)?.get(t.site);
         const basePos: IAutoMovieVector3 = restSite?.position ?? ZERO_VEC;
         const advanceZ: number = t.progress === undefined
           ? 0
@@ -369,7 +402,7 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
     const targets: IResolvedTarget[] = [];
     if (key.targets !== undefined) {
       for (const t of key.targets) {
-        const restSite = siteRestInSupport.get(`${t.chain}:${t.site}`);
+        const restSite = siteRestByChain.get(t.chain)?.get(t.site);
         const basePos: IAutoMovieVector3 = restSite?.position ?? ZERO_VEC;
         let localPos: IAutoMovieVector3;
         if (t.mode === "plant") {
@@ -533,15 +566,18 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
     );
     const targetCount: number = spec.targets.length;
     const siteWorldPositions: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(targetCount);
+    const resolvedTargets: (solveTwoBoneIK.IResolvedChain | undefined)[] = new Array(targetCount);
     let leftCap: number = 0;
     let leftXSum: number = 0;
     let leftCount: number = 0;
     let rightCap: number = 0;
     let rightXSum: number = 0;
     let rightCount: number = 0;
+    let unrolledCappedY: number = desiredRootWorld.position.y;
     for (let i: number = 0; i < targetCount; ++i) {
       const t = spec.targets[i]!;
       const resolved = chains.get(t.chain);
+      resolvedTargets[i] = resolved;
       if (resolved === undefined) continue;
       const hipLocal: IAutoMovieVector3 = hipOffsetInRoot.get(t.chain) ?? ZERO_VEC;
       const hipWorldOffset: IAutoMovieVector3 = rotateVec(desiredRootWorld.rotation, hipLocal);
@@ -555,11 +591,16 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
         desiredRootWorld.position,
         {
           hipOffset: hipWorldOffset,
-          target: AutoMovieGeometryVector3.subtract(siteWorldPos, ankleOffset),
+          target: {
+            x: siteWorldPos.x - ankleOffset.x,
+            y: siteWorldPos.y - ankleOffset.y,
+            z: siteWorldPos.z - ankleOffset.z,
+          },
           reach: resolved.upperLength + resolved.lowerLength,
         },
         effMargin,
       );
+      unrolledCappedY = softminCeiling.softmin(unrolledCappedY, capY, effRadius);
       if (hipLocal.x > 1e-4) {
         leftCap = leftCount === 0 ? capY : softminCeiling.softmin(leftCap, capY, effRadius);
         leftXSum += hipLocal.x;
@@ -600,33 +641,42 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
       }
     }
 
-    reachesScratch.length = 0;
-    for (let i: number = 0; i < targetCount; ++i) {
-      const t = spec.targets[i]!;
-      const resolved = chains.get(t.chain);
-      if (resolved === undefined) continue;
-      const hipLocal: IAutoMovieVector3 = hipOffsetInRoot.get(t.chain) ?? ZERO_VEC;
-      const hipWorldOffset: IAutoMovieVector3 = rotateVec(rolledRootRot, hipLocal);
-      const siteWorldPos: IAutoMovieVector3 = siteWorldPositions[i]!;
-      const siteTf = resolved.sites.get(t.site);
-      const ankleOffset: IAutoMovieVector3 = siteTf === undefined
-        ? ZERO_VEC
-        : rotateVec(rolledRootRot, siteTf.position);
-      reachesScratch.push({
-        hipOffset: hipWorldOffset,
-        target: AutoMovieGeometryVector3.subtract(siteWorldPos, ankleOffset),
-        reach: resolved.upperLength + resolved.lowerLength,
-      });
+    let cappedY: number;
+    if (rolledRootRot === desiredRootWorld.rotation) {
+      cappedY = unrolledCappedY;
+    } else {
+      reachesScratch.length = 0;
+      for (let i: number = 0; i < targetCount; ++i) {
+        const resolved = resolvedTargets[i];
+        if (resolved === undefined) continue;
+        const t = spec.targets[i]!;
+        const hipLocal: IAutoMovieVector3 = hipOffsetInRoot.get(t.chain) ?? ZERO_VEC;
+        const hipWorldOffset: IAutoMovieVector3 = rotateVec(rolledRootRot, hipLocal);
+        const siteWorldPos: IAutoMovieVector3 = siteWorldPositions[i]!;
+        const siteTf = resolved.sites.get(t.site);
+        const ankleOffset: IAutoMovieVector3 = siteTf === undefined
+          ? ZERO_VEC
+          : rotateVec(rolledRootRot, siteTf.position);
+        reachesScratch.push({
+          hipOffset: hipWorldOffset,
+          target: {
+            x: siteWorldPos.x - ankleOffset.x,
+            y: siteWorldPos.y - ankleOffset.y,
+            z: siteWorldPos.z - ankleOffset.z,
+          },
+          reach: resolved.upperLength + resolved.lowerLength,
+        });
+      }
+      cappedY = reachesScratch.length > 0
+        ? softminCeiling(
+            desiredRootWorld.position.y,
+            reachesScratch,
+            desiredRootWorld.position,
+            effRadius,
+            effMargin,
+          )
+        : desiredRootWorld.position.y;
     }
-    const cappedY: number = reachesScratch.length > 0
-      ? softminCeiling(
-          desiredRootWorld.position.y,
-          reachesScratch,
-          desiredRootWorld.position,
-          effRadius,
-          effMargin,
-        )
-      : desiredRootWorld.position.y;
     const finalRootWorld: IAutoMovieRigidTransform =
       cappedY === desiredRootWorld.position.y && rolledRootRot === desiredRootWorld.rotation
         ? desiredRootWorld
@@ -641,12 +691,12 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
 
     // Solve each chain analytically via closed-form 2-bone IK.
     for (let i: number = 0; i < targetCount; ++i) {
-      const t = spec.targets[i]!;
-      const resolved = chains.get(t.chain);
+      const resolved = resolvedTargets[i];
       if (resolved === undefined) continue;
+      const t = spec.targets[i]!;
       const siteWorldPos: IAutoMovieVector3 = siteWorldPositions[i]!;
       const restSiteRot: IAutoMovieQuaternion =
-        siteRestInSupport.get(`${t.chain}:${t.site}`)?.rotation ?? startInSupport.rotation;
+        siteRestByChain.get(t.chain)?.get(t.site)?.rotation ?? startInSupport.rotation;
       let siteWorldRot: IAutoMovieQuaternion;
       if (t.yawDeg === 0 && t.pitchDeg === 0 && t.rollDeg === 0) {
         siteWorldRot = AutoMovieGeometryQuaternion.normalize(
@@ -670,6 +720,7 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
         position: siteWorldPos,
         rotation: siteWorldRot,
         skipVerify: true,
+        qScratch,
       });
     }
 
@@ -763,7 +814,7 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
           const resolved = chains.get(ta.chain);
           if (resolved !== undefined) {
             const restSiteRot: IAutoMovieQuaternion =
-              siteRestInSupport.get(`${ta.chain}:${ta.site}`)?.rotation ?? startInSupport.rotation;
+              siteRestByChain.get(ta.chain)?.get(ta.site)?.rotation ?? startInSupport.rotation;
             const midYaw: number = 0.5 * (ta.yawDeg + tb.yawDeg);
             const midPitch: number = 0.5 * (ta.pitchDeg + tb.pitchDeg);
             const midRoll: number = 0.5 * (ta.rollDeg + tb.rollDeg);
@@ -849,6 +900,7 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
           cubicRoot,
           cubicValsScratch,
           check.resolved.full,
+          qScratch,
         );
         const siteActualTf: IAutoMovieRigidTransform = check.siteTf === undefined
           ? endFrame
@@ -934,59 +986,87 @@ export function fitPhasePose(props: fitPhasePose.IProps): fitPhasePose.IResult {
 
   // Emit standard IBaseUse records for coordinates and root so layTrack/layRoot fold into cubics.
   const pace = { type: "keyed" as const };
-  const placeKeys: IBaseKey[] = [];
-  const attitudeKeys: IBaseKey[] = [];
-  const coordKeys = new Map<number, IBaseKey[]>();
-  for (const c of allWrittenCoords) coordKeys.set(c, []);
+  const sampleCount: number = finalSamples.length;
+  const writesRoot: boolean = phasePose.writesRoot && sampleCount > 0;
+  const placeKeys: IBaseKey[] = writesRoot ? new Array<IBaseKey>(sampleCount) : [];
+  const attitudeKeys: IBaseKey[] = writesRoot ? new Array<IBaseKey>(sampleCount) : [];
+  const coordCount: number = writtenCoordList.length;
+  const coordKeyArrays: IBaseKey[][] = new Array<IBaseKey[]>(coordCount);
+  for (let k: number = 0; k < coordCount; ++k) {
+    coordKeyArrays[k] = new Array<IBaseKey>(sampleCount);
+  }
 
-  for (let i: number = 0; i < finalSamples.length; ++i) {
+  let prevQx: number = 0;
+  let prevQy: number = 0;
+  let prevQz: number = 0;
+  let prevQw: number = 1;
+  for (let i: number = 0; i < sampleCount; ++i) {
     const s: ISolvedSample = finalSamples[i]!;
-    if (phasePose.writesRoot) {
-      placeKeys.push({
-        second: s.second,
-        value: [s.root.position.x, s.root.position.y, s.root.position.z],
-        rate: s.rootRate === undefined ? null : [s.rootRate.x, s.rootRate.y, s.rootRate.z],
-      });
-      const q: number[] = [s.root.rotation.x, s.root.rotation.y, s.root.rotation.z, s.root.rotation.w];
-      const prev: readonly number[] = attitudeKeys.at(-1)?.value ?? q;
-      const sign: number = q[0]! * prev[0]! + q[1]! * prev[1]! + q[2]! * prev[2]! + q[3]! * prev[3]! < 0
+    const second: number = s.second;
+    if (writesRoot) {
+      const rp: IAutoMovieVector3 = s.root.position;
+      const rr: IAutoMovieVector3 | undefined = s.rootRate;
+      placeKeys[i] = {
+        second,
+        value: [rp.x, rp.y, rp.z],
+        rate: rr === undefined ? null : [rr.x, rr.y, rr.z],
+      };
+      const rq: IAutoMovieQuaternion = s.root.rotation;
+      const qx: number = rq.x;
+      const qy: number = rq.y;
+      const qz: number = rq.z;
+      const qw: number = rq.w;
+      const sign: number = i > 0 && qx * prevQx + qy * prevQy + qz * prevQz + qw * prevQw < 0
         ? -1
         : 1;
-      attitudeKeys.push({
-        second: s.second,
-        value: [sign * q[0]!, sign * q[1]!, sign * q[2]!, sign * q[3]!],
+      const sx: number = sign * qx;
+      const sy: number = sign * qy;
+      const sz: number = sign * qz;
+      const sw: number = sign * qw;
+      prevQx = sx;
+      prevQy = sy;
+      prevQz = sz;
+      prevQw = sw;
+      attitudeKeys[i] = {
+        second,
+        value: [sx, sy, sz, sw],
         rate: null,
-      });
+      };
     }
-    for (const c of allWrittenCoords) {
-      const rate: number | undefined = s.rates.get(c);
-      coordKeys.get(c)!.push({
-        second: s.second,
-        value: [s.values[c]!],
+    const vals: Float64Array = s.values;
+    const ratesMap: ReadonlyMap<number, number> = s.rates;
+    const hasRates: boolean = ratesMap.size > 0;
+    for (let k: number = 0; k < coordCount; ++k) {
+      const c: number = writtenCoordList[k]!;
+      const rate: number | undefined = hasRates ? ratesMap.get(c) : undefined;
+      coordKeyArrays[k]![i] = {
+        second,
+        value: [vals[c]!],
         rate: rate === undefined ? null : [rate],
-      });
+      };
     }
   }
 
   const coordinateUses = new Map<number, IBaseUse>();
-  for (const [c, keys] of coordKeys) {
-    if (keys.length === 0) continue;
-    coordinateUses.set(c, {
-      name,
-      order,
-      interval,
-      yields: false,
-      ramp,
-      pace,
-      keys,
-      in: null,
-    });
+  if (sampleCount > 0) {
+    for (let k: number = 0; k < coordCount; ++k) {
+      coordinateUses.set(writtenCoordList[k]!, {
+        name,
+        order,
+        interval,
+        yields: false,
+        ramp,
+        pace,
+        keys: coordKeyArrays[k]!,
+        in: null,
+      });
+    }
   }
 
-  const placeUse: IBaseUse | null = phasePose.writesRoot && placeKeys.length > 0
+  const placeUse: IBaseUse | null = writesRoot
     ? { name, order, interval, yields: false, ramp, pace, keys: placeKeys, in: null }
     : null;
-  const attitudeUse: IBaseUse | null = phasePose.writesRoot && attitudeKeys.length > 0
+  const attitudeUse: IBaseUse | null = writesRoot
     ? { name, order, interval, yields: false, ramp, pace, keys: attitudeKeys, in: null }
     : null;
 

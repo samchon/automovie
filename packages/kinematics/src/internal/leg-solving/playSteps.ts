@@ -222,12 +222,6 @@ export function playSteps(
       resumeMovement(timed, base, leg),
       movement,
     );
-  } else if (rootSections(timed, true).some(({ body, holder, interval }) =>
-    holder !== -1 || interval.start !== timed.schedule.seconds[timed.staging.bodies[body]!.from],
-  )) {
-    // A first target must see the same incoming place at a handover as
-    // a replay. The raw base used to order requests still has two places.
-    movement = valueOrBefore(timed.passes, [], playMovement(timed, movement), movement);
   }
   // Group only complete independent stretches. A resumed or partial play
   // needs the original plan to select which stretches to visit.
@@ -258,7 +252,8 @@ export function playSteps(
           statement.phasePose !== undefined &&
           statement.keys.length === 0 &&
           statement.root === undefined &&
-          (statement.phasePose.support === undefined || statement.phasePose.support.type === "world"))
+          (statement.phasePose.support === undefined ||
+            statement.phasePose.support.type === "world"))
       ),
     ) &&
     timed.staging.bodies.every((body) =>
@@ -286,10 +281,21 @@ export function playSteps(
     timed.curved.length === 0 &&
     state.wanted.length === 0 &&
     timed.passes.canPlayBase?.(timed.staging, declared.passes.checkBase) === true;
-  const canPlayBase: boolean = keyed && canPlayKeyed;
+  const purePhasePose: boolean = canPlayKeyed && phasePoseStructure;
+  if (
+    !isResumed &&
+    !purePhasePose &&
+    rootSections(timed, true).some(({ body, holder, interval }) =>
+      holder !== -1 || interval.start !== timed.schedule.seconds[timed.staging.bodies[body]!.from],
+    )
+  ) {
+    // A first target must see the same incoming place at a handover as
+    // a replay. The raw base used to order requests still has two places.
+    movement = valueOrBefore(timed.passes, [], playMovement(timed, movement), movement);
+  }
+  const canPlayBase: boolean = keyed && canPlayKeyed && !purePhasePose;
   const bases = canPlayBase ? baseSteps(timed, fixed) : null;
   const baseOnly: boolean = bases?.complete === true;
-  const purePhasePose: boolean = canPlayKeyed && phasePoseStructure;
   // Independent movers can share the laid curves but each keeps its own
   // correction rounds and duration key. Only inert neighbours join a mover.
   const actorStep: number = baseOnly && !bases?.distances && bases?.owners.size === 1 && timed.steps.length > 1

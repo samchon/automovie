@@ -157,10 +157,16 @@ export function layTrack(
     if (jumps && !use.yields)
       findings.push(jumpFinding(track, use, start, held, own.value));
     let played: IAutoMovieStagedCurve = way;
-    if (
-      !jumps &&
-      [...apart, ...faster].some((value: number): boolean => value !== 0)
-    ) {
+    let differs: boolean = false;
+    if (!jumps) {
+      for (let c: number = 0; c < apart.length; ++c) {
+        if (apart[c] !== 0 || faster[c] !== 0) {
+          differs = true;
+          break;
+        }
+      }
+    }
+    if (differs) {
       const key: number = use.keys.find(({ second }): boolean => second > start)?.second ??
         use.interval.end;
       const ends: number = use.ramp > 0 ? start + use.ramp : key;

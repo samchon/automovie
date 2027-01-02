@@ -20,7 +20,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`layBases` orders and builds each body's curves once per call before playback, and `solveTwoBoneIK` (`src/internal/animator/solveTwoBoneIK.ts`) keeps zero module-level cache or shared scratch (`RESOLVED_CHAIN_CACHE` and `Q_SCRATCH` removed; `stepLinkFrame` allocates a local scratch buffer and `fitPhasePose` holds resolved chains strictly in a per-call `chains` map). Repeated lays agree identically with a fresh compilation without cross-request state.
+`layBases` orders and builds each body's curves once per call before playback, and `solveTwoBoneIK` (`src/internal/animator/solveTwoBoneIK.ts`) keeps zero module-level cache or shared scratch (`RESOLVED_CHAIN_CACHE` and `Q_SCRATCH` removed; `stepLinkFrame` reuses a caller-owned per-call scratch buffer and `fitPhasePose` shares a request-local `IResolveContext` and per-call `chains` map). Repeated lays agree identically with a fresh compilation without cross-request state.
 
 - satisfied: true
 

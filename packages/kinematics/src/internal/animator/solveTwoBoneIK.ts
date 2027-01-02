@@ -7,7 +7,6 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
-  IAutoMovieResolvedPose,
   IAutoMovieResolvedRig,
   IAutoMovieRigJoint,
   IAutoMovieRigidTransform,
@@ -53,6 +52,7 @@ function stepLinkFrame(
   parentFrame: IAutoMovieRigidTransform,
   link: number,
   values: Float64Array,
+  qScratch: Float64Array,
 ): IAutoMovieRigidTransform {
   const { joint, first } = rig.links[link]!;
   const { frame, motion }: IAutoMovieRigJoint = rig.rig.joints![joint]!;
@@ -100,7 +100,6 @@ function stepLinkFrame(
     qz = pqw * frz + frw * pqz + pqx * fry - pqy * frx;
     qw = pqw * frw - pqx * frx - pqy * fry - pqz * frz;
   }
-  const qScratch: Float64Array = new Float64Array(4);
   if (motion.type === "axes") {
     const axes = motion.axes;
     for (let i: number = 0; i < axes.length; ++i) {
@@ -208,10 +207,11 @@ function walkChainLinks(
   chain: readonly number[],
   startIndex: number,
   endIndex: number,
+  qScratch: Float64Array,
 ): IAutoMovieRigidTransform {
   let cur: IAutoMovieRigidTransform = startFrame;
   for (let i: number = startIndex; i < endIndex; ++i)
-    cur = stepLinkFrame(rig, cur, chain[i]!, values);
+    cur = stepLinkFrame(rig, cur, chain[i]!, values, qScratch);
   return cur;
 }
 
@@ -234,6 +234,7 @@ export function solveTwoBoneIK(
   target: solveTwoBoneIK.ITarget,
 ): solveTwoBoneIK.IResult {
   const { upperLink, bendLink, endLink, poleBody, e1, e2, e3, vUnit, upperLength, lowerLength } = chain;
+  const qScratch: Float64Array = target.qScratch ?? new Float64Array(4);
   const totalReach: number = upperLength + lowerLength;
   const siteTransform: IAutoMovieRigidTransform = chain.sites.get(target.site) ?? {
     position: ZERO_VEC,
@@ -248,6 +249,7 @@ export function solveTwoBoneIK(
     chain.full,
     1,
     chain.ancestors.length,
+    qScratch,
   );
   const upperMount: IAutoMovieRigidTransform = composeTf(
     parentFrame,
@@ -313,7 +315,7 @@ export function solveTwoBoneIK(
       desiredUpperWorld,
     ),
   );
-  writeJointRotation(rig, upperLink, upperRel, values, chain.coupledFollowers);
+  writeJointRotation(rig, upperLink, upperRel, values, chain.coupledFollowers, qScratch);
 
   // Advance incrementally from parentFrame through upperLink to bendLink's parent.
   const bendParentFrame: IAutoMovieRigidTransform = walkChainLinks(
@@ -323,6 +325,7 @@ export function solveTwoBoneIK(
     chain.full,
     chain.ancestors.length,
     chain.toBend.length,
+    qScratch,
   );
   const bendMount: IAutoMovieRigidTransform = composeTf(
     bendParentFrame,
@@ -337,7 +340,7 @@ export function solveTwoBoneIK(
       AutoMovieGeometryQuaternion.inverse(bendMount.rotation),
       AutoMovieGeometryVector3.scale(targetLowerWorld, 1 / targetLowerLen),
     );
-    solveBendJoint(rig, bendLink, vUnit, targetLowerMount, values, chain.coupledFollowers);
+    solveBendJoint(rig, bendLink, vUnit, targetLowerMount, values, chain.coupledFollowers, qScratch);
   }
 
   // Solve end joint orientation if a site rotation is requested.
@@ -350,6 +353,7 @@ export function solveTwoBoneIK(
       chain.full,
       chain.toBend.length,
       chain.toEnd.length,
+      qScratch,
     );
     const endMount: IAutoMovieRigidTransform = composeTf(
       endParentFrame,
@@ -361,7 +365,7 @@ export function solveTwoBoneIK(
         desiredEndRot,
       ),
     );
-    writeJointRotation(rig, endLink, endRel, values, chain.coupledFollowers);
+    writeJointRotation(rig, endLink, endRel, values, chain.coupledFollowers, qScratch);
   }
 
   // Verify achieved site position via direct forward kinematics (optional for internal callers).
@@ -376,8 +380,8 @@ export function solveTwoBoneIK(
     };
   }
   const endFrame: IAutoMovieRigidTransform = endParentFrame !== null
-    ? walkChainLinks(rig, endParentFrame, values, chain.full, chain.toEnd.length, chain.full.length)
-    : walkChainLinks(rig, bendParentFrame, values, chain.full, chain.toBend.length, chain.full.length);
+    ? walkChainLinks(rig, endParentFrame, values, chain.full, chain.toEnd.length, chain.full.length, qScratch)
+    : walkChainLinks(rig, bendParentFrame, values, chain.full, chain.toBend.length, chain.full.length, qScratch);
   const achievedSite: IAutoMovieRigidTransform = composeTf(
     endFrame,
     siteTransform,
@@ -427,6 +431,17 @@ export namespace solveTwoBoneIK {
     readonly rotation?: IAutoMovieQuaternion;
     /** When true, skip the trailing FK verification sweep (for internal curve fitting). */
     readonly skipVerify?: boolean;
+    /** Optional caller-owned 4-element scratch buffer reused across calls within one request. */
+    readonly qScratch?: Float64Array;
+  }
+
+  /** Optional request-local rig tables shared across sibling chain resolutions in one call. */
+  export interface IResolveContext {
+    readonly linkIndex?: ReadonlyMap<string, number>;
+    readonly coupledFollowers?: ReadonlySet<number>;
+    readonly restValues?: Float64Array;
+    readonly restFrames?: Float64Array;
+    readonly qScratch?: Float64Array;
   }
 
   /** Forward-kinematic verification of the analytic solve. */
@@ -449,24 +464,36 @@ export namespace solveTwoBoneIK {
       readonly pole: IAutoMovieVector3;
       readonly sites: readonly string[];
     },
+    context?: IResolveContext,
   ): IResolvedChain | null {
-    const linkIndex = new Map<string, number>();
-    for (let i: number = 0; i < rig.links.length; ++i) linkIndex.set(rig.links[i]!.id, i);
+    let linkIndex: ReadonlyMap<string, number>;
+    if (context?.linkIndex !== undefined) {
+      linkIndex = context.linkIndex;
+    } else {
+      const built = new Map<string, number>();
+      for (let i: number = 0; i < rig.links.length; ++i) built.set(rig.links[i]!.id, i);
+      linkIndex = built;
+    }
     const upperLink: number | undefined = linkIndex.get(spec.upper);
     const bendLink: number | undefined = linkIndex.get(spec.bend);
     const endLink: number | undefined = linkIndex.get(spec.end);
     if (upperLink === undefined || bendLink === undefined || endLink === undefined)
       return null;
 
-    const restValues: Float64Array = Float64Array.from(rig.coordinates, ({ rest }) => rest);
-    const restPose: IAutoMovieResolvedPose.IBody = {
-      body: 0,
-      root: { position: ZERO_VEC, rotation: IDENTITY_ROTATION },
-      values: restValues,
-      velocity: null,
-      rates: null,
-    };
-    const restFrames: Float64Array = sweepFrames(rig, restPose, null, false, false).frames;
+    const restValues: Float64Array = context?.restValues ?? Float64Array.from(rig.coordinates, ({ rest }) => rest);
+    const restFrames: Float64Array = context?.restFrames ?? sweepFrames(
+      rig,
+      {
+        body: 0,
+        root: { position: ZERO_VEC, rotation: IDENTITY_ROTATION },
+        values: restValues,
+        velocity: null,
+        rates: null,
+      },
+      null,
+      false,
+      false,
+    ).frames;
     const upperFrame: IAutoMovieRigidTransform = readLinkFrame(restFrames, upperLink);
     const bendFrame: IAutoMovieRigidTransform = readLinkFrame(restFrames, bendLink);
     const endFrame: IAutoMovieRigidTransform = readLinkFrame(restFrames, endLink);
@@ -482,15 +509,28 @@ export namespace solveTwoBoneIK {
     const lowerLength: number = AutoMovieGeometryVector3.length(vLocal);
     if (upperLength <= 1e-8 || lowerLength <= 1e-8) return null;
 
+    const full: readonly number[] = pathFromRoot(rig, endLink);
+    const upperIdx: number = full.indexOf(upperLink);
+    const bendIdx: number = full.indexOf(bendLink);
+    const ancestors: readonly number[] = upperIdx >= 0
+      ? full.slice(0, upperIdx)
+      : pathFromRoot(rig, rig.links[upperLink]!.parent);
+    const toBend: readonly number[] = bendIdx >= 0
+      ? full.slice(0, bendIdx)
+      : pathFromRoot(rig, rig.links[bendLink]!.parent);
+    const toEnd: readonly number[] = full.slice(0, full.length - 1);
+
     // Probe the bend joint's admitted sign to infer the natural bend-plane pole in upperLink frame.
     const poleLocal: IAutoMovieVector3 = probePoleLocal(
       rig,
       upperLink,
       bendLink,
-      endLink,
+      full,
+      upperIdx,
       restValues,
       uLocal,
       spec.pole,
+      context?.qScratch ?? new Float64Array(4),
     );
 
     // Map every declared site id to its transform relative to endLink.
@@ -510,13 +550,7 @@ export namespace solveTwoBoneIK {
       sites.set(site.id, composeTf(invEnd, worldSite));
     }
 
-    const upperParent: number = rig.links[upperLink]!.parent;
-    const ancestors: readonly number[] = pathFromRoot(rig, upperParent);
-    const toBend: readonly number[] = pathFromRoot(rig, rig.links[bendLink]!.parent);
-    const toEnd: readonly number[] = pathFromRoot(rig, rig.links[endLink]!.parent);
-    const full: readonly number[] = pathFromRoot(rig, endLink);
-
-    const coupledFollowers: ReadonlySet<number> = new Set(
+    const coupledFollowers: ReadonlySet<number> = context?.coupledFollowers ?? new Set(
       listLedCoordinates(rig).map(({ follower }) => follower),
     );
 
@@ -558,8 +592,9 @@ export namespace solveTwoBoneIK {
     root: IAutoMovieRigidTransform,
     values: Float64Array,
     full: readonly number[],
+    qScratch?: Float64Array,
   ): IAutoMovieRigidTransform {
-    return walkChainLinks(rig, root, values, full, 1, full.length);
+    return walkChainLinks(rig, root, values, full, 1, full.length, qScratch ?? new Float64Array(4));
   }
 }
 
@@ -568,22 +603,6 @@ function pathFromRoot(rig: IAutoMovieResolvedRig, leaf: number): readonly number
   for (let cur: number = leaf; cur >= 0; cur = rig.links[cur]!.parent) rev.push(cur);
   rev.reverse();
   return rev;
-}
-
-function sweepChain(
-  rig: IAutoMovieResolvedRig,
-  root: IAutoMovieRigidTransform,
-  values: Float64Array,
-  chain: readonly number[],
-): Float64Array {
-  return sweepFrames(
-    rig,
-    { body: 0, root, values, velocity: null, rates: null },
-    null,
-    false,
-    false,
-    chain,
-  ).frames;
 }
 
 function readLinkFrame(frames: Float64Array, link: number): IAutoMovieRigidTransform {
@@ -598,10 +617,12 @@ function probePoleLocal(
   rig: IAutoMovieResolvedRig,
   upperLink: number,
   bendLink: number,
-  endLink: number,
+  full: readonly number[],
+  upperIdx: number,
   restValues: Float64Array,
   uLocal: IAutoMovieVector3,
   poleBody: IAutoMovieVector3,
+  qScratch: Float64Array,
 ): IAutoMovieVector3 {
   const bendMeta = rig.links[bendLink]!;
   if (bendMeta.count > 0) {
@@ -615,19 +636,19 @@ function probePoleLocal(
     if (Math.abs(testVal - coord.rest) > 1e-3) {
       const testValues: Float64Array = restValues.slice();
       testValues[coordIndex] = testVal;
-      const frames: Float64Array = sweepChain(
-        rig,
-        { position: ZERO_VEC, rotation: IDENTITY_ROTATION },
-        testValues,
-        pathFromRoot(rig, endLink),
-      );
-      const invUpper: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
-        readLinkFrame(frames, upperLink),
-      );
-      const endInUpper: IAutoMovieVector3 = composeTf(
-        invUpper,
-        readLinkFrame(frames, endLink),
-      ).position;
+      const rootTf: IAutoMovieRigidTransform = { position: ZERO_VEC, rotation: IDENTITY_ROTATION };
+      let upperTf: IAutoMovieRigidTransform;
+      let endTf: IAutoMovieRigidTransform;
+      if (upperIdx >= 0) {
+        upperTf = walkChainLinks(rig, rootTf, testValues, full, 1, upperIdx + 1, qScratch);
+        endTf = walkChainLinks(rig, upperTf, testValues, full, upperIdx + 1, full.length, qScratch);
+      } else {
+        const upperPath: readonly number[] = pathFromRoot(rig, upperLink);
+        upperTf = walkChainLinks(rig, rootTf, testValues, upperPath, 1, upperPath.length, qScratch);
+        endTf = walkChainLinks(rig, rootTf, testValues, full, 1, full.length, qScratch);
+      }
+      const invUpper: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(upperTf);
+      const endInUpper: IAutoMovieVector3 = composeTf(invUpper, endTf).position;
       const chordSq: number = AutoMovieGeometryVector3.dot(endInUpper, endInUpper);
       if (chordSq > 1e-9) {
         const proj: number = AutoMovieGeometryVector3.dot(uLocal, endInUpper) / chordSq;
@@ -651,6 +672,7 @@ function solveBendJoint(
   targetUnit: IAutoMovieVector3,
   values: Float64Array,
   coupledFollowers: ReadonlySet<number>,
+  qScratch: Float64Array,
 ): void {
   const meta = rig.links[bendLink]!;
   if (meta.count === 0) return;
@@ -680,7 +702,7 @@ function solveBendJoint(
     }
   }
   const q: IAutoMovieQuaternion = shortestArcQuaternion(vUnit, targetUnit);
-  writeJointRotation(rig, bendLink, q, values, coupledFollowers);
+  writeJointRotation(rig, bendLink, q, values, coupledFollowers, qScratch);
 }
 
 /**
@@ -693,6 +715,7 @@ function writeJointRotation(
   rawTarget: IAutoMovieQuaternion,
   values: Float64Array,
   coupledFollowers: ReadonlySet<number>,
+  qBuf: Float64Array,
 ): void {
   const meta = rig.links[link]!;
   if (meta.count === 0) return;
@@ -752,7 +775,6 @@ function writeJointRotation(
   const n: number = turnIndices.length;
   if (n === 0) return;
 
-  const qBuf = new Float64Array(4);
   if (n === 1) {
     const d: IAutoMovieVector3 = turnDirs[0]!;
     const dotD: number = target.x * d.x + target.y * d.y + target.z * d.z;

@@ -946,4 +946,99 @@ describe("fitPhasePose", (): void => {
     assert.ok(Math.abs(lastRoot.value[2]! - 0.5) < 1e-9);
     assert.deepEqual(lastRoot.rate, [0, 0, 0]);
   });
+
+  test("pure phasePose ending before staging.end skips redundant playMovement and matches full control bit-for-bit across playback and seeks", (): void => {
+    const duration: number = 3.5;
+    const staging: IAutoMovieStaging = {
+      type: "staging",
+      id: "multi-section-pure-phase-pose",
+      tolerance: { distance: 0.005, angle: 1, time: 0.01 },
+      gravity: { x: 0, y: 0, z: 0 },
+      clearance: null,
+      end: { type: "instant", id: "stop" },
+      bodies: [
+        {
+          id: "walker",
+          rig: TWO_LEGGED_RIG,
+          fixed: false,
+          start: { in: { type: "world" }, place: { position: { x: 0, y: 1.42, z: 0 }, rotation: IDENTITY_ROT } },
+        },
+      ],
+      statements: [
+        { type: "instant", id: "stop", at: { type: "second", second: duration } },
+        {
+          type: "group",
+          id: "stride",
+          phasePose: makeWalkPhasePose(),
+          statements: [
+            { type: "instant", id: "begin", at: { type: "second", second: 0 } },
+            { type: "group", id: "walk", statements: [] },
+          ],
+        },
+      ],
+    };
+
+    const timed = timeStaging(staging);
+    const runWithCanPlayBase = (allow: boolean) => {
+      let checkBaseCalls: number = 0;
+      const played = playSteps(
+        {
+          ...timed,
+          passes: {
+            ...timed.passes,
+            canPlayBase: () => allow,
+            checkBase: (...args) => {
+              ++checkBaseCalls;
+              return timed.passes.checkBase(...args);
+            },
+          },
+        },
+        { durations: [], limits: new Map(), wanted: [], counts: new Map() },
+        null,
+      );
+      assert.equal(played.type, "played");
+      const written = acceptStaged(
+        AutoMovieKinematicsMovementWriting.write(played.timed, played.movement, {
+          name: "multi-section-pure-phase-pose",
+          loose: [],
+          end: duration,
+        }),
+      );
+      const reader = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion: written }));
+      return { played, reader, checkBaseCalls };
+    };
+
+    const fast = runWithCanPlayBase(true);
+    const control = runWithCanPlayBase(false);
+
+    // Pure phasePose must skip the redundant initial playMovement (no `made` composition) and base checks.
+    assert.equal(fast.played.movement.made, undefined);
+    assert.equal(fast.checkBaseCalls, 0);
+    // Control path runs both initial playMovement (populating `made`) and checkBase.
+    assert.ok(control.played.movement.made !== undefined);
+    assert.ok(control.checkBaseCalls > 0);
+
+    // Exact bit-identical frames and joint coordinates across playback and arbitrary seeks (both during and after the walk).
+    const sampleTimes: readonly number[] = [0, 0.25, 0.5, 1.0, 1.5, 2.0, 2.75, 3.5, 1.25, 0.0, 3.0];
+    for (const t of sampleTimes) {
+      const side = t >= duration ? "left" : "right";
+      const sFast = fast.reader.read({ second: t, side }).bodies[0]!;
+      const sCtrl = control.reader.read({ second: t, side }).bodies[0]!;
+      assert.ok(sFast.type === "present" && sCtrl.type === "present");
+      assert.equal(sFast.frames.length, sCtrl.frames.length);
+      for (let i: number = 0; i < sFast.frames.length; ++i) {
+        assert.ok(
+          Object.is(sFast.frames[i], sCtrl.frames[i]),
+          `frame[${i}] mismatch at t=${t}: fast=${sFast.frames[i]} vs ctrl=${sCtrl.frames[i]}`,
+        );
+      }
+      assert.equal(sFast.values.length, sCtrl.values.length);
+      for (let i: number = 0; i < sFast.values.length; ++i) {
+        assert.ok(
+          Object.is(sFast.values[i], sCtrl.values[i]),
+          `value[${i}] mismatch at t=${t}: fast=${sFast.values[i]} vs ctrl=${sCtrl.values[i]}`,
+        );
+      }
+    }
+  });
 });

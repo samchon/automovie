@@ -204,7 +204,7 @@ export function keepLed(
               const prevCurve = incoming.coordinates[follower]!;
               const prevValue: number = prevCurve === null
                 ? incoming.still[follower]!
-                : readKnot(prevCurve, from, "left").value[0]!;
+                : readKnot.scalarValue(prevCurve, from, "left");
               const coords = [...joints.coordinates];
               const stills = joints.still.slice();
               coords[follower] = null;
@@ -328,7 +328,7 @@ export function keepLed(
         curve: IAutoMovieStagedCurve | null,
         still: number,
       ): number =>
-        curve === null ? still : readKnot(curve, interval.start, "right").value[0]!;
+        curve === null ? still : readKnot.scalarValue(curve, interval.start, "right");
       const [stands, value]: readonly [boolean, number] = led instanceof Float64Array ? [true, led[0]!] : [false, begin(led, 0)];
       if (
         Math.abs(value - begin(joints.coordinates[follower]!, joints.still[follower]!)) > near
