@@ -397,7 +397,13 @@ describe("The recorded passes of a compilation", (): void => {
       }
       if (check === "operations") {
         assert.ok(before.spent.operations > 0);
-        if (end === 1 / 60) assert.equal(before.spent.operations, 1 + 3 * (1 + 2));
+        if (end === 1 / 60) {
+          const stepping = 1 + 3 * (1 + 2);
+          const storage = 2 + 3;
+          assert.equal(operations.slice(0, 7).reduce((sum, cost) => sum + cost, 0), stepping);
+          assert.equal(operations.slice(7).reduce((sum, cost) => sum + cost, 0), storage);
+          assert.equal(before.spent.operations, stepping + storage);
+        }
         return;
       }
       active = createJobTrial();
