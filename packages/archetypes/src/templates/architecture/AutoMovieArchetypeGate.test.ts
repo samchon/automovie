@@ -5,12 +5,19 @@ import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArche
 import { AutoMovieArchetypeGate } from "./AutoMovieArchetypeGate";
 
 test("Turnstile or speed gate cabinets with barrier arm and release channel composes a reusable assembly with public capabilities", () => {
-  const assembly = AutoMovieArchetypeGate.part();
-  assert.equal(assembly.type, "assembly");
-  assert.ok(assembly.uses[assembly.base], "base use exists");
-  for (const port of ["base", "passage", "top", "barrierArm", "armBar", "leftWing", "rightWing"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
-  for (const site of ["passage", "top", "barrierArm", "armBar", "leftWing", "rightWing"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
-  for (const control of ["release"] as const) assert.ok(assembly.controls?.[control], "missing control " + control);
+  const turnstile = AutoMovieArchetypeGate.part();
+  assert.equal(turnstile.type, "assembly");
+  assert.ok(turnstile.uses[turnstile.base], "base use exists");
+  for (const port of ["base", "passage", "top", "barrierArm", "armBar"] as const) assert.ok(turnstile.ports?.[port], "missing turnstile port " + port);
+  for (const site of ["passage", "top", "armBar"] as const) assert.ok(turnstile.sites?.[site], "missing turnstile site " + site);
+  for (const control of ["barrierArm", "release"] as const) assert.ok(turnstile.controls?.[control], "missing turnstile control " + control);
+
+  const speedGate = AutoMovieArchetypeGate.part({ kind: "speedGate" });
+  assert.equal(speedGate.type, "assembly");
+  assert.ok(speedGate.uses[speedGate.base], "speedGate base use exists");
+  for (const port of ["base", "passage", "top", "leftWing", "rightWing"] as const) assert.ok(speedGate.ports?.[port], "missing speedGate port " + port);
+  for (const site of ["passage", "top"] as const) assert.ok(speedGate.sites?.[site], "missing speedGate site " + site);
+  for (const control of ["leftWing", "rightWing", "release"] as const) assert.ok(speedGate.controls?.[control], "missing speedGate control " + control);
 });
 
 test("Turnstile or speed gate cabinets with barrier arm and release channel preserves symbolic measures, faulty values and mirrored uses", () => {

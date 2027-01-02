@@ -30,12 +30,20 @@ function cart(params: Parameters<typeof build>[0]) {
   return requireArchetypeFixture(build(params));
 }
 
+function shaftPartsOf(model: ReturnType<typeof cart>): string[] {
+  const ids = model.model.parts
+    .filter(({ name }) => (name ?? "").endsWith("body-shaftLeft"))
+    .map(({ id }) => id);
+  assert.ok(ids.length > 0, "missing body-shaftLeft");
+  return ids;
+}
+
 function shaft(model: ReturnType<typeof cart>): number {
   const reader = requireArchetypeFixture(
     compiler.model.prepare(model, { tables: ["extent"], sites: [] }),
   );
   const { min, max } = requireArchetypeFixture(reader.read({
-    type: "extent", state: {}, parts: ["shaft-left"], along: { x: 0, y: 0, z: 1 },
+    type: "extent", state: {}, parts: shaftPartsOf(model), along: { x: 0, y: 0, z: 1 },
   }));
   return max - min;
 }
@@ -74,12 +82,12 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
         model: "dennettGig",
         animal: cartAnimal({ leftTug: { x: barrel } }, withersHeight),
       });
-      assert.equal(publication.model.dimensions.tugX, barrel);
+      assert.equal(publication.model.dimensions["drawn/tugX"], barrel);
       const reader = requireArchetypeFixture(
         compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
       );
       return requireArchetypeFixture(reader.read({
-        type: "extent", state: {}, parts: ["shaft-left"], along: { x: 1, y: 0, z: 0 },
+        type: "extent", state: {}, parts: shaftPartsOf(publication), along: { x: 1, y: 0, z: 0 },
       })).max;
     };
     near(fitted(1.75, 0.27) - fitted(1.6, 0.24), 0.03);
@@ -102,7 +110,7 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
 
   test("rule out a read cart that the stated horse or gap contradicts", (): void => {
     const drawn = (params: Parameters<typeof build>[0]) =>
-      requireArchetypeFixture(build(params, 1)).model.provenance.models["model"];
+      requireArchetypeFixture(build(params, 1)).model.provenance.models["drawn/model"];
     assert.equal(drawn({}), "multiUse");
     // Its read shafts leave their own gap, and it takes no horse of 1.75 m.
     assert.equal(drawn({ clearance: 0.3 }), "dennettGig");
@@ -119,8 +127,9 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
 
   test("report the gap that read shafts leave behind the same horse", (): void => {
     const gap = (name: AutoMovieArchetypeCart.Shaft): number =>
-      cart({ model: "multiUse", shaft: name }).model.dimensions
-        .clearance!;
+      cart({ model: "multiUse", shaft: name }).model.dimensions[
+        "drawn/clearance"
+      ]!;
     near(gap("in93") - gap("in89"), 4 * AutoMovieArchetypeUnits.INCH);
   });
 
@@ -136,7 +145,7 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
       ["The shafts reach back past the animal's buttock."],
     );
     near(
-      faulty.value!.model.dimensions.clearance!,
+      faulty.value!.model.dimensions["drawn/clearance"]!,
       89.5 * AutoMovieArchetypeUnits.INCH - 2.4,
     );
   });
@@ -147,8 +156,8 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
       ["in93", 93.5],
     ] as const) {
       const built = cart({ model: "multiUse", shaft: name });
-      near(built.model.dimensions.shaftLength!, inches * AutoMovieArchetypeUnits.INCH);
-      near(shaft(built), built.model.dimensions.shaftLength!);
+      near(built.model.dimensions["drawn/shaftLength"]!, inches * AutoMovieArchetypeUnits.INCH);
+      near(shaft(built), built.model.dimensions["drawn/shaftLength"]!);
     }
   });
 
@@ -157,7 +166,7 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
       compiler.model.compile(
         asPartCase("trolley", AutoMovieArchetypeCart.part({ kind: "trolley", castor: "mm125" })),
       ),
-    ).model;
+    );
     const fixed = requireArchetypeFixture(
       compiler.model.compile(
         asPartCase("trolley", AutoMovieArchetypeCart.part({
@@ -166,9 +175,11 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
           rearCastors: "fixed",
         })),
       ),
-    ).model;
-    const swivels = (model: typeof swivelling) =>
-      model.affordances.filter(({ id }) => id.endsWith("Swivel")).map(({ id }) => id);
+    );
+    const swivels = (publication: typeof swivelling) =>
+      requireArchetypeFixture(compiler.model.product(publication, { type: "joints" }))
+        .filter(({ id }) => id.endsWith("Swivel"))
+        .map(({ id }) => id);
     assert.equal(swivels(swivelling).length, 4);
     assert.equal(swivels(fixed).length, 2);
   });

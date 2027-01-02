@@ -16,16 +16,10 @@ import { mirrorOutline } from "./mirrorOutline";
 export function mirrorShapeOutlines<Shape extends IAutoMovieModelShape>(
   shape: Shape,
 ): Shape {
-  switch (shape.type) {
-    case "extrusion":
-      return mirrorExtrusion(shape) as Shape;
-    case "sheet":
-      return mirrorSheet(shape) as Shape;
-    case "pattern":
-      return mirrorPattern(shape) as Shape;
-    default:
-      return shape;
-  }
+  if (shape.type === "extrusion") return mirrorExtrusion(shape) as Shape;
+  if (shape.type === "sheet") return mirrorSheet(shape) as Shape;
+  if (shape.type === "pattern") return mirrorPattern(shape) as Shape;
+  return shape;
 }
 
 function mirrorRings(

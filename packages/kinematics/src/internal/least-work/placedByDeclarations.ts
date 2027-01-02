@@ -29,7 +29,7 @@ export function placedByDeclarations(
       const use = one.coordinates[0]!;
       for (const part of use.coordinates) add(use.body, part, interval);
     } else {
-      const root = placedRoot(one);
+      const root = placedRoot(one, schedule.seconds, interval.start);
       if (root !== null) add(root, null, interval);
       if (statement.type === "base" && (!bodies || bodies.has(one.bodies[0]!)))
         bases.push(readRights(number, one, interval));

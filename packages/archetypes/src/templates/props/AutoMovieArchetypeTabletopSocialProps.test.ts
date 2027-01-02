@@ -163,7 +163,11 @@ test("forwards invalid match counts and short head profiles without inventing st
     assert.ok(part.sites?.grip);
     const result = AutoMovieGeometryModel.assemblePart({ id: "match", root: { part } });
     assert.equal(result.success, false);
-    assert.ok(result.errors.some((error) => /station/i.test(error.reason)));
+    const expected = head.length === 0 ? /dimensions/i : /station/i;
+    assert.ok(
+      result.errors.some((error) => error.kind === "range" && expected.test(error.reason)),
+      JSON.stringify(result.errors),
+    );
   }
 });
 
@@ -173,7 +177,7 @@ test("declares matchbox tray assembly, match stick and chess clock reading strok
   assert.ok(box.sites?.sleeve && box.sites.trayPush && box.sites.trayInside && box.sites.strikeStrip);
   const trayAsm = box.uses.tray?.part;
   assert.ok(trayAsm && typeof trayAsm === "object" && "type" in trayAsm && trayAsm.type === "assembly");
-  assert.equal(trayAsm.joins.matches?.type, "fixed");
+  assert.equal(trayAsm.joins.matches, undefined);
   const matchCourse = trayAsm.uses.matches?.course;
   assert.equal(matchCourse?.count, 5);
   assert.ok(matchCourse?.shape && matchCourse.shape.type === "line" && matchCourse.shape.along === "x" && matchCourse.shape.align === "center");

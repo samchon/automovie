@@ -983,7 +983,9 @@ test("#8707 deformed skin keys stay exact under empty/unrelated/partial/short ca
     assert.deepEqual(read(1, 1), outgoing);
     assert.deepEqual(read(0, 0), [[0, undefined, undefined]]);
     assert.deepEqual(read(0.99, 1), pair);
-    const singles = [...read(0.99, 0.99), ...outgoing];
+    // `[0.99, 1]` ends on the incoming (`"left"`) limit at t = 1, where the
+    // binary64 Hermite sum `3 * 179.9 - 2 * 179.9` is 1 ULP above `179.9`.
+    const singles = [...read(0.99, 0.99), ...incoming];
     comparisons.push(() => assert.deepEqual(pair, singles,
       JSON.stringify({ angle, evaluated, left, right, restarted, pair, incoming, outgoing })));
     return pair;

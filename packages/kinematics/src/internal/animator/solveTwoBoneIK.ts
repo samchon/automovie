@@ -557,8 +557,15 @@ function writeJointRotation(
     return;
   }
 
-  // Initialize from current values (or zero if uninitialized) and refine onto target.
-  const angles: number[] = turnIndices.map((idx) => values[idx]! * RAD);
+  // Initialize from exact closed-form Euler angles for orthogonal 2/3-axis joints
+  // (converges in 0 iterations when unclamped), falling back to current values otherwise.
+  const closed: number[] | null = initialOrthogonalAngles(target, turnDirs);
+  const angles: number[] = closed !== null
+    ? closed.map((rad, i) => {
+        const c = rig.coordinates[turnIndices[i]!]!;
+        return clamp(rad * DEG, c.least, c.most) * RAD;
+      })
+    : turnIndices.map((idx) => values[idx]! * RAD);
   const dirsWorld: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(n);
   for (let iter: number = 0; iter < 6; ++iter) {
     let cur: IAutoMovieQuaternion = IDENTITY_ROTATION;
@@ -598,6 +605,79 @@ function writeJointRotation(
     const c = rig.coordinates[turnIndices[i]!]!;
     values[turnIndices[i]!] = clamp(angles[i]! * DEG, c.least, c.most);
   }
+}
+
+/**
+ * Exact closed-form intrinsic Euler angles `[a0, a1]` or `[a0, a1, a2]` (radians) for
+ * mutually orthogonal unit turn axes, or `null` when the axes are non-orthogonal or `n > 3`.
+ */
+function initialOrthogonalAngles(
+  target: IAutoMovieQuaternion,
+  dirs: readonly IAutoMovieVector3[],
+): number[] | null {
+  const n: number = dirs.length;
+  if (n !== 2 && n !== 3) return null;
+  const d0: IAutoMovieVector3 = dirs[0]!;
+  const d1: IAutoMovieVector3 = dirs[1]!;
+  if (
+    Math.abs(AutoMovieGeometryVector3.dot(d0, d0) - 1) > 1e-5 ||
+    Math.abs(AutoMovieGeometryVector3.dot(d1, d1) - 1) > 1e-5 ||
+    Math.abs(AutoMovieGeometryVector3.dot(d0, d1)) > 1e-6
+  )
+    return null;
+  const cross01: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(d0, d1);
+  if (n === 2) {
+    const d2: IAutoMovieVector3 = cross01;
+    const u: IAutoMovieVector3 = rotateVec(target, d2);
+    const u0: number = AutoMovieGeometryVector3.dot(u, d0);
+    const u1: number = AutoMovieGeometryVector3.dot(u, d1);
+    const u2: number = AutoMovieGeometryVector3.dot(u, d2);
+    const cos1: number = Math.sqrt(u1 * u1 + u2 * u2);
+    const a1: number = AutoMovieGeometryMath.atan2(u0, cos1);
+    let a0: number;
+    if (cos1 > 1e-6) {
+      a0 = AutoMovieGeometryMath.atan2(-u1, u2);
+    } else {
+      const w: IAutoMovieVector3 = rotateVec(target, d1);
+      a0 = AutoMovieGeometryMath.atan2(
+        AutoMovieGeometryVector3.dot(w, d2),
+        AutoMovieGeometryVector3.dot(w, d1),
+      );
+    }
+    return [a0, a1];
+  }
+  const d2: IAutoMovieVector3 = dirs[2]!;
+  if (
+    Math.abs(AutoMovieGeometryVector3.dot(d2, d2) - 1) > 1e-5 ||
+    Math.abs(AutoMovieGeometryVector3.dot(d1, d2)) > 1e-6 ||
+    Math.abs(AutoMovieGeometryVector3.dot(d0, d2)) > 1e-6
+  )
+    return null;
+  const handed: number = AutoMovieGeometryVector3.dot(cross01, d2) >= 0 ? 1 : -1;
+  const u: IAutoMovieVector3 = rotateVec(target, d2);
+  const u0: number = AutoMovieGeometryVector3.dot(u, d0);
+  const u1: number = AutoMovieGeometryVector3.dot(u, d1);
+  const u2: number = AutoMovieGeometryVector3.dot(u, d2);
+  const cos1: number = Math.sqrt(u1 * u1 + u2 * u2);
+  const a1: number = AutoMovieGeometryMath.atan2(handed * u0, cos1);
+  let a0: number;
+  let a2: number;
+  if (cos1 > 1e-6) {
+    a0 = AutoMovieGeometryMath.atan2(-handed * u1, u2);
+    const v: IAutoMovieVector3 = rotateVec(AutoMovieGeometryQuaternion.inverse(target), d0);
+    a2 = AutoMovieGeometryMath.atan2(
+      -handed * AutoMovieGeometryVector3.dot(v, d1),
+      AutoMovieGeometryVector3.dot(v, d0),
+    );
+  } else {
+    const w: IAutoMovieVector3 = rotateVec(target, d1);
+    a0 = AutoMovieGeometryMath.atan2(
+      handed * AutoMovieGeometryVector3.dot(w, d2),
+      AutoMovieGeometryVector3.dot(w, d1),
+    );
+    a2 = 0;
+  }
+  return [a0, a1, a2];
 }
 
 function solveSmallNormal(

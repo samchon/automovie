@@ -8,8 +8,9 @@ test("Barred cell front with bars, braces and grip contacts composes a reusable 
   const assembly = AutoMovieArchetypeCellFront.part();
   assert.equal(assembly.type, "assembly");
   assert.ok(assembly.uses[assembly.base], "base use exists");
-  for (const port of ["base", "top", "brace"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
-  for (const site of ["bar1", "bar2", "bar3", "bar4", "bar5", "brace"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
+  assert.ok(assembly.uses.uprights && assembly.uses.braces, "uprights and braces course uses exist");
+  for (const port of ["base", "bar"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
+  for (const site of ["bar"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
   for (const control of [] as const) assert.ok(assembly.controls?.[control], "missing control " + control);
 });
 
@@ -24,9 +25,13 @@ test("Barred cell front with bars, braces and grip contacts preserves symbolic m
 
 test("CellFront uses half bar diameter as grip radius", () => {
   const assembly = AutoMovieArchetypeCellFront.part({ diameter: 0.03 });
-  const body = assembly.uses.body?.part;
-  assert.ok(body && body.type === "leaf");
-  const bar1 = body.sites?.bar1?.surface;
-  assert.ok(bar1 && bar1.type === "span");
-  assert.deepEqual(bar1.radius, { operator: "*", left: 0.5, right: 0.03 });
+  const uprights = assembly.uses.uprights?.part;
+  assert.ok(uprights && uprights.type === "assembly");
+  const barLeaf = Object.values(uprights.uses)
+    .map((use) => use.part)
+    .find((part) => part.type === "leaf");
+  assert.ok(barLeaf && barLeaf.type === "leaf");
+  const bar = barLeaf.sites?.bar?.surface;
+  assert.ok(bar && bar.type === "span");
+  assert.deepEqual(bar.radius, { operator: "*", left: 0.5, right: 0.03 });
 });

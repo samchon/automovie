@@ -20,7 +20,7 @@ export function sourcesOfSection(
   seconds?: Float64Array,
 ): readonly number[] {
   if (typeof by === "number" && holder === -1) {
-    const frame = derivedBearer(staging, body, by);
+    const frame = derivedBearer(staging, body, by, seconds, interval.start);
     if (frame)
       return seconds === undefined ? bodiesOfFrame(frame) : liveBodiesOfFrame(frame, seconds, interval.start);
     const source: number = holderLink(staging, body, by)?.body ?? -1;

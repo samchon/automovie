@@ -328,6 +328,200 @@ test("a table-driven lock follows its gate and leaves conditional slack to the r
     [["range", ["while", 0, "range"]]]);
 });
 
+test("a self-gated hold catch locks when closed and unreleased, and allows release or closure", (): void => {
+  const catchCoupling: IAutoMovieModelCoupling = {
+    type: "sum",
+    id: "catch",
+    terms: [{ coordinate: right, factor: 1 }],
+    range: zero,
+    while: [
+      { coordinate: right, range: zero },
+      { coordinate: key, range: zero },
+    ],
+  };
+  const part = doors([catchCoupling]);
+  const compiled = make(part);
+  assert.ok(compiled.success, JSON.stringify(compiled));
+  assert.deepEqual(compiled.value.laws, []);
+  assert.deepEqual(compiled.value.latches, [
+    {
+      id: "catch",
+      locked: "right",
+      by: "key",
+      engaged: [0, 0],
+      also: [{ by: "right", range: [0, 0] }],
+    },
+  ]);
+
+  const closed = { right: 0, key: 0 };
+  const released = { right: 0, key: 1 };
+  const raised = { right: 20, key: 1 };
+  const open = { right: 20, key: 0 };
+
+  // Allowed transitions: stay closed, release & open, move while released, slam shut, open further.
+  for (const [before, after] of [
+    [closed, closed],
+    [closed, raised],
+    [released, open],
+    [open, closed],
+    [open, { right: 40, key: 0 }],
+  ] as const) {
+    const [values, findings] = pose(part, after, before);
+    assert.deepEqual(findings, [], JSON.stringify([before, after]));
+    assert.equal(values.right, after.right);
+    assert.equal(values.key, after.key);
+  }
+  // Single pose without `from` is admitted.
+  assert.deepEqual(pose(part, { right: 20 })[1], []);
+
+  // Locked transition: closed and unreleased (`from = {}` rests at 0/0) refuses moving `right`.
+  const reader = AutoMovieGeometryModel.preparePart(compiled.value, { ports: [], controls: ["right"] });
+  assert.ok(reader.success);
+  const blocked = reader.value.pose({ right: 20 }, {});
+  assert.ok(!blocked.success);
+  assert.equal(blocked.value?.values.right, 0);
+  assert.deepEqual(
+    blocked.errors.map(({ kind, segments, value, reason }) => [kind, segments, value, reason.startsWith("Latch ")]),
+    [["conflict", ["values", "right"], 20, true]],
+  );
+});
+
+test("multi-condition holds and engaged brakes enforce all gates and preserve non-latch exclusions", (): void => {
+  // Non-zero scaled hold: -2 * right = -80 => right = 40, gated by right=40, key=0, and left in [-5, 5].
+  const scaledHold: IAutoMovieModelCoupling = {
+    type: "sum",
+    id: "doubleCatch",
+    terms: [{ coordinate: right, factor: -2 }],
+    range: { least: -80, most: -80 },
+    while: [
+      { coordinate: right, range: { least: 40, most: 40 } },
+      { coordinate: key, range: zero },
+      { coordinate: left, range: { least: -5, most: 5 } },
+    ],
+  };
+  const holdPart = doors([scaledHold]);
+  const holdCompiled = make(holdPart);
+  assert.ok(holdCompiled.success);
+  assert.deepEqual(holdCompiled.value.latches, [
+    {
+      id: "doubleCatch",
+      locked: "right",
+      by: "key",
+      engaged: [0, 0],
+      also: [
+        { by: "right", range: [40, 40] },
+        { by: "left", range: [-5, 5] },
+      ],
+    },
+  ]);
+  // Moving into 40 from 0 is allowed; moving out of 40 while both external gates hold is locked.
+  assert.deepEqual(pose(holdPart, { right: 40, key: 0, left: 0 }, { right: 0, key: 0, left: 0 })[1], []);
+  const locked = pose(holdPart, { right: 60, key: 0, left: 5 }, { right: 40, key: 0, left: -5 });
+  assert.deepEqual([locked[0].right, locked[1]], [40, ["conflict"]]);
+  // Opening either external gate releases the hold.
+  assert.deepEqual(pose(holdPart, { right: 60, key: 0, left: 6 }, { right: 40, key: 0, left: 0 })[1], []);
+  assert.deepEqual(pose(holdPart, { right: 60, key: 1, left: 0 }, { right: 40, key: 0, left: 0 })[1], []);
+  assert.deepEqual(pose(holdPart, { right: 60, key: 0, left: 0 }, { right: 40, key: 0, left: 6 })[1], []);
+
+  // Multi-condition `at: "engaged"` brake with a law-driven gate in `also`.
+  const dualBrake: IAutoMovieModelCoupling = {
+    type: "sum",
+    id: "dualBrake",
+    at: "engaged",
+    terms: [{ coordinate: wheel, factor: 1 }],
+    range: zero,
+    while: [
+      { coordinate: right, range: { least: 10, most: 20 } },
+      { coordinate: key, range: { least: 0.5, most: 1 } },
+    ],
+  };
+  const drivenPart = doors([
+    dualBrake,
+    {
+      type: "table",
+      id: "gauge",
+      leader: left,
+      follower: key,
+      rows: [
+        { leader: 0, follower: 0 },
+        { leader: 90, follower: 1 },
+      ],
+    },
+  ]);
+  const drivenLocked = pose(drivenPart, { left: 90, right: 15, wheel: 80 }, { left: 45, right: 10, wheel: 35 });
+  assert.deepEqual([drivenLocked[0].wheel, drivenLocked[1]], [35, ["conflict"]]);
+  assert.deepEqual(pose(drivenPart, { left: 0, right: 15, wheel: 80 }, { left: 45, right: 10, wheel: 35 })[1], []);
+
+  // Reversed secondary gate on `at: "engaged"` reports range error at `while[1].range`.
+  const badBrake = make(
+    doors([
+      {
+        ...dualBrake,
+        while: [
+          { coordinate: right, range: { least: 0, most: 10 } },
+          { coordinate: key, range: { least: 1, most: 0 } },
+        ],
+      },
+    ]),
+  );
+  assert.ok(!badBrake.success);
+  assert.deepEqual(
+    badBrake.errors.map(({ kind, segments }) => [kind, segments.slice(-3)]),
+    [["range", ["while", 1, "range"]]],
+  );
+
+  // Exclusions: `oneWay` pawl, non-self-gated sum, and reversed `hold` gate stay in statedRig without compiling to latches.
+  const oneWayHold = make(
+    doors([
+      {
+        type: "sum",
+        id: "pawl",
+        terms: [{ coordinate: right, factor: 1 }],
+        range: zero,
+        oneWay: { toward: "greater", pitch: 10 },
+        while: [
+          { coordinate: right, range: zero },
+          { coordinate: key, range: zero },
+        ],
+      },
+    ]),
+  );
+  assert.ok(oneWayHold.success);
+  assert.deepEqual(oneWayHold.value.latches, []);
+
+  const unpinnedSum = make(
+    doors([
+      {
+        type: "sum",
+        id: "plainWhile",
+        terms: [{ coordinate: right, factor: 1 }],
+        range: zero,
+        while: [{ coordinate: key, range: zero }],
+      },
+    ]),
+  );
+  assert.ok(unpinnedSum.success);
+  assert.deepEqual(unpinnedSum.value.latches, []);
+
+  const reversedHold = make(
+    doors([
+      {
+        type: "sum",
+        id: "badRelease",
+        terms: [{ coordinate: right, factor: 1 }],
+        range: zero,
+        while: [
+          { coordinate: right, range: zero },
+          { coordinate: key, range: { least: 0, most: -1 } },
+        ],
+      },
+    ]),
+  );
+  assert.ok(reversedHold.success);
+  assert.deepEqual(reversedHold.value.latches, []);
+  assert.equal(reversedHold.value.statedRig!.couplings!.length, 1);
+});
+
 test("a channel that a coupling sets takes no value of its own", (): void => {
   const gauge = doors([{ type: "table", id: "gauge", leader: left, follower: key, rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 1 }] }]);
   const [read, told] = pose(gauge, { left: 45 });

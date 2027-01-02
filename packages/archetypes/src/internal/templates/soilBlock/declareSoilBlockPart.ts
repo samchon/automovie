@@ -60,6 +60,6 @@ export function declareSoilBlockPart(
       left: AutoMovieArchetypePart.ref("soil", "left"),
       right: AutoMovieArchetypePart.ref("soil", "right"),
     },
-    rig: { loose: [{ type: "joints", id: "soil", joints: ["soil"] }] },
+    rig: { loose: [{ type: "joints", id: "looseSoil", joints: ["soil"] }] },
   });
 }

@@ -35,12 +35,12 @@ test("Chariot supports alternate model preset", () => {
   assert.ok(product.sites?.some((site) => site.id === "inside"));
 });
 
-test("Chariot responds to floorDepth and binds symbolic floorDepth", () => {
+test("Chariot responds to track and binds symbolic track", () => {
   const base = read(AutoMovieArchetypeChariot.part());
-  const numeric = read(AutoMovieArchetypeChariot.part({ floorDepth: 1.4 }));
+  const numeric = read(AutoMovieArchetypeChariot.part({ track: 1.8 }));
   const symbolic = read(AutoMovieArchetypePart.use(
-    AutoMovieArchetypeChariot.part({ floorDepth: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.4 } } },
+    AutoMovieArchetypeChariot.part({ track: { dimension: "outer" } }),
+    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.8 } } },
   ));
   const delta = Math.abs(base.bounds!.size.x - numeric.bounds!.size.x)
     + Math.abs(base.bounds!.size.y - numeric.bounds!.size.y)

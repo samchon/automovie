@@ -24,7 +24,7 @@ export function requireStatedFaults<
   label: string = "the result",
 ): readonly Finding[] {
   const faults = requireDrawnFaults(result, label).filter(
-    ({ segments }) => segments[0] === "draw",
+    ({ segments }) => segments.includes("draw") || segments.includes("bindings"),
   );
   assert.ok(
     faults.length > 0,

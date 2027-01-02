@@ -20,6 +20,9 @@ interface IMeasured {
 
   /** Made for this walk alone, so the caller may go on with it. */
   readonly owners: Map<object, number>;
+
+  /** Mutable-leading spine of `value` alone when frozen (`null` if pure immutable). */
+  readonly valueSpine?: ReadonlySet<object> | null;
 }
 
 /**
@@ -84,11 +87,38 @@ export function measureValue(
   let large: number = 0;
   /** How many parts were met that can still change, such as a buffer. */
   let mutable: number = 0;
+  /** How many Maps were met in the current subtree (Maps stay writable even when parents are frozen). */
+  let maps: number = 0;
 
   /** Take a part whose content was walked before. A kept answer can come from a query that froze nothing. */
-  function settle(item: object): void {
+  function settle(item: object, kept?: IKept): void {
     if (!spine || store.immutable.has(item)) return;
-    if (spine.has(item) || !freezePlain(item, { spine })) ++mutable;
+    if (kept !== undefined && kept.spine !== undefined) {
+      if (kept.spine === null) {
+        store.immutable.add(item);
+        return;
+      }
+      ++mutable;
+      for (const node of kept.spine) spine.add(node);
+      return;
+    }
+    if (spine.has(item)) {
+      ++mutable;
+      return;
+    }
+    if (kept !== undefined) {
+      const ownedSpine: Set<object> = new Set();
+      if (freezePlain(item, { spine: ownedSpine })) {
+        kept.spine = null;
+        store.immutable.add(item);
+      } else {
+        kept.spine = ownedSpine;
+        ++mutable;
+        for (const node of ownedSpine) spine.add(node);
+      }
+      return;
+    }
+    if (!freezePlain(item, { spine })) ++mutable;
     else store.immutable.add(item);
   }
 
@@ -108,7 +138,7 @@ export function measureValue(
     if (kept) {
       ++elsewhere;
       includeKept(item, kept, owners);
-      settle(item);
+      settle(item, kept);
       return item;
     }
     const known: unknown = walked.get(item);
@@ -169,6 +199,7 @@ export function measureValue(
     const outside: number = elsewhere;
     const changing: number = mutable;
     const inner: number = large;
+    const innerMaps: number = maps;
     const within: boolean = verified;
     verified ||= measured !== undefined || (snapshot && !detach && store.partDigests.has(item));
     const own: unknown = Array.isArray(item)
@@ -176,24 +207,29 @@ export function measureValue(
       : item instanceof Map
         ? visitMap(item)
         : visitRecord(item);
-    if (own instanceof Map) ++mutable;
-    else if (spine) {
+    if (own instanceof Map) {
+      ++mutable;
+      ++maps;
+    } else if (spine) {
       // A snapshot copies what is not frozen, unless the store verified it before.
       if (own !== item || (verified && !Object.isFrozen(own))) Object.freeze(own);
       if (mutable !== changing) spine.add(own as object);
+      if (maps === innerMaps && settled && !detach && Object.isFrozen(own))
+        store.frozenVerified?.add(own as object);
     }
     verified = within;
     if (deep) active.delete(item);
     --depth;
     const size: number = bytes - before;
     // A small part that another answer takes over costs less to copy again than to remember.
+    const pureTree: boolean = elsewhere === outside && mutable === changing;
     const flat: boolean = large === inner && elsewhere === outside;
     if (snapshot && (size > SMALL_PART || elsewhere !== outside)) {
       // What lies in a part that the store verified was noted with it. A promise was not noted yet.
-      const noted: number = flat ? size : 0;
-      if ((flat || !verified || settled) && measured !== noted)
+      const noted: number = flat || (pureTree && spine !== undefined) ? size : 0;
+      if ((flat || (pureTree && spine !== undefined) || !verified || settled) && measured !== noted)
         store.verifiedPlain.set(own as object, noted);
-      if (flat && spine && mutable === changing) store.immutable.add(own as object);
+      if (pureTree && spine !== undefined) store.immutable.add(own as object);
       ++large;
     }
     // A corner that two faces hold stays one in a copy, however small it is.
@@ -224,6 +260,10 @@ export function measureValue(
     const own: unknown = whole ? item : !detach && spine && ArrayBuffer.isView(item)
       ? snapshotView(item)
       : ownBinary(item, store);
+    if (settled && whole && spine !== undefined && ArrayBuffer.isView(own) && !store.ownedViews?.has(own)) {
+      if (Object.isExtensible(own)) Object.preventExtensions(own);
+      (store.ownedViews ??= new WeakSet()).add(own);
+    }
     const buffer: ArrayBufferLike = ArrayBuffer.isView(own)
       ? own.buffer
       : own as ArrayBuffer;
@@ -402,7 +442,14 @@ export function measureValue(
   }
 
   const own: unknown = visit(value);
-  const result = { value: own, bytes, owners };
+  const valueSpine: ReadonlySet<object> | null | undefined =
+    spine === undefined ? undefined : mutable > 0 ? new Set(spine) : null;
+  const result: IMeasured = {
+    value: own,
+    bytes,
+    owners,
+    ...(valueSpine !== undefined && { valueSpine }),
+  };
   if (options?.findings === undefined) return result;
   // A diagnostic naming something already normalized adds only a reference.
   // Its own allocations must never enter the value lent to a parent.

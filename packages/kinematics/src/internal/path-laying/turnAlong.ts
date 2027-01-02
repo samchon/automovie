@@ -153,10 +153,14 @@ export function turnAlong(
       known = endOf();
       waiting = null;
     }
+    const restAtBegin: boolean = first > 0 ||
+      headOn(way, first, 0, "right", backward).rests > 0;
+    const restAtEnd: boolean = last + 1 < stands.length ||
+      headOn(way, last, way.times[last + 1]! - way.times[last]!, "left", backward).rests > 0;
     append(fitTurns(
       face,
       knots,
-      [first > 0, last + 1 < stands.length],
+      [restAtBegin, restAtEnd],
       known,
       tolerance,
       findings,

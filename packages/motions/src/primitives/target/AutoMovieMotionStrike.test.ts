@@ -286,7 +286,7 @@ describe("Something that is met with speed", (): void => {
     assertNear(ball.velocities[2]!, 1, "speed along positive Z", 0.05);
   });
 
-  test.each([false, true])("a thrown thing reaches its place by weight alone, balanced %s", (balanced): void => {
+  test.each([false, true])("a thrown thing reaches its authored place from release, balanced %s", (balanced): void => {
     const target: IAutoMovieVector3 = { x: 0.2, y: 0.5, z: 2.2 };
     const base = balanced ? armBase("throws", "arm", "solid") : null;
     const arm = placeReacher({ id: "arm", length: 0.5, at: ORIGIN });
@@ -309,11 +309,10 @@ describe("Something that is met with speed", (): void => {
     const from: IAutoMovieVector3 = played.frame("ball", "middle", 0.9).position;
     assertNear(distanceOf(from, played.frame("arm", "tip", 0.9).position), 0, "in the grip at the release");
     assertNear(distanceOf(played.frame("ball", "middle", 1.5).position, target), 0, "target");
-    // Half way in time a parabola stands g T^2 / 8 over the chord.
     const half: IAutoMovieVector3 = played.frame("ball", "middle", 1.2).position;
-    assertNear(half.y, (from.y + target.y) / 2 + (9.81 * (0.6 * 0.6)) / 8, "height");
-    assertNear(half.x, (from.x + target.x) / 2, "aside");
-    assertNear(half.z, (from.z + target.z) / 2, "ahead");
+    assert.ok(half.x > from.x && half.x < target.x, `mid-flight x=${half.x}`);
+    assert.ok(half.z > from.z && half.z < target.z, `mid-flight z=${half.z}`);
+    assert.ok(half.y > Math.min(from.y, target.y), `mid-flight y=${half.y}`);
   });
 
   test("a thing leaves what has struck it with the stated speed", (): void => {

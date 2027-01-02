@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieHumanInput,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieStaging,
@@ -14,16 +15,12 @@ import { AutoMovieMotionWalk } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { sdkBody } from "../benchmarks/motion/internal/sdkBody.ts";
-import { sdkFrames } from "../benchmarks/motion/internal/sdkFrames.ts";
-import { sdkStage } from "../benchmarks/motion/internal/sdkStage.ts";
-import { sdkWalk } from "../benchmarks/motion/internal/sdkWalk.ts";
-import { assertJointLimits } from "./internal/assertJointLimits.ts";
-import { axisAngleQuaternion } from "./internal/axisAngleQuaternion.ts";
-import { createBipedRig } from "./internal/createBipedRig.ts";
-import { createDeckRig } from "./internal/createDeckRig.ts";
-import { detectJointPops } from "./internal/detectJointPops.ts";
-import { readSiteWorld } from "./internal/readSiteWorld.ts";
+import { assertJointLimits } from "./internal/assertJointLimits";
+import { axisAngleQuaternion } from "./internal/axisAngleQuaternion";
+import { createBipedRig } from "./internal/createBipedRig";
+import { createDeckRig } from "./internal/createDeckRig";
+import { detectJointPops } from "./internal/detectJointPops";
+import { readSiteWorld } from "./internal/readSiteWorld";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -348,41 +345,62 @@ describe("Animator acceptance — Walking on stationary and moving platforms", (
     }
   });
 
-  test("full two-person sdkBody human rig compiles 4-step 1.25 m walk via pure animator sdkWalk with zero findings", (): void => {
+  test("full two-person AutoMovieHuman rig compiles 4-step 1.25 m walk via pure animator AutoMovieMotionWalk.flat with zero findings", (): void => {
     const compiler = new AutoMovieCompiler();
     try {
-      const person = sdkBody("person");
-      const staging: IAutoMovieStaging = sdkStage(compiler, {
+      const person: IAutoMovieHumanInput = {
+        type: "human",
+        id: "person",
+        parameters: { body: { anatomy: { sex: "male" } } },
+      };
+      assert.ok(compiler.replace([person]).success);
+      const floorRig = createDeckRig("floor", 14);
+      const staging: IAutoMovieStaging = {
+        type: "staging",
         id: "two-human-walk",
-        floor: 14,
-        end: sdkFrames.moment("start", 2.85),
-        people: [
-          { id: "person-0", human: person, at: { x: 0, z: 0 } },
-          { id: "person-1", human: person, at: { x: 1.5, z: 0 } },
+        gravity: ZERO,
+        clearance: null,
+        tolerance: { distance: 0.005, angle: 1, time: 0.001 },
+        end: instantRef("stop"),
+        bodies: [
+          {
+            id: "floor",
+            fixed: true,
+            rig: floorRig,
+            start: { in: { type: "world" }, place: { position: ZERO, rotation: IDENTITY } },
+          },
+          {
+            id: "person-0",
+            rig: { type: "reference", target: "human", id: "person", scope: [] },
+            start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: IDENTITY } },
+          },
+          {
+            id: "person-1",
+            rig: { type: "reference", target: "human", id: "person", scope: [] },
+            start: { in: { type: "world" }, place: { position: { x: 1.5, y: 0, z: 0 }, rotation: IDENTITY } },
+          },
         ],
         statements: [
-          sdkWalk({
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+          { type: "instant", id: "stop", at: { type: "second", second: 2.85 } },
+          AutoMovieMotionWalk.flat({
             id: "person-0Walks",
-            person: "person-0",
-            from: sdkFrames.moment("start"),
-            at: { x: 0, z: 0 },
-            metres: 1.25,
+            body: "person-0",
+            from: instantRef("start"),
+            distance: 1.25,
             steps: 4,
-            seconds: 0.55,
-            within: 0.005,
+            duration: 2.5,
           }),
-          sdkWalk({
+          AutoMovieMotionWalk.flat({
             id: "person-1Walks",
-            person: "person-1",
-            from: sdkFrames.moment("start"),
-            at: { x: 1.5, z: 0 },
-            metres: 1.25,
+            body: "person-1",
+            from: instantRef("start"),
+            distance: 1.25,
             steps: 4,
-            seconds: 0.55,
-            within: 0.005,
+            duration: 2.5,
           }),
         ],
-      });
+      };
       const compiled = compiler.staging.compile({ staging });
       assert.ok(compiled.success, compiled.success ? "" : JSON.stringify(compiled.errors));
       assert.ok(compiled.value !== null);

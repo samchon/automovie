@@ -1098,33 +1098,33 @@ test("drive: follow expresses a drawn dimension and conditions at the coupling",
 });
 
 test("drive: screw advances the slide one signed pitch for each full turn", () => {
-  const law = AutoMovieArchetypeCoupling.screw(pump, 0.005);
+  const law = AutoMovieArchetypeCoupling.screw(pair, 0.005);
   assert.deepEqual(law, {
-    type: "sum", id: "pump",
+    type: "sum", id: "index",
     terms: [
-      { coordinate: { of: "plunger" }, factor: 1 },
+      { coordinate: { of: "pointer" }, factor: 1 },
       {
-        coordinate: { of: "wheel" },
+        coordinate: { of: "dial" },
         factor: { operator: "*", left: -1, right: { operator: "/", left: 0.005, right: 360 } },
       },
     ],
     range: { least: 0, most: 0 },
   });
   readPart(instrument(law, "follower", [0, 0.02]), (p) => {
-    assert.ok(Math.abs(p.follows("plunger", "wheel", 720) - 0.01) < 1e-9);
+    assert.ok(Math.abs(p.follows("pointer", "dial", 720) - 0.01) < 1e-9);
   });
-  const negative = AutoMovieArchetypeCoupling.screw(pump, -0.005);
+  const negative = AutoMovieArchetypeCoupling.screw(pair, -0.005);
   readPart(instrument(negative, "follower", [-0.02, 0]), (p) => {
-    assert.ok(Math.abs(p.follows("plunger", "wheel", 720) + 0.01) < 1e-9);
+    assert.ok(Math.abs(p.follows("pointer", "dial", 720) + 0.01) < 1e-9);
   });
 });
 
 test("drive: freewheel follows one way and lets the follower run ahead", () => {
   const law = AutoMovieArchetypeCoupling.freewheel({
-    id: "pump", leader: "wheel", follower: "plunger", ratio: 2, ahead: "greater",
+    ...pair, ratio: 2, ahead: "greater",
   });
   assert.deepEqual(law, {
-    type: "table", id: "pump", leader: { of: "wheel" }, follower: { of: "plunger" },
+    type: "table", id: "index", leader: { of: "dial" }, follower: { of: "pointer" },
     rows: [{ leader: 0, follower: 0 }, { leader: 360, follower: { operator: "*", left: 360, right: 2 } }],
     repeats: true, at: "engaged", oneWay: { toward: "greater" },
   });

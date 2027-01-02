@@ -39,8 +39,8 @@ test("packing tools wire slider, rolls and tape unwinding depletion coupling", (
       (entry) =>
         entry.id === "unwoundLoss" &&
         entry.type === "formula" &&
-        entry.leader.of === "tapeRoll" &&
-        entry.follower.of === "unwound" &&
+        entry.leader.of === "unwound" &&
+        entry.follower.of === "thinned" &&
         typeof entry.value === "object" &&
         "type" in entry.value &&
         entry.value.type === "winding",
@@ -48,7 +48,7 @@ test("packing tools wire slider, rolls and tape unwinding depletion coupling", (
   );
   const roll = dispenser.uses.roll?.part;
   assert.ok(roll && typeof roll === "object" && "type" in roll && roll.type === "leaf");
-  assert.equal(roll.form?.control, "unwound");
+  assert.equal(roll.form?.control, "thinned");
   assert.deepEqual(roll.form?.follows, { solid: true, ports: true, mass: "kept" });
   assert.equal(roll.form?.rows.length, 2);
 });

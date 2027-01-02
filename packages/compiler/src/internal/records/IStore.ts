@@ -96,6 +96,12 @@ export interface IStore {
    */
   immutable: WeakSet<object>;
 
+  /**
+   * Plain objects and arrays frozen by `measureValue` whose entire subtree contains zero Maps,
+   * accessors, symbols, non-enumerable properties, or handles (only plain data and binary storage).
+   */
+  frozenVerified?: WeakSet<object>;
+
   /** Weak object identities for roots and collections tracked in `IRecord.scope`. */
   identities: WeakMap<object, number>;
   nextIdentity: number;

@@ -86,12 +86,12 @@ test("Cart routes wagon, carriage, chariot, limber and rickshaw kinds", () => {
   assert.ok(rickshaw.sites?.some((site) => site.id === "seat"));
 });
 
-test("Cart responds to length and binds symbolic length", () => {
+test("Cart responds to track and binds symbolic track", () => {
   const base = read(AutoMovieArchetypeCart.part({ kind: "cart" }));
-  const numeric = read(AutoMovieArchetypeCart.part({ kind: "cart", length: 2.5 }));
+  const numeric = read(AutoMovieArchetypeCart.part({ kind: "cart", track: 1.8 }));
   const symbolic = read(AutoMovieArchetypePart.use(
-    AutoMovieArchetypeCart.part({ kind: "cart", length: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 2.5 } } },
+    AutoMovieArchetypeCart.part({ kind: "cart", track: { dimension: "outer" } }),
+    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.8 } } },
   ));
   const delta = Math.abs(base.bounds!.size.x - numeric.bounds!.size.x)
     + Math.abs(base.bounds!.size.y - numeric.bounds!.size.y)
@@ -102,6 +102,6 @@ test("Cart responds to length and binds symbolic length", () => {
   }
 });
 
-test("Cart forwards faulty length to the compiler", () => {
-  assert.ok(readPartProducts(compiler, AutoMovieArchetypeCart.part({ kind: "cart", length: -1 })).errors.length > 0);
+test("Cart forwards faulty track to the compiler", () => {
+  assert.ok(readPartProducts(compiler, AutoMovieArchetypeCart.part({ kind: "cart", track: -1 })).errors.length > 0);
 });

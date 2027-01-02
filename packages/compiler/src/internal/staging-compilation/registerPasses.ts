@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRecords,
   IAutoMovieResolvedFrame,
+  IAutoMovieResolvedPieces,
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
@@ -134,6 +135,7 @@ export function registerPasses(
     IAutoMovieResolvedRig | null
   >({
     name: "stagingCompilation.canonicalRig",
+    frozen: true,
     settled: true,
     compute: (_context, rig) => AutoMovieKinematicsRigAdmission.admit({ rig }),
   });
@@ -255,25 +257,58 @@ export function registerPasses(
     return clearanceRecords;
   };
 
-  const readStaging = keep("reading", (props: AutoMovieKinematicsStagingReading.IProps) => {
-    const debit = boundTrial(currentTrial?.(), "a staging reading")?.debit;
-    return AutoMovieKinematicsStagingReading.read(props, debit && (() => debit("occurrences")), debit);
+  const readStaging = records.record<
+    { readonly unit: string; readonly props: AutoMovieKinematicsStagingReading.IProps },
+    IAutoMovieResolvedStaging,
+    AutoMovieStagingFindingKind,
+    IAutoMovieResolvedStaging | null
+  >({
+    name: "stagingCompilation.reading",
+    frozen: true,
+    settled: true,
+    identity: (input) => input.unit,
+    compute: (_context, input) => {
+      const debit = boundTrial(currentTrial?.(), "a staging reading")?.debit;
+      return AutoMovieKinematicsStagingReading.read(input.props, debit && (() => debit("occurrences")), debit);
+    },
   });
   const layWay = keep("way", measured(AutoMovieKinematicsPathLaying.lay));
-  const solveTimes = keep("times", AutoMovieKinematicsMomentTimes.solve);
-  type IBase = AutoMovieKinematicsBaseLaying.IEdition;
+  const solveTimes = records.record<
+    { readonly unit: string; readonly props: AutoMovieKinematicsMomentTimes.IProps },
+    ReturnType<typeof AutoMovieKinematicsMomentTimes.solve>["value"],
+    AutoMovieStagingFindingKind,
+    ReturnType<typeof AutoMovieKinematicsMomentTimes.solve>["value"]
+  >({
+    name: "stagingCompilation.times",
+    frozen: true,
+    settled: true,
+    identity: (input) => input.unit,
+    compute: (_context, input) => AutoMovieKinematicsMomentTimes.solve(input.props),
+  });
+  const baseCurves = new WeakMap<
+    readonly IAutoMovieResolvedPieces[],
+    AutoMovieKinematicsBaseLaying.IEdition["curves"]
+  >();
+  let latestBaseCurves: AutoMovieKinematicsBaseLaying.IEdition["curves"] | undefined;
   const layBase = records.record<
     { readonly unit: string; readonly props: AutoMovieKinematicsBaseLaying.IProps },
-    IBase, AutoMovieStagingFindingKind, IBase
+    readonly IAutoMovieResolvedPieces[],
+    AutoMovieStagingFindingKind,
+    readonly IAutoMovieResolvedPieces[]
   >({
     name: "stagingCompilation.base",
+    frozen: true,
     settled: true,
     identity: ({ unit }) => unit,
-    compute: (context, { props }, before) =>
-      AutoMovieKinematicsBaseLaying.revise(
+    compute: (context, { props }, before) => {
+      const priorCurves = before ? baseCurves.get(before) : undefined;
+      const edition = AutoMovieKinematicsBaseLaying.revise(
         staged(context, props),
-        before ?? undefined,
-      ),
+        priorCurves !== undefined && before ? { pieces: before, curves: priorCurves } : undefined,
+      );
+      latestBaseCurves = edition.value.curves;
+      return { ...edition, value: edition.value.pieces };
+    },
   });
   // A recorded pose receives a detached input. Rate questions can therefore
   // share a reading inside one play, but neither a caller's mutable buffers
@@ -344,7 +379,7 @@ export function registerPasses(
     const rememberEntry = (entry: IScopeEntry): void => {
       byOriginal.set(entry.original, entry);
       const key = scopeBucket(entry.owned);
-      let list = buckets.get(key);
+      const list = buckets.get(key);
       if (list === undefined) {
         buckets.set(key, [entry]);
         return;
@@ -429,7 +464,18 @@ export function registerPasses(
   let simulateLooseRecord: ReturnType<typeof keep<AutoMoviePhysicsLooseSimulation.IProps, ReturnType<typeof AutoMoviePhysicsLooseSimulation.simulate>["value"], ReturnType<typeof AutoMoviePhysicsLooseSimulation.simulate>["value"]>> | undefined;
   let followLooseRecord: ReturnType<typeof keep<AutoMoviePhysicsLooseFollowing.IProps, ReturnType<typeof AutoMoviePhysicsLooseFollowing.follow>["value"], ReturnType<typeof AutoMoviePhysicsLooseFollowing.follow>["value"]>> | undefined;
   const findWay = measured(AutoMoviePhysicsWaySearch.find);
-  const writeMotion = keep("motion", AutoMovieKinematicsMotionWriting.write);
+  const writeMotion = records.record<
+    { readonly unit: string; readonly props: AutoMovieKinematicsMotionWriting.IProps },
+    ReturnType<typeof AutoMovieKinematicsMotionWriting.write>["value"],
+    AutoMovieStagingFindingKind,
+    ReturnType<typeof AutoMovieKinematicsMotionWriting.write>["value"]
+  >({
+    name: "stagingCompilation.motion",
+    frozen: true,
+    settled: true,
+    identity: (input) => input.unit,
+    compute: (_context, input) => AutoMovieKinematicsMotionWriting.write(input.props),
+  });
   // Keep the raw excursions with their report so the store accounts for
   // them and an equal answer or a shared hit also supplies its own facts.
   interface IMeasuredReport {
@@ -550,7 +596,10 @@ export function registerPasses(
     // further attempt or draft begins. Observation leaves the play as it is.
     const work = boundTrial(trial, "a staging play");
     const debit = work?.debit;
-    const checkBase: AutoMovieKinematicsStepPlaying.IPasses["checkBase"] = checkFor(context, wrapStaging);
+    const checkBase: AutoMovieKinematicsStepPlaying.IPasses["checkBase"] = checkFor(
+      context,
+      (staging) => (stagingHasSolids(staging) ? wrapStage(staging) : staging),
+    );
     let admittedRigs: Map<
       IAutoMovieRig,
       IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null>
@@ -592,7 +641,7 @@ export function registerPasses(
           keep: normalized,
         });
       },
-      readStaging: readStaging(context),
+      readStaging: (unit, props) => readStaging(context, { unit, props }),
       findReads: (_unit, props) =>
         context.service("stagingCompilation.reads", AutoMovieKinematicsStatementReads.find, props),
       layWay: layWay(context),
@@ -600,10 +649,18 @@ export function registerPasses(
         context.service("stagingCompilation.wayTiming", AutoMovieKinematicsPathTiming.time, props),
       playWay: (_unit, props) =>
         context.service("stagingCompilation.wayPlayed", AutoMovieKinematicsPathPlaying.play, props),
-      solveTimes: solveTimes(context),
+      solveTimes: (unit, props) => solveTimes(context, { unit, props }),
       layBase: (unit, props) => {
-        const answer = layBase(context, { unit, props });
-        return { ...answer, value: answer.value.pieces };
+        const saved = latestBaseCurves;
+        latestBaseCurves = undefined;
+        try {
+          const answer = layBase(context, { unit, props });
+          if (latestBaseCurves !== undefined)
+            baseCurves.set(answer.value, latestBaseCurves);
+          return answer;
+        } finally {
+          latestBaseCurves = saved;
+        }
       },
       placeContacts: (_unit, props) =>
         context.service("stagingCompilation.places", AutoMovieKinematicsContactPlacing.place, staged(context, props)),
@@ -665,7 +722,7 @@ export function registerPasses(
       measureClearances: (_unit, props) =>
         context.service("stagingCompilation.clearances", measureClearances, props),
       checkBase,
-      writeMotion: writeMotion(context),
+      writeMotion: (unit, props) => writeMotion(context, { unit, props }),
       reportStaging: (unit, props) => {
         const { onCorrections, ...plainProps } = props;
         const answer = reportStaging(context, { unit, props: plainProps });

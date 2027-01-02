@@ -43,14 +43,13 @@ function namesOf(cart: IAutoMovieModelPublication.IRest): string[] {
   return [...new Set(cart.parts.map(({ id, name }) => name ?? id))];
 }
 
-/** Where a built part is placed. */
-function placeOf(
-  cart: IAutoMovieModelPublication.IRest,
-  id: string,
-): { x: number; y: number; z: number } {
-  const part = cart.parts.find(({ name }) => name === id);
-  assert.ok(part !== undefined && part.transform !== null, `${id} is unplaced`);
-  return part.transform.translation;
+/** All compiled part ids belonging to one declared part name. */
+function idsOf(cart: IAutoMovieModelPublication.IRest, logicalName: string): string[] {
+  const ids = cart.parts
+    .filter(({ id, name }) => (name ?? id) === logicalName)
+    .map(({ id }) => id);
+  assert.ok(ids.length > 0, `${logicalName} has no compiled parts`);
+  return ids;
 }
 
 /** A wheel carries its cart: every one touches the floor and none sinks. */
@@ -66,7 +65,7 @@ describe("a cart's wheels rest on the floor", (): void => {
       }));
       const extent = (id: string, axis: "x" | "y" | "z") =>
         requireArchetypeFixture(reader.read({
-          type: "extent", state: {}, parts: [id],
+          type: "extent", state: {}, parts: idsOf(cart, id),
           along: { x: 0, y: 0, z: 0, [axis]: 1 },
         }));
       const middle = (id: string, axis: "x" | "y" | "z"): number => {
@@ -74,9 +73,9 @@ describe("a cart's wheels rest on the floor", (): void => {
         return (min + max) / 2;
       };
       const wheels: string[] = namesOf(cart).filter((id) =>
-        /^wheel$|wheel-(left|right)$|^castor-/.test(id),
+        /(?:^|\/)(?:(?:front|rear)(?:Left|Right)|left|right|wheel)Spin-(?:tyre|tread)$/.test(id),
       );
-      assert.ok(wheels.length > 0, "no wheel is built");
+      assert.ok(wheels.length > 0, `no wheel is built among ${namesOf(cart).join(", ")}`);
       const off: string[] = wheels.flatMap((id): string[] => {
         const lowest = extent(id, "y").min;
         return Math.abs(lowest) <= 0.001
@@ -86,24 +85,28 @@ describe("a cart's wheels rest on the floor", (): void => {
       assert.deepEqual(off, []);
 
       // Each road wheel's hub ends with its axle, the left one toward +X.
+      const roadWheel = /^(.*?)((?:front|rear)(?:Left|Right)|left|right)Spin-tyre$/;
       const apart: string[] = wheels.flatMap((id): string[] => {
-        const found: RegExpExecArray | null = /^(.*)wheel-(left|right)$/.exec(
-          id,
-        );
+        const found: RegExpExecArray | null = roadWheel.exec(id);
         if (found === null) return [];
-        const [, prefix, side] = found;
+        const [, prefix, spin] = found;
+        const side = /Left$/i.test(spin!) ? "left" : "right";
         const end = side === "left" ? "max" : "min";
+        const axleId = /^front/.test(spin!) ? `${prefix}frontAxle-bar` : `${prefix}body-axle`;
         const gap =
-          extent(`${prefix}hub-${side}`, "x")[end] - extent(`${prefix}axle`, "x")[end];
+          extent(`${prefix}${spin}Spin-hub`, "x")[end] - extent(axleId, "x")[end];
         return Math.abs(gap) <= 0.001
           ? []
-          : [`${id}'s hub ends ${gap.toFixed(4)} m off the end of ${prefix}axle`];
+          : [`${id}'s hub ends ${gap.toFixed(4)} m off the end of ${axleId}`];
       });
       assert.deepEqual(apart, []);
       if (params.kind === "trolley" || params.kind === "wheelbarrow") return;
 
       // Each wheel's hub turns about the wheel's own middle.
-      const spins = cart.affordances.filter((one) => /spin$/i.test(one.id));
+      const sceneAffordances = requireArchetypeFixture(
+        compiler.model.product(publication, { type: "scene" }),
+      ).affordances ?? [];
+      const spins = sceneAffordances.filter((one) => /Spin$/.test(one.id));
       assert.equal(spins.length, wheels.length, "a wheel without its hub");
       const astray: string[] = spins.flatMap(({ id, frame }): string[] =>
         wheels.some(
@@ -121,30 +124,37 @@ describe("a cart's wheels rest on the floor", (): void => {
       // Each wheel has its spokes at equal turns about the axle, in the middle of
       // its rim, and its hub turns them with it.
       for (const id of wheels) {
-        const [, prefix, side] = /^(.*)wheel-(left|right)$/.exec(id)!;
+        const [, prefix, spin] = roadWheel.exec(id)!;
         const centre = {
           x: middle(id, "x"),
           y: middle(id, "y"),
           z: middle(id, "z"),
         };
-        const spokes: string[] = namesOf(cart).filter((one) =>
-          new RegExp(`^${prefix}spoke-${side}-\\d+$`).test(one),
+        const spokeParts = cart.parts.filter(({ id: partId }) =>
+          partId.includes(`${spin}Spin-spoke`),
         );
+        const spokeNames = [...new Set(spokeParts.map(({ id: partId }) => partId.replace(/#\d+$/, "")))];
         if (params.kind === "chariot")
-          assert.equal(spokes.length, 6, `${id} spokes`);
-        else assert.ok(spokes.length >= 12, `${id} has ${spokes.length} spokes`);
-        for (const spoke of spokes) {
-          const off: number = placeOf(cart, spoke).x - centre.x;
+          assert.equal(spokeNames.length, 6, `${id} spokes`);
+        else assert.ok(spokeNames.length >= 12, `${id} has ${spokeNames.length} spokes`);
+        const spokeGroups = spokeNames.map((baseId) =>
+          spokeParts.filter(({ id: partId }) => partId === baseId || partId.startsWith(`${baseId}#`)),
+        );
+        for (const group of spokeGroups) {
+          const part = group[0]!;
+          assert.ok(part.transform !== null, `${part.id} is unplaced`);
+          const off: number = part.transform.translation.x - centre.x;
           assert.ok(
             Math.abs(off) <= 0.001,
-            `${spoke} stands ${off.toFixed(4)} m off the rim's middle`,
+            `${part.id} stands ${off.toFixed(4)} m off the rim's middle`,
           );
         }
+        const hubIds = idsOf(cart, `${prefix}${spin}Spin-hub`);
         const turns = (state: Record<string, number[]>): number[] =>
-          spokes.map((spoke) => {
+          spokeGroups.map((group) => {
             const { angleDegrees } = requireArchetypeFixture(reader.read({
               type: "direction", state,
-              from: "y", to: { from: { center: id }, to: { part: spoke } },
+              from: "y", to: { from: { parts: hubIds, align: { x: "center", y: "center", z: "center" } }, to: { parts: group.map(({ id: partId }) => partId), align: { x: "center", y: "center", z: "center" } } },
               around: "x",
             }));
             assert.notEqual(angleDegrees, null);
@@ -172,7 +182,7 @@ describe("a cart's wheels rest on the floor", (): void => {
           const moved: number = ((turn - rest[k]! + 540) % 360) - 180;
           assert.ok(
             Math.abs(Math.abs(moved) - 10) <= 0.01,
-            `${spokes[k]} turned ${moved.toFixed(2)} degrees with ${hub.id}`,
+            `${spokeNames[k]} turned ${moved.toFixed(2)} degrees with ${hub.id}`,
           );
         });
       }

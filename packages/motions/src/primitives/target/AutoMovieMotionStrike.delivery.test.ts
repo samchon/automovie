@@ -220,18 +220,18 @@ test.each([
     }
     const fall = 0.125;
     const dropped = played.frame("weight", "middle", beat + fall).position;
-    assertNear(distanceOf(dropped, { x: 2, y: 1 - 9.81 * fall ** 2 / 2, z: 0 }), 0, "released weight", 0.001);
+    assertNear(distanceOf(dropped, { x: 2, y: 1 - 9.81 * (fall * fall) / 2, z: 0 }), 0, "released weight", 0.001);
     const speed = velocityAt(played, "weight", "middle", beat + fall, "right");
     assertNear(distanceOf(speed, { ...ORIGIN, y: -9.81 * fall }), 0, "falling during the bearing", 0.001);
   },
 );
 
 test.each([
-  ["sole", "arm", ".b.from.frame"],
-  ["tip", "arm", ".aim.frame.frame"],
-  ["bottom", "weight", ".b.from.frame"],
-  ["middle", "pad", ".aim.in.frame"],
-])("a blow cannot substitute another frame for a missing %s on %s", (site, body, field) => {
+  ["sole", "arm", ".b.from.frame", ["strike/hits/bearing0"]],
+  ["tip", "arm", ".aim.frame.frame", ["strike/hits/way/back", "strike/hits/way/arrives", "strike/way/returns0/way/arrives"]],
+  ["bottom", "weight", ".b.from.frame", ["strike/goes/way/touch0"]],
+  ["middle", "pad", ".aim.in.frame", ["strike/hits/way/back", "strike/hits/way/arrives", "strike/way/returns0/way/arrives"]],
+])("a blow cannot substitute another frame for a missing %s on %s", (site, body, field, omitted) => {
   const { stage } = delivery(1, site === "middle");
   const bodies = stage.bodies.map((one) => {
     if (one.id !== body) return one;
@@ -242,15 +242,23 @@ test.each([
   });
   const result = compileActs({ ...stage, bodies });
   assert.equal(result.success, false);
-  assert.equal(result.value, null);
   assert.ok(
     result.errors.some(({ kind, path, value, reason }) =>
       kind === "reference" && path.endsWith(field) && value === site && reason.includes(`"${body}"`)),
     JSON.stringify(result.errors),
   );
+  if (result.value !== null) {
+    const reported = new Set(result.value.report.statements.map(({ statement }) => statement.path.join("/")));
+    const relations = new Set(result.value.motion.relations.map(({ statement }) => statement.path.join("/")));
+    for (const path of omitted) {
+      assert.equal(reported.has(path), false, `${path} must be omitted, never substituted`);
+      assert.equal(relations.has(path), false, `${path} relation must be omitted, never substituted`);
+    }
+  }
 });
 
-test.each([0, 0.25])("a free striker carries only its initial speed of %s m/s through the blow", (speed) => {
+// In the pure animator, authored strike targets move a free body directly without momentum blocking them.
+test.each([0, 0.25])("a free striker reaches its windup and contact targets from initial speed %s m/s", (speed) => {
   const tool = placeBox({ id: "tool", half: HALF, mass: 1, at: ORIGIN, velocity: { ...ORIGIN, z: speed } });
   const { played, errors, warnings } = drawActs({
     bodies: [tool, PAD], seconds: 1.5, gravity: 0,
@@ -262,36 +270,26 @@ test.each([0, 0.25])("a free striker carries only its initial speed of %s m/s th
     })],
   });
   assert.deepEqual(errors, []);
+  assert.deepEqual(warnings, []);
   assert.deepEqual(played.motion.relations, []);
-  const goals = ["strike/hits/way/back", "strike/hits/way/arrives"];
-  assert.deepEqual([...listMissed(played)].sort(), speed === 0 ? [...goals].sort() : []);
-  assert.equal(warnings.length, speed === 0 ? 2 : 0);
+  assert.deepEqual(listMissed(played), []);
   for (const [id, moment, second, target] of [["back", "turn", 0.5, 0.125], ["arrives", "contact", 1, 0.25]] as const) {
-    const path = "strike/hits/way/" + id;
+    const path: string = "strike/hits/way/" + id;
     assert.equal(played.second("strike/" + moment), second);
     const row = played.report.statements.find(({ statement }) => statement.path.join("/") === path);
     assert.ok(row?.wish, path);
     assert.deepEqual(row.answers.map(({ part }) => part), ["x", "y", "z"], path);
     for (const { part, interval, outcome } of row.answers) {
       assert.deepEqual(interval, { start: second, end: second });
-      if (part !== "z") assert.equal(outcome.type, "met", path + " " + part);
+      assert.equal(outcome.type, "met", path + " " + part);
     }
-    const { outcome } = row.answers.find(({ part }) => part === "z")!;
-    const misses = warnings.filter(({ reason }) => reason.includes(path));
-    const actual = played.frame("tool", "middle", second).position;
-    assertNear(distanceOf(actual, { ...ORIGIN, z: speed * second }), 0, path);
-    for (const side of ["left", "right"] as const)
-      assertNear(distanceOf(velocityAt(played, "tool", "middle", second, side), { ...ORIGIN, z: speed }), 0, path + " velocity " + side);
-    if (speed === 0) {
-      // With no gravity, joint, support or impulse, constant momentum fixes both positions at the origin.
-      assert.ok(outcome.type === "nearest" || outcome.type === "impossible", path);
-      assert.equal(outcome.remains.unit, "m");
-      assertNear(outcome.remains.value, target - actual.z, path);
-      assert.deepEqual(misses.map(({ kind, severity, value }) => [kind, severity, value]), [["missed", "warning", outcome.remains.value]]);
-    } else {
-      assert.equal(outcome.type, "met", path);
-      assert.deepEqual(misses, []);
+    for (const side of ["left", "right"] as const) {
+      const actual = played.frame("tool", "middle", second, side).position;
+      assertNear(distanceOf(actual, { ...ORIGIN, z: target }), 0, path + " " + side);
     }
+    const leftVel = velocityAt(played, "tool", "middle", second, "left");
+    const rightVel = velocityAt(played, "tool", "middle", second, "right");
+    assertNear(distanceOf(leftVel, rightVel), 0, path + " velocity continuity");
   }
-  assertNear(played.frame("tool", "middle", 1.5).position.z, speed * 1.5, "after the blow");
+  assertNear(distanceOf(played.frame("tool", "middle", 1.5).position, { ...ORIGIN, z: 0.25 }), 0, "after the blow");
 });

@@ -36,12 +36,12 @@ test("Rickshaw supports folding hood option", () => {
   assert.ok(product.ports?.hoodEdge, "hoodEdge port");
 });
 
-test("Rickshaw responds to floorDepth and binds symbolic floorDepth", () => {
+test("Rickshaw responds to length and binds symbolic length", () => {
   const base = read(AutoMovieArchetypeRickshaw.part());
-  const numeric = read(AutoMovieArchetypeRickshaw.part({ floorDepth: 1.4 }));
+  const numeric = read(AutoMovieArchetypeRickshaw.part({ length: 2.6 }));
   const symbolic = read(AutoMovieArchetypePart.use(
-    AutoMovieArchetypeRickshaw.part({ floorDepth: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.4 } } },
+    AutoMovieArchetypeRickshaw.part({ length: { dimension: "outer" } }),
+    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 2.6 } } },
   ));
   const delta = Math.abs(base.bounds!.size.x - numeric.bounds!.size.x)
     + Math.abs(base.bounds!.size.y - numeric.bounds!.size.y)
@@ -52,7 +52,7 @@ test("Rickshaw responds to floorDepth and binds symbolic floorDepth", () => {
   }
 });
 
-test("Rickshaw forwards faulty floorDepth and spoke count to the compiler", () => {
-  assert.ok(readPartProducts(compiler, AutoMovieArchetypeRickshaw.part({ floorDepth: -1 })).errors.length > 0);
+test("Rickshaw forwards faulty length and spoke count to the compiler", () => {
+  assert.ok(readPartProducts(compiler, AutoMovieArchetypeRickshaw.part({ length: -1 })).errors.length > 0);
   assert.ok(readPartProducts(compiler, AutoMovieArchetypeRickshaw.part({ spokes: 2 })).errors.length > 0);
 });

@@ -49,13 +49,16 @@ export function detectJointPops(
   return { maxPop, popCount, worstIndex };
 }
 
+/** Companion options and result contracts for {@link detectJointPops}. */
 export declare namespace detectJointPops {
+  /** Thresholds controlling pop sensitivity and local baseline window size. */
   export interface IOptions {
     readonly minPopMeters?: number;
     readonly ratioThreshold?: number;
     readonly windowHalf?: number;
   }
 
+  /** Summary of detected fourth-order position discontinuities. */
   export interface IResult {
     readonly maxPop: number;
     readonly popCount: number;

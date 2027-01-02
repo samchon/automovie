@@ -11,10 +11,10 @@ import { AutoMovieMotionWalk } from "@automovie/motions";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { axisAngleQuaternion } from "./internal/axisAngleQuaternion.ts";
-import { createAircraftRig } from "./internal/createAircraftRig.ts";
-import { createBipedRig } from "./internal/createBipedRig.ts";
-import { createDeckRig } from "./internal/createDeckRig.ts";
+import { axisAngleQuaternion } from "./internal/axisAngleQuaternion";
+import { createAircraftRig } from "./internal/createAircraftRig";
+import { createBipedRig } from "./internal/createBipedRig";
+import { createDeckRig } from "./internal/createDeckRig";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

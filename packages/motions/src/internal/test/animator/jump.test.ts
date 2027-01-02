@@ -9,10 +9,10 @@ import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { assertJointLimits } from "./internal/assertJointLimits.ts";
-import { createBipedRig } from "./internal/createBipedRig.ts";
-import { detectJointPops } from "./internal/detectJointPops.ts";
-import { readSiteWorld } from "./internal/readSiteWorld.ts";
+import { assertJointLimits } from "./internal/assertJointLimits";
+import { createBipedRig } from "./internal/createBipedRig";
+import { detectJointPops } from "./internal/detectJointPops";
+import { readSiteWorld } from "./internal/readSiteWorld";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const HIP_HEIGHT: number = 0.92;

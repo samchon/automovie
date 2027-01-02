@@ -182,14 +182,18 @@ test("a timed fall reports motion both at the change of mass and at the end", ()
     { name: "cloth", pattern }, topology, knit, Float64Array.from(places.flat()),
     [], [], [], { x: 0, y: -9.81, z: 0 }, 1 / 60, extension,
   );
-  // A small extension asks for the original mass throughout. With the greater one each part lasts one frame.
+  // A small extension keeps the original mass for the full frame (1/60 s).
+  // A larger extension splits the frame into `falls` at true mass followed by `1/60 - falls` at scaled mass.
   const single = fall(0.001);
   const split = fall(0.5);
   assert.ok(!single.success && !split.success);
   assert.deepEqual(single.errors.map(({ kind }) => kind), ["undecided"]);
   assert.deepEqual(split.errors.map(({ kind }) => kind), ["undecided", "undecided"]);
-  assert.equal(split.errors[0]!.value, single.errors[0]!.value);
-  assert.equal(split.errors[0]!.reason, single.errors[0]!.reason);
+  const singleSpeed = single.errors[0]!.value as number;
+  const splitFirstSpeed = split.errors[0]!.value as number;
+  assert.ok(Math.abs(singleSpeed - 9.81 / 60) <= 1e-12, `single=${singleSpeed}`);
+  assert.ok(splitFirstSpeed > 0 && splitFirstSpeed < singleSpeed, `split=${splitFirstSpeed} vs single=${singleSpeed}`);
+  assert.ok(Math.abs(splitFirstSpeed / 9.81 - (0.0133827257)) <= 1e-4, `falls=${splitFirstSpeed / 9.81}`);
 });
 
 test("every pair of copies meets where several pieces share one sewn corner", (): void => {

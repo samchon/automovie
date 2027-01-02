@@ -36,4 +36,10 @@ export interface IKept {
 
   /** Descendants indexed by this answer, absent until its first use in a larger input. */
   parts?: ReadonlySet<object>;
+
+  /**
+   * Cached mutable-leading spine once frozen (`null` when pure immutable with no buffers or maps,
+   * `undefined` before first freezing). Avoids re-walking kept values across nested frozen records.
+   */
+  spine?: ReadonlySet<object> | null;
 }

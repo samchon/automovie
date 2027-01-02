@@ -50,10 +50,12 @@ export function influencesOnFlight(props: {
   readonly centre: IAutoMovieVector3;
   readonly carried: readonly number[];
   readonly end?: number;
+  readonly turns?: boolean;
+  readonly mass?: number;
   readonly doubt: (statement: number, finding: IPasses.IFinding) => void;
   readonly tell: IPasses["tell"];
 }): AutoMoviePhysicsInfluencePreparing.IProps | null {
-  const { timed, pieces, flight: { body, interval: { start } }, root, centre, carried, end, doubt, tell } = props;
+  const { timed, pieces, flight: { body, interval: { start } }, root, centre, carried, end, turns = true, mass, doubt, tell } = props;
   const { staging, schedule: { seconds } } = timed;
   const interval: IAutoMovieMotionInterval = {
     start,
@@ -114,17 +116,86 @@ export function influencesOnFlight(props: {
       ...influencedBody(one, rig, massesOfLinks(staging, pieces, one, start, timed.passes.weighRig?.(rig).masses), linkMoves).links,
     );
   }
+  const joined: readonly AutoMoviePhysicsInfluencePreparing.ILaw[] = joinLaws(
+    laws,
+    group.map((one) => ({
+      body: one,
+      links: staging.bodies[one]!.rig.links.length,
+    })),
+  );
+  const preparedLaws: readonly AutoMoviePhysicsInfluencePreparing.ILaw[] =
+    !turns && mass !== undefined && mass > 0
+      ? reduceTranslationalForces(joined, body, mass)
+      : joined;
   return {
     body: { body, links },
-    laws: joinLaws(
-      laws,
-      group.map((one) => ({
-        body: one,
-        links: staging.bodies[one]!.rig.links.length,
-      })),
-    ),
+    laws: preparedLaws,
     gravity: staging.staging.gravity,
     interval,
     tolerance: staging.staging.tolerance.distance,
   };
+}
+
+/**
+ * When a flight solves only centre-of-mass translation and every active law is independent of the
+ * flying body's attitude, rewrite each constant-share external-frame force as its exact equivalent
+ * uniform acceleration field so torque about an offset point does not trigger rotational step drift.
+ */
+function reduceTranslationalForces(
+  laws: readonly AutoMoviePhysicsInfluencePreparing.ILaw[],
+  body: number,
+  mass: number,
+): readonly AutoMoviePhysicsInfluencePreparing.ILaw[] {
+  const shares: (number | null)[] = new Array<number | null>(laws.length).fill(null);
+  let hasForce: boolean = false;
+  for (let i: number = 0; i < laws.length; ++i) {
+    const law = laws[i]!;
+    if (law.type === "field") {
+      if (law.in.type !== "moves") return laws;
+      continue;
+    }
+    if (law.type !== "force" || law.in.type !== "moves") return laws;
+    const share: number | null = constantShare(law.at, body);
+    if (share === null) return laws;
+    shares[i] = share;
+    hasForce = true;
+  }
+  if (!hasForce) return laws;
+  return laws.map((law, i): AutoMoviePhysicsInfluencePreparing.ILaw => {
+    const share: number | null = shares[i]!;
+    if (law.type !== "force" || share === null) return law;
+    return {
+      type: "field",
+      statement: law.statement,
+      during: law.during,
+      size: law.size,
+      on: [body],
+      in: law.in,
+      even: AutoMovieGeometryVector3.scale(law.force, share / mass),
+      central: 0,
+    };
+  });
+}
+
+/** Constant weight share of `frame` borne by `body`, or `null` if it may vary or carry rule doubts. */
+function constantShare(
+  frame: AutoMoviePhysicsInfluencePreparing.IFrame,
+  body: number,
+): number | null {
+  if (frame.type === "moves" || frame.type === "told") return 0;
+  if (frame.type === "points") return null;
+  if (frame.type === "link") return frame.body === body ? 1 : 0;
+  if (frame.rule !== undefined && frame.rule.type !== "mass") return null;
+  let total: number = 0;
+  for (const member of frame.members)
+    if (member.weight > 0) total += member.weight;
+  if (total <= 0) return 0;
+  let share: number = 0;
+  for (const member of frame.members) {
+    if (member.weight <= 0) continue;
+    const own: number | null = constantShare(member.frame, body);
+    if (own === null) return null;
+    share += own * (member.weight / total);
+  }
+  return share;
 }

@@ -89,13 +89,13 @@ function inside(parent: string, child: string): boolean {
 
 function exportedNamesOf(file: string): string[] {
   const source = fs.readFileSync(file, "utf8");
-  const names: string[] = [];
+  const names = new Set<string>();
   for (const match of source.matchAll(
     /^export\s+(?:declare\s+)?(?:namespace|type|interface|function|class|const|enum)\s+([A-Za-z0-9_]+)/gm,
   )) {
-    names.push(match[1]!);
+    names.add(match[1]!);
   }
-  return names;
+  return [...names];
 }
 
 test("mechanisms barrel exports exactly the 23 general templates and 2 shared types without colliding with primitives", () => {

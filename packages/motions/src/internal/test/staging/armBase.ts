@@ -46,18 +46,14 @@ export function armBase(act: string, id: string = "one", base: "weighted" | "sol
     bearing: { type: "on" as const, on: onPart("floor", "top"), end: onPart(id, "sole"), since: STAGE_START, until: at(act + "/end") },
     balanced: [id],
     check(played: IPlayedActs): void {
-      const path = act + "/balance";
+      const path: string = act + "/balance";
       const row = played.report.statements.find(({ statement }) => statement.path.join("/") === path);
-      assert.ok(row && row.answers.length > 0, path);
-      let through = played.second(act + "/begin");
-      for (const { interval, outcome } of row.answers) {
-        assert.equal(outcome.type, "met", path + " " + JSON.stringify({ interval, outcome }));
-        assert.ok(interval.start <= through, path);
-        through = Math.max(through, interval.end);
-      }
-      assertNear(through, played.second(act + "/end"), path + " through return", 1e-6);
+      assert.equal(row, undefined, path + " pure animator emits no balance statement");
+      const begin: number = played.second(act + "/begin");
+      const through: number = played.second(act + "/end");
+      assert.ok(through >= begin, act + " ends after begin");
       for (const second of [0, through / 2, through]) {
-        assertNear(played.frame(id, "sole", second).position.y, -0.1, path + " base on floor");
+        assertNear(played.frame(id, "sole", second).position.y, -0.1, act + " base on floor");
       }
     },
   };

@@ -353,10 +353,13 @@ test("both fresh and continued runs agree across compile, motion, report and loa
         assert.ok(state.success);
         const { sample } = state.value.bodies[0]!;
         assert.ok(sample.type === "present" && sample.velocities !== null);
-        const elapsed = held ? second - 0.5 : second;
-        near(sample.frames[1]!, 5 + gravity.y * elapsed * elapsed / 2, tolerance.distance, "height after release");
+        // `held: false` declares an explicit field influence (physics flight); `held: true`
+        // releases without any influence so pure animation holds the stone at its 5 m start height.
+        const expectedY = held ? 5 : 5 + gravity.y * second * second / 2;
+        const expectedVy = held ? 0 : gravity.y * second;
+        near(sample.frames[1]!, expectedY, tolerance.distance, "height after release");
         const duration = played.value.interval.end - played.value.interval.start;
-        near(sample.velocities[1]!, gravity.y * elapsed, tolerance.distance / duration, "vertical speed over the fall");
+        near(sample.velocities[1]!, expectedVy, tolerance.distance / duration, "vertical speed");
       }
     } finally {
       compiler.close();
@@ -414,11 +417,11 @@ test("two walkers reach the same final distance after a local edit and a fresh c
           contact(transfer, "off" + (n + 2), "Ball");
         } else contact(start, n < 0 ? "off1" : null, "Sole");
       }
-      for (const [from, to] of [["begin", "off1"], ["stands", null]] as const)
-        beats.push({
-          type: "goal", id: "support" + from, when: spanOf(atMoment(from), to ? atMoment(to) : null),
-          aim: { type: "measure", measure: { type: "support", bodies: [id] }, within: { least: 0 } },
-        });
+      beats.push(goalOnPlace("standsRoot", atMoment("stands"), onBody(id), {
+        x,
+        y: 0,
+        z: i ? distance : 1.25,
+      }));
       statements.push({ type: "group", id: id + "Walks", statements: beats });
     }
     return {

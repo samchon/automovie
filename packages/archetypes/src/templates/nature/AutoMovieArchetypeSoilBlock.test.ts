@@ -16,7 +16,7 @@ test("soil block declares its measured mass and loose joint", () => {
   assert.ok(product.weight !== null && product.bounds !== null);
   assertNear(product.weight.mass, 24, "mass");
   assert.deepEqual(product.bounds.size, { x: 0.4, y: 0.2, z: 0.3 });
-  assert.deepEqual(part.rig?.loose, [{ type: "joints", id: "soil", joints: ["soil"] }]);
+  assert.deepEqual(part.rig?.loose, [{ type: "joints", id: "looseSoil", joints: ["soil"] }]);
 });
 
 test("soil block weighs an unstated block by bulk density and reports faults", () => {

@@ -129,6 +129,15 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
 
   function own(item: object): unknown {
     if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) {
+      if (!trial && ArrayBuffer.isView(item) && store.ownedViews?.has(item)) {
+        const buffer: ArrayBufferLike = item.buffer;
+        const held = store.charges.get(buffer);
+        if (held !== undefined) {
+          owners.set(buffer, held.bytes);
+          objects.add(item);
+          return item;
+        }
+      }
       const copy: unknown = ownBinary(item, store);
       const buffer: ArrayBufferLike | undefined = ArrayBuffer.isView(copy)
         ? copy.buffer

@@ -48,6 +48,7 @@ export function acceptAnswer(
   const added = !query.opaque && value !== null && typeof value === "object" && !store.kept.has(value)
     ? value : undefined;
   const installed = added ? keepValue(store, added, fresh.valueOwners) : undefined;
+  if (installed && fresh.valueSpine !== undefined) installed.spine = fresh.valueSpine;
   const addedOpaque =
     query.opaque &&
     query.settled &&
@@ -110,6 +111,7 @@ interface IFresh {
   /** The same for its value alone. */
   readonly valueOwners: ReadonlyMap<object, number>;
   readonly spine?: Set<object> | undefined;
+  readonly valueSpine?: ReadonlySet<object> | null | undefined;
 
   /** Whether the value and the findings are the objects that were built, down to the last part. */
   readonly isAsBuilt: boolean;
@@ -245,6 +247,7 @@ function ownPlain(
     owners,
     valueOwners,
     spine,
+    valueSpine: value.valueSpine,
     isAsBuilt: value.value === raw && rest.value === findings,
   };
 }

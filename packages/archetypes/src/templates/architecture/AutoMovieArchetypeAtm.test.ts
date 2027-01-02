@@ -22,22 +22,20 @@ test("Cash machine cabinet with screen and service sites preserves symbolic meas
   assert.equal(mirrored.mirror, "x");
 });
 
-test("Atm side port and contact share the block right face direction under X mirror", () => {
+test("Atm side port and contact share the cabinet side face direction under X mirror", () => {
   const assembly = AutoMovieArchetypeAtm.part();
-  const cabinet = assembly.uses.cabinet?.part;
-  assert.ok(cabinet?.type === "leaf", "cabinet leaf exists");
-  const port = cabinet.ports.right;
-  assert.ok(port, "right block port exists");
+  const frame = assembly.uses.frame?.part;
+  assert.ok(frame?.type === "frame", "frame exists");
+  const port = frame.ports.side;
+  assert.ok(port, "side port exists");
   const portFrame = port.frame as unknown as { readonly out?: readonly number[] };
-  assert.deepEqual(portFrame.out, [-1, 0, 0], "right block port faces -X");
-  const site = cabinet.sites?.side;
+  assert.deepEqual(portFrame.out, [1, 0, 0], "side port faces +X");
+  const site = frame.sites?.side;
   assert.ok(site, "side site exists");
   const sideSite = site as unknown as {
     readonly frame?: { readonly out?: readonly number[] };
-    readonly project?: { readonly align?: { readonly x?: string } };
   };
-  assert.deepEqual(sideSite.frame?.out, [-1, 0, 0], "side contact faces the same -X right face");
-  assert.equal(sideSite.project?.align?.x, "min", "side contact projects onto the -X bound");
+  assert.deepEqual(sideSite.frame?.out, [1, 0, 0], "side contact faces the same +X side face");
   const mirrored = AutoMovieArchetypePart.use(assembly, { mirror: "x" });
   assert.equal(mirrored.mirror, "x", "mirrored occurrence keeps authored frames and delegates reflection");
 });

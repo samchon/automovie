@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieRigCondition,
   IAutoMovieRigCoordinate,
   IAutoMovieRigCoupling,
 } from "@automovie/interface";
@@ -89,21 +90,41 @@ export function resolvePartCouplings(
       }
       if (invalidCount) continue;
       // With one untransformed term and zero slack the factor cancels.
-      // Preserve the closed engagement interval, including both bounds.
+      // Preserve every closed engagement interval, including both bounds.
       const term = row.terms[0];
-      const gate = row.while?.[0];
-      if (row.at === "engaged" && gate && row.while?.length === 1 &&
-          row.range.least === 0 && row.range.most === 0 && row.terms.length === 1 &&
-          term && term.factor !== 0 && !term.table && !term.times) {
-        const { least, most } = gate.range;
-        if (least > most) {
-          disordered(row.id, "engagement range", least, most, [...path, "while", 0, "range"]);
-          continue;
+      if (
+        !row.oneWay &&
+        row.while !== undefined &&
+        row.while.length > 0 &&
+        row.range.least === row.range.most &&
+        row.terms.length === 1 &&
+        term &&
+        term.factor !== 0 &&
+        !term.table &&
+        !term.times
+      ) {
+        if (row.at === "engaged") {
+          if (row.range.least === 0 && row.range.most === 0) {
+            let disorderedGate: boolean = false;
+            for (const [i, gate] of row.while.entries()) {
+              const { least, most } = gate.range;
+              if (least > most) {
+                disordered(row.id, "engagement range", least, most, [...path, "while", i, "range"]);
+                disorderedGate = true;
+              }
+            }
+            if (disorderedGate) continue;
+            const locked: string | null = name(term.coordinate);
+            if (locked !== null) pushEngagedLatch(row.id, locked, row.while);
+          }
+        } else if (row.at === undefined) {
+          const holdAt: number = row.range.least / term.factor || 0;
+          if (holdAt > -Infinity && holdAt < Infinity) {
+            const locked: string | null = name(term.coordinate);
+            if (locked !== null && holdsSelfAt(row.while, locked, holdAt))
+              pushEngagedLatch(row.id, locked, row.while);
+          }
         }
-        const locked = name(term.coordinate);
-        const by = name(gate.coordinate);
-        if (locked !== null && by !== null)
-          latches.push({ id: row.id, locked, by, engaged: [least, most] });
       }
     }
     if (row.type === "table" && row.closed) {
@@ -204,6 +225,57 @@ export function resolvePartCouplings(
       `The ${what} [${least}, ${most}] of the coupling "${id}" is unordered.`,
       least,
     );
+  }
+
+  /** Whether all conditions are ordered, named, and pin `locked` to `holdAt`. */
+  function holdsSelfAt(
+    conditions: readonly IAutoMovieRigCondition[],
+    locked: string,
+    holdAt: number,
+  ): boolean {
+    let hasSelf: boolean = false;
+    let selfLeast: number = -Infinity;
+    let selfMost: number = Infinity;
+    for (const gate of conditions) {
+      const { least, most } = gate.range;
+      if (least > most) return false;
+      const by: string | null = name(gate.coordinate);
+      if (by === null) return false;
+      if (by === locked) {
+        hasSelf = true;
+        if (least > selfLeast) selfLeast = least;
+        if (most < selfMost) selfMost = most;
+      }
+    }
+    return hasSelf && selfLeast === holdAt && selfMost === holdAt;
+  }
+
+  /** Emit a single- or multi-condition engaged latch when every gate names a coordinate. */
+  function pushEngagedLatch(
+    id: string,
+    locked: string,
+    conditions: readonly IAutoMovieRigCondition[],
+  ): void {
+    const resolved: IAutoMovieGeometryPartCompiled.ILatchCondition[] = [];
+    let primary: number = -1;
+    for (const gate of conditions) {
+      const by: string | null = name(gate.coordinate);
+      if (by === null) return;
+      if (primary < 0 && by !== locked) primary = resolved.length;
+      resolved.push({ by, range: [gate.range.least, gate.range.most] });
+    }
+    if (resolved.length === 0) return;
+    const mainIndex: number = primary >= 0 ? primary : 0;
+    const main: IAutoMovieGeometryPartCompiled.ILatchCondition = resolved[mainIndex]!;
+    if (resolved.length === 1) {
+      latches.push({ id, locked, by: main.by, engaged: main.range });
+      return;
+    }
+    const also: IAutoMovieGeometryPartCompiled.ILatchCondition[] = [];
+    for (let i: number = 0; i < resolved.length; ++i) {
+      if (i !== mainIndex) also.push(resolved[i]!);
+    }
+    latches.push({ id, locked, by: main.by, engaged: main.range, also });
   }
 
   /** Tell a coupling that a pose does not follow. */

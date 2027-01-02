@@ -8,9 +8,9 @@ test("Parking pay station cabinet with display and payment interfaces composes a
   const assembly = AutoMovieArchetypePayStation.part();
   assert.equal(assembly.type, "assembly");
   assert.ok(assembly.uses[assembly.base], "base use exists");
-  for (const port of ["base", "front", "side", "face", "button", "slot"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
-  for (const site of ["front", "side", "face", "button", "slot", "card", "cash", "receipt"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
-  for (const control of [] as const) assert.ok(assembly.controls?.[control], "missing control " + control);
+  for (const port of ["base", "front", "side", "face", "coinSlot", "cardReader", "ticket", "keyPlusFace", "keyMinusFace", "keyCancelFace", "keyOkFace"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
+  for (const site of ["front", "side", "face", "coinSlot", "cardReader", "ticket", "keyPlusFace", "keyMinusFace", "keyCancelFace", "keyOkFace"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
+  for (const control of ["keyPlus", "keyMinus", "keyCancel", "keyOk"] as const) assert.ok(assembly.controls?.[control], "missing control " + control);
 });
 
 test("Parking pay station cabinet with display and payment interfaces preserves symbolic measures, faulty values and mirrored uses", () => {

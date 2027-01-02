@@ -22,7 +22,7 @@ const DATA_VIEW_BUFFER: (() => ArrayBufferLike) | undefined =
  */
 export function inspectOpaque(
   store: Pick<IStore, "handles" | "kept"> &
-    Partial<Pick<IStore, "opaqueKept" | "immutable" | "charges" | "verifiedPlain" | "brands" | "ownedViews" |
+    Partial<Pick<IStore, "opaqueKept" | "immutable" | "frozenVerified" | "charges" | "verifiedPlain" | "brands" | "ownedViews" |
       "ordinarySlots" | "activeTrial" | "requests">>,
   root: unknown,
   retain: (item: object, bytes: number) => void,
@@ -36,6 +36,7 @@ export function inspectOpaque(
   if (!store.brands && store.requests) store.ordinarySlots ??= new WeakSet();
   const ordinary = store.ordinarySlots;
   let declaredFrom = Infinity;
+  let verifiedFrom = Infinity;
   let bytes: number = 0;
   const visit = (item: unknown): void => {
     work?.debit("traversed", 8);
@@ -109,6 +110,36 @@ export function inspectOpaque(
           }
       }
       continue;
+    }
+    // Store-frozen Map-free plain subtrees hold only frozen plain data and binary storage,
+    // with zero accessors, symbols, non-enumerable keys, or handles.
+    const frozenVerified = store.frozenVerified;
+    if (frozenVerified && stack.length < verifiedFrom)
+      verifiedFrom = frozenVerified.has(obj) ? stack.length : Infinity;
+    if (verifiedFrom !== Infinity) {
+      if (ArrayBuffer.isView(obj)) {
+        if (store.ownedViews?.has(obj)) {
+          visit(readDataViewBuffer(obj) ?? TYPED_ARRAY_BUFFER?.call(obj) ?? obj.buffer);
+          continue;
+        }
+      } else if (obj instanceof ArrayBuffer) {
+        retain(obj, obj.byteLength);
+        continue;
+      } else if (Array.isArray(obj)) {
+        for (let i = 0; i < obj.length; ++i) {
+          work?.debit("operations");
+          if (Object.hasOwn(obj, i)) visit(obj[i]);
+        }
+        continue;
+      } else if (Object.getPrototypeOf(obj) === Object.prototype || Object.getPrototypeOf(obj) === null) {
+        const record = obj as Readonly<Record<string, unknown>>;
+        for (const name in record)
+          if (Object.hasOwn(record, name)) {
+            work?.debit("operations");
+            visit(record[name]);
+          }
+        continue;
+      }
     }
     // Frozen plain arrays and records already verified by `measureValue` contain
     // only own enumerable string/index data properties and zero accessors or symbols.

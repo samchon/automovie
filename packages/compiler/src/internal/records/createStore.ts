@@ -75,6 +75,7 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     handles: new WeakSet(),
     verifiedPlain: new WeakMap(),
     immutable: new WeakSet(),
+    frozenVerified: new WeakSet(),
     identities: new WeakMap(),
     nextIdentity: 0,
     records: new Map(),

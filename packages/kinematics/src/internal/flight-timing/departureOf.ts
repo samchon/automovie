@@ -231,6 +231,8 @@ export function departureOf(
     centre: before.centre,
     carried: [],
     end: last,
+    turns: isTurned || stated.value.angular !== null,
+    mass: before.mass,
     doubt: (number, finding) => found.push({ statement: input.statements.indexOf(number), finding }),
     tell,
   });

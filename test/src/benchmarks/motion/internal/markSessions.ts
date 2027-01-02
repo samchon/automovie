@@ -259,7 +259,9 @@ export function markSessions() {
       case compiler + "ownInput.ts": {
         // Both paths finish at this assignment. Projected lists retain their identity.
         const copied = code.has("function ownDeclaration(")
-          ? "const copy: unknown = plain ? ownDeclaration(item) : own(item);"
+          ? (code.has("const copy: unknown = plain || (!trial && store.immutable.has(item))")
+              ? "const copy: unknown = plain || (!trial && store.immutable.has(item))\n      ? ownDeclaration(item)\n      : own(item);"
+              : "const copy: unknown = plain ? ownDeclaration(item) : own(item);")
           : "const copy: unknown = own(item);";
         assert.equal(code.find("own(item)").length, 1, "Unexpected input ownership count");
         assert.equal(code.find("ownDeclaration(item)").length, code.has("function ownDeclaration(") ? 1 : 0,

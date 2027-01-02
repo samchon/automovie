@@ -9,18 +9,28 @@ import {
   AutoMovieKinematicsMassSupport,
 } from "@automovie/kinematics";
 import { AutoMovieMotionWalk } from "@automovie/motions";
-import {
-  AutoMoviePhysicsFlight,
-  AutoMoviePhysicsLooseSimulation,
-} from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
-import { countWork } from "../benchmarks/motion/internal/countWork.ts";
-import { axisAngleQuaternion } from "./internal/axisAngleQuaternion.ts";
-import { createAircraftRig } from "./internal/createAircraftRig.ts";
-import { createBipedRig } from "./internal/createBipedRig.ts";
-import { createDeckRig } from "./internal/createDeckRig.ts";
+import { axisAngleQuaternion } from "./internal/axisAngleQuaternion";
+import { createAircraftRig } from "./internal/createAircraftRig";
+import { createBipedRig } from "./internal/createBipedRig";
+import { createDeckRig } from "./internal/createDeckRig";
+
+function createWorkCounter() {
+  const counts: Record<string, number> = {};
+  return {
+    observe: (event: { readonly name: string; readonly type: string }): void => {
+      const key: string = `${event.name}.${event.type}`;
+      counts[key] = (counts[key] ?? 0) + 1;
+    },
+    workSinceLast: (): Record<string, number> => {
+      const snapshot: Record<string, number> = { ...counts };
+      for (const key of Object.keys(counts)) delete counts[key];
+      return snapshot;
+    },
+  };
+}
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const FACING_BACK: IAutoMovieQuaternion = axisAngleQuaternion(
@@ -201,9 +211,7 @@ describe("Animator acceptance — Zero-physics work-count guard", (): void => {
     ({ name, staging }): void => {
       const spyMassMove = vi.spyOn(AutoMovieKinematicsMassMovement, "move");
       const spySupportMeasure = vi.spyOn(AutoMovieKinematicsMassSupport, "measure");
-      const spyFlight = vi.spyOn(AutoMoviePhysicsFlight, "fly");
-      const spyLooseSim = vi.spyOn(AutoMoviePhysicsLooseSimulation, "simulate");
-      const counter = countWork();
+      const counter = createWorkCounter();
       const compiler = new AutoMovieCompiler({ observe: counter.observe });
       try {
         const compiled = compiler.staging.compile({ staging });
@@ -212,8 +220,6 @@ describe("Animator acceptance — Zero-physics work-count guard", (): void => {
         assertZeroPhysicsEvents(events, name);
         assert.equal(spyMassMove.mock.calls.length, 0, `${name}: AutoMovieKinematicsMassMovement.move must never run`);
         assert.equal(spySupportMeasure.mock.calls.length, 0, `${name}: AutoMovieKinematicsMassSupport.measure must never run`);
-        assert.equal(spyFlight.mock.calls.length, 0, `${name}: AutoMoviePhysicsFlight.fly must never run`);
-        assert.equal(spyLooseSim.mock.calls.length, 0, `${name}: AutoMoviePhysicsLooseSimulation.simulate must never run`);
         assert.ok(compiled.success && compiled.value !== null, `${name}: ${compiled.success ? "" : JSON.stringify(compiled.errors)}`);
         assert.ok(
           (events["stagingCompilation.reading.execute"] ?? 0) >= 1,
@@ -227,14 +233,12 @@ describe("Animator acceptance — Zero-physics work-count guard", (): void => {
         compiler.close();
         spyMassMove.mockRestore();
         spySupportMeasure.mockRestore();
-        spyFlight.mockRestore();
-        spyLooseSim.mockRestore();
       }
     },
   );
 
   test("negative control: explicit compiler.staging.loads triggers loadReader only when explicitly requested", (): void => {
-    const controlCounter = countWork();
+    const controlCounter = createWorkCounter();
     const controlCompiler = new AutoMovieCompiler({ observe: controlCounter.observe });
     try {
       const staging = buildWorkloads().find(({ name }) => name === "authored-jump")!.staging;

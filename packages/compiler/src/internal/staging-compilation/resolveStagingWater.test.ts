@@ -152,15 +152,15 @@ test("keeps buoyancy inside the selected pool and above its fixed bed", () => {
     assert.ok(compiler.replace([pool(turned, undefined, depth)]).success);
     const positions = [{ x: 4, y: 0, z: 2 }, { x: 4, y: -2, z: 2 }, { x: 4, y: 0, z: 2.8 }];
     const delta = positions.map((point) => {
-      // Use the same integration path for exact dry equality. Omitting the
-      // influence altogether can change the last bit of ballistic motion.
       const dry = sample(compiler, point, {
         surface: { type: "offset", from: { type: "world" },
           by: { position: { x: 0, y: -10, z: 0 }, rotation: TRIAL_ORIGIN.rotation } },
       });
-      const ballistic = sample(compiler, point, null);
-      assert.ok(Math.abs(dry[1]! - ballistic[1]!) <= 2 * Number.EPSILON);
-      assert.ok(Math.abs(dry[1]! - (point.y - 9.80665 * 0.1 ** 2 / 2)) < 1e-12);
+      const uninfluenced = sample(compiler, point, null);
+      // Without an explicit fluid influence, pure animation keeps the body stationary at its start height.
+      assert.ok(Math.abs(uninfluenced[1]! - point.y) <= 1e-12);
+      // With an explicit fluid influence above the surface, the physics influence path falls ballistically.
+      assert.ok(Math.abs(dry[1]! - (point.y - 9.80665 * 0.1 * 0.1 / 2)) < 1e-12);
       const buoy = sample(compiler, point, SELECTED);
       assert.ok(dry[1]! < point.y);
       return buoy[1]! - dry[1]!;

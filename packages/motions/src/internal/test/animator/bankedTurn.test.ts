@@ -14,9 +14,9 @@ import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { axisAngleQuaternion } from "./internal/axisAngleQuaternion.ts";
-import { createAircraftRig } from "./internal/createAircraftRig.ts";
-import { readSiteWorld } from "./internal/readSiteWorld.ts";
+import { axisAngleQuaternion } from "./internal/axisAngleQuaternion";
+import { createAircraftRig } from "./internal/createAircraftRig";
+import { readSiteWorld } from "./internal/readSiteWorld";
 
 const RAD: number = Math.PI / 180;
 const DEG: number = 180 / Math.PI;

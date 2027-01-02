@@ -1,7 +1,6 @@
 import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieResolvedFrame,
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
@@ -12,6 +11,7 @@ import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
+import { rigidFrameLink } from "../way-playing/rigidFrameLink";
 import { waysOfRoot } from "../way-playing/waysOfRoot";
 import type { IRootSection } from "./IRootSection";
 import { derivedBearer } from "./derivedBearer";
@@ -50,12 +50,16 @@ export function rootSections(
   const depths = new Map<number, Map<number, number>>();
   for (const body of staging.bodies.keys()) {
     const ways: readonly IPlayedWay[] = waysOfRoot(timed, body);
+    const bodyBases: readonly IAutoMovieMotionInterval[] = bases.get(body) ?? [];
     for (const held of holders[body]!) {
       const phase: IAutoMovieMotionInterval = schedule.phases[held.phase]!.interval;
       const borders: readonly number[] = Array.from(
         new Set([
           phase.start,
           ...ways.flatMap(({ interval }) => [interval.start, interval.end]).filter((
+            at,
+          ) => phase.start < at && at < phase.end),
+          ...bodyBases.flatMap(({ start, end }) => [start, end]).filter((
             at,
           ) => phase.start < at && at < phase.end),
           phase.end,
@@ -146,7 +150,11 @@ function listBases(
     if (needs && !needs.rests && statement.type === "relation" && statement.meet === "frames" &&
         statement.hold && Object.values(statement.hold).some((one) => one?.type === "rested"))
       needs.rests = true;
-    if (statement.type !== "base" || statement.root === undefined) continue;
+    if (
+      statement.type !== "base" ||
+      (statement.root === undefined && statement.phasePose?.writesRoot !== true)
+    )
+      continue;
     const interval: IAutoMovieMotionInterval = statementInterval(
       staging,
       schedule.seconds,
@@ -160,7 +168,7 @@ function listBases(
 }
 
 function giverOf(
-  { staging }: ITimed,
+  { staging, schedule: { seconds } }: ITimed,
   { body, holder, relations }: IHeld,
   ways: readonly IPlayedWay[],
   { start, end }: IAutoMovieMotionInterval,
@@ -175,6 +183,8 @@ function giverOf(
     staging,
     body,
     relation,
+    seconds,
+    start,
   );
   if (holder !== -1 && whole(holder)) return holder;
   // Two grips on different links have no common axes. The grip that was
@@ -198,7 +208,7 @@ function giverOf(
     if (
       anchors.length === 1 &&
       (holderLink(staging, body, anchors[0]!)?.body === -1 ||
-        derivedBearer(staging, body, anchors[0]!) !== null)
+        derivedBearer(staging, body, anchors[0]!, seconds, start) !== null)
     )
       return anchors[0]!;
   }
@@ -210,15 +220,18 @@ function holdsRoot(
   staging: IAutoMovieResolvedStaging,
   body: number,
   relation: number,
+  seconds?: Float64Array,
+  at?: number,
 ): boolean {
   const { statement, frames } = staging.statements[relation]!;
   if (statement.type !== "relation" || statement.meet !== "frames")
     return false;
-  const own: IAutoMovieResolvedFrame | undefined = frames
+  const own = frames
     .slice(0, 2)
-    .find((frame) => frame.type === "fixed" && frame.body === body);
-  if (own?.type !== "fixed" ||
-      (holderLink(staging, body, relation) === null && derivedBearer(staging, body, relation) === null))
+    .map((frame) => rigidFrameLink(frame, seconds, at))
+    .find((link) => link !== null && link.body === body);
+  if (own === undefined || own === null ||
+      (holderLink(staging, body, relation) === null && derivedBearer(staging, body, relation, seconds, at) === null))
     return false;
   const { links } = staging.bodies[body]!.rig;
   for (let link: number = own.link; link > 0; link = links[link]!.parent)
@@ -272,8 +285,8 @@ function depthOf(
         : [],
   );
   const derived = holder === -1 && held ? Array.from(held.relations).flatMap((relation) => {
-    const frame = derivedBearer(staging, body, relation);
-    return frame && holdsRoot(staging, body, relation)
+    const frame = derivedBearer(staging, body, relation, schedule.seconds, start);
+    return frame && holdsRoot(staging, body, relation, schedule.seconds, start)
       ? liveBodiesOfFrame(frame, schedule.seconds, start)
       : [];
   }) : [];

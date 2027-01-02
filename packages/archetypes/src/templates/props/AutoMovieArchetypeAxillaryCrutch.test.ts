@@ -63,9 +63,12 @@ test("fits the underarm crutch pad to the rails above a separately sized handgri
     assert.deepEqual(products.errors, []);
     const model = { affordances: products.sites! };
     assertNear(stationerySite(model, "pad").frame.translation.y, 1.4, "pad top");
-    assertNear(stationerySite(model, "grip").frame.translation.y, 0.85, "grip height");
-    assert.equal(stationerySite(model, "grip").aperture, 0.032);
-    assert.equal(stationerySite(model, "grip").length, 0.12);
+    const gripSite = stationerySite(model, "grip");
+    assertNear(gripSite.frame.translation.y, 0.85, "grip height");
+    assert.equal(gripSite.surface?.type, "line");
+    assertNear(gripSite.surface.radius * 2, 0.032, "grip diameter");
+    assertNear(gripSite.surface.points[1]!.x - gripSite.surface.points[0]!.x, 0.12, "grip length");
+    assert.equal(gripSite.width, 0.12);
     assert.equal(stationerySite(model, "pad").width, 0.07);
     assert.equal(stationerySite(model, "pad").depth, 0.2);
   } finally {

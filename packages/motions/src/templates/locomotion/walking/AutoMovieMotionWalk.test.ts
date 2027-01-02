@@ -334,11 +334,9 @@ test("stationary contacts let a sibling play across the unsupported part of a wa
     body: { id: "walker", names: { leftSole: "foot0", rightSole: "foot1", leftHeel: "foot0", rightHeel: "foot1" } },
     by: "scene", step: 0.16, passes: 1, seconds: 0.5, shared: 0.22, lifts: 0.02,
   });
-  // In zero gravity an unheld marker reaches its target by its own initial
-  // velocity. A pose wish alone supplies no thrust to a body at rest.
+  // In the pure animator, an authored pose target moves the sibling directly from rest.
   const beside = placeBox({
     id: "marker", half: { x: 0.1, y: 0.1, z: 0.1 }, at: { x: 3, y: 1, z: 0 }, mass: 1,
-    velocity: { x: 0, y: 0, z: 0.5 },
   });
   const moving = AutoMovieMotionPassage.course({
     id: "moves", from: STAGE_START, balanced: [], contacts: [],
@@ -359,7 +357,7 @@ test("stationary contacts let a sibling play across the unsupported part of a wa
   assert.deepEqual(active(0, "right"), ["beside0", "beside1"]);
   assertNear(played.frame("marker", null, 1).position.z, 0.5, "the sibling reaches its target");
   assertNear(played.frame("marker", null, 0).position.z, 0, "the sibling begins at its stated position");
-  assertNear(played.frame("marker", null, 0.5).position.z, 0.25, "the sibling coasts during the pass");
+  assertNear(played.frame("marker", null, 0.5).position.z, 0.25, "the sibling eases midway during the pass");
   assert.deepEqual(errors, []);
   // Only the foot states friction. Each of the four stationary contacts
   // retains its own warning, in declaration order, with no phantom pass.

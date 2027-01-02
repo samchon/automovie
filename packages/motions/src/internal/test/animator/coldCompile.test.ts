@@ -8,6 +8,7 @@ import {
   AutoMovieKinematicsBaseLaying,
   AutoMovieKinematicsMomentTimes,
   AutoMovieKinematicsMotionPlaying,
+  AutoMovieKinematicsMotionWriting,
   AutoMovieKinematicsPhaseCut,
   AutoMovieKinematicsRigAdmission,
   AutoMovieKinematicsStagingReading,
@@ -16,11 +17,12 @@ import {
 } from "@automovie/kinematics";
 import { AutoMovieMotionWalk } from "@automovie/motions";
 import assert from "node:assert/strict";
+import { Session } from "node:inspector/promises";
 import { types } from "node:util";
 import { describe, test } from "vitest";
 
-import { createBipedRig } from "./internal/createBipedRig.ts";
-import { createDeckRig } from "./internal/createDeckRig.ts";
+import { createBipedRig } from "./internal/createBipedRig";
+import { createDeckRig } from "./internal/createDeckRig";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -79,7 +81,42 @@ function makeWalkStaging(actors: number): IAutoMovieStaging {
 }
 
 describe("Animator cold-compile work counts and stage breakdown", (): void => {
-  test("1-person and 2-person 4-step 1.25 m walks execute zero pose solves, zero physics, and linear stage counts", (): void => {
+  test("1-person and 2-person 4-step 1.25 m walks execute zero pose solves, zero physics, and linear stage counts", async (): Promise<void> => {
+    if (process.env.AUTOMOVIE_PROFILE_COLD === "1") {
+      const staging = makeWalkStaging(2);
+      for (let w: number = 0; w < 5; ++w) {
+        const warm = new AutoMovieCompiler({ brands: types });
+        warm.staging.motion({ staging });
+        warm.close();
+      }
+      const session = new Session();
+      session.connect();
+      await session.post("Profiler.enable");
+      await session.post("Profiler.start");
+      const p0: number = performance.now();
+      for (let i: number = 0; i < 20; ++i) {
+        const c = new AutoMovieCompiler({ brands: types });
+        c.staging.motion({ staging });
+        c.close();
+      }
+      const p1: number = performance.now();
+      const { profile } = await session.post("Profiler.stop");
+      session.disconnect();
+      const hits = new Map<string, number>();
+      let total: number = 0;
+      for (const n of profile.nodes) {
+        if (!n.hitCount) continue;
+        total += n.hitCount;
+        const cf = n.callFrame;
+        const file: string = cf.url ? cf.url.replace(/^.*automovie[\\/]/u, "") : "(native)";
+        const key: string = `${cf.functionName || "(anon)"} @ ${file}:${cf.lineNumber + 1}`;
+        hits.set(key, (hits.get(key) ?? 0) + n.hitCount);
+      }
+      const avgMs: number = (p1 - p0) / 20;
+      console.log(`[CPU-PROFILE 20x cold compiler.staging.motion(2 actors)] avg=${avgMs.toFixed(3)}ms samples=${total}`);
+      for (const [k, v] of [...hits.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25))
+        console.log(`  ${((v / total) * 100).toFixed(1)}% (${(((v / total) * avgMs)).toFixed(2)}ms) ${k}`);
+    }
     for (const actors of [1, 2]) {
       const staging = makeWalkStaging(actors);
       // Warm up V8 JIT across 5 isolated cold sessions, then measure a fresh cold compiler session.
@@ -162,6 +199,14 @@ describe("Animator cold-compile work counts and stage breakdown", (): void => {
         });
         assert.ok(laid.success);
         const e5: number = performance.now();
+        AutoMovieKinematicsMotionWriting.write({
+          staging: settled,
+          schedule: cut.value,
+          pieces: laid.value,
+          loose: [],
+          events: [],
+        });
+        const e6: number = performance.now();
         const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: motionRes.value });
         assert.ok(reader.success);
         const s0: number = performance.now();
@@ -171,8 +216,8 @@ describe("Animator cold-compile work counts and stage breakdown", (): void => {
 
         console.log(
           `[COLD-PROFILE actors=${actors}] compiler.motion=${(t1 - t0).toFixed(3)}ms compileReportAdd=${(t2 - t1).toFixed(3)}ms | ` +
-          `engine=${(e5 - e0).toFixed(3)}ms (admit=${(e1 - e0).toFixed(3)} read=${(e2 - e1).toFixed(3)} ` +
-          `reads=${(e3 - e2).toFixed(3)} time+cut=${(e4 - e3).toFixed(3)} layBase+phasePose=${(e5 - e4).toFixed(3)}) | ` +
+          `engine=${(e6 - e0).toFixed(3)}ms (admit=${(e1 - e0).toFixed(3)} read=${(e2 - e1).toFixed(3)} ` +
+          `reads=${(e3 - e2).toFixed(3)} time+cut=${(e4 - e3).toFixed(3)} layBase+phasePose=${(e5 - e4).toFixed(3)} write=${(e6 - e5).toFixed(3)}) | ` +
           `100 seeks=${(s1 - s0).toFixed(3)}ms (${(((s1 - s0) / 100) * 1000).toFixed(1)}us/seek) | ` +
           `stages=${JSON.stringify(Object.fromEntries(Object.entries(stageMs).map(([k, v]) => [k, +v.toFixed(3)])))}`,
         );

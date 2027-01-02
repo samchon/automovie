@@ -76,9 +76,9 @@ describe("public sampling of a part model", () => {
       assert.ok(session.database.submit("", { update: [cubeModel("other", 0.8)] }).success);
       assert.deepEqual(view.staging.report(key), report);
       assert.deepEqual(view.staging.motion(key), motion);
-      // The rig and play are required once. Only the requested report needs the
-      // public control table, shared by both coordinates for this model.
-      assert.deepEqual([cold, full, counts()], [[1, 1, 0, 0], [1, 1, 1, 1], [1, 1, 1, 1]]);
+      // Pure-animator rig reading compiles the part model once with `mass: "omit"`, and
+      // `report` reuses that same cached omitted-mass assembly (`assembled === 1`).
+      assert.deepEqual([cold, full, counts()], [[1, 1, 0, 1], [1, 1, 1, 2], [1, 1, 1, 2]]);
     } finally {
       session.database.close();
     }

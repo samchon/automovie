@@ -374,7 +374,12 @@ export function preparePartReader(
       for (const i of latchIndices) {
         if (seenLatches.has(i)) continue;
         seenLatches.add(i);
-        enqueueTarget(compiled.latches[i]!.by);
+        const latch: IAutoMovieGeometryPartCompiled.ILatch = compiled.latches[i]!;
+        enqueueTarget(latch.by);
+        if (latch.also !== undefined) {
+          for (let j: number = 0; j < latch.also.length; ++j)
+            enqueueTarget(latch.also[j]!.by);
+        }
       }
     };
     const drainBackward = (): void => {
@@ -1107,11 +1112,17 @@ export function preparePartReader(
     ): void {
       const [least, most] = "free" in latch ? latch.free : latch.engaged;
       const where = "free" in latch ? "outside" : "inside";
+      const extra: string =
+        latch.also === undefined
+          ? ""
+          : latch.also
+              .map(({ by, range }) => ` and "${by}" is inside [${range[0]}, ${range[1]}]`)
+              .join("");
       told.tell(
         "model.reader",
         "conflict",
         ["values", name],
-        `Latch "${latch.id}" keeps "${latch.locked}" at ${present} and not at ${value} while "${latch.by}" is ${where} [${least}, ${most}].`,
+        `Latch "${latch.id}" keeps "${latch.locked}" at ${present} and not at ${value} while "${latch.by}" is ${where} [${least}, ${most}]${extra}.`,
         value,
       );
     }
@@ -1161,8 +1172,17 @@ export function preparePartReader(
     for (const idx of candidateIndices) {
       const latch = compiled.latches[idx]!;
       candidates.push(latch);
-      if (byTarget && !before.has(latch.by) && byTarget.has(latch.by))
-        pendingBeforeLaws.add(latch.by);
+      if (byTarget) {
+        if (!before.has(latch.by) && byTarget.has(latch.by))
+          pendingBeforeLaws.add(latch.by);
+        if (latch.also !== undefined) {
+          for (let j: number = 0; j < latch.also.length; ++j) {
+            const gateId: string = latch.also[j]!.by;
+            if (!before.has(gateId) && byTarget.has(gateId))
+              pendingBeforeLaws.add(gateId);
+          }
+        }
+      }
     }
     let resolvedBefore: ReadonlyMap<string, number> = before;
     if (pendingBeforeLaws.size > 0) {
@@ -1174,13 +1194,23 @@ export function preparePartReader(
       }
     }
 
+    const readBeforeGate = (id: string): number => readCoord(resolvedBefore, id);
     const shutBefore: IAutoMovieGeometryPartCompiled.ILatch[] = [];
     const previewGates: Set<string> = new Set();
     for (const latch of candidates) {
-      const beforeGate: number = readCoord(resolvedBefore, latch.by);
-      if (!isLocked(latch, beforeGate)) continue;
+      if (!isLocked(latch, readBeforeGate, false)) continue;
       shutBefore.push(latch);
-      if (byTarget && byTarget.has(latch.by)) previewGates.add(latch.by);
+      if (byTarget) {
+        if (latch.by !== latch.locked && byTarget.has(latch.by))
+          previewGates.add(latch.by);
+        if (latch.also !== undefined) {
+          for (let j: number = 0; j < latch.also.length; ++j) {
+            const gateId: string = latch.also[j]!.by;
+            if (gateId !== latch.locked && byTarget.has(gateId))
+              previewGates.add(gateId);
+          }
+        }
+      }
     }
     if (shutBefore.length === 0) return [];
 
@@ -1194,10 +1224,10 @@ export function preparePartReader(
       }
     }
 
+    const readAfterGate = (id: string): number => readCoord(after, id);
     const locked: ILock[] = [];
     for (const latch of shutBefore) {
-      const afterGate: number = readCoord(after, latch.by);
-      if (!isLocked(latch, afterGate)) continue;
+      if (!isLocked(latch, readAfterGate, true)) continue;
       locked.push({ latch, present: readCoord(resolvedBefore, latch.locked) });
     }
     return locked;
@@ -1428,10 +1458,35 @@ interface IPreparedLaw {
   ) => readonly [least: number, most: number];
 }
 
-/** Both endpoints belong to the declared interval, even for a single-value gate. */
-function isLocked(latch: IAutoMovieGeometryPartCompiled.ILatch, gate: number): boolean {
-  if ("free" in latch) return gate < latch.free[0] || gate > latch.free[1];
-  return gate >= latch.engaged[0] && gate <= latch.engaged[1];
+/**
+ * Whether every engagement condition of a latch holds at the supplied coordinate reader.
+ *
+ * Both endpoints belong to each declared interval, even for a single-value gate.
+ * When `skipSelf` is true (evaluating the target pose after engagement at `from`),
+ * conditions on `latch.locked` itself are already satisfied while `locked` is kept in place.
+ */
+function isLocked(
+  latch: IAutoMovieGeometryPartCompiled.ILatch,
+  read: (id: string) => number,
+  skipSelf: boolean,
+): boolean {
+  if ("free" in latch) {
+    const gate: number = read(latch.by);
+    return gate < latch.free[0] || gate > latch.free[1];
+  }
+  if (!skipSelf || latch.by !== latch.locked) {
+    const gate: number = read(latch.by);
+    if (!(gate >= latch.engaged[0] && gate <= latch.engaged[1])) return false;
+  }
+  if (latch.also !== undefined) {
+    for (let i: number = 0; i < latch.also.length; ++i) {
+      const cond: IAutoMovieGeometryPartCompiled.ILatchCondition = latch.also[i]!;
+      if (skipSelf && cond.by === latch.locked) continue;
+      const gate: number = read(cond.by);
+      if (!(gate >= cond.range[0] && gate <= cond.range[1])) return false;
+    }
+  }
+  return true;
 }
 
 /** A latch that is shut, and the value that it keeps. */

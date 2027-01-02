@@ -196,7 +196,7 @@ export function declarePackingToolPart(
     );
     const axleFrame = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "z", degrees: 90 }]);
     const unwindSpec = AutoMovieArchetypeCoupling.unwind(
-      { id: "unwoundLoss", leader: "tapeRoll", follower: "unwound" },
+      { id: "unwoundLoss", leader: "unwound", follower: "thinned" },
       {
         full: AutoMovieArchetypeMeasure.product([0.5, rollDiameter]),
         core: AutoMovieArchetypeMeasure.product([0.5, coreDiameter]),
@@ -204,7 +204,7 @@ export function declarePackingToolPart(
         unit: "share",
       },
     );
-    // Tape roll thins from full rollDiameter down to coreDiameter as unwound goes 0 -> 1.
+    // Tape roll thins from full rollDiameter down to coreDiameter as thinned goes 0 -> unwindSpec.most.
     const rollLeaf: IAutoMoviePartLeaf = AutoMovieArchetypeFormMorph.part({
       part: {
         element: {
@@ -213,12 +213,12 @@ export function declarePackingToolPart(
         },
         ports: { base: { frame: axleFrame, accepts: "both" } },
       },
-      control: "unwound",
+      control: "thinned",
       follows: { solid: true, ports: true, mass: "kept" },
       rows: [
         { at: 0 },
         {
-          at: 1,
+          at: unwindSpec.most,
           shape: { type: "box", width: rollWidth, height: coreDiameter, depth: coreDiameter },
         },
       ],
@@ -261,7 +261,7 @@ export function declarePackingToolPart(
       AutoMovieArchetypeCoupling.channel({
         id: "unwound",
         unit: "share",
-        range: { least: 0, most: unwindSpec.most },
+        range: { least: 0, most: 1 },
         rest: 0,
       }),
     );
@@ -276,6 +276,7 @@ export function declarePackingToolPart(
     controls.roller = { joint: "roller" };
     controls.tapeRoll = { joint: "tapeRoll" };
     controls.unwound = { channel: "unwound" };
+    controls.thinned = AutoMovieArchetypePart.ref("roll", "thinned");
     sites.grip = AutoMovieArchetypeContact.grip({
       frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.product([0.5, handleLength]), 0], [0, 0, -1], [0, 1, 0]),
       length: handleLength,

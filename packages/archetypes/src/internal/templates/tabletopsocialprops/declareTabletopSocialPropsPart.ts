@@ -142,6 +142,7 @@ function matchPart(
   colors: Readonly<{ stick: string; head: string }>,
   allocated: boolean,
   totalKg?: Measure,
+  floorY: Measure = 0,
 ): IAutoMoviePartAssembly {
   const stickLength = params.stickLength ?? ref.stickLength;
   const stickWidth = params.stickWidth ?? ref.stickWidth;
@@ -167,13 +168,19 @@ function matchPart(
   );
   const loose = params.kind === "matchStick";
   const tip = profile.at(-1);
+  const stickY: Measure = floorY === 0
+    ? AutoMovieArchetypeMeasure.difference(radius, halfWidth)
+    : AutoMovieArchetypeMeasure.sum([floorY, AutoMovieArchetypeMeasure.difference(radius, halfWidth)]);
+  const headY: Measure = floorY === 0
+    ? radius
+    : AutoMovieArchetypeMeasure.sum([floorY, radius]);
   const rig = AutoMovieArchetypePart.frame({
     floor: { accepts: "both", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 1, 0], along: [1, 0, 0] } },
     stickMount: {
       accepts: "support",
       frame: {
         type: "facing",
-        xyz: [0, AutoMovieArchetypeMeasure.difference(radius, halfWidth), center],
+        xyz: [0, stickY, center],
         out: [0, 1, 0],
         along: [1, 0, 0],
       },
@@ -182,15 +189,15 @@ function matchPart(
       accepts: "support",
       frame: {
         type: "facing",
-        xyz: [0, radius, AutoMovieArchetypeMeasure.difference(end, headLength)],
+        xyz: [0, headY, AutoMovieArchetypeMeasure.difference(end, headLength)],
         out: [0, 0, 1],
         along: [1, 0, 0],
       },
     },
   }, loose ? {
-    grip: site([0, radius, center], [0, 1, 0], [0, 0, 1], { type: "span", length: depth, radius: halfWidth }, "wood"),
+    grip: site([0, headY, center], [0, 1, 0], [0, 0, 1], { type: "span", length: depth, radius: halfWidth }, "wood"),
     ...(tip === undefined ? {} : {
-      head: site([0, radius, end], [0, 0, 1], [1, 0, 0], {
+      head: site([0, headY, end], [0, 0, 1], [1, 0, 0], {
         type: "round",
         radius: AutoMovieArchetypeMeasure.product([tip.out, radius]),
       }, "wood"),
@@ -371,14 +378,14 @@ export function declareTabletopSocialPropsPart(
       params.width !== undefined || params.height !== undefined || params.length !== undefined || params.matches !== undefined;
     const allocated: boolean = params.kg !== undefined || !authored;
     const totalKg: Measure | undefined = params.kg ?? (authored ? undefined : ref.mass);
-    const match = count === 0 ? undefined : matchPart(params, ref, headProfile, colors, allocated);
+    const floorH: Measure = AutoMovieArchetypeMeasure.product([2, wall]);
+    const match = count === 0 ? undefined : matchPart(params, ref, headProfile, colors, allocated, undefined, floorH);
     const halfW: Measure = AutoMovieArchetypeMeasure.product([0.5, width]);
     const boreW: Measure = AutoMovieArchetypeMeasure.difference(halfW, wall);
     const roofH: Measure = AutoMovieArchetypeMeasure.difference(height, wall);
     const outerW: Measure = AutoMovieArchetypeMeasure.difference(boreW, play);
     const innerW: Measure = AutoMovieArchetypeMeasure.difference(outerW, wall);
     const topH: Measure = AutoMovieArchetypeMeasure.difference(roofH, play);
-    const floorH: Measure = AutoMovieArchetypeMeasure.product([2, wall]);
     const deepH: Measure = AutoMovieArchetypeMeasure.difference(topH, wall);
     const pushY = AutoMovieArchetypeMeasure.sum([wall, AutoMovieArchetypeMeasure.product([0.5, deepH])]);
     const insideY = match === undefined ? floorH : AutoMovieArchetypeMeasure.sum([floorH, params.headDiameter ?? ref.headDiameter]);
@@ -442,14 +449,6 @@ export function declareTabletopSocialPropsPart(
       base: { accepts: "both", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 0, 1], along: [1, 0, 0] } },
       frontEnd: { accepts: "support", frame: { type: "facing", xyz: [0, wall, endOffsetZ], out: [0, 1, 0], along: [1, 0, 0] } },
       backEnd: { accepts: "support", frame: { type: "facing", xyz: [0, wall, AutoMovieArchetypeMeasure.product([-1, endOffsetZ])], out: [0, 1, 0], along: [1, 0, 0] } },
-      ...(match !== undefined
-        ? {
-            matchesMount: {
-              accepts: "support" as const,
-              frame: { type: "facing" as const, xyz: [0, floorH, 0] as const, out: [0, 1, 0] as const, along: [1, 0, 0] as const },
-            },
-          }
-        : {}),
     });
     const trayAsm = AutoMovieArchetypePart.assemble({
       base: "trayRig",
@@ -480,14 +479,6 @@ export function declareTabletopSocialPropsPart(
         trayBody: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trayRig", "base"), AutoMovieArchetypePart.ref("trayBody", "base")),
         trayFront: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trayRig", "frontEnd"), AutoMovieArchetypePart.ref("trayFront", "base")),
         trayBack: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trayRig", "backEnd"), AutoMovieArchetypePart.ref("trayBack", "base")),
-        ...(match !== undefined
-          ? {
-              matches: AutoMovieArchetypePart.fixed(
-                AutoMovieArchetypePart.ref("trayRig", "matchesMount"),
-                AutoMovieArchetypePart.ref("matches", "base"),
-              ),
-            }
-          : {}),
       },
       ports: { base: AutoMovieArchetypePart.ref("trayRig", "base") },
       sites: {

@@ -8,7 +8,8 @@ test("Horizontal handrail bar with a grip site and end mounts composes a reusabl
   const assembly = AutoMovieArchetypeHandrailBar.part();
   assert.equal(assembly.type, "assembly");
   assert.ok(assembly.uses[assembly.base], "base use exists");
-  for (const port of ["base", "bar", "top"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
+  assert.ok(assembly.uses.bar && assembly.uses["support-left"] && assembly.uses["support-right"], "bar and end support uses exist");
+  for (const port of ["base", "bar"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
   for (const site of ["bar"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
   for (const control of [] as const) assert.ok(assembly.controls?.[control], "missing control " + control);
 });

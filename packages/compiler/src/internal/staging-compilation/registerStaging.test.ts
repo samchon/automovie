@@ -195,8 +195,9 @@ describe("What is asked of a staging", (): void => {
       const [cut, full] = [play(upTo(1.5), 1), play(whole, 1)];
       const [ball, barrier] = cut;
       assert.ok(ball?.type === "present" && barrier?.type === "present");
-      // It leaves 1 m with 6 m/s against 9.81 m/s2.
-      assert.ok(Math.abs(ball.frames[1]! - (1 + 6 - 9.81 / 2)) <= 0.001, `${ball.frames[1]} m`);
+      // Pure animator: without an authored root trajectory, the ball stays at its 1 m start height,
+      // and the horizon-cut prefix agrees bit-for-bit with the full motion.
+      assert.ok(Math.abs(ball.frames[1]! - 1) <= 0.001, `${ball.frames[1]} m`);
       assert.deepEqual(cut, full);
     } finally {
       session.close();

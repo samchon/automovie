@@ -13,6 +13,8 @@ import type {
 import {
   AutoMovieKinematicsLinkTravel,
   AutoMovieKinematicsMotionPlaying,
+  AutoMovieKinematicsRigAdmission,
+  AutoMovieKinematicsRigMaking,
 } from "@automovie/kinematics";
 import {
   AutoMoviePhysicsClearancePreparing,
@@ -1747,31 +1749,41 @@ describe("stagePartScene request validation without discarded pose-reader builds
     assert.strictEqual(volEval(() => 0.5), firstEval, "repeat evaluation at the same control must reuse cached solids");
     assert.equal(volBuilds, 1, "repeat evaluation must build zero additional solids");
 
-    // Verify staged mass of candle-vol (5/8 at 0.75 s, 1/4 at 1.5 s) vs candle-kept (constant 0.8 kg).
-    const readCandleMass = (motion: IAutoMovieStagedMotion, second: number): number => {
+    // Pure-animator staging rig omits mass (`mass: null`); standalone physical weighing via
+    // `assemblePart(..., { mass: "full" })` still reports candle-vol (0.8 -> 0.5 -> 0.2 kg) vs candle-kept (0.8 kg).
+    const volModel = candleModel("candle-vol", { solid: true, ports: true, mass: "volume" });
+    const keptModel = candleModel("candle-kept", { solid: true, ports: true, mass: "kept" });
+    const readCandleMass = (motion: IAutoMovieStagedMotion, model: IAutoMoviePartModel, second: number): number => {
       const candleBody = motion.bodies[0]!;
+      assert.equal(candleBody.rig.mass, null);
+      const assembled = AutoMovieGeometryModel.assemblePart({ id: model.id, root: model.root });
+      assert.ok(assembled.success);
+      const physical = AutoMovieKinematicsRigMaking.partModel(assembled.value);
+      assert.ok(physical.success);
+      const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: physical.value });
+      assert.ok(admitted.success);
       const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion, bodies: Int32Array.of(0) });
       assert.ok(reader.success);
       const sample = reader.value.read({ second, side: second >= 1.5 ? "left" : "right", rates: false }).bodies[0];
       assert.ok(sample?.type === "present");
-      const masses = candleBody.rig.links.map(
-        (l) => candleBody.rig.rig.links.find((d) => d.id === l.id)!.mass!,
+      const masses = admitted.value.links.map(
+        (l) => admitted.value.rig.links.find((d) => d.id === l.id)!.mass!,
       );
       return AutoMoviePhysicsContentsWeighing.weigh({
-        rig: candleBody.rig,
+        rig: admitted.value,
         masses,
         read: (coord) => sample.values[coord]!,
       })[0]!.mass;
     };
-    assert.ok(nclose(readCandleMass(volCompiledStage.value.motion, 0), 0.8, 1e-9));
-    assert.ok(nclose(readCandleMass(volCompiledStage.value.motion, 0.75), 0.5, 1e-9));
-    assert.ok(nclose(readCandleMass(volCompiledStage.value.motion, 1.5), 0.2, 1e-9));
+    assert.ok(nclose(readCandleMass(volCompiledStage.value.motion, volModel, 0), 0.8, 1e-9));
+    assert.ok(nclose(readCandleMass(volCompiledStage.value.motion, volModel, 0.75), 0.5, 1e-9));
+    assert.ok(nclose(readCandleMass(volCompiledStage.value.motion, volModel, 1.5), 0.2, 1e-9));
 
     const keptStage = stagedClearance("candle-kept");
     assert.ok(keptStage.value !== null);
-    assert.ok(nclose(readCandleMass(keptStage.value.motion, 0), 0.8, 1e-9));
-    assert.ok(nclose(readCandleMass(keptStage.value.motion, 0.75), 0.8, 1e-9));
-    assert.ok(nclose(readCandleMass(keptStage.value.motion, 1.5), 0.8, 1e-9));
+    assert.ok(nclose(readCandleMass(keptStage.value.motion, keptModel, 0), 0.8, 1e-9));
+    assert.ok(nclose(readCandleMass(keptStage.value.motion, keptModel, 0.75), 0.8, 1e-9));
+    assert.ok(nclose(readCandleMass(keptStage.value.motion, keptModel, 1.5), 0.8, 1e-9));
 
     // 3. Negative control: without `follows`, port/plate stay at 200 mm and overlap stays 40 mm through 1.5 s.
     const staticPlay = runScene("candle-static", false);

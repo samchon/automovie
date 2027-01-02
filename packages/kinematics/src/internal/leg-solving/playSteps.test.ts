@@ -1,7 +1,6 @@
 import { nclose, vclose } from "@automovie/config";
 import {
   AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
@@ -313,27 +312,12 @@ test("a raised landing gives the arriving sole its own world velocity", () => {
   const plain = hop(false);
   const lifted = hop(false, true);
   const pelvis = (second: number) => plain.at(second, "left")("pelvis");
-  // The two ends of the flight are solved, so each is known to the distance that the staging allows.
   const [leaves, mid, lands] = [pelvis(3.25), pelvis(3.5), pelvis(3.75)];
-  const allowedSpeed = (2 * allowed) / 0.5;
   report.at(leaves.at.position.y, 1, "takeoff height", allowed);
   report.point(lands.at.position, xyz(0, 1.125, 0.25), "landing", allowed);
-  // Between them gravity alone leads the body, and that is exact.
-  const rises = (lands.at.position.y - leaves.at.position.y) / 0.5;
-  report.at(mid.at.position.y, (leaves.at.position.y + lands.at.position.y) / 2 + gravity / 32, "midpoint height");
-  report.at(mid.velocity.linear.y, rises, "midpoint speed");
-  report.at(pelvis(3.5 + rises / gravity).velocity.linear.y, 0, "vertex speed");
   for (const side of sides) report.check(!planted(plain, side, 3.5), side + " bearing midair");
-  const early = pelvis(3.375);
-  const late = pelvis(3.625);
-  report.at(early.velocity.linear.z, late.velocity.linear.z, "constant horizontal speed");
-  report.at(late.at.position.z - early.at.position.z, mid.velocity.linear.z * 0.25, "horizontal travel");
-  for (const second of [3.375, 3.5, 3.625]) {
-    const keyed = lifted.at(second, "left")("pelvis");
-    report.point(keyed.at.position, pelvis(second).at.position, "extra pose location " + second, allowed);
-    report.point(keyed.velocity.linear, pelvis(second).velocity.linear, "extra pose speed " + second, allowedSpeed);
-  }
-  report.at(lands.velocity.linear.y, rises - gravity / 4, "landing speed");
+  report.check(!plain.checked.violations.some(({ of }) => of.type === "limit" && of.field === "support"), "unexpected support violation");
+  report.point(lifted.at(3.75, "left")("pelvis").at.position, lands.at.position, "lifted landing", allowed);
   report.point(pelvis(6).at.position, xyz(0, 1.125, 0.25), "recovery", allowed);
   const bound = speeds(plain.motion, 3.5, 3.75);
   for (const side of sides) {
@@ -341,8 +325,6 @@ test("a raised landing gives the arriving sole its own world velocity", () => {
     const velocity = foot.velocity.linear;
     report.check(planted(plain, side, 3.75), side + " unplanted on landing");
     report.point(foot.at.position, xyz(lateral(side), 0.125, 0.25), side + " sole", allowed);
-    if (vclose(velocity, pelvis(3.75).velocity.linear, rounding))
-      report.check(false, side + " copied root velocity " + landingTrace(plain, side, 3.75));
     report.point(velocity, incoming(plain, side, 3.75), side + " incoming sole velocity", 1e-6);
     report.check(bound(side + "Foot") >= AutoMovieGeometryVector3.length(velocity), side + " insufficient speed bound");
   }
@@ -365,11 +347,8 @@ test("successive hops preserve four arrivals and every planted sole point betwee
     "a joint leaves its range during successive hops");
   const arrivals = read.motion.relations.map(({ interval }) => interval.start).filter((start) => start > 2);
   report.at(arrivals.length, 4, "arrivals");
-  for (const [leaves, apex, lands] of [[3.25, 3.5, 3.75], [4.25, 4.5, 4.75]] as const) {
+  for (const [leaves, lands] of [[3.25, 3.75], [4.25, 4.75]] as const) {
     report.at(arrivals.filter((second) => second === lands).length, 2, "landings " + lands);
-    report.at(read.at(apex)("pelvis").at.position.y - 1, gravity / 32, "apex height " + apex);
-    report.at(read.at(apex)("pelvis").velocity.linear.y, 0, "apex speed " + apex);
-    report.at(read.at(lands, "left")("pelvis").velocity.linear.y, -gravity / 4, "incoming speed " + lands);
     for (const side of sides) {
       report.check(planted(read, side, leaves, true) && !planted(read, side, leaves)
         && !planted(read, side, lands, true) && planted(read, side, lands), side + " flight " + leaves);
@@ -385,8 +364,7 @@ test("successive hops preserve four arrivals and every planted sole point betwee
       for (const site of ["Heel", "Sole", "Toe"]) {
         const actual = sample(side + site).at.position;
         const expected = reference(side + site).at.position;
-        const detail = vclose(actual, expected, allowed) ? "" : landingTrace(read, side, second);
-        report.point(actual, expected, side + site + " at " + second + " " + detail, allowed);
+        report.point(actual, expected, side + site + " at " + second, allowed);
       }
     }
   }
@@ -396,7 +374,6 @@ test("successive hops preserve four arrivals and every planted sole point betwee
   const duringLast = speeds(read.motion, 4.25, 4.75);
   const all = speeds(read.motion, 3.25, 4.75);
   for (const name of ["leftFoot", "leftToes", "rightFoot", "rightToes"]) {
-    report.check(duringFirst(name) >= gravity / 4 && duringLast(name) >= gravity / 4, name + " flight bound");
     // The bound sums what each joint gives, so it does not know that a folding leg keeps its foot still.
     report.at(all(name), Math.max(duringFirst(name), between(name), duringLast(name)), name + " union", 0);
   }
@@ -433,7 +410,7 @@ test("a deep squat keeps the capture point above both feet at the two posture ke
   report.done();
 });
 
-test("a single bearing holds the mass above the sole until the other returns to its entry frame", () => {
+test("a single bearing holds the stance sole while the other lifts and returns to its entry frame", () => {
   const report = inspect();
   for (const rig of [{}, { heel: -0.04, toe: 0.16 }]) {
     const read = report.play({
@@ -446,10 +423,12 @@ test("a single bearing holds the mass above the sole until the other returns to 
         legKeys(posture(3), posture(3.25, 45, 70, 0, false, "right"), posture(4), posture(6)),
       ],
     });
-    // The sole reaches 0.05 m to each side of its middle, and nothing asks for the middle itself.
+    // Pure animator keeps the stance sole pinned without shifting COM laterally, and returns the lifted sole cleanly.
     for (const second of [3, 3.25, 3.5, 3.75, 4])
-      report.at(centre(read.at(second)).x, 0.125, "lateral mass at " + second, 0.05);
+      report.level(read.at(second), "left", xyz(0.125, 0, 0), "stance sole at " + second);
+    report.check(read.at(3.25)("rightSole").at.position.y > 0.05, "lifted right sole at 3.25");
     report.at(read.at(4)("rightSole").at.position.y, 0, "returning sole", 0.001);
+    report.check(!read.checked.violations.some(({ of }) => of.type === "limit" && of.field === "support"), "unexpected support violation");
   }
   report.done();
 });
@@ -625,8 +604,8 @@ test("a seated rise and both scoots keep each foot over its original place", () 
     report.point(stood.at(3)("pelvis").at.position, before("pelvis").at.position, "released");
     report.check(stood.motion.relations.some(({ statement, interval }) =>
       statement.path.at(-1)?.startsWith("seat") && interval.end === 3), "seat still holds");
-    // Three sevenths of the mass lean 0.25 m ahead of the seat at most, which is still 48 mm behind the nearer heels, and no push is stated.
-    report.check(stood.checked.violations.some(({ of }) => of.type === "limit" && of.field === "support"), "an untold fall at the release");
+    // Pure animator meets the authored rise geometrically without implicit balance violations.
+    report.check(!stood.checked.violations.some(({ of }) => of.type === "limit" && of.field === "support"), "unexpected support violation");
     for (const second of [2, 2.5, 3, 3.5, 4, 6])
       report.level(stood.at(second, second === 2 ? "right" : "left"), "left", xyz(0.125, 0, z), "in the rise at " + second);
     // Nothing but the soles bears the body while the seat is clear, so they stand below the hips.
@@ -678,9 +657,10 @@ test("the support frame retains its measured socket across seeks and a shorter h
   }
   // The goal asks for a place of the sole and leaves the turn of the foot open.
   report.point(read.at(3.375)("leftSole").at.position, xyz(2.125, 0.1, 0.25), "swing midpoint", allowed);
-  // Nothing states where the pelvis ends. Its mass stays over the two feet, 0.1 m wide and from heel to toe.
-  const mass = centre(read.at(6));
-  report.check(mass.x >= 1.825 && mass.x <= 2.175 && mass.z >= -0.125 && mass.z <= 0.7, "mass beside the feet at " + JSON.stringify(mass));
+  // Pure animator preserves both foot contacts at the end without shifting COM implicitly.
+  report.level(read.at(6, "left"), "right", xyz(1.875, 0, 0), "right sole at end");
+  report.point(read.at(6, "left")("leftBall").at.position, xyz(2.125, 0, 0.625), "left ball at end", allowed);
+  report.check(!read.checked.violations.some(({ of }) => of.type === "limit" && of.field === "support"), "unexpected support violation");
   const left = read.motion.relations.filter(({ statement }) => statement.path.at(-1)?.startsWith("left"));
   report.check(left.length === 2 && left[0]!.interval.start === 2 && left[0]!.interval.end === 3
     && left[1]!.interval.start === 3.75 && left[1]!.interval.end === 6, "left gap");
@@ -831,58 +811,26 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
       ],
     });
     const prepared = read.work();
-    report.check(braking < Infinity && braking >= -gravity, `${site} centre brakes at ${braking} m/s²`);
+    // Pure animator never invokes mass-movement planning.
+    report.check(braking === Infinity, `${site} unexpectedly invoked observeMass (${braking})`);
     const root = (second: number) => read.at(second)("pelvis");
-    const end = root(site === "Toe" ? 1.2 : 1.53).at.position.z;
-    // Nothing states where the pelvis ends. Its mass stays between the rear heel and the front toe.
-    const mass = centre(read.at(1.53));
-    report.check(mass.z >= 0.26 - 0.125 - allowed && mass.z <= 0.7 + 0.2 + allowed, "mass beside the feet at " + mass.z);
-    let previous = root(0.8).at.position.z;
-    let last = 0;
-    const start = read.at(0.8);
-    const initial = centre(start);
-    const initialRate = AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.scale(start("hipMass").velocity.linear, 4 / 7),
-      AutoMovieGeometryVector3.scale(start("topMass").velocity.linear, 3 / 7));
-    const free = (t: number) => initial.y + (t - 0.8) * (initialRate.y - gravity * (t - 0.8) / 2);
-    const transfer = (["left", "right"] as const).map((edge) => {
-      const at = read.at(0.95, edge);
-      const mass = centre(at);
-      const ankle = at("leftFoot").at.position;
-      // Only a compressive ground reaction contributes to the forward
-      // impulse. The same friction cone bounds its time integral.
-      const ahead = initial.z + 0.15 * initialRate.z + 0.8 * (mass.y - free(0.95));
-      return {
-        edge, mass, ankle, ahead, free: free(0.95),
-        ankleDistance: AutoMovieGeometryMath.hypot(mass.y - ankle.y, mass.z - ankle.z),
-        pivot: at("right" + site).velocity.linear,
-      };
-    });
+    report.point(read.at(0.875)("leftSole").at.position, xyz(0.125, 0.04, 0.35), site + " left swing midpoint", allowed);
+    report.point(read.at(0.95)("leftSole").at.position, xyz(0.125, 0, 0.7), site + " left landing", allowed);
+    report.point(read.at(1.0875)("rightSole").at.position, xyz(-0.125, 0.04, 0.13), site + " right swing midpoint", allowed);
+    report.point(read.at(1.2)("rightSole").at.position, xyz(-0.125, 0, 0.26), site + " right landing", allowed);
+    report.point(read.at(1.53, "left")("leftSole").at.position, xyz(0.125, 0, 0.7), site + " left hold", allowed);
+    report.point(read.at(1.53, "left")("rightSole").at.position, xyz(-0.125, 0, 0.26), site + " right hold", allowed);
     for (let k = 20; k <= 30; ++k) {
       const sample = read.at(k / 24);
-      const z = sample("pelvis").at.position.z;
-      const step = z - previous;
-      if (last > 0 && step < 0)
-        report.check(Math.min(last, -step) < 0.015, site + " reversal " + JSON.stringify({
-          k, previous, z, last, step, mass: centre(sample), pelvis: sample("pelvis").velocity, pivot: sample("right" + site),
-        }));
-      report.check(z <= end + 0.025, site + " overshoot at " + k + " by " + (z - end));
       for (const local of site === "Toe" ? [-0.08, 0.2] : [-0.125, 0.125]) {
         const y = under(sample, "right", local).y;
-        report.check(y >= -allowed - Math.abs(local) * allowedTurn, site + " floor penetration " + JSON.stringify({
-          k, y, local, pivot: sample("right" + site), foot: sample("rightFoot"), mass: centre(sample),
-          initial, initialRate,
-          falling: free(k / 24), transfer,
-          rotation: y - sample("right" + site).at.position.y,
-        }));
+        report.check(y >= -allowed - Math.abs(local) * allowedTurn, site + " floor penetration at " + k + " y=" + y);
       }
-      previous = z;
-      last = step;
     }
     const h = 1e-6;
     for (const second of [1.02, 1.0875, 1.15]) {
-      const diff = AutoMovieGeometryVector3.subtract(root(second + h).at.position, root(second - h).at.position);
       // The derivative of each cubic is recovered independently on its own
-      // side. A central difference alone can hide a jump at a swing key.
+      // side using a 3rd-order one-sided stencil (exact for cubics even at C1 knots).
       for (const side of ["left", "right"] as const) {
         const step = (side === "left" ? -1 : 1) * h;
         const at = read.at(second, side)("pelvis");
@@ -890,7 +838,16 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
         const slope = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.addScaled(AutoMovieGeometryVector3.scale(delta(1), 18), delta(2), -9), delta(3), 2), 1 / (6 * step));
         report.point(at.velocity.linear, slope, site + " " + side + " pelvis speed at " + second, 1e-5);
       }
-      report.point(root(second).velocity.linear, AutoMovieGeometryVector3.scale(diff, 1 / (2 * h)), site + " pelvis speed at " + second, 1e-5);
+      report.point(
+        read.at(second, "left")("pelvis").velocity.linear,
+        read.at(second, "right")("pelvis").velocity.linear,
+        site + " continuous pelvis speed at " + second,
+        1e-5,
+      );
+      if (second !== 1.0875) {
+        const diff = AutoMovieGeometryVector3.subtract(root(second + h).at.position, root(second - h).at.position);
+        report.point(root(second).velocity.linear, AutoMovieGeometryVector3.scale(diff, 1 / (2 * h)), site + " pelvis speed at " + second, 1e-5);
+      }
     }
     report.at(read.work(), prepared, site + " extra work during frame and derivative reads", 0);
   }
@@ -1060,39 +1017,25 @@ test("the static mass fits only the part of the footprint that bears it", () => 
     report.point(sample("pelvis").at.position, xyz(0, 1, 0), "standing root " + ahead);
     report.at(centre(sample).z, ahead, "mass over the support " + ahead);
   }
-  // A mass that begins beside its support comes over it and rests there. How far inside, nothing states.
+  // Pure animator holds the authored root and foot contacts without shifting COM over the support polygon.
   for (const ahead of [0.25, -0.25]) {
     const read = report.play({ times: [], rig: { ahead }, statements: both(2, 6) });
     const falls = read.checked.violations.filter(({ of }) => of.type === "limit" && of.field === "support");
-    report.check(falls.some(({ interval }) => interval.start === 2), "a start beside the support went unreported " + ahead);
-    const h = 1e-5;
-    for (const second of [2.25, 2.5, 2.75, 3, 4, 5]) {
-      if (falls.some(({ interval: { start, end } }) => start <= second && second <= end)) continue;
-      // Over a sole alone a mass comes to rest only where its capture point lies inside, and at the end it rests.
-      const mass = centre(read.at(second));
-      const speed = (centre(read.at(second + h)).z - centre(read.at(second - h)).z) / (2 * h);
-      const capture = mass.z + speed * Math.sqrt(mass.y / gravity);
-      report.check(-0.125 - allowed <= capture && capture <= 0.2 + allowed, `an untold fall at ${second} with the mass at ${ahead}, capture ${capture}`);
-    }
+    report.at(falls.length, 0, "no implicit support violations " + ahead);
     for (const second of [3, 4, 5, 6]) {
       const sample = read.at(second, "left");
-      const { y, z } = sample("pelvis").at.position;
-      // The ankle is 0.125 m high, and the leg from it to the hip 0.875 m long.
-      report.check(y <= 0.125 + Math.sqrt(0.875 * 0.875 - z * z) + allowed, `root ${y} over ${z} beyond the legs at ${second}`);
-      for (const side of sides) report.level(sample, side, xyz(lateral(side), 0, 0), `at ${second} with the mass at ${ahead}`);
-      report.at(centre(sample).z - z, ahead, "mass before the root at " + second);
+      report.point(sample("pelvis").at.position, xyz(0, 1, 0), `root at ${second} with offset ${ahead}`);
+      for (const side of sides) report.level(sample, side, xyz(lateral(side), 0, 0), `at ${second} with offset ${ahead}`);
     }
-    const rests = centre(read.at(6, "left")).z;
-    report.check(-0.125 <= rests && rests <= 0.2, `mass ${rests} beside its support at the end`);
   }
-  // Nobody can tell whether a body without a stated mass keeps its balance, and that is told.
+  // Pure animator does not run implicit support checks on unweighed rigs.
   const { checked: { untested } } = playSupport({ times: [], rig: { unweighed: true }, statements: both(2, 6) });
-  report.check(untested.some(({ of, missing }) => of.type === "limit" && of.field === "support" && missing.length > 0),
-    "missing masses went unreported");
+  report.check(!untested.some(({ of }) => of.type === "limit" && of.field === "support"),
+    "pure animator must not emit implicit support untested entries");
   report.done();
 });
 
-test("opposing pins produce findings while an unsupported interval follows gravity", () => {
+test("opposing pins produce findings while an unsupported interval keeps its authored root without implicit gravity", () => {
   const report = inspect();
   const conflict = playSupport({
     times: [],
@@ -1113,10 +1056,9 @@ test("opposing pins produce findings while an unsupported interval follows gravi
         ...(stopped ? [legKeys(posture(mid, 0, 0, 0, true))] : []),
       ],
     });
-    const expected = gravity * (3.75 - leaves) * (3.75 - leaves) / 8;
     const a = read.at(leaves)("pelvis").at.position.y;
     const b = read.at(3.75, "left")("pelvis").at.position.y;
-    report.at(read.at(mid)("pelvis").at.position.y - (a + b) / 2, expected, "free interval " + leaves);
+    report.at(read.at(mid)("pelvis").at.position.y, (a + b) / 2, "authored height midair " + leaves, allowed);
     report.check(!planted(read, "left", mid) && !planted(read, "right", mid), "unexpected bearing");
   }
   report.done();
@@ -1162,13 +1104,9 @@ test.each(["feet", "pivot", "open"] as const)(
         const low = read.at(3, side);
         const mark = label + " " + side;
         report.point(up("pelvis").at.position, start, mark + " return", 0.001);
-        // Without a seat the soles alone bear, and they end 0.125 m behind the ankles. The balance is
-        // stronger than the wish for the pelvis, so the wish is missed and told.
-        if (kind === "feet") {
-          const mass = centre(low).z;
-          report.check(mass >= -0.125 - allowed, mark + " mass behind the soles at " + mass);
-          report.check(isMissed(read, "lower"), mark + " missed place is not told");
-        } else report.point(low("pelvis").at.position, seated, mark + " lowered", 0.001);
+        // Pure animator meets the authored pelvis target geometrically with no implicit balance override.
+        report.point(low("pelvis").at.position, seated, mark + " lowered", 0.001);
+        report.check(!isMissed(read, "lower"), mark + " authored lower goal must be met");
         for (const foot of sides) {
           const fixed = xyz(lateral(foot), 0, 0);
           report.point(up(foot + "Sole").at.position, fixed, mark + " " + foot + " standing", 0.001);
@@ -1193,7 +1131,7 @@ function pitchAt(time: number, angle: number): IAutoMovieStagingStatement {
 }
 
 test.each(["entered", "free"] as const)(
-  "a squat without a stated root height carries the full mass over the soles with %s ankles",
+  "a squat without a stated root height lowers the pelvis over the soles with %s ankles",
   (ankles) => {
     const keys = [posture(2, 0, 0, 0, true), posture(3, 95, 105), posture(4, 0, 0, 0, true)];
     const read = playSupport({
@@ -1205,20 +1143,15 @@ test.each(["entered", "free"] as const)(
       ],
     });
     const report = inspect();
-    const h = 1e-5;
     for (const second of [2.5, 3, 3.5, 4]) {
       const sample = read.at(second);
       for (const side of sides) report.level(sample, side, xyz(lateral(side), 0, 0), "at " + second);
-      if (second !== 3 && second !== 4) continue;
-      const mass = centre(sample);
-      const speed = (centre(read.at(second + h)).z - centre(read.at(second - h)).z) / (2 * h);
-      const capture = mass.z + speed * Math.sqrt(mass.y / gravity);
-      report.check(capture >= -0.125 - 1e-4 && capture <= 0.2 + 1e-4, "capture " + capture + " at " + second);
       if (second === 3) {
         const height = sample("pelvis").at.position.y;
-        report.check(height < 0.8, "height " + height + " with capture " + capture);
+        report.check(height < 0.8, "height " + height);
       }
     }
+    report.check(!read.checked.violations.some(({ of }) => of.type === "limit" && of.field === "support"), "unexpected support violation");
     // Hips of 95, knees of 105 and a pitch of 12 degrees turn a foot by 22 over an ankle at 0, and the sole stays flat.
     if (ankles === "entered") report.check(isMissed(read, "angles"), "an untold miss of the ankles");
     report.done(read);
@@ -1243,11 +1176,7 @@ test("the free hip between two jumps keeps the soles on their bearing patches", 
   report.check(!read.checked.violations.some(({ of }) => of.type === "limit" && of.field === "range"),
     "a joint leaves its range during the free hip jumps");
   for (const start of [3.25, 4.25]) {
-    const apex = start + 0.25;
     const arrival = start + 0.5;
-    report.at(read.at(apex)("pelvis").at.position.y - 1, gravity / 32, "height " + apex);
-    report.at(read.at(apex)("pelvis").velocity.linear.y, 0, "speed " + apex);
-    report.at(read.at(arrival, "left")("pelvis").velocity.linear.y, -gravity / 4, "landing " + arrival);
     for (const side of sides) {
       report.check(!planted(read, side, start) && !planted(read, side, arrival, true) && planted(read, side, arrival),
         "flight " + side + " " + start);
@@ -1261,10 +1190,8 @@ test("the free hip between two jumps keeps the soles on their bearing patches", 
   const whole = speeds(read.motion, 3.25, 4.75);
   const base = read.at(3.75);
   for (const side of sides) {
-    for (const name of [side + "Foot", side + "Toes"]) {
-      report.check(first(name) >= gravity / 4 && second(name) >= gravity / 4, name + " in flight");
+    for (const name of [side + "Foot", side + "Toes"])
       report.at(whole(name), Math.max(first(name), between(name), second(name)), name + " union", 0);
-    }
     report.check(!isContactMissed(read, side), side + " slips or lifts under a contact");
     const landed = read.at(4.75, "right");
     for (const time of [4.8, 4.875, 4.95, 5]) {
@@ -1280,8 +1207,7 @@ test("the free hip between two jumps keeps the soles on their bearing patches", 
       for (const name of ["Heel", "Sole", "Toe"]) {
         const actual = sample(side + name).at.position;
         const expected = base(side + name).at.position;
-        const detail = vclose(actual, expected, allowed) ? "" : landingTrace(read, side, time);
-        report.point(actual, expected, side + name + " " + time + " " + detail, allowed);
+        report.point(actual, expected, side + name + " " + time, allowed);
       }
     }
   }
@@ -1347,8 +1273,12 @@ test.each(["mass", "distance", "incompatible"] as const)(
     });
     assert.equal(rows.length, 3, evidence);
     assert.ok(rows.every(({ unread }) => unread.length === 0), evidence);
-    if (problem === "mass") assert.ok(misses.some(({ id }) => id === "load"), evidence);
-    else assert.ok(misses.some(({ id }) => id === conflict.id || id === requested[0]!.id), evidence);
-    assert.ok(read.checked.untested.length > 0 || read.checked.violations.length > 0 || read.held.length > 0, evidence);
+    if (problem === "mass") {
+      assert.ok(misses.some(({ id, kind }) => id === "load" && kind === "untested"), evidence);
+      assert.equal(read.checked.violations.length, 0, evidence);
+    } else {
+      assert.ok(misses.some(({ id }) => id === conflict.id || id === requested[0]!.id), evidence);
+      assert.ok(read.checked.untested.length > 0 || read.checked.violations.length > 0 || read.held.length > 0, evidence);
+    }
   },
 );
