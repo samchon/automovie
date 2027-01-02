@@ -26,6 +26,7 @@ import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { rotateVector } from "../rotation/quaternion";
 import { dot, length, normalize, subtract } from "../vectors/vector3";
+import type { IIndexedPose } from "./IIndexedPose";
 import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
 import { detachParts } from "./detachParts";
@@ -81,29 +82,6 @@ export function modelReader(
       ? (resolvedPropertiesCache = resolveModelProperties(record))
       : resolvedPropertiesCache;
   };
-  const affordanceIndex: Map<string, number> = new Map();
-  for (let i: number = 0; i < record.model.affordances.length; ++i) {
-    const id: string = record.model.affordances[i]!.id;
-    if (!affordanceIndex.has(id)) affordanceIndex.set(id, i);
-  }
-  const partIndex: Map<string, number> = new Map();
-  for (let i: number = 0; i < record.model.parts.length; ++i) {
-    const id: string = record.model.parts[i]!.id;
-    if (!partIndex.has(id)) partIndex.set(id, i);
-  }
-  const featureIndex: Map<string, string[]> = new Map();
-  for (const { partId, source } of record.features) {
-    if (source.path.length !== 1) continue;
-    const root: string = source.path[0]!;
-    const list: string[] | undefined = featureIndex.get(root);
-    if (list) list.push(partId);
-    else featureIndex.set(root, [partId]);
-  }
-  const spanIndex: Map<string, number> = new Map();
-  for (let i: number = 0; i < record.model.spans.length; ++i) {
-    const id: string = record.model.spans[i]!.id;
-    if (!spanIndex.has(id)) spanIndex.set(id, i);
-  }
   const tables: Set<Request["type"]> = new Set(preparation.tables);
   const sites: Set<string> = new Set();
   const siteFirstIndex: Map<string, number> = new Map();
@@ -121,8 +99,9 @@ export function modelReader(
     miss(["sites"], "Duplicate table or site in model preparation", null);
   if (!sweep && tables.delete("sweep"))
     miss(["tables", preparation.tables.indexOf("sweep")], "Model sweep requires a physical solver.", "sweep");
+  const requestedSites = sites.size ? firstIndices(record.model.affordances) : undefined;
   let availableSites: string | undefined;
-  for (const id of sites) if (!affordanceIndex.has(id)) {
+  for (const id of sites) if (!requestedSites!.has(id)) {
     availableSites ??=
       record.model.affordances.map((a) => a.id).join(", ") || "none";
     miss(
@@ -133,9 +112,35 @@ export function modelReader(
     sites.delete(id);
   }
   const state: ReturnType<typeof modelState> = modelState(record);
-  const pose: ReturnType<typeof poseModel> = poseModel(record);
+  // State and repose return before ordinary posing. Keep eager preparation
+  // when it validates line drawings, channels, forms or parent frames.
+  const unposedTables = Number(tables.has("state")) + Number(tables.has("repose"));
+  const pose =
+    tables.size > unposedTables ||
+    record.model.spans.length ||
+    record.statedRig?.channels?.length ||
+    record.forms?.length ||
+    record.joints.some((joint) => joint.parent !== null)
+      ? poseModel(record)
+      : undefined;
   const scenePlaces = tables.has("pose") && preparation.poseAffordances === "scene"
     ? record.scene.affordances : undefined;
+  const affordanceIndex = requestedSites ??
+    (scenePlaces?.length ? firstIndices(record.model.affordances) : undefined);
+  const selectsParts = tables.has("solids") || tables.has("gap") ||
+    tables.has("crossings") || tables.has("extent");
+  const partIndex = selectsParts || tables.has("mesh") ? firstIndices(record.model.parts) : undefined;
+  const featureIndex = selectsParts ? new Map<string, string[]>() : undefined;
+  if (featureIndex) {
+    for (const { partId, source } of record.features) {
+      if (source.path.length !== 1) continue;
+      const root: string = source.path[0]!;
+      const list: string[] | undefined = featureIndex.get(root);
+      if (list) list.push(partId);
+      else featureIndex.set(root, [partId]);
+    }
+  }
+  const spanIndex = tables.has("span") ? firstIndices(record.model.spans) : undefined;
   const jointNames = scenePlaces && record.model.archetype === "part-model"
     ? new Set(record.joints.map(({ id }) => id)) : undefined;
   const cores: ReturnType<typeof prepareModelCores> = prepareModelCores(record);
@@ -152,7 +157,7 @@ export function modelReader(
         readonly findings: readonly RestFinding[];
       }
     | undefined;
-  let restPose: ReturnType<typeof pose> | undefined;
+  let restPose: IIndexedPose | undefined;
   const meshes: Map<
     IAutoMovieModelPart["geometry"],
     ReturnType<typeof realizeGeometryResult>
@@ -165,7 +170,7 @@ export function modelReader(
     const result = realizeGeometryResult(part.geometry);
     // A line's moving drawing belongs to the batch. Only retained geometry
     // can be reused by a later batch.
-    if (part.geometry === record.model.parts[partIndex.get(part.id)!]?.geometry)
+    if (part.geometry === record.model.parts[partIndex!.get(part.id)!]?.geometry)
       meshes.set(part.geometry, result);
     return result;
   }
@@ -263,10 +268,10 @@ export function modelReader(
   }
 
   function posedPart(
-    posed: ReturnType<typeof pose>,
+    posed: IIndexedPose,
     id: string,
   ): IAutoMovieModelPart | undefined {
-    const index: number | undefined = partIndex.get(id);
+    const index: number | undefined = partIndex!.get(id);
     if (index !== undefined) {
       const candidate: IAutoMovieModelPart | undefined = posed.part?.(index) ??
         posed.parts[index];
@@ -276,10 +281,10 @@ export function modelReader(
   }
 
   function posedAffordance(
-    posed: ReturnType<typeof pose>,
+    posed: IIndexedPose,
     id: string,
   ): IAutoMovieModelPlace | undefined {
-    const index: number | undefined = affordanceIndex.get(id);
+    const index: number | undefined = affordanceIndex!.get(id);
     if (index !== undefined) {
       const candidate: IAutoMovieModelPlace | undefined = posed.site?.(index) ??
         posed.affordances[index];
@@ -312,14 +317,14 @@ export function modelReader(
       | {
           readonly resolved: IAutoMovieModelReader.IState;
           readonly findings: readonly RestFinding[];
-          posed?: ReturnType<typeof pose>;
+          posed?: IIndexedPose;
         }
       | {
           readonly threw: unknown;
           readonly findings: readonly RestFinding[];
         };
     // A resolved state states every coordinate of every joint in one order.
-    const poses: IPathTree<number, ReturnType<typeof pose>> = {
+    const poses: IPathTree<number, IIndexedPose> = {
       next: new Map(),
     };
     // Share nonempty state resolutions across sibling requests in one batch by
@@ -351,7 +356,7 @@ export function modelReader(
       const lost = (field: string) => (reason: string, id: string): void =>
         told.tell("model.reader", "reference", [field], reason, id);
       if (request.type === "sweep")
-        return sweep!(modelSweepGeometry(record, cores, request, state, pose, told, space));
+        return sweep!(modelSweepGeometry(record, cores, request, state, pose!, told, space));
       if (request.type === "repose") {
         const contacts = new Map(Object.entries(request.contacts));
         const affordances = record.model.affordances.map((a) => {
@@ -449,15 +454,15 @@ export function modelReader(
         );
       }
       if (request.type === "state") return { type: "state", state: resolved };
-      let posed: ReturnType<typeof pose>;
+      let posed: IIndexedPose;
       if (atRest) {
-        restPose ??= pose(resolved);
+        restPose ??= pose!(resolved);
         posed = restPose;
       } else if (batchState && "resolved" in batchState && batchState.posed) {
         posed = batchState.posed;
       } else {
         const node = pathNode(poses, Object.values(resolved).flat());
-        node.value ??= pose(resolved);
+        node.value ??= pose!(resolved);
         posed = node.value;
         if (batchState && "resolved" in batchState) batchState.posed = posed;
       }
@@ -573,7 +578,7 @@ export function modelReader(
             state: resolved,
             parts: posed.parts,
             affordances: scenePlaces?.map((place) => {
-              const index = affordanceIndex.get(place.id);
+              const index = affordanceIndex!.get(place.id);
               const renamed = record.sceneJointIds;
               const frame = index === undefined
                 ? posed.joint(renamed && Object.hasOwn(renamed, place.id) ? renamed[place.id]! : place.id)
@@ -647,7 +652,7 @@ export function modelReader(
           return { type: "extent", min, max };
         }
         case "span": {
-          const lineIndex: number | undefined = spanIndex.get(request.line);
+          const lineIndex: number | undefined = spanIndex!.get(request.line);
           const line =
             lineIndex !== undefined ? record.model.spans[lineIndex] : undefined;
           if (!line) throw new RangeError(`Missing line ${request.line}`);
@@ -670,6 +675,16 @@ export function modelReader(
       }
     }
   }
+}
+
+/** Match the first row that a sequential lookup would return. */
+function firstIndices(rows: readonly { readonly id: string }[]): ReadonlyMap<string, number> {
+  const indices = new Map<string, number>();
+  for (let i = 0; i < rows.length; ++i) {
+    const id = rows[i]!.id;
+    if (!indices.has(id)) indices.set(id, i);
+  }
+  return indices;
 }
 
 /**

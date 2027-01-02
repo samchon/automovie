@@ -15,6 +15,7 @@ import type {
 
 import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
+import { assembleTestModel } from "../test/model/assembleTestModel";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
@@ -85,6 +86,158 @@ function buildWalkwayRecord(count: number): IModelRecord {
   assert.equal(issues.errors.length, 0);
   return record;
 }
+
+describe("model reader preparation demand", () => {
+  test("empty, state and repose skip lookup scans and ordinary pose frames", () => {
+    for (const count of [2, 4]) {
+      const base = buildWalkwayRecord(count);
+      for (const tables of [[], ["state"], ["repose"], ["state", "repose"], ["site"],
+        ["state", "site", "extent", "pose"]] as const) {
+        let parts = 0;
+        let sites = 0;
+        let features = 0;
+        let frames = 0;
+        const record: IModelRecord = {
+          ...base,
+          model: {
+            ...base.model,
+            parts: base.model.parts.map((part) => ({
+              ...part, get id() { ++parts; return part.id; },
+            })),
+            affordances: base.model.affordances.map((site) => ({
+              ...site, get id() { ++sites; return site.id; },
+            })),
+          },
+          get features() { ++features; return base.features; },
+          joints: base.joints.map((joint) => ({
+            ...joint, get rest() { ++frames; return joint.rest; },
+          })),
+        };
+        const demand = new Set<string>(tables);
+        const moving = demand.has("site");
+        const mixed = demand.has("extent");
+        const reader = modelReader(record, { tables, sites: moving ? ["step_1"] : [] });
+        // Publishing the detached joint table reads each rest frame once.
+        // The moving control also prepares the frames used by the slider.
+        assert.ok(frames <= count * (moving ? 2 : 1));
+        assert.ok(parts <= (mixed ? count : 0));
+        assert.ok(features <= (mixed ? 1 : 0));
+        assert.ok(sites <= (moving ? base.model.affordances.length : 0));
+        if (moving) {
+          assert.ok(frames > count && sites > 0);
+          if (mixed) assert.ok(parts > 0 && features > 0);
+          const site = reader.read({
+            type: "site", id: "step_1", placement: identity(), state: { travel_1: [0.25] },
+          });
+          assert.ok(site.success);
+          assert.equal(site.value.frame.translation.x, 0.75);
+        }
+        if (mixed) {
+          const extent = reader.read({
+            type: "extent", parts: ["pallet_0"], state: {}, along: { x: 1, y: 0, z: 0 },
+          });
+          assert.ok(extent.success);
+          assert.deepEqual([extent.value.min, extent.value.max], [-0.2, 0.2]);
+          assert.equal(features, 1);
+        }
+        const state = reader.read({ type: "state", state: { travel_0: [0.5] } });
+        if (demand.has("state")) {
+          assert.ok(state.success);
+          assert.deepEqual(state.value.state.travel_0, [0.5]);
+        } else {
+          assert.ok(!state.success);
+          assert.deepEqual(state.errors.map((error) => error.reason), ["Unprepared table."]);
+        }
+        if (demand.has("repose")) {
+          const moved = reader.read({ type: "repose", contacts: { step_1: identity() } });
+          assert.ok(moved.success);
+          assert.equal(moved.value.model.affordances.find((a) => a.id === "step_1")!.frame.translation.x, 0);
+        }
+      }
+    }
+  });
+
+  test("site validation survives empty tables and follows duplicate and solver findings", () => {
+    const record = buildWalkwayRecord(1);
+    for (const tables of [[], ["sweep"]] as const) {
+      const issues = new ModelIssues();
+      modelReader(record, { tables, sites: ["step_0", "absent", "absent", "lost"] }, issues);
+      assert.deepEqual(issues.errors.map(({ segments, value }) => [segments, value]), [
+        [["sites"], null],
+        ...(tables.length ? [[["tables", 0], "sweep"]] : []),
+        [["sites", 1], "absent"],
+        [["sites", 3], "lost"],
+      ]);
+    }
+  });
+
+  test("scene pose without requested sites follows the first physical site and a renamed joint", () => {
+    const base = buildWalkwayRecord(2);
+    const a = base.model.affordances.find((site) => site.id === "step_0");
+    const b = base.model.affordances.find((site) => site.id === "step_1");
+    assert.ok(a && b);
+    const record: IModelRecord = {
+      ...base,
+      model: { ...base.model, affordances: [b, { ...a, id: b.id }] },
+      scene: { ...base.scene, affordances: [{ ...a, id: "drive" }, b] },
+      sceneJointIds: { drive: "travel_0" },
+    };
+    const request = { type: "pose", state: { travel_0: [0.125], travel_1: [0.25] } } as const;
+    const scene = modelReader(record, { tables: ["pose"], sites: [], poseAffordances: "scene" }).read(request);
+    const physical = modelReader(record, { tables: ["pose"], sites: [] }).read(request);
+    assert.ok(scene.success && physical.success);
+    assert.deepEqual(scene.value.affordances.map((site) => [site.id, site.frame.translation.x]),
+      [["drive", 0.125], ["step_1", 0.75]]);
+    assert.deepEqual(physical.value.affordances.map((site) => site.id), ["step_1", "step_1"]);
+  });
+
+  test("state preparation still rejects missing line drawings and out-of-order parents", () => {
+    const { record, issues } = testCarriage(1, [{
+      id: "tow", radius: 0.01, from: { part: null, contact: "end", overhang: 0.5 },
+      to: { part: null, offset: { x: 3 } },
+      through: [{ at: { part: null }, round: { radius: 1, clearance: 0, axis: { x: 0, y: 1, z: 0 } } }],
+    }]);
+    assert.deepEqual(issues.errors, []);
+    const span = modelReader(record, { tables: ["span", "state"], sites: [] })
+      .read({ type: "span", line: "tow", state: {} });
+    assert.ok(span.success);
+    assert.equal(span.value.span.from.x, 0.75);
+    const missing = { ...record.model, parts: record.model.parts.filter((part) => part.id !== "tow") };
+    assert.throws(() => modelReader({ ...record, model: missing }, { tables: ["state"], sites: [] }),
+      { name: "RangeError", message: "Missing line drawing tow" });
+    const plain = testCarriage(1, []).record;
+    assert.ok(modelReader(plain, { tables: ["state"], sites: [] }).read({ type: "state", state: {} }).success);
+    assert.throws(() => modelReader({ ...plain, joints: [...plain.joints].reverse() },
+      { tables: ["state"], sites: [] }), TypeError);
+  });
+
+  test("repose alone isolates each returned cell while retaining the frozen drawing", () => {
+    const record = assembleTestModel({
+      id: "wedge", family: "wedge", name: "wedge", stands: false, dimensions: {},
+      provenance: { bands: {}, units: {}, models: {}, figures: {} },
+      parts: [{ id: "prism", shape: { type: "extrusion", depth: 0.5,
+        outer: [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 0, y: 3 }] } }],
+      connections: [], joints: [], sites: [], lines: [], materials: [], images: [], fragments: [],
+      physics: { mass: 2, material: "steel" },
+    });
+    const reader = modelReader(record, { tables: ["repose"], sites: [] });
+    const read = () => {
+      const result = reader.read({ type: "repose", contacts: {} });
+      assert.ok(result.success);
+      const cell = result.value.model.cells.get("prism");
+      assert.ok(cell);
+      assert.equal(result.value.model.parts[0]!.geometry, record.model.parts[0]!.geometry);
+      return cell;
+    };
+    const first = read();
+    const original = first.centroid.x;
+    first.centroid.x = 99;
+    const second = read();
+    assert.notEqual(second, first);
+    assert.equal(second.centroid.x, original);
+    assert.equal(record.model.cells.get("prism")!.centroid.x, original);
+  });
+});
 
 test("a batch reads only the state of a prepared table and keeps its neighbour's finding", () => {
   const reader = modelReader(buildWalkwayRecord(1), { tables: ["state"], sites: [] });
