@@ -1076,6 +1076,43 @@ describe("The support of a movement at single seconds", (): void => {
     }
   });
 
+  test("a tied standing miss names its opening load without repeating either endpoint", (): void => {
+    const base = stand(chain([{ mass: point(1, ORIGIN.position) }], 0.3, 0.8), [], 2);
+    const push = curve("place", [[20], [0], [0]], 2);
+    const named = { body: "chain", part: "link-0" };
+    const fresh = prepare({ ...base, applied: [{ statement: 0, force: push, moment: null }] });
+    const expected = fresh.limits(0, "right", named);
+    assert.deepEqual(expected.map(({ field }) => field), ["friction"]);
+    let reads = 0;
+    const force: IAutoMovieStagedCurve = {
+      ...push,
+      get coefficients() { ++reads; return push.coefficients; },
+    };
+    const reader = prepare({ ...base, keepOpening: true, applied: [{ statement: 0, force, moment: null }] });
+    reads = 0;
+    assert.equal(acceptStaged(reader.read(0, "right", false)), -Infinity);
+    assert.equal(acceptStaged(reader.read(2, "left", false)), -Infinity);
+    assert.equal(reads, 2);
+    assert.deepEqual(reader.limits(0, "right", named), expected);
+    assert.deepEqual(reader.limits(2, "left", named), fresh.limits(2, "left", named));
+    assert.equal(reads, 2);
+    reader.limits(-0, "right", named);
+    reader.limits(0, "left", named);
+    assert.equal(reads, 4);
+    assert.equal(acceptStaged(reader.read(0, "right")), -Infinity);
+    assert.equal(reads, 5);
+  });
+
+  test("without permission to retain the opening load a later diagnosis reads the changed force", (): void => {
+    const base = stand(chain([{ mass: point(1, ORIGIN.position) }], 0.3, 0.8), [], 2);
+    const force = curve("place", [[20], [0], [0]], 2);
+    const reader = prepare({ ...base, applied: [{ statement: 0, force, moment: null }] });
+    assert.equal(acceptStaged(reader.read(0, "right", false)), -Infinity);
+    force.coefficients[0] = 0;
+    assert.ok(acceptStaged(reader.read(2, "left", false)) >= 0);
+    assert.deepEqual(reader.limits(0, "right", { body: "chain", part: "link-0" }), []);
+  });
+
   test("an applied force lasting one clock step keeps both sides of its cuts", (): void => {
     const rig = chain([{ mass: point(1, ORIGIN.position) }], 0.3, 0.8);
     const steady = stand(rig, [], 2);

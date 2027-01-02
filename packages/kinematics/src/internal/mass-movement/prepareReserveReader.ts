@@ -63,7 +63,7 @@ import { stepBeside } from "./stepBeside";
  * Something without a mass, and a contact without a friction, are `missing`.
  */
 export function prepareReserveReader(
-  { staging, schedule, pieces, bodies, phase, contacts: given, applied, tolerance, shift = 0, moved = false, carriers }: IProps,
+  { staging, schedule, pieces, bodies, phase, contacts: given, applied, tolerance, shift = 0, moved = false, carriers, keepOpening }: IProps,
   indexPieces?: () => ReturnType<typeof findPieces.prepare>,
 ): IAutoMovieStagingResult<IReserveReader> {
   const { gravity } = staging.staging;
@@ -422,8 +422,12 @@ export function prepareReserveReader(
   // Keep one placed question including its side. The distance and sign
   // answers can differ even when that question is unchanged.
   let previous: ISample | undefined;
+  // A tied miss names the opening load after the closing sample. Keep
+  // that witness for diagnostics alone, with the fixed bearing it used.
+  let opening: ISample["asked"] | undefined;
   const question = (second: number, side: AutoMovieCompilerSide): ISample => {
     if (previous && Object.is(previous.second, second) && previous.side === side) return previous;
+    if (opening && side === "right" && Object.is(second, phaseInterval.start)) opening = undefined;
     unavailable = false;
     let asked = askAt(second, side);
     if (unavailable && asked.success)
@@ -474,10 +478,15 @@ export function prepareReserveReader(
         const key = exact ? "distance" : "sign";
         const result = sample[key] ?? measure(sample, exact);
         sample[key] = result;
+        if (keepOpening && !exact && resting && part.still && side === "right" && Object.is(second, phaseInterval.start) &&
+            result.success && result.value < 0 && sample.asked.success && sample.asked.value)
+          opening = sample.asked;
         return result;
       },
       limits: (second, side, named) => {
-        const { asked } = question(second, side);
+        const asked = opening && side === "right" && Object.is(second, phaseInterval.start)
+          ? opening
+          : question(second, side).asked;
         return asked.success && asked.value !== null && !asked.value.separated
           ? limitsOfLoad(
               asked.value.load,
@@ -518,6 +527,9 @@ interface IAsked {
 
 /** What is asked, within one phase. */
 interface IProps {
+  /** Reuse the opening witness during one uninterrupted check with no intervening observer. */
+  readonly keepOpening?: boolean;
+
   readonly staging: IAutoMovieResolvedStaging;
   readonly schedule: IAutoMovieResolvedSchedule;
 

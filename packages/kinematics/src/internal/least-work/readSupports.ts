@@ -600,6 +600,7 @@ function testGroup(
   // Contacts that are only assumed tell nothing of the balance.
   const reader: IAutoMovieStagingResult<IReserveReader, unknown> = contacts.success
     ? prepareReserveReader({
+        keepOpening: work === undefined,
         staging,
         schedule,
         pieces,
