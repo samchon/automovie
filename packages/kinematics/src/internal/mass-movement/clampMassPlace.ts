@@ -31,13 +31,18 @@ export function clampMassPlace(
   const sides: readonly ILevelSide[] = regions.flatMap(
     ({ whole, habit: own }) => (habit && own ? own : whole).sides,
   );
-  const corners: readonly ILevelPoint[] = listRegionCorners(sides, near, cyclic);
+  // A common corner rules out the separate-clamp fallback. An accepted place
+  // then needs no other corner unless the rule shrinks the whole footprint.
+  const firstOnly: boolean = cyclic && (rule !== "inner" || habit) &&
+    sides.every(({ x, z, most }) => most - x * place.x - z * place.z >= -near);
+  const corners: readonly ILevelPoint[] = listRegionCorners(sides, near, cyclic, firstOnly);
   if (!corners.length) {
     const each: readonly ILevelPoint[] = regions.map((region) =>
       clampOne(place, region, rule, near),
     );
     return meanOf(each);
   }
+  if (firstOnly) return place;
   return clampRegion(place, { sides, corners }, rule, habit, near);
 }
 
