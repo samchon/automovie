@@ -96,7 +96,16 @@ export function declareHandSawPart(
           ...matter("steel", colors.blade, 7850),
           shape: { type: "box", width: bladeWidth, height: blade, depth: sheet },
         },
-        ports: { base: { frame: identity, accepts: "both" } },
+        ports: {
+          base: {
+            frame: AutoMovieArchetypeLocalFrame.facing(
+              [0, 0, AutoMovieArchetypeMeasure.product([-0.5, sheet])],
+              [0, 0, 1],
+              [1, 0, 0],
+            ),
+            accepts: "both",
+          },
+        },
       });
   const handleLeaf: IAutoMoviePartLeaf = AutoMovieArchetypeBar.between({
     matter: matter("wood", colors.handle, 800),
@@ -108,10 +117,13 @@ export function declareHandSawPart(
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
     bladeMount: {
-      frame: AutoMovieArchetypeLocalFrame.turns([0, halfBlade, 0], []),
+      frame: AutoMovieArchetypeLocalFrame.facing([0, halfBlade, 0], [0, 0, 1], [1, 0, 0]),
       accepts: "support",
     },
-    handleMount: { frame: identity, accepts: "support" },
+    handleMount: {
+      frame: AutoMovieArchetypeLocalFrame.turns([0, radius, 0], []),
+      accepts: "support",
+    },
   };
   const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
     face: AutoMovieArchetypeContact.face({
@@ -123,7 +135,7 @@ export function declareHandSawPart(
       ? {}
       : {
           grip: AutoMovieArchetypeContact.grip({
-            frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [1, 0, 0], [0, 1, 0]),
+            frame: AutoMovieArchetypeLocalFrame.facing([0, radius, 0], [1, 0, 0], [0, 1, 0]),
             length: gripLength,
             radius,
           }),
@@ -176,6 +188,7 @@ export function declareHandSawPart(
         teeth: AutoMovieArchetypeDraw.limitCount(2, "A saw blade needs at least two teeth."),
         length: AutoMovieArchetypeDraw.limitPositive("m", "Saw length must be positive."),
         blade: AutoMovieArchetypeDraw.limitPositive("m", "Blade length must be positive."),
+        bladeWidth: AutoMovieArchetypeDraw.limitPositive("m", "Blade width must be positive."),
       },
     }),
   });

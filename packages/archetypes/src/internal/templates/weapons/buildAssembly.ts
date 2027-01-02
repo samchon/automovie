@@ -77,6 +77,9 @@ export function buildAssembly(input: {
   }
   for (const [name, port] of Object.entries(input.ports ?? {})) framePorts[name] = port;
   const measured = input.sites ?? {};
+  for (const [name, site] of Object.entries(measured)) {
+    if (!(name in framePorts)) framePorts[name] = { frame: site.frame, accepts: "support" };
+  }
   const uses: Record<string, IAutoMoviePartUse> = {
     frame: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, measured)),
   };
@@ -131,6 +134,7 @@ export function buildAssembly(input: {
   const sites: Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>> = {};
   for (const name of Object.keys(measured)) {
     sites[name] = AutoMovieArchetypePart.ref("frame", name);
+    if (!(name in ports)) ports[name] = AutoMovieArchetypePart.ref("frame", name);
   }
   for (const [name, ref] of Object.entries(input.partSites ?? {})) {
     sites[name] = ref;

@@ -32,10 +32,17 @@ export function freeSpans(timed: ITimed): readonly ILooseRequest.IMember[] {
   );
   // Both releases and loose holds can free only a movable root with mass.
   if (!able.includes(true)) return [];
+  const baseSections = rootSections(timed, true);
   const ruled: readonly { readonly body: number; readonly interval: IAutoMovieMotionInterval }[] = [
-    ...rootSections(timed, true).filter(({ by }) => by === "base" || typeof by === "object"),
+    ...baseSections.filter(({ by }) => by === "base" || typeof by === "object"),
     ...rolling.led,
   ];
+  // A body whose root is authored by a base (e.g. keyed root or phasePose) stays on its
+  // authored base and comes to rest after the base ends or is cut, rather than falling into
+  // implicit rigid-body simulation unless an explicit release or loose hold frees it.
+  const basedRoots: ReadonlySet<number> = new Set(
+    baseSections.flatMap(({ body, by }) => (by === "base" ? [body] : [])),
+  );
   // A world goal names only the striker. Its unique responding partner is
   // known through the meeting, even when no departure speed is prescribed.
   // Let the mass carry that partner through the strike. The measured gap
@@ -74,7 +81,8 @@ export function freeSpans(timed: ITimed): readonly ILooseRequest.IMember[] {
       const isLast: boolean =
         relations.length === 0 && holders.every((held) => held.body !== body || held.phase <= phase || held.relations.length === 0);
       if (
-        isLast && !isRootAsked(timed, body, { start: interval.start, end }, -1) &&
+        isLast && !basedRoots.has(body) &&
+        !isRootAsked(timed, body, { start: interval.start, end }, -1) &&
         !awaitsStrike(body, interval.start)
       )
         group.add(body);

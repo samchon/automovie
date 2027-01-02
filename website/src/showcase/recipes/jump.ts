@@ -1,7 +1,41 @@
 import { AutoMovieArchetypeHurdle, AutoMovieArchetypePart } from "@automovie/archetypes";
-import { AutoMovieMotionJump } from "@automovie/motions";
+import { AutoMovieMotionPosture } from "@automovie/motions";
 
-import { type ISceneRecipe, START, mark, place } from "../catalog/stage";
+import { FLOOR, type ISceneRecipe, LEG_CHAINS, START, mark, place } from "../catalog/stage";
+
+const JUMP_DURATION: number = 2.59;
+const JUMP_TRAVEL: number = 1.08;
+
+const BOTH_PLANTED_START = [
+  { chain: "leftUpperLeg", site: "leftSole", mode: "plant" as const },
+  { chain: "rightUpperLeg", site: "rightSole", mode: "plant" as const },
+] as const;
+
+const BOTH_PLANTED_LAND = [
+  { chain: "leftUpperLeg", site: "leftSole", mode: "plant" as const, progress: 1 },
+  { chain: "rightUpperLeg", site: "rightSole", mode: "plant" as const, progress: 1 },
+] as const;
+
+const UPRIGHT = [
+  { of: "spine", axis: "flexion", value: 0 },
+  { of: "chest", axis: "flexion", value: 0 },
+  { of: "leftUpperArm", axis: "flexion", value: 0 },
+  { of: "rightUpperArm", axis: "flexion", value: 0 },
+] as const;
+
+const CROUCHED = [
+  { of: "spine", axis: "flexion", value: 18 },
+  { of: "chest", axis: "flexion", value: 10 },
+  { of: "leftUpperArm", axis: "flexion", value: -35 },
+  { of: "rightUpperArm", axis: "flexion", value: -35 },
+] as const;
+
+const REACH_UP = [
+  { of: "spine", axis: "flexion", value: 4 },
+  { of: "chest", axis: "flexion", value: 2 },
+  { of: "leftUpperArm", axis: "flexion", value: 45 },
+  { of: "rightUpperArm", axis: "flexion", value: 45 },
+] as const;
 
 export function jump(): ISceneRecipe {
   return {
@@ -26,11 +60,77 @@ export function jump(): ISceneRecipe {
       fixed: true, start: place(0, 0, 0),
     }],
     statements: [
-      AutoMovieMotionJump.jump({
-        id: "leap", body: "jumper", from: START,
-        still: 0.38, sinks: 0.58, pushes: 0.27, flight: 0.56, absorbs: 0.3, stands: 0.5, ahead: 1.16,
-        low: { hips: { y: -0.27, z: -0.16 }, chest: { z: 0.1 } },
-        absorbed: { hips: { y: -0.25, z: -0.13 }, chest: { z: 0.08 } },
+      AutoMovieMotionPosture.phase({
+        id: "leap",
+        body: "jumper",
+        from: START,
+        support: FLOOR,
+        duration: JUMP_DURATION,
+        travel: JUMP_TRAVEL,
+        chains: LEG_CHAINS,
+        repeat: {
+          count: 1,
+          cycle: [
+            {
+              weight: 1,
+              advance: 1,
+              keys: [
+                {
+                  name: "still",
+                  phase: 0.38 / JUMP_DURATION,
+                  root: { progress: 0, offset: { y: 0, z: 0 } },
+                  channels: UPRIGHT,
+                  targets: BOTH_PLANTED_START,
+                },
+                {
+                  name: "low",
+                  phase: 0.96 / JUMP_DURATION,
+                  root: { progress: 0, offset: { y: -0.24, z: -0.06 } },
+                  channels: CROUCHED,
+                  targets: BOTH_PLANTED_START,
+                },
+                {
+                  name: "takeoff",
+                  phase: 1.23 / JUMP_DURATION,
+                  root: { progress: 0.08, offset: { y: 0.04, z: 0 } },
+                  channels: REACH_UP,
+                  targets: BOTH_PLANTED_START,
+                },
+                {
+                  name: "air",
+                  phase: 1.51 / JUMP_DURATION,
+                  root: { progress: 0.5, offset: { y: 0.34, z: 0 } },
+                  channels: REACH_UP,
+                  targets: [
+                    { chain: "leftUpperLeg", site: "leftSole", mode: "swing", progress: 0.5, lift: 0.36 },
+                    { chain: "rightUpperLeg", site: "rightSole", mode: "swing", progress: 0.5, lift: 0.36 },
+                  ],
+                },
+                {
+                  name: "land",
+                  phase: 1.79 / JUMP_DURATION,
+                  root: { progress: 0.96, offset: { y: -0.04, z: 0 } },
+                  channels: UPRIGHT,
+                  targets: BOTH_PLANTED_LAND,
+                },
+                {
+                  name: "absorbed",
+                  phase: 2.09 / JUMP_DURATION,
+                  root: { progress: 1, offset: { y: -0.22, z: -0.04 } },
+                  channels: CROUCHED,
+                  targets: BOTH_PLANTED_LAND,
+                },
+                {
+                  name: "stood",
+                  phase: 1,
+                  root: { progress: 1, offset: { y: 0, z: 0 } },
+                  channels: UPRIGHT,
+                  targets: BOTH_PLANTED_LAND,
+                },
+              ],
+            },
+          ],
+        },
       }),
     ],
     end: mark("leap/stood", 0.45),

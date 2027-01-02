@@ -468,7 +468,7 @@ test("the weight goes over the part of the other foot that a step states, whatev
     });
     const support = (index: number) => {
       const goal = findStatement(dance, "way", `named0At${index}`);
-      assert.ok(goal.type === "goal" && goal.aim.type === "frame" && goal.aim.frame.type === "mass");
+      assert.ok(goal.type === "goal" && goal.aim.type === "frame" && goal.aim.frame.type === "body");
       const site = goal.aim.in;
       assert.ok(site.type === "offset" && site.from.type === "body");
       return site.from.frame;

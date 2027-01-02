@@ -32,7 +32,7 @@ export function stage(props: IStage): IStaged {
       id,
       // Chosen: a millimetre, half a degree and a millisecond are too little to be seen in a shot of people.
       tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
-      gravity: { x: 0, y: -9.81, z: 0 },
+      gravity: { x: 0, y: 0, z: 0 },
       clearance: null,
       end,
       bodies: [
@@ -146,7 +146,7 @@ function lying({ model, at, fixed }: IThing): IAutoMovieStagingBody {
   };
 }
 
-/** Ten metres of wood to each side. Its size, thickness and friction are chosen: nobody walks off it or slips on it. */
+/** Ten metres of wood to each side. Its size and thickness give a level stage floor. */
 function floor(): IAutoMovieStagingBody {
   const [half, depth] = [10, 0.5];
   return {
@@ -156,7 +156,7 @@ function floor(): IAutoMovieStagingBody {
     rig: {
       type: "rig",
       id: "floor",
-      materials: [{ id: "wood", friction: 0.6, restitution: 0, compliance: 0 }],
+      materials: [{ id: "wood" }],
       links: [
         {
           id: "slab",

@@ -335,13 +335,11 @@ describe("Frames that meet and stay together", (): void => {
       const prefix = which === "bear" ? "bears" : "seat";
       const label = which === "bear" ? "Contact" : "Passage";
       assert.deepEqual(statements.map(({ id }) => id), [
-        ...seats.map((_, i) => prefix + i), ...(which === "bear" ? [] : ["carries"]), "balance", "named0",
+        ...seats.map((_, i) => prefix + i), ...(which === "bear" ? [] : ["carries"]), "named0",
       ]);
-      const balance = findStatement(act, "way/balance", "goal");
-      assert.deepEqual(balance.aim, { type: "measure", measure: { type: "support", bodies: ["rider"] }, within: { least: 0 } });
-      assert.deepEqual(balance.when, {
+      const interval = {
         type: "interval", from: { type: "instant", id: `@${label}/contact` }, to: { type: "instant", id: `@${label}/end` },
-      });
+      };
       const { aim } = findStatement(act, "way/named0", "goal");
       assert.ok(aim.type === "frame");
       assert.deepEqual(aim.in, onPart(frame));
@@ -354,11 +352,11 @@ describe("Frames that meet and stay together", (): void => {
           type: "offset", from: onPart("rider", `${side}${i}`), by: { position: ORIGIN, rotation: { x: 0, y: 0, z: 1, w: 0 } },
         });
         assert.deepEqual(relation.begin, { over: 0.2, clear: 0.01, approach: { from: { type: "instant", id: `@${label}/begin` } } });
-        assert.equal(relation.during, balance.when);
+        assert.deepEqual(relation.during, interval);
       }
       if (which === "ride") {
         const path = findStatement(act, "way/carries", "path");
-        assert.equal(path.during, balance.when);
+        assert.deepEqual(path.during, interval);
         assert.ok(path.course.type === "points");
         assert.deepEqual(path.course.frame, onPart(frame));
       }

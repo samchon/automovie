@@ -8,7 +8,6 @@ import { bodySeen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { footRaised } from "./footRaised";
 import { footing } from "./footing";
-import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { setCase } from "./setCase";
@@ -24,7 +23,7 @@ export function floorStationCases(palm = floorWay.palm): readonly IStagedCase[] 
 function burpee(palm: typeof floorWay.palm): IStagedCase {
   const crouch: setCase.IPose = { hips: limbs.legs({ y: -0.452, z: -0.129 }), chest: limbs.legs({ z: 0.194 }), arms: HANGING, hands: onSides.FREE };
   const flight: number = 0.4;
-  const apex: number = (STAGE_GRAVITY * flight * flight) / 8;
+  const apex: number = 0.2;
   const kicks = (z: number, y: number): setCase.IPose => ({ hips: limbs.legs({ y: -0.43, z: 0 }), chest: limbs.legs({ z: 0.301 }), arms: HANGING, hands: onSides.FREE, feet: SIDES.map((side) => footRaised(side, limbs.legs({ y, z }))) });
   const chest: setCase.IPose = { hips: limbs.legs({ y: -0.86, z: 0.108 }), chest: limbs.legs({ z: 0.43 }), arms: HANGING, hands: onSides.FREE, feet: [floorWay.chestUp(limbs.leg(0.151))] };
   return setCase("floor-burpee", {
@@ -32,7 +31,7 @@ function burpee(palm: typeof floorWay.palm): IStagedCase {
       { ...crouch, name: "palms1", arrives: 1 }, { ...kicks(BACK / 2, 0.108), name: "kicks1", arrives: 0.3 }, { ...floorWay.front(), name: "plank1", arrives: 0.3 },
       { ...chest, name: "chest1", arrives: 1 }, { ...chest, name: "held1", arrives: 0.2 }, { ...floorWay.front(), name: "press1", arrives: 1 },
       { ...kicks(BACK / 2, 0.108), name: "draws1", arrives: 0.3 }, { ...crouch, name: "tuck1", arrives: 0.3 }, { hips: limbs.legs({ y: -0.387, z: -0.129 }), chest: limbs.legs({ z: 0.108 }), arms: [40, 10], name: "drive1", arrives: 0.12 },
-      { hips: limbs.legs({ y: 0.054 }), arms: UP, name: "takeoff1", arrives: 0.3 }, { hips: null, arms: UP, feet: SIDES.map((side) => footRaised(side, { y: apex + 0.03 })), name: "apex1", arrives: flight / 2 },
+      { hips: limbs.legs({ y: 0.054 }), arms: UP, name: "takeoff1", arrives: 0.3 }, { hips: { y: apex }, arms: UP, feet: SIDES.map((side) => footRaised(side, { y: apex + 0.03 })), name: "apex1", arrives: flight / 2 },
       { hips: null, arms: UP, name: "landed1", arrives: flight / 2 }, { hips: limbs.legs({ y: -0.129, z: -0.086 }), chest: limbs.legs({ z: 0.022 }), arms: [30, 10], sets: "landed1", name: "absorbed1", arrives: 0.3 }, { ...setCase.STANDS, name: "stood", arrives: 0.6 },
     ],
     contacts: SIDES.flatMap((side) => [

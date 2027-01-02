@@ -1,6 +1,5 @@
 import type {
   AutoMovieBodySide,
-  IAutoMovieFrameMass,
   IAutoMovieStagingGoal,
   IAutoMovieStagingGroup,
   IAutoMovieStagingNumber,
@@ -9,7 +8,6 @@ import type {
 import { standingAt } from "../../../internal/locomotion/standingAt";
 import { PASSAGE } from "../../../internal/statement/PASSAGE";
 import { UP } from "../../../internal/statement/UP";
-import { bodyOf } from "../../../internal/statement/bodyOf";
 import { goalInterval } from "../../../internal/statement/goalInterval";
 import { isMoment } from "../../../internal/statement/isMoment";
 import { measured } from "../../../internal/statement/measured";
@@ -27,7 +25,6 @@ import { outOf } from "../../../internal/whole-body/outOf";
 import { sized } from "../../../internal/whole-body/sized";
 import { standsOn } from "../../../internal/whole-body/standsOn";
 import type { AutoMovieMotionWhen } from "../../../primitives/act/AutoMovieMotionWhen";
-import type { IAutoMovieMotionPlacing } from "../../../primitives/act/IAutoMovieMotionPlacing";
 import type { IAutoMovieMotionStart } from "../../../primitives/act/IAutoMovieMotionStart";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionFrame } from "../../AutoMovieMotionFrame";
@@ -60,8 +57,8 @@ export namespace AutoMovieMotionBow {
   }
 
   /**
-   * Bow from the hips over feet that stay. The centre of mass, with all that the body wears and
-   * carries, stays over the place where it was, so the hips go back as far as that takes.
+   * Bow from the hips over feet that stay. The hips stay over their standing stance while the trunk
+   * leans by the authored angle.
    *
    * @returns The act with the moments `begin`, `still`, `low`, `left`, `risen` and `end`.
    */
@@ -69,21 +66,9 @@ export namespace AutoMovieMotionBow {
     { body, stood, still, lowers, stays, rises, degrees, tolerance, ...start }: IBow,
   ): IAutoMovieStagingGroup {
     const from = standingAt(start.from, stood);
-    const { hipsAt, chestAt, footing, spreads } = standsOn({ body, stood: from });
-    const weight: IAutoMovieFrameMass = {
-      type: "mass",
-      bodies: [bodyOf.id(body)],
-    };
-    const above: IAutoMovieMotionPlacing = {
-      frame: weight,
-      in: AutoMovieMotionFrame.held(weight, from),
-      place: { x: 0, z: 0 },
-      spread: spreads.hips,
-    };
-    // How far ahead or back the hips are is left to the weight.
+    const { hipsAt, chestAt, footing } = standsOn({ body, stood: from });
     const down = {
-      root: { ...hipsAt({}), place: { x: 0, y: 0 } },
-      named: [above],
+      root: hipsAt({}),
     };
     /** The line from the hips to the chest leans, wherever the hips are. */
     const leans: IAutoMovieStagingGoal = {
@@ -94,7 +79,7 @@ export namespace AutoMovieMotionBow {
       ...(start.location === undefined ? {} : { location: start.location }), approach: { from: PASSAGE.at("still") },
     };
     return AutoMovieMotionPassage.course({
-      ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
+      ...start,
       // Declare `leans` before `down` so the trunk lean outranks the centering wishes at both `low` and `left`.
       beats: [beat("still", still, { free: [leans] }), beat("low", lowers, { ...down, sets: "still" }), beat("left", stays, down), beat("risen", rises, { root: hipsAt({}), named: [chestAt({})] })],
       contacts: SIDES.flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to: null, sets: null }))),
@@ -145,7 +130,7 @@ export namespace AutoMovieMotionBow {
       y: sum({ value: sharedNumber("@Passage/sink", sinks), factor: -1 }),
     }));
     return AutoMovieMotionPassage.course({
-      ...start, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: null }],
+      ...start,
       beats: [
         beat("still", still), beat("placed", steps), beat("low", lowers, { root: low, sets: "placed" }), beat("left", stays, { root: low }),
         beat("risen", rises, { root: hipsAt({}) }), beat("home", steps), beat("settled", settles, { root: hipsAt({}) }),

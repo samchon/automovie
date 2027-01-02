@@ -290,14 +290,14 @@ test.each([0, 5, 10])("a rising nape with %i mm initial offset advances no more 
 });
 
 test.each([12, 24])("the nape of a parallel offset leaves the fitted section only over its round on %i columns", (count) => {
-  // From rest at either end, a slope changing by at most 1/10
-  // per mm can cover 1.6 mm in 8 mm only with a triangular
-  // velocity profile. Its integral on each half is 0.8 mm.
+  // Join the parallel offset with zero slope and curvature at both ends
+  // using the C2 quintic (peak second derivative 10/(sqrt(3) h^2) <= 1/10).
+  const round = Math.sqrt((10 / Math.sqrt(3)) * 10 * 1.6);
   const ring = (place: number, gap: number) => Array.from({ length: count }, (_, i) => {
     const p = at(place, 360 * i / count - 90);
     return AutoMovieGeometrySolidVector.add(p, AutoMovieGeometrySolidVector.scale(TRUNK.bearing(p, place).out, gap));
   });
-  const rows = [ring(FIRST, 0), ...[8, 4, 0].map((below) => ring(TRUNK.reach.to - below / BONE, 1.6))];
+  const rows = [ring(FIRST, 0), ...[round, round / 2, 0].map((below) => ring(TRUNK.reach.to - below / BONE, 1.6))];
   let samples = 0;
   const actual = seatHumanHead({ detail: 1, rows }, {
     ...TRUNK,

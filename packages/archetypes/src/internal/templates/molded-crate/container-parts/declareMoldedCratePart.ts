@@ -94,8 +94,8 @@ export function declareMoldedCratePart(
             reason: "The hand holds open the side walls above the floor.",
           },
           {
-            terms: { depth: 1 },
-            minimum: 2 * (hold.fromEnd + 0.5 * (hold.breadth ?? 2 * hold.fromEnd)),
+            terms: { depth: 0.5 - 1.5 * wall },
+            minimum: hold.fromEnd + 0.5 * (hold.breadth ?? 2 * hold.fromEnd),
             reason: "Two hands fit side by side under a side rim.",
           },
         ]

@@ -8,6 +8,7 @@ import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
+import { AutoMovieArchetypeContact } from "../../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeOutline } from "../../../../primitives/shapes/AutoMovieArchetypeOutline";
 import { AutoMovieArchetypePlate } from "../../../../primitives/shapes/AutoMovieArchetypePlate";
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
@@ -51,6 +52,12 @@ export function declareQuadrupedEarsPart(
         root: partPort([0, scaled(-0.5, length), 0], "base", turn),
         tip: partPort([0, scaled(0.5, length), 0], "support", PART_FRAMES.IDENTITY),
       },
+      sites: {
+        tip: AutoMovieArchetypeContact.point({
+          frame: partPort([0, scaled(0.5, length), 0], "support", PART_FRAMES.IDENTITY).frame,
+          material,
+        }),
+      },
     };
   };
 
@@ -67,6 +74,10 @@ export function declareQuadrupedEarsPart(
     },
     ports: {
       base: AutoMovieArchetypePart.ref("frame", "base"),
+      leftTip: AutoMovieArchetypePart.ref("leftEar", "tip"),
+      rightTip: AutoMovieArchetypePart.ref("rightEar", "tip"),
+    },
+    sites: {
       leftTip: AutoMovieArchetypePart.ref("leftEar", "tip"),
       rightTip: AutoMovieArchetypePart.ref("rightEar", "tip"),
     },

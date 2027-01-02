@@ -22,6 +22,7 @@ import { extrudedForms } from "./extrudedForms";
 import { linearForms } from "./linearForms";
 import { loftForms } from "./loftForms";
 import { meshForm } from "./meshForm";
+import { mirrorShapeOutlines } from "./mirrorShapeOutlines";
 import { netForm } from "./netForm";
 import { ovalForm } from "./ovalForm";
 import { primitiveForm } from "./primitiveForm";
@@ -73,11 +74,12 @@ export function modelForms(
     if (errors.length) return { success: false, value: null, errors };
   }
   try {
-    switch (shape.type) {
+    const resolvedShape: IAutoMovieModelShape = mirrorShapeOutlines(shape);
+    switch (resolvedShape.type) {
       case "box": {
-        if (!shape.edge)
-          return { success: true, value: [primitiveForm(shape)] };
-        const { edge, ...box } = shape;
+        if (!resolvedShape.edge)
+          return { success: true, value: [primitiveForm(resolvedShape)] };
+        const { edge, ...box } = resolvedShape;
         if (
           edge.radius > 0 &&
           2 * edge.radius < Math.min(box.width, box.height, box.depth)
@@ -93,59 +95,59 @@ export function modelForms(
       case "capsule":
       case "cylinder":
       case "cone":
-        return { success: true, value: [primitiveForm(shape)] };
+        return { success: true, value: [primitiveForm(resolvedShape)] };
       case "mesh":
       case "sheet":
       case "revolution":
-        return drawn([meshForm(shape, physical ? tell : undefined, tell)]);
+        return drawn([meshForm(resolvedShape, physical ? tell : undefined, tell)]);
       case "blade":
-        if (shape.fuller) {
-          const { width, depth } = shape.fuller;
+        if (resolvedShape.fuller) {
+          const { width, depth } = resolvedShape.fuller;
           if (width <= 0 || width >= 1)
             tell(["fuller", "width"], "The width fraction must be between zero and one.", width);
           if (depth <= 0)
             tell(["fuller", "depth"], "The recess needs a positive depth.", depth);
           if (told.length) return drawn([]);
         }
-        return { success: true, value: [bladeForm(shape)] };
+        return { success: true, value: [bladeForm(resolvedShape)] };
       case "oval":
-        return { success: true, value: [ovalForm(shape)] };
+        return { success: true, value: [ovalForm(resolvedShape)] };
       case "stone":
-        return drawn([stoneForm(shape, tell)]);
+        return drawn([stoneForm(resolvedShape, tell)]);
       case "path":
-        if (shape.bendRadius !== undefined && shape.bendRadius <= 0) {
-          tell("bendRadius", "A bend needs a positive radius.", shape.bendRadius);
+        if (resolvedShape.bendRadius !== undefined && resolvedShape.bendRadius <= 0) {
+          tell("bendRadius", "A bend needs a positive radius.", resolvedShape.bendRadius);
           return drawn([]);
         }
-        return { success: true, value: linearForms(shape) };
+        return { success: true, value: linearForms(resolvedShape) };
       case "bar":
       case "strut":
       case "plate":
-        return { success: true, value: linearForms(shape) };
+        return { success: true, value: linearForms(resolvedShape) };
       case "tube":
       case "ring":
       case "torus":
       case "ellipsoid":
       case "dome":
-        return drawn(radialForms(shape, tell));
+        return drawn(radialForms(resolvedShape, tell));
       case "convex":
         return { success: true, value: [convexForm(
-        shape.points.map((p: IAutoMovieModelPoint): IAutoMovieVector3 => {
+        resolvedShape.points.map((p: IAutoMovieModelPoint): IAutoMovieVector3 => {
           if ("part" in p)
             throw new RangeError("Resolve all convex hull anchors before construction");
           return p;
         }),
       )] };
       case "extrusion":
-        if (shape.weight)
+        if (resolvedShape.weight)
           throw new RangeError("Find the size of a weighed extrusion before its construction");
-        if (shape.edge && shape.course)
+        if (resolvedShape.edge && resolvedShape.course)
           tell("edge", "Only the ends of a straight extrusion round off. The edges stay sharp.");
-        return shape.course && shape.depth === undefined
-          ? drawn(coursedForms(shape, shape.course, tell))
-          : drawn(extrudedForms(shape, tell));
+        return resolvedShape.course && resolvedShape.depth === undefined
+          ? drawn(coursedForms(resolvedShape, resolvedShape.course, tell))
+          : drawn(extrudedForms(resolvedShape, tell));
       case "loft":
-        return drawn(loftForms(shape, tell));
+        return drawn(loftForms(resolvedShape, tell));
       case "pattern": {
         const prepared: IPreparedPatternInput = input;
         const buildChild = nestedForms ?? modelForms;
@@ -153,15 +155,15 @@ export function modelForms(
           "rule",
           reason,
         );
-        const envelope: IGrowthEnvelope | undefined = shape.rule.type === "growth" && shape.rule.within
+        const envelope: IGrowthEnvelope | undefined = resolvedShape.rule.type === "growth" && resolvedShape.rule.within
           ? growthEnvelope(
-              shape.rule.within,
-              prepared.withinForms ?? buildChild({ shape: shape.rule.within.shape, physical: false }),
+              resolvedShape.rule.within,
+              prepared.withinForms ?? buildChild({ shape: resolvedShape.rule.within.shape, physical: false }),
               grows,
             )
           : undefined;
-        if (!("element" in shape)) {
-          const { rule } = shape;
+        if (!("element" in resolvedShape)) {
+          const { rule } = resolvedShape;
           if (rule.type === "strings")
             return drawn([netForm(rule, (reason) => tell("rule", reason))]);
           if (physical) told.push(familyFinding("model.form", "unsupported", ["rule"], rule.type,
@@ -170,13 +172,13 @@ export function modelForms(
           return drawn([growthForm(rule, grows, envelope)]);
         }
         const element: ReturnType<typeof modelForms> = prepared.elementForms ?? buildChild({
-          shape: shape.element,
+          shape: resolvedShape.element,
           physical,
         });
         if (!element.success) told.push(...element.errors.map((item): Finding =>
           ({ ...item, via: [{ segments: ["element"] }, ...(item.via ?? [])] })));
         return element.value
-          ? drawn(patternForms(shape, physical, element.value, grows, envelope))
+          ? drawn(patternForms(resolvedShape, physical, element.value, grows, envelope))
           : { success: false, value: null, errors: told };
       }
       case "assembly":
@@ -191,7 +193,7 @@ export function modelForms(
               "model.form",
               "unsupported",
               ["type"],
-              shape.type,
+              resolvedShape.type,
               "This form has no independent verified material construction.",
               "Supply its resolved drawing and physical cells separately.",
             ),

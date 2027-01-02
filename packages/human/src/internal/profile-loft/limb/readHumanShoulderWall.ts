@@ -25,7 +25,7 @@ export function readHumanShoulderWall(
   const knots = new Set<number>([neck]);
   for (const { place } of form.stations)
     if (place > chest && place < neck) knots.add(place);
-  for (const place of [form.breast?.place, tape?.side.place, tube.reach.level?.until, tube.reach.level?.turned])
+  for (const place of [form.breast?.place, tape?.side.place, tube.reach?.level?.until, tube.reach?.level?.turned])
     if (place !== undefined && place > chest && place < neck) knots.add(place);
   // One row below the chest closes the cut at its own height.
   const places: number[] = [chest - (neck - chest) / Math.ceil((neck - chest) / PLACE), chest];
@@ -88,19 +88,19 @@ export namespace readHumanShoulderWall {
         cosT = direction.cos;
         sinT = turn < 0 || Object.is(turn, -0) ? -direction.sin : direction.sin;
       } else {
-        const rad: number = turn * (Math.PI / 180);
+        const rad: number = turn * Math.PI / 180;
         cosT = AutoMovieGeometryMath.cos(rad);
         sinT = AutoMovieGeometryMath.sin(rad);
       }
     } else {
-      const rad: number = turn * (Math.PI / 180);
+      const rad: number = turn * Math.PI / 180;
       cosT = AutoMovieGeometryMath.cos(rad);
       sinT = AutoMovieGeometryMath.sin(rad);
     }
     const ox: number = cosT * side[0] + sinT * front[0];
     const oy: number = cosT * side[1] + sinT * front[1];
     const oz: number = cosT * side[2] + sinT * front[2];
-    const out: Point = [ox, oy, oz];
+    const out: Point = [ox === 0 ? 0 : ox, oy === 0 ? 0 : oy, oz === 0 ? 0 : oz];
     const skin = tube.at(place, turn);
     const height = tube.bust?.(place, turn) ?? 0;
     return {

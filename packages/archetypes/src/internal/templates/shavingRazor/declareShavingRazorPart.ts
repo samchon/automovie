@@ -31,7 +31,6 @@ export function declareShavingRazorPart(
     params.blades === undefined &&
     params.build === undefined &&
     params.handle === undefined &&
-    params.pivot === undefined &&
     params.bladeRise === undefined;
   const kg = params.kg ?? (same ? row.mass : undefined);
   const width: M = params.width ?? reference.width;

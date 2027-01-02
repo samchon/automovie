@@ -2,6 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometryPhysics,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryVector3,
@@ -16,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { afterAll, describe, test } from "vitest";
+import { afterAll, describe, test, vi } from "vitest";
 
 import { HUMAN_JOINT_FOLLOWS } from "../humanoid-rom/HUMAN_JOINT_FOLLOWS";
 import { HUMAN_JOINT_LIMITS } from "../humanoid-rom/HUMAN_JOINT_LIMITS";
@@ -595,12 +596,45 @@ describe("The rig of a person", (): void => {
 
   test("a person whom nobody weighed has no mass and no strength", (): void => {
     const { massKg: _weight, ...unweighed } = person;
-    const light: Rig = rigOf(unweighed);
+    const hullMass = vi.spyOn(AutoMovieGeometryPhysics, "hullFacesMass");
+    const capsuleMass = vi.spyOn(AutoMovieGeometryPhysics, "capsuleMass");
+    const light: Rig = (() => {
+      try {
+        return rigOf(unweighed);
+      } finally {
+        hullMass.mockRestore();
+        capsuleMass.mockRestore();
+      }
+    })();
+    assert.equal(hullMass.mock.calls.length, 0);
+    assert.equal(capsuleMass.mock.calls.length, 0);
     assert.ok(light.links.every(({ mass }) => mass === null));
     const freedoms: readonly IAutoMovieRigFreedom[] = light.joints!.flatMap(({ motion }): readonly IAutoMovieRigFreedom[] =>
       motion.type === "axes" ? motion.axes : [motion.x, motion.y, motion.twist]);
     assert.ok(freedoms.every(({ strength }) => strength === undefined));
     assert.deepEqual(light.sites, rig.sites);
+  });
+
+  test("pure geometric rig mode skips segment mass and inertia while keeping exact sites and joints", (): void => {
+    const hullMass = vi.spyOn(AutoMovieGeometryPhysics, "hullFacesMass");
+    const capsuleMass = vi.spyOn(AutoMovieGeometryPhysics, "capsuleMass");
+    const result = (() => {
+      try {
+        return compiler.model.product(person, { type: "rig", mass: "rig" } as { readonly type: "rig" });
+      } finally {
+        hullMass.mockRestore();
+        capsuleMass.mockRestore();
+      }
+    })();
+    assert.ok(result.success);
+    assert.equal(hullMass.mock.calls.length, 0);
+    assert.equal(capsuleMass.mock.calls.length, 0);
+    assert.ok(result.value.links.every(({ mass }) => mass === null));
+    assert.deepEqual(result.value.sites, rig.sites);
+    assert.deepEqual(result.value.ends, rig.ends);
+    assert.deepEqual(result.value.landmarks, rig.landmarks);
+    assert.equal(result.value.joints!.length, rig.joints!.length);
+    assert.ok((result.warnings ?? []).every(({ path }) => !path.endsWith("massKg")));
   });
 
   test("one weighed part keeps its mass, and the parts that nobody weighed are told beside the rig", (): void => {

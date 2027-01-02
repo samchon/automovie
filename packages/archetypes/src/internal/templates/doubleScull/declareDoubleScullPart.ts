@@ -480,12 +480,16 @@ export function declareDoubleScullPart(params: IDoubleScullPartInput = {}): IAut
       drawn: AutoMovieArchetypePart.use(scullAssembly, {
         draw: AutoMovieArchetypeDraw.draw({
           family: "scullHandles",
-          units: { crossingRise: "m", halfSpan: "m", scullRest: "degrees" },
+          units: { length: "m", crossingRise: "m", halfSpan: "m", scullRest: "degrees" },
+          limits: {
+            length: AutoMovieArchetypeDraw.limitPositive("m", "The double scull has a length."),
+          },
           laws: {
             scullRest: { type: "inclination", rise: "crossingRise", run: "halfSpan" },
           },
         }),
         bindings: {
+          length,
           crossingRise: diff(handleStep, workStep),
           halfSpan: half(span),
         },

@@ -1,6 +1,6 @@
 import type { ILooseFabric } from "./ILooseFabric";
 import type { ILooseSheet } from "./ILooseSheet";
-import { orderSheet } from "./orderSheet";
+import { chooseSheetOrder } from "./chooseSheetOrder";
 
 /**
  * Prepare the stiffness and sparse matrix layout shared by all poses of a sheet.
@@ -121,7 +121,7 @@ export function prepareSheetLayout(
   }
   return {
     count, total, corners, ends, stiff, tight, bends, bent, slopes, folds,
-    rows, columns, middles, slots, order: orderSheet(rows, columns),
+    rows, columns, middles, slots, order: chooseSheetOrder(rows, columns),
   };
 }
 

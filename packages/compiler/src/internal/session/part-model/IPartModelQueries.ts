@@ -73,7 +73,7 @@ export interface IPartModelQueries {
   readonly rig: (
     context: IAutoMovieCompilerQueryContext,
     compiled: IAutoMovieGeometryPartCompiled,
-    fills: IAutoMovieModelProducts["fills"],
+    fills?: IAutoMovieModelProducts["fills"],
   ) => IAutoMovieStagingResult<IMadeRig, IMadeRig>;
 
   readonly compile: (

@@ -339,7 +339,9 @@ test.each([
   // A guide for the back alone carries a copy of the next girth, without measuring it.
   const ribs = form.stations.find((s) => !s.alone && s.girth.underbustCircumference === 1)!;
   assert.equal(place - fold, ribs.place);
-  const { rows } = prepareHumanBodyDrawing(body).torso(trunk);
+  const torso = prepareHumanBodyDrawing(body).torso(trunk);
+  const { rows } = torso;
+  const draped = torso.profile!.at;
   const read = (points: readonly AutoMovieVector3Tuple[]) => {
     const median = Math.max(...points.filter(([x]) => Math.abs(x) < 1e-6).map((p) => p[2]));
     const peak = (sign: number) => points.filter(([x]) => sign * x >= -1e-6)
@@ -348,11 +350,18 @@ test.each([
     const right = peak(-1);
     return { median, front: Math.max(left[2], right[2]), width: left[0] - right[0] };
   };
+  // Sample the draped continuous surface densely along meridians so overhanging lower-pole folds slice at exact height.
+  const denseStations = Array.from({ length: 65 }, (__, s) => place - fold * 2 + fold * 2 * s / 64);
+  const denseRows = denseStations.map((station) =>
+    Array.from({ length: 361 }, (___, j) => draped(station, j / 2)));
   // Follow the whole lower pole and continue equally far onto the ribs.
   const levels = Array.from({ length: 17 }, (__, i) => {
     const at = place - fold * i / 8;
     const height = tube.at(at, 90)[1];
-    const raw = read(Array.from({ length: 721 }, (___, j) => tube.at(at, j / 4)));
+    const raw = i === 0 || i >= 8
+      ? read(Array.from({ length: 721 }, (___, j) => tube.at(at, j / 4)))
+      : read(denseRows.slice(1).flatMap((row, j) => row.flatMap((point, k) =>
+          cut([denseRows[j]![k]!, point], 1, height))));
     const drawn = read(rows.slice(1).flatMap((row, j) => row.flatMap((point, k) =>
       cut([rows[j]![k]!, point], 1, height))));
     return { height, raw, drawn };

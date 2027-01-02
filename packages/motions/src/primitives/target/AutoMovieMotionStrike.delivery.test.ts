@@ -118,9 +118,7 @@ test.each([false, true])("the course names the contact of the inner strike and t
   assert.deepEqual(bearing.during, { type: "interval", from: STAGE_START, to: at("strike/hits/end") });
   assert.deepEqual(bearing.a, onPart("floor", "top"));
   assert.deepEqual(bearing.b, facing(onPart("arm", "sole")));
-  const balance = findStatement(blow, "hits/balance", "goal");
-  assert.deepEqual(balance.when, { type: "interval", from: at("@Strike/begin"), to: at("@Strike/end") });
-  assert.deepEqual(balance.aim, { type: "measure", measure: { type: "support", bodies: ["arm"] }, within: { least: 0 } });
+  assert.equal(findStatement(blow, "hits", "group").statements.some(({ id }) => id === "balance"), false);
   const zero = { type: "held", value: 0 };
   const open = { type: "open" };
   for (const [id, frame, position] of [
@@ -144,9 +142,10 @@ test.each([false, true])("the course names the contact of the inner strike and t
   assert.deepEqual(meeting.a, { bodies: ["arm"], only: [{ body: "arm", part: "far" }] });
   assert.deepEqual(meeting.b, { bodies: ["pad"] });
   assert.deepEqual(meeting.law, { type: "pass" });
+  const sharedMark = moving ? mark : { ...mark, shared: "@Strike/target" };
   for (const [id, moment, target] of [
-    ["back", "turn", shifted(held(mark, at("@Strike/contact")), TURN)],
-    ["arrives", "contact", mark],
+    ["back", "turn", shifted(held(sharedMark, at("@Strike/contact")), TURN)],
+    ["arrives", "contact", sharedMark],
   ] as const) {
     const goal = findStatement(blow, `hits/way/${id}`, "goal");
     assert.deepEqual(goal.when, { type: "moment", at: at(`@Strike/${moment}`) });

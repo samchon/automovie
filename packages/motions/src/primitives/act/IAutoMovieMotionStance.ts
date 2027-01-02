@@ -12,8 +12,7 @@ export interface IAutoMovieMotionStance extends IAutoMovieMotionPose {
   readonly bearings: readonly IAutoMovieMotionBearing[];
 
   /**
-   * Bodies whose common weight stays over what bears them while the act lasts, with what they
-   * hold. Empty where it may be lost, or where a statement of the author asks for it.
+   * Optional legacy field retained for source compatibility; animation ignores balance and weight.
    */
-  readonly balanced: readonly string[];
+  readonly balanced?: readonly string[];
 }

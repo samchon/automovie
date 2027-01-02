@@ -10,19 +10,17 @@ import { standsOn } from "./standsOn";
 /**
  * Hips, chest, feet and joints of a position, as the wishes of one moment. What its arms and hands
  * do is a further statement.
- *
- * @param carries Further bodies whose weight counts with that of the body.
  */
 export function stanceOf(
   who: standsOn.IStanding,
   { over, bears, hips, leans, chest = bears === undefined && leans === undefined
     ? hips
     : null, feet = [], bends = {} }: stanceOf.IPose,
-  carries?: readonly string[],
+  _carries?: readonly string[],
   standing = standsOn(who),
 ): stanceOf.IStance {
-  const { hipsAt, massOver, chestAt, trunkAt } = standing;
-  // The centre of mass over what bears it carries an upright trunk, unless the position says another one.
+  const { hipsAt, hipsOver, chestAt, trunkAt } = standing;
+  // Hips over bearing parts carry an upright trunk unless the position says another lean.
   const lean: IAutoMovieStagingNumber | null = leans !== undefined
     ? leans
     : bears === undefined || chest !== null
@@ -32,7 +30,7 @@ export function stanceOf(
   return {
     root: placed === null ? null : hipsAt(placed, over),
     named: [
-      ...(bears === undefined ? [] : [massOver(bears, carries)]),
+      ...(bears === undefined ? [] : [hipsOver(bears)]),
       ...(chest === null ? [] : [chestAt(chest, over)]),
       ...(lean === null ? [] : [trunkAt(lean)]),
       ...feet,

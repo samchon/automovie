@@ -110,6 +110,29 @@ export function inspectOpaque(
       }
       continue;
     }
+    // Frozen plain arrays and records already verified by `measureValue` contain
+    // only own enumerable string/index data properties and zero accessors or symbols.
+    if (
+      store.verifiedPlain?.has(obj) &&
+      Object.isFrozen(obj) &&
+      !ArrayBuffer.isView(obj) &&
+      slotKind(obj, store.brands, true).kind === "none"
+    ) {
+      if (Array.isArray(obj)) {
+        for (let i = 0; i < obj.length; ++i) {
+          work?.debit("operations");
+          if (Object.hasOwn(obj, i)) visit(obj[i]);
+        }
+      } else {
+        const record = obj as Readonly<Record<string, unknown>>;
+        for (const name in record)
+          if (Object.hasOwn(record, name)) {
+            work?.debit("operations");
+            visit(record[name]);
+          }
+      }
+      continue;
+    }
     const view: ArrayBufferView | null = ArrayBuffer.isView(obj) ? obj : null;
     if (view && store.ownedViews?.has(view)) {
       // The view is closed to extra properties. Its buffer is a separate

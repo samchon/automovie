@@ -65,7 +65,7 @@ test.each(["left", "right"] as const)("transfer off the %s foot preserves the ot
     const stood = { type: "carried", frame: facing(held(onPart("actor", side + "Sole"), at("begin"))), from: held(rest, at("begin")), to: rest };
     const release = findStatement(group, "way/named0At0", "goal");
     assert(release.aim.type === "frame");
-    assert.deepEqual(release.aim.frame, { type: "mass", bodies: ["actor"] });
+    assert.deepEqual(release.aim.frame, onPart("actor"));
     assert.deepEqual(release.aim.in, facing(onPart("actor", other + "Sole")));
     assert.deepEqual(release.approach?.from, at("begin"));
     assert.equal(findStatement(group, "off1", "instant").bounds?.[0]?.prefers, 0.4);

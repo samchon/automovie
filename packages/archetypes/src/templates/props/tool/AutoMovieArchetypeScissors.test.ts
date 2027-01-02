@@ -12,7 +12,7 @@ test("scissors declare pivot, both rings, cut edge and tip", () => {
   const product = readPartProducts(compiler, AutoMovieArchetypeScissors.part({ kg: 0.05 }));
   assert.deepEqual(product.errors, []);
   assert.ok(product.weight !== null && product.controls !== null);
-  assert.equal(product.weight.mass, 0.05);
+  assert.ok(Math.abs(product.weight.mass - 0.05) <= 1e-12, `mass ${product.weight.mass}`);
   assert.ok(typeof product.controls.pivot === "number");
   assert.ok(["fingerRing", "thumbRing", "cutEdge", "tip"].every((id) => (product.sites ?? []).some((site) => site.id === id)));
 });

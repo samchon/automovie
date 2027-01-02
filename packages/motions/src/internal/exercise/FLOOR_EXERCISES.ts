@@ -75,7 +75,6 @@ function sidePlank(p: IBody): IExerciseCourse {
       // The lower foot rolls onto its edge.
       { ...down.on(`${side}ToePads`, null), from: "plank", hold: { x: ZERO, y: ZERO, z: ZERO, ...OPEN_TURNS } },
     ],
-    balanced: [...down.balanced, { from: "sided", to: null }],
   } };
 }
 
@@ -148,7 +147,6 @@ function sunSalutation(p: IBody): IExerciseCourse {
         ),
         ...p.stands(other, "folded", null),
       ],
-      balanced: [...down.balanced, { from: "folded", to: null }],
     },
   };
 }
@@ -271,7 +269,7 @@ function birdDog(p: IBody): IExerciseCourse {
     (part) => ({ part, leaves, comes: `${hand}Back` }),
   );
   return {
-    goes: { ...down, balanced: [...down.balanced, { from: "fours", to: null }] },
+    goes: down,
     rests: p.down(
       down,
       SIDES.flatMap((side) => [`${side}Palm`, `${side}Knee`, `${side}ToePads`]),
@@ -331,7 +329,6 @@ function forearmPlank(p: IBody): IExerciseCourse {
         ];
       }),
     ],
-    balanced: down.balanced,
   } };
 }
 
@@ -359,7 +356,6 @@ function hollowHold(p: IBody): IExerciseCourse {
         ...FEET.map((part) => down.on(part, "supine")),
         ...["upperBack", "headBack", "leftHeel", "rightHeel"].map((part) => p.floor.lain(part, { from: "lies", to: null, sets: "held" })),
       ],
-      balanced: down.balanced,
     },
   };
 }

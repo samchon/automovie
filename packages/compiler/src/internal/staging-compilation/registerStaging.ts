@@ -843,7 +843,8 @@ export function registerStaging(
     readonly source: AutoMovieKinematicsLoadReading.IPrepareProps | null;
     readonly direct: AutoMovieKinematicsLoadReading.IReader | null;
   };
-  const loadReader = props.records.record<
+  let loadReaderRecord: Operation<LoadSnapshot> | undefined;
+  const openLoadReader = (): Operation<LoadSnapshot> => (loadReaderRecord ??= props.records.record<
     Request,
     LoadSnapshot,
     AutoMovieStagingFindingKind,
@@ -888,7 +889,7 @@ export function registerStaging(
             ...(drawn.warnings && { warnings: drawn.warnings }),
           };
     },
-  });
+  }));
 
   const prepareLoads = (
     context: IAutoMovieCompilerQueryContext,
@@ -896,7 +897,7 @@ export function registerStaging(
     producer = "staging.prepareLoads",
   ): ReturnType<AutoMovieCompilerStagingCompilation.IPrepareLoads> => {
     const input: Request = withReport(request, baseToleranceOf(context, request));
-    const reader = loadReader(context, motionRequestOf(input));
+    const reader = openLoadReader()(context, motionRequestOf(input));
     if (reader.value === null && "id" in request) {
       const found = findStaging(context, request, producer);
       if (!found.success) return found;

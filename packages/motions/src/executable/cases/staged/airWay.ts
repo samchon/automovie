@@ -3,7 +3,6 @@ import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
 import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
-import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import type { IAutoMovieMotionBend } from "../../../primitives/act/IAutoMovieMotionBend";
@@ -71,9 +70,9 @@ export namespace airWay {
     readonly shape: Readonly<Record<string, number>>;
   }
 
-  /** Seconds up and down again. */
+  /** Authored seconds up and down again for a jump of a given apex height. */
   export function times({ apex, up = 0 }: Pick<IFlight, "apex" | "up">): readonly [rises: number, falls: number] {
-    return [Math.sqrt((2 * apex) / STAGE_GRAVITY), Math.sqrt((2 * (apex - up)) / STAGE_GRAVITY)];
+    return [0.45 * Math.sqrt(apex), 0.45 * Math.sqrt(apex - up)];
   }
 
   /** Seconds from the begin to a quiet stand. */
@@ -96,13 +95,14 @@ export namespace airWay {
     // The feet of a body that turns set out for the ground when it has opened.
     const sets: string = turns === undefined ? "takeoff" : "opened";
     const [closes, keeps, opens] = [0.3 * total, 0.6 * total, 0.78 * total];
+    const apexPose = setCase.hipsAt({ y: apex, z: ahead * (rises / total) });
     return [
       AutoMovieMotionPassage.course({
-        id: "goes", location: here(), from: STAGE_START, balanced: [{ bodies: ["a"], from: "begin", to: "low" }, { bodies: ["a"], from: "stood", to: null }],
+        id: "goes", location: here(), from: STAGE_START,
         beats: [
           beat("still", STILL), beat("low", sinks, { root: setCase.hipsAt(limbs.legs({ y: -dips, z: -0.8 * dips })), named: [setCase.chestAt(limbs.legs({ z: 0.11 - 0.3 * dips }))], sets: "still" }), beat("takeoff", PUSHES),
-          ...(turns === undefined ? [beat("land", total)] : [
-            beat("closed", closes), beat("kept", keeps - closes), beat("opened", opens - keeps),
+          ...(turns === undefined ? [beat("air", rises, { root: apexPose, sets: "takeoff" }), beat("land", falls)] : [
+            beat("closed", closes, { root: setCase.hipsAt({ y: apex * 0.85, z: ahead * 0.3 }), sets: "takeoff" }), beat("kept", keeps - closes, { root: apexPose }), beat("opened", opens - keeps),
             beat("land", total - opens, { turns: { from: "takeoff", frame: onPart("a"), in: { type: "world" }, axis: turns.axis, count: turns.count, hold: propAct.within(12) } }),
           ]),
           beat("absorbed", settles / 2, { root: there(setCase.hipsAt({ ...over, ...limbs.legs({ y: -gives, z: -0.7 * gives }) })), named: [there(setCase.chestAt({ ...over, z: limbs.leg(0.03) })), ...kept], sets: "land" }),
@@ -118,7 +118,7 @@ export namespace airWay {
       }),
       ...(turns === undefined ? [] : [shown("closes", "takeoff", turns.shape, closes, at("goes/kept")), shown("opens", "kept", Object.fromEntries(Object.keys(turns.shape).map((key) => [key, 4])), opens - keeps, 0)]),
       ...(arms === null ? [] : [armWaves("arms swing", at(STAGE_START.id, STILL), [[arms[0], sinks], [arms[1], PUSHES], [arms[2], closes], [arms[3], total - closes], [[20, 10], settles / 2], [[0, 5], settles / 2]])]),
-      sees("the body rises to its height", rises / total, { type: "distance", from: held(MASS, at("goes/takeoff")), to: MASS, along: AXES.up }, { least: apex - 0.05, most: apex + 0.05 }),
+      sees("the body rises to its height", rises / total, { type: "distance", from: held(onPart("a"), at("goes/takeoff")), to: onPart("a"), along: AXES.up }, { least: apex - 0.05, most: apex + 0.05 }),
       ...(turns === undefined ? SIDES.map((side) => sees(`the ${side} foot is in the air`, rises / total, { type: "distance", from: GROUND_TOP, to: onPart("a", `${side}ToePads`), along: AXES.up }, { least: 0.05 })) : []),
     ];
   }
@@ -141,8 +141,6 @@ export namespace airWay {
     return AutoMovieMotionPosture.show({ id, location: here(), from: at(`goes/${from}`), bends: [first!, ...others], arrives, lasts });
   }
 }
-
-const MASS = { type: "mass", bodies: ["a"] } as const;
 
 /** Seconds of standing, of the dip, of the push and from the landing to a stand. */
 const STILL: number = 0.3;

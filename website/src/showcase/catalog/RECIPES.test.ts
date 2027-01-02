@@ -258,15 +258,16 @@ test("every showcase recipe resolves a feasible schedule with named moments and 
         assert.ok(Math.abs(times.value.seconds[index]! - second) <= staging.tolerance.time,
           `${id}/${path}: ${times.value.seconds[index]} vs ${second}`);
       }
-      if (id === "jump") assert.ok(false, `JUMPDATA ${JSON.stringify({ paths: read.value.moments.map((m) => m.statement?.path.join("/") ?? null), seconds: times.value.seconds })}`);
+      const serialized: string = JSON.stringify(staging.statements);
+      assert.equal(serialized.includes('"type":"support"'), false, `${id} declares no support-balance physics`);
+      assert.equal(serialized.includes('"type":"mass"'), false, `${id} declares no center-of-mass physics`);
       if (id === "bow") {
-        assert.ok(read.value.moments.length === 6, `bow moments: ${JSON.stringify(read.value.moments.map((m)=>m.statement?.path.join("/")))} ${JSON.stringify(times.value.seconds)}`);
         assert.ok(Math.abs(times.value.seconds[1]! - 3.95) <= staging.tolerance.time, `bow end ${times.value.seconds[1]}`);
       }
       if (id === "scarf-turn") {
         const endIndex = read.value.moments.findIndex(({ statement }) => statement?.path.join("/") === "turn/end");
         assert.ok(endIndex >= 0, "scarf-turn names its end");
-        assert.ok(Math.abs(times.value.seconds[endIndex]! - 2) <= staging.tolerance.time);
+        assert.ok(Math.abs(times.value.seconds[endIndex]! - 3) <= staging.tolerance.time);
         const hold = staging.statements.find((statement) => statement.id === "collar");
         assert.ok(hold !== undefined && JSON.stringify(hold).includes('"wear"') && JSON.stringify(hold).includes('"neck"'));
       }

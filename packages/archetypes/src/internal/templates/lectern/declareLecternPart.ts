@@ -7,6 +7,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -33,7 +34,7 @@ export function declareLecternPart(
   const panel: Measure = stated.panel ?? 0.018;
   const run: Measure = AutoMovieArchetypeMeasure.product([depth, AutoMovieArchetypeMeasure.cos(slope)]);
   const rise: Measure = AutoMovieArchetypeMeasure.product([depth, AutoMovieArchetypeMeasure.sin(slope)]);
-  const seat: Measure = AutoMovieArchetypeMeasure.product([slab, AutoMovieArchetypeMeasure.sin(slope)]);
+  const seat: Measure = AutoMovieArchetypeMeasure.product([slab, AutoMovieArchetypeMeasure.cos(slope)]);
   const fall: Measure = AutoMovieArchetypeMeasure.product([panel, AutoMovieArchetypeMeasure.tan(slope)]);
   const x: Measure = AutoMovieArchetypeMeasure.product([0.5, width]);
   const z: Measure = AutoMovieArchetypeMeasure.product([0.5, run]);
@@ -155,7 +156,47 @@ export function declareLecternPart(
   sites.face = AutoMovieArchetypePart.ref("body-surface", "face");
 
   uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts));
+  type LecternDim = "width" | "depth" | "height" | "slope" | "slab" | "panel" | "run" | "pitch" | "rise" | "seat";
+  const fixed: Partial<Record<LecternDim, number>> = {};
+  for (const [k, v] of Object.entries({ width, depth, height, slope, slab, panel })) {
+    if (typeof v === "number") fixed[k as LecternDim] = v;
+  }
+  const draw = AutoMovieArchetypeDraw.draw<LecternDim>({
+    family: "lectern",
+    units: {
+      width: "m", depth: "m", height: "m", slope: "degrees", slab: "m", panel: "m",
+      run: "m", pitch: "degrees", rise: "m", seat: "m",
+    },
+    fixed,
+    laws: {
+      run: AutoMovieArchetypeMeasure.product([{ dimension: "depth" }, AutoMovieArchetypeMeasure.cos({ dimension: "slope" })]),
+      pitch: AutoMovieArchetypeMeasure.difference(90, { dimension: "slope" }),
+      rise: AutoMovieArchetypeMeasure.product([{ dimension: "depth" }, AutoMovieArchetypeMeasure.cos({ dimension: "pitch" })]),
+      seat: AutoMovieArchetypeMeasure.product([{ dimension: "slab" }, AutoMovieArchetypeMeasure.cos({ dimension: "slope" })]),
+    },
+    constraints: [
+      AutoMovieArchetypeDraw.constraint<LecternDim>({
+        terms: { width: 1, panel: -2 },
+        minimum: 0,
+        open: "minimum",
+        reason: "The cabinet needs a positive clear width between its sides.",
+      }),
+      AutoMovieArchetypeDraw.constraint<LecternDim>({
+        terms: { run: 1, panel: -2 },
+        minimum: 0,
+        open: "minimum",
+        reason: "The cabinet needs a positive clear depth from front to back.",
+      }),
+      AutoMovieArchetypeDraw.constraint<LecternDim>({
+        terms: { height: 1, rise: -1, seat: -1, panel: -2 },
+        minimum: 0,
+        open: "minimum",
+        reason: "The cabinet needs a positive clear height at its lower front.",
+      }),
+    ],
+  });
   return AutoMovieArchetypePart.assemble({
+    draw,
     base: "body",
     uses,
     joins,

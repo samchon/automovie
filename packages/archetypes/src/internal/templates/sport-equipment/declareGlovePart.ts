@@ -202,7 +202,7 @@ export function declareGlovePart(input: {
     if (key === "mass") {
       addNum("mass", input.massKg ?? ref.mass);
     } else if (key === "width") {
-      addNum("width", input.width);
+      addNum("width", width);
     } else if (key === "pocketWidth" || key === "pocketLength") {
       addNum(key, input[key]);
     } else if (key === "middleLength" || key === "ringLength" || key === "littleLength") {

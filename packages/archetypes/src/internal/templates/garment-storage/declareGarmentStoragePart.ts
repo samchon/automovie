@@ -68,7 +68,11 @@ function hanger(
     bodyPorts[`solid-${key}`] = AutoMovieArchetypeLocalFrame.port(
       out === undefined
         ? AutoMovieArchetypeLocalFrame.quaternion(at, [0, 0, 0, 1])
-        : AutoMovieArchetypeLocalFrame.facing(at, out, [1, 0, 0]),
+        : AutoMovieArchetypeLocalFrame.facing(
+            at,
+            out,
+            out[0] !== 0 && out[1] === 0 && out[2] === 0 ? [0, 1, 0] : [1, 0, 0],
+          ),
       "support",
     );
     joins[id] = AutoMovieArchetypePart.fixed(
@@ -159,7 +163,20 @@ function hanger(
   const support = build.support;
   const inner = build.arm[support] ?? build.arm[0]!;
   const outer = build.arm[support + 1] ?? build.arm[1]!;
-  const run: Measure = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(outer.out, inner.out), half]);
+  const armRun: Measure = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(outer.out, inner.out), half]);
+  const armFall: Measure = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(outer.fall, inner.fall), drop]);
+  const armLen: Measure = AutoMovieArchetypeMeasure.sqrt(
+    AutoMovieArchetypeMeasure.sum([
+      AutoMovieArchetypeMeasure.product([armRun, armRun]),
+      AutoMovieArchetypeMeasure.product([armFall, armFall]),
+    ]),
+  );
+  const armSin: Measure = AutoMovieArchetypeMeasure.ratio(armFall, armLen);
+  const armCos: Measure = AutoMovieArchetypeMeasure.ratio(armRun, armLen);
+  const halfDeep: Measure = AutoMovieArchetypeMeasure.product([
+    0.25,
+    AutoMovieArchetypeMeasure.sum([tall(inner), tall(outer)]),
+  ]);
   const addSite = (key: string, site: Site): void => {
     bodyPorts[key] = AutoMovieArchetypeLocalFrame.port(site.frame, "support");
     bodySites[key] = site;
@@ -181,16 +198,22 @@ function hanger(
     length: AutoMovieArchetypeMeasure.difference(width, AutoMovieArchetypeMeasure.product([4, stock])),
     radius: barY,
   }));
-  const shoulderAt = (sign: 1 | -1): Point =>
-    place(sign, 0.5 * (inner.out + outer.out), 0.5 * (inner.fall + outer.fall));
+  const shoulderAt = (sign: 1 | -1): Point => {
+    const mid = place(sign, 0.5 * (inner.out + outer.out), 0.5 * (inner.fall + outer.fall));
+    return [
+      AutoMovieArchetypeMeasure.sum([mid[0], AutoMovieArchetypeMeasure.product([sign, AutoMovieArchetypeMeasure.product([halfDeep, armSin])])]),
+      AutoMovieArchetypeMeasure.sum([mid[1], AutoMovieArchetypeMeasure.product([halfDeep, armCos])]),
+      0,
+    ];
+  };
   addSite("leftShoulder", AutoMovieArchetypeContact.pad({
-    frame: AutoMovieArchetypeLocalFrame.facing(shoulderAt(1), [0, 1, 0], [1, 0, 0]),
-    width: run,
+    frame: AutoMovieArchetypeLocalFrame.facing(shoulderAt(1), [armSin, armCos, 0], [armCos, AutoMovieArchetypeMeasure.product([-1, armSin]), 0]),
+    width: armLen,
     depth: thickness,
   }));
   addSite("rightShoulder", AutoMovieArchetypeContact.pad({
-    frame: AutoMovieArchetypeLocalFrame.facing(shoulderAt(-1), [0, 1, 0], [1, 0, 0]),
-    width: run,
+    frame: AutoMovieArchetypeLocalFrame.facing(shoulderAt(-1), [AutoMovieArchetypeMeasure.product([-1, armSin]), armCos, 0], [armCos, armSin, 0]),
+    width: armLen,
     depth: thickness,
   }));
 

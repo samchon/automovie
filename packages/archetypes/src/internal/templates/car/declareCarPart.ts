@@ -900,9 +900,11 @@ function carAssembly(
     if (cockpit.start === "button") {
       addMovingFrame(scene, "body", "startButton", "slide", facingFrame(ignAt, "+z"), [0, S.buttonPress]);
       addFixedLeaf(scene, "startButton", "startButtonCap", identityFrame([0, 0.005, 0]), tubeLeaf(build.ignition.radius, 0, 0.01, trimFinish), "startButton-cap");
-      addMemberSite(scene, "startButton", "startButtonFace", AutoMovieArchetypeContact.round({
+      const startButtonFace = AutoMovieArchetypeContact.round({
         frame: facingFrame([0, 0, 0], "-y"), radius: build.ignition.radius,
-      }));
+      });
+      addMemberSite(scene, "startButton", "startButtonFace", startButtonFace);
+      addMemberSite(scene, "startButton", "startButton", startButtonFace);
     } else {
       addMovingFrame(scene, "body", "ignition", "hinge", facingFrame(ignAt, "-z"), [0, build.ignition.turn]);
       addFixedLeaf(scene, "ignition", "ignitionKnob", identityFrame([0, half(build.ignition.length), 0]), tubeLeaf(build.ignition.radius, 0, build.ignition.length, metalFinish), "ignition-knob");

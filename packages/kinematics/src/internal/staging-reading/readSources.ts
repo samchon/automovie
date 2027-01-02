@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
+import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import type { IReadSource } from "./IReadSource";
 import type { IStatementSources } from "./IStatementSources";
 import type { ResolvedAtom } from "./ResolvedAtom";
@@ -154,6 +155,61 @@ export function readSources(
       break;
     case "base": {
       addCoordinates(openSource(sources.compared), "keys");
+      if (statement.phasePose !== undefined) {
+        const bodyIdx: number = bodies[0]!;
+        const bodyRig = staging.bodies[bodyIdx]!.rig;
+        const coordSet = new Set<number>();
+        const linkById = new Map<string, number>();
+        for (let i: number = 0; i < bodyRig.links.length; ++i)
+          linkById.set(bodyRig.links[i]!.id, i);
+        const coupledFollowers = new Set<number>(
+          listLedCoordinates(bodyRig).map(({ follower }) => follower),
+        );
+        for (let i: number = 0; i < statement.phasePose.chains.length; ++i) {
+          const ch = statement.phasePose.chains[i]!;
+          for (const linkId of [ch.upper, ch.bend, ch.end]) {
+            const li: number | undefined = linkById.get(linkId);
+            if (li === undefined) continue;
+            const meta = bodyRig.links[li]!;
+            for (let k: number = 0; k < meta.count; ++k) {
+              const ci: number = meta.first + k;
+              const coord = bodyRig.coordinates[ci]!;
+              if (coord.least !== coord.most && !coupledFollowers.has(ci)) coordSet.add(ci);
+            }
+          }
+        }
+        for (let k: number = 0; k < statement.phasePose.keys.length; ++k) {
+          const channels = statement.phasePose.keys[k]!.channels;
+          if (channels === undefined) continue;
+          for (let c: number = 0; c < channels.length; ++c) {
+            const ch = channels[c]!;
+            const axis: string | null = ch.axis ?? null;
+            for (let ci: number = 0; ci < bodyRig.coordinates.length; ++ci) {
+              const coord = bodyRig.coordinates[ci]!;
+              if (coord.of === ch.of && coord.axis === axis) {
+                if (coord.least !== coord.most) coordSet.add(ci);
+                break;
+              }
+            }
+          }
+        }
+        if (coordSet.size > 0) {
+          const coordSource: IReadSource = openSource(sources.compared);
+          const baseUnknown: number = roots[bodyIdx]! + 1;
+          for (const ci of coordSet) coordSource.unknowns.push(baseUnknown + ci);
+        }
+        if (statement.phasePose.writesRoot || statement.phasePose.support !== undefined) {
+          const rootSource: IReadSource = openSource(sources.compared);
+          if (statement.phasePose.writesRoot) rootSource.unknowns.push(roots[bodyIdx]!);
+          if (statement.phasePose.support === undefined) {
+            rootSource.world = true;
+          } else {
+            const supportIdx: number = statement.root?.in !== undefined ? 1 : 0;
+            if (frames[supportIdx] !== undefined)
+              addFrameEnds(staging, sources, rootSource, frames[supportIdx]!, true);
+          }
+        }
+      }
       if (statement.root === undefined) break;
       const source: IReadSource = openSource(sources.compared);
       source.unknowns.push(roots[bodies[0]!]!);

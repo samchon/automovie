@@ -29,13 +29,13 @@ test("Bicycle declares steering, crank, counter-rotating spindles, spoked wheels
   }
   assert.ok(product.couplings?.some((c) =>
     c.type === "sum" &&
-    c.terms.some(({ coordinate, factor }) => coordinate.of === "leftSpindle" && factor === 1) &&
-    c.terms.some(({ coordinate, factor }) => coordinate.of === "crank" && factor === 1),
+    c.terms.some(({ coordinate, factor }) => (coordinate.of === "leftSpindle" || coordinate.of === "drawn:leftSpindle") && factor === 1) &&
+    c.terms.some(({ coordinate, factor }) => (coordinate.of === "crank" || coordinate.of === "drawn:crank") && factor === 1),
   ), "leftSpindle follows crank");
   assert.ok(product.couplings?.some((c) =>
     c.type === "sum" &&
-    c.terms.some(({ coordinate, factor }) => coordinate.of === "rightSpindle" && factor === 1) &&
-    c.terms.some(({ coordinate, factor }) => coordinate.of === "crank" && factor === 1),
+    c.terms.some(({ coordinate, factor }) => (coordinate.of === "rightSpindle" || coordinate.of === "drawn:rightSpindle") && factor === 1) &&
+    c.terms.some(({ coordinate, factor }) => (coordinate.of === "crank" || coordinate.of === "drawn:crank") && factor === 1),
   ), "rightSpindle follows crank");
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
@@ -82,10 +82,10 @@ test("Bicycle declares one-way freewheel drive from crank to rear wheel", () => 
   const product = readPartProducts(compiler, AutoMovieArchetypeBicycle.part({
     gears: [{ chainring: 34, sprocket: 17 }],
   }));
-  const freewheel = product.couplings?.find((c) => c.type === "table" && c.id === "freewheel0");
+  const freewheel = product.couplings?.find((c) => c.type === "table" && (c.id === "freewheel0" || c.id === "drawn:freewheel0"));
   assert.ok(freewheel && freewheel.type === "table", "freewheel0 table");
-  assert.equal(freewheel.leader.of, "crank");
-  assert.equal(freewheel.follower.of, "rearSpin");
+  assert.ok(freewheel.leader.of === "crank" || freewheel.leader.of === "drawn:crank");
+  assert.ok(freewheel.follower.of === "rearSpin" || freewheel.follower.of === "drawn:rearSpin");
   assert.equal(freewheel.rows.length, 2);
   assert.equal(freewheel.rows[1]!.leader, 360);
 });
@@ -94,9 +94,9 @@ test("Bicycle offers gears as one channel and omits it without gears", () => {
   const gears = [{ chainring: 34, sprocket: 17 }, { chainring: 50, sprocket: 10 }] as const;
   const geared = readPartProducts(compiler, AutoMovieArchetypeBicycle.part({ gears }));
   assert.ok(geared.controls !== null && "gear" in geared.controls, "gear control");
-  assert.ok(geared.rig?.channels?.some(({ id }) => id === "gear"), "gear channel");
-  assert.ok(geared.couplings?.some((c) => c.type === "table" && c.id === "freewheel0"), "freewheel0");
-  assert.ok(geared.couplings?.some((c) => c.type === "table" && c.id === "freewheel1"), "freewheel1");
+  assert.ok(geared.rig?.channels?.some(({ id }) => id === "gear" || id === "drawn:gear"), "gear channel");
+  assert.ok(geared.couplings?.some((c) => c.type === "table" && (c.id === "freewheel0" || c.id === "drawn:freewheel0")), "freewheel0");
+  assert.ok(geared.couplings?.some((c) => c.type === "table" && (c.id === "freewheel1" || c.id === "drawn:freewheel1")), "freewheel1");
   const plain = readPartProducts(compiler, AutoMovieArchetypeBicycle.part());
   assert.ok(plain.controls !== null && !("gear" in plain.controls), "no gear control");
 });

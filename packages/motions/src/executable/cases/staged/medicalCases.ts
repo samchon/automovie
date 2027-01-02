@@ -234,7 +234,7 @@ function comesRound(): IStagedCase {
       { ...free, name: "squats", arrives: 0.5, hips: limbs.legs({ y: -0.49, z: -0.11 }), chest: limbs.legs({ z: 0.13 }) }, { ...free, name: "stands", arrives: 1.1, hips: {} },
     ],
     contacts: [...contacts, way.on("seat", "sat"), ...["lowerBack", "upperBack", "headBack"].map((part) => way.on(part, "wakes")), ...FEET.map((part) => way.on(part, null))],
-    balanced: [...balanced, { bodies: ["a"], from: "stands", to: null }],
+    balanced: [...(balanced ?? []), { bodies: ["a"], from: "stands", to: null }],
     also: [
       playRows("comes round", setCase.BEGIN, [[0, { ...still(LIMP), ...still(drowsy) }], [0.5, { ...still(drowsy), ...LIMP }], [lasts - setCase.BEGIN - 0.5, { ...still(drowsy), ...LIMP }], [1.5, { ...still(LIMP), ...drowsy }], [2.4, { ...still(LIMP), ...drowsy }], [1.1, { ...still(LIMP), ...still(drowsy) }]]),
       bodySeen.moved("sternum", "set/wakes", "set/sat", { least: limbs.leg(0.33) }, AXES.up), bodySeen.moved("sternum", "set/squats", "set/stands", { least: limbs.leg(0.33) }, AXES.up),

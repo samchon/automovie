@@ -81,14 +81,16 @@ export function measureMeshDefects(
   }
 
   // A malformed final corner invalidates the entire census. Validate
-  // the index stream before reading any positions or building topology.
+  // the index stream once into a flat buffer before reading any positions or building topology.
+  const validated: Uint32Array | null = indices === null ? null : new Uint32Array(cornerCount);
   if (indices !== null)
-    for (let slot = 0; slot < cornerCount; ++slot) {
-      const index = indices[slot]!;
+    for (let slot: number = 0; slot < cornerCount; ++slot) {
+      const index: number = indices[slot]!;
       if (!Number.isInteger(index) || index < 0 || index >= vertexCount)
         throw new Error(
           `measureAutoMovieMeshDefects: index ${index} at corner ${slot} is not one of the ${vertexCount} vertices`,
         );
+      validated![slot] = index;
     }
 
   /*
@@ -186,9 +188,9 @@ export function measureMeshDefects(
   // Census: classify each triangle's shape and count every edge's uses and directions.
   for (let triangle: number = 0; triangle < triangleCount; ++triangle) {
     const base: number = 3 * triangle;
-    const v0: number = vertexAt(base);
-    const v1: number = vertexAt(base + 1);
-    const v2: number = vertexAt(base + 2);
+    const v0: number = validated === null ? base : validated[base]!;
+    const v1: number = validated === null ? base + 1 : validated[base + 1]!;
+    const v2: number = validated === null ? base + 2 : validated[base + 2]!;
     const c0: number = pointOf[v0]!;
     const c1: number = pointOf[v1]!;
     const c2: number = pointOf[v2]!;

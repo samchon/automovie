@@ -24,7 +24,7 @@ test("Limber declares chest lid hinge, seat, load, pintle, coupling and rolling 
     assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
   }
   for (const id of ["chest", "leftSpin", "rightSpin"]) {
-    assert.ok(product.controls?.[id], `control ${id}`);
+    assert.ok(product.controls !== null && id in product.controls, `control ${id}`);
   }
   assert.ok(product.ports?.leftSpinMark, "leftSpinMark");
   assert.ok(product.ports?.rightSpinMark, "rightSpinMark");

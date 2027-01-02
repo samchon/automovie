@@ -473,22 +473,6 @@ export function declareTentPart(
     sites,
     controls,
     totalKg: input.massKg ?? middleOf(bands.mass),
-    rig: {
-      symmetries: [
-        AutoMovieArchetypeLocalFrame.mirrorSides({
-          id: "mirror",
-          across: "x",
-          pairs: [
-            ["frontLeftFlap", "frontRightFlap"],
-            ["backLeftFlap", "backRightFlap"],
-            ["frontLeftFlapEdge", "frontRightFlapEdge"],
-            ["backLeftFlapEdge", "backRightFlapEdge"],
-            ["frontLeftFlapSeam", "frontRightFlapSeam"],
-            ["backLeftFlapSeam", "backRightFlapSeam"],
-          ],
-        }),
-      ],
-    },
   });
 
   const forwarded = <T extends Record<string, unknown>>(map: T | undefined) =>
@@ -612,6 +596,22 @@ export function declareTentPart(
     ports: forwarded(innerAssembly.ports),
     sites: forwarded(innerAssembly.sites),
     controls: forwarded(innerAssembly.controls),
+    rig: {
+      symmetries: [
+        AutoMovieArchetypeLocalFrame.mirrorSides({
+          id: "mirror",
+          across: "x",
+          pairs: [
+            ["frontLeftFlap", "frontRightFlap"],
+            ["backLeftFlap", "backRightFlap"],
+            ["frontLeftFlapEdge", "frontRightFlapEdge"],
+            ["backLeftFlapEdge", "backRightFlapEdge"],
+            ["frontLeftFlapSeam", "frontRightFlapSeam"],
+            ["backLeftFlapSeam", "backRightFlapSeam"],
+          ],
+        }),
+      ],
+    },
   });
 }
 

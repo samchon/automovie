@@ -96,12 +96,13 @@ describe("Playing a motion", (): void => {
   const upright = (end: number): IAutoMovieStagedCurve => curve("attitude", [0, end], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [1, 0, 0, 0]]);
 
   test.each([16, 32])("reverse seeks use adjacent pieces and skip excluded rigs across %i intervals", (count) => {
-    const times: number[] = Array.from({ length: count + 1 }, (_, i) => i);
+    const endTime: number = count * count;
+    const times: number[] = Array.from({ length: count + 1 }, (_, i) => (i === count ? endTime : i));
     const rows = times.slice(0, -1).map((i) => [i, 1, 0, 0]);
     const scalar = curve("scalar", times, rows);
     const motion = alone(WHEEL_RIG, [
-      curve("place", [0, count], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]),
-      upright(count), scalar,
+      curve("place", [0, endTime], [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]),
+      upright(endTime), scalar,
     ]);
     let reads: number = 0;
     const clock = new Proxy(scalar.times, {
@@ -119,11 +120,11 @@ describe("Playing a motion", (): void => {
         if (i > 0) ++later;
         return i;
       },
-      end: i + 1,
+      end: i + 1 === count ? endTime : i + 1,
     }));
     const active = {
       ...body, exists,
-      placements: rows.map((_, i) => ({ ...body.placements[0]!, interval: { start: i, end: i + 1 } })),
+      placements: rows.map((_, i) => ({ ...body.placements[0]!, interval: { start: i, end: i + 1 === count ? endTime : i + 1 } })),
       start: {
         root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
         values: Float64Array.of(-3),

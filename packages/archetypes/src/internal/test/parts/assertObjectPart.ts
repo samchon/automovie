@@ -53,14 +53,21 @@ export function assertObjectPart(
     assertDrawnExtent(fixture, "low", "high");
     const names: readonly string[] = fixture.sites("low");
     assert.deepEqual(fixture.sites("high"), names);
+    const declaredSites = new Set<string>();
     for (const [name, site] of Object.entries(ported.sites ?? {})) {
-      if (!("each" in site)) assert.ok(names.includes(name), name);
-      else {
+      if (!("each" in site)) {
+        assert.ok(names.includes(name), name);
+        declaredSites.add(name);
+      } else {
         const use = ported.uses[site.use]!;
         const keys = use.copies?.map(({ key }) => key) ?? use.course?.keys;
-        for (const key of keys ?? []) assert.ok(names.includes(name + key), name + key);
+        for (const key of keys ?? []) {
+          assert.ok(names.includes(name + key), name + key);
+          declaredSites.add(name + key);
+        }
       }
     }
+    const sitePorts: readonly string[] = names.filter((name) => declaredSites.has(name));
     for (const id of ["low", "high"]) {
       const { mass } = fixture.weigh(id);
       assert.ok(Math.abs(mass - expected.kg) <= 1e-9 + 1e-6 * expected.kg, `${id}: ${mass} kg`);
@@ -77,8 +84,18 @@ export function assertObjectPart(
             `${id} measures ${size.join(" x ")}`,
           );
       });
+      const affordances = requireArchetypeFixture(
+        fixture.compiler.model.product({ type: "reference", target: "part-model", id }, { type: "affordances" }),
+      );
       for (const name of names) {
-        const [x, y, z] = fixture.port(id, `site:${name}`).at;
+        const [x, y, z] = declaredSites.has(name)
+          ? fixture.port(id, `site:${name}`).at
+          : (() => {
+              const found = affordances.find((site) => site.id === name);
+              assert.ok(found, name);
+              const { translation } = found.frame;
+              return [translation.x, translation.y, translation.z] as const;
+            })();
         assert.ok(
           x >= min.x - SITE_REACH &&
             x <= max.x + SITE_REACH &&
@@ -96,7 +113,7 @@ export function assertObjectPart(
         fixture.port(id, port, { ...before, [control]: value });
       const bare: boolean = expected.bare?.includes(control) ?? false;
       let shift: number = 0;
-      for (const port of bare ? [`joint:${control}`] : names.map((name) => `site:${name}`)) {
+      for (const port of bare ? [`joint:${control}`] : sitePorts.map((name) => `site:${name}`)) {
         const from = move(port, least, "low");
         const to = move(port, most, "low");
         assertTriple(move(port, most, "high").at, to.at, `${port} at ${control} ${most}`);

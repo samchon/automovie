@@ -1601,7 +1601,7 @@ describe("F21: rest shapes that depend on tension", (): void => {
     const partialMissing = [
       ...(partial.success ? [] : partial.errors),
       ...(partial.warnings ?? []),
-    ].filter((f) => f.kind === "missing");
+    ].filter((f) => f.kind === "missing" && f.expected === "the state at the begin");
     assert.equal(partialMissing.length, 1);
     assert.equal(partialMissing[0]!.value, 2);
 
@@ -1622,7 +1622,7 @@ describe("F21: rest shapes that depend on tension", (): void => {
     const legacyMissing = [
       ...(legacy.success ? [] : legacy.errors),
       ...(legacy.warnings ?? []),
-    ].filter((f) => f.kind === "missing");
+    ].filter((f) => f.kind === "missing" && f.expected === "the state at the begin");
     assert.deepEqual(
       legacyMissing.map((f) => f.value),
       [0, 1, 2],

@@ -29,11 +29,7 @@ test.each([
     assertNear(played.second("goes/" + name), second, name, 1e-9);
   assertNear(played.second("goes/end"), stand, "end", 1e-9);
   const balance = played.report.statements.find(({ statement }) => statement.path.join("/") === "goes/way/balance0");
-  assert.ok(balance?.wish && balance.answers.length > 0);
-  for (const { interval, outcome } of balance.answers) {
-    assert.deepEqual(interval, { start: 0, end: 3 });
-    assert.equal(outcome.type, "met");
-  }
+  assert.equal(balance, undefined, "pure animator courses emit no support-balance statement");
   for (const [index, part] of ["Heel", "ToePads"].entries()) {
     assertRelationWindow(played, "goes/way/touch" + index, 0, leave);
     assertRelationWindow(played, "goes/way/touch" + (index + 2), land, 3);

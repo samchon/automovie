@@ -120,6 +120,9 @@ export namespace thingMoves {
 
     /** Metres per second there. It follows from the neighbours when absent. */
     readonly velocity?: { readonly x: number; readonly y: number; readonly z: number };
+
+    /** Degrees per second turning speed there, for `faces: "keyed"`. Absent, it follows from the neighbours. */
+    readonly rate?: { readonly x: number; readonly y: number; readonly z: number };
   }
 
   /** Joints that go to and fro. */

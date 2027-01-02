@@ -182,7 +182,7 @@ export function playMovement(
             layJoints(
               standParted(
                 staging,
-                keepLed(timed, stood.value, remember, made?.led, rememberLed, requestedInstants(timed.passes)),
+                keepLed(timed, stood.value, remember, made?.led, rememberLed, requestedInstants(timed.passes), movement.resumed),
               ),
               movement.runs,
             ),

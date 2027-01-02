@@ -28,7 +28,12 @@ const diff = (a: PartMeasure, b: PartMeasure): PartMeasure =>
   AutoMovieArchetypeMeasure.difference(a, b);
 const add = (a: PartMeasure, b: PartMeasure): PartMeasure =>
   AutoMovieArchetypeMeasure.sum([a, b]);
-const neg = (v: PartMeasure): PartMeasure => AutoMovieArchetypeMeasure.product([-1, v]);
+const neg = (v: PartMeasure): PartMeasure =>
+  v === 0 ? 0 : typeof v === "number" ? -v : AutoMovieArchetypeMeasure.product([-1, v]);
+const cosDeg = (deg: number): PartMeasure =>
+  deg === 0 ? 1 : deg === 90 ? 0 : deg === 180 ? -1 : deg === 270 ? 0 : AutoMovieArchetypeMeasure.cos(deg);
+const sinDeg = (deg: number): PartMeasure =>
+  deg === 0 ? 0 : deg === 90 ? 1 : deg === 180 ? 0 : deg === 270 ? -1 : AutoMovieArchetypeMeasure.sin(deg);
 
 /**
  * Pure two-layer builder preserving all authored `IBuild` geometry, radial
@@ -177,8 +182,8 @@ export function declareJellyfishBuildPart(
     for (let i = 0; i < count; i += 1) {
       const n = i + 1;
       const deg = (i * 360) / count;
-      const c = AutoMovieArchetypeMeasure.cos(deg);
-      const s = AutoMovieArchetypeMeasure.sin(deg);
+      const c = cosDeg(deg);
+      const s = sinDeg(deg);
       let parentUse = "root";
       let parentPort = `${jointPrefix}${n}_from`;
       let parentPos: readonly [PartMeasure, PartMeasure, PartMeasure] = pt(0, c, s);

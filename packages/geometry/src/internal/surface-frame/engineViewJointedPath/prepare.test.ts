@@ -128,5 +128,8 @@ void test("refuses set-backs that overrun a segment", (): void => {
     [5],
   );
   if (result.success) assert.fail("an overrun turn is admitted");
-  assert.match(readGeometryFailureReason(result), /overrun segment 0 of length 1$/);
+  assert.equal(result.errors.length, 2);
+  const reason: string = readGeometryFailureReason(result);
+  assert.match(reason, /overrun segment 0 of length 1/);
+  assert.match(reason, /overrun segment 1 of length 1$/);
 });

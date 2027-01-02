@@ -68,8 +68,8 @@ export function declareSkateboardPart(input: {
   addNum("thickness", thickness);
   addNum("truck", truck);
   addNum("wheel", wheel);
-  addNum("tread", input.tread);
-  addNum("baseplate", input.baseplate);
+  addNum("tread", tread);
+  addNum("baseplate", baseplate);
   addNum("nose", nose);
   addNum("tail", tail);
   addNum("kick", kick);
@@ -77,7 +77,7 @@ export function declareSkateboardPart(input: {
   addNum("pop", pop);
   addNum("lean", lean);
   addNum("pivot", pivot);
-  addNum("mass", input.massKg);
+  addNum("mass", massKg);
   const draw = AutoMovieArchetypeDraw.draw<SkateDim>({
     family: "skateboard",
     units: SKATE_UNITS,

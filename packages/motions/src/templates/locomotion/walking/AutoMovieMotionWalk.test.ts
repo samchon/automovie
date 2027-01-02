@@ -107,7 +107,7 @@ test("the parts of a sole come down and leave one after the other, and a foot th
     assert.ok(goal.when.type === "interval");
     return [[beatName(goal.when.from), beatName(goal.when.to)]];
   });
-  assert.deepEqual(balanced, [["begin", "off1"], ["settled", null]]);
+  assert.deepEqual(balanced, []);
   const contacts = way.statements.filter((one) => one.type === "relation");
   assert.deepEqual(contacts.map(({ during, begin }) => [beatName(during.from), beatName(during.to), beatName(begin?.approach?.from)]), [
     ["begin", "off1", null], ["begin", "off1", null], ["begin", "land1", null], ["begin", "off2", null],
@@ -749,7 +749,7 @@ test("a walk goes by its stated waits, beside the leg that stands, highest over 
   near(delay("off1"), 0.45);
   const balanced = way.statements.flatMap((one) =>
     one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "support" ? [one.aim.measure.bodies] : []);
-  assert.deepEqual(balanced, [["a", "bag"], ["a", "bag"]]);
+  assert.deepEqual(balanced, []);
   const { frame } = courseGoals(group, "a");
   const share = (name: string, axis: "x" | "y" | "z", part?: string): number => {
     const hold = frame(name, part).hold?.[axis];

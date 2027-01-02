@@ -11,10 +11,12 @@ import { prepareCheck } from "./prepareCheck";
 import { prepareHeldReads } from "./prepareHeldReads";
 import { prepareWantedPlaces } from "./prepareWantedPlaces";
 import { readClearances } from "./readClearances";
-import { readSupports } from "./readSupports";
 
 /**
  * Find what a movement does not meet, and choose what is solved to mend it.
+ *
+ * Purely geometric: checks authored goals, relations, paths, keys, joint limits and
+ * explicit clearances. Never runs gravity, mass or support-polygon balance checks.
  *
  * @param work Charged before the tests of this look. It changes no answer.
  */
@@ -28,11 +30,7 @@ export function checkMovement(
   const wantedOf = prepareWantedPlaces(props);
   const keep = keepAnswers(props, wantedOf);
   const held: ReturnType<typeof prepareHeldReads> = prepareHeldReads(props);
-  const supports: IAutoMovieStagingResult<readonly IFindings[]> =
-    props.skipSupports === true
-      ? { success: true, value: [] }
-      : readSupports(props, keep, held, work);
-  if (!supports.success) return supports;
+  const supports: readonly IFindings[] = [];
   let publish: (() => void) | undefined;
   const requirements: readonly IFindings[] = findRequirements(
     props,
@@ -49,7 +47,7 @@ export function checkMovement(
   const found: readonly IFindings[] = [
     ...clearances,
     ...requirements,
-    ...supports.value,
+    ...supports,
   ];
   const violations: readonly IFinding[] = found
     .flatMap((one: IFindings): readonly IFinding[] => one.violations)
@@ -92,7 +90,7 @@ export function checkMovement(
     ),
     spans: spans.value,
     ranges,
-    answers: { requirements, supports: supports.value, clearances },
+    answers: { requirements, supports, clearances },
   };
   publish?.();
   return { success: true, value };

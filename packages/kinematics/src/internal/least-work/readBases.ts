@@ -14,6 +14,7 @@ import type {
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
+import { fitPhasePose } from "../animator/fitPhasePose";
 import type { IBaseKey } from "./IBaseKey";
 import type { IBaseUse } from "./IBaseUse";
 import type { IBodyBases } from "./IBodyBases";
@@ -158,6 +159,81 @@ export function readBases(
         }
       for (const [coordinate, { keys, share }] of named)
         add(coordinates[coordinate]!, keys, sharePace(statement.pace, share), null);
+    }
+
+    if (statement.phasePose !== undefined) {
+      const keyOffset: number = statement.keys.length + (statement.root?.keys.length ?? 0);
+      const phaseKeySeconds: readonly number[] = seconds.slice(
+        keyOffset,
+        keyOffset + statement.phasePose.keys.length,
+      );
+      let supportFrame: IAutoMovieRigidTransform | IMovingPlace | null = null;
+      if (statement.phasePose.support !== undefined && axes !== null) {
+        const supportIdx: number = statement.root?.in !== undefined ? 1 : 0;
+        const resolvedSupport: IAutoMovieRigidTransform | IMovingPlace | string = axes.frameOf(
+          one.frames[supportIdx]!,
+        );
+        if (typeof resolvedSupport === "string") {
+          tell({
+            kind: "unsupported",
+            value: name,
+            expected: "A phasePose support frame that has a place",
+            reason: `${name} states a support frame for ${staging.bodies[body]!.id} that cannot be placed. ${resolvedSupport}`,
+            fix: "State the support in the world or in a frame of a body with a start.",
+          });
+        } else {
+          supportFrame = resolvedSupport;
+        }
+      }
+      let incomingRoot: IAutoMovieRigidTransform | undefined;
+      if (place.length > 0 && attitude.length > 0) {
+        const lastPlace = place.at(-1)!.keys.at(-1);
+        const lastAtt = attitude.at(-1)!.keys.at(-1);
+        if (lastPlace !== undefined && lastAtt !== undefined) {
+          incomingRoot = {
+            position: { x: lastPlace.value[0]!, y: lastPlace.value[1]!, z: lastPlace.value[2]! },
+            rotation: AutoMovieGeometryQuaternion.normalize({
+              x: lastAtt.value[0]!,
+              y: lastAtt.value[1]!,
+              z: lastAtt.value[2]!,
+              w: lastAtt.value[3]!,
+            }),
+          };
+        }
+      }
+      let incomingValues: Float64Array | undefined;
+      for (let c: number = 0; c < coordinates.length; ++c) {
+        const lastKey = coordinates[c]!.at(-1)?.keys.at(-1);
+        if (lastKey === undefined) continue;
+        incomingValues ??= Float64Array.from(
+          rig.coordinates,
+          (coord, idx) => staging.bodies[body]!.start?.values[idx] ?? coord.rest,
+        );
+        incomingValues[c] = lastKey.value[0]!;
+      }
+      const fitted: fitPhasePose.IResult = fitPhasePose({
+        staging,
+        body,
+        order,
+        name,
+        interval,
+        ramp,
+        phasePose: statement.phasePose,
+        keySeconds: phaseKeySeconds,
+        axes,
+        supportFrame,
+        ...(incomingRoot !== undefined ? { incomingRoot } : {}),
+        ...(incomingValues !== undefined ? { incomingValues } : {}),
+        findings,
+      });
+      for (const [coordIdx, use] of fitted.coordinates) {
+        if (wantCoords !== null && !wantCoords.has(coordIdx)) continue;
+        coordinates[coordIdx]!.push(use);
+      }
+      if (axes !== null) {
+        if (fitted.place !== null) place.push(fitted.place);
+        if (fitted.attitude !== null) attitude.push(fitted.attitude);
+      }
     }
 
     if (axes === null || statement.root === undefined) continue;

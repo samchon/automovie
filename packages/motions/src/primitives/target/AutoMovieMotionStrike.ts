@@ -195,10 +195,10 @@ export namespace AutoMovieMotionStrike {
   }
 
   /**
-   * Let a thing go so that it flies with a speed or to a place.
+   * Let a thing go so that it travels with a speed or to a place.
    *
-   * It may be thrown, tossed, kicked off a foot that carries it or shot by a string. After
-   * the release nothing leads it but weight, air and what it meets.
+   * It may be thrown, tossed, kicked off a foot that carries it or shot by a string. Its
+   * departure speed or target arrival is authored directly as animation cues.
    *
    * @returns The act with the moments `begin`, `turn`, `release` and `end`, and `arrival`
    *   where it reaches a place.
@@ -374,7 +374,7 @@ export namespace AutoMovieMotionStrike {
 
   /** What outlasts a blow that is called off. */
   function standing(
-    { between, law, ...stance }: Pick<IStrike, "between" | "law" | "bearings" | "balanced">,
+    { between, law, ...stance }: Pick<IStrike, "between" | "law" | "bearings">,
   ): readonly StatementDraft[] {
     return [
       {

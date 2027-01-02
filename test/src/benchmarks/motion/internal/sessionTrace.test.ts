@@ -652,35 +652,38 @@ test("session accounting defers reports and loads until the SDK requests each pr
   }
 });
 
-test("session accounting keeps an unsupported target edit distinct from a launch", () => {
+test("session accounting keeps an authored free-body target met without gravity across edits", () => {
   const staging = stageChoices();
   const work = countWork();
   const live = new compiler.AutoMovieCompiler({ observe: work.observe });
   const fresh = new compiler.AutoMovieCompiler({ capacity: 0 });
   try {
     const changed = editSession(staging, "limb", 0.28, sdkTrot);
-    for (const input of [staging, changed, staging]) {
+    const digests: string[] = [];
+    for (const [input, expectedY] of [[staging, 0.14], [changed, 0.28], [staging, 0.14]] as const) {
       const request = { staging: structuredClone(input) };
       const motion = live.staging.motion(request);
       assert.ok(motion.value);
       assert.deepEqual(motion, fresh.staging.motion(request));
+      digests.push(motion.value.digest);
       const report = live.staging.report(request);
       assert.deepEqual(report, fresh.staging.report(request));
       assert.equal(report.value?.motion, motion.value.digest);
       const goal = report.value?.statements.find(({ statement }) => statement.path.join("/") === "walk/swing3");
-      assert.ok(goal?.answers.some(({ outcome }) => outcome.type === "nearest" || outcome.type === "impossible"),
+      assert.ok(goal && goal.answers.length > 0 && goal.answers.every(({ outcome }) => outcome.type === "met"),
         JSON.stringify(goal?.answers));
-      // No release or impact sets a speed. A wish does not propel the ball.
+      // Pure animator: no gravity drop; the free body meets its authored target directly.
       const reader = kinematics.AutoMovieKinematicsMotionPlaying.prepare({ motion: motion.value }).value;
       for (const side of ["left", "right"] as const) {
         const second = 1.7;
         const body = reader.read({ second, side, rates: true }).bodies[0];
         assert.ok(body?.type === "present" && body.velocities);
         const [x, y, z] = body.frames;
-        const drop = staging.gravity.y * second * second / 2;
-        assert.ok(x! ** 2 + (y! - drop) ** 2 + z! ** 2 <= staging.tolerance.distance ** 2,
-          `${side} free ball at ${second} s: ${x}, ${y}, ${z}`);
-        assert.ok(Math.abs(body.velocities[1]! - staging.gravity.y * second) <= 0.001, side);
+        const dx = x! - 1;
+        const dy = y! - expectedY;
+        const dz = z!;
+        assert.ok(dx * dx + dy * dy + dz * dz <= staging.tolerance.distance * staging.tolerance.distance,
+          `${side} free ball at ${second} s: ${x}, ${y}, ${z} (expected 1, ${expectedY}, 0)`);
       }
       work.workSinceLast();
       for (const size of [4, 8]) {
@@ -691,6 +694,8 @@ test("session accounting keeps an unsupported target edit distinct from a launch
         assert.deepEqual(Object.keys(repeated).filter(key => key.endsWith(".execute")), []);
       }
     }
+    assert.notEqual(digests[0], digests[1]);
+    assert.equal(digests[0], digests[2]);
   } finally {
     live.close();
     fresh.close();

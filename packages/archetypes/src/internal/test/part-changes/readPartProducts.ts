@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { portSites } from "../parts/portSites";
 import { showExact } from "./exactValue";
 import type { IPartProducts } from "./IPartProducts";
 import { listPublicNames } from "./listPublicNames";
@@ -115,6 +116,59 @@ export function readPartProducts(
     }
   };
 
+  const posed = pose();
+  const posedSites = (): IPartProducts["sites"] => {
+    const restSites = places && places.filter((place) => place.kind === undefined);
+    if (
+      restSites === null ||
+      Object.keys(state).length === 0 ||
+      errors.length > 0 ||
+      use === null ||
+      use.part.type !== "assembly"
+    ) {
+      return restSites;
+    }
+    const probed = portSites(use.part);
+    const sitePortNames = restSites
+      .map(({ id }) => `site:${id}`)
+      .filter((name) => name in (probed.ports ?? {}));
+    if (sitePortNames.length === 0) return restSites;
+    const probeId = `${ID}:sites`;
+    const probeRoot: IAutoMoviePartModel = AutoMovieArchetypePart.model(
+      probeId,
+      { ...use, part: probed },
+    );
+    const replaced = compiler.parts.replace([
+      ...dependencies,
+      AutoMovieArchetypePart.model(ID, use),
+      probeRoot,
+    ]);
+    if (!replaced.success) return restSites;
+    const controls = [...listPublicNames(use.part, "controls")];
+    const reader = compiler.parts.prepare(probeId, { ports: sitePortNames, controls });
+    if (!reader.success || reader.value === null) return restSites;
+    try {
+      const read = reader.value.pose(state);
+      if (!read.success || read.value === null || read.value.ports === undefined) return restSites;
+      const frames = read.value.ports;
+      return restSites.map((place) => {
+        const frame = frames[`site:${place.id}`];
+        if (frame === undefined) return place;
+        const [x, y, z] = frame.xyz;
+        const [rx, ry, rz, rw] = frame.xyzw;
+        return {
+          ...place,
+          frame: {
+            translation: { x, y, z },
+            rotation: { x: rx, y: ry, z: rz, w: rw },
+            scale: place.frame.scale,
+          },
+        };
+      });
+    } finally {
+      reader.value.close();
+    }
+  };
   return {
     bounds: extent && {
       ...extent,
@@ -127,8 +181,8 @@ export function readPartProducts(
     solids: solids && Object.fromEntries(
       Object.entries(solids).map(([id, shapes]) => [id, shapes.map(standSolid)]),
     ),
-    ...pose(),
-    sites: places && places.filter((place) => place.kind === undefined),
+    ...posed,
+    sites: posedSites(),
     joints,
     couplings: couplings ?? null,
     symmetries: symmetries ?? null,

@@ -488,7 +488,7 @@ describe("A body that goes from place to place", (): void => {
     for (const second of [1, 1.15]) assertNear(distanceOf(tip(second), place), 0, "contact after waiting");
   });
 
-  test("a repeated balance bears weight only over the middle half of each pass", () => {
+  test("a repeated passage emits no support-balance statements while keeping its contacts", () => {
     const played = playActs({
       seconds: 2, bodies: [placeBox({ id: "box", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, at: { x: 0, y: 0.05, z: 0 } })],
       statements: [AutoMovieMotionPassage.repeat({
@@ -501,15 +501,9 @@ describe("A body that goes from place to place", (): void => {
       })],
     });
     const answers = played.report.statements.filter(({ statement }) => statement.path.at(-1) === "soleBalance0").flatMap(({ answers }) => answers);
-    for (const start of [0.25, 1.25]) {
-      let through = start;
-      for (const { interval, outcome } of answers.filter(({ interval }) => Math.floor(interval.start) === Math.floor(start))) {
-        assert.equal(outcome.type, "met");
-        assert.equal(interval.start, through);
-        through = interval.end;
-      }
-      assert.equal(through, start + 0.5);
-    }
+    assert.deepEqual(answers, []);
+    for (const second of [0.25, 0.75, 1.25, 1.75])
+      assertNear(played.frame("box", "bottom", second).position.y, 0, "planted at " + second);
   });
 
   test("an end that hangs sets out with the act, and later where it let go", (): void => {

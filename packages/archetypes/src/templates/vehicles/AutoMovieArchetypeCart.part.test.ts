@@ -25,7 +25,7 @@ test("Cart defaults to horse cart with bench, shafts, traces and rolling wheels"
     assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
   }
   for (const id of ["leftSpin", "rightSpin"]) {
-    assert.ok(product.controls?.[id], `control ${id}`);
+    assert.ok(product.controls !== null && id in product.controls, `control ${id}`);
   }
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
@@ -39,7 +39,7 @@ test("Cart routes trolley and wheelbarrow kinds", () => {
   assert.ok(barrow.sites?.some((site) => site.id === "leftGrip"), "wheelbarrow leftGrip");
   assert.ok(barrow.sites?.some((site) => site.id === "rightGrip"), "wheelbarrow rightGrip");
   assert.ok(barrow.sites?.some((site) => site.id === "load"), "wheelbarrow load");
-  assert.ok(barrow.controls?.wheelSpin, "wheelbarrow wheelSpin");
+  assert.ok(barrow.controls !== null && "wheelSpin" in barrow.controls, "wheelbarrow wheelSpin");
 });
 
 test("Cart carries the stated mass and hand positions through both hand cart routes", () => {
@@ -66,12 +66,12 @@ test("Cart carries the stated mass and hand positions through both hand cart rou
 test("Cart routes wagon, carriage, chariot, limber and rickshaw kinds", () => {
   const wagon = read(AutoMovieArchetypeCart.part({ kind: "wagon" }));
   assert.ok(wagon.sites?.some((site) => site.id === "inside"));
-  assert.ok(wagon.controls?.frontAxle);
-  assert.ok(wagon.controls?.drawbarPitch);
+  assert.ok(wagon.controls !== null && "frontAxle" in wagon.controls);
+  assert.ok(wagon.controls !== null && "drawbarPitch" in wagon.controls);
 
   const carriage = read(AutoMovieArchetypeCart.part({ kind: "carriage" }));
-  assert.ok(carriage.controls?.leftDoor);
-  assert.ok(carriage.controls?.rightDoor);
+  assert.ok(carriage.controls !== null && "leftDoor" in carriage.controls);
+  assert.ok(carriage.controls !== null && "rightDoor" in carriage.controls);
 
   const chariot = read(AutoMovieArchetypeCart.part({ kind: "chariot" }));
   assert.ok(chariot.sites?.some((site) => site.id === "inside"));
@@ -79,7 +79,7 @@ test("Cart routes wagon, carriage, chariot, limber and rickshaw kinds", () => {
 
   const limber = read(AutoMovieArchetypeCart.part({ kind: "limber" }));
   assert.ok(limber.sites?.some((site) => site.id === "load"));
-  assert.ok(limber.controls?.chest);
+  assert.ok(limber.controls !== null && "chest" in limber.controls);
 
   const rickshaw = read(AutoMovieArchetypeCart.part({ kind: "rickshaw" }));
   assert.ok(rickshaw.sites?.some((site) => site.id === "leftGrip"));

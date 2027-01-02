@@ -350,7 +350,7 @@ export function declareFryingPanPart(
     ...(params.helperHandle !== undefined
       ? [
           {
-            terms: { helperHandleLength: 1, helperHandleWidth: -0.5, helperHandleThickness: -0.5 },
+            terms: { helperHandleLength: 1, helperHandleWidth: -0.5 },
             minimum: 0,
             reason: "The helper loop reaches at least the radius of its rounded end.",
           },

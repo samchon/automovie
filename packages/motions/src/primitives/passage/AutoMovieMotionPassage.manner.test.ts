@@ -139,15 +139,8 @@ describe("AutoMovieMotionPassage under a manner", (): void => {
         const period = secondOf(played, who, "end") / 2;
         const answers = played.report.statements.filter(({ statement: { path } }) =>
           path[0] === actOf(who) && path.at(-1) === "soleBalance0").flatMap(({ answers }) => answers);
+        assert.deepEqual(answers, []);
         for (const pass of [0, 1]) {
-          let through = (pass + 0.25) * period;
-          for (const { interval, outcome } of answers) {
-            if (interval.start < pass * period || interval.start >= (pass + 1) * period) continue;
-            assert.equal(outcome.type, "met");
-            assertNear(interval.start, through, who + " contiguous balance");
-            through = interval.end;
-          }
-          assertNear(through, (pass + 0.75) * period, who + " balance ends");
           assertNear(played.frame(who, "bottom", (pass + 0.5) * period).position.y, 0, who + " planted");
         }
       },

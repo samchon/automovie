@@ -149,6 +149,7 @@ export function declareAtmPart(params: AutoMovieArchetypeAtm.IPartParams = {}): 
     front: AutoMovieArchetypePart.ref("frame", "front"),
     side: AutoMovieArchetypePart.ref("frame", "side"),
     face: AutoMovieArchetypePart.ref("frame", "face"),
+    screen: AutoMovieArchetypePart.ref("frame", "screen"),
   };
   const sites: Record<string, IAutoMoviePartRef> = {
     front: AutoMovieArchetypePart.ref("frame", "front"),
@@ -186,7 +187,6 @@ export function declareAtmPart(params: AutoMovieArchetypeAtm.IPartParams = {}): 
     const x: M = across(column);
     const z: M = keyZ(row);
     const capColor = colors[color] ?? color;
-    const faceSiteName = `${id}Face`;
     const faceSite = AutoMovieArchetypeContact.pad({
       width: keypad.cap,
       depth: keypad.cap,
@@ -194,8 +194,8 @@ export function declareAtmPart(params: AutoMovieArchetypeAtm.IPartParams = {}): 
     });
     const capLeaf = AutoMovieArchetypePart.leaf({
       element: { shape: { type: "box", width: keypad.cap, height: keypad.proud, depth: keypad.cap }, material: "composite", color: capColor, weight: { type: "allocated", share: 1 } },
-      ports: { press: { frame: place([0, mul([0.5, keypad.proud]), 0], [0, -1, 0], [1, 0, 0]), accepts: "base" }, [faceSiteName]: { frame: faceSite.frame, accepts: "support" } },
-      sites: { [faceSiteName]: faceSite },
+      ports: { press: { frame: place([0, mul([0.5, keypad.proud]), 0], [0, -1, 0], [1, 0, 0]), accepts: "base" }, [id]: { frame: faceSite.frame, accepts: "support" } },
+      sites: { [id]: faceSite },
       drawing: KEY_DRAWING,
     });
     const keyAssembly = AutoMovieArchetypePart.assemble({
@@ -205,15 +205,15 @@ export function declareAtmPart(params: AutoMovieArchetypeAtm.IPartParams = {}): 
         cap: AutoMovieArchetypePart.use(capLeaf),
       },
       joins: { cap: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("mount", "press"), AutoMovieArchetypePart.ref("cap", "press")) },
-      ports: { press: AutoMovieArchetypePart.ref("mount", "press"), [faceSiteName]: AutoMovieArchetypePart.ref("cap", faceSiteName) },
-      sites: { [faceSiteName]: AutoMovieArchetypePart.ref("cap", faceSiteName) },
+      ports: { press: AutoMovieArchetypePart.ref("mount", "press"), [id]: AutoMovieArchetypePart.ref("cap", id) },
+      sites: { [id]: AutoMovieArchetypePart.ref("cap", id) },
     });
     framePorts[id] = { frame: place([x, keypad.height, z], [0, -1, 0], [1, 0, 0]), accepts: "support" };
     uses[id] = AutoMovieArchetypePart.use(keyAssembly);
     joins[id] = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("frame", id), AutoMovieArchetypePart.ref(id, "press"), [0, keypad.travel]);
     controls[id] = { joint: id };
-    ports[faceSiteName] = AutoMovieArchetypePart.ref(id, faceSiteName);
-    sites[faceSiteName] = AutoMovieArchetypePart.ref(id, faceSiteName);
+    ports[id] = AutoMovieArchetypePart.ref(id, id);
+    sites[id] = AutoMovieArchetypePart.ref(id, id);
   }
 
   uses.frame = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, bodySites));

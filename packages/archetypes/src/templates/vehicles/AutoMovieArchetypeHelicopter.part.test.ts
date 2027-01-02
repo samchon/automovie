@@ -24,7 +24,7 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
 test("Helicopter declares cabin doors, flight controls, rotors and mass", () => {
   const product = read(AutoMovieArchetypeHelicopter.part());
   for (const id of ["mainRotor", "tailRotor", "cyclicPitch", "cyclicRoll", "leftCollective", "rightCollective", "leftPedal", "rightPedal", "leftFrontDoor", "rightRearDoor"]) {
-    assert.ok(product.controls?.[id], `control ${id}`);
+    assert.ok(product.controls !== null && id in product.controls, `control ${id}`);
   }
   for (const id of ["cabin", "leftFrontSeat", "rightRearSeat", "leftCyclicGrip", "rightCollectiveGrip", "leftSkid", "rightSkid", "tail"]) {
     assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);

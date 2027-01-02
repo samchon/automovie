@@ -188,6 +188,7 @@ export function declareStoragePart(
       ...STORAGE_REFERENCE.bookcase,
       ...STORAGE_REFERENCE[like],
       ...figures,
+      ...options[standard[like]],
       ...options[catalogue ?? standard[like]],
     },
     stated,

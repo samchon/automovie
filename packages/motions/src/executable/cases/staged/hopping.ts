@@ -1,4 +1,4 @@
-import type { IAutoMovieFrameMass, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
@@ -14,15 +14,14 @@ import { promised } from "./promised";
 
 /** The person `a` jumps on the spot in the act `hop`, and what is promised of it. */
 export function hopping({ apex, ...jump }: hopping.IHop): readonly IAutoMovieStagingStatement[] {
-  const mass: IAutoMovieFrameMass = { type: "mass", bodies: ["a"] };
   const above = (part: string) => ({ type: "distance" as const, from: GROUND_TOP, to: onPart("a", part), along: AXES.up });
   return [
     AutoMovieMotionJump.jump({
-      ...jump, id: "hop", location: here(), from: STAGE_START, body: "a", ahead: 0,
+      ...jump, id: "hop", location: here(), from: STAGE_START, body: "a", ahead: 0, apex: limbs.inLegs(apex),
       absorbed: { hips: { y: -0.215, z: -0.15 }, chest: { z: 0.032 } },
       absorbs: 0.3, stands: 0.5,
     }),
-    bodySeen.moved(mass, "hop/takeoff", "hop/air", { least: apex - 0.04, most: apex + 0.04 }, AXES.up),
+    bodySeen.moved(onPart("a"), "hop/takeoff", "hop/air", { least: apex - 0.04, most: apex + 0.04 }, AXES.up),
     ...SIDES.map((side) => promised(`the ${side} foot is in the air`, here(), at("hop/air"), above(`${side}ToePads`), { least: limbs.metre(0.02) })),
   ];
 }

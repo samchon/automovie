@@ -9,6 +9,7 @@ import type {
   IAutoMovieStagingKeys,
   IAutoMovieStagingNumber,
   IAutoMovieStagingPace,
+  IAutoMovieStagingPhasePose,
   IAutoMovieStagingTolerance,
   IAutoMovieStagingValue,
 } from "@automovie/interface";
@@ -142,6 +143,51 @@ export namespace AutoMovieMotionPosture {
           })),
         }),
       ],
+    }));
+  }
+
+  /** A declarative phase-timed animation recipe resolved against the actual rig and support frame. */
+  export interface IPhase
+    extends
+      IAutoMovieMotionStart,
+      Omit<IAutoMovieStagingPhasePose, "from" | "end" | "into"> {}
+
+  /**
+   * Author a phase-timed animation recipe (repeated cycles, moving-support tracking, and
+   * analytic limb chains) as pure declaration data. The general engine resolves stride scaling,
+   * beat moments, support-frame tracking, and closed-form limb fitting against the actual rig.
+   *
+   * @returns The act with `begin`, all emitted beat key moments, and `end`.
+   */
+  export function phase(props: IPhase): IAutoMovieStagingGroup {
+    const {
+      id,
+      location,
+      from,
+      until,
+      body,
+      support,
+      duration,
+      travel,
+      chains,
+      repeat,
+      settle,
+    } = props;
+    return act({ id, location, from, ...(until === undefined ? {} : { until }) }, () => ({
+      moments: [],
+      way: [],
+      phasePose: {
+        body,
+        from: "begin",
+        end: "end",
+        into: "way",
+        ...(support !== undefined ? { support } : {}),
+        duration,
+        ...(travel !== undefined ? { travel } : {}),
+        ...(chains !== undefined ? { chains } : {}),
+        repeat,
+        ...(settle !== undefined ? { settle } : {}),
+      },
     }));
   }
 

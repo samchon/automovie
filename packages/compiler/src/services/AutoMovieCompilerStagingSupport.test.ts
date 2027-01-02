@@ -35,25 +35,22 @@ const plank = (out: number): IAutoMovieStaging => ({
   ],
 });
 
-describe("A body whose contacts do not bear it", (): void => {
-  test("is told in the report by how much and fails the audit, though nobody asks and it has no joint", (): void => {
-    for (const [out, isBorne] of [[0, true], [0.03, true], [0.15, false], [0.25, false]] as const) {
-      const { compiled } = createTrialReader(plank(out));
+describe("A body whose contacts are stated without balance demands", (): void => {
+  test("meets its stated contact and passes the audit without implicit support checks", (): void => {
+    for (const out of [0, 0.03, 0.15, 0.25] as const) {
+      const reader = createTrialReader(plank(out));
+      const { compiled } = reader;
       const { limits, statements } = compiled.report;
       const missed = limits.filter(({ limit }) => limit.field === "support");
-      assert.equal(missed.length, isBorne ? 0 : 1, `${out} m`);
-      const { state, items } = auditStagings([{ success: true, value: compiled }]);
-      assert.equal(state, isBorne ? "passed" : "failed", `${out} m`);
-      // What is stated of it holds all the same, so it is played where it was put.
+      assert.equal(missed.length, 0, `${out} m`);
+      const { state } = auditStagings([{ success: true, value: compiled }]);
+      assert.equal(state, "passed", `${out} m`);
+      // What is stated of it holds, so it is played where it was put without gravity/balance failure.
       assert.ok(statements.every(({ answers }) => answers.every(({ outcome }) => outcome.type === "met")));
-      if (isBorne) continue;
-      const [{ limit, answer }] = missed as [(typeof missed)[number]];
-      assert.equal(limit.body, "plank");
-      assert.deepEqual(answer.interval, compiled.motion.interval);
-      assert.ok(answer.outcome.type === "nearest" && answer.outcome.remains.unit === "m");
-      // The weight acts beyond the edge of the patch by what is missing.
-      assert.ok(Math.abs(answer.outcome.remains.value + (out - 0.05)) <= TRIAL_SETTING.tolerance.distance);
-      assert.deepEqual(items.filter((item) => item.state === "failed").map(({ judged }) => judged.type), ["limit"]);
+      const pose = reader.frame("plank", null, 0.5).position;
+      assert.ok(Math.abs(pose.x - out) <= TRIAL_SETTING.tolerance.distance, `${out} m x=${pose.x}`);
+      assert.ok(Math.abs(pose.y - 1.02) <= TRIAL_SETTING.tolerance.distance, `${out} m y=${pose.y}`);
+      assert.ok(Math.abs(pose.z) <= TRIAL_SETTING.tolerance.distance, `${out} m z=${pose.z}`);
     }
   });
 });

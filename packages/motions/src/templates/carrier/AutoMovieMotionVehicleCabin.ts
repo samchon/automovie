@@ -101,7 +101,7 @@ export namespace AutoMovieMotionVehicleCabin {
       const back = returned(location, at("worked"), returns, own);
       return {
         moments: [after("worked", at("way/goes/end"), 0), back.end],
-        lasting: borne({ bearings, balanced: [] }, at("end")),
+        lasting: borne({ bearings }, at("end")),
         way: [
           AutoMovieMotionPassage.course({ ...goes, id: "goes", location, from: at("begin") }),
           ...drives.map((

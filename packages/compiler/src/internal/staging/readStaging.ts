@@ -14,6 +14,7 @@ export function readStaging(
   includeReport: boolean = true,
 ): IAutoMovieStaging {
   const end = member.field("end")?.value;
+  const gravity = member.field("gravity")?.value;
   const report = includeReport ? member.field("report")?.value : undefined;
   const staging: IAutoMovieCompilerQueryContext.IData<IAutoMovieStaging> = {
     type: "staging",
@@ -21,7 +22,7 @@ export function readStaging(
     bodies: occurrences(member.child("bodies")!),
     statements: occurrences(member.child("statements")!),
     tolerance: member.field("tolerance")!.value,
-    gravity: member.field("gravity")!.value,
+    gravity: gravity ?? { x: 0, y: 0, z: 0 },
     clearance: member.field("clearance")!.value,
     ...(end === undefined ? {} : { end }),
     ...(report === undefined ? {} : { report }),

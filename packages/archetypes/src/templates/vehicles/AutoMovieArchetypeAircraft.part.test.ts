@@ -36,13 +36,19 @@ test("Aircraft declares its default sites, flight controls, couplings, bands and
     assert.ok(product.controls !== null && c in product.controls, `control: ${c}`);
   }
   assert.ok(product.couplings?.some((c) =>
-    c.type === "table" && c.leader.of === "leftYoke" && c.follower.of === "rightYoke",
+    c.type === "table" &&
+    (c.leader.of === "leftYoke" || c.leader.of === "drawn:leftYoke") &&
+    (c.follower.of === "rightYoke" || c.follower.of === "drawn:rightYoke"),
   ), "rightYoke follows leftYoke");
   assert.ok(product.couplings?.some((c) =>
-    c.type === "table" && c.leader.of === "leftColumn" && c.follower.of === "elevator",
+    c.type === "table" &&
+    (c.leader.of === "leftColumn" || c.leader.of === "drawn:leftColumn") &&
+    (c.follower.of === "elevator" || c.follower.of === "drawn:elevator"),
   ), "elevator follows leftColumn");
   assert.ok(product.couplings?.some((c) =>
-    c.type === "table" && c.leader.of === "leftPedal" && c.follower.of === "rudder",
+    c.type === "table" &&
+    (c.leader.of === "leftPedal" || c.leader.of === "drawn:leftPedal") &&
+    (c.follower.of === "rudder" || c.follower.of === "drawn:rudder"),
   ), "rudder follows leftPedal");
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
   assert.ok(part.type === "assembly" && part.uses.drawn?.draw, "uses.drawn carries draw");

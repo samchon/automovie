@@ -120,7 +120,10 @@ function prepareCarry(
     const solved = prepared.success
       ? prepared.value.solve(indices, shifts)
       : prepared;
-    if (solved.success) return (point) => AutoMovieGeometrySolidVector.add(point, solved.value.at(point));
+    if (solved.success) return (point) => {
+      const mapped: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(point, solved.value.at(point));
+      return point[0] === 0 ? [0, mapped[1], mapped[2]] : mapped;
+    };
     refused = true;
     // Only a refused solve needs the closest pair. Record the requested
     // shifts and site names too, since coincident sites can prescribe different motions.

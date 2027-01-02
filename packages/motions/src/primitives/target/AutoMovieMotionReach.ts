@@ -108,7 +108,7 @@ export namespace AutoMovieMotionReach {
   /**
    * Bring an end to a target.
    *
-   * It is a wish and no hold, so it gives way to contacts and balance, and what is
+   * It is a wish and no hold, so it gives way to contacts, and what is
    * missing is reported.
    *
    * @returns The moments `begin` and `arrival`, plus `end` for a finite stay.

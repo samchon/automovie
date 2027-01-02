@@ -38,6 +38,7 @@ export function evaluateGroups(
       slots,
       bucketStart,
       invBucketWidth,
+      invUniformStep = 0,
     } = groups[g]!;
     const last: number = times.length - 1;
     const t0: number = times[0]!;
@@ -69,65 +70,107 @@ export function evaluateGroups(
         : 0;
       // Individual pieces can have finite durations even when their sum overflows.
       const shift: number = pass === 0 ? 0 : pass * passLength;
-      // Reject distant hints using the index before reading any cursor knots.
-      let low: number = 0;
-      let high: number = last;
-      if (invBucketWidth > 0) {
-        const local: number = second - shift - t0;
-        let b: number = Math.floor(local * invBucketWidth);
-        if (b < 0) b = 0;
-        else if (b >= last) b = last - 1;
-        low = bucketStart[b]!;
-        high = Math.min(last, bucketStart[b + 1]! + 1);
-      }
+      let pieceStart: number = 0;
+      let havePieceStart: boolean = false;
       let found: number = -1;
-      if (cursor !== undefined) {
-        const c: number = cursor[clock]!;
-        if (c >= low && c < high) {
-          const cStart: number = times[c]! + shift;
-          const cEnd: number = times[c + 1]! + shift;
-          if (
-            isLeft ? cStart < second && second <= cEnd : cStart <= second && second < cEnd
-          )
-            found = c;
-          else if (c > 0 && (isLeft ? second <= cStart : second < cStart)) {
-            const previous: number = times[c - 1]! + shift;
-            if (isLeft ? previous < second : previous <= second) found = c - 1;
-          } else if (c + 1 < last) {
-            const nEnd: number = times[c + 2]! + shift;
-            if (
-              isLeft ? cEnd < second && second <= nEnd : cEnd <= second && second < nEnd
-            )
-              found = c + 1;
+      if (invUniformStep > 0) {
+        // Checked O(1) uniform-clock arithmetic piece indexing.
+        let p: number = Math.floor((second - shift - t0) * invUniformStep);
+        if (p < 0) p = 0;
+        else if (p >= last) p = last - 1;
+        const pStart: number = times[p]! + shift;
+        const pEnd: number = times[p + 1]! + shift;
+        if (isLeft ? pStart < second && second <= pEnd : pStart <= second && second < pEnd) {
+          found = p;
+          pieceStart = pStart;
+          havePieceStart = true;
+        } else if (p > 0 && (isLeft ? second <= pStart : second < pStart)) {
+          const prevStart: number = times[p - 1]! + shift;
+          if (isLeft ? prevStart < second : prevStart <= second) {
+            found = p - 1;
+            pieceStart = prevStart;
+            havePieceStart = true;
+          }
+        } else if (p + 1 < last) {
+          const nextEnd: number = times[p + 2]! + shift;
+          if (isLeft ? pEnd < second && second <= nextEnd : pEnd <= second && second < nextEnd) {
+            found = p + 1;
+            pieceStart = pEnd;
+            havePieceStart = true;
           }
         }
       }
       if (found >= 0) {
         piece = found;
       } else {
+        // Reject distant hints using the index before reading any cursor knots.
+        let low: number = 0;
+        let high: number = last;
         if (invBucketWidth > 0) {
-          // Guard boundary rounding against shift/bucket edge.
-          if (
-            low > 0 &&
-            (isLeft ? times[low]! + shift >= second : times[low]! + shift > second)
-          )
-            low = 0;
-          if (
-            high < last &&
-            (isLeft ? times[high]! + shift < second : times[high]! + shift <= second)
-          )
-            high = last;
+          const local: number = second - shift - t0;
+          let b: number = Math.floor(local * invBucketWidth);
+          if (b < 0) b = 0;
+          else if (b >= last) b = last - 1;
+          low = bucketStart[b]!;
+          high = Math.min(last, bucketStart[b + 1]! + 1);
         }
-        while (high - low > 1) {
-          const middle: number = low + Math.floor((high - low) / 2);
-          const midSecond: number = times[middle]! + shift;
-          if (isLeft ? midSecond < second : midSecond <= second) low = middle;
-          else high = middle;
+        if (cursor !== undefined) {
+          const c: number = cursor[clock]!;
+          if (c >= low && c < high) {
+            const cStart: number = times[c]! + shift;
+            const cEnd: number = times[c + 1]! + shift;
+            if (
+              isLeft ? cStart < second && second <= cEnd : cStart <= second && second < cEnd
+            ) {
+              found = c;
+              pieceStart = cStart;
+              havePieceStart = true;
+            } else if (c > 0 && (isLeft ? second <= cStart : second < cStart)) {
+              const previous: number = times[c - 1]! + shift;
+              if (isLeft ? previous < second : previous <= second) {
+                found = c - 1;
+                pieceStart = previous;
+                havePieceStart = true;
+              }
+            } else if (c + 1 < last) {
+              const nEnd: number = times[c + 2]! + shift;
+              if (
+                isLeft ? cEnd < second && second <= nEnd : cEnd <= second && second < nEnd
+              ) {
+                found = c + 1;
+                pieceStart = cEnd;
+                havePieceStart = true;
+              }
+            }
+          }
         }
-        piece = low;
+        if (found >= 0) {
+          piece = found;
+        } else {
+          if (invBucketWidth > 0) {
+            // Guard boundary rounding against shift/bucket edge.
+            if (
+              low > 0 &&
+              (isLeft ? times[low]! + shift >= second : times[low]! + shift > second)
+            )
+              low = 0;
+            if (
+              high < last &&
+              (isLeft ? times[high]! + shift < second : times[high]! + shift <= second)
+            )
+              high = last;
+          }
+          while (high - low > 1) {
+            const middle: number = low + Math.floor((high - low) / 2);
+            const midSecond: number = times[middle]! + shift;
+            if (isLeft ? midSecond < second : midSecond <= second) low = middle;
+            else high = middle;
+          }
+          piece = low;
+        }
       }
       if (cursor !== undefined) cursor[clock] = piece;
-      const pieceStart: number = times[piece]! + shift;
+      if (!havePieceStart) pieceStart = times[piece]! + shift;
       seconds = second > pieceStart ? second - pieceStart : 0;
     }
 

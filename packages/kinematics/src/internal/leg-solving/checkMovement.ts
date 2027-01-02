@@ -10,7 +10,6 @@ import type { IMovedFrame } from "../frame-adding/IMovedFrame";
 import { balancedLook } from "../least-work/balancedLook";
 import { simulatedIn } from "../loose-running/simulatedIn";
 import { trackLoose } from "../loose-running/trackLoose";
-import { forcesOfPhases } from "../outside-influence/forcesOfPhases";
 import { silenceStatements } from "../staging-opening/silenceStatements";
 import { strikesAt } from "../strike-resolving/strikesAt";
 import { followWays } from "../way-playing/followWays";
@@ -58,9 +57,7 @@ export function checkMovement(
     ...ways.value.map((one) => one.wanted),
     ...moved.flatMap((one) => one.wanted),
   ];
-  const forces: ILook["forces"] = alike?.outside === outside
-    ? alike.forces
-    : forcesOfPhases(timed, outside);
+  const forces: ILook["forces"] = [];
   const told: Parameters<ITimed["passes"]["tell"]>[] = [];
   const followed: ILook["followed"] = trackLoose(
     { ...timed, passes: { ...passes, tell: (...one) => told.push(one) } },
@@ -114,7 +111,7 @@ export function checkMovement(
       ),
       interval,
       last,
-      ...(skipSupports && { skipSupports }),
+      skipSupports,
     },
   );
   if (!checked.success) return checked;

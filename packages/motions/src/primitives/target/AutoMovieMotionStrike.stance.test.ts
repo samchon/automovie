@@ -122,10 +122,12 @@ test.each([0.52, 1.42])("the kick uses the initial hoof in world axes at height 
     },
   });
   const { goals: [back, hit] } = parts(hoofStrike(target), "horse", 0.2);
+  const shared = { ...target, shared: "@Strike/target" };
   assert.ok(back?.type === "goal" && back.aim.type === "frame" && back.aim.in.type === "offset");
-  assert.deepEqual(back.aim.in.from, { type: "held", frame: target, at: CONTACT });
+  assert.deepEqual(back.aim.in.from, { type: "held", frame: shared, at: CONTACT });
   assert.ok(hit?.type === "goal" && hit.aim.type === "frame");
-  assert.equal(hit.aim.in, target);
+  assert.deepEqual(hit.aim.in, shared);
+  assert.equal(back.aim.in.from.frame, hit.aim.in);
 });
 
 test("the hind hoof approaches backwards at 4 m/s while three hooves keep all six axes", (): void => {
@@ -139,20 +141,21 @@ test("the hind hoof approaches backwards at 4 m/s while three hooves keep all si
   })));
   const frame = onPart("horse", "leftHind");
   const when = { type: "moment", at: CONTACT };
+  const sharedTarget = { ...worldAt(target), shared: "@Strike/target" };
   assert.deepEqual(goals, [
     {
       type: "goal", id: "back", when: { type: "moment", at: at("@Strike/turn") }, approach: { from: at("@Strike/begin") },
       aim: {
         type: "frame", frame, hold: HOLD,
         in: {
-          type: "offset", from: { type: "held", frame: worldAt(target), at: CONTACT },
+          type: "offset", from: { type: "held", frame: sharedTarget, at: CONTACT },
           by: { position: ZERO, rotation: LEVEL }, shift: { ...ZERO, z: 0.4 },
         },
       },
     },
     {
       type: "goal", id: "arrives", when, approach: { from: at("@Strike/turn") },
-      aim: { type: "frame", frame, in: worldAt(target), hold: HOLD },
+      aim: { type: "frame", frame, in: sharedTarget, hold: HOLD },
     },
     {
       type: "goal", id: "speed", when,
@@ -162,7 +165,7 @@ test("the hind hoof approaches backwards at 4 m/s while three hooves keep all si
           type: "rate", of: {
             type: "distance", to: frame, along: { ...ZERO, z: 1 },
             from: {
-              type: "offset", from: worldAt(target),
+              type: "offset", from: sharedTarget,
               by: { position: ZERO, rotation: { ...LEVEL, align: { ahead: { ...ZERO, z: -1 } } } },
             },
           },

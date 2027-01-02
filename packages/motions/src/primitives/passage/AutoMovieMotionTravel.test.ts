@@ -13,7 +13,6 @@ import { during } from "../../internal/statement/during";
 import { onPart } from "../../internal/statement/onPart";
 import { stated } from "../../internal/statement/stated";
 import { sum } from "../../internal/statement/sum";
-import { STAGE_GRAVITY } from "../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertEventOrder } from "../../internal/test/staging/assertEventOrder";
 import { assertMissed } from "../../internal/test/staging/assertMissed";
@@ -458,26 +457,45 @@ describe("Bodies that travel, follow and are towed", (): void => {
     assertMissed(impossible, "m", "pinned/way/holds", "stuck/way/goes");
   });
 
-  test("go leans so that weight and turning press straight into its floor, with the stated velocities", (): void => {
-    // The one cubic through both marks with their velocities is x = t³ / 2, z = 2 t, so it is pulled aside by 3 t m/s².
+  test("go banks with authored yaw, roll and angular rate on keyed marks without gravity", (): void => {
+    // Circular arc: radius 10 m, 90 deg over 2 s, constant bank -25 deg.
+    const radius = 10;
+    const degrees = 90;
+    const seconds = 2;
+    const roll = -25;
+    const speed = radius * degrees * AutoMovieGeometryQuaternion.DEG2RAD / seconds;
+    const yawRate = degrees / seconds;
+    const marks = [0, 1, 2, 3, 4].map((index) => {
+      const share = index / 4;
+      const angle = degrees * share * AutoMovieGeometryQuaternion.DEG2RAD;
+      const sine = AutoMovieGeometryMath.sin(angle);
+      const cosine = AutoMovieGeometryMath.cos(angle);
+      return {
+        at: seconds * share,
+        x: radius * (1 - cosine),
+        y: 0,
+        z: radius * sine,
+        velocity: { x: speed * sine, y: 0, z: speed * cosine },
+        yaw: degrees * share,
+        roll,
+        rate: { x: 0, y: yawRate, z: 0 },
+      };
+    });
     const played = playActs({
-      seconds: 1.5,
+      seconds,
       bodies: [{ id: "craft", rig: CRAFT, start: { in: { type: "world" }, place: { position: ORIGIN, rotation: STILL } } }],
       statements: [AutoMovieMotionTravel.go({
-        id: "turns", from: STAGE_START, body: "craft", frame: onPart("craft"), faces: "leans", lasts: null,
-        marks: [{ at: 0, velocity: { x: 0, y: 0, z: 2 } }, { at: 1.5, x: 1.6875, z: 3, velocity: { x: 3.375, y: 0, z: 2 } }],
+        id: "turns", from: STAGE_START, body: "craft", frame: onPart("craft"), faces: "keyed", lasts: null,
+        marks: [marks[0]!, marks[1]!, ...marks.slice(2)],
       })],
     });
-    for (const second of [0.25, 0.75, 1.25]) {
+    for (const second of [0.25, 0.75, 1.25, 1.75]) {
+      const share = second / seconds;
+      const angle = degrees * share * AutoMovieGeometryQuaternion.DEG2RAD;
       const { position, rotation } = played.frame("craft", null, second);
-      assertNear(distanceOf(position, { x: second * second * second / 2, y: 0, z: 2 * second }), 0, `on the way at ${second}`);
-      const press = AutoMovieGeometryMath.hypot(3 * second, STAGE_GRAVITY);
-      const floor = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
-      assertNear(distanceOf(floor, { x: 3 * second / press, y: STAGE_GRAVITY / press, z: 0 }), 0, `banked at ${second}`, AutoMovieGeometryMath.sin(Math.PI / 180));
-      // It leans by the least turn, so its nose leaves the way by no more than that lean.
-      const ahead = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 });
-      const speed = AutoMovieGeometryMath.hypot(1.5 * second * second, 2);
-      assert.ok((ahead.x * 1.5 * second * second + ahead.z * 2) / speed >= STAGE_GRAVITY / press - 1e-3, `looks along the way at ${second}`);
+      assertNear(distanceOf(position, { x: radius * (1 - AutoMovieGeometryMath.cos(angle)), y: 0, z: radius * AutoMovieGeometryMath.sin(angle) }), 0, `on the arc at ${second}`, 0.002);
+      const expected = AutoMovieGeometryQuaternion.multiply(rotatedBy("y", degrees * share), rotatedBy("z", roll));
+      assertNear(AutoMovieGeometryQuaternion.angle(rotation, expected) / AutoMovieGeometryQuaternion.DEG2RAD, 0, `banked attitude at ${second}`, 0.5);
     }
   });
 

@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IRootCurves } from "../curve-writing/IRootCurves";
-import { boundRow } from "../curve-writing/boundRow";
 import { fitMotion } from "../curve-writing/fitMotion";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IMoving } from "../frame-moving/IMoving";
@@ -25,6 +24,7 @@ import { frameMotion } from "../frame-moving/frameMotion";
 import { invertMotion } from "../frame-moving/invertMotion";
 import { relativeMotion } from "../frame-moving/relativeMotion";
 import { frameBends } from "../frame-owners/frameBends";
+import { SHORTER } from "../least-work/SHORTER";
 import { boundAim } from "../least-work/boundAim";
 import { multiplyVariation } from "../least-work/multiplyVariation";
 import { seenRates } from "../least-work/seenRates";
@@ -93,14 +93,21 @@ export function trackEdge(
   ];
   const [from, toward] = ends.map((end) => rigidFrameLink(end)) as [ReturnType<typeof rigidFrameLink>, ReturnType<typeof rigidFrameLink>];
   const isOneLink: boolean = from !== null && toward !== null && from.body === toward.body && from.link === toward.link;
-  /** The edge is turned beside its first end as an axis is that is aimed at the second one. */
-  const rates = ({ start, end }: IAutoMovieMotionInterval): RateBound => {
+  /** The edge goes with its first end, and turns beside it as an axis aimed at the second one. */
+  const bound = (
+    kind: "place" | "attitude",
+    start: number,
+    end: number,
+  ): Float64Array | null => {
     const near: RateBound = one?.rates(start, end) ?? null;
-    if (isOneLink || near === null) return near;
+    if (near === null) return null;
+    if (near === "shorter") return SHORTER;
+    if (kind === "place") return near.place;
+    if (isOneLink) return near.turn;
     const far: RateBound = other?.rates(start, end) ?? null;
     const position: IAutoMovieVector3 | undefined = seen.get(start);
     if (far === null || position === undefined) return null;
-    if (near === "shorter" || far === "shorter") return "shorter";
+    if (far === "shorter") return SHORTER;
     const aimed: RateBound = boundAim(
       { axis: begin },
       standRates(0),
@@ -108,9 +115,9 @@ export function trackEdge(
       { from: WORLD.at, toward: { ...WORLD.at, position } },
       end - start,
     );
-    return aimed === null || aimed === "shorter"
-      ? aimed
-      : { place: near.place, turn: multiplyVariation(near.turn, aimed.turn) };
+    if (aimed === null) return null;
+    if (aimed === "shorter") return SHORTER;
+    return multiplyVariation(near.turn, aimed.turn);
   };
 
   let apart: number = 0;
@@ -119,7 +126,7 @@ export function trackEdge(
     bends: frameBends(staging, timed.schedule.seconds, pieces, ends, interval, [
       ...(one?.knots ?? []), ...(other?.knots ?? []), ...requestedInstants(timed.passes),
     ]),
-    bound: boundRow(rates),
+    bound,
     read: (second, side) => {
       const now: ReturnType<typeof read> = read(second, side);
       if (!now.success) return now;

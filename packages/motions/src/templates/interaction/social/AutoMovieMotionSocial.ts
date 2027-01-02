@@ -72,7 +72,7 @@ export namespace AutoMovieMotionSocial {
     return act(
       props,
       (
-        { hook, stamp, stamps, presses, bearings, balanced, until: _, ...offer },
+        { hook, stamp, stamps, presses, bearings, balanced: _balanced, until: _, ...offer },
       ) => ({
         moments: [
           after("contact", at("way/hooks/contact"), 0),
@@ -80,7 +80,7 @@ export namespace AutoMovieMotionSocial {
           after("leaves", at("way/stamps/end"), 0),
           after("end", at("way/hooks/end"), 0),
         ],
-        lasting: borne({ bearings, balanced }, at("end")),
+        lasting: borne({ bearings }, at("end")),
         way: [
           AutoMovieMotionExchange.handshake({
             ...offer,

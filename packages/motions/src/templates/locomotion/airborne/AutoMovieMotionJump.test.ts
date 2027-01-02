@@ -47,15 +47,17 @@ const ONE = {
   step: { free: "left", z: 0.4, loads: 0.35, passes: 0.18, plants: 0.17, lift: 0.11, landingShare: 0.45, airBends: { hip: 90, knee: 90 } },
 } as const;
 
-test("a one-foot jump shifts mass over the bearing feet and bends the airborne leg against the hips", (): void => {
+test("a one-foot jump shifts hips over the bearing feet and bends the airborne leg against the hips", (): void => {
   const group = AutoMovieMotionJump.jump(ONE);
   const way = group.statements.find((statement) => statement.type === "group" && statement.id === "way")!;
   assert.equal(way.type, "group");
   const goals = way.statements.filter((statement) => statement.type === "goal");
   const atMoment = (name: string) => goals.filter(({ when }) => when.type === "moment" && when.at.type === "instant" && when.at.id === `@Passage/${name}`);
-  // Loads and plants place the body's mass frame over the bearing contacts, not hips.
-  assert.ok(atMoment("loads").some(({ aim }) => aim.type === "frame" && aim.frame.type === "mass"));
-  assert.ok(atMoment("plants").some(({ aim }) => aim.type === "frame" && aim.frame.type === "mass"));
+  // Loads and plants place the hips frame over the bearing contacts (zero mass or support-balance goals).
+  assert.ok(atMoment("loads").some(({ aim }) => aim.type === "frame" && aim.frame.type === "body" && aim.frame.frame === undefined));
+  assert.ok(atMoment("plants").some(({ aim }) => aim.type === "frame" && aim.frame.type === "body" && aim.frame.frame === undefined));
+  assert.equal(goals.some(({ aim }) => aim.type === "frame" && aim.frame.type === "mass"), false);
+  assert.equal(goals.some(({ aim }) => aim.type === "measure" && aim.measure.type === "support"), false);
   // At `air`, the free leg is declared by joint bends rather than a ground-frame height.
   const air = atMoment("air");
   assert.ok(air.some(({ aim }) => aim.type === "measure" && aim.measure.type === "coordinate" && aim.measure.coordinate.of === "leftUpperLeg"));
@@ -96,9 +98,10 @@ test("a two-foot jump omits step moments and airborne free-leg bends, and applie
   const way = group.statements.find((statement) => statement.type === "group" && statement.id === "way")!;
   assert.equal(way.type, "group");
   const goals = way.statements.filter((statement) => statement.type === "goal");
-  // No free-leg bends at `air` when jumping off both feet.
+  // No free-leg bends at `air` when jumping off both feet; root holds authored apex height independent of flight duration.
   const air = goals.filter(({ when }) => when.type === "moment" && when.at.type === "instant" && when.at.id === "@Passage/air");
-  assert.equal(air.length, 0);
+  assert.equal(air.filter(({ aim }) => aim.type === "measure" && aim.measure.type === "coordinate").length, 0);
+  assert.equal(air.filter(({ aim }) => aim.type === "frame" && aim.frame.type === "body" && aim.frame.frame === undefined).length, 1);
   // Non-zero turns produce a frame goal at `land` approaching from `takeoff`.
   const turnGoal = goals.find(({ when, aim }) =>
     when.type === "moment" && when.at.type === "instant" && when.at.id === "@Passage/land" && aim.type === "frame" && aim.turns !== undefined);
@@ -109,11 +112,36 @@ test("a two-foot jump omits step moments and airborne free-leg bends, and applie
   }
 });
 
-test("the free toes keep the share of the mass that the landing foot does not take, and a drawn step or share is one for all its places", (): void => {
+test("authored apex height and flight duration vary independently with zero gravity coupling", (): void => {
+  const airRoot = (input: AutoMovieMotionJump.IJump) => {
+    const group = AutoMovieMotionJump.jump(input);
+    const clock = secondsOf(group);
+    const root = courseGoals(group, "a").frame("air");
+    assert.ok(root.hold?.y?.type === "held");
+    return {
+      flight: clock("land") - clock("takeoff"),
+      airMid: clock("air") - clock("takeoff"),
+      apexY: root.hold.y.value,
+    };
+  };
+  const base = airRoot({ ...BOTH, apex: 0.3, flight: 0.4 });
+  const higher = airRoot({ ...BOTH, apex: 0.55, flight: 0.4 });
+  const longer = airRoot({ ...BOTH, apex: 0.3, flight: 0.8 });
+  // Changing apex with flight fixed leaves airtime unchanged and moves the authored apex height.
+  assertNear(higher.flight, base.flight, "fixed flight", 1e-9);
+  assertNear(higher.airMid, base.airMid, "fixed midpoint", 1e-9);
+  assert.notDeepEqual(higher.apexY, base.apexY);
+  // Changing flight with apex fixed moves airtime and leaves the authored apex height unchanged.
+  assertNear(longer.flight, 0.8, "changed flight", 1e-9);
+  assertNear(longer.airMid, 0.4, "changed midpoint", 1e-9);
+  assert.deepEqual(longer.apexY, base.apexY);
+});
+
+test("the free toes keep the share of the hip centering that the landing foot does not take, and a drawn step or share is one for all its places", (): void => {
   const jump = (step: Partial<AutoMovieMotionJump.IStep>, ahead: AutoMovieMotionJump.IJump["ahead"]) =>
     AutoMovieMotionJump.jump({ ...ONE, ahead, step: { ...ONE.step, ...step } });
   const plants = courseGoals(jump({}, 0.5), "a").at("plants").flatMap(({ aim }) =>
-    aim.type === "frame" && aim.frame.type === "mass" && aim.in.type === "between" ? [aim.in.members] : []);
+    aim.type === "frame" && aim.frame.type === "body" && aim.in.type === "between" ? [aim.in.members] : []);
   assert.deepEqual(plants.map((members) => members.map(({ frame, weight }) => [frame, numberOf(weight)])), [
     [[facing(onPart("a", "leftToePads")), 0.55], [facing(onPart("a", "rightSole")), 0.45]],
   ]);

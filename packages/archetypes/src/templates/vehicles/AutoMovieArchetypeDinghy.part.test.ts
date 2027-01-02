@@ -21,7 +21,7 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
 test("Dinghy declares full sailing rig, controls, sites and ports", () => {
   const product = read(AutoMovieArchetypeDinghy.part());
   for (const id of ["boom", "jib", "daggerboard", "rudder", "extensionSwing", "extensionLift", "sheetSwing", "sheetLift"]) {
-    assert.ok(product.controls?.[id], `control ${id}`);
+    assert.ok(product.controls !== null && id in product.controls, `control ${id}`);
   }
   for (const id of ["helmTop", "crewTop", "sheetBlock", "clew", "tillerEnd", "tiller", "mainSheet"]) {
     assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);

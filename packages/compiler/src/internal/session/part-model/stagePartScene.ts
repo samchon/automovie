@@ -207,8 +207,8 @@ export function stagePartScene(
             const ownRootScale: number | undefined = rootUse?.scale;
             if (
               ownRootScale !== undefined &&
-              Number.isFinite(ownRootScale) &&
-              ownRootScale > 0
+              ownRootScale > 0 &&
+              ownRootScale < Infinity
             ) {
               if (
                 Math.abs(ownRootScale - replacedScale) >
@@ -248,27 +248,16 @@ export function stagePartScene(
             ? { given: { values: {}, units: {}, scale: appliedScale } }
             : {}),
         };
-        const compiled = queries.compile(
-          context,
-          compileInput,
-          appliedScale === 1 ? "omit" : "model",
-        );
+        // Animation part-scene compilation needs only pure geometric rigs — never mass,
+        // inertia, or vessel fill measurements — at both unit and scaled occurrences.
+        const compiled = queries.compile(context, compileInput, "omit");
         known.set(key, compiled.value);
-        const fills = appliedScale !== 1 && compiled.value?.scene.outputs?.some(
-          ({ to }) =>
-            to.type === "fill" &&
-            (to.density !== undefined || to.mass !== undefined),
-        )
-          ? queries.fills(context, compileInput)
-          : undefined;
-        // Filling already reports the model compilation, before its own measurements.
-        const source = fills ?? compiled;
-        if (!source.success) errors.push(...source.errors);
-        if (source.warnings) told.push(...source.warnings);
+        if (!compiled.success) errors.push(...compiled.errors);
+        if (compiled.warnings) told.push(...compiled.warnings);
         if (compiled.value !== null) {
           compiledByBody.set(id, compiled.value);
           if (appliedScale !== 1) {
-            const madeRig = queries.rig(context, compiled.value, fills?.value ?? []);
+            const madeRig = queries.rig(context, compiled.value, []);
             if (!madeRig.success) errors.push(...madeRig.errors);
             if (madeRig.warnings) told.push(...madeRig.warnings);
             knownScaledRigs.set(key, madeRig.value);

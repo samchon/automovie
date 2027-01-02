@@ -22,7 +22,7 @@ const STRIDE = { still: 0.2, loads: 0.3, swings: 0.4, bears: 0.3, sinks: 0.08, s
 const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 const [LEFT, RIGHT] = [["leftHeel", "leftToePads"], ["rightHeel", "rightToePads"]] as const;
 
-test("who stands still keeps both feet, and the weight only where nothing else bears the body", (): void => {
+test("who stands still keeps both feet and emits no support-balance goals", (): void => {
   const still = (balanced: boolean) => readSupports(AutoMovieMotionStance.still({ ...START, id: "waits", lasts: 0.8, balanced }), "a");
   const weighs = ({ way }: readSupports.ISupports): number =>
     way.statements.filter((one) => one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "support").length;
@@ -31,7 +31,7 @@ test("who stands still keeps both feet, and the weight only where nothing else b
     assert.deepEqual(stands.beats, ["begin", "contact", "end"]);
     assert.deepEqual(stands.sites("contact"), FEET);
     assert.equal(stands.delay("end"), 0.8);
-    assert.equal(weighs(stands), balanced ? 1 : 0);
+    assert.equal(weighs(stands), 0);
   }
 });
 
@@ -98,7 +98,7 @@ test("a foot passes at the stated height into a stance and on a step, and the hi
     for (const [id, share] of [["named0At3", landingShare], ["named0At4", STRIDE.share]] as const) {
       const { aim } = findStatement(step, "way/" + id, "goal");
       assert.ok(aim.type === "frame" && aim.in.type === "between");
-      assert.deepEqual(aim.frame, { type: "mass", bodies: ["a"] });
+      assert.deepEqual(aim.frame, onPart("a"));
       const [back, front] = aim.in.members;
       assert.deepEqual(back!.frame, facing(onPart("a", "leftToePads")));
       assert.deepEqual(front!.frame, facing(onPart("a", "rightSole")));
@@ -302,7 +302,7 @@ test.each(["left", "right"] as const)("the %s heel share changes the load withou
     assert.deepEqual(goes.sites("over"), [other + "Heel", other + "ToePads", side + "Heel"].sort());
     const { aim } = findStatement(goes.way, "named0At1", "goal");
     assert.ok(aim.type === "frame" && aim.in.type === "between");
-    assert.deepEqual(aim.frame, { type: "mass", bodies: ["a"] });
+    assert.deepEqual(aim.frame, onPart("a"));
     const [foot, heel] = aim.in.members;
     assert.deepEqual(foot!.frame, facing(onPart("a", other + "Sole")));
     assert.deepEqual(heel!.frame, facing(onPart("a", side + "Heel")));

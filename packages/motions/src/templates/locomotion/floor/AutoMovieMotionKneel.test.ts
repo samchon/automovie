@@ -95,14 +95,14 @@ test("a crouch has a beat for its rest and its rise only where they are asked fo
   assert.deepEqual(["lowest", "kept", "stood"].map(rises.delay), [0.6, 0.3, 0.7]);
 });
 
-test("both feet apart share the mass by the form, and a drawn form or lean is one on the way down and up", (): void => {
+test("both feet apart share hip centering by the form, and a drawn form or lean is one on the way down and up", (): void => {
   const kneel = (form: AutoMovieMotionKneel.IKneel["form"], leans: AutoMovieMotionKneel.IKneel["leans"]) => AutoMovieMotionKneel.kneel({
     ...WHO, ...STAYS, id: "kneels", side: "right", on: "both", form, leans, rises: true,
     seconds: { ...SHIFTS, step: 0.4, lower: 0.5, settle: 0.3, hold: 0 },
   });
   const { at: goalsAt } = courseGoals(kneel({ ...FORM, share: 0.4 }, 12), "a");
   for (const beat of ["back", "up"])
-    assert.deepEqual(goalsAt(beat).flatMap(({ aim }) => aim.type === "frame" && aim.frame.type === "mass" && aim.in.type === "between"
+    assert.deepEqual(goalsAt(beat).flatMap(({ aim }) => aim.type === "frame" && aim.frame.type === "body" && aim.in.type === "between"
       ? [aim.in.members.map(({ frame, weight }) => [frame, numberOf(weight)])] : []),
     [[[facing(onPart("a", "leftSole")), 0.6], [facing(onPart("a", "rightToePads")), 0.4]]], beat);
   const drawn = kneel({ back: drawnAbout(0.95), steps: drawnAbout(0.065), follows: drawnAbout(0.16), share: drawnAbout(0.4) }, drawnAbout(12));

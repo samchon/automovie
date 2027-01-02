@@ -48,10 +48,11 @@ export function checkStatement(
         warnEmptyPredicates(report, [...segments, "at", "that"], statement.at.that);
       break;
     case "base": {
-      const { keys, root, correction, body } = statement;
+      const { keys, root, phasePose, correction, body } = statement;
       if (
         keys.every(({ values }): boolean => values.length === 0) &&
-        root === undefined
+        root === undefined &&
+        phasePose === undefined
       )
         missing(["keys"], "A key with a value at least, or a root", "The base states no value.");
       if (root?.keys.length === 0)

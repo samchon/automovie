@@ -24,7 +24,7 @@ test("Chariot declares platform inside, rim edge, pole coupling and rolling whee
     assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
   }
   for (const id of ["leftSpin", "rightSpin"]) {
-    assert.ok(product.controls?.[id], `control ${id}`);
+    assert.ok(product.controls !== null && id in product.controls, `control ${id}`);
     assert.ok(product.ports?.[`${id}Mark`], `${id}Mark`);
   }
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");

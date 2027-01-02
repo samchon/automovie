@@ -26,8 +26,8 @@ test("Pram declares default swivel wheels, spoked rolling bands, sites and mass"
   for (const wheel of ["frontLeftSpin", "frontRightSpin", "backLeftSpin", "backRightSpin"]) {
     assert.ok(product.ports?.[`${wheel}Mark`], `${wheel}Mark`);
   }
-  assert.ok(product.controls?.frontLeftSwivel, "frontLeftSwivel");
-  assert.ok(product.controls?.frontRightSwivel, "frontRightSwivel");
+  assert.ok(product.controls !== null && "frontLeftSwivel" in product.controls, "frontLeftSwivel");
+  assert.ok(product.controls !== null && "frontRightSwivel" in product.controls, "frontRightSwivel");
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
 
@@ -44,9 +44,9 @@ test("Pram supports folding hood and parking brake options", () => {
     spokes: 6,
   }));
   assert.ok(product.ports?.hoodEdge, "hoodEdge");
-  assert.ok(product.controls?.hood, "hood control");
-  assert.ok(product.controls?.hoodFold, "hoodFold control");
-  assert.ok(product.controls?.brake, "brake control");
+  assert.ok(product.controls !== null && "hood" in product.controls, "hood control");
+  assert.ok(product.controls !== null && "hoodFold" in product.controls, "hoodFold control");
+  assert.ok(product.controls !== null && "brake" in product.controls, "brake control");
   assert.ok(product.sites?.some((site) => site.id === "brakePedal"), "brakePedal site");
 });
 

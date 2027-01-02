@@ -192,6 +192,57 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
         record({ at: moment, place: { type: "transform", axes: "in" } }),
       ),
     }),
+    phasePose: record({
+      support: frame,
+      chains: list(
+        record({
+          upper: value,
+          bend: value,
+          end: value,
+          pole: record({ x: number(), y: number(), z: number() }),
+          sites: value,
+        }),
+      ),
+      keys: list(
+        record({
+          name: value,
+          at: moment,
+          beatDuration: number(above0),
+          stationStart: number(),
+          advanceUnit: number(),
+          root: record({
+            progress: number(),
+            offset: record({ x: number(), y: number(), z: number() }),
+            yaw: number(),
+            pitch: number(),
+            roll: number(),
+          }),
+          channels: list(
+            record({
+              of: value,
+              axis: value,
+              value: number(),
+              slope: number(),
+              relative: value,
+            }),
+          ),
+          targets: list(
+            record({
+              chain: value,
+              site: value,
+              mode: value,
+              progress: number(),
+              offset: record({ x: number(), y: number(), z: number() }),
+              lift: number(),
+              pitch: number(),
+              roll: number(),
+              yaw: number(),
+            }),
+          ),
+        }),
+      ),
+      writesRoot: value,
+    }),
     pace,
     symmetry: value,
     ramp: { type: "until", bounds: least0 },

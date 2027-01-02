@@ -1,5 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieStaging } from "@automovie/interface";
+import type { IAutoMovieStaging, IAutoMovieStagingPhasePose } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { SDK_MISS } from "./SDK_MISS.ts";
@@ -54,23 +54,31 @@ export function walkPlantCases() {
   }
 }
 
-/** Only the straight closing fixture admits zero yaw at all four landings. */
+/** Zero authored root yaw at landing keys so the straight closing fixture holds zero yaw at landings. */
 function holdLandings(stage: IAutoMovieStaging, id: string): IAutoMovieStaging {
-  const changed: string[] = [];
+  let zeroed = 0;
+  const zeroBeatLandYaw = (beat: IAutoMovieStagingPhasePose.IBeat): IAutoMovieStagingPhasePose.IBeat => ({
+    ...beat,
+    keys: beat.keys.map((key) => {
+      if (key.name !== "land" || key.root?.yaw === undefined) return key;
+      ++zeroed;
+      return { ...key, root: { ...key.root, yaw: 0 } };
+    }) as unknown as typeof beat.keys,
+  });
   const statements = stage.statements.map((group) => {
     if (group.type !== "group" || group.id !== id + "Walks") return group;
-    return { ...group, statements: group.statements.map((way) => {
-      if (way.type !== "group" || way.id !== "way") return way;
-      return { ...way, statements: way.statements.map((touch) => {
-        if (touch.type !== "relation" || !/^touch[3578]$/u.test(touch.id)) return touch;
-        const { hold } = touch;
-        assert(hold);
-        assert.deepEqual(hold.turnY, { type: "bounded", least: -10, most: 10 });
-        changed.push(touch.id);
-        return { ...touch, hold: { ...hold, turnY: { type: "held", value: 0 } as const } };
-      }) };
-    }) };
+    assert(group.phasePose !== undefined);
+    const { repeat } = group.phasePose;
+    const cycle = repeat.cycle.map(zeroBeatLandYaw) as unknown as typeof repeat.cycle;
+    const last = repeat.last?.map(zeroBeatLandYaw) as unknown as typeof repeat.last;
+    return {
+      ...group,
+      phasePose: {
+        ...group.phasePose,
+        repeat: { ...repeat, cycle, ...(last !== undefined ? { last } : {}) },
+      },
+    };
   });
-  assert.deepEqual(changed, ["touch3", "touch5", "touch7", "touch8"]);
+  assert.equal(zeroed, 4);
   return { ...stage, statements };
 }

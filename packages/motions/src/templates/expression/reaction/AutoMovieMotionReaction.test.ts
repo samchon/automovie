@@ -143,7 +143,7 @@ describe("Reactions: give, stagger, and fall", (): void => {
     }
   });
 
-  test("the stagger tips from the standing mass by a share of the first catch alone", () => {
+  test("the stagger tips from the standing hips by a share of the first catch alone", () => {
     const stood = at("before");
     const tipped = (tipShare: number, second: number) => {
       const group = AutoMovieMotionReaction.stagger({
@@ -153,7 +153,7 @@ describe("Reactions: give, stagger, and fall", (): void => {
       });
       const { aim } = findStatement(group, "way/named0At1", "goal");
       assert.ok(aim.type === "frame" && aim.in.type === "offset");
-      assert.deepEqual(aim.frame, { type: "mass", bodies: ["a"] });
+      assert.deepEqual(aim.frame, onPart("a"));
       assert.deepEqual(aim.in.from, held(aim.frame, stood));
       assert.equal(legShare(aim.in.shift?.z), 0);
       const { frame } = courseGoals(group, "a");

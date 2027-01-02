@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieStagingBindings,
   IAutoMovieStagingIntervalTracks,
+  IAutoMovieStagingPhasePose,
   IAutoMovieStagingReport,
   IAutoMovieStagingReportStatement,
   IAutoMovieStagingResult,
@@ -41,6 +42,7 @@ export function locateReport(
   let statements: IAutoMovieStagingReportStatement[] | undefined;
   const declaredAt = findDeclared(staging.statements, generates);
   let counts: Map<IAutoMovieStagingIntervalTracks, number> | undefined;
+  let phaseNames: Map<IAutoMovieStagingPhasePose, ReadonlySet<string>> | undefined;
   const locations = props.locationOf ? new Map<IAutoMovieStagingStatement, IAutoMovieStagingStatement["location"]>() : null;
   let destinations: Map<IAutoMovieStagingStatement, boolean> | undefined;
   for (let index: number = 0; index < report.statements.length; ++index) {
@@ -112,6 +114,20 @@ export function locateReport(
       )
         return true;
     }
+    if (statement.phasePose !== undefined) {
+      const spec: IAutoMovieStagingPhasePose = statement.phasePose;
+      if (
+        statement.statements.some((one) => one.type === "group" && one.id === spec.into) &&
+        Number.isSafeInteger(spec.repeat.count) &&
+        spec.repeat.count >= 1 &&
+        spec.repeat.cycle.length > 0
+      ) {
+        if (rest.length === 2 && rest[0] === spec.into && id === "phasePose")
+          return true;
+        if (rest.length === 1 && phaseInstantNames(spec).has(id))
+          return true;
+      }
+    }
     if (statement.tracks === undefined) return false;
     const { end, into, prefix, source }: IAutoMovieStagingTracks = statement.tracks;
     let exists = destinations?.get(statement);
@@ -126,6 +142,32 @@ export function locateReport(
     const ordinal: number = Number(id.slice(prefix.length));
     return Number.isSafeInteger(ordinal) && ordinal >= 0 && prefix + ordinal === id &&
       ordinal < (source.type === "samples" ? source.reads.length : count(source));
+  }
+
+  /** Collect all instant ids emitted by `expandPhasePose` for one phasePose declaration. */
+  function phaseInstantNames(spec: IAutoMovieStagingPhasePose): ReadonlySet<string> {
+    const known: ReadonlySet<string> | undefined = phaseNames?.get(spec);
+    if (known !== undefined) return known;
+    const names = new Set<string>([spec.end]);
+    const count: number = spec.repeat.count;
+    const singleUnsuffixed: boolean = count === 1 && spec.settle === undefined;
+    for (let i: number = 0; i < count; ++i) {
+      const beat: IAutoMovieStagingPhasePose.IBeat =
+        count > 1 && i === 0 && spec.repeat.first !== undefined
+          ? spec.repeat.first
+          : count > 1 && i === count - 1 && spec.repeat.last !== undefined && spec.repeat.last.length > 0
+            ? spec.repeat.last[i % spec.repeat.last.length]!
+            : spec.repeat.cycle[i % spec.repeat.cycle.length]!;
+      const suffix: string = singleUnsuffixed ? "" : String(i + 1);
+      for (let k: number = 0; k < beat.keys.length; ++k)
+        names.add(`${beat.keys[k]!.name}${suffix}`);
+    }
+    if (spec.settle !== undefined) {
+      for (let k: number = 0; k < spec.settle.keys.length; ++k)
+        names.add(spec.settle.keys[k]!.name);
+    }
+    (phaseNames ??= new Map()).set(spec, names);
+    return names;
   }
 
   /** Count each interval source once. Its coordinates suffice, without reading values or preparing keys. */

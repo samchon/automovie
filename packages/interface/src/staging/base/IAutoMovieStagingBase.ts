@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNode";
+import type { IAutoMovieStagingPhasePose } from "../group/IAutoMovieStagingPhasePose";
 import type { IAutoMovieStagingKeys } from "../keys/IAutoMovieStagingKeys";
 import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
@@ -83,6 +84,12 @@ export interface IAutoMovieStagingBase extends IAutoMovieCompilerNode {
 
   /** What a correction of this base may do. Absent, the rig alone decides. */
   readonly correction?: IAutoMovieStagingBaseCorrection;
+
+  /**
+   * Optional lowered phase-pose recipe resolved against the actual rig and support frame
+   * before laying base curves. Absent for directly authored keyed bases.
+   */
+  readonly phasePose?: IAutoMovieStagingPhasePose.ILowered;
 }
 
 export namespace IAutoMovieStagingBase {

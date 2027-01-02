@@ -120,9 +120,9 @@ export function readSolidDistance(
     return trial.near < within;
   }
   if (a.type !== "ground" && b.type === "surface" && b.solid.kind === "terrain")
-    return readReliefDistance(a, atA, b, places, within, work, trial);
+    return readReliefDistance(a, atA, b, places, within, work, trial, resolve);
   if (a.type === "surface" && a.solid.kind === "terrain" && b.type !== "ground")
-    return turned(readReliefDistance(b, atB, a, places, within, work, trial));
+    return turned(readReliefDistance(b, atB, a, places, within, work, trial, resolve));
   if (a.type !== "ground" && b.type === "surface")
     return readSurfaceDistance(type, a, atA, b, atB, places, within, work, trial, surfaceOptions, resolve);
   if (a.type === "surface" && b.type === "convex")

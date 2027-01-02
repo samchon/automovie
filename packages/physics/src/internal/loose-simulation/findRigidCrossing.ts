@@ -55,9 +55,14 @@ export function findRigidCrossing(
       if (hits.length) answered ??= new Set(hits.map((hit) => hit.meet));
       const response: boolean = answered?.has(meet) ?? false;
       if (response && travel < Infinity && travel <= -(upper ?? reading.far)) continue;
-      // From a contact, look for separation followed by a deep return. For
-      // a new endpoint response look backwards for a missed earlier passage.
-      const order = !response ? "apart" : gap <= 0 ? "forward" : "backward";
+      // From a contact or an existing overlap deeper than the passage threshold,
+      // look forward for separation followed by a deep return. For a new endpoint
+      // response look backwards for a missed earlier passage.
+      const order = !response
+        ? ((upper ?? reading.far) < -depth ? "forward" : "apart")
+        : gap <= 0
+          ? "forward"
+          : "backward";
       if (travel < Infinity && proveRigidGap(one, meet, before, after, start, end, depth, budget, order, borrow)) continue;
       // An overflowing ratio cannot exclude the pair.
       const way: number = free > 0 && travel / free < Number.MAX_VALUE ? upperDiv(travel, free) : Infinity;

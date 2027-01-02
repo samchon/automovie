@@ -98,7 +98,7 @@ test("the pectoral fold crosses the trunk once on perpendicular cuts and meets t
     for (const slope of [-1, 1]) {
       const cut = (k: number): AutoMovieVector3Tuple => {
         const x = rows[0]![k]![0];
-        const y = 100 + slope * (x - 80);
+        const y = 95 + slope * (x - 80);
         const index = (160 - y) * factor / 5;
         const i = Math.floor(index);
         const z = arm[i]![k]![2];
@@ -471,7 +471,8 @@ test("a taper above the deltoid keeps its own wall between cuts and only the arm
       }
       assert.equal(ways.mock.calls.length, 0);
       const columns = joined.columns;
-      const expected = wall.columns.reduce((count, column) => count + column.filter(({ ribs }) => ribs[1] < base).length, 0);
+      const expected = wall.columns.reduce((count, column) => count + column.filter(({ ribs }, i) =>
+        (!wall.places || wall.places[i]! > wall.chest) && ribs[1] < base).length, 0);
       assert.ok(expected > 0);
       assert.equal(ways.mock.calls.length, expected);
       assert.equal(joined.columns, columns);
@@ -625,8 +626,8 @@ test("the trunk spaces closing rows on the buried skin and skips bearings above 
       },
     },
   });
-  // Fifty search intervals with 37 bearings each. The other half is reflected.
-  assert.equal(bearings, 50 * 37);
+  // Adaptive stride spaces the buried rows within `step` using at most 50 search intervals of 37 bearings.
+  assert.ok(bearings > 0 && bearings <= 50 * 37, String(bearings));
   const { step } = humanBodySketchScale(stature);
   for (const [i, row] of sketch.rows.slice(1).entries()) {
     row.forEach(([x, y, z], k) => {

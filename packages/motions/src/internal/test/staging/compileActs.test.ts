@@ -219,7 +219,7 @@ test("a supported lean reuses an unchanged play and keeps the same report throug
     previous?.mark("supported lean", { z, preparations, peak, counts: work.totals() });
     assert.deepEqual(events, []);
     const balance = played.report.statements.find(({ statement }) => statement.path.join("/") === "leans/balance");
-    assert.ok(balance?.answers.some(({ interval, outcome }) => interval.start <= 1.2 && interval.end >= 1.2 && outcome.type === "met"));
+    assert.equal(balance, undefined, "pure animator emits no balance statement");
     assert.ok(frame.position.z / z > 0);
     return {
       output: { motion: played.motion, report: played.report, frame, left, right, errors, warnings },

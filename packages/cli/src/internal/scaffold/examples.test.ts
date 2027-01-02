@@ -111,15 +111,23 @@ describe("the helpers of the examples", (): void => {
       first: "right",
       arms: null,
     });
-    const landings: Set<string> = new Set(
-      inside(act, "relation").flatMap(({ b, during: { from } }): string[] => {
-        const step: string | undefined = from.type === "instant" ? /land(\d+)$/u.exec(from.id)?.[1] : undefined;
-        // A sole meets the ground face to face, so its site stands inside a turned frame.
-        const sole = b.type === "offset" ? b.from : b;
-        return step === undefined || sole.type !== "body" ? [] : [`${step} ${sole.frame?.startsWith("left") ? "left" : "right"}`];
-      }),
-    );
-    assert.deepEqual([...landings].sort(), ["1 right", "2 left", "3 right", "4 left"]);
+    const phasePose = act.phasePose;
+    assert.ok(phasePose !== undefined, "walks lowers to a declarative phasePose");
+    assert.equal(phasePose.repeat.count, 4);
+    assert.equal(phasePose.travel, 1.5);
+    assert.equal(inside(act, "goal").length, 0);
+    const landings: string[] = [];
+    for (let i: number = 0; i < phasePose.repeat.count; ++i) {
+      const beat = i === phasePose.repeat.count - 1 && phasePose.repeat.last?.length
+        ? phasePose.repeat.last[i % phasePose.repeat.last.length]!
+        : phasePose.repeat.cycle[i % phasePose.repeat.cycle.length]!;
+      const landKey = beat.keys.find((key): boolean => key.name === "land");
+      assert.ok(landKey !== undefined, `step ${i + 1} declares a land key`);
+      const landed = landKey.targets?.find((target): boolean => target.progress !== undefined);
+      assert.ok(landed !== undefined, `step ${i + 1} advances a landing sole`);
+      landings.push(`${i + 1} ${landed.site.startsWith("left") ? "left" : "right"}`);
+    }
+    assert.deepEqual(landings, ["1 right", "2 left", "3 right", "4 left"]);
   });
 
   /** Half a second of `ma` at 24,000 samples a second, and a quarter of `u` after a pause. */

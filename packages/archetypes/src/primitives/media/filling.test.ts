@@ -217,7 +217,8 @@ test("filling joins by base with its lowest point on the floor of an open case",
     const floor = result.ports?.caseFloor;
     const base = result.ports?.fillBase;
     assert.ok(floor && base);
-    assert.deepEqual(base.xyz, floor.xyz);
+    for (let i = 0; i < 3; ++i)
+      assert.ok(Math.abs(base.xyz[i]! - floor.xyz[i]!) < 1e-12, `filling base[${i}]`);
     assert.deepEqual(base.xyzw, [0, 0, 0, 1]);
     assert.ok(Math.abs(floor.xyz[1] - 0.02) < 1e-12);
     assert.equal(Object.keys(result.solids ?? {}).some((id) => id.includes("fill")), false);

@@ -9,6 +9,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -171,13 +172,7 @@ export function declareMattressPart(
     "support",
   );
   const flap: Measure = AutoMovieArchetypeMeasure.product([FLAP, length]);
-  const run: Measure = AutoMovieArchetypeMeasure.sqrt(
-    AutoMovieArchetypeMeasure.difference(
-      AutoMovieArchetypeMeasure.product([flap, flap]),
-      AutoMovieArchetypeMeasure.product([footLift, footLift]),
-    ),
-  );
-  const limit: Measure = AutoMovieArchetypeMeasure.atan(AutoMovieArchetypeMeasure.ratio(footLift, run));
+  const limit: Measure = AutoMovieArchetypeMeasure.asin(AutoMovieArchetypeMeasure.ratio(footLift, flap));
   joins.footLift = AutoMovieArchetypePart.hinge(
     AutoMovieArchetypePart.ref("body", "footMount"),
     AutoMovieArchetypePart.ref("footLift", "root"),
@@ -186,7 +181,19 @@ export function declareMattressPart(
   controls.footLift = { joint: "footLift" };
   uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts, bodySites));
   uses.footLift = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(footPorts, footSites));
+  const liftDraw = AutoMovieArchetypeDraw.draw<"flap" | "footLift" | "run">({
+    family: "mattressLift",
+    units: { flap: "m", footLift: "m", run: "m" },
+    fixed: {
+      ...(typeof length === "number" ? { flap: FLAP * length } : {}),
+      ...(typeof footLift === "number" ? { footLift } : {}),
+    },
+    laws: {
+      run: { type: "offset", distance: "flap", perpendicular: "footLift", sense: "positive" },
+    },
+  });
   return AutoMovieArchetypePart.assemble({
+    draw: liftDraw,
     base: "body",
     uses,
     joins,

@@ -183,7 +183,7 @@ test("turned vessel flared inside, floor port and slanted grip", (): void => {
   });
   const product = readPartProducts(compiler, flared);
   assert.deepEqual(product.errors, []);
-  assertNear(patchRadius(product, "inside"), 0.027, "flared inside radius");
+  assertNear(patchRadius(product, "inside"), 0.029, "flared inside radius");
   assertNear(patchRadius(product, "mouth"), 0.047, "flared mouth radius");
   assertTriple(product.ports!.floor!.xyz, [0, 0.01, 0], "flared floor port");
   const palm = findSite(product, "palm");

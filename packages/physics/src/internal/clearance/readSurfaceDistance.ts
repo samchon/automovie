@@ -104,7 +104,7 @@ export function readSurfaceDistance(
   out.under = 0;
   out.over = 0;
   const face = resolve && a.type === "convex" && !spread && !a.enclosure ? type : undefined;
-  if (a.type === "convex" && b.solid.kind === "mesh" &&
+  if (a.type === "convex" && (b.solid.kind === "mesh" || b.solid.kind === "terrain") &&
     (type === "apart" || face)) {
     // Keep both original placements until Geometry has compared the
     // supports. A rounded relative pose alone can erase the whole gap.

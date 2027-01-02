@@ -21,7 +21,10 @@ import { rigFinding } from "./rigFinding";
  */
 export function partModelRig(
   compiled: IAutoMovieGeometryPartCompiled,
-  extra?: { readonly fills?: IAutoMovieModelProducts["fills"] },
+  extra?: {
+    readonly fills?: IAutoMovieModelProducts["fills"];
+    readonly omitMass?: boolean;
+  },
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   // A home shifts only finite ranges. Share the other joints and axes,
   // even if a late joint is the first to need a different interval.
@@ -43,12 +46,13 @@ export function partModelRig(
       shifted[i] = { ...joint, axes };
     }
   }
+  const omitMass: boolean = extra?.omitMass === true || compiled.deferredMass !== undefined;
   let fills: IAutoMovieModelProducts["fills"];
   const fillErrors: IRigFinding[] = [];
   const fillWarnings: IRigFinding[] = [];
   if (extra?.fills !== undefined) {
     fills = extra.fills;
-  } else if ((compiled.scene.outputs ?? []).some(({ to }) => to.type === "fill")) {
+  } else if (!omitMass && (compiled.scene.outputs ?? []).some(({ to }) => to.type === "fill")) {
     const measured = AutoMovieGeometryModel.measurePartFills(compiled);
     fills = measured.value ?? [];
     if (!measured.success) {
@@ -88,6 +92,7 @@ export function partModelRig(
     bands: compiled.bands,
     partSites: compiled.sites,
     ...(compiled.forms && { forms: compiled.forms }),
+    ...(omitMass && { omitMass: true }),
   });
   let controls: Record<string, { readonly target: string; readonly axisId?: string }> | undefined;
   for (const name in compiled.controls) {

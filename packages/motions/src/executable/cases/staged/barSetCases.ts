@@ -165,7 +165,7 @@ function bell(name: string, { way, handles, high }: { readonly way: stanceWay.IW
       // The thumbs are over the other fingers on the horns.
       ...SIDES.map((side, index) => barGrip.touch(side, { on: onPart("weight", handles[index]!), radius: HANDLE / 2, turn: handles[0] === "leftHornGrip" && side === "right" ? 180 : 0 }, { from: "bends", to: null, sets: "stance" })),
     ],
-    balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: "grips" }, { bodies: ["a", "weight"], from: "grips", to: null }],
+    balanced: [...(way.balanced ?? []), { bodies: ["a"], from: "stance", to: "grips" }, { bodies: ["a", "weight"], from: "grips", to: null }],
     // The horns rise from the body, so it is wider than the handle with room for both hands.
     beside: () => [placeModel({ declaration: partModel("weight", AutoMovieArchetypeKettlebell.part({ diameter: 0.24, window: 0.2, handleDiameter: HANDLE })), at: { x: 0, y: 0, z: 0.1 } })],
     also,

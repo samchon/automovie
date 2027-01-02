@@ -1114,7 +1114,7 @@ test("drive: screw advances the slide one signed pitch for each full turn", () =
     assert.ok(Math.abs(p.follows("plunger", "wheel", 720) - 0.01) < 1e-9);
   });
   const negative = AutoMovieArchetypeCoupling.screw(pump, -0.005);
-  readPart(instrument(negative, "follower", [0, 0.02]), (p) => {
+  readPart(instrument(negative, "follower", [-0.02, 0]), (p) => {
     assert.ok(Math.abs(p.follows("plunger", "wheel", 720) + 0.01) < 1e-9);
   });
 });

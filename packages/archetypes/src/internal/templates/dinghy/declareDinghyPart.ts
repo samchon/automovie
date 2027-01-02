@@ -447,7 +447,7 @@ export function declareDinghyPart(params: IDinghyPartInput = {}): IAutoMoviePart
             sailArea: "m2", sailFoot: "m", sailLuff: "m",
             ...(jib === "fitted"
               ? {
-                  stayBack: "m", stayUp: "m", stayLean: "degrees",
+                  stayBack: "m", stayBase: "m", stayUp: "m", stayLean: "degrees",
                   jibClewAhead: "m", jibClewHeight: "m", jibSwing: "degrees",
                 } as const
               : {}),
@@ -464,7 +464,20 @@ export function declareDinghyPart(params: IDinghyPartInput = {}): IAutoMoviePart
           laws: {
             sheetReach: { type: "distance", offsets: ["sheetRise", "sheetRun"] },
             sailLuff: { operator: "/", left: prod(2, AutoMovieArchetypeMeasure.quantity("sailArea")), right: AutoMovieArchetypeMeasure.quantity("sailFoot") },
-            ...(jib === "fitted" ? { stayLean: { type: "inclination", rise: "stayBack", run: "stayUp" } } : {}),
+            ...(jib === "fitted"
+              ? {
+                  stayUp: {
+                    operator: "+" as const,
+                    left: AutoMovieArchetypeMeasure.quantity("stayBase"),
+                    right: {
+                      operator: "*" as const,
+                      left: rig.hounds,
+                      right: AutoMovieArchetypeMeasure.quantity("sailLuff"),
+                    },
+                  },
+                  stayLean: { type: "inclination" as const, rise: "stayBack", run: "stayUp" },
+                }
+              : {}),
           },
         }),
         bindings: {
@@ -475,7 +488,7 @@ export function declareDinghyPart(params: IDinghyPartInput = {}): IAutoMoviePart
           ...(jib === "fitted"
             ? {
                 stayBack: diff(mastAhead, foot[2]),
-                stayUp: diff(hounds[1], foot[1]),
+                stayBase: diff(gooseneck, foot[1]),
                 jibClewAhead: params.jibClewAhead ?? DINGHY_REFERENCE.jibClewAhead!,
                 jibClewHeight: params.jibClewHeight ?? DINGHY_REFERENCE.jibClewHeight!,
                 jibSwing: params.jibSwing ?? DINGHY_REFERENCE.jibSwing!,

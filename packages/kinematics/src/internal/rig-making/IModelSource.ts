@@ -48,4 +48,10 @@ export interface IModelSource extends Pick<
 
   /** Changing solid descriptors from leaf forms with `follows`, keyed by owning link. */
   readonly forms?: readonly IAutoMovieGeometryPartCompiled.IForm[];
+
+  /**
+   * True when the compiled model omitted mass/inertia tables (pure geometric rig projection).
+   * Links receive `mass: null` without running inertia aggregation or fill weighing.
+   */
+  readonly omitMass?: boolean;
 }

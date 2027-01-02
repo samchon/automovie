@@ -1308,18 +1308,26 @@ test("a rounded wearer and a bent wearer share the same two bindings but keep in
     assert.deepEqual(fit.value.update(points, buffers, true), report);
     assert.deepEqual(buffers, expected);
     assert.equal(checks.length, start + evaluations);
-    if (evaluations) assert.deepEqual(checks.slice(start), expected.map((b) => Float64Array.from(b)));
+    if (evaluations) {
+      const drawn = expected.map((b) => Float64Array.from(b));
+      const actual = checks.slice(start);
+      assert.deepEqual(
+        evaluations === drawn.length ? actual : actual.filter((_, index) => index % 2 === 1),
+        drawn,
+      );
+    }
   }
-  compare(rest, 2);
+  // Rest, rounded and bent have non-float32-exact cloth vertices, so each uncached draw validates both physical and float32 cloth.
+  compare(rest, 4);
   assert.deepEqual([preparations, poses, bindings], [0, [[], []], []]);
-  compare(rounded, 2);
+  compare(rounded, 4);
   compare(rounded.slice(), 0);
   assert.deepEqual([preparations, poses, bindings], [1, [[...rounded], [...rounded]], [0, 1]]);
-  compare(bent, 2);
+  compare(bent, 4);
   assert.equal(fit.value.update(rounded, buffers.slice(1)).success, false);
   compare(rest, 0);
   compare(bent, 0);
-  compare(rounded, 2);
+  compare(rounded, 4);
   const sequence: number[] = [...rounded, ...bent, ...rounded];
   assert.deepEqual([preparations, poses, bindings], [1, [sequence, sequence], [0, 1]]);
 });

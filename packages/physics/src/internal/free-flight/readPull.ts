@@ -250,7 +250,6 @@ function predict(
           const x = force[0]!;
           const y = force[1]!;
           const z = force[2]!;
-          work?.debit("operations");
           read(incoming, state);
           spatial = seconds * seconds * joinReadings(
             force[0]!, force[1]!, force[2]!, x, y, z, seconds,

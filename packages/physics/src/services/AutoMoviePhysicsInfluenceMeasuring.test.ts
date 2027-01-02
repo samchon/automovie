@@ -41,7 +41,7 @@ describe("Forces along a known movement", (): void => {
     return { ...prepared, value: { height: (second) => ground(second).height, spectrum } };
   };
 
-  test("laws share body bounds and the seven poses of a cubic without sharing their grips", (): void => {
+  test("laws share body bounds and the poses of a linear cubic without sharing their grips", (): void => {
     for (const count of [4, 8]) {
       let bounds: number = 0;
       let poses: number = 0;
@@ -68,7 +68,7 @@ describe("Forces along a known movement", (): void => {
       });
       assert.ok(measured.success);
       assert.deepEqual(measured.value.applied.map(({ moment }) => moment.coefficients[8]), Array.from({ length: count }, (_, k) => 2 * k));
-      assert.deepEqual({ bounds, poses }, { bounds: 1, poses: 7 });
+      assert.deepEqual({ bounds, poses }, { bounds: 1, poses: 5 });
     }
   });
 

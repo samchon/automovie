@@ -1635,7 +1635,29 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
       const soft = span.meets.map((meet) => ({ ...meet, rule: { ...meet.rule, give: 0.01 } }));
       assert.equal(boundLooseResponse(one, { ...input, span: { ...span, meets: soft } }, pieces), Infinity);
       const driven = { body: 9, link: 0, move: { ...move([0, 0, 0]), place: curve("place", [0, 0, 0], [0, 1, 0]) } };
-      assert.equal(boundLooseResponse({ ...one, movers: [driven] }, input, pieces), Infinity);
+      // An unreferenced mover is ignored by responseFrame; a rotating carrier in span.meets cannot be bounded.
+      assert.equal(boundLooseResponse({ ...one, movers: [driven] }, input, pieces), bound);
+      const turningPlate = {
+        ...plate(),
+        move: { ...move([0, 0, 0]), attitude: curve("attitude", [0, 0, 0, 1], [0, 1, 0, 0]) },
+      };
+      const onTurning = prepareLoose(createFindingReport("turning-response"), {
+        bodies: [crate(0, 4, [1, 1, 1])],
+        led: [turningPlate], holds: [], changes: [], laws: [], gravity: zero, interval,
+        contacts: [answers(0)],
+        start: [at(0, [0, 1, 0])],
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, most: 1e9,
+      });
+      const turningStart = unpackMemory(onTurning, [at(0, [0, 1, 0])]).state;
+      const turningSpan = prepareSpan(onTurning, 0, end, turningStart);
+      assert.equal(
+        boundLooseResponse(
+          onTurning,
+          { second: 0, states: turningStart.rigids, span: turningSpan, drift: new Map([[0, { gap }]]) },
+          [pieces[0]!],
+        ),
+        Infinity,
+      );
       // The endpoints agree. A cubic between them wanders by 2 mm.
       const bowed = curve("place", [2, 0, 0]);
       bowed.times[1] = end;

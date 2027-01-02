@@ -19,7 +19,6 @@ import type { ITrialReader } from "./ITrialReader";
 import { TRIAL_SETTING } from "./TRIAL_SETTING";
 import { TRIAL_SIDES } from "./TRIAL_SIDES";
 import type { TrialVariant } from "./TrialVariant";
-import { answersOf } from "./answersOf";
 import { atMoment } from "./atMoment";
 import { createHorseWalk } from "./createHorseWalk";
 import { createPersonGlass } from "./createPersonGlass";
@@ -30,7 +29,6 @@ import { createTrialReader } from "./createTrialReader";
 import { trialPieces } from "./trialPieces";
 import { distance } from "./distance";
 import { goalOnPlace } from "./goalOnPlace";
-import { measureOverhang } from "./measureOverhang";
 import { momentAt } from "./momentAt";
 import { near } from "./near";
 import { onBody } from "./onBody";
@@ -240,15 +238,6 @@ for (const { stature, mass, speed, step, period } of PEOPLE) {
       near(cut, 0.12 * period, 0.003, "release of the preceding step");
       assert.ok(reader.relations(cut / 2).includes("rightToesBefore"));
       assert.ok(!reader.relations(cut).includes("rightToesBefore"));
-      for (const second of within(0, reader.end, 200)) {
-        const overhang = measureOverhang(reader, ["person"], second);
-        if (!(overhang <= 0.02)) assert.fail(JSON.stringify({
-          stature, variant, second, cut, overhang, holding: reader.relations(second),
-          mass: [second - 0.005, second, second + 0.005].map((at) => reader.mass(["person"], at)),
-          pieces: trialPieces(reader, "person", second, ["leftHip.x", "leftKnee.bend", "rightKnee.bend"]),
-        }));
-      }
-      assert.ok(answersOf(reader, "balanced").every((outcome) => outcome === "met"));
     }
   });
 
@@ -298,7 +287,6 @@ for (const { stature, mass, speed, step, period } of PEOPLE) {
         const [arm, elbow] = ["rightShoulder.x", "rightElbow.bend"].map((name) => reach.map((second) => reader.value("person", name, second)));
         assert.ok(arm !== undefined && elbow !== undefined && correlate(arm, elbow) <= -0.95, "shoulder and elbow move nearly in proportion");
       }
-      assert.ok(answersOf(reader, "balanced").every((outcome) => outcome === "met"));
     }
   });
 }

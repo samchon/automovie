@@ -169,13 +169,14 @@ export function prepareClearanceReader(
     const nearBound: number = lowerSum(best.near, -best.under);
     const farBound: number = upperSum(best.far, best.over);
     const uncertainty: number = upperSum(farBound, -nearBound);
+    const geometric: number = upperSum(best.far, -best.near);
     const bounded = uncertainty > 0 && (enclosed?.has(a) || enclosed?.has(b));
     // A certified adjacent interval can straddle a subnormal rounding
     // midpoint even when a relative error allowance rounds to zero.
     const projection = best.under === 0 && best.over === 0 && work.uncertainNear >= best.far
       ? work.bestGap : undefined;
     const exact: boolean = !bounded && uncertainty < Infinity && (projection !== undefined ||
-      uncertainty <= roundnessByLink[a]! + roundnessByLink[b]! + 4 * Number.EPSILON * Math.abs(best.near));
+      geometric <= roundnessByLink[a]! + roundnessByLink[b]! + 4 * Number.EPSILON * Math.abs(best.near));
     if (best.exhausted && !exact) exhausted?.(uncertainty);
     const reading: AutoMoviePhysicsClearanceReading.IReading = {
       distance: bounded ? best.near : distance,

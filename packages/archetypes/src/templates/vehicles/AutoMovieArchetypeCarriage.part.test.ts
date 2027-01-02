@@ -24,7 +24,7 @@ test("Carriage declares cabin seat, driver box, doors, apertures, steering axle 
     assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
   }
   for (const id of ["leftDoor", "rightDoor", "frontAxle", "drawbarPitch", "frontLeftSpin", "frontRightSpin", "rearLeftSpin", "rearRightSpin"]) {
-    assert.ok(product.controls?.[id], `control ${id}`);
+    assert.ok(product.controls !== null && id in product.controls, `control ${id}`);
   }
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
@@ -32,7 +32,7 @@ test("Carriage declares cabin seat, driver box, doors, apertures, steering axle 
 test("Carriage supports catalog models", () => {
   for (const model of AutoMovieArchetypeCarriage.CHOICES.model) {
     const product = read(AutoMovieArchetypeCarriage.part({ model }));
-    assert.ok(product.controls?.leftDoor, `${model} leftDoor`);
+    assert.ok(product.controls !== null && "leftDoor" in product.controls, `${model} leftDoor`);
   }
 });
 

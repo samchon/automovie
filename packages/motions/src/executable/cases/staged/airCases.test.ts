@@ -2,7 +2,6 @@ import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/g
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { assertRelationWindow } from "../../../internal/test/staging/assertRelationWindow";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -73,10 +72,10 @@ test("listing and replaying one or two flights prepares only the requested arcs"
 });
 
 test.each([
-  ["aircraft-pass", 300, 60, 6, true],
-  ["helicopter-pass", 120, 70, 7, true],
-  ["spacecraft-orbit", 2000, 20, 8, false],
-] as const)("%s keeps the whole arc, heading and bank", (name, radius, angle, seconds, banks) => {
+  ["aircraft-pass", 300, 60, 6, -43],
+  ["helicopter-pass", 120, 70, 7, -20],
+  ["spacecraft-orbit", 2000, 20, 8, 0],
+] as const)("%s keeps the whole arc, heading and authored bank", (name, radius, angle, seconds, roll) => {
   const stage = airCases().find((one) => one.name === "air-" + name)!.stage("f-average");
   const origin = stage.bodies.find(({ id }) => id === "craft")?.start?.place;
   const group = stage.statements.find(({ id }) => id === "craft goes");
@@ -86,21 +85,8 @@ test.each([
   const radians = angle * AutoMovieGeometryQuaternion.DEG2RAD;
   const spans = Math.ceil(radians * Math.sqrt(Math.sqrt(radius / (384 * 0.001))));
   const h = radians / (2 * spans);
-  // The positional Hermite remainder is bounded by R (2h)^4 / 384.
-  // In axes at midspan the interpolant's second derivatives are
-  // -sin(h)/h and -3u (sin(h)-h cos(h))/h^3, for angular offset |u| <= h.
-  // The first differs from -cos(u) by at most h²/3. The second coefficient
-  // is a weighted mean of sinc, so the sine error is at most h³/6.
-  const bend = h * h / 3 + h * h * h / 6;
-  // Velocity is exact at the nearest end. Integrate the curvature error
-  // over at most h, then bound the bank by the transverse acceleration error.
-  const heading = AutoMovieGeometryMath.asin(h * bend);
-  const acceleration = radius * ((radians / seconds) * (radians / seconds));
-  const bank = banks ? acceleration * (bend + heading) / STAGE_GRAVITY : 0;
-  assert.ok(heading + bank < 0.5 * AutoMovieGeometryQuaternion.DEG2RAD);
   assert.ok(radius * AutoMovieGeometryMath.pow(2 * h, 4) / 384 <= 0.001);
   const played = playActs(stage);
-  const roll = banks ? -AutoMovieGeometryMath.atan2(acceleration, STAGE_GRAVITY) / AutoMovieGeometryQuaternion.DEG2RAD : 0;
   for (let i = 0; i <= 8 * spans; ++i) {
     const share = i / (8 * spans);
     const t = share * seconds;

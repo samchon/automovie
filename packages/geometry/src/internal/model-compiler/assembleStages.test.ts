@@ -314,3 +314,29 @@ test("a published part keeps both pose projections at one revision until close",
   assert.ok(!stale.success);
   assert.equal(stale.errors[0]?.kind, "stale");
 });
+
+test("mass rig skips volume, mass and inertia calculation while preserving frames, joints, ports and solids", () => {
+  const rig = AutoMovieGeometryModel.assemblePart({
+    id: "case",
+    mass: "rig",
+    root: { part: assembly },
+  });
+  const full = AutoMovieGeometryModel.assemblePart({
+    id: "case",
+    root: { part: assembly },
+  });
+  assert.ok(rig.success && full.success);
+  assert.deepEqual(rig.value.masses, {});
+  assert.deepEqual(rig.value.moments, {});
+  assert.deepEqual(rig.value.linkProperties, {});
+  assert.equal(rig.value.model.properties, null);
+  assert.equal(rig.value.scene.body, null);
+  assert.equal(rig.value.deferredMass, undefined);
+  assert.equal(Object.hasOwn(rig.value.model.dimensions, "mass"), false);
+  assert.deepEqual(rig.value.linkFrames, full.value.linkFrames);
+  assert.deepEqual(rig.value.joints, full.value.joints);
+  assert.deepEqual(rig.value.ports, full.value.ports);
+  assert.deepEqual(rig.value.controls, full.value.controls);
+  assert.deepEqual(rig.value.sites, full.value.sites);
+  assert.deepEqual(rig.value.solids, full.value.solids);
+});

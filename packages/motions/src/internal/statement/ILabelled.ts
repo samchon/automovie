@@ -25,11 +25,11 @@ export interface ILabelled extends IOwnNames {
     props: Props,
     write: (
       given: Omit<Props, "id" | "location">,
-    ) => IActParts & Pick<IAutoMovieStagingGroup, "bindings">,
+    ) => IActParts & Pick<IAutoMovieStagingGroup, "bindings" | "phasePose">,
   ) => IAutoMovieStagingGroup;
 
   readonly borne: (
-    stance: Pick<IAutoMovieMotionStance, "bearings" | "balanced">,
+    stance: Pick<IAutoMovieMotionStance, "bearings">,
     end: IAutoMovieInstantReference | null,
   ) => readonly StatementDraft[];
 

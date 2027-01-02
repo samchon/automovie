@@ -88,7 +88,7 @@ function slip(name: string, { side, walks, slides, sinks, back, behind, beats, c
           ...beats(stood),
         ],
         contacts: [...before.contacts(side === "left" ? { left: "slips", right: leaves } : { left: leaves, right: "slips" }), ...contacts(stood)],
-        balanced: [{ bodies: ["a"], from: "begin", to: "still" }, ...balanced],
+        balanced: [{ bodies: ["a"], from: "begin", to: "still" }, ...(balanced ?? [])],
       }),
       playRows("fright", begins, [[0, still(FACES.startled)], [0.2, FACES.startled], [after, FACES.startled]]),
       bodySeen.moved(`${side}Sole`, `set/${last}`, "set/slid", { least: limbs.leg(slides - 0.05), most: limbs.leg(slides + 0.05) }, AXES.ahead),

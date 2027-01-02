@@ -696,7 +696,7 @@ function drawArm(
   const { corners, rows, places, start } = drawLimb(arm, turns, detail, step, [
     arm.reach.from,
     end,
-  ], pit, head);
+  ], pit, head, deltoid);
   // The two bones have separate coordinates. Use the same conversion
   // for each measured plane and for the loft rows spanning the wrist.
   const onArm = (place: number): number => arm.reach.to + BEFORE_PALM + place - from;
@@ -728,13 +728,17 @@ function drawArm(
 function drawLimb(
   limb: IHumanLimbTube, turns: readonly number[], detail: number, step: number, range: readonly [number, number], pit?: IHumanMeasurePlane,
   head?: AutoMovieVector3Tuple,
+  extraPlaces?: readonly number[],
 ): ISketch & { rows: AutoMovieVector3Tuple[][]; places: number[] } {
   const rows: AutoMovieVector3Tuple[][] = [];
   // Bracket oblique forearm tapes (`place > 2`) within 0.02 bone units so the bone-normal plane cut
   // below a bent elbow does not truncate the forearm belly across a full longitudinal step.
-  const tapes: readonly number[] = (limb.tapes ?? []).flatMap((place) =>
-    place > 2 && place < 2.8 ? [place - 0.02, place, place + 0.02] : [place],
-  ).sort((a, b) => a - b);
+  const tapes: readonly number[] = [
+    ...(limb.tapes ?? []).flatMap((place) =>
+      place > 2 && place < 2.8 ? [place - 0.02, place, place + 0.02] : [place],
+    ),
+    ...(extraPlaces ?? []),
+  ].sort((a, b) => a - b);
   const places = placeHumanSketches.across(limb, turns, step, range, tapes, (place, row) =>
     rows.push(
       row.map((point, k) => buryHumanEnd(limb, place, turns[k]!, point)),

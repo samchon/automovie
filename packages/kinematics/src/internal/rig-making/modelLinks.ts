@@ -43,14 +43,15 @@ export function modelLinks(
   const solids: Map<string, IAutoMoviePhysicalShape[]> = new Map();
   const unweighed: ReadonlySet<string> = new Set(source.unweighed);
   const unknown: Set<string> = new Set();
+  const omitMass: boolean = source.omitMass === true;
   if (source.entity === null) readParts();
   else readBodies(source.entity);
-  const contents: Map<string, IAutoMovieRigContents[]> = readFills();
+  const contents: Map<string, IAutoMovieRigContents[]> = omitMass ? new Map() : readFills();
   const formsByLink: Map<string, IAutoMovieRigForm[]> = readForms(contents);
   return [...tree.frames.keys()].map(
     (id): IAutoMovieRigLink => ({
       id,
-      mass: unknown.has(id)
+      mass: omitMass || unknown.has(id)
         ? null
         : AutoMoviePhysicsLinkInertia.combine({ parts: masses.get(id) ?? [] }),
       solids: solids.get(id) ?? [],
@@ -64,11 +65,13 @@ export function modelLinks(
       const from: ISeen = seenFrom(link);
       const placed: IAutoMoviePhysicalShape[] = listOf(solids, link);
       for (const part of own) {
-        if (Object.hasOwn(source.moments, part))
-          listOf(masses, link).push(from.weigh(source.moments[part]!));
-        else if (unweighed.has(part) || (source.masses[part] ??
-          0) > 0)
-          unknown.add(link);
+        if (!omitMass) {
+          if (Object.hasOwn(source.moments, part))
+            listOf(masses, link).push(from.weigh(source.moments[part]!));
+          else if (unweighed.has(part) || (source.masses[part] ??
+            0) > 0)
+            unknown.add(link);
+        }
         for (const shape of source.solids[part] ??
           [])
           placed.push({ ...shape, transform: from.compose(shape.transform) });
@@ -150,7 +153,7 @@ export function modelLinks(
       const link: string = tree.frames.has(entry.link) ? entry.link : tree.root;
       listOf(own, link).push(entry.form);
       const { form } = entry;
-      if (form.rows.length < 2) continue;
+      if (omitMass || form.rows.length < 2) continue;
       const firstAt: number = form.rows[0]!.at;
       const lastAt: number = form.rows[form.rows.length - 1]!.at;
       const span: number = lastAt - firstAt;

@@ -309,7 +309,13 @@ describe("Compilation of a staging", (): void => {
     const after = prepare(continued.value.motion);
     const released = after.read({ second: 0.25, rates: true }).bodies[1]!;
     const before = expected[1]!.bodies[1]!;
-    assert.ok(before.type === "present" && released.type === "present" && released.frames[1]! < before.frames[1]!);
+    // Without statements driving it in the continuation, the body holds its incoming placement
+    // rather than falling under implicit gravity.
+    assert.ok(
+      before.type === "present" &&
+      released.type === "present" &&
+      Math.abs(released.frames[1]! - before.frames[1]!) <= stage.tolerance.distance,
+    );
     replay([1, 3, 0, 2, 2, 1]);
   });
 

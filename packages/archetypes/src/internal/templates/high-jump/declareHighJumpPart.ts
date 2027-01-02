@@ -242,7 +242,7 @@ export function declareHighJumpPart(input: {
   addNum("height", height);
   addNum("span", input.span ?? (!hasKind || (kind === "highJump" && holds === stock.holds) ? stock.span : undefined));
   addNum("setback", input.setback ?? (hasKind && kind === "poleVault" ? undefined : stock.setback));
-  addNum("length", hasKind ? input.length : ("length" in input ? input.length : undefined));
+  addNum("length", input.length ?? (hasKind ? undefined : 4));
   addNum("diameter", input.diameter ?? (hasKind ? undefined : stock.diameter));
   addNum("endLength", input.endLength ?? (hasKind ? undefined : 0.15));
   addNum("endWidth", input.endWidth ?? (hasKind ? undefined : stock.endWidth));

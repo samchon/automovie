@@ -81,13 +81,13 @@ export function declareStartingBlockPart(input: {
   addNum("railHeight", input.railHeight);
   addNum("plateWidth", input.plateWidth);
   addNum("plateHeight", input.plateHeight);
-  addNum("plateThickness", input.plateThickness);
+  addNum("plateThickness", plateThickness);
   addNum("coverThickness", input.coverThickness ?? 0.006);
   addNum("clampLength", input.clampLength ?? 0.06);
   addNum("clampHeight", input.clampHeight ?? 0.04);
-  addNum("setback", input.setback);
-  addNum("spacing", input.spacing);
-  addNum("angle", input.angle);
+  addNum("setback", setback);
+  addNum("spacing", spacing);
+  addNum("angle", angle);
   addNum("rearAngle", input.rearAngle);
   addNum("spikeLength", input.spikeLength ?? 0.009);
   addNum("spikeDiameter", input.spikeDiameter ?? 0.004);

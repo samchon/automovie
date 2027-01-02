@@ -429,9 +429,12 @@ function advance(
     guideWork +
     4000 * meets.length +
     2000 * one.relations.length;
-  // Tighten Newton displacement stopping for rigid bodies so post-update
-  // contact forces match equilibrium; pure cord systems use SETTLED.
-  const settledShare: number = hasRigids ? SETTLED_FORCE : SETTLED;
+  // Tighten Newton displacement stopping whenever stiff contact, hold, or rigid reactions are present
+  // so post-update forces match equilibrium; unconstrained free cord steps use SETTLED.
+  const settledShare: number =
+    hasRigids || pairs.length > 0 || one.guides.length > 0 || laps.length > 0 || holds.length > 0
+      ? SETTLED_FORCE
+      : SETTLED;
   const changeLimit: number = settledShare * distance;
   const balance: boolean = rigids.length > 0 && !one.matters.length && !one.joints.length && !holds.length &&
     !one.props.strands?.length && !one.props.laws.length && solids.length > 0;

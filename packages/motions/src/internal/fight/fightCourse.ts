@@ -12,7 +12,6 @@ import { OPEN } from "../statement/OPEN";
 import { PASSAGE } from "../statement/PASSAGE";
 import { UP } from "../statement/UP";
 import { ZERO } from "../statement/ZERO";
-import { bodyOf } from "../statement/bodyOf";
 import { leaning } from "../statement/leaning";
 import { sum } from "../statement/sum";
 import { FOOT_PARTS } from "../whole-body/FOOT_PARTS";
@@ -37,7 +36,7 @@ export function fightCourse(
   { body, stood, ground, lead, stance, blow = null }: fightCourse.IWay,
 ): Omit<AutoMovieMotionPassage.ICourse, keyof IAutoMovieMotionStart> {
   const { leg, legs } = limbsOf(body);
-  const { footRaised, footing, massOver } = standsOn({ body, stood });
+  const { footRaised, footing, hipsOver } = standsOn({ body, stood });
   const { placed } = stanceWays({ body, stood });
   const spreads = spreadsOf(body);
   const rear: AutoMovieBodySide = otherOf(lead);
@@ -97,7 +96,7 @@ export function fightCourse(
     beat("still", stance.still),
     beat("loads", stance.loads, {
       root: facingAt(null, null, 0),
-      named: [massOver({ [`${rear}Sole`]: 1 })],
+      named: [hipsOver({ [`${rear}Sole`]: 1 })],
       sets: "still",
     }),
     beat("passes", stance.passes, {
@@ -116,7 +115,7 @@ export function fightCourse(
     { from: "begin", to: "guard", sets: null },
   );
   if (blow === null) return {
-    beats: taken, balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "loads" }, { bodies: [bodyOf.id(body)], from: "guard", to: null }],
+    beats: taken,
     contacts: [...steps, heel, placed(lead, legs({ z: stance.length }), { from: "guard", to: null, sets: null }), pivots(rear, "begin", null)],
   };
   const { kicks, switches = false, winds, drives, faces, push, sinks, lowers, settles, hopTimes, kickTimes } = blow;
@@ -136,7 +135,7 @@ export function fightCourse(
       : front;
   const over: IAutoMovieMotionPlacing | null = support === null
     ? null
-    : massOver({ [`${support}ToePads`]: 1 });
+    : hipsOver({ [`${support}ToePads`]: 1 });
   const driven: IAutoMovieMotionPlacing | null = support === null
     ? null
     : push === 0
@@ -158,7 +157,6 @@ export function fightCourse(
     z: side === front ? stance.length : 0,
   });
   return {
-    balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: "loads" }],
     beats: [
       ...taken,
       ...(switches ? [beat("hops", hopTimes.hops, { root: facingAt(middle, low, 0) }), beat("swapped", hopTimes.swapped, { root: facingAt(middle, low, 0) })] : []),

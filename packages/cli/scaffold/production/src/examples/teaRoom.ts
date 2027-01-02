@@ -109,7 +109,7 @@ export function teaService(
   const staging: IAutoMovieStaging = {
     id: "shift", type: "staging",
     tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
-    gravity: { x: 0, y: -9.81, z: 0 }, clearance: null,
+    gravity: { x: 0, y: 0, z: 0 }, clearance: null,
     end: { type: "instant", id: "end" },
     bodies: [{
       id: "tea", rig: { type: "reference", target: "environment", id: environment.id },

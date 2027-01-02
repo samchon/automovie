@@ -75,6 +75,7 @@ import { MODEL_DRAWING_FIELD } from "../model-fields/MODEL_DRAWING_FIELD";
 import { MODEL_OUTPUT_FIELD } from "../model-fields/MODEL_OUTPUT_FIELD";
 import type { IModelForm } from "../model-form/IModelForm";
 import type { IPreparedPatternInput } from "../model-form/IPreparedPatternInput";
+import { mirrorShapeOutlines } from "../model-form/mirrorShapeOutlines";
 import { modelForms } from "../model-form/modelForms";
 import { primitiveMatter } from "../model-form/primitiveMatter";
 import { prepareScatterElement } from "../model-pattern/prepareScatterElement";
@@ -244,6 +245,7 @@ export function assemblePartModel(
   IAutoMovieGeometryPartCompiled | null
 > {
   const result = modelResult("model.assembly", (issues: ModelIssues): IAutoMovieGeometryPartCompiled => {
+    const rigOnly: boolean = input.mass === "rig";
     const coats: Array<Parameters<typeof applyPartCoats>[0][number]> = [];
     const draws = collectPartDraws(input.drawn);
     const partRows = preparePartRows();
@@ -307,7 +309,7 @@ export function assemblePartModel(
     };
     const baseValues: Readonly<Record<string, number>> = input.bindings ?? {};
     const baseUnits: Readonly<Record<string, string>> = input.units ?? {};
-    if (input.root.densityFrom !== undefined)
+    if (!rigOnly && input.root.densityFrom !== undefined)
       issues.tell("model.mass", "conflict", ["root", "densityFrom"],
         "A density source requires an enclosing assembly.");
     const rootTree: ISubtree = buildUse(
@@ -321,7 +323,7 @@ export function assemblePartModel(
     );
 
     // Unclaimed allocated leaves remaining at the root have no enclosing mass budget.
-    if (!input.reference) for (const pending of rootTree.pendingAllocated) {
+    if (!rigOnly && !input.reference) for (const pending of rootTree.pendingAllocated) {
       issues.tell(
         "model.mass",
         "reference",
@@ -374,7 +376,7 @@ export function assemblePartModel(
 
     // Allocation, balance and validation belong to the declaration. Rest
     // transforms and tensors belong to the first physical product reader.
-    boundPartMass(rootTree.massItems, rootTree.parts, rootTree.partLaws, issues);
+    if (!rigOnly) boundPartMass(rootTree.massItems, rootTree.parts, rootTree.partLaws, issues);
     const { deferred, masses, moments, properties, linkProperties } =
       assembleMass(rootTree.massItems, linkFramesMap, input.mass, issues);
     const unweighed: string[] = [];
@@ -1509,11 +1511,18 @@ export function assemblePartModel(
           if (row) row.names.push(partName);
           else unstatedLooks.set(field, { path: [...elementPath, field], names: [partName] });
         }
-        const effectiveShape = resolvedLayers.shape;
+        const shapePath: readonly (string | number)[] = [...elementPath, "shape"];
+        const mirroredEffective: IAutoMoviePartLeaf.Shape | undefined = issues.attempt(
+          "model.form",
+          shapePath,
+          (): IAutoMoviePartLeaf.Shape => mirrorShapeOutlines(resolvedLayers.shape),
+        );
+        const effectiveShape: IAutoMoviePartLeaf.Shape = mirroredEffective ?? resolvedLayers.shape;
         const plain = drawnOnly && !formControl && plainDrawing(effectiveShape);
-        const shapePath = [...elementPath, "shape"];
         let forms: readonly IModelForm[];
-        if (effectiveShape.type === "pattern" && "element" in effectiveShape &&
+        if (mirroredEffective === undefined) {
+          forms = [];
+        } else if (effectiveShape.type === "pattern" && "element" in effectiveShape &&
             effectiveShape.rule.type === "scatter") {
           const { rule, element } = effectiveShape;
           // Only a varied rosette reads the occurrence's random stream.
@@ -1537,8 +1546,8 @@ export function assemblePartModel(
         } else forms = plain ? [] : buildForms(effectiveShape, shapePath, !drawnOnly);
         // Below its covers the part itself is weighed by its own shape (#8822).
         const baseForms =
-          effectiveShape !== boundElement.shape && !drawnOnly
-            ? buildForms(boundElement.shape, [...elementPath, "shape"], true)
+          mirroredEffective !== undefined && resolvedLayers.shape !== boundElement.shape && !drawnOnly
+            ? buildForms(boundElement.shape, shapePath, true)
             : forms;
         preparedElement = {
           elementPath,
@@ -1609,7 +1618,7 @@ export function assemblePartModel(
             return { frame: { ...frame, xyz: [point.x, point.y, point.z] }, origin: point };
           }
           if (drawnOnly) throw new RangeError("A projected point requires a physical solid on the leaf.");
-          const projected = projectPartLeafOrigin(project, origin, leafForms);
+          const projected = projectPartLeafOrigin(project, origin, leafForms, preparedElement?.effectiveShape);
           const point = projected.origin;
           return {
             ...projected,
@@ -1758,7 +1767,7 @@ export function assemblePartModel(
           boundElement.weight.density === 0 &&
           boundElement.weight.share === undefined;
         const volumeFree: boolean =
-          drawnOnly || (weightless && formControl?.follows === undefined);
+          drawnOnly || rigOnly || (weightless && formControl?.follows === undefined);
         // A part whose wall cannot be made is weighed as the solid it encloses.
         const matters: ReturnType<typeof partMatter> = (volumeFree ? undefined : issues.attempt(
           "model.mass",
@@ -1920,7 +1929,7 @@ export function assemblePartModel(
         // Findings about these shapes have been told with the forms of the part and its outside.
         const coverForms = (shape: IAutoMoviePartLeaf.Shape): readonly IModelForm[] =>
           resolveFormResult({ shape, physical: true }).value ?? [];
-        if (partIds.length > 0)
+        if (!rigOnly && partIds.length > 0)
           for (const [i, cover] of resolvedLayers.coverMasses.entries()) {
             const matter = issues.attempt("model.mass", cover.path, () =>
               coverMatter(coverForms(cover.outside), coverForms(cover.inside)));
@@ -1962,7 +1971,7 @@ export function assemblePartModel(
             })),
           });
         }
-        if (!drawnOnly && !weightless && forms.length > 0 && totalVolume === 0)
+        if (!rigOnly && !drawnOnly && !weightless && forms.length > 0 && totalVolume === 0)
           issues.tell(
             "model.mass",
             "unsupported",
@@ -1971,7 +1980,7 @@ export function assemblePartModel(
             partName,
           );
 
-        const weight = drawnOnly ? undefined : boundElement.weight;
+        const weight = drawnOnly || rigOnly ? undefined : boundElement.weight;
         if (weight?.type === "measured") {
           if (weight.kg > 0 && weight.kg !== Infinity) {
             if (totalVolume > 0) {
@@ -2820,7 +2829,7 @@ export function assemblePartModel(
         else if (body.body || shapes.length)
           (tree.bodyGroups ??= []).push({ id: partId, link, solids: shapes });
         for (const id of body.parts) covered.add(id);
-        if (!body.body) continue;
+        if (rigOnly || !body.body) continue;
         const path = [...sourcePath, "source", "source",
           ...(rawSource.type === "asset" ? ["model"] : []), "entity", "bodies", index];
         const measured = issues.attempt("model.mass", [...path, body.inertia ? "body" : "inertia"],
@@ -5240,6 +5249,7 @@ export function assemblePartModel(
             position: placedChild.rootToMount.translation,
             rotation: placedChild.rootToMount.rotation,
           }));
+        if (!rigOnly) {
         const firstPending = tree.pendingAllocated.length;
         if (bent) {
           const segs = bent.lowered.segments;
@@ -5410,6 +5420,7 @@ export function assemblePartModel(
             issues.tell("model.mass", "conflict", path,
               "A density reference requires a direct allocated leaf without a share or relative density.");
           else (charges ??= []).push({ source: use.densityFrom, path, target });
+        }
         }
         if (sub.drawingGroups && sub.drawingGroups.length > 0) {
           tree.drawingGroups ??= [];
@@ -6446,7 +6457,7 @@ export function assemblePartModel(
       }
 
       // Apply assembly totalKg mass budget to eligible unallocated descendants (own mass excludes double claims).
-      if (assembly.totalKg !== undefined) {
+      if (!rigOnly && assembly.totalKg !== undefined) {
         const totalPath: readonly (string | number)[] = [...sourcePath, "totalKg"];
         const totalKg: number | undefined = issues.attempt(
           "model.bind",

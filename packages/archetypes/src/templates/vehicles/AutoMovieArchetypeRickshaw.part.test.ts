@@ -24,15 +24,15 @@ test("Rickshaw declares seat, footboard, hand shaft grips, coupling and rolling 
     assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
   }
   for (const id of ["leftSpin", "rightSpin"]) {
-    assert.ok(product.controls?.[id], `control ${id}`);
+    assert.ok(product.controls !== null && id in product.controls, `control ${id}`);
   }
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
 
 test("Rickshaw supports folding hood option", () => {
   const product = read(AutoMovieArchetypeRickshaw.part({ hood: { height: 0.65, radius: 0.55, cover: 120 } }));
-  assert.ok(product.controls?.hood, "hood control");
-  assert.ok(product.controls?.hoodFold, "hoodFold control");
+  assert.ok(product.controls !== null && "hood" in product.controls, "hood control");
+  assert.ok(product.controls !== null && "hoodFold" in product.controls, "hoodFold control");
   assert.ok(product.ports?.hoodEdge, "hoodEdge port");
 });
 

@@ -42,7 +42,12 @@ export interface IAutoMovieStaging extends IAutoMovieCompilerNode {
    */
   readonly tolerance: IAutoMovieTolerance;
 
-  /** Acceleration of free fall in world axes, metres per second squared. */
+  /**
+   * Acceleration of free fall in world axes, metres per second squared.
+   *
+   * Ignored by animation preparation, verification and playback; retained only
+   * for explicit standalone physical or wave operations.
+   */
   readonly gravity: IAutoMovieVector3;
 
   /**

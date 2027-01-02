@@ -294,16 +294,19 @@ export function installHumanModel(
   >({
     name: "human.rig",
     execute: (context, key) => {
-      const { rig, bones, weights, sex, stature, jaw: hinge, face, eyeTurn, jointRanges, ageYears } = key.input;
+      const { rig, bones, weights, mass, sex, stature, jaw: hinge, face, eyeTurn, jointRanges, ageYears } = key.input;
       const person = humanoid(context, { input: rig });
       if (!person.success) return person;
       const { joints } = person.value;
       const shape: ISolids = { layout: humanSegmentLayout(person.value), joints, bones };
       const geometry = solids(context, { input: shape });
       if (!geometry.success) return geometry;
-      const masses = weights.massKg === undefined && weights.prior === undefined && !weights.observations?.length
-        ? { success: false as const, value: null, warnings: [], errors: [missingHumanWeight()] }
-        : segments(context, { input: { shape, stature, ...weights } });
+      const omitMass: boolean = mass === "omit" || mass === "rig";
+      const masses = omitMass
+        ? { success: true as const, value: null, warnings: [] }
+        : weights.massKg === undefined && weights.prior === undefined && !weights.observations?.length
+          ? { success: false as const, value: null, warnings: [], errors: [missingHumanWeight()] }
+          : segments(context, { input: { shape, stature, ...weights } });
       // Without a weight the masses are unknown, and the figure moves without them.
       const unweighed = [
         ...(masses.warnings ?? []),
@@ -322,7 +325,7 @@ export function installHumanModel(
             const [x, y, z] = joints.find((joint) => joint.bone === bone)?.position ?? [];
             return x === undefined || y === undefined || z === undefined ? undefined : { x, y, z };
           }),
-          person: masses.success && sex && stature ? {
+          person: masses.success && masses.value !== null && sex && stature ? {
             male: sex === "male", height: stature / 1000, mass: masses.value.mass, age: ageYears,
           } : null,
         }, border(context));
@@ -938,8 +941,12 @@ export function installHumanModel(
               const hinge = face?.success && face.value.bind ? jaw(context, { input: {
                 parameters: jawParameters(face.value.parameters), bind: face.value.bind, construction: face.value.construction,
               } }) : null;
+              const rigMass: "omit" | "rig" | undefined = demand.type === "rig" && "mass" in demand
+                && ((demand as { readonly mass?: unknown }).mass === "omit" || (demand as { readonly mass?: unknown }).mass === "rig")
+                ? (demand as { readonly mass: "omit" | "rig" }).mass
+                : undefined;
               // Without a hinge the figure keeps the weights of its face, and the reason stands beside it.
-              const reasons = [...unweighedParts(member), ...[face, hinge].flatMap((
+              const reasons = [...(rigMass ? [] : unweighedParts(member)), ...[face, hinge].flatMap((
                 result,
               ) => result === null ? [] :
                 [...(result.success ? [] : result.errors), ...(result.warnings ?? [])]
@@ -951,10 +958,13 @@ export function installHumanModel(
                 jointRanges: member.child("parameters")?.child("body")?.child("jointRanges")?.value,
                 ageYears: member.field("prior")?.value?.ageYears ?? member.child("parameters")?.child("body")?.child("ageYears")?.value,
                 rig: rig.value, bones: bones.value,
-                weights: {
-                  observations: observations?.length ? observations : undefined,
-                  massKg: member.field("massKg")?.value, prior: member.field("prior")?.value,
-                },
+                weights: rigMass
+                  ? { observations: undefined, massKg: undefined, prior: undefined }
+                  : {
+                      observations: observations?.length ? observations : undefined,
+                      massKg: member.field("massKg")?.value, prior: member.field("prior")?.value,
+                    },
+                ...(rigMass && { mass: rigMass }),
                 // A generated person has every measure. One with joints of their own has those that were taken.
                 sex: cached?.success ? cached.value.measures.sex : anatomy?.child("sex")?.value,
                 stature: cached?.success ? cached.value.measures.stature : anatomy?.child("stature")?.value,
@@ -1060,6 +1070,8 @@ interface IFigure {
   readonly bones: IAutoMovieModelProducts["polygonBind"];
   /** What is known of the person's weight. */
   readonly weights: Pick<ISegments, "observations" | "massKg" | "prior">;
+  /** Skip segment volume, mass, and inertia calculation on pure geometric animation rigs. */
+  readonly mass?: "omit" | "rig";
   readonly sex: IAutoMovieHumanBodyAnatomy["sex"];
   readonly stature: number | undefined;
   /** The hinge of the jaw, or `null` where it cannot be placed. */

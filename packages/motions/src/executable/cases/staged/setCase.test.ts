@@ -15,15 +15,15 @@ describe("Standing references in staged exercises", () => {
       const distances = new Set<unknown>();
       for (let i = 0; i < count; ++i) {
         const left = i % 2 === 0 ? 0.75 : 0.25;
-        const mass = other.massOver({ leftSole: left, rightSole: 1 - left });
-        assert.ok(mass.in.type === "between");
-        assert.deepEqual(mass.in.members.map(({ weight }) => weight), [left, 1 - left]);
+        const centered = other.hipsOver({ leftSole: left, rightSole: 1 - left });
+        assert.ok(centered.in.type === "between");
+        assert.deepEqual(centered.in.members.map(({ weight }) => weight), [left, 1 - left]);
         const support = footing("leftHeel", {}, { from: "begin", to: null, sets: null });
         assert.deepEqual(support.b, onPart("a", "leftHeel"));
-        for (const target of [setCase.hipsAt({ x: i }), setCase.chestAt({ z: i }), footRaised("left", { y: i }), mass]) {
+        for (const target of [setCase.hipsAt({ x: i }), setCase.chestAt({ z: i }), footRaised("left", { y: i }), centered]) {
           const distance = target.spread.distance;
           assert.ok(typeof distance === "object" && distance !== null && distance.type === "length");
-          assert.deepEqual(distance.to, onPart(target === mass ? "b" : "a", "leftSole"));
+          assert.deepEqual(distance.to, onPart(target === centered ? "b" : "a", "leftSole"));
           distances.add(distance.to);
         }
       }

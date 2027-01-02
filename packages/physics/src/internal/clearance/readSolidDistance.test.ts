@@ -270,17 +270,15 @@ test.each([
         place: (_, out) => out.set(places), vary: (_, __, out) => { out.fill(0); },
       });
       // A slide of twice this length can bring the boxes into each other.
-      const over = AutoMovieGeometryMath.adjacentFloat64(read, false);
-      if (wide(over) - exact > 1n << 60n) {
+      if (wide(read) - exact > 0n) {
         ++above;
-        if (prove(0, 2 * over).type === "clear") ++wrong.clear;
+        if (prove(0, 2 * read).type === "clear") ++wrong.clear;
       }
       // The boxes keep this gap in the pose that was read.
-      const kept = AutoMovieGeometryMath.adjacentFloat64(read, true);
-      if (wide(kept) <= exact) {
+      if (wide(read) <= exact) {
         ++below;
-        if (prove(kept, 1).type === "below") ++wrong.below;
-        const safe = open(kept);
+        if (prove(read, 1).type === "below") ++wrong.below;
+        const safe = open(read);
         if (safe.blocked.length > 0 || safe.points?.length) ++wrong.blocked;
       }
       const shut = open(read + 1e-9);

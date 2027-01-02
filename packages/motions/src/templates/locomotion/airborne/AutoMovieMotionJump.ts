@@ -7,7 +7,6 @@ import type {
 
 import { PASSAGE } from "../../../internal/statement/PASSAGE";
 import { UP } from "../../../internal/statement/UP";
-import { bodyOf } from "../../../internal/statement/bodyOf";
 import { bounded } from "../../../internal/statement/bounded";
 import { sharedMoment } from "../../../internal/statement/sharedMoment";
 import { sharedNumber } from "../../../internal/statement/sharedNumber";
@@ -46,7 +45,7 @@ export namespace AutoMovieMotionJump {
     readonly plants: AutoMovieMotionWhen;
     /** Legs by which the swinging foot rises as it passes. */
     readonly lift: IAutoMovieStagingNumber;
-    /** Share of the mass over the foot that has just come down at `plants`. The rest is over the toe pads of the free foot, which still pushes. */
+    /** Share of the hip centering over the foot that has just come down at `plants`. The rest is over the toe pads of the free foot. */
     readonly landingShare: IAutoMovieStagingNumber;
     /** Hip and knee flexion in degrees for the free leg at `air`. */
     readonly airBends: { readonly hip: IAutoMovieStagingNumber; readonly knee: IAutoMovieStagingNumber };
@@ -75,6 +74,9 @@ export namespace AutoMovieMotionJump {
     /** Seconds from takeoff to landing. The midpoint follows that whole interval, even for one draw per occurrence. */
     readonly flight: IAutoMovieStagingNumber;
 
+    /** Authored apex height of the hips above standing height at `air`, in legs, independent of `flight` duration. Defaults to `0.25` when omitted. */
+    readonly apex?: IAutoMovieStagingNumber;
+
     /** Legs that it goes ahead, 0 on the spot. */
     readonly ahead: IAutoMovieStagingNumber;
 
@@ -95,14 +97,14 @@ export namespace AutoMovieMotionJump {
    *   flight, `land`, `absorbed`, `stood` and `end`. A step has `loads`, `passes` and `plants` before `low`.
    */
   export function jump(
-    { body, id, location, from, until, stood: reference, still, sinks, pushes, low, absorbed, absorbs, stands: standsUp, flight, ahead: advance, turns, step, kicks }: IJump,
+    { body, id, location, from, until, stood: reference, still, sinks, pushes, low, absorbed, absorbs, stands: standsUp, flight, apex = DEFAULT_APEX, ahead: advance, turns, step, kicks }: IJump,
   ): IAutoMovieStagingGroup {
     const stood = reference === undefined
       ? PASSAGE.at("begin")
       : sharedMoment("@Passage/stand", reference);
     const { legSpan } = limbsOf(body);
     const legs = (place: sized.IPlace<IAutoMovieStagingNumber>): sized.IShift => sized.place(legSpan, place);
-    const { hipsAt, massOver, chestAt, footRaised, footing } = standsOn({
+    const { hipsAt, hipsOver, chestAt, footRaised, footing } = standsOn({
       body,
       stood,
     });
@@ -115,26 +117,26 @@ export namespace AutoMovieMotionJump {
     const [first, ...others] = [
       beat("still", still),
       ...(step === undefined ? [] : [
-        beat("loads", step.loads, { root: hipsAt({ x: null, y: null, z: null }), named: [massOver({ [`${step.free}Sole`]: 1 })], sets: "still" }),
+        beat("loads", step.loads, { root: hipsAt({ x: null, y: null, z: null }), named: [hipsOver({ [`${step.free}Sole`]: 1 })], sets: "still" }),
         beat("passes", step.passes, { named: [footRaised(otherOf(step.free), legs({ y: step.lift, z: sum({ value: start, factor: 0.5 }) }))] }),
-        beat("plants", step.plants, { root: hipsAt({ x: null, y: null, z: null }), named: [massOver({ [`${step.free}ToePads`]: sum(1, { value: planted, factor: -1 }), [`${bears[0]!}Sole`]: planted })] }),
+        beat("plants", step.plants, { root: hipsAt({ x: null, y: null, z: null }), named: [hipsOver({ [`${step.free}ToePads`]: sum(1, { value: planted, factor: -1 }), [`${bears[0]!}Sole`]: planted })] }),
       ]),
       beat("low", sinks, { root: hipsAt(legs({ y: low.hips.y, z: sum(start, low.hips.z) })), named: [chestAt(legs({ z: sum(start, low.chest.z) }))], sets: step === undefined ? "still" : null }),
       beat("takeoff", pushes),
-      // The knee of the free leg drives up against the hips, so it flies with the body.
-      beat("air", { type: "between", from: PASSAGE.at("takeoff"), to: PASSAGE.at("land"), share: 0.5 },
-        step === undefined ? {} : { bends: bendsOf(body, limbsBent(step.airBends, [step.free])) }),
+      // Authored apex height at `air`, independent of flight duration (no gravity).
+      beat("air", { type: "between", from: PASSAGE.at("takeoff"), to: PASSAGE.at("land"), share: 0.5 }, {
+        root: hipsAt(legs({ y: apex, z: sum(start, { value: ahead, factor: 0.5 }) })),
+        ...(step === undefined ? {} : { bends: bendsOf(body, limbsBent(step.airBends, [step.free])) }),
+      }),
       beat("land", flight, {
         after: "takeoff",
         turns: turns === undefined ? null : { from: "takeoff", frame: AutoMovieMotionFrame.on(body), in: { type: "world" }, axis: UP, count: turns, hold: ROUND },
       }),
       beat("absorbed", absorbs, { root: hipsAt(legs({ y: absorbed.hips.y, z: sum(start, ahead, absorbed.hips.z) })), named: [chestAt(legs({ z: sum(start, ahead, absorbed.chest.z) }))], sets: "land" }), beat("stood", standsUp, { root: hipsAt(legs({ z: lands })) }),
     ];
-    const who = bodyOf.id(body);
     const stands: string = step === undefined ? "begin" : "plants";
     return AutoMovieMotionPassage.course({
       id, location, from, ...(until === undefined ? {} : { until }), beats: [first!, ...others],
-      balanced: [{ bodies: [who], from: "begin", to: step === undefined ? "low" : "loads" }, { bodies: [who], from: "stood", to: null }],
       contacts: [
         ...(step === undefined ? [] : [
           ...FOOT_PARTS.map((part) => footing(`${bears[0]!}${part}`, {}, { from: "begin", to: "loads", sets: null })), footing(`${step.free}Heel`, {}, { from: "begin", to: "plants", sets: null }), footing(`${step.free}ToePads`, {}, { from: "begin", to: "low", sets: null }),
@@ -145,6 +147,9 @@ export namespace AutoMovieMotionJump {
     });
   }
 }
+
+/** Authored default apex height in legs when the caller omits `apex`. */
+const DEFAULT_APEX: number = 0.25;
 
 /** Degrees about each axis within which a body that turned in the air faces as it does after the whole turns. */
 const ROUND: IAutoMovieDirections = { turnX: bounded(12), turnY: bounded(12), turnZ: bounded(12) };

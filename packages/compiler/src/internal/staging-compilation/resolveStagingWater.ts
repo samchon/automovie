@@ -34,7 +34,7 @@ export function resolveStagingWater(
     return { success: true, value: staging };
   }
 
-  const { x, y, z } = staging.gravity;
+  const { x, y, z } = staging.gravity ?? { x: 0, y: 0, z: 0 };
   const gravity: number = AutoMovieGeometryMath.hypot(x, y, z);
   // Statements can meet one water several times, and its waves are admitted once.
   const admitted = new Map<

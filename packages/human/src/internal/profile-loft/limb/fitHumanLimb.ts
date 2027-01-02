@@ -118,6 +118,7 @@ const CHEST: readonly [string, string] = ["chestBreadth", "chestDepth"];
 export function fitHumanLimb(
   form: IHumanLimbForm, { girths, owns = {}, swellings, sections = {}, chest, breast }: IHumanLimbMeasures, miss?: HumanGirthMiss, earlier?: IHumanLimbRest,
   angles?: IHumanLimbAngles,
+  solve: typeof settleHumanSizes = settleHumanSizes,
 ): IHumanLimbSkin {
   const ribs: number = chest && breast && form.breast
     ? form.stations.findIndex(({ section }) => section === "chest")
@@ -721,7 +722,7 @@ export function fitHumanLimb(
           ? [0, SQUARED] : [height / scale, height / scale];
         const bounds = [projectionBounds, axis, axis, corners, corners] as const;
         const settle = (sizes: readonly number[], rounds: number): readonly number[] =>
-          settleHumanSizes(missesOf, sizes, bounds, rounds, undefined, differentiate);
+          solve(missesOf, sizes, bounds, rounds, undefined, differentiate);
         // Ribs that are too deep already fill the tape, so no breast stands out and the slopes do not tell the way back. From shallow
         // ones the breasts come down as the ribs come forward. Scaling an oversized box to the tape still leaves the same deep ratio.
         // A settled round keeps the current skin, never its proposed step.
@@ -754,11 +755,19 @@ export function fitHumanLimb(
           if (begun || round || breast.projection !== undefined) to = settle(from, TOGETHER);
           else {
             // At zero height a deep cage has no slope into the shallow
-            // basin. Start that competing fit on its actual tape.
+            // basin. Compete both the measured cage and the shallow basin
+            // from their actual bust tapes so the coupled fit cannot stall
+            // on the steep tape manifold.
             const start = [0, across, SHALLOW * across, 0, 0];
-            const { cage } = ribsOf(start);
-            const seed = fillHumanBust(readBetweenRays(cage), cage, base, breast, height, tape);
-            to = settle([seed.mound.height / scale, ...start.slice(1)], ALONE);
+            const { cage: shallowCage } = ribsOf(start);
+            const shallowSeed = fillHumanBust(readBetweenRays(shallowCage), shallowCage, base, breast, height, tape);
+            const shallowFit = settle([shallowSeed.mound.height / scale, ...start.slice(1)], ALONE);
+            const { cage: deepCage } = ribsOf(from);
+            const deepSeed = fillHumanBust(readBetweenRays(deepCage), deepCage, base, breast, height, tape);
+            const deepFit = settle([deepSeed.mound.height / scale, ...from.slice(1)], ALONE);
+            const score = (candidate: readonly number[]): number =>
+              missesOf(candidate).reduce((sum, entry) => sum + entry * entry, 0);
+            to = score(deepFit) < score(shallowFit) ? deepFit : shallowFit;
           }
           next.height = scale * to[0]!;
           moved = scale * Math.max(...to.map((size, i) => Math.abs(size - from[i]!))) / CALLIPER;
@@ -891,7 +900,7 @@ export function fitHumanLimb(
   // twice as far off there, is given up for the form's own. A chest that no ribs meet is as far off as before and stands.
   const missed: number = Math.max(0, ...best!.misses.map(({ off, yields }) => (yields ? off : 0)));
   if (from && ribs >= 0 && !short && missed > Math.max(HOLLOW, 2 * from.missed)) {
-    const own: IHumanLimbSkin = fitHumanLimb(form, { girths, owns, swellings, sections, chest, breast }, miss, undefined, angles);
+    const own: IHumanLimbSkin = fitHumanLimb(form, { girths, owns, swellings, sections, chest, breast }, miss, undefined, angles, solve);
     return { ...own, rest: { ...own.rest!, rounds: own.rest!.rounds + trials, trials: own.rest!.trials + chests } };
   }
   const { radii, stations }: IState = best!.state;

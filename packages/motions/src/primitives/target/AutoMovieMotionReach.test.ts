@@ -80,15 +80,13 @@ describe("An end that comes to targets", (): void => {
     assertNear(AutoMovieGeometryMath.hypot(y - meant.y, z - meant.z), 0, "target");
   });
 
-  // The feet stand in a square whose front edge is 0.25 m ahead. All mass is in the trunk.
-  // Under gravity the staged engine keeps every weighed mass-led body inside its support polygon
-  // unconditionally; `stance.balanced` controls whether a declared `support` goal is emitted, while
-  // under zero gravity the same leg geometry reaches past the 0.25 m foot edge to 0.28 m.
-  test.each<[string, readonly string[], number | undefined, readonly [number, number]]>([
-    ["goes past its feet without gravity load", [], 0, [0.275, 0.281]],
-    ["stops over its feet under gravity even without a support goal", [], undefined, [0.1, 0.251]],
-    ["stops over its feet and reports a met support goal when balanced", ["walker"], undefined, [0.1, 0.251]],
-  ])("a trunk %s", (_, balanced, gravity, [least, most]): void => {
+  // In the pure animator, gravity and support-polygon balance never block an authored target:
+  // the trunk reaches 0.28 m regardless of `balanced` or `gravity`, and no `support` goal is emitted.
+  test.each<[string, readonly string[], number | undefined]>([
+    ["reaches its authored target without balance or gravity", [], 0],
+    ["reaches its authored target even when gravity is supplied", [], undefined],
+    ["reaches its authored target and emits no support goal when legacy balanced is passed", ["walker"], undefined],
+  ])("a trunk %s", (_, balanced, gravity): void => {
     const height: number = 0.52;
     const end: IAutoMovieInstantReference = { type: "instant", id: "leans/end" };
     const lean = AutoMovieMotionReach.bring({
@@ -104,13 +102,7 @@ describe("An end that comes to targets", (): void => {
     const supportGoal = lean.statements.find(
       (one) => one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "support",
     );
-    if (balanced.length === 0) assert.equal(supportGoal, undefined);
-    else {
-      assert.ok(supportGoal !== undefined && supportGoal.type === "goal" && supportGoal.aim.type === "measure" && supportGoal.aim.measure.type === "support");
-      assert.deepEqual(supportGoal.aim.measure.bodies, balanced);
-      assert.deepEqual(supportGoal.aim.within, { least: 0 });
-      assert.deepEqual(supportGoal.when, { type: "interval", from: at("@Reach/begin"), to: at("@Reach/end") });
-    }
+    assert.equal(supportGoal, undefined);
     const played = playActs({
       seconds: 1.5, ...(gravity === undefined ? {} : { gravity }),
       bodies: [placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } }), placeWalker({ id: "walker", legs: 4, height, speed: 0 })],
@@ -126,14 +118,9 @@ describe("An end that comes to targets", (): void => {
     const balanceReport = played.report.statements.find(
       ({ statement }) => statement.path.join("/") === "leans/balance",
     );
-    if (balanced.length === 0) assert.equal(balanceReport, undefined);
-    else assert.ok(
-      balanceReport !== undefined
-      && balanceReport.answers.some(({ interval, outcome }) => interval.start <= 1.2 && 1.2 <= interval.end && outcome.type === "met"),
-      "balanced stance must report leans/balance met during the stay",
-    );
+    assert.equal(balanceReport, undefined);
     const { z } = played.frame("walker", null, 1.2).position;
-    assert.ok(z >= least && z <= most, `the trunk is at ${z}`);
+    assert.ok(z >= 0.275 && z <= 0.281, `the trunk is at ${z}`);
   });
 
   test("an end that stays follows a target that moves", (): void => {

@@ -12,7 +12,6 @@ import { PASSAGE } from "../../../internal/statement/PASSAGE";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
-import { bodyOf } from "../../../internal/statement/bodyOf";
 import { labelled } from "../../../internal/statement/labelled";
 import { located } from "../../../internal/statement/located";
 import { sharedMoment } from "../../../internal/statement/sharedMoment";
@@ -140,7 +139,7 @@ export namespace AutoMovieMotionDance {
     { body, by, stood: stoodAt, steps: falls, opening, lift, closes, endFacing, ...start }: ISteps,
   ): IAutoMovieStagingGroup {
     const stood: IAutoMovieInstantReference = standingAt(start.from, stoodAt);
-    const { massOver, spreads } = standsOn({ body, stood });
+    const { hipsOver, spreads } = standsOn({ body, stood });
     const { leg, placed, touches, wayFrom } = floorOf(body, by, stood, spreads);
     const height = leg(sharedNumber("@Passage/lift", lift));
     const steps = falls.map(({ name, at: time, side, foot, until, ball = false, hips, facing, rises, air, bears }, index) => ({
@@ -168,7 +167,7 @@ export namespace AutoMovieMotionDance {
             PASSAGE.at(name, sum({ value: air, factor: -1 })),
             {
               ...(index === 0 ? { root: placed({}, undefined, true), sets: "begin" } : {}),
-              named: [massOver({ [support]: 1 })],
+              named: [hipsOver({ [support]: 1 })],
             },
           ),
           beat(`mid ${name}`, { type: "between", from: PASSAGE.at(off), to: PASSAGE.at(name), share: 0.5 }, {
@@ -192,14 +191,13 @@ export namespace AutoMovieMotionDance {
               },
             ],
           }),
-          beat(name, comes, { after: "begin", root, ...(open ? { named: [massOver({ [landed]: 1 })] } : {}) }),
+          beat(name, comes, { after: "begin", root, ...(open ? { named: [hipsOver({ [landed]: 1 })] } : {}) }),
         ];
       },
     );
     return AutoMovieMotionPassage.course({
       ...start,
-      beats: [first!, ...others, ...(closes === null ? [] : [beat("stood", closes, { root: placed({ turn: endFacing }, undefined, true), named: [massOver({ leftSole: 0.5, rightSole: 0.5 })] })])],
-      balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: `off ${steps[0]!.name}` }, ...(closes === null ? [] : [{ bodies: [bodyOf.id(body)] as const, from: "stood", to: null }])],
+      beats: [first!, ...others, ...(closes === null ? [] : [beat("stood", closes, { root: placed({ turn: endFacing }, undefined, true), named: [hipsOver({ leftSole: 0.5, rightSole: 0.5 })] })])],
       contacts: [...supports.left, ...supports.right],
     });
   }
@@ -331,7 +329,6 @@ export namespace AutoMovieMotionDance {
           location,
           from: at("begin"),
           lasts: null,
-          balanced: [bodyOf.id(body)],
           pose: still ? { root: upright, named: [], joints: [], free: [] } : UNSTATED,
           ends: [firstEnd, ...otherEnds],
         }),

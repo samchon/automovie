@@ -8,7 +8,6 @@ import { at } from "../../../internal/statement/at";
 import { onPart } from "../../../internal/statement/onPart";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
-import { STAGE_GRAVITY } from "../../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -60,7 +59,6 @@ export function apparatusCases(model = partModel.from): readonly IStagedCase[] {
 function trampoline(): IStagedCase {
   const [height, half, edge] = [0.4, 0.6, 0.04] as const;
   const [low, high] = [0.35, 0.6] as const;
-  const flies = (apex: number): number => 2 * Math.sqrt((2 * apex) / STAGE_GRAVITY);
   const feet = (y: number): readonly IAutoMovieMotionPlacing[] => SIDES.map((side) => footRaised(side, { y }));
   /** Metres by which the bed is down at a beat. It is level at all others. */
   const depths = { sunk1: 0.12, sunk2: 0.2, sunk3: 0.2 } as const;
@@ -72,15 +70,17 @@ function trampoline(): IStagedCase {
   const board = (id: string, x: number, z: number) =>
     placeBox({ id, half: { x: x === 0 ? half + 2 * edge : edge, y: height / 2, z: z === 0 ? half : edge }, mass: null, at: { x, y: height / 2, z } });
   const beats = [
-    beat("still", 0.3), beat("sunk1", 0.5, sunk(depths.sunk1, 0.16, "still")), beat("leaves1", 0.25, level), beat("lands1", flies(low), level),
-    beat("sunk2", 0.22, sunk(depths.sunk2, 0.12, "lands1")), beat("leaves2", 0.22, level), beat("lands2", flies(high), level),
+    beat("still", 0.3), beat("sunk1", 0.5, sunk(depths.sunk1, 0.16, "still")), beat("leaves1", 0.25, level),
+    beat("apex1", 0.27, { root: setCase.hipsAt({ y: low }), sets: "leaves1" }), beat("lands1", 0.27, level),
+    beat("sunk2", 0.22, sunk(depths.sunk2, 0.12, "lands1")), beat("leaves2", 0.22, level),
+    beat("apex2", 0.35, { root: setCase.hipsAt({ y: high }), sets: "leaves2" }), beat("lands2", 0.35, level),
     beat("sunk3", 0.22, sunk(depths.sunk3, 0.16, "lands2")), beat("risen", 0.35, { root: setCase.hipsAt({}), named: feet(0) }), beat("stood", 0.4, { root: setCase.hipsAt({}), named: feet(0) }),
   ] as const;
   const goesDown = (when: keyof typeof depths): readonly [string, number] => [when, depths[when]];
   const bed: readonly (readonly [moment: string, down: number])[] = [
     ["still", 0], goesDown("sunk1"), ["leaves1", 0], ["lands1", 0], goesDown("sunk2"), ["leaves2", 0], ["lands2", 0], goesDown("sunk3"), ["risen", 0],
   ];
-  const rises = (jump: 1 | 2, apex: number) => bodySeen.moved(MASS, `jumps/leaves${jump}`, middle(`jumps/leaves${jump}`, `jumps/lands${jump}`), { least: apex - 0.05, most: apex + 0.05 }, AXES.up);
+  const rises = (jump: 1 | 2, apex: number) => bodySeen.moved(onPart("a"), `jumps/leaves${jump}`, middle(`jumps/leaves${jump}`, `jumps/lands${jump}`), { least: apex - 0.05, most: apex + 0.05 }, AXES.up);
   // Behind in a dip, and up with each push.
   const [back, up, down]: readonly [IArm, IArm, IArm] = [[-35, 10], [150, 10], [40, 15]];
   return companyCase("trampoline-two-jumps", {
@@ -92,14 +92,13 @@ function trampoline(): IStagedCase {
     does: () => [
       AutoMovieMotionPassage.course({
         id: "jumps", location: here(), from: STAGE_START, beats, contacts: [...onBed("begin", "leaves1"), ...onBed("lands1", "leaves2"), ...onBed("lands2", null)],
-        balanced: [{ bodies: ["a"], from: "begin", to: "still" }, { bodies: ["a"], from: "risen", to: null }],
       }),
       AutoMovieMotionPosture.play({
         id: "bed gives", location: here(), from: STAGE_START, body: "bed", pace: { type: "eased" },
         keys: [{ when: 0, values: [{ of: "sunk", value: 0 }] }, ...bed.map(([moment, value]): AutoMovieMotionPosture.IPlay.IKey => ({ when: at(`jumps/${moment}`), values: [{ of: "sunk", value }] }))],
       }),
       jointKept("bed", "sunk", 0, { from: at("bed gives/end") }),
-      armWaves("arms swing", at("jumps/still"), [[back, 0.5], [up, 0.25], [down, flies(low)], [back, 0.22], [up, 0.22], [down, flies(high)], [back, 0.22], [[0, 5], 0.6]]),
+      armWaves("arms swing", at("jumps/still"), [[back, 0.5], [up, 0.25], [down, 0.54], [back, 0.22], [up, 0.22], [down, 0.7], [back, 0.22], [[0, 5], 0.6]]),
       rises(1, low), rises(2, high),
       ...([1, 2, 3] as const).flatMap((n) => SIDES.map((side) => bodySeen.past(onPart("bed", `${side}Foot`), GROUND_TOP, AXES.up, `jumps/sunk${n}`, { least: 0.1, most: height - 0.05 }))),
       bodySeen.moved("hips", "jumps/still", "jumps/stood", { most: limbs.leg(0.053) }), bodySeen.leans("hips", "neck", AXES.up, "jumps/stood", { most: 15 }),
@@ -265,5 +264,3 @@ function rows(id: string, { catches, drives, returns }: { readonly catches: numb
 function middle(from: string, to: string): IAutoMovieInstantReference {
   return { type: "between", from: at(from), to: at(to), share: 0.5 };
 }
-
-const MASS = { type: "mass", bodies: ["a"] } as const;

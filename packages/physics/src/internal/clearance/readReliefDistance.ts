@@ -25,6 +25,7 @@ export function readReliefDistance(
   within: number,
   work: IClearanceWorkspace,
   out: IClearanceReadout,
+  resolve: boolean = false,
 ): boolean {
   const { point } = work;
   const local: Float64Array = new Float64Array(14);
@@ -43,7 +44,7 @@ export function readReliefDistance(
   }
   const { spread } = ground;
   const isNearer: boolean = readSurfaceDistance(
-    "apart", a, 0, deep, 7, local, upperSum(within, spread), work, out,
+    "apart", a, 0, deep, 7, local, upperSum(within, spread), work, out, undefined, resolve,
   );
   // The exact projection belongs to the triangles, whose heights may differ from the rule.
   if (spread > 0) work.trialGap = undefined;

@@ -64,9 +64,25 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
       owners.set(item, charged.bytes);
       return item;
     }
+    // Deeply frozen flat plain subtrees already verified by the store hold no
+    // accessors, handles, buffers, maps or kept descendants and can be reused in O(1).
+    if (!trial && !plain && store.immutable.has(item)) {
+      const measured: number | undefined = store.verifiedPlain.get(item);
+      if (measured !== undefined && measured > 0) {
+        if (measured > LONG_LIST && Array.isArray(item)) {
+          ++elsewhere;
+          owners.set(item, measured);
+        } else bytes += measured;
+        walked.set(item, item);
+        objects.add(item);
+        return item;
+      }
+    }
     const before: number = bytes;
     const outside: number = elsewhere;
-    const copy: unknown = plain ? ownDeclaration(item) : own(item);
+    const copy: unknown = plain || (!trial && store.immutable.has(item))
+      ? ownDeclaration(item)
+      : own(item);
     // A query may answer with its input or with a part of it. That holds data alone already.
     if (item === value || bytes - before > SMALL_PART || elsewhere !== outside)
       if (!store.verifiedPlain.has(copy as object)) store.verifiedPlain.set(copy as object, 0);

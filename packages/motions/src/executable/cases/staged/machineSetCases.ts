@@ -130,7 +130,7 @@ function facePull(): IStagedCase {
       { ...setCase.STANDS, hands: onSides.round(SHAFT / 2), name: "grips", arrives: 0.9 },
       ...way.positions.map((position): IPosition => ({ ...position, feet: [...(position.feet ?? []), handleAt(HANDS, [1.42, 0.5], { z: behind(position) })] })), ...repeated(at([1.5, 0.55], false), at([1.58, 0.22], true)),
     ],
-    contacts: [...way.contacts, ...way.on(null), ...gripped("grips", "still")], balanced: [...way.balanced, { bodies: ["a"], from: "stance", to: null }], fingers: FINGERS.eased, beside: () => [column(1.6, 0.68)],
+    contacts: [...way.contacts, ...way.on(null), ...gripped("grips", "still")], balanced: [...(way.balanced ?? []), { bodies: ["a"], from: "stance", to: null }], fingers: FINGERS.eased, beside: () => [column(1.6, 0.68)],
     also: [
       ...leaning(0),
       ...both((side) => [

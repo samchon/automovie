@@ -37,8 +37,8 @@ export function declareTissueBoxPart(
     "fanHeight", "tipWidth", "fanSway", "tipSway",
   ].every((key) => sizeOf(key) === undefined) && params.sheet === undefined;
   const kg = params.kg ?? (same ? row.mass : undefined);
-  const length: M = sizeOf("length") ?? sizeOf("side") ?? reference.rectangular.length;
-  const width: M = sizeOf("width") ?? sizeOf("side") ?? reference.rectangular.width;
+  const length: M = sizeOf("length") ?? sizeOf("side") ?? (kind === "cube" ? reference.cube.side : reference.rectangular.length);
+  const width: M = sizeOf("width") ?? sizeOf("side") ?? (kind === "cube" ? reference.cube.side : reference.rectangular.width);
   const height: M = sizeOf("height") ?? row.height;
   const wall: M = sizeOf("wallThickness") ?? row.wallThickness;
   const slotLength: M = sizeOf("slotLength") ?? row.slotLength;

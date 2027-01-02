@@ -309,23 +309,75 @@ describe("Stagings of a session", (): void => {
   test("a continued body starts with the place and the speed that it had", (): void => {
     const staging = new AutoMovieCompilerStaging();
     assert.ok(staging.replace([ball]).success);
-    const first = staging.compile({ staging: falls("falls") });
-    assert.ok(first.success);
+    const base = falls("moves");
+    const firstStaging: IAutoMovieStaging = {
+      ...base,
+      statements: [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        ...base.statements,
+        {
+          type: "path",
+          id: "drop",
+          during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "stop" } },
+          pace: { type: "eased" },
+          course: {
+            type: "points",
+            frame: { type: "body", body: "ball" },
+            in: { type: "world" },
+            points: [{ place: { x: 0, y: 1, z: 0 } }],
+            attitude: { type: "free" },
+          },
+        },
+      ],
+    };
+    const first = staging.compile({ staging: firstStaging });
+    assert.ok(first.success, first.success ? undefined : JSON.stringify(first.errors));
+    const firstPlayer = AutoMovieKinematicsMotionPlaying.prepare({ motion: first.value.motion });
+    assert.ok(firstPlayer.success);
+    const [handoff] = firstPlayer.value.read({ second: 0.5, side: "left", rates: true }).bodies;
+    assert.ok(handoff?.type === "present" && handoff.velocities !== null);
+    assert.ok(Math.abs(handoff.frames[1]! - 3) <= base.tolerance.distance, `${handoff.frames[1]} m`);
+    assert.ok(handoff.velocities[1]! < -4, `${handoff.velocities[1]} m/s`);
+
     const { bodies: [body], ...rest } = falls("goes-on");
     assert.ok(body);
     const { start: _start, ...continued } = body;
     const second = staging.compile({
-      staging: { ...rest, bodies: [continued] }, continues: { motion: first.value.motion, second: 0.5 },
+      staging: {
+        ...rest,
+        bodies: [continued],
+        statements: [
+          { type: "instant", id: "start", at: { type: "second", second: 0 } },
+          ...rest.statements,
+          {
+            type: "path",
+            id: "continue",
+            during: { type: "interval", from: { type: "instant", id: "start" }, to: { type: "instant", id: "stop" } },
+            pace: { type: "eased" },
+            course: {
+              type: "points",
+              frame: { type: "body", body: "ball" },
+              in: { type: "world" },
+              points: [{ place: { x: 0, y: -1, z: 0 } }],
+              attitude: { type: "free" },
+            },
+          },
+        ],
+      },
+      continues: { motion: first.value.motion, second: 0.5 },
     });
     staging.close();
-    assert.ok(second.success);
+    assert.ok(second.success, second.success ? undefined : JSON.stringify(second.errors));
     const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: second.value.motion });
     assert.ok(player.success);
     const [read] = player.value.read({ second: 0, side: "right", rates: true }).bodies;
     assert.ok(read?.type === "present" && read.velocities !== null);
-    // Half a second of free fall from 5 m: g / 8 metres down, at g / 2.
-    assert.ok(Math.abs(read.frames[1]! - (5 - 9.81 / 8)) <= rest.tolerance.distance, `${read.frames[1]} m`);
-    assert.ok(Math.abs(read.velocities[1]! + 9.81 / 2) <= 0.001 * (9.81 / 2), `${read.velocities[1]} m/s`);
+    // Continuing at 0.5 s carries the incoming place (3 m) and vertical speed smoothly across the join.
+    assert.ok(Math.abs(read.frames[1]! - handoff.frames[1]!) <= rest.tolerance.distance, `${read.frames[1]} m`);
+    assert.ok(
+      Math.abs(read.velocities[1]! - handoff.velocities[1]!) <= 0.001 * Math.abs(handoff.velocities[1]!),
+      `${read.velocities[1]} m/s vs ${handoff.velocities[1]} m/s`,
+    );
   });
 
   test("two paths to one join keep their own picture history across playback and archive hits", async () => {

@@ -424,19 +424,19 @@ describe("Exercises by their names", (): void => {
     assert.deepEqual(way.statements.filter(({ id }) => id.endsWith("Grips")), []);
     const supports = findStatement(way, "goes/way", "group").statements.flatMap((one) =>
       one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "support" ? [one.aim.measure.bodies] : []);
-    assert.deepEqual(supports, [["a"]]);
+    assert.deepEqual(supports, []);
   });
 
-  test("a shared bar counts once for balance while each hand keeps its own contacts", () => {
+  test("a shared bar emits no balance statements while each hand keeps its own contacts", () => {
     const arrives = { type: "drawn", law: "even", mean: 0.2, deviation: 0.01, per: "occurrence", key: "grip" } as const;
     const closes = { ...arrives };
-    for (const [right, expected] of [["bar", ["a", "bar"]], ["weight", ["a", "bar", "weight"]]] as const) {
+    for (const right of ["bar", "weight"] as const) {
       const loads = { hands: { left: "bar", right }, arrives, closes, depth: 0.001, spread: 0.01 };
       const set = AutoMovieMotionExercise.exercise({ ...AGAIN, kind: "curl", count: 2, loads });
       const way = findStatement(set, "way", "group");
       const supports = findStatement(way, "goes/way", "group").statements.flatMap((one) =>
         one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "support" ? [one.aim.measure.bodies] : []);
-      assert.deepEqual(supports, [expected]);
+      assert.deepEqual(supports, []);
       assert.deepEqual(way.statements.filter(({ id }) => id.endsWith("Grips")).map(({ id }) => id), ["leftGrips", "rightGrips"]);
       for (const [side, target] of [["left", "bar"], ["right", right]] as const) {
         const hand = findStatement(way, side + "Grips", "group");
@@ -444,21 +444,20 @@ describe("Exercises by their names", (): void => {
         assert.deepEqual(meet.b.bodies, [target]);
         assert.equal(meet.a.only?.length, 10);
         assert.ok(meet.a.only?.every(({ body, part }) => body === "a" && part.startsWith(side)));
-        assert.equal(findStatement(hand, "open", "instant").bounds?.[0]?.prefers, arrives);
-        assert.equal(findStatement(hand, "closed", "instant").bounds?.[0]?.prefers, closes);
+        assert.deepEqual(findStatement(hand, "open", "instant").bounds?.[1]?.after, { type: "instant", id: "@Exercise/gripArrival" });
+        assert.deepEqual(findStatement(hand, "closed", "instant").bounds?.[1]?.after, { type: "instant", id: "@Exercise/gripClosed" });
       }
     }
   });
 
-  test("the digits close on a load, whose weight counts for the balance", (): void => {
+  test("the digits close on a load without emitting support-balance goals", (): void => {
     const ground = onPart("ground", "top");
     const loads = { hands: { right: "weight" }, arrives: 0.1, closes: 0.2, depth: 0.001, spread: 0.01 } as const;
     const way = findStatement(AutoMovieMotionExercise.exercise({ ...AGAIN, kind: "curl", count: 2, ground, loads }), "way", "group");
     assert.deepEqual(way.statements.map(({ id }) => id), ["goes", "goesArms", "reps", "closes", "closesArms", "rightGrips"]);
     const balanced = findStatement(way, "goes/way", "group").statements.flatMap((one) =>
       one.type === "goal" && one.aim.type === "measure" && one.aim.measure.type === "support" ? [one.aim.measure] : []);
-    assert.equal(balanced.length, 1);
-    assert.deepEqual(balanced[0]!.bodies, ["a", "weight"]);
+    assert.equal(balanced.length, 0);
     // The grip is as near and as deep as the author says.
     const closing = findStatement(way, "rightGrips/way", "group").statements;
     assert.deepEqual(closing.flatMap((one) => one.type === "meeting" && one.law?.type === "solid" ? [one.law.depth] : []), [0.001]);
