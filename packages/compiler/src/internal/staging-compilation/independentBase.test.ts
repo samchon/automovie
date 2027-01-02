@@ -136,6 +136,69 @@ test.each(["world", "stationary", "following", "shortKeys", "limited"] as const)
   },
 );
 
+test.each([false, true])("a partial root keeps the limit finding on the full mover, reversed %s", (reverse) => {
+  const source: IAutoMovieStaging = walk("shortKeys");
+  const partial: IAutoMovieStagingBase | undefined = source.statements.find(
+    (statement) => statement.type === "base",
+  );
+  assert.ok(partial);
+  const bodies: IAutoMovieStagingBody[] = [
+    placeBody("actor", createRowRig("roller", ["hinge"])),
+    placeBody("spindle", createRowRig("axle", ["hinge"], { acceleration: 47.8 })),
+  ];
+  const staging: IAutoMovieStaging = {
+    ...source,
+    bodies: reverse ? bodies.reverse() : bodies,
+    statements: [...source.statements, {
+      ...partial, id: "spindleKeys", body: "spindle", root: {
+        keys: partial.keys.map(({ at }, index) => ({ at, place: place(index) })),
+      },
+    }],
+  };
+  const ordinary: IRead = read(staging, true, false, false);
+  const direct: IRead = read(staging, true, true, false);
+  assert.deepEqual(direct, ordinary);
+  assert.ok(!direct.answer.success);
+  assert.deepEqual(direct.answer.errors.map(({ kind, segments }) => [kind, segments]),
+    [["missed", ["bodies", reverse ? 0 : 1]]]);
+});
+
+test.each([0, 3])("the second hinge retimes a shared end with endpoint rates of %i deg/s", (rate) => {
+  const names: readonly string[] = ["wheel", "axle"];
+  const staging: IAutoMovieStaging = {
+    ...TRIAL_SETTING, id: "gears", end: atMoment("end"),
+    bodies: names.map((name, index) => placeBody(
+      name, createRowRig(name + "Rig", ["hinge"], index === 1 ? { speed: 3 } : {}),
+      { place: place(index) },
+    )),
+    statements: [
+      momentAt("begin", 0),
+      { type: "instant", id: "end", bounds: [
+        { after: atMoment("begin"), least: 2, most: 8, prefers: 2 },
+      ] },
+      ...names.map((name) => baseOf(
+        name + "Keys", name, spanOf(atMoment("begin"), atMoment("end")),
+        ["begin", "end"].map((id, index) => ({
+          at: atMoment(id), values: [{ of: "hinge", axis: "turn", value: 8 * index, rate }],
+        })),
+        { root: { keys: ["begin", "end"].map((id, index) => ({ at: atMoment(id), place: place(index) })) } },
+      )),
+    ],
+  };
+  // At the earliest feasible mean speed, a straight line fits. A cubic
+  // starting and ending at rest still exceeds the speed limit inside.
+  const ordinary: IRead = read(staging, true, false, rate === 3);
+  const direct: IRead = read(staging, true, true, rate === 3);
+  assert.deepEqual(direct, ordinary);
+  const { value } = direct.answer;
+  assert.ok(value && "report" in value);
+  // Eight degrees at no more than three degrees per second cannot fit the preference.
+  assert.equal(value.motion.interval.end, 8 / 3);
+  if (!direct.answer.success)
+    assert.deepEqual(direct.answer.errors.map(({ kind, segments }) => [kind, segments]),
+      [["missed", ["bodies", 1]]]);
+});
+
 test("a missed acceleration limit keeps the actor's clock, rounds and ordered findings", () => {
   const staging: IAutoMovieStaging = walk("limited");
   const ordinary: IRead = read(staging, true, false, false);

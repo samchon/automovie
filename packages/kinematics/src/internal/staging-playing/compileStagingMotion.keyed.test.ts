@@ -1,4 +1,4 @@
-import type { IAutoMovieStaging } from "@automovie/interface";
+import type { IAutoMovieRig, IAutoMovieStaging } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
@@ -12,6 +12,7 @@ import { baseOf } from "../test/trial/baseOf";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createRowRig } from "../test/trial/createRowRig";
 import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { compileStagingMotion } from "./compileStagingMotion";
@@ -121,6 +122,33 @@ test("a fixed world start carries alternating keyed swings without target, mass 
   assert.deepEqual(grouped.motion, separate.motion);
   assert.deepEqual(grouped.findings, separate.findings);
   assert.deepEqual(grouped.warnings, separate.warnings);
+  // A rule inside a rig still asks for distances without a staging meeting.
+  const guarded: IAutoMovieRig = {
+    ...rig,
+    links: rig.links.map((link, index) => index === 2 ? {
+      ...link,
+      solids: [{ kind: "sphere", id: "tip", material: "surface", radius: 0.1, transform: place(1) }],
+    } : link),
+    relations: [{ type: "apart", id: "ends", a: ["root"], b: ["rightLink"], gap: 0.05, tolerance: 0.001 }],
+  };
+  const short = pair.statements.map((one) => one.type === "base" && one.body === "south"
+    ? { ...one, root: { keys: one.root!.keys.slice(0, -1) } }
+    : one);
+  for (const north of [row, guarded]) {
+    const mixed = {
+      ...pair, statements: short,
+      bodies: [placeBody("north", north, { place: place(2) }), pair.bodies[1]!],
+    };
+    const control = play(mixed, false);
+    const result = play(mixed, true);
+    assert.ok(result.plans > 0);
+    if (north === guarded) assert.ok(control.calls.clearance > 0);
+    assert.equal(result.calls.clearance, control.calls.clearance);
+    assert.equal(result.calls.checked, control.calls.checked);
+    assert.deepEqual(result.motion, control.motion);
+    assert.deepEqual(result.findings, control.findings);
+    assert.deepEqual(result.warnings, control.warnings);
+  }
   const constrained = play({
     ...staging,
     bodies: [...staging.bodies, placeBody("barrier", box, { place: place(8) }, true)],
@@ -133,3 +161,78 @@ test("a fixed world start carries alternating keyed swings without target, mass 
   assert.ok(constrained.calls.clearance > 0);
   assert.ok(constrained.plans > 0);
 });
+
+test.each(["world", "moving", "stationary"] as const)(
+  "a complete keyed root retains internal clearance and correction order beside a %s origin",
+  (origin) => {
+    const place = (x: number) => ({ ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } });
+    const row = createRowRig("arm", ["hinge"], { speed: 3 });
+    const arm: IAutoMovieRig = {
+      ...row,
+      materials: [{ id: "steel" }],
+      links: row.links.map((link, i) => ({
+        ...link,
+        solids: [{ kind: "sphere", id: "ball" + i, material: "steel", radius: 0.1, transform: place(i) }],
+      })),
+      // The centres remain one metre apart throughout rotation about x.
+      relations: [{ type: "apart", id: "reach", a: ["root"], b: ["hingeLink"], gap: 0.9, tolerance: 0.001 }],
+    };
+    const base = (body: string) => baseOf(body + "Keys", body, spanOf(atMoment("begin"), atMoment("end")),
+      ["begin", "end"].map((id, i) => ({
+        at: atMoment(id), values: [{ of: "hinge", axis: "turn", value: 8 * i, rate: 3 }],
+      })),
+      { root: { keys: ["begin", "end"].map((id, i) => ({ at: atMoment(id), place: place(i) })) } },
+    );
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING, id: "distance", end: atMoment("end"),
+      bodies: [
+        ...(origin === "stationary" ? [placeBody("support", createBlockRig({
+          id: "floor", half: { x: 1, y: 1, z: 1 }, mass: null, sites: [],
+        }), {}, true)] : []),
+        placeBody("arm", arm, origin === "stationary" ? { in: onBody("support") } : {}),
+        ...(origin === "moving" ? [placeBody("other", row, { place: place(5) })] : []),
+      ],
+      statements: [
+        momentAt("begin", 0),
+        { type: "instant", id: "end", bounds: [{ after: atMoment("begin"), least: 2, most: 8, prefers: 2 }] },
+        base("arm"),
+        ...(origin === "moving" ? [base("other")] : []),
+      ],
+    };
+    function play(allow: boolean) {
+      using plans = vi.spyOn(prepareStepInputs, "forPlay");
+      const core = bindPasses();
+      const order: unknown[] = [];
+      const answer = compileStagingMotion({
+        staging, demand: { report: true }, continues: null,
+        rig: () => assert.fail("Inline rigs only."),
+        passes: {
+          ...core,
+          canPlayBase: () => allow,
+          checkBase: (unit, props) => {
+            order.push(["check", unit, props.schedule.seconds]);
+            return core.checkBase(unit, props);
+          },
+          measureClearances: (unit, props) => {
+            order.push(["clearance", unit, props.moving, props.later]);
+            return core.measureClearances(unit, props);
+          },
+        },
+      });
+      const value = answer.value;
+      assert.ok(value && value.reportBasis.type === "played");
+      const { measured, played } = value.reportBasis;
+      assert.ok(measured.some(({ clearance }) => clearance.answer === "below"));
+      return {
+        plans: plans.mock.calls.length, order, motion: value.motion, findings: value.findings, warnings: answer.warnings,
+        errors: answer.success ? [] : answer.errors, held: played.held, rounds: played.rounds,
+        corrections: played.movement.corrections,
+      };
+    }
+    const ordinary = play(false);
+    const direct = play(true);
+    assert.ok(ordinary.plans > 0);
+    assert.equal(ordinary.motion.interval.end, 8 / 3);
+    assert.deepEqual(direct, ordinary);
+  },
+);

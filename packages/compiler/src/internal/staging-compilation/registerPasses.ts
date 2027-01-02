@@ -512,8 +512,8 @@ export function registerPasses(
         // Only stock checks and independent clocks allow the player to use
         // prescribed curves directly on stretches with no other demands.
         canPlayBase: (stage, check) =>
-          check === checkBase && stage.staging.clearance === null &&
-          !stage.leftOut?.length && stage.choices.length === 0 && stage.cycles.length === 0 &&
+          check === checkBase && !stage.leftOut?.length &&
+          stage.choices.length === 0 && stage.cycles.length === 0 &&
           stage.durations.every(({ prefers }) => prefers === null || typeof prefers === "number"),
       }),
       admitRig: (_unit, props) => {
