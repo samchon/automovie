@@ -13,6 +13,8 @@ export function partitionRankComponents(
   const rankCount: number = ranks.length;
   const totalRowCount: number = ends[rankCount]!;
   const parent: Int32Array = new Int32Array(size);
+  // Each successful union removes one component when every column fits the parent table.
+  let target: number = size === parent.length && size <= 0x80000000 ? size - 1 : -1;
   for (let c: number = 0; c < size; ++c) parent[c] = c;
   const find = (x: number): number => {
     let root: number = x;
@@ -60,6 +62,8 @@ export function partitionRankComponents(
         lineTouched.length = 0;
         for (let t: number = 0; t < terms.length; ++t) {
           const [u, share] = terms[t]!;
+          if (target >= 0 && (typeof u !== "number" || u < 0 || u >= size || u % 1 !== 0))
+            target = -1;
           if (lineScratch[u] === 0) lineTouched.push(u);
           lineScratch[u] = lineScratch[u]! + share;
         }
@@ -109,7 +113,7 @@ export function partitionRankComponents(
           const raw: number = src[offset + c]!;
           if (raw === 0) continue;
           if (firstNz === size) firstNz = c;
-          else unionCols(firstNz, c);
+          else if (unionCount !== target) unionCols(firstNz, c);
           lastNz = c;
           if (share !== 0) {
             const absVal: number = Math.abs(share * (raw * invSqrtWeights[c]!));
