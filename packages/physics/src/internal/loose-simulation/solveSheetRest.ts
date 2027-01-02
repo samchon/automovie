@@ -280,8 +280,10 @@ export function solveSheetRest(
       roam =
         Math.min(most, Math.max(distance, roam / 4, Math.min(most / 2, openOf()), (2 * goneFrom(looked) * seconds * seconds) / (took * took)));
     if (look > 0) arrive();
-    else meet();
-    spread();
+    else {
+      meet();
+      spread();
+    }
     if (look > 0) {
       const rest: ISheetRest | null = checkStep();
       if (rest) return rest;
@@ -311,7 +313,8 @@ export function solveSheetRest(
     /** How much of its way a step may go. */
     let share: number = 1;
     let begun: number = 0;
-    relaxing.look(now, places);
+    // Without welds each point was numbered as its own node, in order.
+    relaxing.look(count === points ? places : now, places);
     for (;; ++begun) {
       if (budget.left < 0) return leave();
       relaxing.pace(speeds, seconds);
@@ -396,7 +399,6 @@ export function solveSheetRest(
   /** Project the final trial even when the work budget ran out before a complete step. */
   function leave(): ISheetRest {
     arrive();
-    spread();
     const rest: ISheetRest | null = budget.left >= 0 ? checkStep() : null;
     return rest ?? { places: now, moves: fastest };
   }
@@ -423,13 +425,18 @@ export function solveSheetRest(
       meet();
       if (back < BACKS) continue;
       places.set(looked);
+      spread();
       return;
     }
 
     /** Whether an edge goes through a triangle that it did not go through at the last look. */
     function crossesAnew(found: readonly string[]): boolean {
       if (found.length === 0) return false;
-      acceptedCrossings ??= listCrossed(looked);
+      if (acceptedCrossings === undefined) {
+        acceptedCrossings = listCrossed(looked);
+        // The trial scan already filled now, except when this first comparison overwrote it.
+        spread();
+      }
       if (!acceptedCrossings.length) return true;
       const prior: ReadonlySet<string> = before ?? (before = new Set(acceptedCrossings));
       return found.some((name) => !prior.has(name));
