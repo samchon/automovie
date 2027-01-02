@@ -622,20 +622,31 @@ test("type-only forwarding keeps merged interface contracts without publishing v
 test("a type-only forwarding path never supplies a runtime operation through a surviving alias", async () => {
   await withWorkspace(async (root) => {
     await prepare(root);
+    const contracts = ["src/shapes.ts#Shapes.IReader.onRead", "src/shapes.ts#Shapes.IReader.read"];
+    const runtime = "export namespace Shapes { export function operation() { return 1; } }";
     for (const [form, name] of [
       ['export type * from "./shapes";', "Shapes"],
       ['export type * as API from "./shapes";', "API"],
       ['export type { Shapes as API } from "./shapes";', "API"],
       ['export { type Shapes as API } from "./shapes";', "API"],
     ] as const) {
-      write(root, "src/index.ts", form + '\nexport { Shapes as Live } from "./shapes";');
-      const exportsByName = new Map(publicEntryOperations(root).exposures.map((item) => [item.name, item]));
-      assert.equal(exportsByName.get(name)?.value, false);
-      assert.deepEqual(exportsByName.get(name)?.operations, []);
-      assert.equal(exportsByName.get("Live")?.value, true);
-      assert.ok(exportsByName.get("Live")?.operations.includes("src/shapes.ts#Shapes.operation"));
-      write(root, "src/index.ts", form);
-      assert.ok(!publicEntryOperations(root).operations.includes("src/shapes.ts#Shapes.operation"));
+      for (const [source, expected] of [[SHAPES, contracts], [runtime, []]] as const) {
+        write(root, "src/shapes.ts", source);
+        write(root, "src/index.ts", form + '\nexport { Shapes as Live } from "./shapes";');
+        const entry = publicEntryOperations(root);
+        assert.deepEqual(entry.problems, []);
+        const typed = entry.exposures.find((item) => item.name === name);
+        const live = entry.exposures.find((item) => item.name === "Live");
+        assert.ok(typed?.type && !typed.value);
+        assert.deepEqual([...typed.operations].sort(), expected);
+        assert.equal(typed.aliases?.size, 0);
+        assert.ok(live?.value);
+        assert.ok(live.operations.includes("src/shapes.ts#Shapes.operation"));
+        write(root, "src/index.ts", form);
+        const isolated = publicEntryOperations(root);
+        assert.deepEqual(isolated.problems, []);
+        assert.deepEqual(isolated.operations, expected);
+      }
     }
   });
 });
