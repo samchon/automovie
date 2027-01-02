@@ -608,12 +608,12 @@ describe("AutoMovieGeometryModel public API", (): void => {
         physical: true,
         moments: false,
       });
-      assert.equal(full.success, true);
-      assert.equal(massFree.success, true);
-      assert.equal(massFree.value!.length, full.value!.length);
-      for (let i: number = 0; i < full.value!.length; ++i) {
-        const a = full.value![i]!;
-        const b = massFree.value![i]!;
+      assert.ok(full.success);
+      assert.ok(massFree.success);
+      assert.equal(massFree.value.length, full.value.length);
+      for (let i: number = 0; i < full.value.length; ++i) {
+        const a = full.value[i]!;
+        const b = massFree.value[i]!;
         assert.ok(a.volume > 0, `full volume positive for ${shape.type}`);
         assert.ok(a.unit.x > 0 && a.unit.y > 0 && a.unit.z > 0, `full unit inertia positive for ${shape.type}`);
         assert.equal(b.volume, 0, `mass-free volume zero for ${shape.type}`);
