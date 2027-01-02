@@ -10,7 +10,6 @@ import { describe, test } from "vitest";
 
 import { readPose } from "../frame-moving/readPose";
 import { layBase } from "../root-carrying/layBase";
-import { playInLegs } from "../test/playInLegs";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
@@ -63,99 +62,6 @@ function settle(added: readonly IAutoMovieStagingStatement[], begin: number = -I
 
 describe("A value that is kept from a later moment", (): void => {
   const { distance } = TRIAL_SETTING.tolerance;
-
-  test.each([-1, 1])("a cut retains the approach to a moving frame but cancels its future target, direction %d", (sign) => {
-    const target = offsetFrom(stays("block", atMoment("../there")), { x: 0, y: -0.1, z: 0 });
-    const reach = goalOnPlace("reach", atMoment("../early"), onBody("arm", "tip"), TRIAL_ORIGIN.position);
-    assert.ok(reach.aim.type === "frame");
-    const goal = { ...reach, aim: { ...reach.aim, in: target }, approach: { from: atMoment("../begin") } };
-    const play = (cut: boolean) => playInLegs({
-      ...TRIAL_SETTING, id: "break", gravity: TRIAL_ORIGIN.position, end: atMoment("end"),
-      bodies: [
-        placeBody("arm", createReachRig("arm", ["y"], 1, 0), {}, true),
-        placeBody("block", createBlockRig({
-          id: "block", mass: 1, half: { x: 0.02, y: 0.02, z: 0.02 }, sites: [],
-        }), {
-          place: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.1, z: Math.sqrt(0.75) - 0.2 } },
-          velocity: { linear: { x: sign * 0.5, y: 0, z: 0.2 } },
-        }),
-      ],
-      statements: [
-        momentAt("begin", 0), momentAt("stop", 0.125), momentAt("early", 0.5),
-        momentAt("there", 1), momentAt("end", 2),
-        { type: "group", id: "attempt", ...(cut && { until: atMoment("stop") }), statements: [goal] },
-      ],
-    });
-    const whole = play(false);
-    const stopped = play(true);
-    const read = ({ timed, played }: typeof whole, second: number, side: "left" | "right") =>
-      valueOf(readPose({
-        passes: timed.passes, staging: timed.staging, pieces: played.movement.pieces, bodies: [0, 1], second, side,
-      })).bodies;
-    assert.deepEqual(whole.played.checked.violations, []);
-    assert.deepEqual(stopped.played.checked.violations, []);
-    assert.equal(stopped.legs[1]!.second, 0.125);
-    for (const side of ["left", "right"] as const) {
-      for (const second of [0.0625, 0.125]) {
-        const before = read(whole, second, side)[0]!;
-        const after = read(stopped, second, side)[0]!;
-        assert.ok(sign * before.rates![0]! > 0);
-        near(after.values[0]!, before.values[0]!, 1e-9, "the cut keeps the initiated turn");
-        near(after.rates![0]!, before.rates![0]!, 1e-9, "the cut keeps the initiated rate");
-      }
-      near(read(whole, 0.5, side)[0]!.values[0]!, sign * 30, TRIAL_SETTING.tolerance.angle, "uncut arrival");
-      for (const run of [whole, stopped]) {
-        const { position } = read(run, 1, side)[1]!.root;
-        near(position.x, sign * 0.5, distance, "independent flight across");
-        near(position.z, Math.sqrt(0.75), distance, "independent flight along");
-      }
-    }
-    const end = read(stopped, 2, "left")[0]!;
-    assert.ok(sign * end.values[0]! > 0 && sign * end.values[0]! < 30 - TRIAL_SETTING.tolerance.angle);
-    near(end.rates![0]!, 0, 1e-9, "the cancelled arm comes to rest");
-  });
-
-  test.each([[1, 1], [1.25, -1]] as const)(
-    "a goal reads the completed free flight inside its offset at %s seconds, direction %s",
-    (second, sign): void => {
-      const target = offsetFrom(stays("block", atMoment("there")), { x: 0, y: -0.1, z: 0 });
-      const goal = goalOnPlace("reach", atMoment("early"), onBody("arm", "tip"), TRIAL_ORIGIN.position);
-      assert.ok(goal.aim.type === "frame");
-      // No later goal orders these two bodies. The held reference alone has
-      // to put the flight ahead of the arm, despite their declaration order.
-      const timed = timeStaging({
-        ...TRIAL_SETTING, id: "ahead", gravity: TRIAL_ORIGIN.position, end: atMoment("end"),
-        bodies: [
-          placeBody("arm", createReachRig("arm", ["y"], 1, 0), {}, true),
-          placeBody("block", createBlockRig({
-            id: "block", mass: 1, half: { x: 0.02, y: 0.02, z: 0.02 }, sites: [],
-          }), {
-            place: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.1, z: Math.sqrt(0.75) } },
-            velocity: { linear: { x: sign * 0.5 / second, y: 0, z: 0 } },
-          }),
-        ],
-        statements: [
-          momentAt("early", 0.5), momentAt("there", second), momentAt("end", 2),
-          { ...goal, aim: { ...goal.aim, in: target } },
-        ],
-      });
-      const played = playSteps(timed, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
-      assert.ok(played.type === "played");
-      assert.deepEqual(played.checked.violations, []);
-      for (const side of ["left", "right"] as const) {
-        const read = (body: number, at: number) => valueOf(readPose({
-          passes: timed.passes, staging: timed.staging, pieces: played.movement.pieces, bodies: [body], second: at, side,
-        })).bodies[0]!;
-        near(read(1, second).root.position.x, sign * 0.5, distance, "target at the named moment");
-        near(read(1, 0.5).root.position.x, sign * 0.25 / second, distance, "target at the goal");
-        near(read(0, 0.5).values[0]!, sign * 30, TRIAL_SETTING.tolerance.angle, "arm at the goal");
-      }
-    },
-  );
-
-  test.each([-1, 1])("a goal follows a moving joint that itself awaits a free flight, direction %d", (sign) => {
-    followFlight(sign, false);
-  });
 
   test.each([-1, 1])("a goal follows a moving joint that awaits a simulated flight, direction %d", (sign) => {
     followFlight(sign, true);

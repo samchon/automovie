@@ -87,7 +87,7 @@ test("binds measured sheet to wristStrap in SelfieStick", () => {
     assert.equal(value.along, "x");
     assert.deepEqual(value.fabric, sheet.fabric);
     assert.equal(value.source, sheet.source);
-    assert.deepEqual(value.held, ["wristStrap:base"]);
+    assert.deepEqual(value.held, ["drawn:wristStrap:base"]);
   }
   assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeSelfieStick.part())), []);
 });

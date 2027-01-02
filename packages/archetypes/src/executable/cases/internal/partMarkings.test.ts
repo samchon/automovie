@@ -6,8 +6,9 @@ import { test } from "vitest";
 
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
-import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { portSites } from "../../../internal/test/parts/portSites";
+import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeFloorHazardPatch } from "../../../templates/architecture/AutoMovieArchetypeFloorHazardPatch";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeTarget } from "../../../templates/sport/field/AutoMovieArchetypeTarget";
@@ -135,13 +136,13 @@ test("places the authored wire numbers clockwise on the dartboard surround", () 
 
 test("keeps the cockpit belt anchors fixed and presses only the selected release", () => {
   const cockpit = { transmission: "manual", start: "button", parkingBrake: "lever" } as const;
-  const fixture = openPartFixture(both(AutoMovieArchetypeCar.part({ kind: "sedan", cockpit, colors: { buckleButtons: INK } })));
+  const fixture = openPartFixture(both(portSites(AutoMovieArchetypeCar.part({ kind: "sedan", cockpit, colors: { buckleButtons: INK } }))));
   try {
     for (const id of ["low", "high"]) {
       assert.equal(painted(fixture, id).length, 4, id);
       const pressed = { driverSeatbeltRelease: 0.002, driverSeatBack: 10 };
       for (const seat of ["driver", "passenger", "rearLeft", "rearRight"]) {
-        const belt = `${seat}Seatbelt`;
+        const belt = `site:${seat}Seatbelt`;
         for (const point of ["LowerAnchor", "Anchor", "Tongue", "Buckle"])
           assert.deepEqual(fixture.port(id, belt + point, pressed), fixture.port(id, belt + point));
         const release = belt + "Release";
@@ -155,12 +156,12 @@ test("keeps the cockpit belt anchors fixed and presses only the selected release
 });
 
 test("swings both van doors away from the load floor", () => {
-  readPart(AutoMovieArchetypeCar.part({ kind: "van" }), (van) => {
+  readObjects({ van: AutoMovieArchetypeCar.part({ kind: "van" }) }, ({ site }) => {
     for (const side of ["Left", "Right"]) {
       const door = `cargo${side}Door`;
       const grip = door + "Grip";
-      const open = van.port(grip, { [door + "Release"]: 1, [door]: 45 });
-      assert.ok(open.at[2] < van.port(grip).at[2], side);
+      const open = site("van", grip, { [door + "Release"]: 1, [door]: 45 });
+      assert.ok(open.at[2] < site("van", grip).at[2], side);
     }
   });
 });

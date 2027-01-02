@@ -89,8 +89,11 @@ test("sets the cane shaft diameter independently of the length and diameter of i
     const products = readPartProducts(compiler, cane);
     assert.deepEqual(products.errors, []);
     const model = { affordances: products.sites! };
-    assert.equal(stationerySite(model, "grip").aperture, 0.036);
-    assert.equal(stationerySite(model, "grip").length, 0.144);
+    const grip = stationerySite(model, "grip");
+    assert.ok(grip.surface?.type === "line" && grip.surface.points.length >= 2);
+    const [a, b] = [grip.surface.points[0]!, grip.surface.points.at(-1)!];
+    assertNear(2 * grip.surface.radius, 0.036, "grip diameter");
+    assertNear(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), 0.144, "grip length");
     assertNear(products.weight!.mass, 0.48, "cane mass");
   } finally {
     compiler.close();

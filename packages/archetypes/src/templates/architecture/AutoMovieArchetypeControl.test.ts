@@ -9,12 +9,12 @@ test("Control declares lever and dial assemblies with expected sites and control
   assert.equal(lever.type, "assembly");
   assert.ok(lever.uses[lever.base]);
   assert.ok(lever.sites?.knob);
-  assert.ok(lever.sites?.shaft);
+  assert.ok(lever.controls?.shaft);
 
   const dial = AutoMovieArchetypeControl.part({ kind: "dial" });
   assert.equal(dial.type, "assembly");
   assert.ok(dial.uses[dial.base]);
-  assert.ok(dial.sites?.dial);
+  assert.ok(dial.controls?.dial);
 });
 
 test("Control preserves symbolic measures, faulty values, colors and mirrored uses", () => {

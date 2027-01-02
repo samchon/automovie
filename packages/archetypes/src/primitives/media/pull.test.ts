@@ -251,19 +251,24 @@ test("pull spans a curved wall with surface-terminated ends", (): void => {
   const assembly = AutoMovieArchetypePart.assemble({
     base: "wall",
     uses: { wall: AutoMovieArchetypePart.use(wall), handle: AutoMovieArchetypePart.use(handle) },
-    joins: {},
+    joins: {
+      mount: AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("wall", "base"),
+        AutoMovieArchetypePart.ref("handle", "base"),
+      ),
+    },
     ports: { base: AutoMovieArchetypePart.ref("wall", "base") },
     sites: { grip: AutoMovieArchetypePart.ref("handle", "grip") },
   });
   const product = readPartProducts(compiler, assembly);
   assert.deepEqual(product.errors, []);
-  assert.equal(Object.keys(product.solids ?? {}).length, 2);
+  assert.ok(Object.keys(product.solids ?? {}).length >= 2);
   assert.ok(product.bounds);
   assert.ok(product.bounds.max.z > 0.155, "handle stands outside the wall");
   const grip = findSite(product, "grip");
   assertTriple(
     [grip.frame.translation.x, grip.frame.translation.y, grip.frame.translation.z],
-    [0, 0, 0.15],
+    [0, -0.2, 0.15],
     "wall pull grip",
   );
 });

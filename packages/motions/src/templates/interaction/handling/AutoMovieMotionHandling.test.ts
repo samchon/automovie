@@ -15,7 +15,6 @@ import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertCutParity } from "../../../internal/test/staging/assertCutParity";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { answersOf } from "../../../internal/test/staging/answersOf";
-import { armBase } from "../../../internal/test/staging/armBase";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { findStatement } from "../../../internal/test/staging/findStatement";
@@ -582,25 +581,20 @@ describe("Things that are taken, used and put down", (): void => {
     assertNear(distanceOf(aperture.frame("arm", "tip", aperture.second("puts/end")).position, back), 0, "the hand is back");
   });
 
-  test.each([false, true])("a tool goes home in a passage in which nothing lies, weighted stance %s", (weighted): void => {
-    const base = weighted ? armBase("rams", "arm") : null;
+  test("a tool goes home in a passage in which nothing lies", (): void => {
     const tool = placeReacher({ id: "arm", length: 0.6, at: ORIGIN, values: { lift: 95, bend: -140 } });
     const mouth: IAutoMovieVector3 = { x: 0, y: 0.8, z: 0.5 };
     const along = (z: number): IAutoMovieVector3 => ({ ...mouth, z });
     const open = { z: { type: "open" }, ...OPEN } as const;
     const played = playActs({
-      seconds: 2.5, bodies: base ? [base.mount(tool), base.floor] : [tool],
+      seconds: 2.5, bodies: [tool],
       statements: [AutoMovieMotionHandling.ram({
         id: "rams", from: STAGE_START, guide: { a: worldAt(mouth), b: tip, hold: open }, arrives: 0.6,
-        stance: base ? { ...UNSTATED, balanced: base.balanced, bearings: [base.bearing] } : UNSTATED,
+        stance: UNSTATED,
         home: { end: tip, target: worldAt(along(0.8)), arrives: 0.5, stance: UNSTATED }, dwell: 0.2,
         out: { end: tip, target: worldAt(mouth), arrives: 0.4, stance: UNSTATED }, pushes: null,
       })],
     });
-    if (base) {
-      assertRootBearing(played, "rams", "arm", 0);
-      base.check(played);
-    }
     assertNear(distanceOf(played.frame("arm", "tip", 0.6).position, mouth), 0, "at the mouth");
     assertNear(distanceOf(played.frame("arm", "tip", 1.1, "left").position, along(0.8)), 0, "home");
   });

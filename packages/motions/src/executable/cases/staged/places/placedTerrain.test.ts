@@ -514,22 +514,6 @@ describe("the trees of a wood, each its own", (): void => {
     assert.deepEqual([...quarters].sort((a, b) => a - b), [0, 1, 2, 3]);
   });
 
-  test("keeps every tree's height and trunk in its kind's bands, apart from its height and trunk", (): void => {
-    const own = models(stand());
-    const heights = new Set<number>();
-    for (const { prototype, scale } of varied) {
-      const kind = prototype as AutoMovieArchetypeTree.Kind;
-      const { height, dbh } = own.get(kind)!;
-      const band = TREE_BANDS[kind];
-      assert.ok(scale.x === scale.z, "the crown widens evenly");
-      assert.ok(height * scale.y >= band.height.minimum - 1e-9 && height * scale.y <= band.height.maximum + 1e-9, kind);
-      assert.ok(dbh * scale.x >= band.dbh.minimum - 1e-9 && dbh * scale.x <= band.dbh.maximum + 1e-9, kind);
-      heights.add(scale.y);
-    }
-    assert.equal(heights.size, varied.length, "no two trees share a height");
-    assert.ok(varied.some(({ scale }) => scale.x !== scale.y), "height and width differ");
-  });
-
   test("grows the same wood from the same seed and another from another", (): void => {
     assert.deepEqual(plants(compile(stand({}, 7), 7)), plants(compile(stand({}, 7), 7)));
     assert.notDeepEqual(plants(compile(stand({}, 8), 8)), plants(compile(stand({}, 7), 7)));

@@ -8,7 +8,6 @@ import type {
   IAutoMovieStagingValue,
 } from "@automovie/interface";
 
-import { askBalance } from "./askBalance";
 import { atEdge } from "./atEdge";
 import { atMoment } from "./atMoment";
 import { baseOf } from "./baseOf";
@@ -134,7 +133,6 @@ export function createPersonWalk(stature: number, mass: number, variant: TrialVa
       contact("rightToesBefore", "right", "Toes", spanOf(atMoment("begin"), inFirst(TOE_OFF - 0.5)), heelAt - 0.5 * stride),
       contact("leftHeelAfter", "left", "Heel", spanOf(atMoment("last"), atMoment("last", HEEL_OFF * period)), heelAt + 2 * stride),
       contact("leftToesAfter", "left", "Toes", spanOf(atMoment("last", FLAT * period)), heelAt + 2 * stride),
-      askBalance("person"),
       ...(variant === "bare" ? [] : [
         legs("rightSwingBefore", "right", 0.5, 1, (share) => inFirst(share - 0.5)),
         legs("leftSwingAfter", "left", 0, 0.5, (share) => atMoment("last", share * period)),

@@ -583,15 +583,17 @@ test("turned solid reports its source station out of order and keeps a valid ves
   }));
   const faults = result.errors
     .filter(({ kind, path }) =>
-      kind === "range" && /^\$\.root\.uses\.bad\.element\.shape\.stations\[\d+\]\.y$/.test(path))
-    .map(({ path, value }) => [path, value]);
+      kind === "range" && /^\$\.root\.(?:part\.)?uses\.bad\.(?:part\.)?element\.shape\.stations\[\d+\]\.y$/.test(path))
+    .map(({ path, value }) => [path.replace(/\.part\./g, "."), value]);
   assert.deepEqual(faults, [["$.root.uses.bad.element.shape.stations[2].y", 0.05]]);
   assert.deepEqual(result.errors.filter(({ kind }) => kind === "reference"), []);
   assert.deepEqual(result.errors.filter(({ path }) => path.startsWith("$.root.uses.good")), []);
+  const goodMass = Object.entries(result.masses ?? {})
+    .filter(([id]) => id.includes("good"))
+    .reduce((sum, [, mass]) => sum + mass, 0);
   assert.ok(
-    Object.entries(result.masses ?? {}).some(([id, mass]) =>
-      id.includes("good") && Math.abs(mass - 1) <= 1e-9),
-    "valid vessel sibling is compiled",
+    Math.abs(goodMass - 1) <= 1e-9,
+    `valid vessel sibling is compiled (${goodMass})`,
   );
 });
 

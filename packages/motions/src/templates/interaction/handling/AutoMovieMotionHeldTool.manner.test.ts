@@ -86,11 +86,10 @@ describe("Held tool under a manner", (): void => {
       seconds: 3.2,
       props: PAIR.map(tool),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.5, at: ORIGIN })),
-      cut: ["squeeze", "worked", "tip"],
       drawDetails: (seed, bodies, statements, readings) => {
         // The two drive keys share one occurrence in the enclosing HeldTool way.
         const key = AutoMovieGeometryRandom.deriveSeed(String(seed), "named acts", "way", "@number/worked", "worked");
-        const raw = 26 + 8 * (2 * AutoMovieGeometryRandom.createRandom(key).float(0) - 1);
+        const raw = 20 + 14 * (2 * AutoMovieGeometryRandom.createRandom(key).float(0) - 1);
         const path = "named acts/way/works/way/drives";
         const drive = readActs(bodies, statements).statements.find(({ address }) => address.path.join("/") === path)?.statement;
         const resolved = drive?.type === "keys" ? drive.keys.map(({ values }) => values[0]?.value) : undefined;
@@ -107,8 +106,8 @@ describe("Held tool under a manner", (): void => {
         expect.soft(Math.abs(readings.worked - raw), JSON.stringify(degrees)).toBeLessThanOrEqual(0.5);
         return degrees;
       },
-      act: (who, { meets, squeezes, worked, dwell, releases }, stop) => [AutoMovieMotionHeldTool.workHeld({
-        ...stop, id: checkVaried.actOf(who), from: STAGE_START,
+      act: (who, { meets, squeezes, worked, dwell, releases }) => [AutoMovieMotionHeldTool.workHeld({
+        id: checkVaried.actOf(who), from: STAGE_START,
         position: { end: onPart(`tool-${who}`, "body"), target: worldAt(checkVaried.placed(who, { x: 0.1, y: 0.8, z: 0.5 })), arrives: 0.6, stance: UNSTATED },
         by: { a: onPart(who, "tip"), b: onPart(`tool-${who}`, "pad"), hold: OPEN, lead: 0 },
         coordinate: { body: `tool-${who}`, of: "trigger" },
@@ -117,7 +116,7 @@ describe("Held tool under a manner", (): void => {
       numbers: {
         meets: checkVaried.span(0.5, "placed", "squeeze"),
         squeezes: checkVaried.span(0.3, "squeeze", "worked"),
-        worked: { mean: 26, spread: 8, error: 0.5, read: (played, who) => played.value(`tool-${who}`, "trigger", checkVaried.secondOf(played, who, "worked")) },
+        worked: { mean: 20, spread: 14, error: 0.5, read: (played, who) => played.value(`tool-${who}`, "trigger", checkVaried.secondOf(played, who, "worked")) },
         dwell: checkVaried.span(0.3, "worked", "release"),
         releases: checkVaried.span(0.4, "release", "end"),
       },

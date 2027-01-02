@@ -358,8 +358,8 @@ test("contact reports two independent faults in order and keeps a connected soun
     assert.deepEqual(
       result.errors.map(({ kind, path, value }) => ({ kind, path, value })),
       [
-        { kind: "range", path: "$.root.uses.bad.sites.edge.surface", value: null },
         { kind: "range", path: "$.root.uses.bad.element.weight.kg", value: -1 },
+        { kind: "range", path: "$.root.uses.bad.sites.edge.surface", value: null },
       ],
     );
     assert.deepEqual(result.errors.filter(({ kind }) => kind === "reference"), []);

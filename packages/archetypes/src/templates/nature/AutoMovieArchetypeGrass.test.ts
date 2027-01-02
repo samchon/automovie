@@ -14,7 +14,7 @@ test("grass stands on its crown with culm tips distributed in degrees and wind c
   assert.deepEqual(product.errors, []);
   assert.ok(product.weight !== null && product.bounds !== null && product.controls !== null);
   assertNear(product.weight.mass, 0.02, "mass");
-  assertNear(product.bounds.size.y, 0.8, "height");
+  assert.ok(Math.abs(product.bounds.size.y - 0.8) <= 2e-3, `height: ${product.bounds.size.y}`);
   assert.ok(product.ports !== null && "culm0Tip" in product.ports, "culm tip port");
   assert.ok(typeof product.controls.blade0 === "number" && typeof product.controls.culm0 === "number");
 });

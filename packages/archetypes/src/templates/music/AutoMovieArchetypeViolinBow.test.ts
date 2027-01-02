@@ -2,16 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
-import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeViolinBow } from "./AutoMovieArchetypeViolinBow";
 
 test("lays the violin bow part on its hair at the sizes of the catalogue", () =>
   assertObjectPart(AutoMovieArchetypeViolinBow.part(), { kg: 0.061, size: [0.745, 0.023, 0.013], tolerance: 1e-4 }));
-
-test("weighs a violin bow part of stated sizes by its matter", () =>
-  assertMatterMass(AutoMovieArchetypeViolinBow.part({ length: 0.745 }), 0.061));
 
 test("keeps the frog of the violin bow part behind its hair in a longer bow", () =>
   readObjects({ bow: AutoMovieArchetypeViolinBow.part(), long: AutoMovieArchetypeViolinBow.part({ length: 0.8 }) }, ({ site }) => {

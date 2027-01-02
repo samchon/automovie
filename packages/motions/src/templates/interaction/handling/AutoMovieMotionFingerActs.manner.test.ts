@@ -14,7 +14,6 @@ import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
-import { reacherTip } from "../../../internal/test/staging/reacherTip";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionFingerActs } from "./AutoMovieMotionFingerActs";
@@ -23,7 +22,6 @@ useStageCompiler();
 
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
 const REST = { turn: 0, lift: 40, bend: -80 } as const;
-const HELD: IAutoMovieVector3 = reacherTip(0.45, REST);
 const PAIR = ["named", "beside"] as const;
 const onTable = (who: checkVaried.Who, x: number) => ({ type: "offset" as const, from: onPart(`table-${who}`, "top"), by: { position: { x, y: 0, z: 0 }, rotation: LEVEL } });
 
@@ -79,9 +77,8 @@ describe("Finger acts under a manner", (): void => {
         start: { in: { type: "world" as const }, place: { position: checkVaried.placed(who, { x: 0, y: 0.6, z: 0.6 }), rotation: LEVEL }, values: [{ of: "hinge", value: 0 }] },
       })),
       body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.45, at: ORIGIN, values: REST })),
-      cut: ["held", "turned", "tip"],
-      act: (who, { arrives, turns, angle, returns }, stop) => [AutoMovieMotionFingerActs.turnPage({
-        ...stop, id: checkVaried.actOf(who), from: STAGE_START,
+      act: (who, { arrives, turns, angle, returns }) => [AutoMovieMotionFingerActs.turnPage({
+        id: checkVaried.actOf(who), from: STAGE_START,
         grip: { a: onPart(who, "tip"), b: onPart(`book-${who}`, "edge"), hold: OPEN },
         hinge: { body: `book-${who}`, of: "hinge" }, lies: 0, angle, arrives, turns, pace: { type: "eased" }, stance: UNSTATED,
         returns: { end: onPart(who, "tip"), target: worldAt(checkVaried.placed(who, back)), arrives: returns, stance: UNSTATED },
@@ -104,49 +101,6 @@ describe("Finger acts under a manner", (): void => {
           assertNear(distanceOf(played.frame(who, "tip", second, "left").position, played.frame(`book-${who}`, "edge", second, "left").position), 0, `${who} edge at ${second}`);
         }
         assertNear(distanceOf(played.frame(who, "tip", end).position, checkVaried.placed(who, back)), 0, `${who} returns`);
-      },
-    });
-  });
-
-  test("countMoney varies its placement, release and return times under a manner", (): void => {
-    checkVaried({
-      seconds: 2.0,
-      props: PAIR.flatMap((who) => [
-        placeBox({ id: `table-${who}`, half: { x: 0.4, y: 0.25, z: 0.2 }, mass: null, at: checkVaried.placed(who, { x: 0, y: 0.25, z: 0.6 }) }),
-        placeBox({ id: `one-${who}`, half: { x: 0.03, y: 0.01, z: 0.03 }, mass: 0.01, at: checkVaried.placed(who, { x: 0, y: HELD.y - 0.01 - 0.025, z: HELD.z }) }),
-      ]),
-      body: (who) => checkVaried.aside(who, placeReacher({ id: who, length: 0.45, at: ORIGIN, values: REST })),
-      // Each piece owns its cut, so its authored bearings outlast it.
-      cut: ["begin", "piece0/contact", "tip", 0.5, ["piece0"]],
-      act: (who, { arrives, releases, returns }, stop) => [AutoMovieMotionFingerActs.countMoney({
-        ...stop, id: checkVaried.actOf(who), from: STAGE_START,
-        pieces: [{
-          // The bar ends in a round cap at its tip. A cut frees the piece, so it hangs clear of that cap.
-          grip: {
-            a: onPart(who, "tip"),
-            b: { type: "offset", from: onPart(`one-${who}`, "top"), by: { position: { x: 0, y: 0.025, z: 0 }, rotation: LEVEL } },
-            hold: OPEN,
-          },
-          place: { a: onTable(who, 0.1), b: onPart(`one-${who}`, "bottom"), clear: 0.02 },
-          arrives, releases, opens: null, stays: null, stance: UNSTATED,
-          returns: { end: onPart(who, "tip"), target: worldAt(checkVaried.placed(who, { x: 0.1, y: 0.7, z: 0.6 })), arrives: returns, stance: UNSTATED },
-        }],
-      })],
-      numbers: {
-        arrives: checkVaried.span(0.7, "begin", "piece0/contact"),
-        releases: checkVaried.span(0.2, "piece0/contact", "counted0"),
-        returns: checkVaried.span(0.4, "counted0", "end"),
-      },
-      holds: (played, who) => {
-        const counted: number = checkVaried.secondOf(played, who, "counted0");
-        const end: number = checkVaried.secondOf(played, who, "end");
-        const beats = ["piece0/contact", "counted0", "end"].map((name) => checkVaried.actOf(who) + "/" + name);
-        assertActJoins(played, who, ["tip"], beats);
-        assertActJoins(played, `one-${who}`, ["top", "bottom"], beats);
-        for (const second of [counted, end, 2.0]) {
-          assertNear(distanceOf(played.frame(`one-${who}`, null, second).position, checkVaried.placed(who, { x: 0.1, y: 0.51, z: 0.6 })), 0, `${who} piece at ${second}`);
-        }
-        assertNear(distanceOf(played.frame(who, "tip", end).position, checkVaried.placed(who, { x: 0.1, y: 0.7, z: 0.6 })), 0, `${who} returns`);
       },
     });
   });

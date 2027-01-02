@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
-import { after } from "../../internal/statement/after";
 import { at } from "../../internal/statement/at";
 import { during } from "../../internal/statement/during";
 import { onPart } from "../../internal/statement/onPart";
@@ -18,8 +17,6 @@ import { playActs } from "../../internal/test/staging/playActs";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
 import { AutoMovieMotionStrike } from "../target/AutoMovieMotionStrike";
-import { withStageCompiler } from "../../internal/test/staging/withStageCompiler";
-import { AutoMovieMotionVariation } from "../variation/AutoMovieMotionVariation";
 import { AutoMovieMotionYield } from "./AutoMovieMotionYield";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 
@@ -93,12 +90,13 @@ describe("A body that gives way", (): void => {
     assert.equal(way.statements.length, 1);
     const addition = way.statements[0];
     assert.ok(addition?.type === "addition" && addition.law.type === "keys");
+    const shared = { type: "shared", id: "@Yield/delay0", number: delay } as const;
     assert.deepEqual(addition.on, [frame]);
-    assert.deepEqual(addition.during, during(at("@Yield/begin", delay), at("@Yield/end", delay)));
+    assert.deepEqual(addition.during, during(at("@Yield/begin", shared), at("@Yield/end", shared)));
     assert.deepEqual(addition.law.curve.keys, [
-      { at: at("@Yield/begin", delay), value: 0 },
-      { at: at("@Yield/given", delay), value: 1 },
-      { at: at("@Yield/end", delay), value: 0 },
+      { at: at("@Yield/begin", shared), value: 0 },
+      { at: at("@Yield/given", shared), value: 1 },
+      { at: at("@Yield/end", shared), value: 0 },
     ]);
   });
 
@@ -221,31 +219,4 @@ test("a delayed yield keeps its planned keys when cut before or after the delaye
   }
 });
 
-test("a shared drawn delay shifts all four yield keys up to cancellation", () => {
-  const delay = { type: "drawn", law: "even", mean: 0.25, deviation: 0.05, per: "body", key: "lag" } as const;
-  const measure = (seed: number) => {
-    const played = playActs({
-      seconds: 2, gravity: 0, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
-      statements: [
-        after("lag", STAGE_START, delay),
-        AutoMovieMotionYield.give({
-          id: "give", from, until: at("start", 1.75), rises: 0.25, holds: 0.25, returns: 0.25,
-          on: [{ type: "coordinate", coordinate: { body: "arm", of: "turn" }, factor: 12, delay }],
-        }),
-        AutoMovieMotionVariation.manner({ id: "draw", body: "arm", of: ["give", "lag"], during: during(STAGE_START, null), seed }),
-      ],
-    });
-    const lag = played.second("lag");
-    assert.ok(lag >= 0.2 && lag <= 0.3 && lag !== 0.25);
-    for (const [offset, angle] of [[0.5, 0], [0.75, 12], [1, 12], [1.25, 0]] as const)
-      for (const side of ["left", "right"] as const) {
-        const second = offset + lag;
-        assertNear(played.value("arm", "turn", second, undefined, side), angle, "delayed turn", 0.001);
-        const body = played.reader.read({ second, side, rates: true }).bodies[0];
-        assert.ok(body?.type === "present" && body.rates);
-        assert.ok(body.rates.every((rate) => Math.abs(rate) < 0.001));
-      }
-    return lag;
-  };
-  assert.notEqual(withStageCompiler.replay(7, measure), withStageCompiler.replay(19, measure));
-});
+

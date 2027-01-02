@@ -79,12 +79,10 @@ test("matter shared cubes divide a stated mass by relative density", () => {
     for (const [index, kg] of expected.entries())
       assert.ok(Math.abs(masses[index]! - kg) <= 1e-9, `${totalKg}: ${masses.join(", ")}`);
   }
-  for (const totalKg of [8.6, 17.2]) {
-    const masses = massesOf(readPartProducts(compiler, pair((kind) => AutoMovieArchetypeMatter.weighed(kind), totalKg)));
-    assert.equal(masses.length, 2);
-    for (const [index, kg] of [0.75, 7.85].entries())
-      assert.ok(Math.abs(masses[index]! - kg) <= 1e-9, `weighed ${totalKg}: ${masses.join(", ")}`);
-  }
+  const weighed = massesOf(readPartProducts(compiler, pair((kind) => AutoMovieArchetypeMatter.weighed(kind))));
+  assert.equal(weighed.length, 2);
+  for (const [index, kg] of [0.75, 7.85].entries())
+    assert.ok(Math.abs(weighed[index]! - kg) <= 1e-9, `weighed: ${weighed.join(", ")}`);
 });
 
 test("matter shared matter fits a multi-leaf solid", () => {

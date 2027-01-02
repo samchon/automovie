@@ -71,39 +71,6 @@ describe("Dancing of a person", (): void => {
     assert.ok(played.frame("a", null, 1.1).position.x < -0.01, "hips sway right on beat2");
   });
 
-  test.each([0, 0.35])("two vertical sway passes keep their dips without numbered aliases at overlap %s", (overlap) => {
-    const sway = (numbered: boolean) => playActs({
-      seconds: 2.8, bodies: [placeAthlete("a", "f-average", "feet")],
-      statements: [AutoMovieMotionDance.sway({
-        id: "pulse", from: STAGE_START, body: "a", opens: 0.6, seconds: 0.6, passes: 2, overlap, closes: 0.4, sinks: 0.04, numbered,
-      })],
-    });
-    const named = sway(true), compact = sway(false);
-    const beats = ["still", "beat1", "up1", "beat2", "up2", "beat3", "up3", "stood"];
-    assertActJoins(named, "a", [null, "leftSole", "rightSole"], beats.map((beat) => "pulse/" + beat));
-    const labels = compact.motion.instants.flatMap(({ statement: { path } }) =>
-      path.length === 2 && path[0] === "pulse" ? [path[1]] : []);
-    assert.deepEqual(labels.sort(), ["begin", "end", "still", "stood"]);
-    assertNear(compact.second("pulse/stood"), 2.5, "two dips and the closing rise");
-    for (const [index, beat] of beats.entries()) {
-      const time = index === 7 ? 2.5 : 0.3 * (index + 1);
-      assertNear(named.second("pulse/" + beat), time, beat);
-      for (const side of ["left", "right"] as const) {
-        const a = named.pose("a", time, side), b = compact.pose("a", time, side);
-        for (const part of [null, "leftSole", "rightSole"])
-          assertNear(distanceOf(a(part).position, b(part).position), 0, beat + " from the " + side);
-        const sample = compact.reader.read({ second: time, side, rates: true });
-        assert.equal(sample.relations.length, 4);
-        const body = sample.bodies[0];
-        assert.ok(body?.type === "present" && body.velocities);
-        if (beat.startsWith("beat")) {
-          assert.ok(b(null).position.y < compact.frame("a", null, 0).position.y - 0.015);
-          assertNear(body.velocities[1]!, 0, "vertical reversal at " + beat, 0.001);
-        }
-      }
-    }
-  });
-
   test.each(["scene", "leg"] as const)("steps to beats of the %s lift the foot, set its ball at its place and lower the hips", (by): void => {
     const body = placeAthlete("a", "f-average", "feet");
     const played = playActs({

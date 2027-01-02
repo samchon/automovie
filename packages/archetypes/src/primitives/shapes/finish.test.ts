@@ -103,9 +103,46 @@ function highAndLow(leaf: IAutoMoviePartLeaf): { low: IAutoMovieMesh; high: IAut
   return { low: meshOf(leaf, "low"), high: meshOf(leaf, "high") };
 }
 
+function boundsOfPart(
+  part: IAutoMoviePart,
+  detail: "low" | "high",
+  options: Omit<IAutoMoviePartUse, "part" | "detail"> = {},
+): { readonly min: Vec3; readonly max: Vec3 } {
+  const id = `finish-${++sequence}`;
+  const publication = requireArchetypeFixture(
+    compiler.model.compile(AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(part, { detail, ...options }))),
+  );
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(publication, { tables: ["mesh"], sites: [] }),
+  );
+  let minX = Infinity;
+  let minY = Infinity;
+  let minZ = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let maxZ = -Infinity;
+  try {
+    for (const piece of publication.model.parts) {
+      const mesh = requireArchetypeFixture(
+        reader.read({ type: "mesh", part: piece.id, state: {} }),
+      ).mesh;
+      const b = boundsOf(mesh);
+      minX = Math.min(minX, b.min[0]);
+      minY = Math.min(minY, b.min[1]);
+      minZ = Math.min(minZ, b.min[2]);
+      maxX = Math.max(maxX, b.max[0]);
+      maxY = Math.max(maxY, b.max[1]);
+      maxZ = Math.max(maxZ, b.max[2]);
+    }
+  } finally {
+    reader.close();
+  }
+  return { min: [minX, minY, minZ], max: [maxX, maxY, maxZ] };
+}
+
 function assertKeepsExtents(leaf: IAutoMoviePartLeaf): IAutoMovieMesh {
-  const { low, high } = highAndLow(leaf);
-  const a = boundsOf(low);
+  const a = boundsOfPart(leaf, "low");
+  const high = meshOf(leaf, "high");
   const b = boundsOf(high);
   for (let axis = 0; axis < 3; ++axis) {
     assert.ok(Math.abs(a.min[axis]! - b.min[axis]!) <= 1e-6, `low ${axis}: ${a.min[axis]} vs ${b.min[axis]}`);
@@ -377,7 +414,7 @@ describe("finish", () => {
       assert.ok(base.looks && drawn.looks);
       const lookKeys = Object.keys(base.looks).sort();
       assert.deepEqual(Object.keys(drawn.looks).sort(), lookKeys);
-      const primary = '["thing",0]';
+      const primary = lookKeys[0]!;
       assert.deepEqual(drawn.looks[primary], base.looks[primary]);
       // Multi-cell whole-part finishes keep extra cells clear (opacity: 0) per applyModelDrawings.
       for (const key of lookKeys) {

@@ -5,6 +5,8 @@ import { at } from "../../../internal/statement/at";
 import { FACES } from "../../../internal/expression/FACES";
 import { still } from "../../../internal/expression/still";
 import { onPart } from "../../../internal/statement/onPart";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { AutoMovieMotionWalk } from "../../../templates/locomotion/walking/AutoMovieMotionWalk";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { AXES } from "./AXES";
 import { GROUND_TOP } from "./GROUND_TOP";
@@ -34,6 +36,11 @@ export function gaitCases(): readonly IStagedCase[] {
     walked("swagger", { count: 6, seconds: 0.6, leans: -0.03, arms: { swings: 0.34, out: 0.59 } }, () => SIDES.map((side) =>
       bodySeen.apart(`${side}Palm`, onPart("a"), ["goes/land2", "goes/land4"], { least: limbs.arm(0.5) }))),
     walked("walk-slow", PACES.slow), walked("walk-normal", PACES.normal), walked("walk-fast", PACES.fast),
+    companyCase("gait-walk-flat", {
+      seconds: 2.4,
+      persons: [{ id: "a", moves: true }],
+      does: () => [AutoMovieMotionWalk.flat({ id: "goes", from: STAGE_START, body: "a", distance: 1.5, steps: 4, duration: 2 })],
+    }),
     wayCase("gait-walk-path", {
       goes: wayCase.walks({ steps: CORNER, by: "leg", seconds: 0.6, arms: { swings: 0.41, out: 0.48 } }),
       also: () => [bodySeen.leans("rightUpperArm", "leftUpperArm", AXES.back, `goes/land${CORNER.length}`, { most: 12 })],

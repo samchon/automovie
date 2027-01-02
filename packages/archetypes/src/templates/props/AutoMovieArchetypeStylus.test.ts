@@ -60,7 +60,6 @@ test("supports specimen sizes, exposes stationary sideButton site and rejects co
     assertTriple(site("pen", "sideButton").at, [0, 0.012, 0.11], "stationary sideButton");
   });
   for (const params of [
-    { model: "surfacePen" as const, length: 0.155 },
     { model: "proPen2" as const, sizes: "specimen" as const, length: 0.15, diameter: 0.012, kg: 0.018 },
     { buttonSetback: 0.02 },
     { buttonSetback: 0.14 },

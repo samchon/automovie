@@ -23,9 +23,8 @@ describe("Reactions under a manner", (): void => {
     checkVaried({
       seconds: 2.5, body: (who) => aside(who, placeAthlete(who, who === "named" ? "f-average" : "m-average", "floor")),
       numbers: { swings: { ...span(0.25, "tipped", "lifts0"), per: "body" } },
-      cut: ["tipped", "lifts0", "rightSole"],
-      act: (who, { swings }, stop) => [AutoMovieMotionReaction.stagger({
-        ...stop, id: actOf(who), from: STAGE_START, body: who, notices: 0.2, way: { x: 0, z: -1 },
+      act: (who, { swings }) => [AutoMovieMotionReaction.stagger({
+        id: actOf(who), from: STAGE_START, body: who, notices: 0.2, way: { x: 0, z: -1 },
         steps: [{ side: "right", goes: 0.35, until: null }, { side: "left", goes: 0.45, until: null }], opening: { left: "caught0", right: "tipped" },
         tips: 0.25, swings, settles: 0.4, tipShare: 0.35, lift: 0.06,
       })],
@@ -57,9 +56,8 @@ describe("Reactions under a manner", (): void => {
     checkVaried({
       seconds: 2, body: (who) => aside(who, placeAthlete(who, who === "named" ? "f-average" : "m-average", "floor", "rounded")),
       numbers: { notices: span(0.2, "begin", "still") },
-      cut: ["still", "seated", "seat"],
-      act: (who, { notices }, stop) => [AutoMovieMotionReaction.fall({
-        ...stop, id: actOf(who), from: STAGE_START, body: who, ground: underFeet(who, STAGE_START), notices, onto: "back",
+      act: (who, { notices }) => [AutoMovieMotionReaction.fall({
+        id: actOf(who), from: STAGE_START, body: who, ground: underFeet(who, STAGE_START), notices, onto: "back",
         seated: 0.5, rolls: 0.4, supine: 0.4, rollLean: -45, seat: -0.54,
       })],
       holds: (played, who) => {
@@ -89,9 +87,8 @@ describe("Reactions under a manner", (): void => {
         holds: span(0.25, "given", "leaves"),
         recovers: span(0.45, "leaves", "end"),
       },
-      cut: ["way/goes/still", "given", "chest"],
-      act: (who, { notices, rises, holds, recovers }, stop) => [AutoMovieMotionReaction.give({
-        ...stop, id: actOf(who), from: STAGE_START, body: who, how: "pulled", way: { x: 0, z: 1 },
+      act: (who, { notices, rises, holds, recovers }) => [AutoMovieMotionReaction.give({
+        id: actOf(who), from: STAGE_START, body: who, how: "pulled", way: { x: 0, z: 1 },
         share: 0.7, chestAngle: 5, side: "right", notices, rises, holds, recovers,
       })],
       holds: (played, who) => {

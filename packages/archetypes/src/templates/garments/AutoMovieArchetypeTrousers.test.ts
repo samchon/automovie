@@ -180,6 +180,8 @@ describe("AutoMovieArchetypeTrousers", (): void => {
       "$.darts[1].centre", "$.darts[1].depth", "$.darts[1].intake",
       "$.levels[0].arcs.backLeft", "$.levels[0].arcs.backRight",
       "$.levels[0].arcs.frontLeft", "$.levels[0].arcs.frontRight", "$.levels[0].drop",
+      "$.levels[0].ease.backLeft", "$.levels[0].ease.backRight",
+      "$.levels[0].ease.frontLeft", "$.levels[0].ease.frontRight",
     ]);
     check({
       rise: 0, band: 0, segments: 1, density: 0, spacing: 0,

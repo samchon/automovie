@@ -40,7 +40,7 @@ test.each(Object.entries(archetypeCaptureBreakage()))(
     });
     if (refused.success) assert.fail("The break is not prepared.");
     const [error] = refused.errors;
-    assert.equal(error!.reason, "Unprepared table.");
+    assert.equal(error!.reason, "This projection was not prepared.");
     assert.deepEqual(create(altered(model, { prepare: bare })), {
       ...rest, faults: [...rest.faults, { label: "broken", finding: error }],
     });

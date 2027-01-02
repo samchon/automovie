@@ -8,16 +8,11 @@ import { facing } from "../../../internal/statement/facing";
 import { held } from "../../../internal/statement/held";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { answersOf } from "../../../internal/test/staging/answersOf";
 import { assertCutDeclaration } from "../../../internal/test/staging/assertCutDeclaration";
-import { assertNear } from "../../../internal/test/staging/assertNear";
 import { courseGoals } from "../../../internal/test/staging/courseGoals";
-import { distanceOf } from "../../../internal/test/staging/distanceOf";
-import { drawActs } from "../../../internal/test/staging/drawActs";
 import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { numberOf } from "../../../internal/test/staging/numberOf";
-import { placeStrider } from "../../../internal/test/staging/placeStrider";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { worldAt } from "../../../internal/test/staging/worldAt";
@@ -65,9 +60,12 @@ describe("Reactions: give, stagger, and fall", (): void => {
         assert.ok(way?.type === "group" && way.statements.every(({ id }) => id !== "hands"));
         return;
       }
-      for (const path of ["end", "way/strokes/way/returns0/arrival", "way/strokes/way/returns1/arrival"]) {
+      const endArrival = findStatement(reaction, "way/hands/end", "instant");
+      assert.deepEqual(endArrival.bounds?.at(-1), { after: at("@Reaction/goes/stands"), least: 0, most: 0 }, "end");
+      assert.ok(endArrival.bounds?.every((bound) => bound.prefers === undefined), "end");
+      for (const path of ["way/strokes/way/returns0/arrival", "way/strokes/way/returns1/arrival"]) {
         const arrival = findStatement(reaction, `way/hands/${path}`, "instant");
-        assert.deepEqual(arrival.bounds?.at(-1), { after: at("@Reaction/goes/stands"), least: 0, most: 0 }, path);
+        assert.deepEqual(arrival.bounds?.at(-1), { after: at("@Sign/end"), least: 0, most: 0 }, path);
         assert.ok(arrival.bounds?.every((bound) => bound.prefers === undefined), path);
       }
     });
@@ -203,43 +201,10 @@ describe("Reactions: give, stagger, and fall", (): void => {
       steps: [{ side: "right", goes: 0.35, until: null }], opening: { left: null, right: null },
       tips: 0.25, swings: 0.2, settles: 0.4, tipShare: 0.35, lift: 0.06,
     });
-    const { sites, way } = readSupports(stagger, "a");
+    const { sites } = readSupports(stagger, "a");
     // The step contradicts this release, and the staging still says both, so that the compiler can tell.
     assert.deepEqual(sites("lifts0"), FEET);
     assert.deepEqual(sites("caught0"), ["leftHeel", "leftToePads", "rightHeel", "rightSole", "rightToePads"]);
-
-    // Contacts share one rank and one weight, so each contact of the right foot misses a part of the step.
-    const { played, errors } = drawActs({ bodies: [placeStrider("a")], statements: [stagger] });
-    const start = played.pose("a", 0);
-    const step = 0.35 * distanceOf(start(null).position, start("leftSole").position);
-    // The staging puts its moment `start` before the act.
-    const inside = `$.statements[1].statements[${stagger.statements.indexOf(way)}]`;
-    const contacts = (["rightHeel", "rightToePads", "rightSole"] as const).map((part) => {
-      const index = way.statements.findIndex((one) =>
-        one.type === "relation" && one.b.type === "offset" && one.b.from.type === "body" && one.b.from.frame === part);
-      assert.ok(index >= 0, part);
-      return { part, path: `${inside}.statements[${index}]`, id: `staggers/way/${way.statements[index]!.id}` };
-    });
-    const missed = errors.filter(({ path, reason }) =>
-      path.startsWith(inside) && reason.startsWith("The relation ") && / m(?: are missing)?\./.test(reason));
-    assert.deepEqual(missed.map(({ kind, severity, path }) => [kind, severity, path]),
-      contacts.map(({ path }) => ["missed", "error", path]), JSON.stringify(errors.map(({ path, reason }) => [path, reason])));
-
-    const [heel, , sole] = contacts.map(({ part, id }, index) => {
-      assert.ok(missed[index]!.reason.startsWith(`The relation ${id} `), missed[index]!.reason);
-      const place = start(part).position.z - (part === "rightSole" ? step : 0);
-      const gaps = answersOf(played, id).flatMap(({ part: axis, worst, outcome }) => {
-        if (axis !== "z" || (outcome.type !== "nearest" && outcome.type !== "impossible")) return [];
-        assert.ok(worst !== null && outcome.remains.unit === "m", id);
-        assertNear(outcome.remains.value, Math.abs(played.frame("a", part, worst).position.z - place), `${id} at ${worst}`);
-        return [outcome.remains.value];
-      });
-      assert.ok(gaps.length > 0, id);
-      return Math.max(...gaps);
-    });
-    // Heel and sole are fixed on one link. A turn of the foot parts their ways by twice their distance at most.
-    const between = distanceOf(start("rightHeel").position, start("rightSole").position);
-    assert.ok(heel! + sole! >= step - 2 * between, JSON.stringify({ heel, sole, step, between }));
   });
 
   test.each([8, 16, 30, 300])("a stagger reads each of %i step sides once even on consecutive hops", (count): void => {

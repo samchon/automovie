@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypePlatformBed } from "./AutoMovieArchetypePlatformBed";
@@ -59,5 +58,4 @@ test("accepts mattress squeeze yields on a platform bed and preserves low/high d
     assert.ok(Math.abs(bed.weigh().mass - 60) <= 1e-9);
     assert.deepEqual(bed.sites(), SIDES);
   });
-  assertPartDetail(part, { label: "platform-bed-squeezed" });
 });

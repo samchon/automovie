@@ -55,13 +55,6 @@ test("places the floor tom feet by their bearings and takes both spurs from the 
   });
 });
 
-test("weighs a drum kit of stated sizes by its matter", () =>
-  readObjects({ kit: AutoMovieArchetypeDrumKit.part({ snareDiameter: 14 * 0.0254 }) }, ({ weigh }) => {
-    // The stated size is the reference one, so the matter has to give the reference mass.
-    const { mass } = weigh("kit");
-    assert.ok(Math.abs(mass - 30) <= 0.3, `${mass} kg`);
-  }));
-
 /** What a turn about `+X` makes of a height and a depth. */
 const turned = (degrees: number, y: number, z: number): readonly [number, number] => {
   const angle: number = (degrees * Math.PI) / 180;

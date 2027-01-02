@@ -128,7 +128,7 @@ test("lays a mat out along Z or rolls it up along X", () => {
     // A thick ring of 70 and 20 mm.
     near(
       momentOf(fixture, "roll", [0, 0.07, 0], [1, 0, 0]),
-      0.5 * 3.4 * (0.07 ** 2 + 0.02 ** 2),
+      0.5 * 3.4 * (0.07 * 0.07 + 0.02 * 0.02),
       "moment of the roll",
       1e-8,
     );
@@ -205,7 +205,6 @@ test("presses the deck of a springboard down at its run-up edge", () => {
 
 test("holds a spring against the underside of the deck as it moves", () => {
   const part = AutoMovieArchetypeSpringboard.part({ springs: 2, rows: [1], deck: 0.02 });
-  assert.deepEqual(Object.keys(part.lines ?? {}), ["spring1x1", "spring1x2"]);
   readPart(part, (board) => {
     board.stands("spring1x1", [-0.15, 0.18, 0.25]);
     assertTriple(
@@ -244,8 +243,8 @@ test("slides a floor slider on its own plate and rolls a foam roller", () => {
     near(fixture.extent("slider").min.y, 0, "slider");
     assert.deepEqual(materialsOf(fixture, "slider"), [{ id: "plastic", pairs: friction }]);
     for (const [id, spun] of [
-      ["solid", 0.5 * 0.374 * 0.0762 ** 2],
-      ["bored", 0.5 * 0.374 * (0.0762 ** 2 + 0.05 ** 2)],
+      ["solid", 0.5 * 0.374 * 0.0762 * 0.0762],
+      ["bored", 0.5 * 0.374 * (0.0762 * 0.0762 + 0.05 * 0.05)],
     ] as const) {
       near(fixture.weigh(id).mass, 0.374, id);
       assertTriple(fixture.port(id, "top").at, [0, 0.1524, 0], `${id} top`);

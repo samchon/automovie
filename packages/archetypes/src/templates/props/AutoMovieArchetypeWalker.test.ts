@@ -158,8 +158,10 @@ test("sets the walking frame grip, axle and fold limits from the specimen", () =
   const frame = AutoMovieArchetypeWalker.part({ ...sizes, kg: 3.8 });
   inspectMobilityPart(frame, 3.8, (model) => {
     const grip = stationerySite(model, "leftGrip");
-    assertNear(grip.aperture!, 0.03, "grip diameter");
-    assertNear(grip.length!, 0.398, "side length");
+    assert.ok(grip.surface?.type === "line" && grip.surface.points.length >= 2);
+    const [a, b] = [grip.surface.points[0]!, grip.surface.points.at(-1)!];
+    assertNear(2 * grip.surface.radius, 0.03, "grip diameter");
+    assertNear(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), 0.398, "side length");
   });
   readPart(frame, (reader) => {
     reader.refuses({ leftFold: 79 });
@@ -188,8 +190,10 @@ test("sizes the rollator seat, brakes, wheels and grips together on an authored 
   const part = AutoMovieArchetypeWalker.part({ ...sizes, kg: 8 });
   inspectMobilityPart(part, 8, (model) => {
     const left = stationerySite(model, "leftGrip");
-    assertNear(left.aperture!, 0.0364, "grip diameter");
-    assertNear(left.length!, 0.14, "grip length");
+    assert.ok(left.surface?.type === "line" && left.surface.points.length >= 2);
+    const [a, b] = [left.surface.points[0]!, left.surface.points.at(-1)!];
+    assertNear(2 * left.surface.radius, 0.0364, "grip diameter");
+    assertNear(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), 0.14, "grip length");
     const seat = stationerySite(model, "seat");
     assertNear(seat.depth!, 0.24, "seat depth");
     assertNear(seat.frame.translation.y, 0.566, "seat top");

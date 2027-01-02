@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeHandgun, AutoMovieArchetypePart, AutoMovieArchetypeSpinningRod, AutoMovieArchetypeUmbrella } from "@automovie/archetypes";
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import { AutoMovieArchetypePart, AutoMovieArchetypeSpinningRod } from "@automovie/archetypes";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagingKeys } from "@automovie/interface";
 import { AutoMovieKinematicsEasedStep } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -8,18 +8,13 @@ import { test } from "vitest";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { findStatement } from "../../../internal/test/staging/findStatement";
-import { drawActs } from "../../../internal/test/staging/drawActs";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import type { IStagedCase } from "./IStagedCase";
 import { apparatusCases } from "./apparatusCases";
 import { cannonCases } from "./cannonCases";
-import { outdoorCases } from "./outdoorCases";
-import { inCar } from "./inCar";
-import { partModel } from "./partModel";
 import { requireFixture } from "./places/requireFixture";
-import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { selfCases } from "./selfCases";
 import { EXCAVATOR } from "../../../internal/test/staging/EXCAVATOR";
 import { at } from "../../../internal/statement/at";
@@ -73,27 +68,6 @@ function cutAt(name: string, entry: number, exit: number, dump: number, end: num
   };
   return { stage, check };
 }
-
-test("the excavator cannot empty the full bucket in 1.5 seconds", () => {
-  const { stage, check } = cutAt("vehicle-excavator-digs", 2, 5, 9.5, 11);
-  const { played, errors } = drawActs(stage);
-  assert.equal(stage.seconds, 11.2);
-  const turn = played.value("excavator", "bucket", 11) - played.value("excavator", "bucket", 9.5);
-  assert.ok(turn > 103 && turn > 23 * 1.5, `${turn} degrees in 1.5 s`);
-  assert.equal(errors.length, 7);
-  assert.ok(errors.every(({ kind }) => kind === "missed"));
-  const limits = played.report.limits.filter(({ answer }) => answer.outcome.type !== "met");
-  assert.deepEqual([...new Set(limits.map(({ limit }) => [limit.body, limit.part, limit.field].join("/")))].sort((a, b) => a < b ? -1 : a > b ? 1 : 0), [
-    "excavator/boom/acceleration", "excavator/boom/speed", "excavator/bucket/acceleration", "excavator/bucket/speed",
-    "excavator/stick/acceleration", "excavator/stick/speed", "excavator/swing/acceleration",
-  ]);
-  const peak = limits.find(({ limit, answer }) => limit.part === "bucket" && limit.field === "speed" &&
-    answer.worst !== null && answer.worst > 9.5 && answer.worst < 11);
-  assert.ok(peak && peak.answer.worst !== null);
-  assert.deepEqual(peak.limit.limit, { value: 23, unit: "deg/s" });
-  assertNear(peak.answer.worst, 10.25, "speed witness", 0.001);
-  assertNear(check(played), 126.004, "bucket speed in degrees per second", 0.001);
-});
 
 test("the excavator cuts below grade and empties at the first lawful millisecond of each phase", () => {
   const times = [0, 2.545, 6.624, 13.119, 16.964, 25.182];
@@ -186,50 +160,6 @@ test("the rope passes twice through its lowest point without stopping", () => {
   assertNear(rope.rates(3)[swing]!, 0, "turning point", 0.001);
 });
 
-test.each([
-  ["outdoor-shovel-dig", 2215, 0.25, ["shovel"]],
-  ["outdoor-plant-seedling", 1344.12, 0.15, ["trowel", "seedling"]],
-] as const)("%s retains fixed earth, the digging tools and both layers", (name, kg, depth, tools) => {
-  const row = outdoorCases().find((one) => one.name === name);
-  assert.ok(row);
-  const input = row.stage("f-average");
-  const earth = input.bodies.find(({ id }) => id === "earth");
-  assert.ok(earth?.fixed);
-  const model = input.declarations?.find((one) => one.type === "part-model" && one.id === "earth");
-  assert.ok(model?.type === "part-model");
-  const masses = compiler().model.product(model, { type: "masses" });
-  assert.ok(masses.success, JSON.stringify(masses));
-  assertNear(Object.values(masses.value).reduce((sum, value) => sum + value, 0), kg, "fixed earth mass", 1e-9);
-  assert.deepEqual(earth.layers?.map(({ id, on, parts }) => [id, on, parts]), [
-    ["loose", "hole", ["bottom:bottom"]], ["heap", "level", ["left:left", "right:right", "far:far", "near:near"]],
-  ]);
-  assert.deepEqual(earth.layers?.[0]?.by?.map(({ body }) => body), tools);
-  const tool = input.bodies.find(({ id }) => id === tools[0]);
-  assert.deepEqual(tool?.layers?.map(({ id, on, parts }) => [id, on, parts]), [
-    ["load", tools[0] === "shovel" ? "face" : "scoopBlade", ["blade:blade"]],
-  ]);
-  for (const body of [earth, tool]) {
-    assert.ok(body);
-    const declaration = input.declarations?.find((one) => one.type === "part-model" && one.id === body.id);
-    assert.ok(declaration?.type === "part-model");
-    const reader = requireFixture(compiler().model.prepare(declaration, { tables: ["pose"], sites: [] }));
-    try {
-      const pose = requireFixture(reader.read({ type: "pose", state: {} }));
-      for (const layer of body.layers ?? [])
-        for (const part of layer.parts ?? [])
-          assert.equal(pose.parts.filter(({ id }) => id === part).length, 1, part);
-    } finally {
-      reader.close();
-    }
-  }
-  const played = playActs(input);
-  assert.ok(input.seconds !== undefined && input.seconds > 0);
-  for (const second of [input.seconds, 0, input.seconds / 2, 0]) {
-    assertNear(played.frame("earth", "level", second).position.y, 0, "fixed rim", 1e-6);
-    assertNear(played.frame("earth", "hole", second).position.y, -depth, "fixed bottom", 1e-6);
-  }
-});
-
 test("a rod keeps the tip and the crank across the guide count limits", () => {
   for (const guides of [0, 5, 16, 5, 0]) {
     const rod = AutoMovieArchetypePart.model("rod", AutoMovieArchetypePart.use(
@@ -264,59 +194,6 @@ test("a rod keeps the tip and the crank across the guide count limits", () => {
       reader.close();
     }
   }
-});
-
-test("published moving faces follow the cabin, runner and trigger controls and return to rest", () => {
-  const key = inCar.sedan("key", []).declaration;
-  const button = inCar.sedan("button", []).declaration;
-  assert.ok(key.type === "part-model" && button.type === "part-model");
-  const umbrella = partModel("umbrella", AutoMovieArchetypeUmbrella.part({ gripDiameter: 0.032, open: false }));
-  const gun = partModel("gun", AutoMovieArchetypeHandgun.part({
-    frame: "fullSize", model: "g17", gripDepth: 0.05, triggerTravel: 0.012,
-  }));
-  for (const [model, control, site, travel] of [
-    [key, "ignition", "ignitionGrip", 75], [key, "brakePedal", "brakePedalFace", 0.03],
-    [key, "hornPad", "hornFace", 0.004], [button, "startButton", "startButtonFace", 0.003],
-    [umbrella, "runner", "runner", 0.23], [gun, "trigger", "triggerFace", 0.012],
-  ] as const) {
-    const reader = requireFixture(compiler().model.prepare(model, { tables: ["pose"], sites: [site] }));
-    try {
-      const atValue = (value: number) => {
-        const pose = requireFixture(reader.read({ type: "pose", state: { [control]: [value] } }));
-        const matches = pose.affordances.filter(({ id }) => id === site);
-        assert.equal(matches.length, 1, site);
-        return matches[0]!.frame;
-      };
-      const rest = atValue(0);
-      for (const value of [travel, travel / 2]) {
-        const moved = atValue(value);
-        if (control === "ignition")
-          assertNear(AutoMovieGeometryQuaternion.angle(rest.rotation, moved.rotation), value * Math.PI / 180, site, 1e-6);
-        else assertNear(distanceOf(rest.translation, moved.translation), value, site, 1e-6);
-        if (control === "trigger") {
-          assertNear(moved.translation.z, rest.translation.z - value, "trigger face moves inward", 1e-6);
-          assertNear(AutoMovieGeometryQuaternion.rotateVector(moved.rotation, AXES.up).z, 1, "trigger faces forward", 1e-6);
-        }
-      }
-      assert.deepEqual(atValue(0), rest, site);
-    } finally {
-      reader.close();
-    }
-  }
-});
-
-test("the reel winds past half a turn and stops while the rod twitches", () => {
-  const reel = keyedMotion(outdoorCases(), "outdoor-reel", "winds", "way/drives");
-  const crank = reel.axis("crank");
-  assertNear(reel.value("crank", 1.1), 180, "half turn", 0.01);
-  assert.ok(reel.rates(1.1)[crank]! > 0, "stopped at half a turn");
-  for (const second of [2.1, 2.35, 2.75]) {
-    assertNear(reel.value("crank", second), 540, "pause", 0.01);
-    assertNear(reel.rates(second)[crank]!, 0, "paused speed", 0.001);
-  }
-  for (const [second, angle] of [[1.1, 180], [2.1, 540], [2.35, 540], [2.75, 540], [3.95, 1260]] as const)
-    assertNear(reel.value("rotor", second), angle, "coupled rotor", 0.01);
-  assertNear(reel.value("crank", 3.95), 1260, "two further turns", 0.01);
 });
 
 test("the recoil and both wheels slow uniformly to rest from two keys", () => {

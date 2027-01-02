@@ -45,13 +45,13 @@ test("fits a short display and separately accepts a measured channel", () => {
   };
   readObjects({
     fitted: AutoMovieArchetypeStageFittedCarrier.part(display),
-    measured: AutoMovieArchetypeStageFittedCarrier.part({ ...display, length: 0.83, opening: 0.05, openingDepth: 0.024 }),
+    measured: AutoMovieArchetypeStageFittedCarrier.part({ ...display, length: 0.8, opening: 0.05, openingDepth: 0.024 }),
   }, ({ site }) => {
     assertTriple(site("fitted", "mouth").at, [0, 0.805, 0], "blade length");
     assertTriple(site("fitted", "belt").at, [-0.015, 0.777, 0], "fitted channel");
     assertTriple(site("measured", "seated").at, [0, 1.008, 0], "seat");
-    assertTriple(site("measured", "opening").at, [0, 1.833, 0], "withdrawn");
-    assertTriple(site("measured", "belt").at, [-0.017, 0.8, 0], "measured channel");
+    assertTriple(site("measured", "opening").at, [0, 1.803, 0], "withdrawn");
+    assertTriple(site("measured", "belt").at, [-0.017, 0.77, 0], "measured channel");
   });
 });
 

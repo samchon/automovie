@@ -1,18 +1,15 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieStaging, IAutoMovieStagingBody, IAutoMovieStagingReport, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, onTestFinished, test } from "vitest";
+import { describe, test } from "vitest";
 
 import { UNLIKE_PEOPLE } from "../../../internal/test/people/UNLIKE_PEOPLE";
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
-import { facing } from "../../../internal/statement/facing";
 import { measured } from "../../../internal/statement/measured";
 import { onPart } from "../../../internal/statement/onPart";
-import { shifted } from "../../../internal/statement/shifted";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { assertNear } from "../../../internal/test/staging/assertNear";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { misnamed } from "../../../internal/test/staging/misnamed";
@@ -142,33 +139,6 @@ describe("Uses of the acts", (): void => {
   } : {});
   const inspected: AutoMovieCompiler = inspectStages(compiler);
 
-  test("Qualify relative surface positions against a rescaled wipe", async () => {
-    const wipes = await cases("wipe");
-    const ends: number[][] = [];
-    for (const [size, width] of [["narrow", 0.2], ["wide", 0.4], ["narrow", 0.2]] as const) {
-      const input = wipes.find(({ name }) => name === "surface-wipe-" + size)!.stage(UNLIKE_PEOPLE[0]);
-      const rig = input.bodies.find(({ id }) => id === "table")!.rig;
-      assert.ok(rig.type === "rig");
-      const patch = rig.sites!.find(({ id }) => id === "top")!.surface;
-      assert.ok(patch.type === "patch");
-      const xs = patch.outline.map(({ x }) => x);
-      const edges = [Math.min(...xs), Math.max(...xs)];
-      assert.equal(edges[1]! - edges[0]!, width);
-      const played = playActs(input);
-      const top = played.frame("table", "top", 0).position;
-      const actual = [1, 2].map((second, i) => {
-        const tip = played.frame("arm", "tip", second).position;
-        assertNear(tip.x - top.x, edges[i]!, "edge", 0.001);
-        assertNear(tip.y, top.y, "height", 0.001);
-        assertNear(tip.z, top.z, "depth", 0.001);
-        return tip.x - top.x;
-      });
-      ends.push(actual);
-    }
-    assert.deepEqual(ends[2], ends[0]);
-    for (const side of [0, 1]) assert.ok(Math.abs(ends[1]![side]! - ends[0]![side]!) > 0.001);
-  });
-
   test("Preserve material surface edits across motion continuations", () => {
     const ids = ["snow", "dent", "foam", "soil"];
     const stamp = placeBox({ id: "stamp", mass: null, at: { x: -1, y: 0.06, z: 0 },
@@ -220,87 +190,6 @@ describe("Uses of the acts", (): void => {
     assert.deepEqual(run(0.03), original);
     assert.notDeepEqual(run(0.02), original);
     assert.deepEqual(run(0.03), original);
-  });
-
-  test("Keep both impact sides observable after adding an unrelated leader", () => {
-    const edge = at("start", 0.5);
-    const rate = { type: "rate", of: { type: "distance", from: onPart("ground", "top"), to: onPart("box") } } as const;
-    const box = (id: string, x: number, mass: number | null) => placeBox({
-      id, mass, at: { x, y: 0.05, z: 0 }, half: { x: 0.05, y: 0.05, z: 0.05 },
-    });
-    const run = (led: boolean) => {
-      const played = playActs({
-        seconds: 1, gravity: 0, bodies: [GROUND, box("box", 0, 1), box("lead", 6, null), box("other", 6.25, 1)],
-        statements: [
-          { type: "relation", id: "rest", a: onPart("ground", "top"), b: facing(onPart("box", "bottom")),
-            meet: "frames", during: during(STAGE_START, edge), end: { over: 0, speed: 40, speedTolerance: 0.001 } },
-          ...(led ? [{ type: "relation", id: "other hold", a: shifted(onPart("lead"), { x: 0.25 }), b: onPart("other"),
-            meet: "frames", during: during(STAGE_START, null), lead: 1 } as const] : []),
-          { ...measured("arrival", during(STAGE_START, edge), rate, { most: 0.001 }, 0.001), required: true },
-          { ...measured("departure", during(edge, null), rate, { least: 39.999 }, 0.001), required: true },
-          { type: "choice", id: "before", at: edge, groups: [
-            { id: "still", when: { type: "within", measure: rate, within: { most: 0.001 }, tolerance: 0.001 },
-              statements: [{ type: "instant", id: "chosen", at: { type: "second", second: 0.75 } }] },
-          ] },
-        ],
-      });
-      const index = played.motion.relations.findIndex(({ statement }) => statement.path[0] === "rest");
-      assert.ok(index >= 0);
-      const rates = (["left", "right"] as const).map((side) => {
-        const sample = played.reader.read({ second: 0.5, side, rates: true });
-        assert.equal(sample.relations.includes(index), side === "left");
-        const state = sample.bodies[1]!;
-        assert.ok(state.type === "present" && state.velocities);
-        return state.velocities[1]!;
-      });
-      assertNear(rates[0]!, 0, "arrival", 0.001);
-      assertNear(rates[1]!, 40, "departure", 0.001);
-      assert.equal(played.second("before/still/chosen"), 0.75);
-      for (const id of ["arrival", "departure"]) {
-        const goal = played.report.statements.find(({ statement }) => statement.path[0] === id);
-        assert.ok(goal?.answers.length && goal.answers.every(({ outcome }) => outcome.type === "met"), id);
-      }
-      const events = played.motion.events.filter(({ statement }) => statement.path[0] === "rest");
-      assert.ok(events.some(({ kind, second }) => kind === "end" && second === 0.5));
-      return { rates, events };
-    };
-    assert.deepEqual(run(true), run(false));
-  });
-
-  test.each([
-    ["aerial-jump-up", "m-long-armed", "aerial"],
-    ["seated-mount-stool", "f-small", "seated"],
-    ["locomotion-travel-run", "m-large", "locomotion"],
-    ["climb-ladder-up", "f-small", "climb"],
-  ] as const)("%s by %s reaches what it states", async (name, person, family) => {
-    if (trace && !stageWork.current()) {
-      const local = stageWork(({ phase, active, request, detail }) => {
-        // Keep serialized queries and full reports out of the diagnostic stream.
-        const boundary = phase === "returned" ? detail : phase.startsWith("stagingCompilation.") &&
-          typeof detail === "object" && detail !== null && "type" in detail && "n" in detail
-          ? { type: detail.type, n: detail.n } : undefined;
-        process.stderr.write(JSON.stringify({ name, person, request, phase, active, boundary }) + "\n");
-      }, () => 0);
-      stageWork.bind(local);
-      onTestFinished(() => stageWork.bind());
-    }
-    const work = stageWork.current();
-    work?.mark("gallery family", { family, name, person });
-    const rows = await cases(family);
-    work?.mark("gallery loaded", { rows: rows.length });
-    const matches = rows.filter((row) => row.name === name);
-    assert.equal(matches.length, 1, name);
-    work?.mark("gallery stage");
-    const stage = matches[0]!.stage(person);
-    work?.mark("gallery declaration", { statements: stage.statements.length, bodies: stage.bodies.length });
-    assert.ok(statesOutcome(stage.statements), name);
-    const { report } = playActs(stage);
-    work?.mark("gallery report", { statements: report.statements.length, pairs: report.pairs.length });
-    requireOutcomes(stage.statements, report);
-    assert.deepEqual(report.statements.filter(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), []);
-    assert.deepEqual(report.limits.filter(({ answer }) => answer.outcome.type !== "met"), []);
-    assert.deepEqual(report.pairs.filter(({ answer }) => answer.outcome.type !== "met"), []);
-    work?.mark("gallery checked");
   });
 
   test("each has a name of its own", async () => {

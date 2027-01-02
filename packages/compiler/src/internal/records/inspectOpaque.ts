@@ -23,7 +23,7 @@ const DATA_VIEW_BUFFER: (() => ArrayBufferLike) | undefined =
 export function inspectOpaque(
   store: Pick<IStore, "handles" | "kept"> &
     Partial<Pick<IStore, "opaqueKept" | "immutable" | "frozenVerified" | "charges" | "verifiedPlain" | "brands" | "ownedViews" |
-      "ordinarySlots" | "activeTrial" | "requests">>,
+      "ordinarySlots" | "trustedPlain" | "activeTrial" | "requests">>,
   root: unknown,
   retain: (item: object, bytes: number) => void,
   seen: Set<object> = new Set(),
@@ -35,8 +35,10 @@ export function inspectOpaque(
   // contain a handle, so always inspect descriptors and children anew.
   if (!store.brands && store.requests) store.ordinarySlots ??= new WeakSet();
   const ordinary = store.ordinarySlots;
+  const trustedPlain = store.trustedPlain;
   let declaredFrom = Infinity;
   let verifiedFrom = Infinity;
+  let trustedFrom = Infinity;
   let bytes: number = 0;
   const visit = (item: unknown): void => {
     work?.debit("traversed", 8);
@@ -141,28 +143,76 @@ export function inspectOpaque(
         continue;
       }
     }
-    // Frozen plain arrays and records already verified by `measureValue` contain
-    // only own enumerable string/index data properties and zero accessors or symbols.
-    if (
-      store.verifiedPlain?.has(obj) &&
-      Object.isFrozen(obj) &&
-      !ArrayBuffer.isView(obj) &&
-      slotKind(obj, store.brands, true).kind === "none"
-    ) {
+    // Compiler-internal trusted engine subtrees hold only standard plain objects, arrays,
+    // Maps, Sets, and binary views/buffers with zero getters, symbols, or masked prototypes.
+    // Every reachable object is still checked against `store.handles` and charged honestly.
+    if (trustedPlain && stack.length < trustedFrom)
+      trustedFrom = trustedPlain.has(obj) ? stack.length : Infinity;
+    if (trustedFrom !== Infinity) {
+      if (ArrayBuffer.isView(obj)) {
+        visit(readDataViewBuffer(obj) ?? TYPED_ARRAY_BUFFER?.call(obj) ?? obj.buffer);
+        continue;
+      }
+      if (obj instanceof ArrayBuffer) {
+        retain(obj, obj.byteLength);
+        continue;
+      }
       if (Array.isArray(obj)) {
         for (let i = 0; i < obj.length; ++i) {
           work?.debit("operations");
           if (Object.hasOwn(obj, i)) visit(obj[i]);
         }
-      } else {
+        continue;
+      }
+      if (obj instanceof Map) {
+        for (const [k, v] of Map.prototype.entries.call(obj)) {
+          work?.debit("operations", 2);
+          visit(k);
+          visit(v);
+        }
+        continue;
+      }
+      if (obj instanceof Set) {
+        for (const v of Set.prototype.values.call(obj)) {
+          work?.debit("operations");
+          visit(v);
+        }
+        continue;
+      }
+      const proto: unknown = Object.getPrototypeOf(obj);
+      if (proto === Object.prototype || proto === null) {
         const record = obj as Readonly<Record<string, unknown>>;
         for (const name in record)
           if (Object.hasOwn(record, name)) {
             work?.debit("operations");
             visit(record[name]);
           }
+        continue;
       }
-      continue;
+    }
+    // Frozen plain arrays and records already verified by `measureValue` contain
+    // only own enumerable string/index data properties and zero accessors or symbols.
+    if (store.verifiedPlain?.has(obj) && Object.isFrozen(obj)) {
+      if (Array.isArray(obj)) {
+        for (let i = 0; i < obj.length; ++i) {
+          work?.debit("operations");
+          if (Object.hasOwn(obj, i)) visit(obj[i]);
+        }
+        continue;
+      }
+      const proto: unknown = Object.getPrototypeOf(obj);
+      if (
+        (proto === Object.prototype || proto === null) &&
+        !ArrayBuffer.isView(obj)
+      ) {
+        const record = obj as Readonly<Record<string, unknown>>;
+        for (const name in record)
+          if (Object.hasOwn(record, name)) {
+            work?.debit("operations");
+            visit(record[name]);
+          }
+        continue;
+      }
     }
     const view: ArrayBufferView | null = ArrayBuffer.isView(obj) ? obj : null;
     if (view && store.ownedViews?.has(view)) {

@@ -34,7 +34,7 @@ describe("a barbell", (): void => {
       assert.ok(Math.abs(barbell.properties!.mass - 60) < 1e-9, `mass at ${grip}`);
       const reader = requireArchetypeFixture(archetypeFamilyCompiler.model.prepare(publication, { tables: ["extent"], sites: [] }));
       const { low, high } = archetypeExtent(reader, "x",
-        barbell.parts.map(({ id }) => id).filter((id) => id.startsWith("shaft")),
+        barbell.parts.map(({ id }) => id).filter((id) => id.includes("shaft")),
       );
       // The rules set 1.31 m between the inner collars.
       const half: number = 1.31 / 2;

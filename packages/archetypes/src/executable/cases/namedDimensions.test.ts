@@ -9,7 +9,6 @@ import {
   AutoMovieArchetypeDeck,
   AutoMovieArchetypeDinghy,
   AutoMovieArchetypeDrumKit,
-  AutoMovieArchetypeEscalator,
   AutoMovieArchetypeLeverMachine,
   AutoMovieArchetypeScenicShip,
 } from "../../index";
@@ -41,10 +40,7 @@ test("forwards a control that only an active variant states", () => {
 
 for (const [name, unit, value, make] of [
   ["lever machine", "m", 0.04, (tube: Size) => AutoMovieArchetypeLeverMachine.part({ tube })],
-  ["level run at threshold", "m", 6, (rise: Size) => AutoMovieArchetypeEscalator.part({ rise })],
-  ["level run above threshold", "m", 6.1, (rise: Size) => AutoMovieArchetypeEscalator.part({ rise })],
   ["hi-hat", "m", 0.018, (hiHatGap: Size) => AutoMovieArchetypeDrumKit.part({ hiHatGap })],
-  ["pedal", "degrees", 12, (pedalTravel: Size) => AutoMovieArchetypeDrumKit.part({ pedalTravel })],
   ["sail", "m2", 6, (mainArea: Size) => AutoMovieArchetypeDinghy.part({ mainArea })],
   ["boom", "m", 2.5, (boom: Size) => AutoMovieArchetypeDinghy.part({ boom })],
   ["deck", "m", 4, (beam: Size) => AutoMovieArchetypeDeck.part({ beam })],

@@ -97,6 +97,7 @@ export function registerStaging(
     context: IAutoMovieCompilerQueryContext,
     staging: IAutoMovieStaging,
   ) => readonly IAutoMovieStagingRidingSupport[] | undefined,
+  markTrusted?: (item: object) => void,
 ): IQuestions & {
   /** Callbacks behind records whose keys already include a normalized demand. */
   readonly normalized: IQuestions;
@@ -238,6 +239,11 @@ export function registerStaging(
     // Give the basis an edition only after stripping the request's callbacks.
     const retain = (played: AutoMovieKinematicsStagingPlaying.IPlayed): Played => {
       const value = save(played);
+      if (markTrusted !== undefined) {
+        markTrusted(value.reportBasis);
+        if (value.legs !== undefined) markTrusted(value.legs);
+        if (value.flights !== undefined) markTrusted(value.flights);
+      }
       editions.set(value, {
         number: ++edition,
         ...(fitted && { fitted }),

@@ -236,17 +236,18 @@ function buildDrinkwareDraw(
       right: AutoMovieArchetypeMeasure.quantity<Dimension>("fill"),
     };
   }
+  const hasBeerModelChoice = hasKind && params.kind === "beerBottle";
   const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {};
   for (const size of own) {
     if (SETTLED_DIMENSIONS.includes(size)) continue;
     if (upright.some((open) => open === size)) continue;
-    if (hasModel && (size === "height" || size === "diameter")) continue;
+    if ((hasModel || hasBeerModelChoice) && (size === "height" || size === "diameter")) continue;
     limits[size] = AutoMovieArchetypeDraw.limitPositive<Dimension>(
       DRINKWARE_UNITS[size],
       `The vessel has a ${size}.`,
     );
   }
-  if (!hasModel) {
+  if (!hasModel && !hasBeerModelChoice) {
     limits.mass = AutoMovieArchetypeDraw.limitPositive<Dimension>("kg", "Weigh the empty vessel.");
   }
   if (filled || params.fullContents !== undefined) {
@@ -759,7 +760,7 @@ export function declareDrinkwarePart(
     handleSlot = {
       part: params.handle,
       demand: { mount: "base", sites: { grip: { surface: "point" } } },
-      at: AutoMovieArchetypePart.ref("root", "handleMount"),
+      at: AutoMovieArchetypePart.ref("vessel", "handleMount"),
       publish: { sites: { grip: "grip" } },
     };
   }
@@ -882,6 +883,7 @@ export function declareDrinkwarePart(
         joins,
         ports: {
           ...publishedPorts,
+          handleMount: AutoMovieArchetypePart.ref("root", "handleMount"),
           ...(filled ? { drinkAt: AutoMovieArchetypePart.ref("root", "drinkAt") } : {}),
         },
         sites: publishedSites,
@@ -896,7 +898,9 @@ export function declareDrinkwarePart(
       draw,
       ground: AutoMovieArchetypePart.ground({ stands: true }),
       publish: {
-        ports: publishedPorts,
+        ports: Object.fromEntries(
+          Object.keys(publishedPorts).map((key) => [key, AutoMovieArchetypePart.ref("vessel", key)]),
+        ),
         sites: Object.fromEntries(
           Object.keys(publishedSites).map((key) => [key, AutoMovieArchetypePart.ref("vessel", key)]),
         ),

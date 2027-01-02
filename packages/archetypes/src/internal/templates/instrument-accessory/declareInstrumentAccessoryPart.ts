@@ -262,7 +262,7 @@ function declarePlectrum(
   });
   const points = [...outline.map(corner(1)), ...[...outline].reverse().map(corner(-1))];
   const pickSite: Site = AutoMovieArchetypeContact.grip({
-    frame: AutoMovieArchetypeLocalFrame.facing([0, middle, AutoMovieArchetypeMeasure.product([pick.up, length])], [0, -1, 0], [1, 0, 0]),
+    frame: AutoMovieArchetypeLocalFrame.facing([0, middle, AutoMovieArchetypeMeasure.product([pick.up, length])], [0, 0, -1], [1, 0, 0]),
     length: AutoMovieArchetypeMeasure.product([pick.wide, width]),
     radius: middle,
     material: "plastic",

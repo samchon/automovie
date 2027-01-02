@@ -131,7 +131,7 @@ it("reports authored limits in order while keeping the independent cut", () => {
   assert.ok(!cut.success);
   assert.deepEqual(
     cut.errors.map(({ kind, segments, value }) => [kind, segments, value]),
-    [["range", ["low"], -1], ["range", ["high"], 3]],
+    [["range", ["high"], 3], ["range", ["low"], -1]],
   );
   assert.ok(nclose(cut.value!.outlines[0]!.grossArea, 0.04, 1e-12));
 });
@@ -345,8 +345,13 @@ it("reports invalid wearer angle projections at their formulas without dropping 
     assert.deepEqual(
       cut.errors.map(({ kind, segments, value }) => [kind, segments, value]),
       [
-        ["range", ["figures", 0, "value"], null],
-        ["range", ["figures", 1, "value"], null],
+        ["range", ["figures", 0, "value"], {
+          type: "wearerAngle",
+          from: "leftHand",
+          to: "rightHand",
+          rise: "x",
+          run: "x",
+        }],
       ],
     );
     assert.ok(nclose(cut.value!.solution.fine!, 1, 1e-12));

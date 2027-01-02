@@ -177,7 +177,7 @@ export function declareFaceMaskPart(
       through: places.slice(1, -1).map((at) => ({ at })),
       to: places[places.length - 1]!,
       material,
-      density: MATTER_DENSITIES[material],
+      ...(kg !== undefined ? { density: MATTER_DENSITIES[material] } : {}),
       radius,
       color,
     };

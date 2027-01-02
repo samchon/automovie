@@ -1125,3 +1125,134 @@ test("reuses kept opaque value owners across chained borrowable records without 
     Map.prototype.entries = origEntries;
   }
 });
+
+test("trusted engine subtrees skip reflective descriptor scans while preserving exact byte counts and handle escape guards", (): void => {
+  const handles: WeakSet<object> = new WeakSet();
+  const payload: Float64Array = new Float64Array(64);
+  const sub = {
+    rows: Array.from({ length: 16 }, (_, i) => ({ index: i, label: `r${i}` })),
+    lookup: new Map<string, number>([["a", 1], ["b", 2]]),
+    tags: new Set<string>(["x", "y"]),
+    curves: payload,
+  };
+  const root = { plan: sub };
+  const origOwnKeys = Reflect.ownKeys;
+  const origDescribe = Object.getOwnPropertyDescriptor;
+
+  function run(trusted: boolean): { readonly bytes: number; readonly ownKeys: number; readonly descriptors: number; readonly retained: Map<object, number> } {
+    let ownKeys: number = 0;
+    let descriptors: number = 0;
+    const retained: Map<object, number> = new Map();
+    const store = {
+      handles,
+      kept: new Map(),
+      ...(trusted ? { trustedPlain: new WeakSet<object>([sub]) } : {}),
+    };
+    Reflect.ownKeys = (target: object) => {
+      ++ownKeys;
+      return origOwnKeys(target);
+    };
+    Object.getOwnPropertyDescriptor = (target: object, key: PropertyKey) => {
+      ++descriptors;
+      return origDescribe(target, key);
+    };
+    try {
+      const bytes: number = inspectOpaque(store, root, (item, size) => retained.set(item, size));
+      return { bytes, ownKeys, descriptors, retained };
+    } finally {
+      Reflect.ownKeys = origOwnKeys;
+      Object.getOwnPropertyDescriptor = origDescribe;
+    }
+  }
+
+  const control = run(false);
+  const optimized = run(true);
+  // Exact byte accounting and buffer retention agreement between untrusted and trusted paths.
+  assert.equal(optimized.bytes, control.bytes);
+  assert.deepEqual([...optimized.retained.entries()], [...control.retained.entries()]);
+  assert.equal(optimized.retained.get(payload.buffer), payload.byteLength);
+  // Only the outer untrusted wrapper `root` uses reflective scans (1 ownKeys + 1 descriptor).
+  assert.equal(optimized.ownKeys, 1);
+  assert.equal(optimized.descriptors, 1);
+  assert.ok(control.ownKeys > 20 && control.descriptors > 40);
+
+  // Escaped query handles inside trusted subtrees are still caught and rejected immediately.
+  const leaked = {};
+  handles.add(leaked);
+  const withHandle = { plan: { nested: [leaked] } };
+  assert.throws(
+    () => inspectOpaque(
+      { handles, kept: new Map(), trustedPlain: new WeakSet<object>([withHandle.plan]) },
+      withHandle,
+      () => {},
+    ),
+    /query handle escaped/u,
+  );
+});
+
+test("request-scoped activeEncodedParts reuses large immutable projected digests and clears at request end", (): void => {
+  const db = createDatabase();
+  const origKeys = Object.keys;
+  try {
+    const bigPart = {
+      ...box(1).parts[0]!,
+      id: "large-part",
+      extra: Array.from({ length: 128 }, (_, i) => ({ x: i, y: i * 2, z: i * 3 })),
+    };
+    const model = { ...box(1), parts: [bigPart] };
+    assert.ok(db.submit("", [model]).success);
+
+    let keyScans: number = 0;
+    const child = db.register<object, number, never>({
+      name: "test.encodedPartChild",
+      execute: () => ({ success: true, value: 1 }),
+    });
+    const parent = db.register<object, number, never>({
+      name: "test.encodedPartParent",
+      execute(context, { input }) {
+        const part = (input as { readonly part: object }).part;
+        const inner = child(context, { input: part });
+        assert.ok(inner.success);
+        return { success: true, value: inner.value + 1 };
+      },
+    });
+    const answer = read(db, (context) => {
+      const part = context.member("model", "box")!.child("parts")!.child(0)!.value as object;
+      Object.keys = (target: object) => {
+        if (target === part) ++keyScans;
+        return origKeys(target);
+      };
+      try {
+        return parent(context, { input: { part, tag: "outer" } });
+      } finally {
+        Object.keys = origKeys;
+      }
+    });
+    assert.ok(answer.success && answer.value === 2);
+    // Parent encoded `part` once; child reused its cached digest in O(1) without re-encoding `part`.
+    assert.equal(keyScans, 1);
+    // Request-scoped table is discarded at request end with zero retained bytes.
+    assert.equal(db.store.activeEncodedParts, undefined);
+    // Version matches a cold fresh database identically.
+    const childRec = [...db.store.records.values()].find((r) => r.query.name === "test.encodedPartChild")!;
+    const freshDb = createDatabase();
+    try {
+      assert.ok(freshDb.submit("", [model]).success);
+      const freshChild = freshDb.register<object, number, never>({
+        name: "test.encodedPartChild",
+        execute: () => ({ success: true, value: 1 }),
+      });
+      read(freshDb, (context) => {
+        const part = context.member("model", "box")!.child("parts")!.child(0)!.value as object;
+        return freshChild(context, { input: part });
+      });
+      const freshRec = [...freshDb.store.records.values()].find((r) => r.query.name === "test.encodedPartChild")!;
+      assert.equal(childRec.version, freshRec.version);
+    } finally {
+      freshDb.close();
+    }
+  } finally {
+    Object.keys = origKeys;
+    db.close();
+  }
+});

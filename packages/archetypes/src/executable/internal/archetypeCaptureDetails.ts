@@ -140,25 +140,25 @@ export function archetypeCaptureDetails(): Readonly<Record<string, ISpecimen>> {
     height: 0.18, diameter: 0.06, teatLength: 0.03, teatDiameter: 0.016, kg: 0.22, teatMass: 0.012,
   }));
   for (const [name, wrist, shoulder] of [
-    ["spread", 0, 0], ["folding", 45, 0], ["folded", 90, 0], ["downstroke", 90, -90],
+    ["spread", 0, 0], ["folding", 45, 0], ["folded", 90, 0], ["downstroke", 90, -65],
   ] as const)
     add("Bird-" + name, 13, () => AutoMovieArchetypeBird.part({ length: 0.3, span: 0.67 }), {
       leftWrist: [wrist], rightWrist: [wrist], leftShoulder: [shoulder], rightShoulder: [shoulder],
     });
-  for (const turn of [0, 45])
+  for (const turn of [0, 25])
     add(turn ? "Fish-turn" : "Fish-straight", 13, () => AutoMovieArchetypeFish.part(CHAIN_INPUTS.fish), {
       segment1: [turn], leftPectoral: [turn], rightPectoral: [-turn],
     });
   paired.AutoMovieArchetypeEquid = tack("saddle");
   for (const [pose, tilt] of [["raised", -30], ["lowered", 15]] as const)
-    paired["AutoMovieArchetypeEquid-" + pose] = { ...tack("saddle"), state: { head: [tilt, 0, 0] } };
+    paired["AutoMovieArchetypeEquid-" + pose] = { ...tack("saddle"), state: { head: [tilt] } };
   for (const size of ["horse", "pony"] as const)
     for (const [pose, flexion] of [["extended", -20], ["flexed", 20]] as const)
       paired[`AutoMovieArchetypeEquid-${size}-${pose}`] = {
         ...tack("saddle", size),
         state: {
-          leftForePastern: [flexion, 0, 0], rightForePastern: [flexion, 0, 0],
-          leftHindPastern: [flexion, 0, 0], rightHindPastern: [flexion, 0, 0],
+          leftForePastern: [flexion], rightForePastern: [flexion],
+          leftHindPastern: [flexion], rightHindPastern: [flexion],
         },
       };
   for (const [seed, params] of Object.values(QUADRUPED_INPUTS).entries())

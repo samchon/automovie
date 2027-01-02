@@ -112,7 +112,7 @@ test("blade single volume with edge thickness and ridge", (): void => {
     }),
     "blade single zero edge",
   );
-  assertNear(zeroEdge.weight!.mass, 0.00002, "blade single zero edgeThickness volume");
+  assertNear(zeroEdge.weight!.mass, 0.000064 / 3, "blade single zero edgeThickness volume");
 });
 
 test("blade single and double volumes and centres across ridge", (): void => {

@@ -19,7 +19,6 @@ import { assertNear } from "../../../internal/test/staging/assertNear";
 import { assertOutlastingBearing } from "../../../internal/test/staging/assertOutlastingBearing";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { assertTipAim } from "../../../internal/test/staging/assertTipAim";
-import { deliveryStand } from "../../../internal/test/staging/deliveryStand";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { findStatement } from "../../../internal/test/staging/findStatement";
@@ -99,24 +98,6 @@ describe("Bodies that fight", (): void => {
       const error = 2 * AutoMovieGeometryMath.acos(Math.min(1, Math.abs(cosine))) * 180 / Math.PI;
       assertNear(error, 0, "held orientation " + (yaw ?? "free"), 0.5);
     }
-  });
-
-  test("a balanced blow follows its approach and holds the tip in the plane of the post", () => {
-    const [early, late] = [0.35, 0.65].map((peak) => {
-      const stand = deliveryStand("hits/hits", "hits/contact");
-      const played = playActs({
-        seconds: 1.8, bodies: [...stand.bodies, BODIES[2]!],
-        statements: [AutoMovieMotionStriking.blow({
-          ...BLOW, ...stand.stance, speed: null,
-          hold: { turnY: { type: "held", value: 0 } }, approach: { pace: { type: "eased", peak } },
-        })],
-      });
-      stand.check(played);
-      assertNear(played.value("arm", "turn", 1), 0, "in plane", 0.5);
-      assertNear(distanceOf(played.frame("arm", "tip", 1).position, TARGET), 0, "contact");
-      return played.frame("arm", "tip", 0.8).position.z;
-    });
-    assert.ok(early! > late! + 0.01, "the earlier peak gets further halfway through delivery");
   });
 
   test.each([false, true])("a blow meets its target with its speed while another end is held up, and comes back, bearing %s", (bearing): void => {

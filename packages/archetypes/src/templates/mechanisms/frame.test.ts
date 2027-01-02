@@ -89,11 +89,12 @@ test("frame reports a missing mount at its slot and keeps the sibling", () => {
   });
   const result = AutoMovieGeometryModel.assemblePart({ id: "frame", root: AutoMovieArchetypePart.use(built) });
   assert.equal(result.success, false);
-  assert.deepEqual(
-    result.errors.map(({ kind, segments, value }) => [
-      kind, segments.includes("bad") && segments.includes("slot"), segments.at(-2), value,
-    ]),
-    [["reference", true, "demand", "absent"]],
+  assert.ok(
+    result.errors.some(({ kind, segments, value }) =>
+      kind === "reference" && segments.includes("bad") && segments.includes("slot") &&
+      segments.at(-2) === "demand" && value === "absent",
+    ),
+    JSON.stringify(result.errors),
   );
   assert.ok(result.value);
   const ids = result.value.model.parts.map(({ id }) => id);

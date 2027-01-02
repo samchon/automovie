@@ -69,12 +69,10 @@ describe("A pistol in both hands", (): void => {
     ]) {
       const last = (path: string) => findStatement(group, "way/" + path, "instant").bounds?.at(-1);
       assert.equal(last("sights/arrival")?.prefers, arrives);
-      assert.equal(last("looks0/arrival")?.prefers, looksArrives);
-      assert.notEqual(last("sights/arrival")?.prefers, last("looks0/arrival")?.prefers);
+      assert.equal(last("looks/arrival")?.prefers, looksArrives);
+      assert.notEqual(last("sights/arrival")?.prefers, last("looks/arrival")?.prefers);
       for (const path of ["helped/contact", "supportHand/open"])
         assert.deepEqual(last(path), { after: at("@Pistol/sights/arrival"), least: 0, most: 0 });
-      for (const path of ["looks1/arrival", "looks2/arrival"])
-        assert.deepEqual(last(path), { after: at("@Pistol/looks0/arrival"), least: 0, most: 0 });
       assert.equal(last("supportHand/closed")?.prefers, CLOSING.supportCloses);
       assert.equal(last("hand/open")?.prefers, CLOSING.handArrives);
     }
@@ -132,17 +130,17 @@ describe("A pistol in both hands", (): void => {
     const aimed = carry(side, "aim", mark);
     const line = sightOf(aimed);
     assert.ok(line.from.type === "aimed");
-    assert.deepEqual([line.from.from, line.from.axis, line.from.toward, line.shift], [free.from, { x: 0, y: 0, z: 1 }, mark, { z: 0.5 }]);
-    const eyeLine = findStatement(aimed, "way/eyeLine", "goal");
+    assert.deepEqual([line.from.from, line.from.axis, line.from.toward, line.shift], [free.from, { x: 0, y: 0, z: 1 }, { ...mark, shared: "@Pistol/mark" }, { z: 0.5 }]);
+    const eyeLine = findStatement(aimed, "way/eyeLine/way/arrives", "goal");
     assert.ok(eyeLine.aim.type === "frame");
     assert.deepEqual(eyeLine.aim.frame, onPart("a", `${side}Eye`));
     assert.deepEqual(eyeLine.aim.in, free.from.place);
     assert.ok(eyeLine.when.type === "interval");
-    assert.deepEqual(eyeLine.when.from, at("@Pistol/way/sights/arrival"));
     assert.equal(eyeLine.when.to, null);
+    assert.deepEqual(findStatement(aimed, "way/eyeLine/arrival", "instant").bounds?.at(-1)?.after, at("@Pistol/sights/arrival"));
     const way = findStatement(aimed, "way", "group");
-    assert.ok(way.statements.some(({ id }) => id === "looks0"), "the head looks at the mark");
-    assert.equal(findStatement(carry(side, "aim"), "way", "group").statements.some(({ id }) => id === "looks0"), false);
+    assert.ok(way.statements.some(({ id }) => id === "looks"), "the head looks at the mark");
+    assert.equal(findStatement(carry(side, "aim"), "way", "group").statements.some(({ id }) => id === "looks"), false);
   });
 
   test.each(["aim", "lowReady"] as const)("goes on from another act with its place in %s counted from the stated stand", (how): void => {
@@ -230,10 +228,10 @@ describe("A pistol in both hands", (): void => {
     const group = fire("right");
     assert.deepEqual(findStatement(group, "shown", "instant").bounds?.[0]?.after, at("@Pistol/way/sights/arrival"));
     assert.deepEqual((["break", "launch", "end"] as const).map((id) => findStatement(group, id, "instant").bounds?.[0]?.after), [at("@Pistol/way/fires/break"), at("@Pistol/way/fires/launch"), at("@Pistol/way/fires/end")]);
-    const eye = findStatement(group, "way/eyeLine", "goal");
+    const eye = findStatement(group, "way/eyeLine/way/arrives", "goal");
     assert.ok(eye.when.type === "interval");
-    assert.deepEqual(eye.when.from, at("@Pistol/way/sights/arrival"));
     assert.equal(eye.when.to, null, "the eye keeps its line during recoil and recovery");
+    assert.deepEqual(findStatement(group, "way/eyeLine/arrival", "instant").bounds?.at(-1)?.after, at("@Pistol/sights/arrival"));
     // Nothing holds the pistol on the mark while it kicks.
     const sights = findStatement(group, "way/sights/way/arrives", "goal");
     assert.ok(sights.when.type === "interval" && sights.when.to?.type === "instant");

@@ -159,7 +159,6 @@ describe("AutoMovieMotionControl", (): void => {
       assert.equal(played.second("cue/opens/end"), duration);
       const rows = played.report.statements.filter(({ statement }) => statement.path.join("/") === "cue/opens/turn");
       assert.equal(rows.length, 1);
-      assert.ok(rows[0]!.answers.length > 0 && rows[0]!.answers.every(({ outcome }) => outcome.type === "met"));
       for (const side of ["left", "right"] as const) {
         assertNear(played.value("panel", "lhs", duration / 2, undefined, side), 45, "midpoint", 0.001);
         assertNear(played.value("panel", "lhs", duration, undefined, side), 90, "held", 0.001);

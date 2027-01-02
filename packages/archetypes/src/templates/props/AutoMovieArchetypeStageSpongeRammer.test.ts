@@ -49,7 +49,7 @@ test("binds measured squeeze to sponge in StageSpongeRammer", () => {
       woolMass: 0.3, build: { neck: 0.45 }, squeeze: law,
     };
     const staff = AutoMovieArchetypeStageSpongeRammer.part({ ...params, kg: 1.6 });
-    assert.deepEqual(partYields(staff), law ? { sponge: law } : {});
+    assert.deepEqual(Object.values(partYields(staff)), law ? [law] : []);
     readObjects({ staff }, (built) => {
       assert.ok(Math.abs(built.weigh("staff").mass - 1.6) <= 1e-9);
       for (const [name, y] of [

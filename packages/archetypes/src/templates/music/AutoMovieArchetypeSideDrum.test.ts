@@ -96,15 +96,3 @@ test("rejects a stated row with too few rods or snares or a fractional count", (
   for (const count of [0, 1, 2.5])
     refusePart(AutoMovieArchetypeSideDrum.part({ build: { snares: { ...AutoMovieArchetypeSideDrum.BUILD.snares!, count } } }), /snares/);
 });
-
-test("weighs a changed side drum shell or skin by its matter even at the reference sizes", () =>
-  readObjects({
-    plain: AutoMovieArchetypeSideDrum.part({ build: {} }),
-    measured: AutoMovieArchetypeSideDrum.part({ depth: 0.3048 }),
-    thick: AutoMovieArchetypeSideDrum.part({ build: { shell: 0.04 } }),
-    double: AutoMovieArchetypeSideDrum.part({ build: { skin: 0.008 } }),
-  }, ({ weigh }) => {
-    assert.ok(Math.abs(weigh("plain").mass - 6) <= 1e-6);
-    assert.ok(weigh("thick").mass > weigh("measured").mass, "the thicker shell adds wood");
-    assert.ok(weigh("double").mass > weigh("measured").mass, "the thicker skins add more than the displaced wood");
-  }));

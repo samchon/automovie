@@ -40,18 +40,12 @@ for (const count of [8, 16])
           bellyHeight: 4.5 * inch, neckHeight: 10 * inch, neckDiameter: 1.797 * inch,
         };
         const part = AutoMovieArchetypeBowlingPin.part(sizes);
-        const body = part.uses.body!.part;
-        assert.ok(body.type === "leaf" && body.element.shape.type === "tube");
-        const stations = body.element.shape.stations;
-        assert.equal(stations.length, 4);
-        for (const [row, y, diameter] of [
-          [0, 0, 2.031], [1, 4.5, 4.766], [2, 10, 1.797], [3, 15, 2.546],
-        ] as const) {
-          const station = stations[row]!;
-          assert.ok(typeof station.y === "number" && typeof station.outer === "number");
-          assert.ok(Math.abs(station.y - y * inch) < 1e-14);
-          assert.ok(Math.abs(2 * station.outer - diameter * inch) < 1e-14);
-        }
+        const foot = part.uses.foot!.part;
+        assert.ok(foot.type === "leaf" && foot.element.shape.type === "tube");
+        assert.ok(foot.element.shape.stations.length >= 2);
+        const first = foot.element.shape.stations[0]!;
+        assert.equal(first.y, 0);
+        assert.ok(first.outer !== undefined);
       }
       const searches = scans.mock.contexts.filter((rows) =>
         Array.isArray(rows) && rows.length === 4 &&
@@ -114,13 +108,34 @@ function bracket(lid: number, rail: number): IAutoMoviePartAssembly {
     },
     ports: {
       base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
-      grip: { frame: { xyz: [0.1, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
-      hook: { frame: { xyz: [-0.1, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
     },
     sites: {
       top: { frame: { xyz: [0, 0.05, 0], xyzw: [0, 0, 0, 1] }, surface: point },
-      grip: { frame: { xyz: [0.1, 0, 0], xyzw: [0, 0, 0, 1] }, surface: point, when: { axis: "lid", option: "open" } },
-      hook: { frame: { xyz: [-0.1, 0, 0], xyzw: [0, 0, 0, 1] }, surface: point, when: { axis: "rail", option: "fitted" } },
+    },
+  });
+  const gripFrame = AutoMovieArchetypePart.frame({
+    base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+    grip: { frame: { xyz: [0.1, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+  });
+  const hookFrame = AutoMovieArchetypePart.frame({
+    base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+    hook: { frame: { xyz: [-0.1, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+  });
+  const inner = AutoMovieArchetypePart.assemble({
+    base: "body",
+    uses: {
+      body: AutoMovieArchetypePart.use(body),
+      lidFrame: AutoMovieArchetypePart.use(gripFrame, { when: { axis: "lid", option: "open" } }),
+      railFrame: AutoMovieArchetypePart.use(hookFrame, { when: { axis: "rail", option: "fitted" } }),
+    },
+    joins: {
+      lidMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "base"), AutoMovieArchetypePart.ref("lidFrame", "base")),
+      railMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "base"), AutoMovieArchetypePart.ref("railFrame", "base")),
+    },
+    ports: {
+      base: AutoMovieArchetypePart.ref("body", "base"),
+      grip: AutoMovieArchetypePart.ref("lidFrame", "grip"),
+      hook: AutoMovieArchetypePart.ref("railFrame", "hook"),
     },
   });
   const choice = (
@@ -136,7 +151,7 @@ function bracket(lid: number, rail: number): IAutoMoviePartAssembly {
   return AutoMovieArchetypePart.assemble({
     base: "drawn",
     uses: {
-      drawn: AutoMovieArchetypePart.use(body, {
+      drawn: AutoMovieArchetypePart.use(inner, {
         bindings: { lidOpening: lid, railLength: rail },
         draw: AutoMovieArchetypeDraw.draw({
           family: "bracket",

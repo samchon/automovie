@@ -87,12 +87,12 @@ test("keeps contact materials when sites and controls have the same names", () =
   const result = AutoMovieGeometryModel.assemblePart({ id: "mouse", root: { part } });
   assert.ok(result.success, JSON.stringify(result.success ? null : result.errors));
   const sites = result.value.statedRig?.sites ?? [];
-  for (const [name, material] of [
-    ["leftButtonPush", "plastic"],
-    ["rightButtonPush", "plastic"],
-    ["scrollWheelGrip", "rubber"],
+  for (const [name, control, material] of [
+    ["leftButtonPush", "leftButton", "plastic"],
+    ["rightButtonPush", "rightButton", "plastic"],
+    ["scrollWheelGrip", "scrollWheel", "rubber"],
   ] as const) {
-    assert.ok(part.controls?.[name]);
+    assert.ok(part.controls?.[control]);
     assert.equal(sites.find(({ id }) => id === name)?.material, material);
   }
 });

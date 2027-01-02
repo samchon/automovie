@@ -35,7 +35,7 @@ test("places edge pinches, drape face and optional fold site", () => {
   });
   const laws = Object.values(partYields(measured));
   assert.equal(laws.length, 1);
-  assert.deepEqual(laws[0], { type: "sheet", along: "z", ...sheet });
+  assert.deepEqual(laws[0], { type: "sheet", along: "z", ...sheet, held: ["body:base"] });
   readObjects(
     {
       plain: AutoMovieArchetypeBlanket.part({ kind: "throw" }),
@@ -49,7 +49,7 @@ test("places edge pinches, drape face and optional fold site", () => {
       assertTriple(site("measured", "foldCenter").at, [0, 0.004, -0.7], "fold");
       assert.ok(!sites("plain").includes("foldCenter"));
       assert.ok(sites("folded").includes("foldCenter"));
-      assertTriple(site("plain", "topEdge").at, [0, sofa.thickness, -0.5 * sofa.length], "top");
+      assertTriple(site("plain", "topEdge").at, [0, 0.5 * sofa.thickness, -0.5 * sofa.length], "top");
     },
   );
 });

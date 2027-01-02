@@ -80,24 +80,26 @@ test("KeyField varies gap, thickness and octave independently on either side of 
       assert.equal(keyIds.filter((id) => /whiteKeyRight1/.test(id)).length > 0, true);
       assert.equal(keyIds.filter((id) => /blackKey2/.test(id)).length > 0, true);
       assert.equal(keyIds.filter((id) => /whiteKeyLeft3/.test(id)).length > 0, true);
-      const named = (token: string): string => {
-        const id = keyIds.find((entry) => entry.includes(token));
-        assert.ok(id, token);
-        return id;
+      const named = (token: string): readonly string[] => {
+        const ids = keyIds.filter((entry) => entry.includes(token));
+        assert.ok(ids.length > 0, token);
+        return ids;
       };
       const reader = requireArchetypeFixture(compiler.model.prepare(
-        { target: "part-model", id: "piano" },
+        { target: "part-model", id: "thing" },
         { tables: ["extent"], sites: [] },
       ));
+      const key1Joint = product.joints?.find(({ id }) => id.includes("whiteKeyRight1"))?.id;
+      assert.ok(key1Joint, "key1 joint");
       for (const [token, centre] of [["whiteKeyRight1", -halfStep], ["whiteKeyLeft3", halfStep]] as const) {
-        const name = named(token);
-        const x = archetypeExtent(reader, "x", [name]);
-        const y = archetypeExtent(reader, "y", [name]);
-        const z = archetypeExtent(reader, "z", [name]);
-        assertTriple([x.size, y.size, z.size], [width, white, 0.15], name);
-        assert.ok(Math.abs((x.low + x.high) / 2 - centre) < 1e-9, name);
-        const pressed = archetypeExtent(reader, "y", [name], { key1: [0.01] });
-        assert.ok(Math.abs(pressed.high - (centre < 0 ? 0.70 : 0.71)) < 1e-9, name);
+        const names = named(token);
+        const x = archetypeExtent(reader, "x", names);
+        const y = archetypeExtent(reader, "y", names);
+        const z = archetypeExtent(reader, "z", names);
+        assertTriple([x.size, y.size, z.size], [width, white, 0.15], token);
+        assert.ok(Math.abs((x.low + x.high) / 2 - centre) < 1e-9, token);
+        const pressed = archetypeExtent(reader, "y", names, { [key1Joint]: [0.01] });
+        assert.ok(Math.abs(pressed.high - (centre < 0 ? 0.70 : 0.71)) < 1e-9, token);
       }
       reader.close();
       const boxes = Object.values(product.solids!).flat().filter((solid) => solid.kind === "box");
@@ -200,7 +202,7 @@ test("cuts a white key only on the side of its black neighbour", () => {
     ...sizes,
     build: { keys: 88, lowest: 21, pedals: 1 },
   });
-  readObjects({ piano }, ({ compiler, site }) => {
+  readObjects({ piano }, ({ compiler }) => {
     const product = readPartProducts(compiler, portSites(piano));
     assert.deepEqual(product.errors, []);
     const ids = Object.keys(product.solids ?? {});
@@ -216,7 +218,7 @@ test("cuts a white key only on the side of its black neighbour", () => {
       ["whiteKeyBoth6", "key6", front + (full - 0.015) * 0.1, 0.02, 0],
       ["blackKey2", "key2", 0.014 * 0.099, 0.032, 0],
     ] as const) {
-      const owned = ids.filter((entry) => entry.includes(token));
+      const owned = ids.filter((entry) => entry === token || entry.startsWith(`${token}:`) || entry.includes(`:${token}:`));
       assert.ok(owned.length > 0, token);
       const boxes = owned.flatMap((id) => (product.solids?.[id] ?? []).filter((solid) => solid.kind === "box"));
       const volume = boxes.reduce((sum, { halfExtents: h }) => sum + 8 * h.x * h.y * h.z, 0);
@@ -227,7 +229,7 @@ test("cuts a white key only on the side of its black neighbour", () => {
         (sum, solid) => sum + 8 * solid.halfExtents.x * solid.halfExtents.y * solid.halfExtents.z * solid.transform.position.x,
         0,
       ) / volume;
-      assert.ok(Math.abs(centre - site("piano", key).at[0] - moment / area) <= 1e-9, `${token}: ${centre}`);
+      assert.ok(Math.abs(centre - product.ports![`site:${key}`]!.xyz[0] - moment / area) <= 1e-9, `${token}: ${centre}`);
       assert.ok(Math.abs(kg(area, height) - PLASTIC * volume) <= 1e-9, token);
     }
   });

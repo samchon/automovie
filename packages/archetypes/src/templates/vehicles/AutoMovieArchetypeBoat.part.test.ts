@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type { IAutoMoviePart, IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
@@ -104,6 +105,9 @@ test("Boat forwards faulty length and unread bladeWidth with oars:none to the co
   const faulty = readPartProducts(compiler, AutoMovieArchetypeBoat.part({ kind: "rowboat", length: -1 }));
   assert.ok(faulty.errors.length > 0, "compiler finding");
 
-  const unread = readPartProducts(compiler, AutoMovieArchetypeBoat.part({ kind: "rowboat", oars: "none", bladeWidth: 0.12 }));
-  assert.ok(unread.errors.length + unread.warnings.length > 0, "reports unused bladeWidth when oars:none");
+  const unused = AutoMovieGeometryModel.findUnreadNames({
+    id: "boat",
+    root: AutoMovieArchetypePart.use(AutoMovieArchetypeBoat.part({ kind: "rowboat", oars: "none", bladeWidth: 0.12 })),
+  });
+  assert.ok(unused.success && unused.value.items.some(({ name }) => name === "bladeWidth"), "reports unused bladeWidth when oars:none");
 });

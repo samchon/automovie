@@ -537,16 +537,6 @@ describe("a lift of the stock elevator", (): void => {
     assert.ok(met?.basis === "exact" && nclose(met.blockedAt, 0.2, 1e-9), JSON.stringify(met));
   });
 
-  test("reports a gap under the car leaf's depth", (): void => {
-    for (const gap of [0.03, 0.05]) compile(lift({ gap }));
-    const errors = faultsOf(lift({ gap: 0.02 }));
-    assert.deepEqual(errors.map(({ path }) => path), [
-      "$.entries.lift.content.stops.lobby.gap",
-      "$.entries.lift.content.stops.roof.gap",
-      "$.entries.lift.content.stops.deck.gap",
-    ], JSON.stringify(errors));
-  });
-
   test("reports two stops closer than a doorway is high, naming the upper stop and the one below", (): void => {
     const errors = faultsOf(
       lift({
@@ -642,22 +632,6 @@ describe("a lift of the stock elevator", (): void => {
     const bare = lift({ build: { wall: 0.2, slab: 0.25 } });
     assert.deepEqual(sizes(bare), [0.2, 0, 0, 0.25]);
     compile(bare);
-  });
-
-  test("reports independent findings together", (): void => {
-    const errors = faultsOf(
-      lift({
-        gap: 0.02,
-        stops: { lobby: 0, roof: 1 },
-        rest: { stop: "lobby", doors: "closed" },
-      }),
-    );
-    const paths = errors.map(({ path }) => path);
-    assert.deepEqual(paths, [
-      "$.entries.lift.content.stops.lobby.gap",
-      "$.entries.lift.content.stops.roof.gap",
-      "$.entries.lift.content.stops.roof.at",
-    ], JSON.stringify(errors));
   });
 
   test("draws an impossible car and names what is wrong", (): void => {

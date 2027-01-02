@@ -8,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { askBalance } from "./askBalance";
 import { atMoment } from "./atMoment";
 import { baseOf } from "./baseOf";
 import { bendSeatedLeg } from "./bendSeatedLeg";
@@ -147,7 +146,6 @@ export function createPersonGlass(stature: number, mass: number, variant: TrialV
           measure: { type: "distance", from: { type: "held", frame: upperArm, at: atMoment("begin") }, to: upperArm },
         },
       },
-      askBalance("person"),
       ...measured("right", "grasp"), outward("left", "meet"), ...measured("left", "down"),
       ...(variant === "bare" ? [] : [baseOf("arms", "person", spanOf(atMoment("begin")), [
         { at: atMoment("begin"), values: TRIAL_SIDES.flatMap(({ side }) => arm(side, ARM.rest)) },

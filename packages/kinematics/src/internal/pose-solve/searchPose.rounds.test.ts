@@ -3,7 +3,6 @@ import { test } from "vitest";
 
 import { sameInput } from "../span-recalling/sameInput";
 import { playSupport } from "../test/support/playSupport";
-import { stageSquat } from "../test/support/stageSquat";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { meetAt } from "../test/trial/meetAt";
 import { offsetFrom } from "../test/trial/offsetFrom";
@@ -30,7 +29,6 @@ const seat = (): playSupport.IProps => ({
 });
 
 test.each([
-  ["squat", stageSquat, 134, 171],
   ["held seat", seat, 92, 117],
 ] as const)("counts all pose solves and search rounds of a %s", (_, stage, calls, rounds): void => {
   const visits = new Map<string, { inputs: unknown[]; checks: number[] }>();

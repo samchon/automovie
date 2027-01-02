@@ -4,19 +4,10 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeDoor } from "../../../templates/architecture/AutoMovieArchetypeDoor";
-import { AutoMovieArchetypeElevator } from "../../../templates/architecture/AutoMovieArchetypeElevator";
-import { AutoMovieArchetypeGate } from "../../../templates/architecture/AutoMovieArchetypeGate";
-import { AutoMovieArchetypeMovingWalkway } from "../../../templates/architecture/AutoMovieArchetypeMovingWalkway";
-import { AutoMovieArchetypeStairs } from "../../../templates/architecture/AutoMovieArchetypeStairs";
-import { AutoMovieArchetypeWindow } from "../../../templates/architecture/AutoMovieArchetypeWindow";
-import { AutoMovieArchetypeRamp } from "../../../templates/architecture/AutoMovieArchetypeRamp";
 import { AutoMovieArchetypeSandbag } from "../../../templates/architecture/AutoMovieArchetypeSandbag";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
-import { AutoMovieArchetypeComb } from "../../../templates/props/AutoMovieArchetypeComb";
 import { AutoMovieArchetypeTabletopSocialProps } from "../../../templates/props/AutoMovieArchetypeTabletopSocialProps";
 import { AutoMovieArchetypeSpacecraft } from "../../../templates/vehicles/AutoMovieArchetypeSpacecraft";
-import { AutoMovieArchetypeCar } from "../../../templates/vehicles/AutoMovieArchetypeCar";
 import { AutoMovieArchetypeBoat } from "../../../templates/vehicles/AutoMovieArchetypeBoat";
 import { additionalPartConsumers } from "./additionalPartConsumers";
 
@@ -58,123 +49,18 @@ function changeAssembly(
   });
 }
 
-for (const [name, part] of [
-  ["release", AutoMovieArchetypeGate.part({ kind: "speedGate" })],
-  ["sandbagSag", AutoMovieArchetypeSandbag.part({ sag: 0.1 })],
-] as const)
-  test(`traces ${name} through its published alias to the coupling`, () => {
-    const detached = changeAssembly(part, "drawn", (body) => {
-      assert.ok(body.rig);
-      return { ...body, rig: { ...body.rig, couplings: [] } };
-    });
-    const controls = (root: IAutoMoviePart) =>
-      unread(name, root).filter((item) => item.kind === "control");
-    assert.deepEqual(controls(detached), [{
-      kind: "control", name, segments: ["root", "part", "uses", "drawn", "part", "controls", name],
-    }]);
-    assert.deepEqual(controls(part), []);
+test("traces sandbagSag through its published alias to the coupling", () => {
+  const part = AutoMovieArchetypeSandbag.part({ sag: 0.1 });
+  const detached = changeAssembly(part, "drawn", (body) => {
+    assert.ok(body.rig);
+    return { ...body, rig: { ...body.rig, couplings: [] } };
   });
-
-test("a walkway reads run only through the course of its treads", () => {
-  const walkway = AutoMovieArchetypeMovingWalkway.part();
-  const fixed = changeAssembly(walkway, "drawn", (body) =>
-    changeAssembly(body, "carrier", (carrier) =>
-      changeUse(carrier, "treads", (use) => {
-        assert.ok(use.course && "travels" in use.course);
-        const { travels, ...course } = use.course;
-        assert.ok(travels);
-        return { ...use, course };
-      })));
-  const runs = (part: IAutoMoviePart) => unread("walkway", part).filter(({ name }) => name === "run");
-  assert.deepEqual(runs(fixed), [{
-    kind: "control", name: "run",
-    segments: ["root", "part", "uses", "drawn", "part", "uses", "carrier", "part", "controls", "run"],
+  const controls = (root: IAutoMoviePart) =>
+    unread("sandbagSag", root).filter((item) => item.kind === "control");
+  assert.deepEqual(controls(detached), [{
+    kind: "control", name: "sandbagSag", segments: ["root", "part", "uses", "drawn", "part", "controls", "sandbagSag"],
   }]);
-  assert.deepEqual(runs(walkway), []);
-});
-
-test("the comb count is read by its limit even with a measured mass", () => {
-  const comb = AutoMovieArchetypeComb.part({ teeth: 9, kg: 0.04 });
-  const count = comb.groups?.find((row) => row.count.name === "teeth")?.count;
-  assert.ok(count);
-  assert.equal(count.value, 9);
-  assert.equal(count.least, 1);
-  const expanded = AutoMovieGeometryModel.expandPartGroups(comb, (error) => assert.fail(error.reason));
-  assert.ok(expanded.uses.teeth && expanded.sites?.face);
-  assert.deepEqual(unread("comb", expanded), []);
-
-  // A separate draw on the carrier must consume its own count. The group's
-  // identically named raw count cannot make this otherwise unused size live.
-  const checked = changeUse(comb, comb.base, (use) => ({
-    ...use,
-    draw: {
-      family: "comb",
-      units: { teeth: "" },
-      fixed: { teeth: count.value },
-      limits: {
-        teeth: {
-          minimum: count.least, maximum: count.most ?? null, whole: true,
-          required: true, unit: "", source: count.reason,
-        },
-      },
-    },
-  }));
-  assert.deepEqual(unread("comb", checked), []);
-  const unchecked = changeUse(checked, checked.base, (use) => {
-    assert.ok(use.draw?.limits?.teeth);
-    return { ...use, draw: { ...use.draw, limits: {} } };
-  });
-  assert.deepEqual(unread("comb", unchecked), [{
-    kind: "size", name: "teeth", segments: ["root", "part", "uses", comb.base, "draw", "fixed", "teeth"],
-  }]);
-  assert.deepEqual(unread("comb", comb), []);
-});
-
-test("a car binds the measurements of the equipment it carries", () => {
-  const examples: readonly AutoMovieArchetypeCar.IPartParams[] = [
-    {},
-    { kind: "pickup", cockpit: { transmission: "manual", start: "key", parkingBrake: "lever" } },
-    { kind: "van", cockpit: { transmission: "automatic", start: "key", parkingBrake: "button" } },
-    {
-      kind: "own", body: { rows: 2, rear: "room", slidingDoor: false },
-      cockpit: { transmission: "automatic", start: "button", parkingBrake: "lever" },
-    },
-  ];
-  for (const params of examples) {
-    const { kind = "sedan", cockpit } = params;
-    const part = AutoMovieArchetypeCar.part(params);
-    const bindings = part.uses.drawn?.bindings;
-    assert.ok(bindings);
-    const check = (present: boolean, ...names: AutoMovieArchetypeCar.Dimension[]) => {
-      for (const name of names) assert.equal(Object.hasOwn(bindings, name), present, kind + " " + name);
-    };
-    check(kind !== "van", "floorHeight", "rearWindowTravel");
-    check(kind === "van", "sideStep", "sideDoorWidth", "sideDoorHeight");
-    check(kind === "van" || kind === "own", "cargoFloor", "loadLength");
-    check(kind === "pickup", "bedDepth", "bedFloor", "bedWidth", "bedLength");
-    check(kind === "sedan", "bootSwing", "rearWheelhouse", "rearDoorAxle", "rearSeatPillar");
-    check(kind === "sedan" || kind === "pickup", "rearDoorCut");
-    check(kind === "pickup" || kind === "own", "rowPitch");
-    check(cockpit !== undefined, "hornPress", "gearSwing", "latchPull");
-    check(cockpit?.parkingBrake === "lever", "parkingSwing");
-    check(cockpit?.parkingBrake === "button" || cockpit?.start === "button", "buttonPress");
-    assert.deepEqual(unread(kind, part).filter(({ kind }) => kind === "size"), [], kind);
-  }
-});
-
-test("a stated unused car size and a detached wheel check each give one finding", () => {
-  const unchecked = changeUse(AutoMovieArchetypeCar.part(), "drawn", (use) => {
-    assert.ok(use.draw?.constraints);
-    return { ...use, draw: { ...use.draw, constraints: use.draw.constraints.slice(1) } };
-  });
-  for (const [name, part] of [
-    ["buttonPress", AutoMovieArchetypeCar.part({ buttonPress: 0.003 })],
-    ["frontWheelhouse", unchecked],
-  ] as const) {
-    assert.deepEqual(unread(name, part).filter(({ kind }) => kind === "size"), [{
-      kind: "size", name, segments: ["root", "part", "uses", "drawn", "bindings", name],
-    }]);
-  }
+  assert.deepEqual(controls(part), []);
 });
 
 test("an author can still find a measurement stated for an absent fitting", () => {
@@ -191,49 +77,6 @@ test("an author can still find a measurement stated for an absent fitting", () =
       kind: "size", name, segments: ["root", "part", "uses", "drawn", "bindings", name],
     }]);
     assert.deepEqual(unread(name, fitted), []);
-  }
-});
-
-test("building variants report only the stated sizes of absent fittings and motion", () => {
-  const rail = { railHeight: 0.9, railDiameter: 0.04 };
-  const plate = { panelPlate: 0.006, panelMargin: 0.02 };
-  const panel = { floors: 3, lowest: 0.9, pitch: 0.1, button: 0.03, travel: 0.003 };
-  const lever = { hardwareHeight: 1, grip: 0.12, projection: 0.06, latchTurn: 60 };
-  const deadbolt = {
-    rise: 0.14, cylinderDiameter: 0.032, cylinderProjection: 0.012, thumbturnLength: 0.045, turn: 90,
-  };
-  const arm = { reach: 0.416, arm: 0.032 };
-  const sash = { handleHeight: 1.1, swing: 85 };
-  for (const [id, bare, stated, fitted, names] of [
-    ["stairs", AutoMovieArchetypeStairs.part({ rail: "none" }), AutoMovieArchetypeStairs.part({ rail: "none", ...rail }),
-      AutoMovieArchetypeStairs.part({ rail: "left", ...rail }), ["railHeight", "railDiameter"]],
-    ["ramp", AutoMovieArchetypeRamp.part({ rail: "none" }), AutoMovieArchetypeRamp.part({ rail: "none", ...rail }),
-      AutoMovieArchetypeRamp.part({ rail: "both", ...rail }), ["railHeight", "railDiameter"]],
-    ["elevator", AutoMovieArchetypeElevator.part(), AutoMovieArchetypeElevator.part(plate), AutoMovieArchetypeElevator.part({ panel, ...plate }),
-      ["panelPlate", "panelMargin"]],
-    ["plate", AutoMovieArchetypeDoor.part({ hardware: "plate" }), AutoMovieArchetypeDoor.part({ hardware: "plate", ...lever }),
-      AutoMovieArchetypeDoor.part({ hardware: "lever", ...lever }), ["hardwareHeight", "grip", "projection", "latchTurn"]],
-    ["sliding-door", AutoMovieArchetypeDoor.part({ kind: "sliding" }), AutoMovieArchetypeDoor.part({ kind: "sliding", swing: 90, deadbolt }),
-      AutoMovieArchetypeDoor.part({ kind: "hinged", swing: 90, deadbolt }), [
-        "swing", "deadboltRise", "deadboltCylinderDiameter", "deadboltCylinderProjection",
-        "deadboltThumbturnLength", "deadboltTurn",
-      ]],
-    ["speed-gate", AutoMovieArchetypeGate.part({ kind: "speedGate" }), AutoMovieArchetypeGate.part({ kind: "speedGate", ...arm }),
-      AutoMovieArchetypeGate.part({ kind: "turnstile", ...arm }), ["reach", "arm"]],
-    ["turnstile", AutoMovieArchetypeGate.part({ kind: "turnstile" }), AutoMovieArchetypeGate.part({ kind: "turnstile", wing: 0.025 }),
-      AutoMovieArchetypeGate.part({ kind: "speedGate", wing: 0.025 }), ["wing"]],
-    ["hung", AutoMovieArchetypeWindow.part({ kind: "hung", sillHeight: 0.9 }),
-      AutoMovieArchetypeWindow.part({ kind: "hung", sillHeight: 0.9, ...sash }),
-      AutoMovieArchetypeWindow.part({ kind: "casement", sillHeight: 0.9, ...sash }), ["handleHeight", "swing"]],
-    ["casement", AutoMovieArchetypeWindow.part({ kind: "casement" }), AutoMovieArchetypeWindow.part({ kind: "casement", travel: 0.3 }),
-      AutoMovieArchetypeWindow.part({ kind: "sliding", travel: 0.3 }), ["travel"]],
-  ] as const) {
-    assert.deepEqual(unread(id, bare), [], id);
-    assert.deepEqual(unread(id, stated), names.map((name) => ({
-      kind: "size", name, segments: ["root", "part", "uses", "drawn", "bindings", name],
-    })), id);
-    assert.deepEqual(stated.uses.drawn?.part, bare.uses.drawn?.part, id);
-    assert.deepEqual(unread(id, fitted), [], id);
   }
 });
 

@@ -49,9 +49,19 @@ export function declareBodiceBlock(
     a: front.ports.right!,
     b: back.ports.left!,
   });
+  const sewSide = (
+    piece: (typeof front.pieces)[number],
+  ): (typeof front.pieces)[number] => ({
+    ...piece,
+    runs: piece.runs.map((run) => {
+      if (run.id !== "left" && run.id !== "right") return run;
+      const { opening: _opening, ...sewn } = run;
+      return sewn;
+    }),
+  });
   return {
     figures: [...(front.figures ?? []), ...(back.figures ?? [])],
-    pieces: [...front.pieces, ...back.pieces],
+    pieces: [...front.pieces.map(sewSide), ...back.pieces.map(sewSide)],
     seams: [...(left.seams ?? []), ...(right.seams ?? [])],
     limits: [...(front.limits ?? []), ...(back.limits ?? [])],
   };

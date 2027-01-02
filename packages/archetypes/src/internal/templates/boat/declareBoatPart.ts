@@ -342,12 +342,11 @@ function oaredBoat(
             controls: gControls,
             sites: gSites,
             childPorts: { body: gPorts },
-            rig: { symmetries: [AutoMovieArchetypeLocalFrame.mirrorSides({ id: "leftRightOars", across: "x", pairs })] },
           },
         },
       ],
     });
-    return levelOars(assembly, size.lockStep);
+    return assembly;
   }
 
   uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts));
@@ -380,7 +379,26 @@ function published(params: IBoatPartInput, form: IBoatForm): {
           value: params.model ?? "whitehallSkiff",
           options: Object.fromEntries(
             Object.entries(BOAT_MODELS.rowboat).map(
-              ([name, { bladeLength: _l, bladeWidth: _w, ...figures }]) => [name, { figures }],
+              ([name, { bladeLength: _l, bladeWidth: _w, ...figures }]) => [
+                name,
+                {
+                  figures,
+                  ...(name === "whitehall17"
+                    ? {
+                        limits: {
+                          draft: {
+                            unit: "m" as const,
+                            minimum: 0,
+                            maximum: null,
+                            open: "minimum" as const,
+                            required: true,
+                            source: "whitehall17 awaits measured draft",
+                          },
+                        },
+                      }
+                    : {}),
+                },
+              ],
             ),
           ),
         }),

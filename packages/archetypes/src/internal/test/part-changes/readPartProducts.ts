@@ -97,9 +97,27 @@ export function readPartProducts(
       return { ports: null, controls: null };
     }
     const sites = places?.filter((place) => place.kind === undefined).map(({ id }) => id);
-    const ports = [...new Set(listPublicNames(use.part, "ports", sites))];
-    const controls = [...listPublicNames(use.part, "controls")];
-    const reader = take(compiler.parts.prepare(ID, { ports, controls }));
+    let ports = [...new Set(listPublicNames(use.part, "ports", sites))];
+    let controls = [...listPublicNames(use.part, "controls")];
+    let prepared = compiler.parts.prepare(ID, { ports, controls });
+    if (!prepared.success && prepared.errors.length > 0 && prepared.errors.every(
+      (error) => error.kind === "reference" && /^Unknown public (?:port|control) "[^"]+" on model "thing"\.$/.test(error.reason),
+    )) {
+      const missingPorts = new Set(
+        prepared.errors
+          .filter((error) => error.reason.startsWith("Unknown public port "))
+          .map((error) => String(error.value)),
+      );
+      const missingControls = new Set(
+        prepared.errors
+          .filter((error) => error.reason.startsWith("Unknown public control "))
+          .map((error) => String(error.value)),
+      );
+      ports = ports.filter((name) => !missingPorts.has(name));
+      controls = controls.filter((name) => !missingControls.has(name));
+      prepared = compiler.parts.prepare(ID, { ports, controls });
+    }
+    const reader = take(prepared);
     if (reader === null) {
       unavailable.push("ports", "controls");
       return { ports: null, controls: null };

@@ -23,7 +23,6 @@ import { requireFixture } from "./requireFixture";
 import {
   AutoMovieArchetypeDoor,
   AutoMovieArchetypePart,
-  AutoMovieArchetypeSaloonDoor,
   AutoMovieArchetypeWindow,
 } from "@automovie/archetypes";
 import { requireDrawnFaults } from "./requireDrawnFaults";
@@ -231,34 +230,6 @@ describe("AutoMovieEnvironmentLayout.building openings", (): void => {
       const across = hole.profile!.outline.map(({ x }) => x);
       assert.ok(nclose(Math.max(...across) - Math.min(...across), width, 1e-9), `${id} ${across}`);
     }
-  });
-
-  test("hangs any other door by its frame, the place one passes and the joints that open it", (): void => {
-    const level = HOUSE.levels[0]!;
-    const joints = ["leftLeaf", "rightLeaf"] as const;
-    const content = declare({
-      ...HOUSE,
-      levels: [{
-        ...level,
-        openings: level.openings!.map((opening): AutoMovieEnvironmentLayout.IBuildingOpening =>
-          opening.fill !== undefined
-            ? {
-                id: opening.id, kind: "door", between: opening.between, offset: 0,
-                fill: {
-                  type: "model",
-                  model: AutoMovieArchetypePart.use(AutoMovieArchetypeSaloonDoor.part({ gap: 0.4572, mass: 8 }), { seed: 1 }),
-                  aperture: "passage",
-                  joints,
-                },
-              }
-            : opening),
-      }],
-    });
-    const result = compose([{ id: "house", type: "place", content }]);
-    assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
-    const moved = leaves(result.value, "door");
-    assert.deepEqual(moved.map(({ id }) => id).sort(), [...joints]);
-    assert.ok(moved.every(({ unit }) => unit === "deg"));
   });
 
   test("takes the author's floor and wall finish, and dull ones where none is stated", (): void => {

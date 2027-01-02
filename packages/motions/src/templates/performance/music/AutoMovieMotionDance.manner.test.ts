@@ -25,9 +25,8 @@ describe("Dancing under a manner", (): void => {
           read: (played, who) => played.frame(who, "leftSole", secondOf(played, who, "one")).position.z - played.frame(who, "leftSole", 0).position.z,
         },
       },
-      cut: ["off one", "mid one", "leftSole"],
-      act: (who, { closes, ahead }, stop) => [AutoMovieMotionDance.steps({
-        ...stop, id: actOf(who), from: STAGE_START, body: who, by: "scene", lift: 0.06, closes, endFacing: 0,
+      act: (who, { closes, ahead }) => [AutoMovieMotionDance.steps({
+        id: actOf(who), from: STAGE_START, body: who, by: "scene", lift: 0.06, closes, endFacing: 0,
         opening: { left: "off one", right: "off two" },
         steps: [
           { name: "one", at: 0.8, side: "left", until: null, foot: { z: ahead }, air: 0.4, bears: "Sole", facing: 0 },
@@ -63,10 +62,9 @@ describe("Dancing under a manner", (): void => {
         seconds: { ...span(0.5, "beat1", "up1", 0.5), per: "body" },
         closes: span(0.4, "up1", "stood"),
       },
-      cut: ["still", "beat1"],
-      act: (who, { opens, seconds, closes }, stop) => [
+      act: (who, { opens, seconds, closes }) => [
         AutoMovieMotionDance.sway({
-          ...stop, id: actOf(who),
+          id: actOf(who),
           from: STAGE_START,
           body: who,
           opens,

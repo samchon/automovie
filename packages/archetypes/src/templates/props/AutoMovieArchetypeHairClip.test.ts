@@ -51,7 +51,10 @@ test("spaces the clip wings about the barrel and finishes the crimped pin at its
     }),
     pin: AutoMovieArchetypeHairClip.part({ kind: "bobbyPin", length: 0.065, thickness: 0.002, width: 0.008, crimp: 0.002 }),
   }, ({ site }) => {
-    assertTriple(site("clip", "leftGrip").at, [0.0105, 0.041, 0], "left wing");
-    assertTriple(site("clip", "rightGrip").at, [-0.0105, 0.041, 0], "right wing");
+    const span = Math.hypot(0.018, 0.015);
+    const nx = 0.018 / span;
+    const ny = -0.015 / span;
+    assertTriple(site("clip", "leftGrip").at, [0.0105 + 0.004 * nx, 0.041 + 0.004 * ny, 0], "left wing");
+    assertTriple(site("clip", "rightGrip").at, [-(0.0105 + 0.004 * nx), 0.041 + 0.004 * ny, 0], "right wing");
     assertTriple(site("pin", "tip").at, [0, 0.001, 0.065], "pin");
   }));

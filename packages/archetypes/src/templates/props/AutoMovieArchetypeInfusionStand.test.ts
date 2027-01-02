@@ -98,13 +98,15 @@ test("sets the infusion stand tube diameter apart from hook height and base widt
     const products = readPartProducts(compiler, part);
     assert.deepEqual(products.errors, []);
     const model = { affordances: products.sites! };
-    assert.equal(stationerySite(model, "grip").aperture, 0.04);
-    assert.equal(stationerySite(model, "tubeGrip").aperture, 0.025);
+    const grip = stationerySite(model, "grip");
+    const tubeGrip = stationerySite(model, "tubeGrip");
+    assertNear(2 * (grip.radius ?? (grip.surface?.type === "line" ? grip.surface.radius : 0)), 0.04, "grip diameter");
+    assertNear(2 * (tubeGrip.radius ?? (tubeGrip.surface?.type === "line" ? tubeGrip.surface.radius : 0)), 0.025, "tubeGrip diameter");
     assertNear(stationerySite(model, "hook").frame.translation.y, 1.8, "raised pole");
     assertNear(stationerySite(model, "bagHook1").frame.translation.z, -0.067, "back hook");
-    assert.equal(products.joints!.filter(({ id }) => id.startsWith("castorRoll")).length, 4);
+    assert.equal(products.joints!.filter(({ id }) => id.includes("castorRoll")).length, 4);
     const masses = Object.entries(products.masses ?? {}).filter(([id]) => /leg|castor/.test(id));
-    assert.ok(masses.length > 0 && masses.every(([, mass]) => Number.isFinite(mass) && mass > 0));
+    assert.ok(masses.length > 0 && masses.every(([, mass]) => mass > -Infinity && mass < Infinity && mass > 0));
   } finally {
     compiler.close();
   }

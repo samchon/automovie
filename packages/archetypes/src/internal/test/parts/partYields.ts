@@ -14,7 +14,7 @@ export function partYields(
     archetypeFamilyCompiler.model.compile(AutoMovieArchetypePart.model("sample", AutoMovieArchetypePart.use(part))),
   ).model;
   if (member !== undefined) {
-    const cells = parts.map(({ id }) => id).filter((id) => id.startsWith(`${member}:`));
+    const cells = parts.map(({ id }) => id).filter((id) => id.split(":").includes(member));
     assert.ok(cells.length > 0, `No compiled cells for ${member}`);
     assert.deepEqual(Object.keys(yields).sort(), cells.sort());
   }

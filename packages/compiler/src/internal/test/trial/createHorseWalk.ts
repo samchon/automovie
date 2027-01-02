@@ -5,7 +5,6 @@ import type {
   IAutoMovieStagingRelation,
 } from "@automovie/interface";
 
-import { askBalance } from "./askBalance";
 import { atEdge } from "./atEdge";
 import { atMoment } from "./atMoment";
 import { baseOf } from "./baseOf";
@@ -113,7 +112,6 @@ export function createHorseWalk(withers: number, variant: TrialVariant): IAutoMo
           )],
         })),
       },
-      askBalance("horse"),
       cut(3, "leftHindBefore", -0.25, spanOf(atMoment("begin"), atMoment("begin", (STANCE.Hind - 0.25) * period))),
       cut(2, "rightForeBefore", -0.5, spanOf(atMoment("begin"), atMoment("begin", (STANCE.Fore - 0.5) * period))),
       cut(0, "leftForeAfter", 1, spanOf(atMoment("begin", period))),

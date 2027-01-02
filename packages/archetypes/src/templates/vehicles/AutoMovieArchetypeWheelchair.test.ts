@@ -39,7 +39,7 @@ test("wheelchair stands on its rear wheels and casters with optional handrims", 
 test("wheelchair locks rear wheels and moves removable armrests while refusing impossible clearance", () => {
   readPart(AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", wheelLocks: true }), (locked) => {
     locked.port("base", { leftWheelLock: 10, leftSpin: 25 });
-    locked.locks({ leftWheelLock: 30 }, { leftWheelLock: 30, leftSpin: 15 });
+    locked.locks({ leftWheelLock: 22.5 }, { leftWheelLock: 22.5, leftSpin: 15 });
   });
   readPart(AutoMovieArchetypeWheelchair.part({ removableArmrests: true }), (chair) => {
     const rest = chair.port("leftArm").at;

@@ -14,10 +14,11 @@ import { registerHumanSkinFace } from "../../skin-rig/registerHumanSkinFace";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { readHumanNose } from "../../test/skin-rig/readHumanNose";
 import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
+import { HUMAN_SKIN_JOINS } from "../HUMAN_SKIN_JOINS";
 import type { IHumanSkinNode } from "../IHumanSkinNode";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
-import { buildHumanSurface } from "../buildHumanSurface";
 import { composeHumanSkin } from "../composeHumanSkin";
+import { keepOuterSkin } from "../keepOuterSkin";
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import { layHumanTrunk } from "../limb/layHumanTrunk";
 import { prepareHumanBodyDrawing } from "../limb/prepareHumanBodyDrawing";
@@ -129,11 +130,13 @@ test.each(["averageWoman", "averageMan"] as const)("the cheek of %s continues pa
     for (let y = top; ; y = Math.max(y - 3, alarBase[1])) {
       const ahead = at(left, y - subnasale[1]);
       peak = Math.max(peak, ahead);
-      assert.ok(peak - ahead < 1, `${JSON.stringify({ left, y, peak, ahead })}; from 6 over the orbit down by 3, with the nose and without it: ${
-        Array.from({ length: 12 }, (_, i) => top - 3 * i - subnasale[1]).map((up) =>
-          `${up.toFixed(0)}:${at(left, up).toFixed(1)}/${(lay(name).head.front(left, up + subnasale[1]) - subnasale[2]).toFixed(1)}`).join(" ")}; held ${
-        (["orbitale", "subpupil", "alarBase", "noseSide", "noseWall", "cheekFront"] as const).map((site) =>
-          `${site} ${AutoMovieGeometrySolidVector.sub(lay(name).head.landmarks[site], subnasale).map((mm) => mm.toFixed(1)).join()}`).join(" ")}`);
+      if (!(peak - ahead < 1)) {
+        assert.fail(`${JSON.stringify({ left, y, peak, ahead })}; from 6 over the orbit down by 3, with the nose and without it: ${
+          Array.from({ length: 12 }, (_, i) => top - 3 * i - subnasale[1]).map((up) =>
+            `${up.toFixed(0)}:${at(left, up).toFixed(1)}/${(lay(name).head.front(left, up + subnasale[1]) - subnasale[2]).toFixed(1)}`).join(" ")}; held ${
+          (["orbitale", "subpupil", "alarBase", "noseSide", "noseWall", "cheekFront"] as const).map((site) =>
+            `${site} ${AutoMovieGeometrySolidVector.sub(lay(name).head.landmarks[site], subnasale).map((mm) => mm.toFixed(1)).join()}`).join(" ")}`);
+      }
       if (y <= alarBase[1]) break;
     }
   }
@@ -749,7 +752,7 @@ test.each(["averageWoman", "averageMan", "caio"] as const)(
       // The carrier has no nasal wall. Chords measure its unsmoothed control
       // polygon independently from the strict limit on the interpolated skin.
       if (label === "cheek") {
-        assert.ok(Number.isFinite(half) && Number.isFinite(quarter), summary);
+        assert.ok(half > -Infinity && half < Infinity && quarter > -Infinity && quarter < Infinity, summary);
         continue;
       }
       if (label === "sketch") {
@@ -1312,14 +1315,25 @@ test.each(["averageWoman", "averageMan", "heavyMan", "caio", "luiza", "karim"] a
     return { detail, half, rows: kept.map((i) => rows[i]!), ...(places && { places: kept.map((i) => places[i]!) }), start: middles[kept[0]!]!, end: middles[kept.at(-1)!]! };
   };
   const join = (node: IHumanSkinNode): Exclude<IHumanSkinNode, string> | undefined => typeof node === "string" ? undefined
-    : node.type !== "pair" && node.children.includes("trunk") ? { ...node, children: ["trunk", "head"] }
+    : node.type === "union" && node.radius === HUMAN_SKIN_JOINS.neck ? { ...node, children: ["trunk", "head"] }
     : (node.type === "pair" ? [node.child] : node.children).reduce<Exclude<IHumanSkinNode, string> | undefined>((found, child) => found ?? join(child), undefined);
   const parts: Readonly<Record<"trunk" | "head", IHumanSkinSketch>> = { trunk: near("trunk"), head: near("head") };
-  const { positions, normals, indices } = buildHumanSurface(join(HUMAN_SKIN_ASSEMBLY)!, parts);
-  const read = (values: Float64Array, i: number, scale: number): AutoMovieVector3Tuple => [-scale * values[3 * i + 2]!, scale * values[3 * i + 1]!, scale * values[3 * i]!];
+  const composed = composeHumanSkin(join(HUMAN_SKIN_ASSEMBLY)!, parts);
+  // Mesh without the optional face-bound diagnostic pass: the triangles and normals are identical.
+  const meshed = AutoMovieGeometryLoftAssembly.mesh(composed.tree, composed.mirror);
+  const { positions, normals, indices } = keepOuterSkin({
+    positions: meshed.positions,
+    normals: meshed.normals,
+    indices: meshed.indices,
+    owners: meshed.owners,
+    parts: meshed.parts,
+    charts: meshed.charts,
+    notes: [],
+  });
+  const read = (values: Float64Array, i: number): AutoMovieVector3Tuple => [values[3 * i]!, values[3 * i + 1]!, values[3 * i + 2]!];
   const faces = Array.from({ length: indices.length / 3 }, (_, i) => {
     const ids: number[] = [0, 1, 2].map((k) => indices[3 * i + k]!);
-    return { ids, corners: ids.map((id) => read(positions, id, 1000)) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple] };
+    return { ids, corners: ids.map((id) => read(positions, id)) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple] };
   }).filter(({ corners }) => corners.some(([x]) => x > 0));
   const skin = (up: number, ahead: number): { point: AutoMovieVector3Tuple; normal: AutoMovieVector3Tuple } | undefined => {
     let most: { point: AutoMovieVector3Tuple; normal: AutoMovieVector3Tuple } | undefined;
@@ -1330,7 +1344,7 @@ test.each(["averageWoman", "averageMan", "heavyMan", "caio", "luiza", "karim"] a
       const [v, w]: [number, number] = [((ahead - az) * (cy - ay) - (up - ay) * (cz - az)) / area, ((bz - az) * (up - ay) - (by - ay) * (ahead - az)) / area];
       const x: number = a + v * (b - a) + w * (c - a);
       if (v < 0 || w < 0 || v + w > 1 || x < (most?.point[0] ?? 0)) continue;
-      most = { point: [x, up, ahead], normal: AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.combine([1 - v - w, v, w].map((share, k): [number, AutoMovieVector3Tuple] => [share, read(normals, ids[k]!, 1)])))! };
+      most = { point: [x, up, ahead], normal: AutoMovieGeometrySolidVector.unit(AutoMovieGeometrySolidVector.combine([1 - v - w, v, w].map((share, k): [number, AutoMovieVector3Tuple] => [share, read(normals, ids[k]!)])))! };
     }
     return most;
   };

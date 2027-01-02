@@ -60,7 +60,8 @@ export function keepValue(
   function name(): Pick<IKept, "digest" | "bytes" | "named"> {
     if (kept.prepared !== undefined) return kept.prepared;
     const { bytes, parts } = AutoMovieGeometryPlainContentOperations.encodePlainContent(value, undefined, {
-      get: (item) => store.kept.get(item) ?? store.partDigests.get(item),
+      get: (item) => store.kept.get(item) ?? store.partDigests.get(item) ??
+        (!store.activeTrial ? store.activeEncodedParts?.get(item) : undefined),
     }, store.activeTrial);
     const trial = store.activeTrial;
     const drop = trial?.hold(bytes.buffer);

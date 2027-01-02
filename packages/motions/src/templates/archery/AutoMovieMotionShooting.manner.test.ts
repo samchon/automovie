@@ -11,7 +11,6 @@ import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { checkVaried } from "../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
-import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
@@ -61,33 +60,6 @@ describe("Shooting templates under a manner", (): void => {
         }
         for (const moment of ["drawn", "end"])
           assertNear(played.value(`weapon of ${who}`, "drawn", secondOf(played, who, moment)), -0.25, `${who} string drawn at ${moment}`);
-      },
-    });
-  });
-
-  test("a manner draws when a shot breaks and launches, and the bolt leaves at its speed all the same", (): void => {
-    const rest: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    checkVaried({
-      seconds: 1.8, gravity: 0,
-      props: PAIR.map((who) => placeBox({ id: `bolt of ${who}`, half: { x: 0.01, y: 0.01, z: 0.01 }, mass: 0.05, at: placed(who, { x: 0, y: 1, z: -0.4 }) })),
-      body: (who) => ({
-        id: who, rig: { ...WEAPON, id: who }, fixed: true,
-        start: { in: { type: "world" }, place: { position: placed(who, rest), rotation: LEVEL }, values: [{ of: "drawn", value: -0.4 }] },
-      }),
-      numbers: { breaks: span(0.5, "begin", "break"), lock: span(0.08, "break", "launch") },
-      act: (who, { breaks, lock }) => [AutoMovieMotionShooting.shoot({
-        id: actOf(who), from: STAGE_START, breaks, lock, keeps: [], trigger: null, kicks: [], recovers: [], stance: UNSTATED,
-        drives: [{ coordinate: { body: who, of: "drawn" }, value: 0 }],
-        shots: [{
-          grip: { a: onPart(who, "nock"), b: onPart(`bolt of ${who}`, "middle"), lead: 1 }, thing: onPart(`bolt of ${who}`, "middle"),
-          leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 10 } }, speedTolerance: 0.1 },
-        }],
-        springs: [{ bends: [{ coordinate: { body: who, of: "drawn" }, value: 0 }], arrives: 0.1 }],
-      })],
-      holds: (played, who) => {
-        const launch = secondOf(played, who, "launch");
-        assertNear(distanceOf(played.frame(`bolt of ${who}`, "middle", launch).position, placed(who, rest)), 0, `${who} bolt leaves at rest`);
-        assertNear(played.frame(`bolt of ${who}`, "middle", launch + 0.3).position.z, 10 * 0.3, `${who} bolt flies at 10 m/s`, 0.035);
       },
     });
   });

@@ -71,8 +71,11 @@ test("places a forearm crutch cuff, ferrule and grip from independent measuremen
     const setbackModel = { affordances: setbackProducts.sites! };
     assertNear(stationerySite(model, "grip").frame.translation.y, 0.88, "grip");
     assertNear(stationerySite(model, "cuff").frame.translation.y, 1.09, "cuff");
-    assert.equal(stationerySite(model, "grip").aperture, 0.034);
-    assert.equal(stationerySite(model, "grip").length, 0.12);
+    const grip = stationerySite(model, "grip");
+    assert.ok(grip.surface?.type === "line" && grip.surface.points.length >= 2);
+    const [a, b] = [grip.surface.points[0]!, grip.surface.points.at(-1)!];
+    assertNear(2 * grip.surface.radius, 0.034, "grip diameter");
+    assertNear(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), 0.12, "grip length");
     const cuffAt = stationerySite(model, "cuff").frame.translation;
     const moved = stationerySite(setbackModel, "cuff").frame.translation;
     assertTriple([moved.x - cuffAt.x, moved.y - cuffAt.y, moved.z - cuffAt.z], [0, 0, -0.02], "cuff setback");

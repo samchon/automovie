@@ -24,11 +24,11 @@ test("Fire hydrant body, bonnet nut and three outlets preserves symbolic measure
 
 test("FireHydrant uses half hoseBore and pumperBore as mouth radii", () => {
   const assembly = AutoMovieArchetypeFireHydrant.part({ hoseBore: 0.08, pumperBore: 0.12 });
-  const body = assembly.uses.body?.part;
-  assert.ok(body && body.type === "leaf");
-  const left = body.sites?.leftHoseMouth?.surface;
-  const right = body.sites?.rightHoseMouth?.surface;
-  const pumper = body.sites?.pumper?.surface;
+  const frame = assembly.uses.frame?.part;
+  assert.ok(frame && frame.type === "frame");
+  const left = frame.sites?.leftHoseMouth?.surface;
+  const right = frame.sites?.rightHoseMouth?.surface;
+  const pumper = frame.sites?.pumper?.surface;
   assert.ok(left && left.type === "round");
   assert.ok(right && right.type === "round");
   assert.ok(pumper && pumper.type === "round");

@@ -223,8 +223,8 @@ test("enclosure keeps paired hardware aligned across opposite leaf faces under s
       const ext = product.sites?.find(({ id }) => id === "extGrip")?.frame.translation;
       const int = product.sites?.find(({ id }) => id === "intGrip")?.frame.translation;
       assert.ok(ext && int);
-      assert.ok(Math.abs(ext.y - int.y) <= 1e-6);
-      assert.ok(Math.hypot(ext.x - int.x, ext.z - int.z) > 0.05);
+      assert.ok(Math.abs(ext.x - int.x) <= 1e-6);
+      assert.ok(Math.hypot(ext.x - int.x, ext.y - int.y, ext.z - int.z) > 0.05);
     }
   } finally {
     compiler.close();

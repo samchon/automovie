@@ -62,7 +62,7 @@ export function declareHarpPart(params: AutoMovieArchetypeHarp.IPartParams = {})
     ]),
   );
   const boardLean: Measure = AutoMovieArchetypeMeasure.atan(AutoMovieArchetypeMeasure.ratio(depth, climb));
-  const faceRise: Measure = AutoMovieArchetypeMeasure.product([faceOffset, AutoMovieArchetypeMeasure.sin(boardLean)]);
+  const faceRise: Measure = AutoMovieArchetypeMeasure.ratio(faceOffset, AutoMovieArchetypeMeasure.sin(boardLean));
   const board = AutoMovieArchetypeMeasure.product([boardShare, boxThickness]);
   const face = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.difference(boxThickness, board)]);
   const flank = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.difference(boxWidth, board)]);

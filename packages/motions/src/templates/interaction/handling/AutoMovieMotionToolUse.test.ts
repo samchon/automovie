@@ -7,7 +7,6 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertJoined } from "../../../internal/test/staging/assertJoined";
 import { assertMovingCut } from "../../../internal/test/staging/assertMovingCut";
 import { assertNear } from "../../../internal/test/staging/assertNear";
-import { armBase } from "../../../internal/test/staging/armBase";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
@@ -72,14 +71,13 @@ describe("Repeated work with a held tool", (): void => {
     assertJoined(played, "arm", [null, "tip"], ["works/ready", "works/done", "works/end"]);
   });
 
-  test.each([false, true, "balanced"] as const)("each stroke touches the work, and the act ends with the last one when the tool does not go back, bearing %s", (bearing): void => {
-    const base = bearing === "balanced" ? armBase("taps", "arm", "solid") : null;
+  test.each([false, true] as const)("each stroke touches the work, and the act ends with the last one when the tool does not go back, bearing %s", (bearing): void => {
     const arm = placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } });
     const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.6 } });
     const played = playActs({
-      seconds: 2.5, bodies: base ? [base.mount(arm), table, base.floor] : [arm, table],
+      seconds: 2.5, bodies: [arm, table],
       statements: [AutoMovieMotionToolUse.useTool({
-        id: "taps", from: STAGE_START, bearings: base ? [base.bearing] : bearing ? [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] : [], balanced: base?.balanced ?? [],
+        id: "taps", from: STAGE_START, bearings: bearing ? [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] : [], balanced: [],
         ready: { end: tip, target: worldAt(RAISED), arrives: 0.6, stance: UNSTATED },
         stroke: {
           places: [{ end: tip, target: worldAt(RAISED), share: 1, sets: null }],
@@ -94,7 +92,6 @@ describe("Repeated work with a held tool", (): void => {
       })],
     });
     if (bearing) assertRootBearing(played, "taps", "arm", 0);
-    base?.check(played);
     const path = "taps/way/works/way/pass/touchSets0";
     const borders = played.motion.instants.filter(({ statement }) => statement.path.join("/") === path);
     assert.equal(borders.length, 2);

@@ -43,6 +43,10 @@ export function listPublicNames(
   for (const row of [part, ...(part.variants ?? [])]) {
     const entries: Readonly<Record<string, Entry>> = row[field] ?? {};
     for (const [name, ref] of Object.entries(entries)) {
+      if ("use" in ref) {
+        const target = part.uses[ref.use];
+        if (target?.copies !== undefined && target.copies.length === 0) continue;
+      }
       if (!("each" in ref) || ref.each !== "copy") {
         names.add(name);
         continue;

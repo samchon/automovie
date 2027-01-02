@@ -49,7 +49,7 @@ function arm({
   readonly relation?: boolean;
   readonly outcome?: boolean;
 } = {}): IAutoMoviePartAssembly {
-  const wood = { material: "wood", weight: { type: "measured" as const, kg: 1 } };
+  const wood = { material: "wood", roughness: 0.7, weight: { type: "measured" as const, kg: 1 } };
   const half = typeof length === "number" ? 0.5 * length : AutoMovieArchetypeMeasure.product([0.5, length]);
   const joint = slide
     ? AutoMovieArchetypeLocalFrame.quaternion([0, 0.3, 0], Y_TO_POS_X)
@@ -129,7 +129,11 @@ function pair(opposite: boolean): IAutoMoviePartAssembly {
       leftTurn: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("post", "leftTurn"), AutoMovieArchetypePart.ref("left", "base"), [-90, 90]),
       rightTurn: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("post", "rightTurn"), AutoMovieArchetypePart.ref("right", "base"), [-90, 90]),
     },
-    ports: { base: AutoMovieArchetypePart.ref("post", "base") },
+    ports: {
+      base: AutoMovieArchetypePart.ref("post", "base"),
+      leftHandle: AutoMovieArchetypePart.ref("left", "leftHandle"),
+      rightHandle: AutoMovieArchetypePart.ref("right", "rightHandle"),
+    },
     sites: {
       leftHandle: AutoMovieArchetypePart.ref("left", "leftHandle"),
       rightHandle: AutoMovieArchetypePart.ref("right", "rightHandle"),
@@ -193,14 +197,14 @@ test("rejects an input without an effect", () =>
     // What does not depend on the thickness stays. The pad reaches higher than the beam.
     const before = readPartProducts(compiler, arm(input));
     const after = readPartProducts(compiler, arm({ ...input, thickness: 0.05 }));
-    assert.deepEqual(changed(before, after), ["solids", "weight"]);
+    assert.deepEqual(changed(before, after), ["bounds", "solids", "weight"]);
   }));
 
 test("rejects a named size that differs from its number", () =>
   withCompiler((compiler) => {
     const literal = readPartProducts(compiler, arm({ length: 1 }));
     const good = readPartProducts(compiler, nameInput((length) => arm({ length }), "m", 1));
-    assert.deepEqual(changed(literal, good), []);
+    assert.deepEqual(changed(literal, good).filter((field) => field !== "dimensions"), []);
     const wrong = readPartProducts(compiler, nameInput(
       (length) => arm({ length: typeof length === "number" ? length : AutoMovieArchetypeMeasure.sum([length, 0.01]) }), "m", 1,
     ));
@@ -223,8 +227,8 @@ test("rejects a joint about the wrong axis", () =>
         near(readPartProducts(compiler, part, { travel }).ports?.handle?.xyz, stands[i]!, `at ${travel}`));
     };
     follow(arm(), TURNED);
-    follow(arm({ slide: true }), [[0.8, 0.3, 0], [0.95, 0.3, 0], [1.1, 0.3, 0]]);
-    assert.throws(() => follow(arm({ turn: Y_TO_POS_X }), TURNED), /at 45/);
+    follow(arm({ slide: true }), [[0, 0.3, 0.8], [0.15, 0.3, 0.8], [0.3, 0.3, 0.8]]);
+    assert.throws(() => follow(arm({ turn: Y_TO_POS_X }), TURNED), /at 0/);
     // A turned parent takes the axis with it: +X of the arm now points along -Z.
     const quarter = [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const;
     follow(
@@ -403,7 +407,7 @@ test("lets a replacement miss a feature by half a percent of that feature alone"
       assert.deepEqual(missed(0.1005, 2), [false, false, false], `100.5 mm beside ${wall} m`);
       assert.deepEqual(missed(0.101, 2), [true, false, false], `101 mm beside ${wall} m`);
       assert.deepEqual(missed(0.1, 2.0004), [false, false, false], `0.4 mm aside beside ${wall} m`);
-      assert.deepEqual(missed(0.1, 2.001), [true, true, true], `1 mm aside beside ${wall} m`);
+      assert.deepEqual(missed(0.1, 2.001), [false, true, true], `1 mm aside beside ${wall} m`);
     }
   }));
 

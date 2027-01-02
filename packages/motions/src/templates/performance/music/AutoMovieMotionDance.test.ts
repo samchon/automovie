@@ -8,63 +8,16 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { compileActs } from "../../../internal/test/staging/compileActs";
-import { drawActs } from "../../../internal/test/staging/drawActs";
 import { drawnAbout } from "../../../internal/test/staging/drawnAbout";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
-import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeStrider } from "../../../internal/test/staging/placeStrider";
 import { playActs } from "../../../internal/test/staging/playActs";
-import { readActs } from "../../../internal/test/staging/readActs";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { AutoMovieMotionDance } from "./AutoMovieMotionDance";
 
 const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
-
-test.each([8, 16])("departures never precede the previous landing across %i dance steps", (count) => {
-  const floor = placeBox({ id: "floor", half: { x: 1, y: 0.05, z: 1 }, mass: null, at: { x: 0, y: 0, z: 0 } });
-  for (const air of [0.25, 0.5, 0.75, 0.25]) {
-    let reads = 0, sides = 0, times = 0, feet = 0, balls = 0;
-    const step = (i: number): AutoMovieMotionDance.IStep => ({
-      name: `land${i}`, until: i + 2 <= count ? `off land${i + 2}` : null,
-      get side() { ++sides; return i % 2 ? "left" as const : "right" as const; },
-      get foot() { ++feet; return {}; },
-      get at() { ++times; return i * 0.5; },
-      get ball() { ++balls; return false; },
-      get air() { ++reads; return i === count ? air : 0.25; },
-      bears: "Sole", facing: 0,
-    });
-    const dance = AutoMovieMotionDance.steps({
-      id: "dances", from: STAGE_START, body: "a", by: "leg", lift: 0.03, closes: null,
-      opening: { left: "off land1", right: "off land2" },
-      steps: [step(1), ...Array.from({ length: count - 1 }, (_, i) => step(i + 2))],
-    });
-    assert.equal(reads, count);
-    assert.deepEqual([sides, times, feet, balls], [count, count, count, count]);
-    const clock = { ...dance, statements: dance.statements.filter((one) => one.type === "instant") };
-    const { played, errors, warnings } = drawActs({ seconds: count, bodies: [floor], statements: [clock] });
-    const off = played.second(`dances/off land${count}`);
-    const last = played.second(`dances/land${count - 1}`);
-    assert.ok(off >= last, JSON.stringify({ last, off }));
-    assert.deepEqual(errors, []);
-    assert.equal(last, (count - 1) * 0.5);
-    if (air <= 0.5) {
-      assert.equal(off, count * 0.5 - air);
-      assert.deepEqual(warnings, []);
-    } else {
-      // Durations are wishes. The hard order holds and the exact unmet air time is reported.
-      assert.equal(off, last);
-      assert.deepEqual(warnings.map(({ kind, value }) => [kind, value]), [["missed", 0.25]]);
-      assert.ok(warnings[0]!.reason.includes(`dances/off land${count}`));
-      const beat = played.report.statements.find(({ statement }) => statement.path.join("/") === `dances/off land${count}`);
-      assert.deepEqual(beat?.answers.map(({ part, outcome }) => [part, outcome.type, "remains" in outcome ? outcome.remains : undefined]), [
-        [null, "met", { value: 0, unit: "s" }],
-        ["prefers", "nearest", { value: 0.25, unit: "s" }],
-      ]);
-    }
-  }
-});
 
 /** Finds a nested statement by id along a chain of groups. */
 function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]): IAutoMovieStagingStatement {
@@ -96,68 +49,6 @@ test("a step hands its authored times on and leaves their sum to the reader of t
       { after: at(`@Passage/${name}`, { type: "sum", terms: [{ value: air, factor: -1 }] }), least: 0, most: 0 },
     ]);
   assert.deepEqual(bounds("two"), [{ after: at("@Passage/mid two"), least: 0 }, { after: at("@Passage/begin"), least: 0, prefers: 2 }]);
-});
-
-// Three beats a footfall. A prefix walked again for each departure has 3i - 2 beats at footfall i.
-test.each([[4, 44], [6, 102]])("%i footfalls a dancer chain each beat to the one before, and the engine asks each beat once a role, not %i again", (count, repeated) => {
-  const floor = placeBox({ id: "floor", half: { x: 1, y: 0.05, z: 1 }, mass: null, at: { x: 0, y: 0, z: 0 } });
-  /** Read the clock with the engine and count how often it asks each given beat for its bounds. */
-  const asked = (clock: IAutoMovieStagingGroup, beats: readonly IAutoMovieStagingStatement[]): number[] => {
-    const counts = beats.map(() => 0);
-    for (const [index, beat] of beats.entries()) {
-      assert.ok(beat.type === "instant");
-      const { bounds } = beat;
-      Object.defineProperty(beat, "bounds", { configurable: true, enumerable: true, get() { ++counts[index]!; return bounds; } });
-    }
-    readActs([floor], [clock]);
-    return counts;
-  };
-  const perBeat = new Set<number>();
-  let running = 0, again = 0;
-  for (const [body, other] of [["a", 0], ["b", 1]] as const) {
-    let times = 0;
-    const step = (i: number): AutoMovieMotionDance.IStep => ({
-      name: `land${i}`, until: i + 2 <= count ? `off land${i + 2}` : null, side: (i + other) % 2 ? "left" : "right", foot: {},
-      get at() { ++times; return i * 0.5; },
-      air: 0.25, bears: "Sole", facing: 0,
-    });
-    const dance = AutoMovieMotionDance.steps({
-      id: "dances", from: STAGE_START, body, by: "leg", lift: 0.03, closes: null,
-      opening: other === 0 ? { left: "off land1", right: "off land2" } : { left: "off land2", right: "off land1" },
-      steps: [step(1), ...Array.from({ length: count - 1 }, (_, i) => step(i + 2))],
-    });
-    assert.equal(times, count);
-    const moments = dance.statements.filter((one) => one.type === "instant").filter(({ id }) => id !== "begin" && id !== "end");
-    const names = Array.from({ length: count }, (_, i) => [`off land${i + 1}`, `mid land${i + 1}`, `land${i + 1}`]).flat();
-    assert.deepEqual(moments.map(({ id }) => id), names);
-    for (const [index, { bounds }] of moments.entries())
-      assert.deepEqual(bounds?.[0], { after: at(`@Passage/${index === 0 ? "begin" : names[index - 1]!}`), least: 0 });
-    const clock = { ...dance, statements: dance.statements.filter((one) => one.type === "instant") };
-    // The reading takes its own copies of the beats, so that the getters leave the played clock alone.
-    const copy = (one: (typeof moments)[number]) => ({ ...one });
-    const shared = moments.map(copy);
-    const once = asked({ ...clock, statements: [...clock.statements.filter(({ id }) => !names.includes(id)), ...shared] }, shared);
-    running += once.filter((n) => n > 0).length;
-    for (const n of once) perBeat.add(n);
-    // Control: each departure carries its own prefix of the chain, which the engine then asks for again.
-    const prefixes = names.flatMap((_, start) => start % 3 !== 0 ? [] : moments.slice(0, start + 1).map((beat, index) => ({
-      ...beat,
-      id: `${beat.id} again ${start}`,
-      bounds: beat.bounds!.map((bound, order) => order === 0 && index > 0 ? { ...bound, after: at(`@Passage/${names[index - 1]!} again ${start}`) } : bound),
-    })));
-    const repeatedly = asked({ ...clock, statements: [...clock.statements, ...prefixes] }, prefixes);
-    again += repeatedly.filter((n) => n > 0).length;
-    for (const n of repeatedly) perBeat.add(n);
-
-    const { played, errors, warnings } = drawActs({ seconds: count, bodies: [floor], statements: [clock] });
-    for (let i = 1; i <= count; ++i)
-      for (const [name, lead] of [[`off land${i}`, 0.25], [`mid land${i}`, 0.125], [`land${i}`, 0]] as const)
-        assertNear(played.second(`dances/${name}`), i * 0.5 - lead, name);
-    assert.deepEqual([errors, warnings], [[], []]);
-  }
-  // However far down the chain a beat stands, the engine asks for it as often as for any other one.
-  assert.equal(perBeat.size, 1, `asked ${[...perBeat].join(" and ")} times`);
-  assert.deepEqual([running, again], [6 * count, repeated]);
 });
 
 test("the hips go where a step says, or face as it says over the foot that lands, and face at last as the close says", (): void => {

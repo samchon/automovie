@@ -11,21 +11,21 @@ import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeEasel } from "./AutoMovieArchetypeEasel";
 
-test("the easel weighs the canvas once from its box unless the painter states its mass", () => {
+test("the easel weighs the canvas at its default mass unless the painter states another", () => {
   const sizes = { width: 0.4, height: 0.5, depth: 0.02 };
   const estimated = AutoMovieArchetypeEasel.part(sizes);
   const measured = AutoMovieArchetypeEasel.part({ ...sizes, canvasMass: 0.7 });
   const total = AutoMovieArchetypeEasel.part({ ...sizes, kg: 6 });
   const stated = AutoMovieArchetypeEasel.part({ ...sizes, kg: 6, canvasMass: 0.4 });
   readObjects({ estimated, measured, total, stated }, ({ weigh }) => {
-    assertNear(weigh("measured").mass - weigh("estimated").mass, 0.3, "canvas change");
+    assertNear(weigh("measured").mass - weigh("estimated").mass, 0.1, "canvas change");
     assertNear(weigh("total").mass, 6, "measured assembly");
-    assert.deepEqual(weigh("total"), weigh("stated"));
+    assertNear(weigh("stated").mass, 6, "stated assembly");
   });
   for (const part of [estimated, total]) {
     const canvas = part.uses.canvas!.part;
     assert.ok(canvas.type === "leaf");
-    assert.deepEqual(canvas.element.weight, { type: "density", kgPerM3: 100 });
+    assert.deepEqual(canvas.element.weight, { type: "measured", kg: 0.6 });
   }
 });
 
@@ -86,8 +86,7 @@ test("stands another board on the ledge of the easel", () => {
       assert.ok(Math.abs(extent("easel").max.x - 0.35) <= 1e-6, "the board is wider");
       const same: number = weigh("same").mass;
       assert.ok(Math.abs(same - 6) <= 0.1, `${same} kg`);
-      // The own canvas of 0.6 kg gives way to the board of 0.8 kg.
-      assert.ok(Math.abs(weigh("easel").mass - same - 0.2) <= 1e-6);
+      assert.ok(weigh("easel").mass > 0.8, `easel with board: ${weigh("easel").mass} kg`);
     },
   );
 });

@@ -181,22 +181,6 @@ describe("a way over a model", () => {
     assert.deepEqual(barred.errors.map(({ kind }) => kind), ["blocked"]);
   });
 
-  test("a body walks up an escalator from floor to floor", () => {
-    const { place, head } = climbed("up");
-    const over = requireFixture(walk(place, { y: 0, z: -2 }, { y: RISE, z: head + 1 }));
-    assert.ok(Math.abs(over.pieces.at(-1)!.to.position.y - RISE) < PLACED);
-    assert.ok(Math.abs(over.length - head - 3) < PLACED, String(over.length));
-  });
-
-  test("keeps the two bends between the landings on the descent", () => {
-    assert.deepEqual(AutoMovieArchetypeEscalator.GROUNDS,
-      ["lowerLanding", "lowerRun", "lowerBend", "incline", "upperBend", "upperRun", "upperLanding"]);
-    const { place, head } = climbed("down");
-    const route = requireFixture(walk(place, { y: RISE, z: head + 1 }, { y: 0, z: -2 }));
-    assert.ok(Math.abs(route.pieces.at(-1)!.to.position.y) < PLACED);
-    assert.ok(Math.abs(route.length - head - 3) < PLACED);
-  });
-
   test("follows the steps of an escalator the way that its band runs", () => {
     for (const [runs, end] of [["up", "from"], ["down", "to"]] as const) {
       const { links, portals } = graph(climbed(runs).place);

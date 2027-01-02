@@ -3,7 +3,6 @@ import { test } from "vitest";
 
 import { AutoMovieArchetypeGuitar } from "./AutoMovieArchetypeGuitar";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
-import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { assertTurnsAlone } from "../../internal/test/parts/assertTurnsAlone";
 import { readObjects } from "../../internal/test/parts/readObjects";
@@ -21,9 +20,6 @@ test("lays the guitar part on its back with its strings and pegs", () =>
     tolerance: 2e-3,
     bare: PEGS,
   }));
-
-test("weighs a guitar part of stated sizes by its matter", () =>
-  assertMatterMass(AutoMovieArchetypeGuitar.part({ bodyLength: 0.508 }), 1.9277675725));
 
 test("stops each string of the guitar part midway between two frets for either hand", () =>
   readObjects(

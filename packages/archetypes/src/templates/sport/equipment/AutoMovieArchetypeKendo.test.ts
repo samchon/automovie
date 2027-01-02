@@ -22,19 +22,20 @@ test("kendo men declares dome shell, counted grille bars, flaps and refuses inva
   assert.ok(product.weight !== null && Math.abs(product.weight.mass - 1.2) < 1e-6);
   assert.deepEqual([...(product.sites ?? []).map(({ id }) => id)].sort(), ["men", "tsuki", "wear"]);
   assert.deepEqual(Object.keys(product.controls ?? {}).sort(), ["liftLeft", "liftRight", "throat"]);
-  const grilleSolids = Object.keys(product.solids ?? {}).filter((id) => id.startsWith("grille"));
-  assert.equal(grilleSolids.length, 14);
-  assert.ok(Object.keys(product.solids ?? {}).includes("middleBar"));
-  assert.ok(Object.keys(product.solids ?? {}).includes("shell"));
+  const uniqueBars = (solids: Readonly<Record<string, unknown>> | null) =>
+    new Set(Object.keys(solids ?? {}).filter((id) => id.includes("grille")).map((id) => id.replace(/\[.*\]$/, "")));
+  assert.equal(uniqueBars(product.solids).size, 14);
+  assert.ok(Object.keys(product.solids ?? {}).some((id) => id.includes("middleBar")));
+  assert.ok(Object.keys(product.solids ?? {}).some((id) => id.includes("shell")));
 
   const fewer = readPartProducts(compiler, AutoMovieArchetypeKendoMen.part({ bars: 6 }));
   assert.deepEqual(fewer.errors, []);
-  assert.equal(Object.keys(fewer.solids ?? {}).filter((id) => id.startsWith("grille")).length, 6);
+  assert.equal(uniqueBars(fewer.solids).size, 6);
 
   const invalid = readPartProducts(compiler, AutoMovieArchetypeKendoMen.part({ bars: 1 }));
   assert.ok(invalid.errors.length > 0, "bars below 2 must report a finding");
-  assert.equal(Object.keys(invalid.solids ?? {}).filter((id) => id.startsWith("grille")).length, 0);
-  assert.ok(!Object.keys(invalid.solids ?? {}).includes("middleBar"));
+  assert.equal(uniqueBars(invalid.solids).size, 0);
+  assert.ok(!Object.keys(invalid.solids ?? {}).some((id) => id.includes("middleBar")));
 });
 
 test("kendo do exposes struck sides, sweep plate drawing and chestArc in degrees", () => {

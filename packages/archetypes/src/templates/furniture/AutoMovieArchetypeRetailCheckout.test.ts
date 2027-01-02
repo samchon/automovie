@@ -51,9 +51,17 @@ test("sets a barcode scanner grip and trigger from the stated handle and mass", 
     });
 });
 
-test("lays the belt, the glass and the packing area along a checkout counter", (): void =>
-  readPart(AutoMovieArchetypeRetailCheckout.part(), (counter) => {
-    counter.spans([-1.2, 0, -0.45], [1.425, 0.95, 0.7]);
+test("lays the belt, the glass and the packing area along a checkout counter", (): void => {
+  const part = AutoMovieArchetypeRetailCheckout.part();
+  const fixture = openPartFixture({ counter: part });
+  try {
+    const extent = fixture.extent("counter");
+    assertTriple([extent.min.x, extent.min.y, extent.min.z], [-1.2, 0, -0.45], "least corner", 1e-3);
+    assertTriple([extent.max.x, extent.max.y, extent.max.z], [1.425, 0.95, 0.7], "greatest corner", 1e-3);
+  } finally {
+    fixture.close();
+  }
+  readPart(part, (counter) => {
     assert.ok(Math.abs(counter.weigh().mass - 85) <= 1e-9);
     assert.deepEqual(
       counter.sites().filter((site) => !site.startsWith("slat")),
@@ -63,7 +71,8 @@ test("lays the belt, the glass and the packing area along a checkout counter", (
     counter.stands("scannerTop", [0.325, 0.95, 0], [0, 1, 0]);
     counter.stands("customerEdge", [0, 0.907, 0.575], [0, 1, 0]);
     counter.stands("baggingHook", [1.28, 0.847, 0], [0, 1, 0]);
-  }));
+  });
+});
 
 test("runs goods along the belt of a checkout counter", (): void =>
   readPart(AutoMovieArchetypeRetailCheckout.part({ slats: 11 }), (counter) => {

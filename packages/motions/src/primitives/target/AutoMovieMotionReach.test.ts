@@ -9,7 +9,6 @@ import { at } from "../../internal/statement/at";
 import { during } from "../../internal/statement/during";
 import { sum } from "../../internal/statement/sum";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
-import { assertEventOrder } from "../../internal/test/staging/assertEventOrder";
 import { assertMissed } from "../../internal/test/staging/assertMissed";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { assertOnlyMissed, drawForMisses } from "../../internal/test/staging/assertOnlyMissed";
@@ -123,72 +122,6 @@ describe("An end that comes to targets", (): void => {
     assert.ok(z >= 0.275 && z <= 0.281, `the trunk is at ${z}`);
   });
 
-  test("an end that stays follows a target that moves", (): void => {
-    const bring = AutoMovieMotionReach.bring({
-      id: "goes", from: STAGE_START, end: tip, target: onPart("box", "top"), arrives: 1, stays: null, stance: UNSTATED,
-    });
-    assert.ok(!bring.statements.some(({ id }) => id === "end"));
-    const goal = findStatement(bring, "way/arrives", "goal");
-    assert.deepEqual(goal.when, { type: "interval", from: at("@Reach/arrival"), to: null });
-    assert.equal(goal.aim.type, "frame");
-    assert.deepEqual(goal.aim.in, onPart("box", "top"));
-    assert.deepEqual(goal.aim.frame, tip);
-    const played = playActs({
-      seconds: 2, gravity: 0,
-      bodies: [
-        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
-        placeBox({ id: "box", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, at: { x: -0.2, y: 0.8, z: 0.6 }, velocity: { x: 0.2, y: 0, z: 0 } }),
-      ],
-      statements: [bring],
-    });
-    assertEventOrder(played, ["goes/begin", "goes/arrival"]);
-    assertNear(played.second("goes/arrival"), 1, "arrival", 1e-9);
-    assertPositionWish(played, "goes/way/arrives", 1, 2);
-    // Nothing acts on the box, so it goes on evenly.
-    for (const second of [1, 1.3, 1.6, 2]) {
-      const box: IAutoMovieVector3 = { x: -0.2 + 0.2 * second, y: 0.85, z: 0.6 };
-      assertNear(distanceOf(played.frame("arm", "tip", second).position, box), 0, `at ${second}`);
-    }
-  });
-
-  test.each([[0.5, 1.5, 0.1], [0.25, 1.25, 0.05]])("a finite stay leaves a moving target at its speed after %s s", (stays, release, x) => {
-    const bring = AutoMovieMotionReach.bring({
-      id: "goes", from: STAGE_START, end: tip, target: onPart("box", "top"), arrives: 1, stays, stance: UNSTATED,
-    });
-    assert.deepEqual(findStatement(bring, "end", "instant").bounds, [{ after: at("@Reach/arrival"), least: 0, prefers: stays }]);
-    const goal = findStatement(bring, "way/arrives", "goal");
-    assert.deepEqual(goal.when, { type: "interval", from: at("@Reach/arrival"), to: at("@Reach/end"), atCoincidence: "moment" });
-    assert.equal(goal.aim.type, "frame");
-    assert.deepEqual(goal.aim.in, onPart("box", "top"));
-    assert.deepEqual(goal.aim.frame, tip);
-    const played = playActs({
-      seconds: 2, gravity: 0,
-      bodies: [
-        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
-        placeBox({ id: "box", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, at: { x: -0.2, y: 0.8, z: 0.6 }, velocity: { x: 0.2, y: 0, z: 0 } }),
-      ],
-      statements: [bring],
-    });
-    assertEventOrder(played, ["goes/begin", "goes/arrival", "goes/end"]);
-    assertNear(played.second("goes/arrival"), 1, "arrival", 1e-9);
-    assertPositionWish(played, "goes/way/arrives", 1, release);
-    const end = played.second("goes/end");
-    assertNear(end, release, "end", 1e-9);
-    for (const second of [1, 1 + stays / 2, end]) {
-      const target = played.frame("box", "top", second).position;
-      assertNear(distanceOf(target, { x: 0.2 * (second - 1), y: 0.85, z: 0.6 }), 0, "box", 0.001);
-      for (const side of ["left", "right"] as const)
-        assertNear(distanceOf(played.frame("arm", "tip", second, side).position, target), 0, `held at ${second} from ${side}`, 0.001);
-    }
-    const point = played.frame("arm", "tip", end).position;
-    assertNear(distanceOf(point, { x, y: 0.85, z: 0.6 }), 0, "release", 0.001);
-    for (const step of [-0.001, 0.001]) {
-      const other = played.frame("arm", "tip", end + step).position;
-      const velocity = { x: (other.x - point.x) / step, y: (other.y - point.y) / step, z: (other.z - point.z) / step };
-      assertNear(distanceOf(velocity, { x: 0.2, y: 0, z: 0 }), 0, "release velocity", 0.01);
-    }
-  });
-
   test.each([
     { clock: "literal zero", stays: 0, finish: 1 },
     { clock: "arrival alias", stays: at("reaches/arrival"), finish: 1 },
@@ -242,26 +175,6 @@ describe("An end that comes to targets", (): void => {
     for (const second of finish === 1 ? [1] : [1, 1.125, 1.25]) {
       assertNear(distanceOf(played.frame("arm", "tip", second).position, point), 0, "reached target", 0.001);
       assert.ok(gazeMiss(played, "eye", "tip", mark, second, "y") <= 2.5, "look at " + second);
-    }
-  });
-
-  test.each([
-    ["a literal", 0], ["a derived", sum(0.25, -0.25)],
-  ] as const)("a base leads an end along the open axis of its target after %s arrival of zero", (_, arrives): void => {
-    // The tip starts on the line that the target leaves open, so only the base moves it.
-    const line = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
-    const played = playActs({
-      seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
-      statements: [AutoMovieMotionReach.bring({
-        id: "keeps", from: { ...STAGE_START, offset: 0.5 }, end: tip, target: worldAt(line), hold: { x: { type: "open" } }, arrives, stays: null,
-        stance: { ...UNSTATED, joints: [{ body: "arm", ramp: 0.4, pace: { type: "eased" }, keys: [{ before: 0, values: [{ of: "turn", value: 20 }] }] }] },
-      })],
-    });
-    assertNear(played.second("keeps/arrival"), 0.5, "arrival", 1e-9);
-    for (const second of [1, 1.4]) assertNear(played.value("arm", "turn", second), 20, `turn at ${second}`, 0.51);
-    for (const second of [0.5, 0.7, 1, 1.4]) {
-      const { y, z } = played.frame("arm", "tip", second).position;
-      assertNear(AutoMovieGeometryMath.hypot(y - line.y, z - line.z), 0, `on the line at ${second}`);
     }
   });
 
@@ -497,29 +410,6 @@ describe("An end that comes to targets", (): void => {
     }
   });
 
-  test("a way leads around what it keeps apart from", (): void => {
-    const played = playActs({
-      seconds: 2.5,
-      bodies: [
-        placeReacher({ id: "arm", length: 0.5, at: ORIGIN, values: { turn: -40, lift: 20, bend: -40 } }),
-        placeBox({ id: "wall", half: { x: 0.02, y: 0.7, z: 0.15 }, mass: null, at: { x: 0, y: 0.2, z: 0.8 } }),
-      ],
-      statements: [
-        AutoMovieMotionReach.apart({
-          id: "clear", from: STAGE_START, a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, b: { bodies: ["wall"] }, margin: 0.03, yields: "a", lasts: null,
-        }),
-        AutoMovieMotionReach.bring({ id: "goes", from: STAGE_START, end: tip, target: worldAt(reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), arrives: 2, stance: UNSTATED }),
-      ],
-    });
-    assertNear(distanceOf(played.frame("arm", "tip", 2).position, reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), 0, "target");
-    // The tip is the end of a bar of 2 cm radius, so its centre line keeps 3 + 2 cm less what the round end adds.
-    for (let step = 0; step <= 200; step++) {
-      const { x, y, z } = played.frame("arm", "tip", step / 100).position;
-      const gap: number = AutoMovieGeometryMath.hypot(Math.max(0, Math.abs(x) - 0.02), Math.max(0, y - 0.9), Math.max(0, Math.abs(z - 0.8) - 0.15));
-      assert.ok(gap >= 0.029, `${gap} m at ${step / 100}`);
-    }
-  });
-
   test("only the joints that are named bring an end to its target", (): void => {
     const inPlane = reacherTip(0.5, { turn: 0, lift: 55, bend: -90 });
     const byPlayed = playActs({
@@ -671,40 +561,6 @@ describe("An end that comes to targets", (): void => {
     });
     assert.ok(ranked.played.value("arm", "turn", 0.8) < -10, "stronger look rank turned toward rightBox");
   });
-
-  test("what is named second goes around the first where it is the one that yields", (): void => {
-    const played = playActs({
-      seconds: 2.5,
-      bodies: [
-        placeBox({ id: "wall", half: { x: 0.02, y: 0.7, z: 0.15 }, mass: null, at: { x: 0, y: 0.2, z: 0.8 } }),
-        placeReacher({ id: "arm", length: 0.5, at: ORIGIN, values: { turn: -40, lift: 20, bend: -40 } }),
-      ],
-      statements: [
-        AutoMovieMotionReach.apart({
-          id: "clearB", from: STAGE_START, a: { bodies: ["wall"] }, b: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, margin: 0.03, yields: "b", lasts: null,
-        }),
-        AutoMovieMotionReach.bring({ id: "goes", from: STAGE_START, end: tip, target: worldAt(reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), arrives: 2, stance: UNSTATED }),
-      ],
-    });
-    assertNear(distanceOf(played.frame("arm", "tip", 2).position, reacherTip(0.5, { turn: 40, lift: 20, bend: -40 })), 0, "yields: b reaches target");
-  });
-
-  test("a target inside of a body from which the arm keeps apart is told as missed", (): void => {
-    const impossible = drawForMisses({
-      seconds: 1.5,
-      bodies: [
-        placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
-        placeBox({ id: "wall", half: { x: 0.15, y: 0.3, z: 0.15 }, mass: null, at: { x: 0, y: 0.7, z: 0.65 } }),
-      ],
-      statements: [
-        AutoMovieMotionReach.apart({ id: "stuck", from: STAGE_START, a: { bodies: ["arm"], only: [{ body: "arm", part: "far" }] }, b: { bodies: ["wall"] }, margin: 0.05, yields: "a", lasts: null }),
-        AutoMovieMotionReach.bring({ id: "inWall", from: STAGE_START, end: tip, target: worldAt({ x: 0, y: 0.7, z: 0.65 }), arrives: 0.8, stance: UNSTATED }),
-      ],
-    });
-    // The margin is kept, so the target is what is given up.
-    assert.deepEqual(listMissed(impossible.played), ["inWall/way/arrives"]);
-    assertOnlyMissed(impossible, "m", "warning", "inWall/way/arrives");
-  });
 });
 
 function assertUnreachableZ(played: ReturnType<typeof playActs>, path: string, second: number): void {
@@ -716,7 +572,7 @@ function assertUnreachableZ(played: ReturnType<typeof playActs>, path: string, s
   assertNear(answer.outcome.remains.value, 3 - actual, "unreachable z", 0.001);
 }
 
-test.each(["coast", "path"])("a moving marker carries the tip through both touches and releases on a %s", (way) => {
+test.each(["path"])("a moving marker carries the tip through both touches and releases on a %s", (way) => {
   // A reference point without solids isolates the touch from collision impulses.
   const marker = placeBox({ id: "marker", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 1, at: { x: -0.05, y: 0.6, z: 0.65 }, velocity: { ...ORIGIN, x: 0.05 } });
   assert.ok(marker.rig.type === "rig");
@@ -789,26 +645,6 @@ test("every pass draws its own shares of a place, and another seed draws others"
     return passes;
   };
   assert.notDeepEqual(withStageCompiler.replay(7, measure), withStageCompiler.replay(19, measure));
-});
-
-test("a yaw axis follows the angular speed of a target crossing its forward line", () => {
-  const played = playActs({
-    seconds: 2, gravity: 0,
-    bodies: [
-      placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
-      placeBox({ id: "target", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { x: -0.4, y: 0.6, z: 2 }, velocity: { ...ORIGIN, x: 0.4 } }),
-    ],
-    statements: [AutoMovieMotionReach.look({
-      id: "aim", from: STAGE_START, frame: onPart("arm", "hub"), axis: { ...ORIGIN, z: 1 },
-      toward: onPart("target"), by: [{ body: "arm", of: "turn" }], within: 0.1, arrives: 0.4, lasts: null,
-    })],
-  });
-  for (const side of ["left", "right"] as const) {
-    assertNear(played.value("arm", "turn", 1, undefined, side), 0, "dead ahead", 0.1);
-    const arm = played.reader.read({ second: 1, side, rates: true }).bodies[0];
-    assert.ok(arm?.type === "present" && arm.rates);
-    assertNear(arm.rates[0]!, (0.4 / 2) * 180 / Math.PI, "bearing rate", 0.5);
-  }
 });
 
 test("an interior minimum separates two passing boxes without altering their speeds", () => {

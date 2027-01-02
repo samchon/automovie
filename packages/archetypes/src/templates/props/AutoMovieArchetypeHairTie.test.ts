@@ -34,10 +34,10 @@ test.each(AutoMovieArchetypeHairTie.CHOICES.kind)("keeps both %s strands on the 
       { target: "part-model", id: "tie" },
       { tables: ["span"], sites: [] },
     ));
-    for (const [line, z] of [["strandFront", radius], ["strandBack", -radius]] as const)
+    for (const [line, z] of [["drawn:strandFront", radius], ["drawn:strandBack", -radius]] as const)
       for (const travel of [0, stretch / 2, stretch]) {
         const { span } = requireArchetypeFixture(reader.read({
-          type: "span", line, state: { stretch: [travel] },
+          type: "span", line, state: { "drawn:stretch": [travel] },
         }));
         const { from, to } = span;
         assertTriple([from.x, from.y, from.z], [half + travel, thickness / 2, z], line);
@@ -56,13 +56,13 @@ test.each(AutoMovieArchetypeHairTie.CHOICES.kind)("a resized %s lengthens both m
         { target: "part-model", id: "tie" },
         { tables: ["span"], sites: [] },
       ));
-      for (const line of ["strandFront", "strandBack"]) {
+      for (const line of ["drawn:strandFront", "drawn:strandBack"]) {
         const rest = requireArchetypeFixture(reader.read({
-          type: "span", line, state: { stretch: [0] },
+          type: "span", line, state: { "drawn:stretch": [0] },
         })).span;
         for (const stretch of [0, 0.015, 0.03]) {
           const span = requireArchetypeFixture(reader.read({
-            type: "span", line, state: { stretch: [stretch] },
+            type: "span", line, state: { "drawn:stretch": [stretch] },
           })).span;
           assert.ok(Math.abs(span.length - rest.length - 2 * stretch) < 1e-9);
           assert.equal(span.slack, false);

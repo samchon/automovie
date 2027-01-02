@@ -30,23 +30,26 @@ export function readPartPieces(
     const model = requireArchetypeFixture(
       compiler.model.compile(AutoMovieArchetypePart.model("thing", AutoMovieArchetypePart.use(part, { detail }))),
     );
+    const solids = requireArchetypeFixture(compiler.model.product(model, { type: "solids" }));
     const reader = requireArchetypeFixture(
       compiler.model.prepare(model, { tables: ["extent", "mesh"], sites: [] }),
     );
-    const named = (piece: string): readonly string[] => {
-      const ids = model.model.parts.filter(({ id }) => id.includes(piece)).map(({ id }) => id);
+    const named = (piece: string, solidsOnly: boolean): readonly string[] => {
+      const ids = model.model.parts
+        .filter(({ id }) => id.includes(piece) && (!solidsOnly || (solids[id]?.length ?? 0) > 0))
+        .map(({ id }) => id);
       assert.ok(ids.length > 0, `no solid is named ${piece}`);
       return ids;
     };
     read((piece, state = {}) => {
-      const ids = named(piece);
+      const ids = named(piece, true);
       const at = Object.fromEntries(Object.entries(state).map(([name, value]) => [name, [value]]));
       return {
         x: archetypeExtent(reader, "x", ids, at),
         y: archetypeExtent(reader, "y", ids, at),
         z: archetypeExtent(reader, "z", ids, at),
       };
-    }, (piece) => named(piece).flatMap((id) => {
+    }, (piece) => named(piece, false).flatMap((id) => {
       const { positions } = requireArchetypeFixture(
         reader.read({ type: "mesh", part: id, state: {} }),
       ).mesh;

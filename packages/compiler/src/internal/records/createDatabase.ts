@@ -785,6 +785,7 @@ export function createDatabase(
     // over the first failed release, which in turn precedes a trim failure.
     active = undefined;
     if (store.ordinarySlots) delete store.ordinarySlots;
+    if (store.activeEncodedParts) delete store.activeEncodedParts;
     const trial = store.activeTrial;
     const copies = store.trialCopies;
     delete store.trialCopies;

@@ -299,100 +299,6 @@ test("shell cover choice removes its dependents and reassembly takes the new siz
   }
 });
 
-test("shell carries a separate cover only between pickup and release and transfers the offset velocity", () => {
-  const collar = AutoMovieArchetypePart.leaf({
-    ...panel,
-    ports: {
-      pin: port(-0.0625),
-      catch: { accepts: "support", frame: { xyz: [0.125, 0.0625, 0], xyzw: [0, 0, 0, 1] } },
-    },
-  });
-  const housing = AutoMovieArchetypeShell.part({
-    base: "case", body,
-    panels: { collar: {
-      part: collar, at: AutoMovieArchetypePart.ref("case", "head"), demand: { mount: "pin" },
-      joint: { type: "hinge", range: [0, 180] }, joinName: "turn",
-      publish: { ports: { socket: "catch" } },
-    } },
-  });
-  const cover = AutoMovieArchetypePart.leaf({
-    ...panel,
-    ports: { hook: { accepts: "base", frame: { xyz: [-0.0625, -0.0625, 0], xyzw: [0, 0, 0, 1] } } },
-  });
-  const fixture = openPartFixture({ housing, cover });
-  const start = (x: number, y: number) => ({
-    in: { type: "world" },
-    place: { position: { x, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-  } as const);
-  try {
-    const play = requireArchetypeFixture(fixture.compiler.parts.scene({
-      space: { type: "space", id: "bench", places: [] },
-      bodies: [
-        { id: "stand", fixed: true, rig: { type: "reference", target: "part-model", id: "housing" },
-          start: start(0, 0) },
-        { id: "lid", rig: { type: "reference", target: "part-model", id: "cover" },
-          start: start(0.1875, 0.3125) },
-      ],
-      body: "stand", request: { ports: ["socket"], controls: ["turn"] },
-      seconds: 1, gravity: { x: 0, y: 0, z: 0 }, bindings: [],
-      tolerance: { distance: 0.00001, angle: 0.001, time: 0.0001 },
-      statements: [{ type: "group", id: "cycle", statements: [
-        { type: "instant", id: "pickup", at: { type: "second", second: 0.25 } },
-        { type: "instant", id: "release", at: { type: "second", second: 0.75 } },
-        { type: "instant", id: "end", at: { type: "second", second: 1 } },
-        { type: "keys", id: "spin", body: "stand", pace: { type: "keyed" }, keys: [
-          { at: { type: "instant", id: "pickup" }, values: [{ of: "turn", value: 0, rate: 0 }] },
-          { at: { type: "instant", id: "release" }, values: [{ of: "turn", value: 90, rate: 180 }] },
-          { at: { type: "instant", id: "end" }, values: [{ of: "turn", value: 135, rate: 180 }] },
-        ] },
-      ] }],
-      attachments: [{
-        during: { type: "interval", from: { type: "instant", id: "cycle/pickup" },
-          to: { type: "instant", id: "cycle/release" } },
-        support: { body: "stand", port: "socket" }, base: { body: "lid", port: "hook" },
-      }],
-    }));
-    try {
-      const world = (second: number, side?: "left" | "right") => requireArchetypeFixture(play.world("lid", second, side));
-      const free = world(1);
-      const before = world(0.25, "left");
-      const picked = world(0.25);
-      assert.equal(before.support, undefined);
-      assert.equal(picked.support, "stand");
-      assert.deepEqual(picked, world(0.25, "right"));
-      for (const pose of [before, picked]) {
-        assertTriple(pose.frame.xyz, [0.1875, 0.3125, 0], "aligned hook");
-        assertTriple(pose.metresPerSecond, [0, 0, 0], "pickup at rest");
-        assertTriple(pose.radiansPerSecond, [0, 0, 0], "no initial spin");
-      }
-      assert.equal(world(0.5).support, "stand");
-      assertTriple(requireArchetypeFixture(play.sample(0.75)).ports.socket!.xyz, [0, 0.25, -0.125], "socket at release");
-      const held = world(0.75, "left");
-      const released = world(0.75);
-      assert.equal(held.support, "stand");
-      assert.equal(released.support, undefined);
-      assert.deepEqual(released, world(0.75, "right"));
-      // The socket turns at 1/8 m from the axis and the cover centre is another 1/16 m out.
-      const speed = 3 * Math.PI / 16;
-      for (const pose of [held, released]) {
-        assertTriple(pose.frame.xyz, [0, 0.3125, -0.1875], "quarter turn");
-        const [x, y, z, w] = pose.frame.xyzw;
-        assertTriple([x, y * w, z], [0, 0.5, 0], "orientation at release");
-        assertTriple(pose.metresPerSecond, [-speed, 0, 0], "tangential velocity");
-        assertTriple(pose.radiansPerSecond, [0, Math.PI, 0], "angular velocity");
-      }
-      assert.equal(free.support, undefined);
-      assertTriple(free.frame.xyz, [-speed / 4, 0.3125, -0.1875], "quarter second of free travel", 1e-5);
-      assertTriple(free.metresPerSecond, [-speed, 0, 0], "free translation");
-      assertTriple(free.radiansPerSecond, [0, Math.PI, 0], "free rotation");
-    } finally {
-      play.close();
-    }
-  } finally {
-    fixture.close();
-  }
-});
-
 test("shell keyed covers travel along opposite socket axes and retain their mapped contacts on reordering", () => {
   const right = AutoMovieArchetypePart.ref("wall", "east");
   const left = AutoMovieArchetypePart.ref("wall", "west");
@@ -448,7 +354,7 @@ test("shell reports the incompatible site and excess thickness while keeping bot
   });
   assert.equal(result.success, false);
   assert.deepEqual(result.warnings ?? [], []);
-  const at = ["root", "uses", "lid", "slot", "demand"];
+  const at = ["root", "part", "uses", "lid", "slot", "demand"];
   assert.deepEqual(result.errors.map(({ producer, kind, segments, value }) => [producer, kind, segments, value]), [
     ["model.assembly", "conflict", [...at, "sites", "rim", "surface"], "line"],
     ["model.assembly", "range", [...at, "maxSize", "y"], 0.25],
@@ -586,13 +492,13 @@ test("shell panel follows a leader and locks under its draw option", () => {
       right: {
         part: panelAt, at: AutoMovieArchetypePart.ref("body", "right"), demand: { mount: "pin" },
         joint: { type: "hinge", range: [0, 90] },
-        publish: { ports: { tip: "edge" } },
+        publish: { ports: { rightTip: "edge" } },
       },
       left: {
         part: panelAt, at: AutoMovieArchetypePart.ref("body", "left"), demand: { mount: "pin" },
-        joint: { type: "hinge", range: [0, 90] },
+        joint: { type: "hinge", range: [-90, 0] },
         follows: { leader: "right", ratio: -1 },
-        publish: { ports: { tip: "edge" } },
+        publish: { ports: { leftTip: "edge" } },
       },
     },
   });

@@ -66,7 +66,7 @@ test("places the sabre's grip, shoulder edge and cap at independently supplied s
     }),
   }, ({ site }) => {
     assertTriple(site("sabre", "grip").at, [0, 0.09, 0], "grip");
-    assertTriple(site("sabre", "edge").at, [0, 0.74, 0.0115], "edge");
+    assertTriple(site("sabre", "edge").at, [0, 0.74, 0.0120625], "edge");
     assertTriple(site("sabre", "tip").at, [0, 1.12, 0], "cap");
   }));
 
@@ -83,5 +83,5 @@ test("keeps the hand clear of the bow and the striking edge above the binding", 
   }, ({ site, extent }) => {
     assert.ok(Math.abs(extent("bow").max.z - 0.09) < 1e-5);
     assertTriple(site("bow", "grip").at, [0, 0.1, 0], "grip");
-    assertTriple(site("bound", "edge").at, [0, 1, 0.021], "edge");
+    assertTriple(site("bound", "edge").at, [0, 1, 0.021445859872611463], "edge");
   }));

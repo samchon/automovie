@@ -61,7 +61,10 @@ test("lifts stacked panels and handle around the overhead bend while fixing pass
       }
       const top = door.port(`panel${panels - 1}`, { lift: 2.3 });
       assertTriple(top.out, [0, 1, 0], "outside face looks up under the ceiling");
-      assertNear(top.at[1], params.height + radius + params.thickness, "outside face at the track crown");
+      assert.ok(
+        Math.abs(top.at[1] - (params.height + radius + params.thickness)) <= 1e-6,
+        `outside face at the track crown: ${top.at[1]} instead of ${params.height + radius + params.thickness}`,
+      );
       assert.ok(top.at[2] < -1.5);
     });
   }

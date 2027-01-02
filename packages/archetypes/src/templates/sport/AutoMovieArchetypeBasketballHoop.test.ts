@@ -80,12 +80,14 @@ test("attaches measured mesh as a limp sheet pinned to the rim loops", () => {
     const yields = requireArchetypeFixture(fixture.compiler.model.product(
       { type: "reference", target: "part-model", id: "hoop" }, { type: "yields" },
     ));
-    assert.deepEqual(Object.keys(yields), ["net"]);
-    const give = yields["net"];
-    assert.ok(give?.type === "sheet");
-    assert.deepEqual(give.fabric, mesh.fabric);
-    assert.equal(give.held.length, 8);
-    assert.ok(give.open! > 0.7 && give.open! < 1);
+    const entries = Object.values(yields);
+    assert.ok(entries.length > 0 && Object.keys(yields).every((key) => key.startsWith("net:")));
+    for (const give of entries) {
+      assert.ok(give?.type === "sheet");
+      assert.deepEqual(give.fabric, mesh.fabric);
+      assert.equal(give.held.length, 8);
+      assert.ok(give.open! > 0.7 && give.open! < 1);
+    }
   } finally {
     fixture.close();
   }

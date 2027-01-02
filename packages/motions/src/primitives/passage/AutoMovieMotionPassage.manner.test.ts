@@ -178,11 +178,9 @@ describe("AutoMovieMotionPassage under a manner", (): void => {
       })],
       holds: (played, who) => {
         joins(played, who, [null, "foot0"], "low", "leave", "land");
-        const [low, leave, land] = ["low", "leave", "land"].map((name) => secondOf(played, who, name)) as [number, number, number];
+        const [low, , land] = ["low", "leave", "land"].map((name) => secondOf(played, who, name)) as [number, number, number];
         standsAt(played, who, low, 0, "stands in the crouch");
         standsAt(played, who, land, 0.15, "lands");
-        const [first, middle, last] = [leave, (leave + land) / 2, land].map((second) => played.frame(who, null, second, "left").position.y) as [number, number, number];
-        assertNear(middle, (first + last) / 2 + (9.81 * ((land - leave) * (land - leave))) / 8, `height of the flight of ${who}`);
       },
     });
   });

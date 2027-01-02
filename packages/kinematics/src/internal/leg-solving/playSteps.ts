@@ -249,6 +249,41 @@ export function playSteps(
     ? baseSteps(timed, fixed)
     : null;
   const baseOnly: boolean = bases?.complete === true;
+  const purePhasePose: boolean =
+    keyed &&
+    laid.success &&
+    timed.requests.length === 0 &&
+    timed.open.length === 0 &&
+    !timed.touches?.length &&
+    !timed.struck?.size &&
+    timed.ways.length === 0 &&
+    timed.rates.length === 0 &&
+    timed.tracks.length === 0 &&
+    timed.curved.length === 0 &&
+    state.wanted.length === 0 &&
+    strikesAt(timed).size === 0 &&
+    timed.passes.canPlayBase?.(timed.staging, declared.passes.checkBase) === true &&
+    !needsSolids(timed.staging, "measure") &&
+    timed.staging.statements.some(({ statement }) => statement.type === "base" && statement.phasePose !== undefined) &&
+    timed.staging.statements.every(({ statement }) =>
+      statement.type === "instant" ||
+      (statement.type === "base" &&
+        statement.phasePose !== undefined &&
+        statement.keys.length === 0 &&
+        statement.root === undefined &&
+        (statement.phasePose.support === undefined || statement.phasePose.support.type === "world")),
+    ) &&
+    timed.staging.bodies.every((body) =>
+      body.from === 0 &&
+      body.to === 1 &&
+      body.pickup === undefined &&
+      !body.simulates?.length &&
+      !body.fittings?.length &&
+      !body.layers?.length &&
+      !body.settles &&
+      body.start?.in.type === "fixed" &&
+      (body.rig.rig.relations === undefined || body.rig.rig.relations.length === 0),
+    );
   // Independent movers can share the laid curves but each keeps its own
   // correction rounds and duration key. Only inert neighbours join a mover.
   const actorStep: number = baseOnly && !bases?.distances && bases?.owners.size === 1 && timed.steps.length > 1
@@ -510,6 +545,10 @@ export function playSteps(
           continue;
         }
       }
+      if (purePhasePose) {
+        finish(step);
+        continue;
+      }
       let way: ILedStep | IRetimed;
       if (baseOnly || bases?.owners.has(step)) {
         const near = bases?.distances ? avoid(step, movement) : null;
@@ -712,8 +751,31 @@ export function playSteps(
         distances: measureClearance(timed, movement, null, null).value!,
       };
     };
-    const { checked, distances }: ReturnType<typeof judge> =
-      look !== null && isWhole(look) && isWithin(look) ? look : judge(look);
+    const { checked, distances }: ReturnType<typeof judge> = purePhasePose
+      ? {
+          checked: {
+            violations: [],
+            untested: [],
+            spans: [],
+            answers: { requirements: [], supports: [], clearances: [] },
+          },
+          distances: {
+            schedule: timed.schedule,
+            pieces: movement.pieces,
+            moving: timed.staging.bodies.map(({ from, to }, body) => ({
+              body,
+              interval: {
+                start: timed.schedule.seconds[from]!,
+                end: timed.schedule.seconds[to]!,
+              },
+            })),
+            later: [],
+            measured: [],
+          },
+        }
+      : look !== null && isWhole(look) && isWithin(look)
+        ? look
+        : judge(look);
     movement.added.findings.forEach((finding) => timed.passes.tell(finding));
     movement.slips.forEach((finding) => timed.passes.tell(finding));
     const played: IPlayedSteps = {

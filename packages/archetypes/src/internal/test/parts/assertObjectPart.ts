@@ -88,14 +88,9 @@ export function assertObjectPart(
         fixture.compiler.model.product({ type: "reference", target: "part-model", id }, { type: "affordances" }),
       );
       for (const name of names) {
-        const [x, y, z] = declaredSites.has(name)
-          ? fixture.port(id, `site:${name}`).at
-          : (() => {
-              const found = affordances.find((site) => site.id === name);
-              assert.ok(found, name);
-              const { translation } = found.frame;
-              return [translation.x, translation.y, translation.z] as const;
-            })();
+        const found = affordances.find((site) => site.id === name);
+        assert.ok(found, name);
+        const { x, y, z } = found.frame.translation;
         assert.ok(
           x >= min.x - SITE_REACH &&
             x <= max.x + SITE_REACH &&

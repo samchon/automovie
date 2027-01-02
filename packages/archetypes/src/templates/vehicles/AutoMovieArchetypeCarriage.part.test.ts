@@ -36,12 +36,12 @@ test("Carriage supports catalog models", () => {
   }
 });
 
-test("Carriage responds to length and binds symbolic length", () => {
+test("Carriage responds to width and binds symbolic width", () => {
   const base = read(AutoMovieArchetypeCarriage.part());
-  const numeric = read(AutoMovieArchetypeCarriage.part({ length: 2.5 }));
+  const numeric = read(AutoMovieArchetypeCarriage.part({ width: 2.2 }));
   const symbolic = read(AutoMovieArchetypePart.use(
-    AutoMovieArchetypeCarriage.part({ length: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 2.5 } } },
+    AutoMovieArchetypeCarriage.part({ width: { dimension: "outer" } }),
+    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 2.2 } } },
   ));
   const delta = Math.abs(base.bounds!.size.x - numeric.bounds!.size.x)
     + Math.abs(base.bounds!.size.y - numeric.bounds!.size.y)

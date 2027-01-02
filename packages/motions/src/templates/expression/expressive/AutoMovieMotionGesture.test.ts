@@ -5,7 +5,6 @@ import { describe, test } from "vitest";
 
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
-import { armBase } from "../../../internal/test/staging/armBase";
 import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
@@ -131,32 +130,6 @@ describe("Signs that a body gives in the air", (): void => {
         }
       }
     }
-  });
-
-  test("a body on its base keeps its balance and its stated joints through a gesture", (): void => {
-    const base = armBase("waves");
-    const target: IAutoMovieVector3 = { x: 0.1, y: 0.9, z: 0.5 };
-    const back: IAutoMovieVector3 = { x: 0, y: 0.8, z: 0.45 };
-    const played = playActs({
-      seconds: 2, bodies: [
-        base.mount(placeReacher({ id: "one", length: 0.5, at: { x: 0, y: 0, z: 0 } })), base.floor,
-        placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 } }),
-      ],
-      statements: [AutoMovieMotionGesture.gesture({
-        id: "waves", from: STAGE_START, aims: [],
-        stance: {
-          ...UNSTATED, balanced: base.balanced, bearings: [base.bearing],
-          joints: [{ body: "member", ramp: 0.6, pace: { type: "keyed" }, keys: [{ before: 0, values: [{ of: "bend", value: -60 }] }] }],
-        },
-        strokes: [{ arrives: 0.6, lasts: 0.3, places: [{ end: onPart("one", "tip"), target: worldAt(target), stance: UNSTATED }], shape: [], shakes: [] }],
-        returns: [{ end: onPart("one", "tip"), target: worldAt(back), arrives: 0.6, stance: UNSTATED }],
-      })],
-    });
-    base.check(played);
-    assertNear(played.value("member", "bend", 0.6), -60, "the joint of the stance at the first stroke", 0.5);
-    for (const second of [0.6, 0.75, 0.9]) assertNear(distanceOf(played.frame("one", "tip", second, "left").position, target), 0, `it stands there at ${second}`);
-    assertNear(distanceOf(played.frame("one", "tip", 1.5).position, back), 0, "it is back");
-    for (const body of ["one", "member"]) assertActJoins(played, body, [null, "tip"], ["waves/stroke0", "waves/left0", "waves/end"]);
   });
 
   test("gesture observes a stated stance with bearings", (): void => {

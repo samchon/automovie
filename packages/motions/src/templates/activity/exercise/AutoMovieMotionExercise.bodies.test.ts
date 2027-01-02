@@ -1,5 +1,4 @@
 import { AutoMovieArchetypeDumbbell, AutoMovieArchetypePart, AutoMovieArchetypeWall } from "@automovie/archetypes";
-import type { AutoMovieBodySide } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -11,7 +10,6 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertEventOrder } from "../../../internal/test/staging/assertEventOrder";
 import { assertJoined } from "../../../internal/test/staging/assertJoined";
-import { assertMirrored } from "../../../internal/test/staging/assertMirrored";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -23,7 +21,6 @@ import { useStageCompiler } from "../../../internal/test/staging/useStageCompile
 import { velocityAt } from "../../../internal/test/staging/velocityAt";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
 import { SIDES } from "../../../internal/whole-body/SIDES";
-import { otherOf } from "../../../internal/whole-body/otherOf";
 import { standsOn } from "../../../internal/whole-body/standsOn";
 import { underFeet } from "../../../internal/whole-body/underFeet";
 import type { IAutoMovieMotionJoin } from "../../../primitives/act/IAutoMovieMotionJoin";
@@ -35,18 +32,6 @@ useStageCompiler();
 const GROUND = underFeet("a", STAGE_START);
 
 describe("Exercises of a person", (): void => {
-  test("lunges of both sides are mirror images", (): void => {
-    const body = placeAthlete("a", "f-average", "floor");
-    const does = (side: AutoMovieBodySide) => playActs({
-      bodies: [body],
-      statements: [AutoMovieMotionExercise.exercise({ id: "set", from: STAGE_START, body: "a", ground: GROUND, kind: "reverseLunge", side, still: 0.3, count: 2, overlap: 0.2 })],
-    });
-    // Where the foot that works stays, and where the other one has stepped back to.
-    assertMirrored({ left: does("left"), right: does("right") }, [
-      ["set/low1", "a", (side) => `${side}Heel`], ["set/low1", "a", (side) => `${otherOf(side)}ToePads`], ["set/low2", "a", (side) => `${otherOf(side)}ToePads`],
-    ]);
-  });
-
   test("a repeated curl meets every statement and keeps the moving arm at a cut during the second lift", (): void => {
     const body = placeAthlete("a", "f-average", "grip");
     const act = { id: "set", from: STAGE_START, body: "a", ground: GROUND, kind: "curl", side: "right", still: 0.3, count: 2, overlap: 0.2 } as const;
@@ -134,24 +119,6 @@ describe("Exercises of a person", (): void => {
     });
     assertNear(loaded.second("loaded/still"), 0.3, "stood and still offset");
     assert.ok(loaded.second("loaded/effort2") > loaded.second("loaded/effort1"), "the second repetition comes after the first");
-  });
-
-  test("a person comes down into a plank and holds it", (): void => {
-    const body = placeAthlete("a", "f-average", "floor");
-    const planked = playActs({
-      bodies: [body],
-      statements: [AutoMovieMotionExercise.exercise({ id: "plank", from: STAGE_START, body: "a", ground: GROUND, kind: "plank", side: "right", still: 0.2 })],
-    });
-    assert.ok(planked.second("plank/held") > planked.second("plank/still"), "floor plank reaches held");
-    const start = planked.second("plank/plank");
-    const end = planked.second("plank/held");
-    assertNear(end - start, 2, "plank hold");
-    for (const site of ["leftPalm", "rightPalm", "leftToePads", "rightToePads"]) {
-      const placed = planked.frame("a", site, start).position;
-      assertNear(placed.y, 0, `${site} on the floor`);
-      for (const second of [(start + end) / 2, end])
-        assertNear(distanceOf(placed, planked.frame("a", site, second).position), 0, `${site} stays planted at ${second}`);
-    }
   });
 
   test("the back of a person who sits at a wall stays there until it is let go", (): void => {

@@ -57,6 +57,16 @@ export interface IStore {
   /** Objects proven to have no collection or buffer slots on this request. Never a proof about their contents. */
   ordinarySlots?: WeakSet<object>;
 
+  /** Request-scoped digests or encoded slices of immutable/projected subtrees already encoded during this request. */
+  activeEncodedParts?: Map<object, { readonly digest: string | null; readonly bytes?: Uint8Array }>;
+
+  /**
+   * Compiler-internal engine subtrees (e.g. Kinematics playback plans) composed solely of
+   * standard plain objects, arrays, Maps, Sets, and typed arrays with no accessors, symbols,
+   * or masked prototypes. Still checked for escaped handles and honest byte accounting.
+   */
+  trustedPlain?: WeakSet<object>;
+
   /** Session-scoped provider and generator installation token for shared-store partitioning. */
   readonly installation: string;
 

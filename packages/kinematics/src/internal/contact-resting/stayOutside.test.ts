@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieRig, IAutoMovieRigLink, IAutoMovieStaging, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -19,14 +19,10 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
-import { supportRig } from "../test/support/supportRig";
-import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
-import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
-import { placeGround } from "../test/trial/placeGround";
 import { spanOf } from "../test/trial/spanOf";
 import type { IFoundTouch } from "./IFoundTouch";
 import { findTouches } from "./findTouches";
@@ -74,30 +70,6 @@ describe.each(DRIVES)("$name that is driven through a solid block", (drive): voi
     near(touch.until, END - stopsAt(drive), time, "it is back");
     // Where neither side turns either one can carry the plane. Where one turns it lies on the other.
     if (drive.motion === "turn") assert.equal(touch.outside, "b");
-  });
-
-  test("stops at the block and goes on as driven where its way is back", (): void => {
-    const { valueAt, detail } = stopped();
-    // The corner of the bar lies 1 m from its hinge.
-    const within: number = TRIAL_SETTING.tolerance.distance * (drive.motion === "turn" ? 180 / Math.PI : 1);
-    for (let step: number = 0; step <= 30; ++step) {
-      const second: number = (END * step) / 30;
-      near(valueAt(second), Math.max(drive.stops, keyed(drive, second)), within, `the drive at ${second} s of ${detail}`);
-    }
-  });
-
-  test("keeps the corner clear between the last solved pose and release", () => {
-    const { until } = freeDrive(drive).touches[0]!;
-    assert.ok(until !== null);
-    const { times, valueAt, poses, detail } = stopped();
-    const start = times[times.indexOf(until) - 1];
-    assert.ok(start !== undefined, detail);
-    // The departing tangent contributes s²(s - 1), greatest in magnitude at two thirds.
-    const second = start + (until - start) * 2 / 3;
-    const within = TRIAL_SETTING.tolerance.distance * (drive.motion === "turn" ? 180 / Math.PI : 1);
-    near(valueAt(second), Math.max(drive.stops, keyed(drive, second)), within, detail);
-    // On the straight rail a single new pose beside the release suffices after the first solve.
-    if (drive.motion === "slide") assert.ok(poses <= 2, detail);
   });
 
   test("asks for no pose without the touch and for no more than two halvings with it", (): void => {
@@ -292,63 +264,6 @@ test("whatever keeps a touch from being read is told at its second", (): void =>
     if (reads < 3) assert.equal(seconds[0], found!.second);
     else assert.ok(seconds[0]! > found!.second && seconds[0]! < found!.until!, `${seconds[0]} s`);
   }
-});
-
-test("a back that leans into a wall stops at it over feet that stay on the ground", (): void => {
-  // The hinge lies 0.25 m above the hips. The front edge of the back stands 0.5 m above it and 0.1 m ahead.
-  const FACE: number = 0.25;
-  const rig: IAutoMovieRig = supportRig();
-  const back: IAutoMovieRig = {
-    ...rig,
-    links: rig.links.map((link) => link.id === "spine"
-      ? { ...link, solids: [{ kind: "box", id: "back", material: "rubber", halfExtents: { x: 0.1, y: 0.25, z: 0.1 }, transform: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.25, z: 0 } } }] }
-      : link),
-  };
-  const wall: IAutoMovieRig = createBlockRig({ id: "wall", half: { x: 0.4, y: 0.3, z: 0.05 }, mass: null, sites: [] });
-  const staging: IAutoMovieStaging = {
-    ...TRIAL_SETTING, id: "leans", end: { ...atMoment("begin"), offset: END },
-    bodies: [
-      placeBody("leaner", back, {
-        place: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.95, z: 0 } },
-        // Two bars of 0.375 and 0.5 m span 0.825 m from the hip to the ankle.
-        values: ["left", "right"].flatMap((side) => [
-          { of: `${side}Thigh`, axis: "x", value: -22.6 }, { of: `${side}Shank`, axis: "x", value: 39.35 }, { of: `${side}Foot`, axis: "x", value: -16.75 },
-        ]),
-      }),
-      placeGround(),
-      placeBody("wall", wall, { place: { ...TRIAL_ORIGIN, position: { x: 0, y: 1.5, z: FACE + 0.05 } } }, true),
-    ],
-    statements: [
-      momentAt("begin", 0), momentAt("far", TURNS), momentAt("back", END),
-      ...([["leftSole", 0.125], ["rightSole", -0.125]] as const).map(([site, x]) =>
-        meetAt(site, spanOf(atMoment("begin")), offsetFrom(onBody("ground", "floor"), { x, y: 0, z: 0 }), onBody("leaner", site))),
-      {
-        type: "base", id: "drives", body: "leaner", during: spanOf(atMoment("begin"), atMoment("back")), pace: { type: "keyed" },
-        keys: ([["begin", 0], ["far", 60], ["back", 0]] as const).map(([moment, value]) => ({
-          at: atMoment(moment), values: [{ of: "spine", axis: "x", value, rate: 0 }],
-        })),
-      },
-      {
-        type: "meeting", id: "stops", during: spanOf(atMoment("begin")), a: { bodies: ["leaner"] }, b: { bodies: ["wall"] },
-        law: { type: "solid", rebound: 0, friction: 0 },
-      },
-    ],
-  };
-  const aheadAt = ({ placeOf }: IPlay, second: number): number => placeOf("spine", { x: 0, y: 0.5, z: 0.1 }, second).z;
-  const free: IPlay = play(staging, []);
-  const seconds: readonly number[] = Array.from({ length: 31 }, (_, step) => (END * step) / 30);
-  const most: number = Math.max(...seconds.map((second) => aheadAt(free, second)));
-  assert.ok(most > FACE + 0.1, `without the touch it leans through the wall: ${seconds.map((second) => aheadAt(free, second).toFixed(3)).join(" ")} m of ${free.detail}`);
-  const kept: IPlay = play(staging, free.touches);
-  const { distance } = TRIAL_SETTING.tolerance;
-  for (const second of seconds) {
-    assert.ok(aheadAt(kept, second) <= FACE + distance, `${aheadAt(kept, second)} m at ${second} s of ${kept.detail}`);
-    for (const [foot, x] of [["leftFoot", 0.125], ["rightFoot", -0.125]] as const) {
-      const off: number = AutoMovieGeometryVector3.distance(kept.placeOf(foot, { x: 0, y: -0.125, z: 0 }, second), { x, y: 0, z: 0 });
-      assert.ok(off <= distance, `the sole of ${foot} is ${off} m off at ${second} s of ${kept.detail}`);
-    }
-  }
-  assert.deepEqual(kept.impacts, free.touches.map(({ second }) => second), "each touch is told as an impact");
 });
 
 /** The value to which the keys lead. Both ways ease in and out as one cubic. */

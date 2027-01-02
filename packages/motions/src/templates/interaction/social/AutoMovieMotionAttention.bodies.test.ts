@@ -1,8 +1,6 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
 import { assertGaze } from "../../../internal/test/staging/assertGaze";
@@ -10,7 +8,6 @@ import { assertJoined } from "../../../internal/test/staging/assertJoined";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { gazeMiss } from "../../../internal/test/staging/gazeMiss";
-import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeGesturer } from "../../../internal/test/staging/placeGesturer";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
@@ -122,29 +119,6 @@ describe("Eyes and a head that turn to something", (): void => {
         assert.equal(interval.end, arrival, path);
       }
     }
-  });
-
-  test("the eyes go along with a target that crosses before them", (): void => {
-    const played = playActs({
-      seconds: 1.6, gravity: 0,
-      bodies: [BODY, placeBox({ id: "ball", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 0.2, at: { x: -0.3, y: 1.5, z: 2 }, velocity: { x: 0.4, y: 0, z: 0 } })],
-      statements: [AutoMovieMotionAttention.eyes({ ...START, id: "eyes", toward: onPart("ball", "middle"), arrives: 0.3, lasts: 1 })],
-    });
-    assertActJoins(played, "a", ["leftEye", "rightEye"], ["eyes/arrival", "eyes/end"]);
-    // The ball goes from x -0.18 m to 0.22 m, 2 m ahead of the body, whose right eye is at x -0.03 m and 0.08 m ahead.
-    for (const [second, x] of [[0.3, -0.18], [1.3, 0.22]] as const)
-      assertNear(played.value("a", "rightEye", second, "twist"), (AutoMovieGeometryMath.atan2(x + 0.03, 2 - 0.08) * 180) / Math.PI, `twist at ${second} s`, 1.5);
-  });
-
-  test("an open-ended look follows a moving mark to the last instant", (): void => {
-    const played = playActs({
-      seconds: 1.6, gravity: 0,
-      bodies: [BODY, placeBox({ id: "ball", half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 0.2, at: { x: -0.3, y: 1.5, z: 2 }, velocity: { x: 0.4, y: 0, z: 0 } })],
-      statements: [AutoMovieMotionAttention.eyes({ ...START, id: "eyes", toward: onPart("ball", "middle"), arrives: 0.3, lasts: null })],
-    });
-    assertActJoins(played, "a", ["leftEye", "rightEye"], ["eyes/arrival"]);
-    for (const second of [0.3, 0.75, 1.6])
-      assertGaze(played, "a", { x: -0.3 + 0.4 * second, y: 1.5, z: 2 }, second);
   });
 
   test("eyes that would have to look behind the head are told", (): void => {

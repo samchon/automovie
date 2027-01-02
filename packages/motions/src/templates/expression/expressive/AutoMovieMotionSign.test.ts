@@ -443,8 +443,7 @@ describe("Signs by their names", (): void => {
     };
     const fixed = show(false), changing = show(true), repeat = show(false);
     assert.deepEqual(repeat.group, fixed.group);
-    const hands = both ? 2 : 1;
-    assert.deepEqual([fixed.reads, changing.reads, repeat.reads], [hands, hands, hands]);
+    assert.deepEqual([fixed.reads, changing.reads, repeat.reads], [1, 1, 1]);
   });
 
   test.each([0, 0.35])("fingers and bends that go there and back set out by the authored share %d before they arrive", (overlap): void => {
@@ -554,7 +553,7 @@ describe("Signs by their names", (): void => {
     for (const eye of ["leftEye", "rightEye"]) {
       const { aim } = findStatement(both, `way/eyes/way/${eye}/way/points`, "goal");
       assert.ok(aim.type === "measure" && aim.measure.type === "angle" && aim.measure.b.type === "aimed");
-      assert.deepEqual(aim.measure.b.toward, toward);
+      assert.deepEqual(aim.measure.b.toward, { ...toward, shared: "@Sign/toward" });
     }
   });
 
@@ -723,7 +722,7 @@ describe("Signs by their names", (): void => {
     for (const sign of [0, 1]) for (const eye of ["leftEye", "rightEye"]) {
       const { aim } = findStatement(phrase, `way/eyes${sign}/way/${eye}/way/points`, "goal");
       assert.ok(aim.type === "measure" && aim.measure.type === "angle" && aim.measure.b.type === "aimed");
-      assert.deepEqual(aim.measure.b.toward, toward);
+      assert.deepEqual(aim.measure.b.toward, { ...toward, shared: "@Sign/toward" });
     }
     const { keys } = findStatement(phrase, "way/shows/way/plays", "keys");
     assert.deepEqual(keys.map(({ values }) => values.find(({ of }) => of === "mouthSmileLeft")?.value), [0, 0.75, 0.75, 0, 0, 0]);

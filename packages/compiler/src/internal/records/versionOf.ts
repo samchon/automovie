@@ -15,7 +15,11 @@ import { indexParts } from "./indexParts";
  * When `store` is supplied, kept answers resolve their cached content version
  * in O(1) without re-encoding.
  */
-export function versionOf(value: unknown, store?: IStore): string {
+export function versionOf(
+  value: unknown,
+  store?: IStore,
+  projected?: Pick<ReadonlySet<object>, "has">,
+): string {
   store?.activeTrial?.debit("operations");
   if (value === null) return "null";
   switch (typeof value) {
@@ -39,10 +43,53 @@ export function versionOf(value: unknown, store?: IStore): string {
       if (store !== undefined) {
         const kept: IKept | undefined = store.kept.get(value);
         if (kept !== undefined) return kept.version;
-        const { bytes } = AutoMovieGeometryPlainContentOperations.encodePlainContent(value, store.handles, {
-          get: (item) => partOf(store, item),
+        const reuseParts: boolean = !store.activeTrial && store.requests > 0;
+        if (reuseParts) {
+          const cached = store.activeEncodedParts?.get(value);
+          if (cached !== undefined) {
+            if (cached.digest !== null) return `content:${cached.digest}`;
+            if (cached.bytes !== undefined) return `content:${digestVersion(cached.bytes, store)}`;
+          }
+        }
+        const { bytes, parts } = AutoMovieGeometryPlainContentOperations.encodePlainContent(value, store.handles, {
+          get: (item) => partOf(store, item) ?? (reuseParts ? store.activeEncodedParts?.get(item) : undefined),
         }, store.activeTrial);
-        return `content:${digestVersion(bytes, store)}`;
+        const digest: string = digestVersion(bytes, store);
+        if (reuseParts) {
+          let table = store.activeEncodedParts;
+          for (let i: number = 0; i < parts.length; ++i) {
+            const part = parts[i]!;
+            if (projected?.has(part.item) || store.immutable.has(part.item)) {
+              if (table === undefined) {
+                table = new Map();
+                store.activeEncodedParts = table;
+              }
+              if (!table.has(part.item)) {
+                table.set(
+                  part.item,
+                  part.digest !== null
+                    ? { digest: part.digest }
+                    : { digest: null, bytes: bytes.slice(part.start, part.end) },
+                );
+              }
+            }
+          }
+          if (projected?.has(value) || store.immutable.has(value)) {
+            if (table === undefined) {
+              table = new Map();
+              store.activeEncodedParts = table;
+            }
+            if (!table.has(value)) {
+              table.set(
+                value,
+                bytes.length >= AutoMovieGeometryPlainContentOperations.PLAIN_LARGE
+                  ? { digest }
+                  : { digest: null, bytes: bytes.slice() },
+              );
+            }
+          }
+        }
+        return `content:${digest}`;
       }
       const { bytes } = AutoMovieGeometryPlainContentOperations.encodePlainContent(value);
       return `content:${AutoMovieGeometryPicture.digestAutoMovieBytes(bytes)}`;

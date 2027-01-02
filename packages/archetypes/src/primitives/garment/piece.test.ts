@@ -536,8 +536,8 @@ it("hangs a pocket bag behind a symbolic slit and reports a missing upper lip", 
   });
   const pocket: AutoMovieArchetypeGarmentPiece.IPocket = {
     id: "pocket",
-    mouth: [{ x: 0.06, y: 0.13 }, { x: 0.14, y: 0.13 }],
-    corners: [{ x: 0.14, y: 0.04 }, { x: 0.06, y: 0.04 }],
+    mouth: [{ x: 0.14, y: 0.13 }, { x: 0.06, y: 0.13 }],
+    corners: [{ x: 0.06, y: 0.04 }, { x: 0.14, y: 0.04 }],
     depth: 0.09,
     allowance: 0.005,
     gap: 0.02,
@@ -966,7 +966,7 @@ describe("patch constructions", () => {
       }),
     ]));
     assert.ok(!star.success && star.errors.some((e) => e.path.includes("badge.inner")));
-    for (const tips of [4.5, 2, 2 ** 32]) {
+    for (const tips of [4.5, 2, Math.pow(2, 32)]) {
       const patch = AutoMovieArchetypeGarmentPiece.patch({
         ...base,
         shape: { type: "star", radius: 0.05, inner: 0.02, tips },
@@ -1148,10 +1148,10 @@ describe("wrap courses", () => {
 
   it("requires length outside the lap and a whole number of courses", () => {
     const bad = cutGarment(draftGarmentForTest("bad", 0.3, [
-      AutoMovieArchetypeGarmentPiece.wrap({ ...towel, overlap: 0.9 }),
+      AutoMovieArchetypeGarmentPiece.wrap({ ...towel, fastening: "button", overlap: 0.9 }),
     ]));
     assert.ok(!bad.success && bad.errors.some((e) => e.path.includes("towel.overlap")));
-    for (const courses of [1.5, 0, 2 ** 32]) {
+    for (const courses of [1.5, 0, Math.pow(2, 32)]) {
       const draft = draftGarmentForTest("stack", 0.2, [
         AutoMovieArchetypeGarmentPiece.wrap({
           ...towel,

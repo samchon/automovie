@@ -33,11 +33,11 @@ test("PullingBoat supports custom thwarts count and oars:none", () => {
 
 test("PullingBoat responds to length and binds symbolic length from its enclosing draw", () => {
   const base = read(AutoMovieArchetypePullingBoat.part());
-  const numeric = read(AutoMovieArchetypePullingBoat.part({ length: 5 }));
+  const numeric = read(AutoMovieArchetypePullingBoat.part({ length: 10 }));
   assert.ok(Math.abs(numeric.bounds!.size.z - base.bounds!.size.z) > 1e-6, "bounds change");
   const symbolic = read(
     AutoMovieArchetypePart.use(AutoMovieArchetypePullingBoat.part({ length: { dimension: "outer" } }), {
-      draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 5 } },
+      draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 10 } },
     }),
   );
   for (const axis of ["x", "y", "z"] as const) {

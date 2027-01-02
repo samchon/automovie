@@ -8,6 +8,6 @@ test("declares both lighter models grounded on the origin", () => {
     const part = AutoMovieArchetypeLighter.part({ model });
     assert.equal(part.type, "assembly");
     assert.equal(part.base, "rig");
-    assert.ok(part.uses.body && part.joins.rest && part.ports?.base);
+    assert.ok(part.uses.body && part.joins.body && part.ports?.base);
   }
 });

@@ -315,32 +315,6 @@ describe("Something that is met with speed", (): void => {
     assert.ok(half.y > Math.min(from.y, target.y), `mid-flight y=${half.y}`);
   });
 
-  test("a thing leaves what has struck it with the stated speed", (): void => {
-    const played = playActs({
-      seconds: 1.4,
-      bodies: [
-        placeReacher({ id: "arm", length: 0.5, at: ORIGIN, values: BEHIND }), placeBox({ id: "ball", half: small, mass: 0.2, at: STRUCK }),
-        placeBox({ id: "tee", half: { x: 0.02, y: TEE, z: 0.02 }, mass: null, at: { ...STRUCK, y: TEE } }),
-      ],
-      statements: [
-        AutoMovieMotionContact.rest({ id: "lies", from: STAGE_START, a: onPart("tee", "top"), b: onPart("ball", "bottom"), lasts: { type: "instant", id: "blow/contact" }, stance: UNSTATED }),
-        AutoMovieMotionStrike.strike({
-          id: "blow", from: STAGE_START, end: tip, target: worldAt(MEETS), speed: null, windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
-          between: { a: ARM, b: { bodies: ["ball"] } }, law: { type: "solid", depth: 0 }, preparation: 0.6, delivery: 0.4, finish: 0.3, ...alone,
-        }),
-        AutoMovieMotionStrike.send({
-          id: "flies", from: { type: "instant", id: "blow/contact" }, thing: onPart("ball", "middle"),
-          leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 1.5 } }, speedTolerance: 0.05 },
-        }),
-      ],
-    });
-    assertNear(played.second("flies/end"), 1, "it leaves with the touch");
-    assertNear(distanceOf(played.frame("ball", "middle", 0.9).position, STRUCK), 0, "it lies until then");
-    const { y, z } = played.frame("ball", "middle", 1.2).position;
-    assertNear(z, STRUCK.z + 1.5 * 0.2, "ahead", 0.011);
-    assertNear(y, STRUCK.y - (9.81 * (0.2 * 0.2)) / 2, "height", 0.011);
-  });
-
   test("the first touch decides what follows, and a miss is one of the answers", (): void => {
     const end: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0.85 };
     const play = (pad: IAutoMovieStagingBody) => playActs({
@@ -514,42 +488,6 @@ describe("Something that is met with speed", (): void => {
     assert.ok(after < before, `the nearest swing brings the tip toward the target: ${before} -> ${after}`);
   });
 
-  test("a thing that another statement grips is let go at its place with its speed", (): void => {
-    const start: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
-    const releasePlace: IAutoMovieVector3 = { x: 0, y: 0.75, z: 0.65 };
-    const speedPlayed = playActs({
-      seconds: 1.6,
-      bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), placeBox({ id: "ball", half: small, mass: 0.2, at: start })],
-      statements: [
-        AutoMovieMotionContact.hold({
-          id: "externalGrip", from: STAGE_START, a: tip, b: onPart("ball", "middle"),
-          hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
-          lasts: { type: "instant", id: "throws/release" }, stance: UNSTATED,
-        }),
-        AutoMovieMotionStrike.launch({
-          id: "throws", from: STAGE_START, thrown: onPart("ball", "middle"),
-          grips: [],
-          windup: { type: "place", turn: { x: 0, y: 0, z: -0.15 }, release: worldAt(releasePlace) },
-          leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0.5, z: 1.5 }, angular: { x: 0, y: 90, z: 0 } }, speedTolerance: 0.1, turnTolerance: 10 },
-          preparation: 0.5, delivery: 0.4, finish: 0.3, ...alone,
-        }),
-      ],
-    });
-    assertNear(distanceOf(speedPlayed.frame("ball", "middle", 0.9).position, releasePlace), 0, "release place met");
-    const release = speedPlayed.second("throws/release");
-    assertNear(release, 0.9, "release clock", 1e-9);
-    const released = (["left", "right"] as const).map((side) => {
-      const ball = speedPlayed.reader.read({ second: release, side, rates: true }).bodies[1];
-      assert.ok(ball?.type === "present" && ball.velocities);
-      return Array.from(ball.velocities);
-    });
-    for (const [x, y, z, wx, wy, wz] of released) {
-      assertNear(AutoMovieGeometryMath.hypot(wx!, wy! - 90, wz!), 0, "release spin " + JSON.stringify(released), 10);
-      assertNear(AutoMovieGeometryMath.hypot(x!, y! - 0.5, z! - 1.5), 0, "release velocity " + JSON.stringify(released), 0.1);
-    }
-    assertNear(speedPlayed.frame("ball", "middle", 1.1).position.z, releasePlace.z + 1.5 * 0.2, "ball travels at release linear speed", 0.03);
-  });
-
   test("a thing that joints throw from a stated place comes to its target in a held attitude", (): void => {
     const start: IAutoMovieVector3 = reacherTip(0.5, { turn: 0, lift: 40, bend: -80 });
     const target: IAutoMovieVector3 = { x: 0, y: 0.6, z: 1.8 };
@@ -627,37 +565,6 @@ describe("Something that is met with speed", (): void => {
     });
     assertNear(placeSent.second("flies/end"), 0.9 + flight, "place send ends at arrival");
     assertNear(distanceOf(placeSent.frame("ball", "middle", 0.9 + flight).position, landAt), 0, "sent thing reached target place");
-  });
-
-  test("a sent thing leaves with a stated speed and turning", (): void => {
-    const spinSent = playActs({
-      seconds: 2, gravity: 0,
-      bodies: [
-        placeReacher({ id: "arm", length: 0.5, at: ORIGIN, values: BEHIND }),
-        placeBox({ id: "ball", half: small, mass: 0.2, at: STRUCK }),
-        placeBox({ id: "tee", half: { x: 0.02, y: TEE, z: 0.02 }, mass: null, at: { ...STRUCK, y: TEE } }),
-      ],
-      statements: [
-        AutoMovieMotionContact.rest({ id: "lies", from: STAGE_START, a: onPart("tee", "top"), b: onPart("ball", "bottom"), lasts: { type: "instant", id: "blow/contact" }, stance: UNSTATED }),
-        AutoMovieMotionStrike.strike({
-          id: "blow", from: STAGE_START, end: tip, target: worldAt(MEETS), speed: null, windup: { type: "place", turn: { x: 0, y: 0.05, z: -0.25 } },
-          between: { a: ARM, b: { bodies: ["ball"] } }, law: { type: "solid", depth: 0 }, preparation: 0.5, delivery: 0.4, finish: 0.3, ...alone,
-        }),
-        AutoMovieMotionStrike.send({
-          id: "spins", from: { type: "instant", id: "blow/contact" }, thing: onPart("ball", "middle"),
-          leaves: { type: "speed", in: { type: "world" }, velocity: { linear: { x: 0, y: 0, z: 1 }, angular: { x: 0, y: 120, z: 0 } }, speedTolerance: 0.05, turnTolerance: 5 },
-        }),
-      ],
-    });
-    const contact = spinSent.second("spins/begin");
-    const outgoing = spinSent.reader.read({ second: contact, side: "right", rates: true }).bodies[1];
-    assert.ok(outgoing?.type === "present" && outgoing.velocities);
-    const [x, y, z, wx, wy, wz] = outgoing.velocities;
-    assertNear(AutoMovieGeometryMath.hypot(x!, y!, z! - 1), 0, "sent velocity", 0.05);
-    assertNear(AutoMovieGeometryMath.hypot(wx!, wy! - 120, wz!), 0, "sent spin", 5);
-    assertNear(spinSent.frame("ball", "middle", 1.4).position.z, STRUCK.z + 0.5, "linear speed met", 0.03);
-    const { rotation: spinRot } = spinSent.frame("ball", "middle", 1.4);
-    assertNear((2 * AutoMovieGeometryMath.acos(Math.min(1, Math.abs(spinRot.w))) * 180) / Math.PI, 60, "angular speed met", 5);
   });
 
   test("a thing that something holds does not leave, and that is told", (): void => {

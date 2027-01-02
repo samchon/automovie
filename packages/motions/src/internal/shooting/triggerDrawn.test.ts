@@ -37,7 +37,7 @@ describe("The finger that draws a trigger", (): void => {
   test.each([
     ["a pistol", { x: 0, y: 0, z: 1 }, () => pistol("weapon")],
     ["a rifle", { x: 0, y: 0, z: 1 }, () => placeModel({ declaration: AutoMovieArchetypePart.model("weapon", AutoMovieArchetypePart.use(AutoMovieArchetypeStagePercussionRifle.part({ cap: true }))), at: ORIGIN, fixed: true })],
-    ["a crossbow", { x: 0, y: -1, z: 0 }, () => crossbow("weapon")],
+    ["a crossbow", { x: 0, y: 0, z: 1 }, () => crossbow("weapon")],
   ] as const)("finds the face of the trigger of %s, which looks at the finger", (_, faces, weapon): void => {
     const { place, toward } = meetsAt(weapon());
     assertNear(distanceOf(toward, { x: place.x + faces.x, y: place.y + faces.y, z: place.z + faces.z }), 0, "the face");

@@ -85,7 +85,7 @@ test("an absent visor station leaves the crown and front contact without substit
   try {
     const outline = [{ turn: 30, reach: 0.8, rise: 0.75 }, { turn: 60, reach: 0.25, rise: 0 }];
     for (const pinch of [-1, 0.5, outline.length, 0x1_0000_0000]) {
-      const choice = { style: "baseballCap", build: { outline, pinch } } as const;
+      const choice = { style: "baseballCap", kg: AutoMovieArchetypeHat.REFERENCE.baseballCap.mass, build: { outline, pinch } } as const;
       const finding = [["pinch", pinch]];
       const kept = ["band", "crownTop", "frontBrim", "wear"];
       const part = buildPart(compiler, AutoMovieArchetypeHat.part(choice));

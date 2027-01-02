@@ -17,7 +17,7 @@ export function readInput(
   // and live optimization hints must all describe the same read.
   const { input } = key;
   const canonical: unknown = query.key ? query.key(input) : input;
-  const version: string = versionOf(canonical, store);
+  const version: string = versionOf(canonical, store, projected);
   const identity = query.identity ? query.identity(input) : version;
   return {
     version,
@@ -27,7 +27,7 @@ export function readInput(
       if (owned.sawAccessor) {
         // A getter can return A for encoding, B for the unit and A again
         // for ownership. A projected key need not contain the unit fields.
-        if (versionOf(owned.key.input, store) !== version ||
+        if (versionOf(owned.key.input, store, projected) !== version ||
             (!query.key && query.identity && query.identity(owned.key.input) !== identity))
           throw new TypeError("Unstable getter changed compiler input while reading");
       }

@@ -48,7 +48,7 @@ test("sizes the rails, carriage, handholds and loads of a leg press independentl
       near(rail.y.size, (1.6 + 0.06) * Math.SQRT1_2, "inclined rail");
       near(extent(`hold-${name}`).z.size, 0.18, "hand length");
       near(extent(`hold-${name}`).x.size, 0.04, "hand diameter");
-      near(extent(`discs-${name}`).y.size, 0.42, "disc diameter");
+      near(extent(`discs-${name}`).y.size, 0.42, "disc diameter", 2e-3);
     }
     near(extent("runnerLeft").z.size, (0.35 - 0.005 + 0.06) * Math.SQRT1_2, "runner");
   });

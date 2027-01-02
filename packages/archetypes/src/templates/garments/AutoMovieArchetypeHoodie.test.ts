@@ -50,7 +50,7 @@ const ZIP_UP: AutoMovieArchetypeHoodie.IZipUp = {
 };
 
 const SITES: readonly string[] = [
-  "leftDrawstring", "rightDrawstring", "hoodCrown", "frontHoodEdge",
+  "hoodCrown", "frontHoodEdge",
   "leftKangarooPocket", "rightKangarooPocket", "leftCuffEdge", "rightCuffEdge",
   "wear",
 ];
@@ -156,7 +156,8 @@ describe("AutoMovieArchetypeHoodie", (): void => {
   it("hangs a drawstring from each end of the rim", (): void => {
     const strings: AutoMovieArchetypeHoodie.IStrings = { length: 0.2, width: 0.01 };
     for (const params of [{ ...PULLOVER, strings }, { ...ZIP_UP, strings }]) {
-      closures(params, params.kind === "zipUp" ? [...SITES, "zip"] : SITES);
+      const expected = [...SITES, "leftDrawstring", "rightDrawstring"];
+      closures(params, params.kind === "zipUp" ? [...expected, "zip"] : expected);
       const result = cut(params);
       assert.ok(result.success);
       const { sites, topology, folds } = result.value;

@@ -178,15 +178,15 @@ test("sheet direct edge pin holds its stated run through the port frame and edge
   nearQuad(result.ports?.upper.xyzw, [0, 1, 0, 0], "upper pin frame");
   const law = Object.values(result.yields ?? {})[0];
   assert.ok(law?.type === "sheet");
-  assert.deepEqual(law.held, ["top"]);
+  assert.deepEqual(law.held, ["sheet:upper"]);
   const site = result.sites?.find(({ id }) => id === "top");
   assert.ok(site?.surface?.type === "line");
   const points = site.surface.points
     .map(({ x, y, z }): Triple => [x, y, z])
     .sort((a, b) => a[0] - b[0]);
   assert.equal(points.length, 2);
-  assertTriple(points[0]!, [-0.3, 0.2, 0], "upper left corner");
-  assertTriple(points[1]!, [0.3, 0.2, 0], "upper right corner");
+  assertTriple(points[0]!, [-0.3, 0, 0], "upper left corner");
+  assertTriple(points[1]!, [0.3, 0, 0], "upper right corner");
 
   const middle = sheet({ middle: [0, 0.2] });
   const pointRail = AutoMovieArchetypePart.frame({

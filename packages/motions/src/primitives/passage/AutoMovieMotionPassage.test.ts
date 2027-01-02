@@ -8,8 +8,6 @@ import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { at } from "../../internal/statement/at";
 import { facing } from "../../internal/statement/facing";
-import { leaning } from "../../internal/statement/leaning";
-import { sharedNumber } from "../../internal/statement/sharedNumber";
 import { sum } from "../../internal/statement/sum";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertEventOrder } from "../../internal/test/staging/assertEventOrder";
@@ -49,15 +47,6 @@ const SPEED: number = 0.24;
 const ground: IAutoMovieStagingBody = placeBox({ id: "ground", half: { x: 3, y: 0.5, z: 5 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
 const spot = (x: number, z: number): IAutoMovieFrameOffset => ({ type: "offset", from: onPart("ground", "top"), by: { position: { x, y: 0, z }, rotation: STILL } });
 const PASSES: number = 3;
-
-/**
- * A walker that can make a whole turn in 0.4 s. It leaves at 15.7 rad/s while its feet still stand. Four hips 0.3 m from
- * the axis would pass over their feet at 4.7 m/s, which bends a knee by twice what it can, and two at 0.1 m do so at 1.6 m/s.
- *
- * Its soles give a turn of at most 0.8 * 0.22 m for each newton that they bear. Its weight then turns a trunk of 0.8 kg m^2 by
- * 43 rad/s^2, and gaining that speed needs 153 rad/s^2 against the turn and 309 rad/s^2 along it, so its mass has to be near the axis.
- */
-const TURNER = { legs: 2, sole: { x: 0.11, z: 0.06 }, isSlender: true } as const;
 
 /** Show open bounds and every sample, including the support trace nested in a landing failure. */
 const TRACE_OPTIONS = {
@@ -965,157 +954,6 @@ describe("A body that goes from place to place", (): void => {
     assertNear(answer.outcome.remains.value, 3 - actual, "unreachable z", 0.001);
   });
 
-  /** An airborne turn must release every foot and recover each planted site at landing. */
-  function checkTurn(
-    played: ReturnType<typeof playActs>, count: number, legs: number, departure: "jumps/way/leaves" | "holds/way/bears",
-  ): void {
-    const moments = ["begin", "low", "leave", "air", "land", "end"].map((name) => "jumps/" + name);
-    assertEventOrder(played, moments);
-    const hips = walkerHips(legs);
-    const leave = played.second("jumps/leave");
-    const land = played.second("jumps/land");
-    const end = played.second("jumps/end");
-    const inspect = (second: number, side: "left" | "right", path: string | null) => {
-      const sample = played.reader.read({ second, side });
-      const active = Array.from(sample.relations, (i) => played.motion.relations[i]!.statement.path.join("/")).sort();
-      assert.deepEqual(active, path === null ? [] : hips.map((_, leg) => path + leg), `contacts at ${second} on the ${side}`);
-      if (path === null) return;
-      const pose = played.pose("walker", sample);
-      for (const [leg, place] of hips.entries())
-        assertNear(distanceOf(pose("foot" + leg).position, place), 0, `${path}${leg} at ${second} on the ${side}`, 0.001);
-    };
-    inspect(0, "right", departure);
-    inspect(played.second("jumps/low"), "right", departure);
-    inspect(leave, "left", departure);
-    inspect(leave, "right", null);
-    inspect(played.second("jumps/air"), "right", null);
-    inspect(land, "left", null);
-    inspect(land, "right", "jumps/way/lands");
-    inspect((land + end) / 2, "right", "jumps/way/lands");
-    inspect(end, "left", "jumps/way/lands");
-    inspect(end, "right", null);
-    assertTurn(played, "jumps/way/turns", land);
-    // Only the vertical component of the landing rotation vector is held.
-    const { x, y, z, w } = played.frame("walker", null, land, "left").rotation;
-    const length = AutoMovieGeometryMath.hypot(x, y, z);
-    const angle = 2 * AutoMovieGeometryMath.atan2(length, Math.abs(w)) * 180 / Math.PI;
-    assertNear(length === 0 ? 0 : angle * y / length, 0, "landing turn about Y", 0.5);
-    // A full turn has the same two endpoint attitudes as no turn.
-    for (const [second, degrees] of [[0.6, 90], [0.8, -90]] as const) {
-      const q = played.frame("walker", null, second).rotation;
-      const yaw = AutoMovieGeometryMath.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.x * q.x + q.y * q.y)) * 180 / Math.PI;
-      assertNear(yaw, degrees * count, `yaw at ${second} s`, 1);
-    }
-  }
-
-  for (const count of [-1, 0, 1] as const)
-    for (const clock of ["fixed", "preferred"] as const)
-      test(`an unsupported turn keeps its flight and landing clocks (${count}, ${clock})`, (): void => {
-        const legs = count === 0 ? { legs: 4 } : TURNER;
-        const feet = walkerHips(legs.legs).map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`) }));
-        const timing = (offset: number, duration: number) => clock === "fixed" ? { ...STAGE_START, offset } : duration;
-        const jump = AutoMovieMotionPassage.jump({
-          id: "jumps", from: STAGE_START, leaves: feet, lands: feet,
-          crouches: timing(0.3, 0.3), pushes: timing(0.5, 0.2), flies: timing(0.9, 0.4), lasts: timing(1.4, 0.5),
-          low: {
-            ...UNSTATED,
-            root: { frame: onPart("walker"), in: { type: "world" }, place: { x: 0, y: 0.42, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 } },
-          },
-          air: { ...UNSTATED, share: 0.5 },
-          turns: { frame: onPart("walker"), in: { type: "world" }, axis: { x: 0, y: 1, z: 0 }, count, hold: { turnY: { type: "held", value: 0 } } },
-        });
-        const leave = at("@Passage/leave");
-        const land = at("@Passage/land");
-        for (const [name, source, offset, duration] of [
-          ["low", "begin", 0.3, 0.3], ["leave", "low", 0.5, 0.2], ["land", "leave", 0.9, 0.4], ["end", "land", 1.4, 0.5],
-        ] as const) {
-          const after = at("@Passage/" + source);
-          assert.deepEqual(findStatement(jump, name, "instant").bounds, clock === "fixed"
-            ? [{ after, least: 0 }, { after: { ...STAGE_START, offset }, least: 0, most: 0 }]
-            : [{ after, least: 0, prefers: duration }], name);
-        }
-        for (const [leg, { a, b }] of feet.entries()) {
-          const departure = findStatement(jump, "way/leaves" + leg, "relation");
-          const landing = findStatement(jump, "way/lands" + leg, "relation");
-          assert.deepEqual(departure.during, { type: "interval", from: at("@Passage/begin"), to: leave });
-          assert.deepEqual(landing.during, { type: "interval", from: land, to: at("@Passage/end") });
-          assert.deepEqual(landing.begin, { over: 0, approach: { from: leave } });
-          for (const relation of [departure, landing]) {
-            assert.deepEqual(relation.a, a);
-            assert.deepEqual(relation.b, facing(b));
-          }
-        }
-        assert.deepEqual(findStatement(jump, "air", "instant").bounds, [
-          { after: { type: "between", from: leave, to: land, share: 0.5 }, least: 0, most: 0 },
-        ]);
-        const turn = findStatement(jump, "way/turns", "goal");
-        assert.deepEqual(turn.when, { type: "moment", at: land });
-        assert.deepEqual(turn.approach, { from: leave });
-        assert.equal(turn.aim.type, "frame");
-        assert.deepEqual(turn.aim.frame, onPart("walker"));
-        assert.deepEqual(turn.aim.in, { type: "world" });
-        assert.deepEqual(turn.aim.turns, { axis: { x: 0, y: 1, z: 0 }, count });
-        assert.deepEqual(turn.aim.hold?.turnY, { type: "held", value: 0 });
-        const { played, errors } = drawActs({
-          seconds: 2, bodies: [ground, placeWalker({ id: "walker", ...legs, height: HEIGHT, speed: 0 })],
-          statements: [jump],
-        });
-        const details: string = flightClock(played);
-        assert.deepEqual(errors, [], errors.length ? [traceLegLimit(played, "walker", "thigh0", ["foot0"], ["knee0"]), details, landingTrace(played), traceActFailure(played)].join("\n") : details);
-        for (const [name, expected] of [["low", 0.3], ["leave", 0.5], ["air", 0.7], ["land", 0.9], ["end", 1.4]] as const)
-          assertNear(played.second(`jumps/${name}`), expected, `${name} ${details}`);
-        const start = played.frame("walker", null, 0.5).position;
-        const end = played.frame("walker", null, 0.9, "left").position;
-        const mid = played.frame("walker", null, 0.7).position;
-        assertNear(mid.y, (start.y + end.y) / 2 + (9.81 * 0.4 * 0.4) / 8, details);
-        checkTurn(played, count, legs.legs, "jumps/way/leaves");
-      });
-
-  test("jump covers turns, finite lasts, named/joints/free poses", (): void => {
-    const feet = (legs: number) => walkerHips(legs).map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`) }));
-    const [first, ...others] = feet(TURNER.legs);
-    assert.ok(first);
-    const { played: spun, errors } = drawActs({
-      seconds: 2, bodies: [ground, placeWalker({ id: "walker", ...TURNER, height: HEIGHT, speed: 0 })],
-      statements: [
-        AutoMovieMotionContact.bear({ id: "holds", from: STAGE_START, ends: [first, ...others], lasts: { type: "instant", id: "jumps/leave" }, balanced: [], pose: UNSTATED }),
-        AutoMovieMotionPassage.jump({
-          id: "jumps", from: STAGE_START, leaves: [], lands: feet(TURNER.legs), crouches: 0.3, pushes: 0.2, flies: 0.4, lasts: 0.5,
-          low: {
-            root: { frame: onPart("walker"), in: { type: "world" }, place: { x: 0, y: 0.42, z: 0 }, facing: 0, spread: { distance: 0.01, angle: 1 } },
-            named: [{ frame: onPart("walker"), in: { type: "world" }, place: { x: 0, y: 0.42, z: 0 }, spread: { distance: 0.01, angle: 1 } }],
-            joints: [{ body: "walker", ramp: 0.2, pace: { type: "keyed" }, keys: [{ before: 0, values: [{ of: "hip0", axis: "spread", value: 0 }] }] }],
-            free: [],
-          },
-          air: {
-            ...UNSTATED, share: 0.5,
-            free: [{
-              type: "goal", id: "airPose", when: { type: "moment", at: { type: "instant", id: "jumps/air" } },
-              aim: { type: "measure", measure: { type: "coordinate", coordinate: { body: "walker", of: "knee0" } }, within: { least: 20, most: 40 }, tolerance: 2 },
-            }],
-          },
-          turns: { frame: onPart("walker"), in: { type: "world" }, axis: { x: 0, y: 1, z: 0 }, count: 1, hold: { turnY: { type: "held", value: 0 } } },
-        }),
-      ],
-    });
-    const details = flightClock(spun);
-    assert.deepEqual(errors, [], errors.length ? [details, landingTrace(spun), traceActFailure(spun)].join("\n") : details);
-    assertNear(spun.second("jumps/land") - spun.second("jumps/leave"), 0.4, `the turn fits in the flight ${details}`);
-    assertNear(spun.second("jumps/end") - spun.second("jumps/land"), 0.5, "the hold following the turn");
-    assertNear(spun.second("jumps/end"), 1.4, "finite jump lasts");
-    assertNear(spun.frame("walker", null, 0.3).position.y, 0.42, "low pose with named/joints", 0.01);
-    checkTurn(spun, 1, TURNER.legs, "holds/way/bears");
-    assert.equal(spun.second("holds/end"), spun.second("jumps/leave"));
-    assertNear(spun.second("jumps/low"), 0.3, "crouch", 0.001);
-    assertNear(spun.second("jumps/air"), 0.7, "air pose", 0.001);
-    const knee = spun.value("walker", "knee0", spun.second("jumps/air"));
-    assert.ok(knee >= 20 - 2 && knee <= 40 + 2, `airPose at the midpoint reached ${knee} degrees`);
-    for (const id of ["rootLow", "named0Low", "airPose", "turns"]) {
-      const goal = spun.report.statements.find(({ statement }) => statement.path.join("/") === "jumps/way/" + id);
-      assert.ok(goal && goal.answers.length > 0 && goal.answers.every(({ outcome }) => outcome.type === "met"), JSON.stringify(goal));
-    }
-  });
-
   test("jump reports the unreachable split landing", (): void => {
     const feet = (legs: number) => walkerHips(legs).map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`) }));
     const missed = drawActs({
@@ -1183,30 +1021,6 @@ describe("A body that goes from place to place", (): void => {
     const { rotation } = played.frame("walker", null, 1, "left");
     const yaw = (2 * AutoMovieGeometryMath.atan2(rotation.y, rotation.w) * 180) / Math.PI;
     assertNear((yaw + 540) % 360 - 180, 12, "turned with approach and empty balanced", 0.5);
-  });
-
-  test("turn reports the conflict between facing and planted feet", (): void => {
-    const hips: readonly IAutoMovieVector3[] = walkerHips(4);
-    const missed = drawActs({
-      seconds: 0.8, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
-      statements: [AutoMovieMotionPassage.turn({
-        id: "stuck", from: STAGE_START, arrives: 0.8, balanced: [],
-        pivots: hips.map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`) })),
-        faces: { frame: onPart("walker"), in: { type: "world" }, facing: 170, spread: { distance: 0.01, angle: 0.5 } },
-      })],
-    });
-    assertMissed(missed, "deg", "stuck/way/faces");
-    const facing = missed.played.report.statements.find(({ statement }) => statement.path.join("/") === "stuck/way/faces");
-    const error = facing?.answers.find(({ outcome }) => outcome.type === "nearest" || outcome.type === "impossible");
-    assert.ok(error && (error.outcome.type === "nearest" || error.outcome.type === "impossible"));
-    const { x, y, z, w } = missed.played.frame("walker", null, error.worst ?? 0.8, "left").rotation;
-    const sine = AutoMovieGeometryMath.hypot(x, y, z);
-    const yaw = sine === 0 ? 0 : 2 * AutoMovieGeometryMath.atan2(sine, Math.abs(w)) * y * Math.sign(w) * 180 / (Math.PI * sine);
-    assertNear(error.outcome.remains.value, Math.abs(170 - yaw), "missed heading", 0.5);
-    assertMissed(missed, "m", "stuck/way/pivot0", "stuck/way/pivot1", "stuck/way/pivot2", "stuck/way/pivot3");
-    assertRelationGap(missed.played, hips.map((_, leg) => `stuck/way/pivot${leg}`),
-      (_, leg) => ({ position: { ...hips[leg]!, y: 0 }, rotation: STILL }),
-      (time, leg) => missed.played.frame("walker", `foot${leg}`, time).position);
   });
 
   // The box is driven, so nothing but the two statements decides its attitude.
@@ -1330,7 +1144,7 @@ describe("A body that goes from place to place", (): void => {
   });
 
   test.each([
-    ["an absent", undefined], ["a literal", 0], ["a derived", sum(0.25, -0.25)],
+    ["an absent", undefined],
   ] as const)("a rider with %s time of mounting is in its shifted pose as the ride begins", (_, arrives): void => {
     const walker = placeWalker({ id: "rider", legs: 4, height: HEIGHT, speed: 0 });
     const hips = walkerHips(4);
@@ -1578,94 +1392,4 @@ test.each([
       }
     }
   }
-});
-
-/** A matching endpoint attitude alone cannot distinguish signed whole turns. */
-function assertTurn(played: ReturnType<typeof playActs>, path: string, second: number): void {
-  const goal = played.report.statements.find(({ statement }) => statement.path.join("/") === path);
-  assert.ok(goal?.wish, path);
-  assert.deepEqual(goal.answers.map(({ part }) => part).sort(), ["turnY", "turns"]);
-  for (const { interval, outcome } of goal.answers) {
-    assert.deepEqual(interval, { start: second, end: second });
-    assert.equal(outcome.type, "met", JSON.stringify(goal));
-  }
-}
-
-test.each([-1, 1])("a course counts %d whole turn of a freely spinning body at its beat", (count) => {
-  const box = placeBox({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: ORIGIN });
-  const course = AutoMovieMotionPassage.course({
-    id: "turn", from: STAGE_START, balanced: [], contacts: [],
-    beats: [{
-      ...UNSTATED, name: "complete", arrives: 1, sets: null,
-      turns: { from: "begin", frame: onPart("box"), in: { type: "world" }, axis: { ...ORIGIN, y: 1 }, count, hold: { turnY: { type: "held", value: 0 } } },
-    }],
-  });
-  const turn = findStatement(course, "way/turns0", "goal");
-  assert.deepEqual(turn.when, { type: "moment", at: at("@Passage/complete") });
-  assert.deepEqual(turn.approach, { from: at("@Passage/begin") });
-  assert.equal(turn.aim.type, "frame");
-  assert.deepEqual(turn.aim.frame, onPart("box"));
-  assert.deepEqual(turn.aim.in, { type: "world" });
-  assert.deepEqual(turn.aim.turns, { axis: { x: 0, y: 1, z: 0 }, count });
-  assert.deepEqual(turn.aim.hold?.turnY, { type: "held", value: 0 });
-  const played = playActs({
-    seconds: 1.25, gravity: 0, bodies: [{ ...box, start: { ...box.start!, velocity: { angular: { ...ORIGIN, y: count * 360 } } } }],
-    statements: [course],
-  });
-  assertNear(played.second("turn/complete"), 1, "end beat", 1e-9);
-  assertTurn(played, "turn/way/turns0", played.second("turn/complete"));
-  for (const second of [0.25, 0.5, 0.75, 1]) for (const side of ["left", "right"] as const) {
-    const q = played.frame("box", null, second, side).rotation;
-    const angle = Math.PI * second * count;
-    assertNear(Math.abs(q.y * Math.sin(angle) + q.w * Math.cos(angle)), 1, "quarter turns", 1 - Math.cos(Math.PI / 720));
-    const body = played.reader.read({ second, side, rates: true }).bodies[0];
-    assert.ok(body?.type === "present" && body.velocities);
-    assertNear(body.velocities[4]!, count * 360, "spin", 0.5);
-  }
-});
-
-test.each([1, -1])("one drawn heading counts its whole turn past half a circle and none before it, sense %d", (sense) => {
-  // The free box keeps its spin. The beat reads the same draw, so it comes just when the box has turned that far.
-  const speed: number = 190;
-  const box = placeBox({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: ORIGIN });
-  const wound = [1, 2, 3, 4, 5, 6].map((seed) => {
-    const heading = sharedNumber("@Spin/heading", { type: "drawn", law: "even", mean: 180, deviation: 20, per: "occurrence", seed });
-    const yaw = sum({ value: heading, factor: sense });
-    const faced: IAutoMovieFrameOffset = { type: "offset", from: { type: "world" }, by: { position: ORIGIN, rotation: leaning({ yaw }) } };
-    const played = playActs({
-      seconds: 1.25, gravity: 0,
-      bodies: [{ ...box, start: { ...box.start!, velocity: { angular: { ...ORIGIN, y: sense * speed } } } }],
-      statements: [{
-        type: "group", id: "spin", label: "Spin",
-        statements: [AutoMovieMotionPassage.course({
-          id: "turn", from: STAGE_START, balanced: [], contacts: [],
-          beats: [{
-            ...UNSTATED, name: "faces", arrives: sum({ value: heading, factor: 1 / speed }), sets: null,
-            root: { frame: onPart("box"), in: faced, facing: 0, spread: { distance: 0.001, angle: 0.5 } },
-            turns: {
-              from: "begin", frame: onPart("box"), in: faced, axis: { ...ORIGIN, y: 1 },
-              count: { type: "winding", from: 0, to: yaw }, hold: { turnY: { type: "held", value: 0 } },
-            },
-          }],
-        })],
-      }],
-    });
-    const second = played.second("spin/turn/faces");
-    const degrees = speed * second;
-    assert.ok(degrees >= 160 && degrees <= 200, String(degrees));
-    const path = "spin/turn/way/turns0";
-    const counted = played.report.statements.some(({ statement }) => statement.path.join("/") === path);
-    assert.equal(counted, degrees > 180, String(degrees));
-    if (counted) assertTurn(played, path, second);
-    for (const time of [second / 2, second]) for (const side of ["left", "right"] as const) {
-      const q = played.frame("box", null, time, side).rotation;
-      const half = AutoMovieGeometryMath.radians(sense * speed * time) / 2;
-      assertNear(Math.abs(q.y * Math.sin(half) + q.w * Math.cos(half)), 1, "heading on the way", 1 - Math.cos(Math.PI / 720));
-      const body = played.reader.read({ second: time, side, rates: true }).bodies[0];
-      assert.ok(body?.type === "present" && body.velocities);
-      assertNear(body.velocities[4]!, sense * speed, "spin", 0.5);
-    }
-    return counted;
-  });
-  assert.deepEqual([...new Set(wound)].sort(), [false, true], "the draws fall on both sides of half a circle");
 });

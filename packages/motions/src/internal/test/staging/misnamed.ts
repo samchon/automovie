@@ -104,13 +104,15 @@ export function misnamed(statements: readonly IAutoMovieStagingStatement[]): rea
     }
   }
 
-  function names(value: unknown, around: readonly IScope[]): void {
+  function names(value: unknown, around: readonly IScope[], insideCycle = false): void {
     if (typeof value !== "object" || value === null) return;
-    const { type, id, pass, statement, relation, without } = value as Readonly<Record<string, unknown>>;
-    if (type === "instant" && typeof id === "string" && !(pass === undefined ? stands(id, around) : passes(id, pass, around))) faults.push(id);
+    const { type, id, pass, statement, relation, without, every } = value as Readonly<Record<string, unknown>>;
+    if (type === "instant" && typeof id === "string" && !(pass === undefined ? (stands(id, around) || (insideCycle && passes(id, 0, around))) : passes(id, pass, around))) faults.push(id);
     for (const name of [statement, relation, ...(Array.isArray(without) ? without : [])])
       if (typeof name === "string" && !stands(name, around)) faults.push(name);
-    for (const inner of Object.values(value)) names(inner, around);
+    if (typeof every === "string" && !stands(every, around)) faults.push(every);
+    const nextInside = insideCycle || (typeof every === "string" && stands(every, around));
+    for (const inner of Object.values(value)) names(inner, around, nextInside);
   }
 
   for (const one of statements) walk(one, [{ statements }], []);
@@ -143,7 +145,10 @@ function descend(first: IAutoMovieStagingStatement, path: readonly string[], ind
   return true;
 }
 
-/** What a group states, with the end that its tracks add. */
-function statementsOf({ statements, tracks }: IAutoMovieStagingGroup): readonly IAutoMovieStagingStatement[] {
-  return tracks === undefined ? statements : [...statements, { type: "instant", id: tracks.end }];
+/** What a group states, with the end that its tracks or control run add. */
+function statementsOf({ statements, tracks, run }: IAutoMovieStagingGroup): readonly IAutoMovieStagingStatement[] {
+  const extra: IAutoMovieStagingStatement[] = [];
+  if (tracks !== undefined) extra.push({ type: "instant", id: tracks.end });
+  if (run !== undefined) extra.push({ type: "instant", id: run.end });
+  return extra.length === 0 ? statements : [...statements, ...extra];
 }

@@ -26,11 +26,198 @@ const RESOLVED_CHAIN_CACHE = new WeakMap<
   Map<string, solveTwoBoneIK.IResolvedChain | null>
 >();
 
+const Q_SCRATCH: Float64Array = new Float64Array(4);
+
 function composeTf(
   a: IAutoMovieRigidTransform,
   b: IAutoMovieRigidTransform,
 ): IAutoMovieRigidTransform {
-  return AutoMovieGeometryRigidTransform.prepareCompose(a)(b);
+  const aq: IAutoMovieQuaternion = a.rotation;
+  const bq: IAutoMovieQuaternion = b.rotation;
+  const bp: IAutoMovieVector3 = b.position;
+  const tx: number = 2 * (aq.y * bp.z - aq.z * bp.y);
+  const ty: number = 2 * (aq.z * bp.x - aq.x * bp.z);
+  const tz: number = 2 * (aq.x * bp.y - aq.y * bp.x);
+  return {
+    position: {
+      x: a.position.x + bp.x + aq.w * tx + aq.y * tz - aq.z * ty,
+      y: a.position.y + bp.y + aq.w * ty + aq.z * tx - aq.x * tz,
+      z: a.position.z + bp.z + aq.w * tz + aq.x * ty - aq.y * tx,
+    },
+    rotation: {
+      x: aq.w * bq.x + aq.x * bq.w + aq.y * bq.z - aq.z * bq.y,
+      y: aq.w * bq.y - aq.x * bq.z + aq.y * bq.w + aq.z * bq.x,
+      z: aq.w * bq.z + aq.x * bq.y - aq.y * bq.x + aq.z * bq.w,
+      w: aq.w * bq.w - aq.x * bq.x - aq.y * bq.y - aq.z * bq.z,
+    },
+  };
+}
+
+/** Advance a rigid transform across one link joint using current coordinate values. */
+function stepLinkFrame(
+  rig: IAutoMovieResolvedRig,
+  parentFrame: IAutoMovieRigidTransform,
+  link: number,
+  values: Float64Array,
+): IAutoMovieRigidTransform {
+  const { joint, first } = rig.links[link]!;
+  const { frame, motion }: IAutoMovieRigJoint = rig.rig.joints![joint]!;
+  const pfx: number = parentFrame.position.x;
+  const pfy: number = parentFrame.position.y;
+  const pfz: number = parentFrame.position.z;
+  const pqx: number = parentFrame.rotation.x;
+  const pqy: number = parentFrame.rotation.y;
+  const pqz: number = parentFrame.rotation.z;
+  const pqw: number = parentFrame.rotation.w;
+  const fpx: number = frame.position.x;
+  const fpy: number = frame.position.y;
+  const fpz: number = frame.position.z;
+  let px: number;
+  let py: number;
+  let pz: number;
+  if (fpx === 0 && fpy === 0 && fpz === 0) {
+    px = pfx;
+    py = pfy;
+    pz = pfz;
+  } else {
+    const tx: number = 2 * (pqy * fpz - pqz * fpy);
+    const ty: number = 2 * (pqz * fpx - pqx * fpz);
+    const tz: number = 2 * (pqx * fpy - pqy * fpx);
+    px = pfx + (fpx + pqw * tx + pqy * tz - pqz * ty);
+    py = pfy + (fpy + pqw * ty + pqz * tx - pqx * tz);
+    pz = pfz + (fpz + pqw * tz + pqx * ty - pqy * tx);
+  }
+  const frx: number = frame.rotation.x;
+  const fry: number = frame.rotation.y;
+  const frz: number = frame.rotation.z;
+  const frw: number = frame.rotation.w;
+  let qx: number;
+  let qy: number;
+  let qz: number;
+  let qw: number;
+  if (frx === 0 && fry === 0 && frz === 0 && frw === 1) {
+    qx = pqx;
+    qy = pqy;
+    qz = pqz;
+    qw = pqw;
+  } else {
+    qx = pqw * frx + frw * pqx + pqy * frz - pqz * fry;
+    qy = pqw * fry + frw * pqy + pqz * frx - pqx * frz;
+    qz = pqw * frz + frw * pqz + pqx * fry - pqy * frx;
+    qw = pqw * frw - pqx * frx - pqy * fry - pqz * frz;
+  }
+  if (motion.type === "axes") {
+    const axes = motion.axes;
+    for (let i: number = 0; i < axes.length; ++i) {
+      const { motion: kind, direction } = axes[i]!;
+      const value: number = values[first + i]!;
+      if (value === 0) continue;
+      const dx: number = direction.x;
+      const dy: number = direction.y;
+      const dz: number = direction.z;
+      if (kind === "slide") {
+        const tx: number = 2 * (qy * dz - qz * dy);
+        const ty: number = 2 * (qz * dx - qx * dz);
+        const tz: number = 2 * (qx * dy - qy * dx);
+        px += value * (dx + qw * tx + qy * tz - qz * ty);
+        py += value * (dy + qw * ty + qz * tx - qx * tz);
+        pz += value * (dz + qw * tz + qx * ty - qy * tx);
+      } else {
+        const angle: number = RAD * value;
+        AutoMovieGeometryRotationVectorOperations.turnOfVector(
+          angle * dx,
+          angle * dy,
+          angle * dz,
+          Q_SCRATCH,
+          0,
+        );
+        const bx: number = Q_SCRATCH[0]!;
+        const by: number = Q_SCRATCH[1]!;
+        const bz: number = Q_SCRATCH[2]!;
+        const bw: number = Q_SCRATCH[3]!;
+        const nx: number = qw * bx + bw * qx + qy * bz - qz * by;
+        const ny: number = qw * by + bw * qy + qz * bx - qx * bz;
+        const nz: number = qw * bz + bw * qz + qx * by - qy * bx;
+        const nw: number = qw * bw - qx * bx - qy * by - qz * bz;
+        qx = nx;
+        qy = ny;
+        qz = nz;
+        qw = nw;
+      }
+    }
+  } else {
+    const { axis, side } = motion;
+    const ax: number = axis.x;
+    const ay: number = axis.y;
+    const az: number = axis.z;
+    const sx: number = side.x;
+    const sy: number = side.y;
+    const sz: number = side.z;
+    const crx: number = ay * sz - az * sy;
+    const cry: number = az * sx - ax * sz;
+    const crz: number = ax * sy - ay * sx;
+    const bxVal: number = RAD * values[first]!;
+    const byVal: number = RAD * values[first + 1]!;
+    const twist: number = RAD * values[first + 2]!;
+    const swx: number = bxVal * sx + byVal * crx;
+    const swy: number = bxVal * sy + byVal * cry;
+    const swz: number = bxVal * sz + byVal * crz;
+    if (swx !== 0 || swy !== 0 || swz !== 0) {
+      AutoMovieGeometryRotationVectorOperations.turnOfVector(swx, swy, swz, Q_SCRATCH, 0);
+      const bx: number = Q_SCRATCH[0]!;
+      const by: number = Q_SCRATCH[1]!;
+      const bz: number = Q_SCRATCH[2]!;
+      const bw: number = Q_SCRATCH[3]!;
+      const nx: number = qw * bx + bw * qx + qy * bz - qz * by;
+      const ny: number = qw * by + bw * qy + qz * bx - qx * bz;
+      const nz: number = qw * bz + bw * qz + qx * by - qy * bx;
+      const nw: number = qw * bw - qx * bx - qy * by - qz * bz;
+      qx = nx;
+      qy = ny;
+      qz = nz;
+      qw = nw;
+    }
+    if (twist !== 0) {
+      AutoMovieGeometryRotationVectorOperations.turnOfVector(
+        twist * ax,
+        twist * ay,
+        twist * az,
+        Q_SCRATCH,
+        0,
+      );
+      const bx: number = Q_SCRATCH[0]!;
+      const by: number = Q_SCRATCH[1]!;
+      const bz: number = Q_SCRATCH[2]!;
+      const bw: number = Q_SCRATCH[3]!;
+      const nx: number = qw * bx + bw * qx + qy * bz - qz * by;
+      const ny: number = qw * by + bw * qy + qz * bx - qx * bz;
+      const nz: number = qw * bz + bw * qz + qx * by - qy * bx;
+      const nw: number = qw * bw - qx * bx - qy * by - qz * bz;
+      qx = nx;
+      qy = ny;
+      qz = nz;
+      qw = nw;
+    }
+  }
+  return {
+    position: { x: px, y: py, z: pz },
+    rotation: { x: qx, y: qy, z: qz, w: qw },
+  };
+}
+
+/** Advance a rigid transform along a root-ordered chain slice `[startIndex, endIndex)`. */
+function walkChainLinks(
+  rig: IAutoMovieResolvedRig,
+  startFrame: IAutoMovieRigidTransform,
+  values: Float64Array,
+  chain: readonly number[],
+  startIndex: number,
+  endIndex: number,
+): IAutoMovieRigidTransform {
+  let cur: IAutoMovieRigidTransform = startFrame;
+  for (let i: number = startIndex; i < endIndex; ++i)
+    cur = stepLinkFrame(rig, cur, chain[i]!, values);
+  return cur;
 }
 
 /**
@@ -51,17 +238,22 @@ export function solveTwoBoneIK(
   chain: solveTwoBoneIK.IResolvedChain,
   target: solveTwoBoneIK.ITarget,
 ): solveTwoBoneIK.IResult {
-  const { upperLink, bendLink, endLink, poleBody, uLocal, vLocal, upperLength, lowerLength, poleLocal } = chain;
+  const { upperLink, bendLink, endLink, poleBody, e1, e2, e3, vUnit, upperLength, lowerLength } = chain;
   const totalReach: number = upperLength + lowerLength;
   const siteTransform: IAutoMovieRigidTransform = chain.sites.get(target.site) ?? {
     position: ZERO_VEC,
     rotation: IDENTITY_ROTATION,
   };
 
-  // Sweep ancestor chain from root to upperLink's parent.
-  const upperParent: number = rig.links[upperLink]!.parent;
-  const ancestorFrames: Float64Array = sweepChain(rig, root, values, chain.ancestors);
-  const parentFrame: IAutoMovieRigidTransform = readLinkFrame(ancestorFrames, upperParent);
+  // Sweep ancestor chain from root to upperLink's parent directly without full-rig allocation.
+  const parentFrame: IAutoMovieRigidTransform = walkChainLinks(
+    rig,
+    root,
+    values,
+    chain.full,
+    1,
+    chain.ancestors.length,
+  );
   const upperMount: IAutoMovieRigidTransform = composeTf(
     parentFrame,
     rig.rig.joints![rig.links[upperLink]!.joint]!.frame,
@@ -119,9 +311,6 @@ export function solveTwoBoneIK(
   const f1: IAutoMovieVector3 = uWorld;
   const f2: IAutoMovieVector3 = projectUnitPerp(nHat, f1);
   const f3: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(f1, f2);
-  const e1: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(uLocal, 1 / upperLength);
-  const e2: IAutoMovieVector3 = projectUnitPerp(poleLocal, e1);
-  const e3: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(e1, e2);
   const desiredUpperWorld: IAutoMovieQuaternion = basisToQuaternion(f1, f2, f3, e1, e2, e3);
   const upperRel: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
     AutoMovieGeometryQuaternion.multiply(
@@ -131,9 +320,15 @@ export function solveTwoBoneIK(
   );
   writeJointRotation(rig, upperLink, upperRel, values, chain.coupledFollowers);
 
-  // Re-sweep upperLink -> bendLink parent to account for any clamped upper limits.
-  const midFrames: Float64Array = sweepChain(rig, root, values, chain.toBend);
-  const bendParentFrame: IAutoMovieRigidTransform = readLinkFrame(midFrames, rig.links[bendLink]!.parent);
+  // Advance incrementally from parentFrame through upperLink to bendLink's parent.
+  const bendParentFrame: IAutoMovieRigidTransform = walkChainLinks(
+    rig,
+    parentFrame,
+    values,
+    chain.full,
+    chain.ancestors.length,
+    chain.toBend.length,
+  );
   const bendMount: IAutoMovieRigidTransform = composeTf(
     bendParentFrame,
     rig.rig.joints![rig.links[bendLink]!.joint]!.frame,
@@ -147,16 +342,19 @@ export function solveTwoBoneIK(
       AutoMovieGeometryQuaternion.inverse(bendMount.rotation),
       AutoMovieGeometryVector3.scale(targetLowerWorld, 1 / targetLowerLen),
     );
-    const vUnit: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(vLocal, 1 / vLocalLen);
     solveBendJoint(rig, bendLink, vUnit, targetLowerMount, values, chain.coupledFollowers);
   }
 
   // Solve end joint orientation if a site rotation is requested.
+  let endParentFrame: IAutoMovieRigidTransform | null = null;
   if (desiredEndRot !== null) {
-    const endParentFrames: Float64Array = sweepChain(rig, root, values, chain.toEnd);
-    const endParentFrame: IAutoMovieRigidTransform = readLinkFrame(
-      endParentFrames,
-      rig.links[endLink]!.parent,
+    endParentFrame = walkChainLinks(
+      rig,
+      bendParentFrame,
+      values,
+      chain.full,
+      chain.toBend.length,
+      chain.toEnd.length,
     );
     const endMount: IAutoMovieRigidTransform = composeTf(
       endParentFrame,
@@ -182,8 +380,9 @@ export function solveTwoBoneIK(
       saturated: rawDist > maxDist || rawDist < minDist,
     };
   }
-  const finalFrames: Float64Array = sweepChain(rig, root, values, chain.full);
-  const endFrame: IAutoMovieRigidTransform = readLinkFrame(finalFrames, endLink);
+  const endFrame: IAutoMovieRigidTransform = endParentFrame !== null
+    ? walkChainLinks(rig, endParentFrame, values, chain.full, chain.toEnd.length, chain.full.length)
+    : walkChainLinks(rig, bendParentFrame, values, chain.full, chain.toBend.length, chain.full.length);
   const achievedSite: IAutoMovieRigidTransform = composeTf(
     endFrame,
     siteTransform,
@@ -212,6 +411,10 @@ export namespace solveTwoBoneIK {
     readonly upperLength: number;
     readonly lowerLength: number;
     readonly poleLocal: IAutoMovieVector3;
+    readonly e1: IAutoMovieVector3;
+    readonly e2: IAutoMovieVector3;
+    readonly e3: IAutoMovieVector3;
+    readonly vUnit: IAutoMovieVector3;
     readonly ancestors: readonly number[];
     readonly toBend: readonly number[];
     readonly toEnd: readonly number[];
@@ -331,6 +534,11 @@ export namespace solveTwoBoneIK {
       listLedCoordinates(rig).map(({ follower }) => follower),
     );
 
+    const e1: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(uLocal, 1 / upperLength);
+    const e2: IAutoMovieVector3 = projectUnitPerp(poleLocal, e1);
+    const e3: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(e1, e2);
+    const vUnit: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(vLocal, 1 / lowerLength);
+
     const result: IResolvedChain = {
       upper: spec.upper,
       upperLink,
@@ -342,6 +550,10 @@ export namespace solveTwoBoneIK {
       upperLength,
       lowerLength,
       poleLocal,
+      e1,
+      e2,
+      e3,
+      vUnit,
       ancestors,
       toBend,
       toEnd,
@@ -355,6 +567,19 @@ export namespace solveTwoBoneIK {
     }
     perRig.set(cacheKey, result);
     return result;
+  }
+
+  /**
+   * Evaluate the world rigid transform of the terminal link in a root-ordered chain
+   * without allocating a full-rig frame buffer.
+   */
+  export function evalChainEndFrame(
+    rig: IAutoMovieResolvedRig,
+    root: IAutoMovieRigidTransform,
+    values: Float64Array,
+    full: readonly number[],
+  ): IAutoMovieRigidTransform {
+    return walkChainLinks(rig, root, values, full, 1, full.length);
   }
 }
 
@@ -558,8 +783,23 @@ function writeJointRotation(
   }
 
   // Initialize from exact closed-form Euler angles for orthogonal 2/3-axis joints
-  // (converges in 0 iterations when unclamped), falling back to current values otherwise.
+  // (exact to machine precision when unclamped, skipping Gauss-Newton completely).
   const closed: number[] | null = initialOrthogonalAngles(target, turnDirs);
+  if (closed !== null) {
+    let allInside: boolean = true;
+    for (let i: number = 0; i < n; ++i) {
+      const deg: number = closed[i]! * DEG;
+      const c = rig.coordinates[turnIndices[i]!]!;
+      if (deg < c.least || deg > c.most) {
+        allInside = false;
+        break;
+      }
+    }
+    if (allInside) {
+      for (let i: number = 0; i < n; ++i) values[turnIndices[i]!] = closed[i]! * DEG;
+      return;
+    }
+  }
   const angles: number[] = closed !== null
     ? closed.map((rad, i) => {
         const c = rig.coordinates[turnIndices[i]!]!;

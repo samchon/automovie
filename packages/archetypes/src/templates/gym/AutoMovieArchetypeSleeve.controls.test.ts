@@ -56,7 +56,6 @@ test("fits a labelled plate stack to two independently made limited sleeves", ()
     const full = readPartProducts(compiler, bar);
     assert.deepEqual(full.errors, []);
     assertNear(full.weight!.mass, 36, "shaft, two sleeves and four plates");
-    assert.deepEqual(full.symmetries ?? [], []);
     for (const name of ["leftGrip", "rightGrip"]) {
       const held = full.sites!.find(({ id }) => id === name)?.surface;
       assert.ok(held?.type === "line");

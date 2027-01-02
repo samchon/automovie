@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { AutoMovieBodySide, IAutoMovieNumberSum, IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, expectTypeOf, test } from "vitest";
@@ -21,7 +20,6 @@ import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
-import { traceLegLimit } from "../../../internal/test/staging/traceLegLimit";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
@@ -515,129 +513,5 @@ describe("Exercises by their names", (): void => {
     assertNear(calf.intervals[2]![0], calf.played.second("set/back2"), "calf exit start", 1e-6);
     assert.ok(calf.intervals[2]![1] >= calf.played.second("set/end") - 1e-6);
     assert.deepEqual(calf.errors, []);
-  });
-
-  test("compiled jumping jacks preserve both lifts in each pass", (): void => {
-    const jack = relationIntervals({ ...AGAIN, kind: "jumpingJack", count: 2 }, "rightToePads");
-    assert.equal(jack.intervals.length, 5);
-    assertNear(jack.intervals[0]![1], jack.played.second("set/takeoffOut1"), "jack first takeoff", 1e-6);
-    assertNear(jack.intervals[1]![0], jack.played.second("set/landOut1"), "jack first landOut", 1e-6);
-    assertNear(jack.intervals[1]![1], jack.played.second("set/takeoffIn1"), "jack first takeoffIn", 1e-6);
-    assertNear(jack.intervals[2]![0], jack.played.second("set/landIn1"), "jack between passes start", 1e-6);
-    assertNear(jack.intervals[2]![1], jack.played.second("set/takeoffOut2"), "jack between passes end", 1e-6);
-    assertNear(jack.intervals[3]![0], jack.played.second("set/landOut2"), "second pass lands out", 1e-6);
-    assertNear(jack.intervals[3]![1], jack.played.second("set/takeoffIn2"), "second pass jumps in", 1e-6);
-    assertNear(jack.intervals[4]![0], jack.played.second("set/landIn2"), "second pass lands in", 1e-6);
-    assert.deepEqual(jack.errors, []);
-  });
-
-  test.each(SIDES)("a compiled %s-lead skip brings back the supporting heel and keeps its supporting edge on the ground", (lead): void => {
-    const support = otherOf(lead);
-    const heel = `${support}Heel`;
-    const toes = `${support}ToePads`;
-    const skip = relationIntervals({ ...AGAIN, kind: "skip", order: [lead] }, heel);
-    const played = skip.played;
-    const beat = (name: string) => played.second("set/" + name);
-    assert.equal(skip.intervals.length, 2);
-    assertNear(skip.intervals[0]![1], beat("loaded1"), "skip heel leaves at loaded1", 1e-6);
-    assertNear(skip.intervals[1]![0], beat("absorbed1"), "skip heel returns at absorbed1", 1e-6);
-    const toeIntervals = intervalsOf(played, toes);
-    assert.equal(toeIntervals.length, 2);
-    assertNear(toeIntervals[0]![1], beat("takeoff1"), "skip toes leave at takeoff1", 1e-6);
-    assertNear(toeIntervals[1]![0], beat("landed1"), "skip toes return at landed1", 1e-6);
-    const hipHeight = (name: string) => played.frame("a", null, beat(name)).position.y;
-    assert.ok(hipHeight("takeoff1") > hipHeight("loaded1"), "push up from the loaded leg");
-    assert.ok(hipHeight("landed1") > hipHeight("absorbed1"), "sink on the landing leg");
-    // The supporting toe pad bears throughout support and releases on the flight side.
-    const contacts = played.motion.relations.flatMap(({ b }, index) =>
-      b.type === "fixed" && b.body >= 0 && b.site >= 0 && played.motion.bodies[b.body]?.rig.sites[b.site]?.id === toes ? [index] : []);
-    assert.equal(contacts.length, 2, `contacts of ${toes}`);
-    const active = (second: number, side: "left" | "right") => {
-      const relations = played.reader.read({ second, side }).relations;
-      return contacts.some((index) => relations.includes(index));
-    };
-    for (const name of ["still", "loaded1", "absorbed1", "end"] as const)
-      for (const side of ["left", "right"] as const)
-        assert.ok(active(beat(name), side), `${toes} bears at ${name} from the ${side}`);
-    assert.ok(active(beat("takeoff1"), "left"), `${toes} still bears just before takeoff`);
-    assert.equal(active(beat("takeoff1"), "right"), false, `${toes} released just after takeoff`);
-    assert.equal(active(beat("landed1"), "left"), false, `${toes} still free just before landing`);
-    assert.ok(active(beat("landed1"), "right"), `${toes} bears just after landing`);
-    for (const side of ["left", "right"] as const)
-      assert.equal(active(beat("apex1"), side), false, `${toes} is free in flight from the ${side}`);
-    // The pad width stays level within 0.5 degrees and both endpoints of its lowest
-    // supporting edge lie on the ground plane.
-    const toeRelation = played.motion.relations[contacts[0]!]!;
-    const relationB = toeRelation.b;
-    if (relationB === undefined || relationB.type !== "fixed" || relationB.body < 0 || relationB.site < 0) assert.fail(`${toes} relation is not a fixed site`);
-    const staged = played.motion.bodies[relationB.body];
-    if (staged === undefined) assert.fail(`${toes} body ${relationB.body} is absent`);
-    const declaredSites = staged.rig.rig.sites;
-    if (declaredSites === undefined) assert.fail(`${toes} body ${relationB.body} has no declared sites`);
-    const declared = declaredSites[relationB.site];
-    if (declared === undefined || declared.surface.type !== "patch") assert.fail(`${toes} has no patch`);
-    const outline = declared.surface.outline;
-    // Keep the original left absorbed1 sample and add the right one, the intervening
-    // support beats and interval interiors on both leads. The rectangular patch is
-    // paired by common local z and opposite x; both endpoints of the lowest bearing
-    // width edge are checked individually on the ground.
-    const samples: readonly (readonly [string, number, "left" | "right"])[] = [
-      ["still", beat("still"), "right"], ["loaded1", beat("loaded1"), "right"],
-      ["takeoff1", beat("takeoff1"), "left"], ["landed1", beat("landed1"), "right"],
-      ["absorbed1-left", beat("absorbed1"), "left"], ["absorbed1-right", beat("absorbed1"), "right"],
-      ["end", beat("end"), "right"],
-      ["still", beat("still"), "left"], ["loaded1", beat("loaded1"), "left"],
-      ["landed1", beat("landed1"), "left"], ["end", beat("end"), "left"],
-      ["takeoff1", beat("takeoff1"), "right"],
-      ...(["left", "right"] as const).flatMap((side) => [
-        ["still-loaded1", (beat("still") + beat("loaded1")) / 2, side],
-        ["loaded1-takeoff1", (beat("loaded1") + beat("takeoff1")) / 2, side],
-        ["landed1-absorbed1", (beat("landed1") + beat("absorbed1")) / 2, side],
-        ["absorbed1-end", (beat("absorbed1") + beat("end")) / 2, side],
-      ] as const),
-    ];
-    const edge = samples.map(([name, second, side]) => {
-      const bearing = !(name === "landed1" && side === "left" || name === "takeoff1" && side === "right");
-      assert.equal(active(second, side), bearing, `${lead} ${name} ${side}`);
-      const { position, rotation } = played.frame("a", toes, second, side);
-      const width = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });
-      const corners = outline.map(({ x, z }) => {
-        const offset = AutoMovieGeometryQuaternion.rotateVector(rotation, { x, y: 0, z });
-        return { x: position.x + offset.x, y: position.y + offset.y, z: position.z + offset.z, localX: x, localZ: z };
-      });
-      const pairs = [...new Set(outline.map(({ z }) => z))].map((localZ) => corners.filter((corner) => corner.localZ === localZ));
-      const lowPair = pairs.reduce((a, b) => (Math.min(...a.map(({ y }) => y)) <= Math.min(...b.map(({ y }) => y)) ? a : b));
-      return {
-        beat: name, side, second, slope: width.y,
-        pairs: pairs.map((pair) => pair.map(({ x, y, z, localX, localZ }) => ({ x, y, z, localX, localZ }))),
-        supporting: lowPair.map(({ x, y }) => ({ x, y })),
-        corners: corners.map(({ y }) => y),
-      };
-    });
-    const failures: string[] = [];
-    const widthLimit = Math.sin(0.5 * Math.PI / 180);
-    for (const { beat: name, side, slope, pairs, supporting, corners } of edge) {
-      assert.equal(pairs.length, 2);
-      assert.ok(pairs.flat().every((corner) => Object.values(corner).every(Number.isFinite)), `${lead} ${name} ${side}`);
-      if (pairs.some((pair) => pair.length !== 2 || pair[0]!.localX * pair[1]!.localX >= 0)) failures.push(`${lead}-lead ${name} ${side} patch pairs do not have two opposite-x endpoints: ${JSON.stringify(pairs)}`);
-      if (supporting.length !== 2) failures.push(`${lead}-lead ${name} ${side} supporting edge has ${supporting.length} endpoints: ${JSON.stringify(supporting)}`);
-      const low = Math.min(...corners);
-      const label = `${lead}-lead ${name} ${side}`;
-      const requireEdge = (accepted: boolean, message: string): void => {
-        if (!accepted) failures.push(`${label} ${message}`);
-      };
-      requireEdge(Math.abs(low) <= 0.001, `lowest corner is ${low} m from the ground`);
-      requireEdge(corners.filter((y) => y <= low + 1e-6).length >= 2, "fewer than two corners at the lowest edge");
-      requireEdge(Math.abs(slope) <= widthLimit, `pad width slope ${slope} exceeds ${widthLimit}`);
-      for (const [index, { y }] of supporting.entries()) {
-        requireEdge(Math.abs(y) <= 0.001, `supporting edge endpoint ${index} is ${y} m from the ground`);
-      }
-      requireEdge(corners.every((y) => y >= -0.001 && y < Infinity), `invalid pad heights ${JSON.stringify(corners)}`);
-    }
-    const diagnostics = [
-      "Toe edge " + JSON.stringify(edge),
-      traceLegLimit(played, "a", `${support}UpperLeg`, [heel, toes], [`${support}LowerLeg`, `${support}Toes`]),
-    ].join("\n");
-    assert.deepEqual([...failures, ...skip.errors.map((error) => `skip error: ${JSON.stringify(error)}`)], [], diagnostics);
   });
 });

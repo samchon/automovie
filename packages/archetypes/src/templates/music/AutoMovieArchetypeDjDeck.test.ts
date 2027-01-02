@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
-import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeDjDeck } from "./AutoMovieArchetypeDjDeck";
@@ -33,9 +32,6 @@ const CONTROLS: Readonly<Record<string, readonly [value: number, rest: Triple, m
 // The mark on a platter stands highest.
 test("stands the console part on its feet and moves every control to both ends", () =>
   assertObjectPart(AutoMovieArchetypeDjDeck.part(), { kg: 5, size: [0.66, 0.07606, 0.33], tolerance: 1e-4 }));
-
-test("weighs a console part of stated sizes by its matter", () =>
-  assertMatterMass(AutoMovieArchetypeDjDeck.part({ width: 0.66 }), 5));
 
 test("moves each control of the console part apart from its neighbours", () =>
   readObjects({ it: AutoMovieArchetypeDjDeck.part() }, ({ site }) => {

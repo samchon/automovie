@@ -34,10 +34,8 @@ test.each(["walk", "onMarks"] as const)("Walk.%s varies the first transfer while
   checkVaried({
     seconds: 2, props: [GROUND], body: walker,
     numbers: { loads: span(0.4, "begin", "off1") },
-    cut: ["off1", "mid1", "foot0"],
-    act: (who, { loads }, stop) => {
+    act: (who, { loads }) => {
       const course = {
-        ...stop,
         id: actOf(who), from: STAGE_START, loads, seconds: 0.6, shared: 0.25,
         body: { id: who, names: { leftSole: "foot0", rightSole: "foot1" } },
       };
@@ -168,11 +166,8 @@ describe("Even walking under a manner", (): void => {
           read: (played, who) => (secondOf(played, who, "end") - 0.35) / 3,
         },
       },
-      // At the upper table row the first swing runs from 0.35 to 0.78875 s.
-      cut: ["begin", "end", "foot1", 0.3],
-      act: (who, { stepSeconds }, stop) => [
+      act: (who, { stepSeconds }) => [
         AutoMovieMotionWalk.evenly({
-          ...stop,
           id: actOf(who),
           from: STAGE_START,
           body: { id: who, names: { leftSole: "foot0", rightSole: "foot1" } },
@@ -207,11 +202,8 @@ describe("Even walking under a manner", (): void => {
           read: (played, who) => secondOf(played, who, "end") - 1.5,
         },
       },
-      // The same fraction of the composed passage falls inside its 0.45–0.84 s swing.
-      cut: ["begin", "end", "foot1", 0.3],
-      act: (who, { loads }, stop) => [
+      act: (who, { loads }) => [
         AutoMovieMotionPassage.steps({
-          ...stop,
           ...AutoMovieMotionWalk.evenSteps({
             body: { id: who, names: { leftSole: "foot0", rightSole: "foot1" } },
             stood: STAGE_START,

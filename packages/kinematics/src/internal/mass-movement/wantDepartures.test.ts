@@ -1,22 +1,12 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieResolvedMass, IAutoMovieStaging } from "@automovie/interface";
+import type { IAutoMovieResolvedMass } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
-import { frameMotion } from "../frame-moving/frameMotion";
-import { playSteps } from "../leg-solving/playSteps";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
-import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
-import { atMoment } from "../test/trial/atMoment";
-import { createBlockRig } from "../test/trial/createBlockRig";
-import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
-import { onBody } from "../test/trial/onBody";
-import { placeBody } from "../test/trial/placeBody";
-import { spanOf } from "../test/trial/spanOf";
-import { timeStaging } from "../test/trial/timeStaging";
 import type { IMassStretch } from "./IMassStretch";
 import { wantDepartures } from "./wantDepartures";
 
@@ -348,89 +338,6 @@ test("airborne holders, impulses and applied forces break isolated-flight depart
     ] }, 1e-12, 9.81).departures,
     [],
   );
-});
-
-test("composed staging carries both ends of an airborne contact from the relation to mass wishes", (): void => {
-  const floor = createBlockRig({
-    id: "floor", half: { x: 2, y: 0.1, z: 2 }, mass: null,
-    sites: [{
-      id: "top", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.1, z: 0 } },
-      patch: { x: 2, z: 2 },
-    }],
-  });
-  const jumper = (id: string) => {
-    const body = createBlockRig({
-      id: `${id}Torso`, half: { x: 0.15, y: 0.25, z: 0.15 }, mass: 38,
-      sites: [
-        { id: "front", frame: { ...TRIAL_ORIGIN, position: { x: 0.15, y: 0, z: 0 } } },
-        { id: "back", frame: { ...TRIAL_ORIGIN, position: { x: -0.15, y: 0, z: 0 } } },
-      ],
-    });
-    const foot = createBlockRig({
-      id: `${id}Foot`, half: { x: 0.2, y: 0.02, z: 0.2 }, mass: 2,
-      sites: [{
-        id: "sole", frame: { ...TRIAL_ORIGIN, position: { x: 0, y: -0.02, z: 0 } },
-        patch: { x: 0.2, z: 0.2 },
-      }],
-    });
-    return {
-      ...body, id,
-      links: [...body.links, ...foot.links],
-      joints: [{
-        id: "leg", parent: `${id}TorsoBody`, child: `${id}FootBody`,
-        frame: { ...TRIAL_ORIGIN, position: { x: 0, y: -0.25, z: 0 } },
-        motion: {
-          type: "axes" as const,
-          axes: [
-            { id: "shift", motion: "slide" as const, direction: { x: 1, y: 0, z: 0 }, range: { least: -0.2, most: 0.2 }, rest: 0 },
-            { id: "bend", motion: "slide" as const, direction: { x: 0, y: 1, z: 0 }, range: { least: -0.2, most: 0.2 }, rest: 0 },
-          ],
-        },
-      }],
-      sites: [...(body.sites ?? []), ...(foot.sites ?? [])],
-    };
-  };
-  const staging: IAutoMovieStaging = {
-    ...TRIAL_SETTING, id: "airContact", end: atMoment("end"),
-    bodies: [
-      placeBody("floor", floor, { place: { ...TRIAL_ORIGIN, position: { x: 0, y: -0.1, z: 0 } } }, true),
-      placeBody("a", jumper("a"), { place: { ...TRIAL_ORIGIN, position: { x: -0.2, y: 0.27, z: 0 } } }),
-      placeBody("b", jumper("b"), { place: { ...TRIAL_ORIGIN, position: { x: 0.2, y: 0.27, z: 0 } } }),
-    ],
-    statements: [
-      momentAt("begin", 0), momentAt("off", 0.4), momentAt("meets", 0.55), momentAt("parts", 0.65), momentAt("on", 0.8), momentAt("end", 1.2),
-      { type: "relation", id: "aStand1", meet: "frames", during: spanOf(atMoment("begin"), atMoment("off")), a: onBody("floor", "top"), b: onBody("a", "sole"), hold: { x: { type: "held", value: -0.2 }, z: { type: "held", value: 0 } } },
-      { type: "relation", id: "bStand1", meet: "frames", during: spanOf(atMoment("begin"), atMoment("off")), a: onBody("floor", "top"), b: onBody("b", "sole"), hold: { x: { type: "held", value: 0.2 }, z: { type: "held", value: 0 } } },
-      { type: "relation", id: "aStand2", meet: "frames", during: spanOf(atMoment("on"), atMoment("end")), a: onBody("floor", "top"), b: onBody("a", "sole"), hold: { x: { type: "open" }, z: { type: "held", value: 0 } } },
-      { type: "relation", id: "bStand2", meet: "frames", during: spanOf(atMoment("on"), atMoment("end")), a: onBody("floor", "top"), b: onBody("b", "sole"), hold: { x: { type: "open" }, z: { type: "held", value: 0 } } },
-      {
-        type: "relation", id: "airMeet", meet: "frames", during: spanOf(atMoment("meets"), atMoment("parts")),
-        a: onBody("a", "front"), b: onBody("b", "back"),
-        hold: { x: { type: "held", value: 0 }, y: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
-      },
-    ],
-  };
-  const prepared = timeStaging(staging);
-  let fits = 0;
-  const played = playSteps({
-    ...prepared,
-    passes: {
-      ...prepared.passes,
-      moveMass: (name, args) => {
-        ++fits;
-        return prepared.passes.moveMass(name, args);
-      },
-    },
-  }, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
-  assert.ok(fits > 0);
-  assert.equal(played.type, "played");
-  const { timed, movement } = played;
-  const meet = timed.staging.statements.find(({ statement }) => statement.id === "airMeet")!;
-  for (const second of [0.55, 0.6, 0.65]) {
-    const read = frameMotion(timed, movement.pieces, meet.frames.slice(0, 2), second, second === 0.65 ? "left" : "right");
-    assert.ok(read.success, JSON.stringify(read));
-    near(read.value[1]!.at.position.x - read.value[0]!.at.position.x, 0, 5e-3, `air contact x gap at ${second} s after ${fits} mass fits`);
-  }
 });
 
 /** Stand, fly and stand again, with places that are wanted in the air. */

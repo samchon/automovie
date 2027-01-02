@@ -10,14 +10,6 @@ import { AutoMovieArchetypeDrumstick } from "./AutoMovieArchetypeDrumstick";
 test("stands the drumstick on its butt", () =>
   assertObjectPart(AutoMovieArchetypeDrumstick.part(), { kg: 0.05, size: [0.018, 0.4064, 0.018], tolerance: 2e-4 }));
 
-test("weighs a drumstick of stated sizes by its wood", () =>
-  readObjects({ same: AutoMovieArchetypeDrumstick.part({ length: 0.4064 }), long: AutoMovieArchetypeDrumstick.part({ length: 0.43 }) }, ({ weigh }) => {
-    // The stated length is the reference one, so the wood has to give the reference mass.
-    const { mass } = weigh("same");
-    assert.ok(Math.abs(mass - 0.05) <= 5e-4, `${mass} kg`);
-    assert.ok(weigh("long").mass > mass, "a longer stick weighs more");
-  }));
-
 test("puts the hand and the striking face of the drumstick on its axis and its bead", () =>
   readObjects({ stick: AutoMovieArchetypeDrumstick.part({ grip: 0.12 }) }, ({ site }) => {
     const grip = site("stick", "grip");

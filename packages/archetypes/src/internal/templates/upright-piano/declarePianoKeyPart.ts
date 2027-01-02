@@ -61,7 +61,7 @@ export function declarePianoKeyPart(
     ),
   };
   const pressPorts: Record<string, ReturnType<typeof AutoMovieArchetypeLocalFrame.port>> = {
-    root: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base"),
+    root: AutoMovieArchetypeLocalFrame.port(DOWN_FRAME, "base"),
   };
   const addRun = (
     name: string,

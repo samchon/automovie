@@ -2,7 +2,7 @@ import * as human from "@automovie/human";
 import type { IAutoMovieErrorBase, IAutoMovieRecoveryHumanPhotoMeasurement } from "@automovie/interface";
 import {
   AutoMovieRecoveryHumanPhoto,
-  AutoMovieRecoveryPhoto as recovery,
+  AutoMovieRecoveryPhoto,
   compareMarks,
 } from "@automovie/recovery";
 import assert from "node:assert/strict";
@@ -57,7 +57,7 @@ test("face and hair edits survive Human admission and JSON reload with and witho
     assert.equal(neutral.estimate, undefined);
     assert.equal(neutral.parameters.appearance?.hair.color, "auburn");
     assert.doesNotMatch(neutral.author.identity, /local\.jpg|silhouette|faceFindings|readings/);
-    const portrait = await recovery.AutoMovieRecoveryHumanPhoto.portraitEvidence(resolved.author, {
+    const portrait = await AutoMovieRecoveryPhoto.AutoMovieRecoveryHumanPhoto.portraitEvidence(resolved.author, {
       head,
       pose: null,
       conditions: { lips: null },
@@ -67,16 +67,16 @@ test("face and hair edits survive Human admission and JSON reload with and witho
     });
     assert.ok(portrait);
     assert.doesNotMatch(neutral.author.identity, /automovie-photo-fit|corrected|mmPerPixel/);
-    assert.deepEqual(await recovery.AutoMovieRecoveryHumanPhoto.portraitEvidence(neutral.author, portrait.document), portrait);
+    assert.deepEqual(await AutoMovieRecoveryPhoto.AutoMovieRecoveryHumanPhoto.portraitEvidence(neutral.author, portrait.document), portrait);
     const change = await resolvePhotoParameters(JSON.stringify({
       ...neutral.parameters, head: { ...head, face: { ...head.face, intercanthalWidth: 33 } },
     }));
     if (typeof change === "string") assert.fail(change);
-    assert.equal(await recovery.AutoMovieRecoveryHumanPhoto.portraitEvidence(change.author, portrait.document), null);
-    const retained = await recovery.AutoMovieRecoveryHumanPhoto.portraitEvidence(change.author, portrait.document, neutral.author);
+    assert.equal(await AutoMovieRecoveryPhoto.AutoMovieRecoveryHumanPhoto.portraitEvidence(change.author, portrait.document), null);
+    const retained = await AutoMovieRecoveryPhoto.AutoMovieRecoveryHumanPhoto.portraitEvidence(change.author, portrait.document, neutral.author);
     assert.ok(retained);
     assert.deepEqual(retained.fields, [{ field: "face.mouth.upperVermilionHeight", source: "depth", dependsOn: [] }]);
-    assert.deepEqual(await recovery.AutoMovieRecoveryHumanPhoto.portraitEvidence(change.author, retained.document), retained);
+    assert.deepEqual(await AutoMovieRecoveryPhoto.AutoMovieRecoveryHumanPhoto.portraitEvidence(change.author, retained.document), retained);
     if (resolved.estimate) {
       const replay = await resolvePhotoParameters(neutral.author.identity, resolved.estimate.identity);
       if (typeof replay === "string") assert.fail(replay);
@@ -200,7 +200,7 @@ test("both Recovery entries and the Website keep partial Human findings when rel
     ? { ...field, ratios: [...field.ratios].reverse() } : field);
   for (const input of [edited, { ...edited, fields }]) {
     const proposal = { baseline, measurement: input, prior };
-    for (const entry of [recovery.AutoMovieRecoveryHumanPhoto, AutoMovieRecoveryHumanPhoto]) {
+    for (const entry of [AutoMovieRecoveryPhoto.AutoMovieRecoveryHumanPhoto, AutoMovieRecoveryHumanPhoto]) {
       const result = entry.resolve<human.AutoMovieHumanParameters.IBodyEstimate>(proposal, human);
       assert.ok(!result.success);
       assert.deepEqual(result.value, expected);
