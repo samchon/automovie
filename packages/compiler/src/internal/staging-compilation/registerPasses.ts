@@ -304,6 +304,7 @@ export function registerPasses(
       readonly original: IAutoMovieResolvedStaging;
       readonly owned: IAutoMovieResolvedStaging;
       readonly prepared: IAutoMovieResolvedStaging;
+      indexed: boolean;
     } | undefined;
     const loans = borrowSurfaces();
     let active = false;
@@ -340,11 +341,8 @@ export function registerPasses(
               (solve ??= measured(AutoMovieKinematicsPoseSolve.bind({ kept: true })))({ ...owned, staging: prepared }),
             );
             if (answer.success) {
-              debit?.("operations", 3);
-              debit?.("traversed", 24);
-              const rig = owned.staging.bodies[0]?.rig;
-              shared = index?.root === rig ? index : rig && { root: rig };
-              previous = { original: props.staging, owned: owned.staging, prepared };
+              shared = index;
+              previous = { original: props.staging, owned: owned.staging, prepared, indexed: false };
             }
             return answer;
           } finally {
@@ -353,6 +351,14 @@ export function registerPasses(
         };
         // Compare the detached snapshot, even for the same source object. A
         // caller can change a typed array between two questions in one play.
+        // Only a subsequent question needs the settled rig's comparison index.
+        if (previous && !previous.indexed) {
+          debit?.("operations", 3);
+          debit?.("traversed", 24);
+          const rig = previous.owned.bodies[0]?.rig;
+          if (shared?.root !== rig) shared = rig && { root: rig };
+          previous.indexed = true;
+        }
         input.staging = previous && equalValues(previous.owned, input.staging, true, debit, shared)
           ? previous.owned
           : poseScope(context, input.staging).value;
@@ -492,12 +498,13 @@ export function registerPasses(
     const recordedFlight = plainFlight(context);
     const recordedLoose = simulateLoose(context);
     const prepareContextSurfaces = surfaces(context);
-    const wrapped: Map<object, object> = new Map();
+    let wrapped: Map<object, object> | undefined;
     const wrapStage = <
       Stage extends { readonly bodies: readonly { readonly rig: IAutoMovieResolvedRig }[] },
     >(
       stage: Stage,
     ): Stage => {
+      wrapped ??= new Map();
       let known: object | undefined = wrapped.get(stage);
       if (known === undefined) {
         known = prepareContextSurfaces(stage);
