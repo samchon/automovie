@@ -155,6 +155,9 @@ export function prepareLoadSearch(
   const column: Float64Array = new Float64Array(ROWS);
   const trade: Float64Array = new Float64Array(ROWS);
   const prices: Float64Array = new Float64Array(ROWS);
+  // Refining the same direction changes the stopping limit, not the dual system.
+  let pricedX: number | undefined;
+  let pricedZ: number | undefined;
   const place: Float64Array = new Float64Array(2);
   const pushX: number = push.x;
   const pushY: number = push.y;
@@ -351,6 +354,7 @@ export function prepareLoadSearch(
    *   the basis stays as it is.
    */
   function exchange(leaving: number, leavingRatio?: number): boolean {
+    pricedX = undefined;
     if (leaving === 3 && prefixValid) {
       // The last pivot can be tested before touching the accepted basis.
       if (!factorLastColumn(column, lu, piv)) return false;
@@ -443,6 +447,9 @@ export function prepareLoadSearch(
     const eligible: boolean =
       warm === undefined && typeof toX === "number" && typeof toZ === "number" &&
       id < Number.MAX_SAFE_INTEGER;
+    let reusePrices: boolean = eligible && missing === 0 &&
+      Object.is(pricedX, toX) && Object.is(pricedZ, toZ);
+    pricedX = undefined;
     let mask: number = 15;
     let w0: number = 0;
     let w1: number = 0;
@@ -487,19 +494,22 @@ export function prepareLoadSearch(
       }
       const value: number = isReach ? 0 : w0 * s0 + w1 * s1 + w2 * s2 + w3 * s3;
       const held: number = s0 + s1 + s2 + s3;
-      const c0: number = w0 / lu[0]!;
-      const c1: number = (w1 - lu[1]! * c0) / lu[5]!;
-      const c2: number = (w2 - lu[2]! * c0 - lu[6]! * c1) / lu[10]!;
-      const c3: number =
-        (w3 - lu[3]! * c0 - lu[7]! * c1 - lu[11]! * c2) / lu[15]!;
-      const t3: number = c3;
-      const t2: number = c2 - lu[14]! * t3;
-      const t1: number = c1 - lu[13]! * t3 - lu[9]! * t2;
-      const t0: number = c0 - lu[12]! * t3 - lu[8]! * t2 - lu[4]! * t1;
-      prices[piv[0]!] = t0;
-      prices[piv[1]!] = t1;
-      prices[piv[2]!] = t2;
-      prices[piv[3]!] = t3;
+      if (reusePrices) reusePrices = false;
+      else {
+        const c0: number = w0 / lu[0]!;
+        const c1: number = (w1 - lu[1]! * c0) / lu[5]!;
+        const c2: number = (w2 - lu[2]! * c0 - lu[6]! * c1) / lu[10]!;
+        const c3: number =
+          (w3 - lu[3]! * c0 - lu[7]! * c1 - lu[11]! * c2) / lu[15]!;
+        const t3: number = c3;
+        const t2: number = c2 - lu[14]! * t3;
+        const t1: number = c1 - lu[13]! * t3 - lu[9]! * t2;
+        const t0: number = c0 - lu[12]! * t3 - lu[8]! * t2 - lu[4]! * t1;
+        prices[piv[0]!] = t0;
+        prices[piv[1]!] = t1;
+        prices[piv[2]!] = t2;
+        prices[piv[3]!] = t3;
+      }
       const forceX: number = prices[0]!;
       const forceY: number = prices[1]!;
       const forceZ: number = prices[2]!;
@@ -543,6 +553,10 @@ export function prepareLoadSearch(
         }
       }
       // Only the final basis contributes a place to the answer.
+      if (eligible && isReach && generation === id) {
+        pricedX = toX;
+        pricedZ = toZ;
+      }
       const x: number = closed
         ? s0 * p0x + s1 * p1x + s2 * p2x + s3 * p3x
         : place[0]! -
@@ -576,6 +590,7 @@ export function prepareLoadSearch(
       if (owners[row]! >= 0) continue;
       shares[row] = 0;
       for (let s: number = 0; s < 2; ++s) {
+        pricedX = undefined;
         const sign: number = s === 0 ? 1 : -1;
         const w0: number = row === 0 ? sign : 0;
         const w1: number = row === 1 ? sign : 0;

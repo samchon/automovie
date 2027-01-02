@@ -29,6 +29,72 @@ function matTVec4(a: Float64Array, y: Float64Array): Float64Array {
 }
 
 describe("SupportLoadSolver4x4 and prepareLoadSearch", (): void => {
+  test.each([4, 8])("refining a direction prices the basis once and visits all %i contacts", (count) => {
+    const up = { x: 0, y: 1, z: 0 };
+    function run(full: boolean, tilt: number) {
+      let visits = 0;
+      let reads = 0;
+      const contacts = Array.from({ length: count }, (_, i): IBearing => ({
+        arm: { x: i & 1 ? 1 : -1, y: 0, z: i & 2 ? 1 : -1 },
+        normal: { ...up }, tangent: { x: 1, y: 0, z: 0 },
+        cosine: 0.8, sine: 0.6, reach: "cone", pull: 0,
+      }));
+      const bearings = new Proxy(contacts, {
+        get(rows, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++visits;
+          return Reflect.get(rows, key);
+        },
+      });
+      const warm = full ? {
+        valid: false, owners: new Int32Array(4), forces: new Float64Array(12),
+        push: new Float64Array(3), demand: new Float64Array(4), shares: new Float64Array(4),
+      } : undefined;
+      const original = Float64Array;
+      const push = { ...up, x: tilt };
+      const demand = Float64Array.of(tilt, 1, 0, 0);
+      const search = (() => {
+        try {
+          globalThis.Float64Array = new Proxy(original, {
+            construct(target, args) {
+              const array: Float64Array = Reflect.construct(target, args);
+              if (array.length !== 16) return array;
+              return new Proxy(array, {
+                get(buffer, key) {
+                  if (key === "fill") return buffer.fill.bind(buffer);
+                  if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+                  return Reflect.get(buffer, key);
+                },
+              });
+            },
+          });
+          return prepareLoadSearch(bearings, push, demand, 2, warm);
+        } finally {
+          globalThis.Float64Array = original;
+        }
+      })();
+      const carried = search.carry();
+      assert.ok(carried.success);
+      const coarse = search.reach(1, 0, Infinity);
+      contacts[0] = { ...contacts[0]!, normal: { x: 0, y: 0, z: 1 } };
+      visits = reads = 0;
+      const again = search.reach(1, 0, Infinity);
+      const work = { visits, reads };
+      const fine = search.reach(1, 0);
+      const loads = search.loads();
+      const reverse = search.reach(-1, -0);
+      return { work, results: { carried, coarse, again, fine, loads, reverse, final: search.loads() } };
+    }
+    for (const tilt of [0, 0.125]) {
+      const direct = run(false, tilt);
+      const full = run(true, tilt);
+      assert.deepEqual(direct.results, full.results);
+      assert.ok(direct.work.visits >= count);
+      assert.equal(direct.work.visits, full.work.visits);
+      assert.equal(direct.work.reads, 0);
+      assert.ok(full.work.reads >= 16);
+    }
+  });
+
   test("last column trials preserve the row permutation and rejected factors", () => {
     const basis = Float64Array.of(
       0, 0, 1, 1,
