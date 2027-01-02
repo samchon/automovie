@@ -1,57 +1,37 @@
 # src/geometry/surface/AutoMovieGeometryViewAxisJet.ts#AutoMovieGeometryViewAxisJet.fixed
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-[fixed.ts](../../../src/internal/surface-frame/engineViewAxisJet/fixed.ts) joins a section frame with the first and second derivatives of its origin, for axes whose chart directions never turn. The derivative readers of straight, level and parallel axes call it.
-
-[evaluateLoftBoundaryEnd.ts](../../../src/internal/part-model/evaluateLoftBoundaryEnd.ts) asks for these rates through [readSectionRates.ts](../../../src/internal/section-form/readSectionRates.ts) at each end of a seam between two parts. The rate of the origin tells how the wall leaves the seam plane, which decides the outward direction and the tangent plane of a smooth seam. A straight tube, an upright column and a column that drifts sideways ask through the same call.
-
+`fixed` forwards a frame along with first/second origin derivatives to `src/internal/surface-frame/engineViewAxisJet.ts#fixed`, constructing a frame jet with fixed chart directions and differentiated moving origin. It owns shared frame-jet construction in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied. The operation copies two triples and writes four zero triples. It computes no frame, shape or mass.
-- Shape construction: Reviewed, nothing to apply. The frame is given.
-- Spatial queries: Reviewed, nothing to apply. No place is searched.
-- Coupling: Reviewed and applied. Constant directions have zero derivatives whatever the origin does, so nothing is solved.
-- Numerical decisions: Reviewed, nothing to decide. Copies and zeros are exact.
-- Approximation: Reviewed, nothing to fit.
-
+- Requested properties: One frame jet value is requested; constant-size assembly from supplied frame/derivatives.
+- Shape construction: Inapplicable; derivative record of a section frame, not surface geometry.
+- Spatial queries: Inapplicable; no spatial search.
+- Coupling: Fixed chart axes have zero derivatives while origin derivatives come from the caller; frame/derivative fields are coupled as supplied.
+- Numerical decisions: Exact binary64 copies/zero vectors in `engineViewAxisJet.ts`.
+- Approximation: No approximation; calls copy the supplied derivatives.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-The operation copies both rates and keeps nothing between calls. The frame itself is passed through without a copy, so an edit of the given frame reaches the jet. Every production caller passes a frame that it has just made and does not keep.
-
+Stateless; fresh jet value per call, no cache.
 - satisfied: true
 
 # src/geometry/surface/AutoMovieGeometryViewAxisJet.ts#AutoMovieGeometryViewAxisJet.parameter
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-[parameter.ts](../../../src/internal/surface-frame/engineViewAxisJet/parameter.ts) expresses the derivatives of a moving frame in a root or angle coordinate and keeps the frame's value. The result is null outside the coordinate's domain or where a derivative overflows.
-
-The inputs are the rates of any section frame over the station, a coordinate and the station. The result is the same motion differentiated in that coordinate, by the chain rule alone. It is binary64 calculus of a shape's frame, which Geometry owns, and no kind of axis is named. The derivative readers of [fixed](../../../src/internal/surface-frame/engineViewAxis/fixedAxis.ts), [curved](../../../src/internal/surface-frame/engineViewAxis/minimal.ts) and [jointed](../../../src/internal/surface-frame/engineViewJointedPath/create.ts) axes end with it, which is how `IAutoMovieViewAxis.IAxis.jet` keeps its choice of a coordinate for three unlike paths. The ends of seams ask for the station first, and the given jet is then returned as it is. They ask for a root only where an axis has no rates over the station.
-
-`src/geometry/surface/AutoMovieGeometryViewAxisJet.test.ts#builds fixed frame jets, reparameterizes by coordinate and copies parallel axis declarations across scales` checks a root against its closed form at three sizes. `src/geometry/loft/IAutoMovieViewAxis.test.ts#IAxis.at and IAxis.jet satisfy frame orthonormality, analytic derivative accuracy, and root/angle reparameterization` asks each kind of axis for a root. The focused local run passes.
-
+`parameter` forwards a station-frame jet, optional coordinate parameter and station to `src/internal/surface-frame/engineViewAxisJet.ts#parameter`, carrying frame derivatives into the selected root/angle coordinate. It owns shared frame-jet coordinate transfer in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied. Without a coordinate the same jet is returned. Otherwise one inverse derivative pair serves all nine components, where a conversion for each component would find it nine times.
-- Shape construction: Reviewed, nothing to apply. The frame is unchanged.
-- Spatial queries: Reviewed, nothing to apply. The station is given.
-- Coupling: Reviewed and applied. The chain rule needs only the slope, its square and the second derivative of the coordinate.
-- Numerical decisions: Reviewed and applied. [composeCurvature.ts](../../../src/internal/curve/engineViewParameter/composeCurvature.ts) adds the two terms in binary64 where that is safe. On overflow, cancellation or results below the normal range it forms their exact sum and rounds once.
-- Approximation: Reviewed, nothing to fit. The derivatives follow from the coordinate's own law.
-
-No directly differentiated frame has been compared with the result at a pole or inside an angle.
-
+- Requested properties: The caller requests the frame jet in another coordinate or null; the helper uses `AutoMovieGeometryViewParameter` derivative transfer terms.
+- Shape construction: Inapplicable; derivative-chain transformation of existing frame jets.
+- Spatial queries: Inapplicable; coordinate transformation at one station.
+- Coupling: Station derivatives, coordinate map derivatives (`inverseJet`/`transferJet`) and frame jets are coupled by the chain rule; unavailable/out-of-domain derivatives return null.
+- Numerical decisions: Binary64 derivative chain arithmetic in `engineViewAxisJet.ts`/`engineViewParameter`; absent maps keep station identity.
+- Approximation: No approximation beyond binary64 chain-rule arithmetic; null reports unavailable jets.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-The inverse pair belongs to one call. Each caller selects its own coordinate and station, so a kept pair would serve no other read. Nothing depends on an earlier call, so an edit and its undo give the values of a fresh calculation.
-
+Stateless; no cached mapping between calls.
 - satisfied: true

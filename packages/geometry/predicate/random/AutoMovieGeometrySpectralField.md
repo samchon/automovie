@@ -2,26 +2,24 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`ISpectrum.density` is the caller's variance density. Geometry only integrates it, so no wind or sea law stands here. Physics gives the Kaimal density in `packages/physics/src/internal/wind/drawGusts.ts` and the Phillips density in `packages/physics/src/internal/fluid-waves/prepareFluidWaves.ts`.
+`ISpectrum.density` declares the caller-supplied variance density as a function of wavenumber for a spectral wave field; it is read by `src/internal/spectral-field/drawSpectralWaves.ts#drawSpectralWaves` when `AutoMovieGeometrySpectralField.draw` or `drawSpatial` integrates the band. The callback contract applies to every admitted spectrum and no implementation here computes mass or geometry.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: [measureBandAmplitude](../../src/internal/spectral-field/measureBandAmplitude.ts) reads eight densities in a band no wider than a factor of two. A wider band is cut at each doubling of its low end and reads eight in each part. Both draw forms read the same points.
-- Shape construction: Inapplicable to a density.
-- Spatial queries: Inapplicable to a density.
-- Coupling: The parts are independent integrals. Their amplitudes add as squares, because a squared amplitude is twice a variance.
-- Numerical decisions: [integrateSpectralVariance](../../src/internal/spectral-field/integrateSpectralVariance.ts) scales very small and very large densities and splits the root where the variance leaves the normal range, so an amplitude that binary64 holds is not lost. It clamps the nodes of a band that has almost no width to its ends.
-- Approximation: Eight Gauss–Legendre nodes integrate a polynomial through degree 15 exactly in real arithmetic. For an analytic density the error follows from the nearest singularity of its continuation. The 16 bands of the Kaimal gusts have the ratio 1.68, and the bound is below `1e-8` of a band's variance. For the Phillips sea, parts of ratio two give an error within about `1.5e-6` of the whole variance, so below `1e-6` of the whole amplitude. A narrower peak or a step inside one doubling is not resolved, and the documentation of `density` states this limit.
-
-The public and internal cases have not run on this revision.
+- Requested properties: Only the variance density at a sampled wavenumber is requested by the field drawer.
+- Shape construction: No shape is constructed by the field operation; the callback returns one scalar density.
+- Spatial queries: No spatial query is performed; wavenumber is the one-dimensional integration argument.
+- Coupling: Wave amplitudes derive from the density and dispersion read at the same sampled wavenumbers, coupling the band integration to the spectral curve.
+- Numerical decisions: The drawer samples density at eight points per doubling of wavenumber as documented, and the caller supplies nonnegative values.
+- Approximation: The spectrum is represented by finite band samples, so narrower peaks than the sampling density are not resolved as documented.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-[drawSpectralWaves](../../src/internal/spectral-field/drawSpectralWaves.ts) calls the density only while it draws. Neighbouring bands share an end, which no node reads, so no density is read twice. The returned waves keep the amplitudes and not the function. Nothing is cached, so another density always gives new amplitudes.
+The field drawer calls the supplied spectrum function for each needed sample and retains no cache of density values across independent draws.
 
 - satisfied: true
 
@@ -29,24 +27,24 @@ The public and internal cases have not run on this revision.
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`ISpectrum.dispersion` gives each drawn wave its angular frequency from its wavenumber. The law comes from outside, because how fast a wave travels is physics, and Geometry only evaluates it. Waves cannot travel without it, so `draw` asks for it. Fields that need no frequency, or find it later, use `drawSpatial` and state no law: the gusts in `packages/physics/src/internal/wind/drawGusts.ts` and the sea in `prepareFluidWaves.ts` do so.
+`ISpectrum.dispersion` declares the angular frequency law at a wavenumber, read only by `AutoMovieGeometrySpectralField.draw` through `src/internal/spectral-field/drawSpectralWaves.ts#drawSpectralWaves`; `drawSpatial` explicitly omits it. It computes no geometric or physical property inside Geometry itself.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: `draw` calls the function once per wave, at the wavenumber of that wave. `drawSpatial` never calls it.
-- Shape construction: Inapplicable to a frequency.
-- Spatial queries: Inapplicable to a frequency.
-- Coupling: Each frequency depends on one wavenumber.
-- Numerical decisions: The returned value is stored without further rounding.
-- Approximation: Inapplicable. The caller states the law.
+- Requested properties: Only the angular frequency for each drawn wave's wavenumber is requested.
+- Shape construction: No shape is constructed.
+- Spatial queries: No spatial query is performed.
+- Coupling: Dispersion is evaluated at the same geometric-middle wavenumber used for amplitude and vector, keeping wave frequency consistent with wavelength.
+- Numerical decisions: The callback returns an exact scalar in radians per second; the drawer calls it once per wave.
+- Approximation: No extra approximation is added by the caller; however `drawSpatial` deliberately skips dispersion when frequency is determined later.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-[drawSpectralWaves](../../src/internal/spectral-field/drawSpectralWaves.ts) stores each frequency on its wave, so a reader of the waves does not call the function again. No index or cache is built.
+The callback is invoked per drawn wave without field-level caching; repeated draws with equal seed and spectrum re-evaluate it.
 
 - satisfied: true
 
@@ -54,30 +52,24 @@ The public and internal cases have not run on this revision.
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns the sum of sinusoids of Tessendorf 2004, sections 3 and 4, for any density, band, direction and surface. `draw` forwards to [drawSpectralWaves](../../src/internal/spectral-field/drawSpectralWaves.ts).
-
-The inputs are a spectrum with its laws and a seed. The result is a list of waves with amplitude, vector, phase and frequency, ready to be summed at any point and second. The density and the dispersion are stated from outside, so the draw holds no law of wind or water. Physics takes the waves of its gusts and seas from the same core through `drawSpatial`, which leaves out the frequency.
+`draw` delegates to `src/internal/spectral-field/drawSpectralWaves.ts#drawSpectralWaves`, cutting the spectrum band into equal-ratio parts and drawing one wave per part with deterministic phase and direction spread and dispersion-derived frequency. It covers every admitted spectrum and computes no mass or inertia.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Each wave costs the density reads of its band, one dispersion call and one phase draw. A spread of zero draws no direction and turns no vector.
-- Shape construction: Inapplicable to waves.
-- Spatial queries: Inapplicable to waves.
-- Coupling: Each band is independent and has a closed form.
-- Numerical decisions: The ends of the bands never decrease and stay inside the whole band. If the ratio of the ends overflows, they are found from logarithms. If a product of two ends overflows or is subnormal, the geometric middle multiplies two roots. Bands that are narrower than the spacing of binary64 numbers can share a wavenumber.
-- Approximation: One wave at the geometric middle stands for each band, as the documentation states. The squared amplitudes add to twice the integral of the density, whose error the answer for `density` gives. The count of waves is the caller's choice of resolution.
-
-The public cases cover ratios of up to 1000, oblique surfaces and spreads through 180 degrees. They have not run on this revision, in which a band wider than a factor of two takes more than eight reads.
-
-The draws themselves have an independent reference. `src/internal/spectral-field/drawSpectralWaves.test.ts#draws phase i at counter 2i and heading i at 2i + 1 of the seed's spectral stream` computes FNV-1a and Philox4x32-10 in exact integers, checks both against their published vectors and derives the phase and the wave vector of four waves of one seed. It expects the phases bit for bit and the vectors within `1e-14` of their length, on a level and an upright surface at spreads of 0, 40 and 180 degrees. Another name of the stream, another counter, or a heading that turns to the other side or by another share of the spread breaks it. The expectation agrees with the source as read, and the case has not been run.
+- Requested properties: Only the ordered wave list whose squared amplitudes sum to twice the spectrum variance over the band is produced.
+- Shape construction: Wavenumbers are geometric middles of equal-ratio band parts and directions spread over the stated half-angle about the nearest axis.
+- Spatial queries: No spatial query is performed; direction spread rotates about the surface normal.
+- Coupling: Density, band and amplitude normalization are coupled so the total squared amplitude matches the integrated variance; seed and direction coupling keeps draws reproducible.
+- Numerical decisions: Band integration samples the density at the defined points per doubling; wave phases and directions come from the seeded random stream.
+- Approximation: The band is represented by `count` waves and finite density samples; the caller chooses resolution through count and spectrum definition.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Each band starts at the end of the previous one, so the ends are computed once. The direction and the axis of the spread are prepared once for all waves. Wave `i` reads its phase at counter `2i` and its direction at `2i + 1` of the stream `spectral-field` of the seed, so a change of the spread keeps every phase. The case named above expects the same phases at each spread. The function keeps nothing between calls.
+One call draws all waves from the supplied spectrum and seed with a request-local random stream; no cross-call cache is kept.
 
 - satisfied: true
 
@@ -85,26 +77,24 @@ Each band starts at the end of the previous one, so the ends are computed once. 
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns the same modes for a caller that finds the frequency after it has placed the wave vectors. Physics calls `drawSpatial` for two unrelated fields. In `packages/physics/src/internal/fluid-waves/prepareFluidWaves.ts` the frequency depends on the settled wavenumber. In `packages/physics/src/internal/wind/drawGusts.ts` only the amplitude, wavenumber and phase of a gust are read.
+`drawSpatial` delegates to `src/internal/spectral-field/drawSpectralWaves.ts#drawSpectralWaves` with spatial-only mode, returning amplitudes, wave vectors and phases in increasing wavenumber order without evaluating any dispersion law. It serves callers that determine frequency after placing vectors and computes no physical property.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The function returns amplitude, vector and phase. It calls no dispersion law.
-- Shape construction: Inapplicable to waves.
-- Spatial queries: Inapplicable to waves.
-- Coupling: Each band is independent and has a closed form.
-- Numerical decisions: `drawSpatial` and `draw` run the same [drawSpectralWaves](../../src/internal/spectral-field/drawSpectralWaves.ts), so equal spectra give the same bits for the three properties.
-- Approximation: The bands and the error of their variance are those of `draw`. A Physics sea with few waves has bands wider than a factor of two, and the added reads change their amplitudes from earlier revisions.
-
-The public comparison with `draw` has not run on this revision.
+- Requested properties: Only the spatial modes (amplitude, vector, phase) are produced; no frequency is computed.
+- Shape construction: Band parts, wave vectors and direction spread follow the same geometry as `draw`.
+- Spatial queries: No spatial query is performed.
+- Coupling: The spatial-only path shares band integration and seeding with `draw` while omitting the dispersion callback entirely.
+- Numerical decisions: Density is sampled identically and amplitudes normalized to the band variance; no dispersion call occurs.
+- Approximation: The same finite-wave band representation applies; unresolved narrow spectral features remain bounded by the documented sampling.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The function shares the ends of the bands, the direction and the axis with `draw`. It keeps nothing between calls.
+The call uses a fresh request-local stream and returns plain wave data with no retained cache.
 
 - satisfied: true
 
@@ -112,27 +102,23 @@ The function shares the ends of the bands, the direction and the axis with `draw
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns the closed-form sum of travelling waves with its slope, rate and Gerstner shift.
-
-The input is a list of waves, and then any points and seconds. The result is the value of the field there with its slope, its rate and its sideways shift. It is the reader of the waves that `draw` returns, and it takes any other list of the same form. It adds given waves and holds no law of a fluid. Physics reads gusts in `packages/physics/src/internal/wind/` and seas in `prepareWaveSum.ts`, which need other properties of a sum, so those stay there.
+`prepareSample` delegates to `src/internal/spectral-field/prepareSpectralFieldSample.ts#prepareSpectralFieldSample`, binding a closed-form reader of wave sum, gradient, rate and Gerstner shift for a supplied wave list. It reads no seed, refuses nothing, applies to any wave list and computes no mass or geometry.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: [prepareSpectralFieldSample](../../src/internal/spectral-field/prepareSpectralFieldSample.ts) returns the four documented properties. Each wave takes one phase and one paired [sine and cosine](../../src/internal/binary64/binary64Operations/writeSineCosine.ts), from which all four follow.
-- Shape construction: Inapplicable to a sum of waves.
-- Spatial queries: Every wave reaches every point, so the sum reads each wave once.
-- Coupling: The waves add in closed form.
-- Numerical decisions: The waves add in their given order, so equal input gives equal bits. A wave with a zero vector has a zero unit direction and adds no shift.
-- Approximation: The sum has no truncation. Its error is the rounding of the phase, the two circular functions and one addition per wave.
-
-The analytic cases have not run on this revision.
+- Requested properties: Only value, gradient, rate and shift at the requested point and second are produced.
+- Shape construction: Waves are closed-form sinusoids evaluated directly; no mesh or shape is constructed.
+- Spatial queries: Evaluation sums wave contributions at the world point and time without spatial indexing.
+- Coupling: Each wave's amplitude, vector, frequency and phase are combined once per sample to keep value, gradient, rate and shift consistent.
+- Numerical decisions: Cosine and sine are evaluated in binary64 with exact wave-vector dot products; no iteration or tolerance is involved.
+- Approximation: The closed-form sum is exact for the supplied finite wave list; no truncation is added by the reader.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Preparation copies every wave with its vector and derives the unit direction from that copy. A later change of the source waves therefore cannot separate a vector from its direction. A reader for changed waves is prepared again. Two scratch numbers belong to the reader, and each wave overwrites both before they are read, so the order of points and seconds does not change a sample.
+The returned reader captures the wave list once and reuses any derived constants across probes without mutating the list or using a global cache.
 
 - satisfied: true

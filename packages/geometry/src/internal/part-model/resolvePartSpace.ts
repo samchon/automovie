@@ -2371,6 +2371,7 @@ function resolve(
       if (!bucket) assemblies.set(root, (bucket = new Map()));
       bucket.set(scopeCacheKey, entry);
     };
+    const wantsRig: boolean = input.mass === "rig";
     const wantsOmit: boolean = input.mass === "omit";
     const cached =
       assemblies.get(root)?.get(scopeCacheKey) ??
@@ -2378,7 +2379,9 @@ function resolve(
     if (cached) {
       let selected: ReturnType<typeof assemblePartModel> | undefined;
       let nextEntry: ICachedAssembly = cached;
-      if (wantsOmit) {
+      if (wantsRig) {
+        selected = cached.rig;
+      } else if (wantsOmit) {
         selected = cached.omitted;
       } else if (cached.full) {
         selected = cached.full;
@@ -2389,7 +2392,7 @@ function resolve(
               ...cached.omitted,
               value: cached.omitted.value ? finishPartMass(cached.omitted.value, "full") : null,
             };
-        nextEntry = { id: cached.id, omitted: cached.omitted, full: selected };
+        nextEntry = { ...cached, full: selected };
       }
       if (selected) {
         recordAssembly(nextEntry);
@@ -2428,13 +2431,14 @@ function resolve(
       const merged: ICachedAssembly =
         cached && cached.id === id
           ? {
-              id,
-              omitted: wantsOmit ? result : cached.omitted,
-              full: wantsOmit ? cached.full : result,
+              ...cached,
+              ...(wantsRig ? { rig: result } : wantsOmit ? { omitted: result } : { full: result }),
             }
-          : wantsOmit
-            ? { id, omitted: result }
-            : { id, full: result };
+          : wantsRig
+            ? { id, rig: result }
+            : wantsOmit
+              ? { id, omitted: result }
+              : { id, full: result };
       recordAssembly(merged);
     }
     if (!result.success) issues.errors.push(...result.errors.map(from));

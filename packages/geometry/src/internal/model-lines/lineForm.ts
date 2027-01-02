@@ -18,8 +18,36 @@ import { lineSection } from "./lineSection";
 export function lineForm(
   line: IAutoMovieCompiledModel.ILine,
   { points, bars: path = points, across }: IResolvedLine,
+  moments: boolean = true,
 ): IModelForm {
   const { section, radius } = line;
+  if (!moments) {
+    if (path.length === 2 && points.length === 2) {
+      const [from, to] = [path[0]!, path[1]!];
+      return section
+        ? betweenForm(
+            from,
+            to,
+            { width: section.width, depth: section.thickness },
+            false,
+            across!,
+            false,
+          )
+        : betweenForm(from, to, radius!, undefined, undefined, false);
+    }
+    const frame = identity();
+    return {
+      geometry: {
+        type: "mesh",
+        mesh: lineMesh(points, lineSection(line, across)),
+      },
+      frame,
+      volume: 0,
+      centroid: frame.translation,
+      unit: frame.translation,
+      inertiaRotation: frame.rotation,
+    };
+  }
   const bars: IModelForm[] = [];
   for (let i: number = 1; i < path.length; ++i) {
     const [from, to] = [path[i - 1]!, path[i]!];
@@ -50,7 +78,7 @@ export function lineForm(
     centerOfMass: bar.frame.translation,
     inertiaRotation: multiply(bar.frame.rotation, bar.inertiaRotation),
   }));
-  const { moments, rotation } = physicalPrincipalAxes(
+  const { moments: principalMoments, rotation } = physicalPrincipalAxes(
     preparePhysicalInertiaTensor(weighed)(weighed, centroid),
   );
   return {
@@ -61,7 +89,7 @@ export function lineForm(
     frame: identity(),
     volume,
     centroid,
-    unit: scale(moments, 1 / volume),
+    unit: scale(principalMoments, 1 / volume),
     inertiaRotation: rotation,
   };
 }

@@ -2,23 +2,23 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`src/skinning/mesh-follow/box.ts` publishes `boxMeshFace` as `AutoMovieGeometryMeshFollow.box.face`. The function forwards its three arguments unchanged to `boundMeshFace` in `src/internal/mesh-follow/operations/boundMeshFace.ts`. The caller supplies the index table, current positions and face ordinal. Physics's `src/internal/garment-carry/prepareGarmentTouch.ts` passes each existing leaf entry's ordinal through its `hierarchy` callback. The same indexed reads serve any sheet, regardless of winding, material or pose. Physics decides how the cloth responds.
+`boxMeshFace` forwards its full parameter list and return value to `src/internal/mesh-follow/operations/boundMeshFace.ts#boundMeshFace`, which bounds one retained indexed triangle's three corners for a sheet refit. The wrapper adds no geometry, accepts every call admitted by the helper, and performs no volume, mass or inertia calculation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Applied. `boundMeshFace` returns the ordinal, bounds and centre for one face. It performs no normal, mass or hierarchy calculation.
-- Shape construction: Applied. Three index reads locate the corners. Nine coordinate reads supply both extrema on all three axes. Loading each component again for the opposite extremum would require eighteen reads and yield the same bounds on fixed inputs.
-- Spatial queries: Applied. Each coordinate on the planar triangle is a convex combination of its three endpoint values. Selecting the smallest and largest stored components encloses that coordinate exactly, including on collapsed edges. This operation visits one face and no tree nodes.
-- Coupling: Inapplicable. Each axis uses only the three components on that axis. No neighbouring face or unknown displacement enters the calculation.
-- Numerical decisions: Applied. Twelve comparisons select the six endpoints directly. No determinant or exact sign fallback is needed. The three calls to `src/internal/scalar-arithmetic/scalarArithmetic/midpoint.ts` add before halving to preserve equal minimum subnormals. If the sum overflows, both finite operands are large enough to halve exactly. Rounding the centre cannot change either bound.
-- Approximation: Inapplicable. The requested geometry is the indexed triangle itself. No fitted or interpolated surface replaces it.
+- Requested properties: Only the face bounds, centre and ordinal requested by a sheet refit are produced; no unrelated property is computed.
+- Shape construction: The helper reads the three corners once and derives the same bounds as the indexed triangle; the wrapper constructs nothing.
+- Spatial queries: No spatial search is performed; only the face's own three corners are read.
+- Coupling: The operation delegates the whole calculation to one owner so bounds and ordinal stay coupled.
+- Numerical decisions: Numeric work is exactly the helper's; the forwarding call performs none itself.
+- Approximation: No approximation is introduced by the wrapper; results are the forwarding helper's exact corner-derived values.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`boxMeshFace` requests one entry and retains no state. The bulk builder `src/internal/mesh-follow/operations/boxMeshSheet.ts` uses the same `boundMeshFace` calculation directly for each ordinal. Physics's `prepareGarmentTouch` starts with the shared neutral root. After a coordinate change invalidates its boxes, the next hierarchy request uses `src/internal/mesh-query-hierarchy/refitMeshQueryHierarchy.ts` to replace each leaf entry once in the existing partition order, preserving its face ordinal and leaving the neutral root intact. Further requests reuse the refitted boxes until the pose changes. Restoring coordinates gives the same component extrema as a fresh call. Appearance and mass are absent from the calculation.
+The wrapper allocates no table and keeps no state; every call delegates directly to `boundMeshFace` in `src/internal/mesh-follow/operations/boundMeshFace.ts`. No hidden cache is introduced by the public boundary.
 
 - satisfied: true

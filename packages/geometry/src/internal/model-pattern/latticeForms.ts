@@ -36,6 +36,7 @@ export function latticeForms(
   element: IAutoMovieModelShape, rule: IAutoMovieModelShapePattern.ILattice,
   physical: boolean, forms: readonly IModelForm[],
   tell: (field: string, reason: string) => void,
+  moments: boolean = true,
 ): IModelForm[] {
   const { fill } = rule;
   const solid: boolean = physical &&
@@ -67,7 +68,7 @@ export function latticeForms(
   }
   const area: readonly IAutoMoviePlanarRegion[] | undefined = parted?.value;
   const face: IPatternFace | undefined = "outline" in fill && fill.edge !== "whole"
-    ? patternFace(element)
+    ? patternFace(element, moments)
     : undefined;
   const cut: ReturnType<typeof prepareAreaCut> | undefined = area &&
     face &&
@@ -105,7 +106,7 @@ export function latticeForms(
   else if (loose?.length && !free.length)
     tell("rule", "No copy has its middle in the outlines of those that break off");
   if (!solid) return [drawnForm(formsMesh(copies))];
-  return loose ? [...joinCells(copies), ...free] : copies;
+  return loose ? [...(moments ? joinCells(copies) : copies), ...free] : copies;
 }
 
 /** Whether a point lies in a region and not on its rings. */
@@ -117,7 +118,7 @@ function liesWithin(
     !(holes ?? []).some((hole): boolean => placeInRing(point, hole) >= 0);
 }
 
-/** The centre of volume of the pieces of one copy. */
+/** The centre of volume of the pieces of one copy, or the mean hull centre when moments are skipped. */
 function middle(pieces: readonly IModelForm[]): IAutoMovieVector3 {
   let volume: number = 0;
   let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -129,5 +130,14 @@ function middle(pieces: readonly IModelForm[]): IAutoMovieVector3 {
     sum = add(sum, scale(at(centroid), own));
     volume += own;
   }
-  return scale(sum, 1 / volume);
+  if (volume > 0) return scale(sum, 1 / volume);
+  let fallback: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  for (const { frame, cell } of pieces) {
+    const at = preparePoint({
+      position: frame.translation,
+      rotation: frame.rotation,
+    });
+    fallback = add(fallback, at(cell ? cell.hull.centre : { x: 0, y: 0, z: 0 }));
+  }
+  return scale(fallback, 1 / pieces.length);
 }

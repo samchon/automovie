@@ -2,12 +2,14 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelDrawing,
   IAutoMovieModelPart,
+  IAutoMovieModelShape,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
   IAutoMoviePhysicalShape,
+  IAutoMoviePrimitiveShape,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -558,5 +560,252 @@ describe("AutoMovieGeometryModel public API", (): void => {
     };
     const installed = AutoMovieGeometryModel.install(registry);
     assert.ok(installed !== null && registered.length > 0);
+  });
+
+  test("assembleModel, assemblePart(mass: 'rig'), resolvePartSpace(mass: 'rig'), and buildForms(moments: false) skip volume, centroid, and inertia integrals", (): void => {
+    // 1. buildForms(moments: false) skips moment integrals across primitive, prism, convex, radial, and oval shapes while matching geometry and solids.
+    const shapes: readonly IAutoMovieModelShape[] = [
+      { type: "box", width: 0.4, height: 0.6, depth: 0.2 },
+      { type: "cylinder", radius: 0.15, height: 0.5 },
+      {
+        type: "extrusion",
+        depth: 0.3,
+        outer: [
+          { x: -0.2, y: -0.1 },
+          { x: 0.2, y: -0.1 },
+          { x: 0.2, y: 0.15 },
+          { x: -0.2, y: 0.15 },
+        ],
+      },
+      {
+        type: "convex",
+        points: [
+          { x: 0, y: 0, z: 0 },
+          { x: 0.3, y: 0, z: 0 },
+          { x: 0, y: 0.4, z: 0 },
+          { x: 0, y: 0, z: 0.2 },
+        ],
+      },
+      {
+        type: "tube",
+        stations: [
+          { y: 0, outer: 0.2, inner: 0.1 },
+          { y: 0.5, outer: 0.2, inner: 0.1 },
+        ],
+      },
+      {
+        type: "oval",
+        from: { part: null, offset: { x: 0, y: 0, z: 0 } },
+        to: { part: null, offset: { x: 0, y: 0.4, z: 0 } },
+        across: 0.2,
+        along: 0.1,
+      },
+    ];
+    for (const shape of shapes) {
+      const full = AutoMovieGeometryModel.buildForms({ shape, physical: true });
+      const massFree = AutoMovieGeometryModel.buildForms({
+        shape,
+        physical: true,
+        moments: false,
+      });
+      assert.equal(full.success, true);
+      assert.equal(massFree.success, true);
+      assert.equal(massFree.value!.length, full.value!.length);
+      for (let i: number = 0; i < full.value!.length; ++i) {
+        const a = full.value![i]!;
+        const b = massFree.value![i]!;
+        assert.ok(a.volume > 0, `full volume positive for ${shape.type}`);
+        assert.ok(a.unit.x > 0 && a.unit.y > 0 && a.unit.z > 0, `full unit inertia positive for ${shape.type}`);
+        assert.equal(b.volume, 0, `mass-free volume zero for ${shape.type}`);
+        assert.deepEqual(b.centroid, { x: 0, y: 0, z: 0 });
+        assert.deepEqual(b.unit, { x: 0, y: 0, z: 0 });
+        assert.deepEqual(b.inertiaRotation, { x: 0, y: 0, z: 0, w: 1 });
+        assert.deepEqual(b.geometry, a.geometry);
+        assert.deepEqual(b.solid, a.solid);
+        if (b.cell) {
+          assert.equal(b.cell.volume, 0);
+          assert.deepEqual(b.cell.unit, { x: 0, y: 0, z: 0 });
+        }
+      }
+    }
+
+    // 2. Work-count guard on assembleModel: box primitive dimensions are not read by primitiveMatter.
+    const countCapsuleReads = (moments: boolean): number => {
+      let radiusReads: number = 0;
+      const shape: IAutoMoviePrimitiveShape = {
+        type: "capsule",
+        get radius(): number {
+          ++radiusReads;
+          return 0.1;
+        },
+        height: 0.4,
+      };
+      const built = AutoMovieGeometryModel.buildForms({ shape, physical: false, moments });
+      assert.equal(built.success, true);
+      return radiusReads;
+    };
+    const withMomentsReads: number = countCapsuleReads(true);
+    const withoutMomentsReads: number = countCapsuleReads(false);
+    assert.ok(
+      withoutMomentsReads < withMomentsReads,
+      `expected fewer radius reads without moments (${withoutMomentsReads}) than with moments (${withMomentsReads})`,
+    );
+    let assembleRadiusReads: number = 0;
+    const assembled = AutoMovieGeometryModel.assembleModel({
+      id: "rig-capsule",
+      parts: [
+        {
+          id: "limb",
+          name: "limb",
+          geometry: {
+            type: "primitive",
+            shape: {
+              type: "capsule",
+              get radius(): number {
+                ++assembleRadiusReads;
+                return 0.1;
+              },
+              height: 0.4,
+            },
+          },
+          transform: null,
+          material: null,
+          attachedBone: null,
+        },
+      ],
+      materials: [],
+    });
+    assert.equal(assembled.success, true);
+    assert.equal(assembled.value!.body, null);
+    assert.ok(
+      assembleRadiusReads <= withoutMomentsReads,
+      `assembleModel read capsule radius ${assembleRadiusReads} times, exceeding mass-free bound ${withoutMomentsReads}`,
+    );
+
+    // 3. assemblePart({ mass: "rig" }) requests moments: false and leaves all mass/moment tables empty.
+    const rigRequests: (boolean | undefined)[] = [];
+    const extrusionLeaf: IAutoMoviePartLeaf = {
+      type: "leaf",
+      element: {
+        shape: {
+          type: "extrusion",
+          depth: 0.3,
+          outer: [
+            { x: -0.2, y: -0.1 },
+            { x: 0.2, y: -0.1 },
+            { x: 0.2, y: 0.15 },
+            { x: -0.2, y: 0.15 },
+          ],
+        },
+        weight: { type: "measured", kg: 4 },
+        color: "#778899",
+        roughness: 0.5,
+      },
+      ports: { base: port(0, 0, 0) },
+    };
+    const rigCompiled = AutoMovieGeometryModel.assemblePart({
+      id: "rig-part",
+      root: { part: extrusionLeaf },
+      mass: "rig",
+      formsOf: (req) => {
+        rigRequests.push(req.moments);
+        return AutoMovieGeometryModel.buildForms(req);
+      },
+    });
+    const fullCompiled = AutoMovieGeometryModel.assemblePart({
+      id: "rig-part",
+      root: { part: extrusionLeaf },
+    });
+    assert.equal(rigCompiled.success, true);
+    assert.equal(fullCompiled.success, true);
+    assert.ok(rigRequests.length > 0 && rigRequests.every((m) => m === false));
+    assert.deepEqual(rigCompiled.value!.masses, {});
+    assert.deepEqual(rigCompiled.value!.moments, {});
+    assert.equal(rigCompiled.value!.model.properties, null);
+    assert.equal(rigCompiled.value!.deferredMass, undefined);
+    for (const cell of rigCompiled.value!.model.cells.values()) {
+      assert.equal(cell.volume, 0);
+      assert.deepEqual(cell.unit, { x: 0, y: 0, z: 0 });
+    }
+    assert.ok(
+      fullCompiled.value!.model.properties !== null &&
+        fullCompiled.value!.model.properties.mass === 4,
+    );
+    assert.deepEqual(rigCompiled.value!.model.parts, fullCompiled.value!.model.parts);
+    assert.deepEqual(rigCompiled.value!.ports, fullCompiled.value!.ports);
+
+    // 4. resolvePartSpace({ mass: "rig" }) propagates mass: "rig", requests moments: false, and caches separately from full/omit.
+    const baseSaloon = saloonSpace("rig-room");
+    const space: IAutoMoviePartSpace = {
+      ...baseSaloon,
+      places: [
+        ...baseSaloon.places,
+        {
+          name: "prop",
+          frame: { xyz: [1, 0, 2], xyzw: [0, 0, 0, 1] },
+          use: { part: extrusionLeaf },
+        },
+      ],
+    };
+    const spaceRigMoments: (boolean | undefined)[] = [];
+    const spaceRig = AutoMovieGeometryModel.resolvePartSpace({
+      space,
+      mass: "rig",
+      formsOf: (req) => {
+        spaceRigMoments.push(req.moments);
+        return AutoMovieGeometryModel.buildForms(req);
+      },
+    });
+    assert.equal(spaceRig.success, true);
+    assert.ok(spaceRigMoments.length > 0 && spaceRigMoments.every((m) => m === false));
+    for (const occ of spaceRig.value!.occurrences) {
+      assert.deepEqual(occ.compiled.masses, {});
+      assert.deepEqual(occ.compiled.moments, {});
+      assert.equal(occ.compiled.model.properties, null);
+      assert.equal(occ.compiled.deferredMass, undefined);
+      for (const cell of occ.compiled.model.cells.values()) {
+        assert.equal(cell.volume, 0);
+        assert.deepEqual(cell.unit, { x: 0, y: 0, z: 0 });
+      }
+    }
+    // Reuse from previous: rig -> rig takes 0 form builds; rig -> full builds full mass; full -> rig restores rig with 0 form builds.
+    let reusedBuilds: number = 0;
+    const countForms = (req: Parameters<typeof AutoMovieGeometryModel.buildForms>[0]) => {
+      ++reusedBuilds;
+      return AutoMovieGeometryModel.buildForms(req);
+    };
+    const coldRig = AutoMovieGeometryModel.resolvePartSpace({ space, mass: "rig", formsOf: countForms });
+    assert.equal(coldRig.success, true);
+    assert.ok(reusedBuilds > 0);
+    reusedBuilds = 0;
+    const cachedRig = AutoMovieGeometryModel.resolvePartSpace({
+      space,
+      mass: "rig",
+      formsOf: countForms,
+      previous: coldRig.value!,
+    });
+    assert.equal(cachedRig.success, true);
+    assert.equal(reusedBuilds, 0);
+    assert.deepEqual(cachedRig, coldRig);
+    const upgradedFull = AutoMovieGeometryModel.resolvePartSpace({
+      space,
+      formsOf: countForms,
+      previous: coldRig.value!,
+    });
+    const freshFull = AutoMovieGeometryModel.resolvePartSpace({ space });
+    assert.equal(upgradedFull.success, true);
+    assert.equal(freshFull.success, true);
+    assert.deepEqual(upgradedFull, freshFull);
+    assert.deepEqual(coldRig.value!.staticParts, freshFull.value!.staticParts);
+    reusedBuilds = 0;
+    const backToRig = AutoMovieGeometryModel.resolvePartSpace({
+      space,
+      mass: "rig",
+      formsOf: countForms,
+      previous: upgradedFull.value!,
+    });
+    assert.equal(backToRig.success, true);
+    assert.equal(reusedBuilds, 0);
+    assert.deepEqual(backToRig, coldRig);
   });
 });

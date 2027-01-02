@@ -23,6 +23,7 @@ export function coursedForms(
   shape: IAutoMovieModelShapeExtrusion,
   course: IAutoMovieModelShapeExtrusion.ICourse,
   tell: (field: string, reason: string) => void,
+  moments: boolean = true,
 ): IModelForm[] {
   const { sections, faces, line, bind }: ICoursedSections = coursedSections(
     shape,
@@ -41,12 +42,12 @@ export function coursedForms(
       tight = { way: before.way, fits };
     const first: number = forms.length;
     if (faces.length > 1) {
-      forms.push(...stretchForms(before.points, after.points, faces).forms);
+      forms.push(...stretchForms(before.points, after.points, faces, false, moments).forms);
     } else {
       const cell: IModelForm | null = convexCell([
         ...before.points,
         ...after.points,
-      ]);
+      ], moments);
       if (cell !== null) forms.push({ ...cell, sections: [before, after] });
     }
     bind?.(before, after, !line.closed && i === 1, !line.closed && i === sections.length - 1, forms, first);

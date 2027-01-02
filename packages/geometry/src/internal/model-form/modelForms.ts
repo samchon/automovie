@@ -35,13 +35,17 @@ export function modelForms(
   input: {
     readonly shape: IAutoMovieModelShape;
     readonly physical: boolean;
+    /** When `false`, skip volume, centroid and inertia moment integrals for pure drawing/rig assembly. */
+    readonly moments?: boolean;
   },
   nestedForms?: (input: {
     readonly shape: IAutoMovieModelShape;
     readonly physical: boolean;
+    readonly moments?: boolean;
   }) => IAutoMovieResult<readonly IModelForm[], Finding, readonly IModelForm[] | null>,
 ): IAutoMovieResult<readonly IModelForm[], Finding, readonly IModelForm[] | null> {
   const { shape, physical } = input;
+  const moments: boolean = input.moments ?? true;
   const told: Finding[] = [];
   const tell = (
     field: string | readonly (string | number)[], reason: string, value: number | null = null,
@@ -78,28 +82,28 @@ export function modelForms(
     switch (resolvedShape.type) {
       case "box": {
         if (!resolvedShape.edge)
-          return { success: true, value: [primitiveForm(resolvedShape)] };
+          return { success: true, value: [primitiveForm(resolvedShape, undefined, moments)] };
         const { edge, ...box } = resolvedShape;
         if (
           edge.radius > 0 &&
           2 * edge.radius < Math.min(box.width, box.height, box.depth)
         )
-          return { success: true, value: [roundedBox(box, edge)] };
+          return { success: true, value: [roundedBox(box, edge, moments)] };
         tell(
           "edge",
           "The radius of an edge is above 0 and less than half of the least side. The edges stay sharp.",
         );
-        return drawn([primitiveForm(box)]);
+        return drawn([primitiveForm(box, undefined, moments)]);
       }
       case "sphere":
       case "capsule":
       case "cylinder":
       case "cone":
-        return { success: true, value: [primitiveForm(resolvedShape)] };
+        return { success: true, value: [primitiveForm(resolvedShape, undefined, moments)] };
       case "mesh":
       case "sheet":
       case "revolution":
-        return drawn([meshForm(resolvedShape, physical ? tell : undefined, tell)]);
+        return drawn([meshForm(resolvedShape, physical ? tell : undefined, tell, moments)]);
       case "blade":
         if (resolvedShape.fuller) {
           const { width, depth } = resolvedShape.fuller;
@@ -111,25 +115,25 @@ export function modelForms(
         }
         return { success: true, value: [bladeForm(resolvedShape)] };
       case "oval":
-        return { success: true, value: [ovalForm(resolvedShape)] };
+        return { success: true, value: [ovalForm(resolvedShape, moments)] };
       case "stone":
-        return drawn([stoneForm(resolvedShape, tell)]);
+        return drawn([stoneForm(resolvedShape, tell, moments)]);
       case "path":
         if (resolvedShape.bendRadius !== undefined && resolvedShape.bendRadius <= 0) {
           tell("bendRadius", "A bend needs a positive radius.", resolvedShape.bendRadius);
           return drawn([]);
         }
-        return { success: true, value: linearForms(resolvedShape) };
+        return { success: true, value: linearForms(resolvedShape, moments) };
       case "bar":
       case "strut":
       case "plate":
-        return { success: true, value: linearForms(resolvedShape) };
+        return { success: true, value: linearForms(resolvedShape, moments) };
       case "tube":
       case "ring":
       case "torus":
       case "ellipsoid":
       case "dome":
-        return drawn(radialForms(resolvedShape, tell));
+        return drawn(radialForms(resolvedShape, tell, moments));
       case "convex":
         return { success: true, value: [convexForm(
         resolvedShape.points.map((p: IAutoMovieModelPoint): IAutoMovieVector3 => {
@@ -137,6 +141,7 @@ export function modelForms(
             throw new RangeError("Resolve all convex hull anchors before construction");
           return p;
         }),
+        moments,
       )] };
       case "extrusion":
         if (resolvedShape.weight)
@@ -144,10 +149,10 @@ export function modelForms(
         if (resolvedShape.edge && resolvedShape.course)
           tell("edge", "Only the ends of a straight extrusion round off. The edges stay sharp.");
         return resolvedShape.course && resolvedShape.depth === undefined
-          ? drawn(coursedForms(resolvedShape, resolvedShape.course, tell))
-          : drawn(extrudedForms(resolvedShape, tell));
+          ? drawn(coursedForms(resolvedShape, resolvedShape.course, tell, moments))
+          : drawn(extrudedForms(resolvedShape, tell, moments));
       case "loft":
-        return drawn(loftForms(resolvedShape, tell));
+        return drawn(loftForms(resolvedShape, tell, moments));
       case "pattern": {
         const prepared: IPreparedPatternInput = input;
         const buildChild = nestedForms ?? modelForms;
@@ -158,14 +163,18 @@ export function modelForms(
         const envelope: IGrowthEnvelope | undefined = resolvedShape.rule.type === "growth" && resolvedShape.rule.within
           ? growthEnvelope(
               resolvedShape.rule.within,
-              prepared.withinForms ?? buildChild({ shape: resolvedShape.rule.within.shape, physical: false }),
+              prepared.withinForms ?? buildChild({
+                shape: resolvedShape.rule.within.shape,
+                physical: false,
+                ...(moments ? {} : { moments: false }),
+              }),
               grows,
             )
           : undefined;
         if (!("element" in resolvedShape)) {
           const { rule } = resolvedShape;
           if (rule.type === "strings")
-            return drawn([netForm(rule, (reason) => tell("rule", reason))]);
+            return drawn([netForm(rule, (reason) => tell("rule", reason), moments)]);
           if (physical) told.push(familyFinding("model.form", "unsupported", ["rule"], rule.type,
             "Limbs without an element are a drawing and need an independent collider",
             "Mark the part as drawn and give the model a part that takes its loads."));
@@ -174,11 +183,12 @@ export function modelForms(
         const element: ReturnType<typeof modelForms> = prepared.elementForms ?? buildChild({
           shape: resolvedShape.element,
           physical,
+          ...(moments ? {} : { moments: false }),
         });
         if (!element.success) told.push(...element.errors.map((item): Finding =>
           ({ ...item, via: [{ segments: ["element"] }, ...(item.via ?? [])] })));
         return element.value
-          ? drawn(patternForms(resolvedShape, physical, element.value, grows, envelope))
+          ? drawn(patternForms(resolvedShape, physical, element.value, grows, envelope, moments))
           : { success: false, value: null, errors: told };
       }
       case "assembly":

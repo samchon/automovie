@@ -32,7 +32,7 @@ interface IFreeSegment {
 
 /** Attach the held piece to its existing mount and each other piece to the pin before it. */
 export function bendPartFree({
-  bend, part, cells, shape, drawing, rootToMount, mountLink, allocateId,
+  bend, part, cells, shape, drawing, rootToMount, mountLink, allocateId, moments = true,
 }: {
   readonly bend: IAutoMoviePartAssembly.IFreeBend.ISpec;
   readonly part: string;
@@ -42,12 +42,13 @@ export function bendPartFree({
   readonly rootToMount: IAutoMovieTransform;
   readonly mountLink: string;
   readonly allocateId: (preferred: string) => string;
+  readonly moments?: boolean;
 }): {
   readonly segments: readonly IFreeSegment[];
   readonly reattach: (frame: IAutoMovieTransform, point?: IAutoMovieVector3) =>
     { link: string; frame: IAutoMovieTransform; partId?: string };
 } {
-  const result: IBentPart = bendModel({ ...bend, part }, shape, cells, bend);
+  const result: IBentPart = bendModel({ ...bend, part }, shape, cells, bend, moments);
   const surface = drawing?.type === "finish" ? { drawingForm: drawing } : {};
   const hinges: Map<string, IBentPart.IHinge> = new Map();
   const ids: Map<string, string> = new Map();

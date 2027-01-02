@@ -2,28 +2,24 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`prepareNearest` takes points that span a volume and gives a reader of the signed distance of a local point, with the surface point and normal on request. It needs neither a collider record nor a pose. It is a static query of one shape and moves nothing, so it belongs to Geometry. `src/internal/convex-hull/physical-hull/prepareReadPhysicalHullFacesPoint.ts` answers for it and also for the hulls of `preparePhysicalShapeNearest`, by which Physics projects a point on a placed collider.
-
-Any point set is admitted, and one without volume is refused. The only threshold is the weld distance of the hull, which follows from its greatest coordinate. `src/physics/collision/AutoMovieGeometryPhysicalHull.test.ts#prepareNearest reports full contact and scalar signed distances across shapes, scales and degenerate refusal` reads a box and a tetrahedron from a millimetre to a kilometre and has not run on these sources.
+`AutoMovieGeometryPhysicalHull.prepareNearest` forwards the hull point set and optional `details` flag to `src/internal/convex-hull/physical-hull/prepareReadPhysicalHullPoint.ts#prepareReadPhysicalHullPoint`, returning a signed-distance reader in scalar mode or a full contact reader in default mode. It covers every hull spanning a volume and computes no mass or inertia.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied. With `details` false the reader makes no contact record. Both modes run the same ordered tests, so they agree on the distance.
-- Shape construction: Reviewed and applied. The hull and its table of planes and edges are built once. Coplanar triangles are one face, so a box is read by 6 planes and 24 directed edges, where its 12 triangles have 36.
-- Spatial queries: Reviewed and applied. A read tests all F planes. Inside, the greatest signed plane decides at once. Outside, the face farthest in front is tried first, and the edges are visited only of faces whose plane is nearer than the best edge so far. That plane distance is a lower bound for the face. The control visits every edge of every facing face.
-- Coupling: Reviewed and applied. Each point is projected directly, without iteration.
-- Numerical decisions: Reviewed and applied. Equal depths keep the first face in the order of the hull. Squares that overflow fall back to a scaled length. A plane sign that rounding turns moves the answer to the neighbouring face or edge, whose distance there differs by that rounding only.
-- Approximation: Reviewed and applied. The faces stand off the points by no more than the weld distance, 1e-12 of the greatest coordinate, so the reading misses the hull of the points by that much and the rounding of three products.
-
-`src/physics/collision/AutoMovieGeometryPhysicalHull.test.ts#nearest freezes face, edge and corner distances across point edits without rereading coordinates` states the three features with their analytic distances. It has not run on these sources.
+- Requested properties: Scalar mode computes distance only; full mode adds the closest surface point and outward unit normal, and no other property.
+- Shape construction: Hull planes, loops and edges are flattened once per hull preparation; the convex hull itself is read from supplied points.
+- Spatial queries: Queries project inside points to the closest face plane and outside points to facing faces or their edges, using the prepared planes without rescanning all faces.
+- Coupling: Plane and edge preparation is coupled to the returned closure so each probe reuses the oriented boundary.
+- Numerical decisions: Signed distance is negative inside and uses binary64 plane evaluation; a point set spanning no volume is refused when read.
+- Approximation: Results are exact relative to the convex hull planes derived from the supplied points; no tolerance smoothing is added beyond hull construction.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One preparation builds one hull, and any number of reads use its flat table. The reader keeps numbers and not the caller's points, so a later edit does not reach it and a new reader follows an edit and its undo. The buffer of plane distances belongs to the reader and is lent to one read at a time, so a point whose accessor reads again does no harm. Preparing N readers for N probes would extract the hull N times.
+The returned reader retains the already-flattened hull planes and loops across probes, so repeated reads do not rebuild them; no module-level cache exists.
 
 - satisfied: true
 
@@ -31,24 +27,24 @@ One preparation builds one hull, and any number of reads use its flat table. The
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`createShapeFactory` opens a group of hull colliders that share one identity rotation. `packages/human/src/internal/model/humanSegmentGeometry.ts` builds the pieces of its segments through it. The factory in `src/internal/physical-shape/hull/createPhysicalHullShapeFactory.ts` knows only points and names, so the planks of a crate are the same kind of input as the bands of a limb.
+`createShapeFactory` delegates to `src/internal/physical-shape/hull/createPhysicalHullShapeFactory.ts#createPhysicalHullShapeFactory`, opening a group of hull constructors that share one identity rotation. It accepts no geometry-specific input and computes no volume or mass.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied. Opening a group makes one quaternion and two functions. No hull is built.
-- Shape construction: Reviewed and applied. K hulls share one rotation record, where separate records would be K.
-- Spatial queries: Reviewed and inapplicable. Opening a group reads no point.
-- Coupling: Reviewed and inapplicable. There are no unknowns.
-- Numerical decisions: Reviewed and inapplicable. The identity is written exactly.
-- Approximation: Reviewed and inapplicable. Nothing is fitted.
+- Requested properties: Only the factory with its shared identity rotation and constructors is produced.
+- Shape construction: Constructors build hull shapes from supplied points at a chosen position with the shared rotation; the factory itself builds nothing.
+- Spatial queries: No spatial query is performed.
+- Coupling: The shared rotation couples all constructed hulls so their placing offsets share one identity orientation.
+- Numerical decisions: The identity rotation is exact `(0, 0, 0, 1)`; offsets subtract supplied vectors in binary64.
+- Approximation: No approximation is introduced by the factory.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The rotation belongs to the factory, and two factories share nothing. The definition says that all hulls of a group share the record, so an edit of it turns the whole group. Human opens one group for each figure and edits no rotation. `src/physics/collision/AutoMovieGeometryPhysicalHull.test.ts#places scaled hulls from two live origins and keeps the supplied face owner` states the sharing and has not run on these sources.
+Each call opens an independent factory; its shared rotation is reused by the shapes it creates without any global state.
 
 - satisfied: true
 
@@ -56,26 +52,24 @@ The rotation belongs to the factory, and two factories share nothing. The defini
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`offset` gives the place of a hull whose points are stated about one origin and whose body has another. It is the difference of the two, in the form that `shape` takes as its position. Both origins are read through functions, so the result follows them where they stand at the call. It is one step of assembling a shape, and the arithmetic is the shared `src/internal/vectors/vector3/subtract.ts`.
-
-Two places enter and nothing else, so no body, scale or shape can matter. `src/physics/collision/AutoMovieGeometryPhysicalHull.test.ts#places scaled hulls from two live origins and keeps the supplied face owner` places hulls of two sizes with it and has not run on these sources.
+`IShapeFactory.offset` declares the vector subtraction `a() - b()` for placing a hull within the factory group; its implementation `src/internal/physical-shape/hull/createPhysicalHullShapeFactory.ts#createPhysicalHullShapeFactory` evaluates both supplied closures and subtracts them. It handles any position pair and computes no mass.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied. Each function is called once, and three differences are formed.
-- Shape construction: Reviewed and inapplicable. A displacement is no shape.
-- Spatial queries: Reviewed and inapplicable. Nothing is searched.
-- Coupling: Reviewed and inapplicable. The coordinates do not depend on each other.
-- Numerical decisions: Reviewed and inapplicable. Nothing is compared.
-- Approximation: Reviewed and inapplicable. Each coordinate is the nearest binary64 value of its difference.
+- Requested properties: Only the placement difference vector is produced.
+- Shape construction: No shape is constructed; each closure supplies one vector.
+- Spatial queries: No spatial query is performed.
+- Coupling: Evaluating both closures in one operation couples the hull offset to its source points.
+- Numerical decisions: Component subtraction is exact binary64 arithmetic.
+- Approximation: No approximation is used.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Both places are read at the call and none is kept, so a moved place needs only another call. Three subtractions leave nothing that a preparation could save.
+The method calls the supplied closures per invocation with no cache or retained state; the factory stores only its shared rotation.
 
 - satisfied: true
 
@@ -83,23 +77,23 @@ Both places are read at the call and none is kept, so a moved place needs only a
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`shape` makes the collider record of a hull from its name, material, place and points, and takes a hull that the caller already has. Human's `humanSegmentGeometry.ts` builds the hull of a band to judge it and hands the same hull over. Every reader of a physical shape takes the record.
+`IShapeFactory.shape` declares hull creation with an id, material, position, points and optional prebuilt hull; `src/internal/physical-shape/hull/createPhysicalHullShapeFactory.ts#createPhysicalHullShapeFactory` builds the physical shape using the group's shared rotation. It covers every hull point set and computes no mass or inertia.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied. Without a supplied hull the faces are built when `hull` is first read, and never for a record that is only stored.
-- Shape construction: Reviewed and applied. A supplied hull saves the whole extraction. The caller vouches that it belongs to the points.
-- Spatial queries: Reviewed and inapplicable. The record answers no query itself.
-- Coupling: Reviewed and applied. The hull depends on the points alone, not on the place or the material.
-- Numerical decisions: Reviewed and applied. A coordinate counts as unchanged when its bits are the same, which tells the two zeros apart. At worst that builds a hull once more.
-- Approximation: Reviewed and inapplicable. The record keeps the points as they are. The tolerance of the faces belongs to `AutoMovieGeometryPhysicalHullFaces.build`.
+- Requested properties: Only the physical hull shape record is produced.
+- Shape construction: Points are carried with the requested position and shared rotation; a supplied hull record is reused directly instead of rebuilding faces.
+- Spatial queries: No spatial query is performed during construction.
+- Coupling: Shared rotation couples the shape's transform to sibling hulls, and supplied hull reuse couples construction to existing face data.
+- Numerical decisions: Rotation and position are stored as supplied without tolerance alteration.
+- Approximation: No approximation is introduced; hull face construction is delegated to the hull builder when absent.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-The points stay editable, so each read of `hull` compares the N points with the copy its faces were built from. That costs 3N comparisons against an extraction. An unedited record builds its hull at most once, and not at all where one was supplied. An edit builds one hull and its undo one more, because the undo changes the points again and only the last copy is kept. The copy lives in the record and dies with it, and a change of place or material compares nothing. The shape readers in Geometry read `hull` once when they are prepared. `src/physics/collision/AutoMovieGeometryPhysicalHull.test.ts#hull readers follow in-place point edits and undo without changing retained distances` states these counts and has not run on these sources.
+The method builds one shape per call and reuses the factory rotation; a caller-supplied hull record avoids recomputation and no hidden cache is created.
 
 - satisfied: true

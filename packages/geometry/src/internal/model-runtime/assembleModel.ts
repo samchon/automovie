@@ -754,7 +754,7 @@ export function assembleModel(
       }
       // The line is drawn with its tails. Only its rest volume contributes to
       // the assembly mass. No rigid collision is implied.
-      const form = lineForm(spec, resolved);
+      const form = lineForm(spec, resolved, physics !== null);
       // The material asks nothing of a shape. The length of the way is summed only
       // for a reader of the shape's height, such as a finish drawn over the line.
       const stated: Omit<IAutoMovieModelElement, "shape"> = { id, ...appearance };

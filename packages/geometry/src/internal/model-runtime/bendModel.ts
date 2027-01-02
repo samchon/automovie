@@ -36,11 +36,12 @@ export function bendModel(
   shape: IAutoMovieModelShape,
   cells: readonly IModelForm[],
   division?: { readonly links?: number; readonly turnPerLink?: boolean },
+  moments: boolean = true,
 ): IBentPart {
   const { id, start: begin = 0, longest, halvings, shortest, stop, sag, wrap, by } = spec;
   if (!cells.length) throw new RangeError("A bend requires at least one cell");
   const courses: readonly ICellCourse[] = cells.map((cell) =>
-    cellCourse(cell, shape.type),
+    cellCourse(cell, shape.type, moments),
   );
   const parallel: boolean =
     shape.type === "extrusion" && shape.course === undefined;

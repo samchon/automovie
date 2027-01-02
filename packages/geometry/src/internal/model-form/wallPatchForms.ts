@@ -55,8 +55,9 @@ export function wallPatchForms(
   points: readonly IAutoMovieVector3[], where: string, tell: (
     reason: string,
   ) => void,
+  moments: boolean = true,
 ): IModelForm[] {
-  const whole: IModelForm | null = convexCell(points);
+  const whole: IModelForm | null = convexCell(points, moments);
   if (whole === null) {
     tell(`The wall has no volume at ${where}`);
     return [];
@@ -86,7 +87,7 @@ export function wallPatchForms(
     return [];
   }
   return cut.flatMap((prism: readonly IAutoMovieVector3[]): IModelForm[] =>
-    prismForms(prism),
+    prismForms(prism, undefined, moments),
   );
 }
 

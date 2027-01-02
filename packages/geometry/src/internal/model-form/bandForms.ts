@@ -20,6 +20,7 @@ export function bandForms(
   points: readonly IAutoMovieVector3[],
   { width, thickness, across }: IAutoMovieModelShapePath.ISection,
   closed: boolean,
+  moments: boolean = true,
 ): IModelForm[] {
   if (width <= 0 || thickness <= 0)
     throw new RangeError("A flat path needs a positive width and thickness");
@@ -59,7 +60,7 @@ export function bandForms(
     ends[last] = shared;
   }
   return bars.map((_, i): IModelForm =>
-    convexForm([...starts[i]!, ...ends[i]!]),
+    convexForm([...starts[i]!, ...ends[i]!], moments),
   );
 }
 

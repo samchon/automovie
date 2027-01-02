@@ -308,6 +308,10 @@ export function installModel(
       return modelResult("model.assembly", (issues): IModelRecord => {
         for (const { part, cause } of input.left ?? [])
           issues.blocked.set(part, cause);
+        const needsMoments: boolean =
+          input.physics !== null ||
+          (input.bends?.length ?? 0) > 0 ||
+          input.joints.some((joint) => "beam" in joint && joint.beam !== undefined);
         const record: IModelRecord = assembleModel({ ...input, deferProperties: true }, (
           shape,
           physical,
@@ -320,7 +324,13 @@ export function installModel(
               shape.type === "revolution" ||
               shape.type === "pattern");
           return issues.take(
-            form(context, { input: { shape, physical: usesPhysical } }),
+            form(context, {
+              input: {
+                shape,
+                physical: usesPhysical,
+                ...(needsMoments ? {} : { moments: false }),
+              },
+            }),
             ["parts", index, "shape"],
           );
         }, issues, (drawing) => surface(context, { input: drawing }));

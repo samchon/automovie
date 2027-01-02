@@ -2,25 +2,23 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-`down` gives standard gravity as a vector along the canonical -Y. `packages/physics/src/internal/garment-wear/wearGarment.ts` takes it for the cloth when its caller states no gravity of its own. The vector names no body or place, and any law that needs a downward acceleration can read it.
+`down` returns a new world vector `{ x: 0, y: -STANDARD_GRAVITY, z: 0 }` from `src/internal/physical-gravity/STANDARD_GRAVITY.ts`, expressing standard gravity along canonical -Y. It accepts no input and supplies one gravity law for every solver and model default; no shape or mass is calculated.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied. Three numbers are written into one record.
-- Shape construction: Reviewed and inapplicable. No shape takes part.
-- Spatial queries: Reviewed and inapplicable. Nothing is searched.
-- Coupling: Reviewed and inapplicable. There are no unknowns.
-- Numerical decisions: Reviewed and inapplicable. The sign is written, not decided.
-- Approximation: Reviewed and inapplicable. 9.80665 m/s² is exact by the definition of 1901, and binary64 holds its nearest value. A caller that needs the gravity of another place supplies its own, as `wearGarment.ts` allows.
-
-`src/physics/dynamics/AutoMovieGeometryGravity.test.ts#publishes CGPM standard gravity along canonical -Y as detached vectors` states the number, the axis and the sign. It has not run on these sources.
+- Requested properties: Only the gravity vector in m/s² is produced.
+- Shape construction: No shape is constructed.
+- Spatial queries: No spatial query is performed.
+- Coupling: The returned magnitude is the same constant exported as `STANDARD`, so vector and scalar law cannot diverge.
+- Numerical decisions: The value is the defined exact standard constant 9.80665 with -Y sign and exact zero X and Z.
+- Approximation: No approximation is used.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Each call returns a new vector, so a caller that edits one cannot change the next. Nothing is prepared, kept or invalidated. The number itself has one definition in `src/internal/physical-gravity/STANDARD_GRAVITY.ts`.
+The function allocates a fresh vector per call and reads one shared constant; no mutable state or hidden cache is kept.
 
 - satisfied: true

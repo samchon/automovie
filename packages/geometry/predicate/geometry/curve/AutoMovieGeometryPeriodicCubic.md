@@ -1,30 +1,18 @@
 # src/geometry/curve/AutoMovieGeometryPeriodicCubic.ts#AutoMovieGeometryPeriodicCubic.create
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Values at equal steps around a turn determine the closed cubic with continuous slope and curvature. [createPeriodicCubic](../../../src/internal/periodic-cubic/createPeriodicCubic.ts) prepares it for two unrelated Human owners. [The outline of a tooth crown](../../../../human/src/internal/head/mouth-construction/readHumanCrownSketch.ts) takes the share of each of eight points from one cubic per point. [The lines of an ear](../../../../human/src/internal/profile-loft/face/shapeHumanEar.ts) take the cubic through measured places. The function knows only numbers and phases. Neither caller reads a range, so none is enclosed for them.
-
-[Line 7](../../../src/geometry/curve/AutoMovieGeometryPeriodicCubic.test.ts#L7) counts the reads of the samples and edits them after the preparation. [Line 123](../../../src/geometry/curve/AutoMovieGeometryPeriodicCubic.test.ts#L123) scales the samples by a power of two up to values near the limit, expects the same digits and a range that ends at the samples, and expects larger values to be refused. The cited cases passed locally.
-
-`src/geometry/curve/AutoMovieGeometryPeriodicCubic.test.ts#one cyclic solve serves all phases and one frozen enclosure across edits`
-
-`src/geometry/curve/AutoMovieGeometryPeriodicCubic.test.ts#keeps the bits of large samples and refuses those whose solve could overflow`
-
+`create` forwards controls to `src/internal/periodic-cubic/createPeriodicCubic.ts#createPeriodicCubic`, which copies controls, solves the cyclic `1,4,1` curvatures with the two-pass Unser inverse filter and returns the `IPrepared` value reader and outward range. It owns shared periodic cubic construction in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Applied. Two runs around the turn solve the curvatures of m values in a number of operations proportional to m, where dense elimination takes about m³/3. The range is enclosed only when it is asked for. No mesh or mass is requested or built.
-- Shape construction: Applied. The curve is held as one cubic per step without samples of it.
-- Spatial queries: Not applicable. The preparation searches nothing. A read finds its step by one division.
-- Coupling: Applied. The curvature equations couple every value around the turn. The two runs start from what comes round the whole turn, so the first and the last step meet with the same slope and curvature. Natural ends would break that joint.
-- Numerical decisions: Applied. One comparison over the largest value refuses input whose solve or readings could leave binary64. Its bound is above every term that the solve and a read form, so no later step needs a check. No sign of the curve is decided.
-- Approximation: None is made in real arithmetic. The two runs are the exact factors of the equations. Let Y be the largest value, h the step, R the largest right-hand side, at most 24Y/h², and u = 2^-53. The curvatures are within about 10uR + 21uY/h² of the solution by dense elimination. The equations have diagonal four against two neighbours of one, so an error in a right-hand side reaches the curvatures at no more than half its size.
-
+- Requested properties: The caller requests one prepared reader/range for the controls; preparation runs one `O(m)` forward and one backward pass over `m` controls.
+- Shape construction: The cyclic tridiagonal system is solved directly rather than iteratively, and slopes/curvatures are derived once from the stated equations; overflow of solve or reading terms throws before exposing a broken reader.
+- Spatial queries: Inapplicable; no spatial search or mesh construction.
+- Coupling: The two recursion passes are coupled through the wrap term (`come/(1-power)`), solving all cyclic rows simultaneously; slopes and curvatures are shared by both returned readers.
+- Numerical decisions: Binary64 Unser recursion with root `sqrt(3)-2`, explicit overflow bound (`overflowsBinary64(160*extent*max(1,h)/(h*h))`) and outward interval helpers for the range. `range` encloses the computed reader, not an exact solution.
+- Approximation: Range ends are outward enclosures that need not be extrema, as stated; value reads evaluate the computed spline directly without approximate fitting.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-The prepared object owns copies of the values, the curvatures and the slopes, and both readers use them. A direct read would have to solve the equations again for every angle. The crown solves its eight cubics once when its module loads, and an ear prepares each of its lines once. An edited value needs a new preparation, because each curvature depends on every value, and restored values give the same bits again. Nothing is kept outside the object.
-
+The returned prepared value owns copied `values`, `M` and `slopes` arrays, computed once; `at` and `range` reuse them without rebuilding. `range` memoizes its frozen enclosure inside the closure on first success; no global or input-attached cache exists.
 - satisfied: true

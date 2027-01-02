@@ -13,6 +13,7 @@ export function betweenForm(
   profile: number | { width: number; depth: number },
   round?: boolean,
   across?: IAutoMovieVector3,
+  moments: boolean = true,
 ): IModelForm {
   const dx: number = b.x - a.x;
   const dy: number = b.y - a.y;
@@ -48,5 +49,6 @@ export function betweenForm(
       ? { type: round ? "capsule" : "cylinder", radius: profile, height }
       : { type: "box", ...profile, height },
     frame,
+    moments,
   );
 }

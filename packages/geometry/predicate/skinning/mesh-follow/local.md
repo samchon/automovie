@@ -2,23 +2,23 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Physics calls this operation from src/internal/garment-carry/prepareGarmentTouch.ts in near. Geometry's src/internal/mesh-follow/localMeshPlace.ts returns the nearest encountered face, squared distance and shares. Physics reads the normal and applies the sign and response. This is a local walk, so a closer disconnected sheet does not move the attachment.
+`local` forwards its arguments to `src/internal/mesh-follow/localMeshPlace.ts#localMeshPlace`, descending incident faces from a retained face without crossing disconnected sheets, using a caller mark array and fresh stamp. It covers every admitted sheet navigation and computes no volume, mass or inertia.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Applied. Starting from one face, only the winner expands its incident lists. No hierarchy, mass or normals are built.
-- Shape construction: Inapplicable. The positions and indexed triangles are supplied.
-- Spatial queries: Applied. Each move decreases the ordered pair of adjusted distance and ordinal. The stamp permits at most F projections for F encountered faces, against three visits per triangle in a full scan of all its incident vertex lists. An isolated face needs one projection even with D disconnected triangles, against D+1 globally. The shared edge belongs to the lower retained ordinal on a tie.
-- Coupling: Applied. localMeshPlace saves all three weights with each new incumbent before the next measure overwrites them. The final witness thus needs no repeat projection.
-- Numerical decisions: Applied. src/internal/mesh-follow/prepareMeshDistance.ts compares disjoint residual intervals directly and refines overlapping trials at most once per face. Equal offsets cancel. For unequal offsets, farther encloses both square roots before monotone subtraction, then compareSeparationGaps compares exact radicals on overlap. Reversing the winding leaves each projected point unchanged.
-- Approximation: Applied. closestPointOnTriangle supplies a rounded witness. Its squared error bound of 2^-40 times the squared component sum is doubled for interval construction. A saturated square supplies no positive lower bound. Selection uses the exact fallback where the interval cannot decide.
+- Requested properties: Only the ordered local face traversal result is produced.
+- Shape construction: No shape is constructed; traversal reads existing face adjacency.
+- Spatial queries: Descent follows incident faces within one sheet; equal gaps prefer earlier face order and offsets affect ordering only.
+- Coupling: Caller mark buffer, stamp and face adjacency are coupled so revisits are skipped without allocating a visited set.
+- Numerical decisions: Gap comparisons use binary64 with documented tie preference for earlier faces.
+- Approximation: No approximation is introduced beyond prepared face gap measures.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-prepareGarmentTouch.beginVisit changes the stamp before each walk and clears marks on wraparound. The caller retains the incidence table while connectivity is unchanged. localMeshPlace starts a new distance query with current positions and offsets each time. Reversing a pose therefore reuses the same lists without reusing a prior winner.
+The wrapper adds no state; the caller-owned mark array is reused across traversals using a fresh nonzero stamp, and no hidden cache exists.
 
 - satisfied: true

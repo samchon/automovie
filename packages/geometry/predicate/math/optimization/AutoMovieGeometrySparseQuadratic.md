@@ -1,49 +1,37 @@
-# src/math/optimization/AutoMovieGeometrySparseQuadratic.ts#AutoMovieGeometrySparseQuadratic.prepare
-
-## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns preparing a reusable sparse convex quadratic program solver (`min x^T P x / 2 + q^T x` s.t. `lower <= A x <= upper`) over compressed sparse column patterns in `src/internal/quadratic-program/prepareSparseQuadratic.ts`, serving sparse spline fitting, multi-body constraints, and optimization callers across Geometry, Kinematics, and Physics without caller-specific rules. Earlier checks passed in `src/math/optimization/AutoMovieGeometrySparseQuadratic.test.ts` (earlier results, `45/45` focused and 6354/6354 across Geometry).
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied in `prepareSparseQuadratic.ts`; validates sparsity and extracts diagonal/edge slots once during preparation, deferring conic symbolic factorization and numeric KKT factorization until `solve` reveals active finite bounds (`AutoMovieGeometrySparseQuadratic.test.ts`, earlier result `45/45`).
-- Shape construction: Reviewed and inapplicable; sparse linear-algebra preparation.
-- Spatial queries: Reviewed and inapplicable; sparse CSC graph structure only.
-- Coupling: Reviewed and applied by separating fixed sparsity validation (`prepare`) from active-cone symbolic factorization (`QDLDL`) and numeric KKT factorization inside `IPrepared.solve`.
-- Numerical decisions: Reviewed and applied; throws on incompatible dimensions or malformed CSC patterns via `bindSparseQuadraticMatrix` (earlier result `45/45`).
-- Approximation: Reviewed and inapplicable; exact sparsity binding.
-
-- satisfied: true
-
-## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across distinct `prepare` calls with zero global, `WeakMap`, input-attached, or argument-passed caches; precomputes `diagonal`, `edgeSlots`, `zeroEdges`, and `active` buffer once per sparsity pattern and binds them into the caller-owned `IPrepared` solver. Earlier checks passed in `AutoMovieGeometrySparseQuadratic.test.ts` (earlier result `45/45`): `1` symbolic and `1` numeric build on first solve, `0`/`0` rebuilds on repeat and RHS/linear edits, `0`/`1` on Hessian edit and restore with exact fresh and independent-solution parity.
-
-- satisfied: true
-
 # src/math/optimization/AutoMovieGeometrySparseQuadratic.ts#AutoMovieGeometrySparseQuadratic.IPrepared.solve
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns solving sparse convex quadratic programs against a prepared sparsity pattern via `IPrepared.solve` in `src/internal/quadratic-program/prepareSparseQuadratic.ts` (Clarabel 0.11.1 interior-point method with sparse QDLDL KKT factorization), returning either the minimizer and cost or structured `IAutoMovieConstraintError.IQuadratic` refusals across arbitrary sparse QPs. Earlier checks passed in `src/math/optimization/AutoMovieGeometrySparseQuadratic.test.ts` (earlier results, `45/45` focused and 6354/6354 across Geometry).
-
+`IPrepared.solve` is implemented by the prepared sparse sparsity handle returned from `src/internal/quadratic-program/prepareSparseQuadratic.ts#prepareSparseQuadratic` and exposed by `AutoMovieGeometrySparseQuadratic.prepare`. It solves one convex quadratic program of the prepared pattern and returns the minimizer/cost or constraint findings. It owns sparse quadratic solves in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; excludes `-Infinity`/`+Infinity` inactive bounds, places `lower === upper` equalities into the zero cone without barrier diagonals, and skips symbolic and numeric rebuilds on repeat and RHS/linear-only updates (verified `1`/`1` cold, `0`/`0` repeat and RHS/linear edits, `0`/`1` Hessian edit and restore in `AutoMovieGeometrySparseQuadratic.test.ts`, earlier result `45/45`).
-- Shape construction: Reviewed and inapplicable; convex QP solver.
-- Spatial queries: Reviewed and inapplicable; sparse linear system solver.
-- Coupling: Reviewed and applied via coupled sparse KKT interior-point solves (`solveQuadraticInterior`) with Clarabel equilibration, AMD/QDLDL symbolic tree, and numeric refactoring, previously verified against an independent exact solution (earlier result `45/45`).
-- Numerical decisions: Reviewed and applied; rejects infeasible bounds before factoring, replays row equilibration pass-by-pass on RHS reuse to match fresh rounding order, and matches fresh solves across Hessian edits and restore (earlier result `45/45`).
-- Approximation: Reviewed and inapplicable; converges iteratively to KKT optimality within Clarabel tolerances.
-
+- Requested properties: One sparse convex QP solution is requested; the prepared symbolic factorization is reused while numeric refactorization occurs as cone diagonal changes.
+- Shape construction: Inapplicable; numerical optimization rather than geometric shape construction.
+- Spatial queries: Inapplicable; sparse KKT/QDLDL factorization replaces spatial querying; conic row pattern determines shared symbolic factorization.
+- Coupling: Fixed rows enter the zero cone, finite bound sides the nonnegative cone; successive identical Hessian/constraint coefficients share equilibration and initial factor, while changed linear terms are scaled per Clarabel `update_q` semantics.
+- Numerical decisions: Binary64 interior-point/QDLDL factorization port from Clarabel 0.11.1, with compressed sparse columns and quasidefinite factorization handled in the quadratic-program internals.
+- Approximation: Solver returns minimization result or structured refusal? The sparse adapter's `IResult` reports findings; CG/refinement convergence is governed by the ported Clarabel termination criteria rather than hidden relaxation.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+The prepared handle owns symbolic factorization and reuses it across solves for the same sparsity/conic pattern; numeric factors/equilibration are reused when coefficients agree, and no global cache exists.
+- satisfied: true
 
-Zero global, `WeakMap`, input-attached, or argument-passed caches; reuse state (`latest`, `conic.numeric`, `conic.stateBuffer`) lives explicitly inside the caller-owned `IPrepared` instance. Earlier checks passed in `AutoMovieGeometrySparseQuadratic.test.ts` (earlier result `45/45`): `1` symbolic and `1` numeric build when new/invalidated, `0`/`0` rebuilds on repeat and RHS/linear updates, `0`/`1` on Hessian edits, and exact fresh parity after edit and restore.
+# src/math/optimization/AutoMovieGeometrySparseQuadratic.ts#AutoMovieGeometrySparseQuadratic.prepare
 
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+`prepare` forwards pattern matrices to `src/internal/quadratic-program/prepareSparseQuadratic.ts#prepareSparseQuadratic`, returning a solver that reuses the elimination tree and consecutive right-hand-side factors. It owns sparse quadratic program preparation in Geometry and performs no volume, mass or inertia work.
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+- Requested properties: One prepared solver is requested; sparsity validation, approximate-minimum-degree ordering and symbolic QDLDL factorization are performed once per pattern.
+- Shape construction: Inapplicable; optimization pattern preparation only.
+- Spatial queries: Inapplicable; sparse matrix ordering/factorization rather than spatial search.
+- Coupling: Hessian/constraint patterns, fixed-row conic classification and pattern identity are coupled into retained symbolic/numeric bindings; pattern mismatches reject.
+- Numerical decisions: Binary64 sparse factor construction with Clarabel port constants and pattern/ordering determinism.
+- Approximation: Symbolic factorization is exact for the prepared sparsity pattern; numerical accuracy/termination follows the solver's ported criteria, and refusals are returned rather than hidden.
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+The returned prepared solver explicitly retains the elimination tree/symbolic factor and numeric bindings for reuse across solves of the same pattern; no global or hidden cache on caller data exists.
 - satisfied: true

@@ -46,6 +46,7 @@ export function grownForms(
   rule: IAutoMovieModelShapePattern.IGrowth, physical: boolean, forms: readonly IModelForm[],
   tell: (field: string, reason: string) => void,
   envelope?: IGrowthEnvelope,
+  moments: boolean = true,
 ): IModelForm[] {
   const solid: boolean = physical &&
     forms.every((form: IModelForm): boolean => form.solid !== undefined);
@@ -295,9 +296,9 @@ export function grownForms(
           }
           const hull: IAutoMoviePhysicalHullFaces.IHull =
             summarizePhysicalHullFaces(points, faces, template.used, tol, true);
-          cell = formFromHull(hull);
+          cell = formFromHull(hull, moments);
         } else {
-          cell = convexCell(points);
+          cell = convexCell(points, moments);
         }
         if (cell !== null) cells.push(cells.length ? cell : { ...cell, twigs });
       }
@@ -310,9 +311,23 @@ export function grownForms(
 
 function formFromHull(
   hull: IAutoMoviePhysicalHullFaces.IHull,
+  moments: boolean = true,
 ): IModelForm | null {
-  const mass: IAutoMoviePhysicalHullMass.IResult | null = solidHullMass(hull);
-  if (mass === null) return null;
+  const frame = identity();
+  let volume: number = 0;
+  let centroid: IAutoMovieVector3 = frame.translation;
+  let unit: IAutoMovieVector3 = frame.translation;
+  let inertiaRotation = frame.rotation;
+  if (moments) {
+    const mass: IAutoMoviePhysicalHullMass.IResult | null = solidHullMass(hull);
+    if (mass === null) return null;
+    volume = mass.volume;
+    centroid = mass.centerOfMass;
+    unit = mass.inertia;
+    inertiaRotation = mass.inertiaRotation;
+  } else if (hull.faces.length === 0) {
+    return null;
+  }
   const target: IAutoMovieMeshTarget = emptyMeshTarget();
   for (const { loop, normal } of hull.faces) {
     const major: number = Math.max(
@@ -336,13 +351,12 @@ function formFromHull(
   const cell: IAutoMovieCompiledModel.ICell = {
     points: hull.vertices,
     hull,
-    volume: mass.volume,
-    centroid: mass.centerOfMass,
-    unit: mass.inertia,
-    inertiaRotation: mass.inertiaRotation,
+    volume,
+    centroid,
+    unit,
+    inertiaRotation,
     geometry: { type: "mesh", mesh: { ...target, skin: null } },
   };
-  const frame = identity();
   return {
     geometry: cell.geometry,
     frame,

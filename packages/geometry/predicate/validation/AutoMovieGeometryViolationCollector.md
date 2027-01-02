@@ -2,24 +2,24 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns deterministic rerooting and appending of nested validation results (errors before warnings, preserving insertion order, treating `$` literally, and retaining unchanged-path findings untouched) in `src/internal/validation-shared/appendNested.ts` without caller-specific rules. Covered via internal `validation-shared` tests in an earlier engine suite.
+`AutoMovieGeometryViolationCollector.appendNested` forwards a collector, nested validation and path rerooter to `src/internal/validation-shared/appendNested.ts#appendNested`, appending nested errors before warnings in order. The policy covers every caller's paths through the supplied rerooter and does no geometric measurement.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `appendNested.ts`; copies only findings whose path changed under `reroot` and retains unchanged-path findings directly.
-- Shape construction: Reviewed and inapplicable; diagnostic aggregation helper.
-- Spatial queries: Reviewed and inapplicable; linear finding append.
-- Coupling: Reviewed and applied across nested validators.
-- Numerical decisions: Reviewed and applied; previously verified directly in `AutoMovieGeometryViolationCollector.test.ts` (also covered by `sharedOperations.test.ts`) for error-before-warning order, literal `$` path preservation (`root.a.$&`), and unchanged-path reference identity (`target.items[1] === childValidation.warnings![0]`).
-- Approximation: Reviewed and inapplicable; exact finding forwarding.
+- Requested properties: Only the nested violations are appended; no geometry or physical query is demanded.
+- Shape construction: No shape is constructed.
+- Spatial queries: No spatial query is performed.
+- Coupling: Path rerooting and error-before-warning ordering stay in one helper for all validation callers.
+- Numerical decisions: No numeric decision is made.
+- Approximation: Findings are copied exactly with no approximation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless static method appending strictly into caller-provided `collector` (`appendNested.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+The static helper delegates directly each call without introducing a cache; the collector instance receives the appended findings in insertion order.
 
 - satisfied: true
 
@@ -27,24 +27,24 @@ Stateless static method appending strictly into caller-provided `collector` (`ap
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns appending canonical `IAutoMovieConstraintViolation` records in traversal order onto `AutoMovieGeometryViolationCollector.items` in `src/validation/AutoMovieGeometryViolationCollector.ts` without caller-specific rules. Earlier checks verified severity, overshoot, path, and insertion order in `src/validation/AutoMovieGeometryViolationCollector.test.ts`.
+The instance `push` method builds one canonical violation through `src/internal/validation-diagnostics/violation.ts#violation` and appends it to the collector in traversal order, with the caller's severity. It accepts every violation kind and path uniformly and performs no geometric calculation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied in `AutoMovieGeometryViolationCollector.ts`; appends one canonical violation record directly in `O(1)` amortized time.
-- Shape construction: Reviewed and inapplicable; diagnostic collector method.
-- Spatial queries: Reviewed and inapplicable; array push only.
-- Coupling: Reviewed and applied via shared `violation(...)`.
-- Numerical decisions: Reviewed and inapplicable; stores supplied metadata directly (`AutoMovieGeometryViolationCollector.test.ts`).
-- Approximation: Reviewed and inapplicable; exact recording.
+- Requested properties: Only one canonical violation record is produced.
+- Shape construction: No shape is constructed.
+- Spatial queries: No spatial query is performed.
+- Coupling: Canonical violation wording and fields are owned by the shared `violation` helper.
+- Numerical decisions: Overshoot values are carried through unchanged; no sign or bound is derived here.
+- Approximation: No approximation is used; the supplied value and overshoot are preserved.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Instance-scoped mutable collector owned by caller (`AutoMovieGeometryViolationCollector.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+The collector is a caller-owned mutable sink; this method only appends to its `items` array and keeps no cross-request cache. Repeated pushes preserve insertion order.
 
 - satisfied: true
 
@@ -52,24 +52,24 @@ Instance-scoped mutable collector owned by caller (`AutoMovieGeometryViolationCo
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns appending `"warning"`-severity plausibility findings without failing validation via `AutoMovieGeometryViolationCollector.prototype.warn` in `src/validation/AutoMovieGeometryViolationCollector.ts` without caller-specific rules. Earlier checks passed alongside errors and warning-only passing validations in `src/validation/AutoMovieGeometryViolationCollector.test.ts`.
+The instance `warn` method calls the collector's own `push` with severity `"warning"`, sharing the canonical violation construction while keeping physical-plausibility advice non-failing. It computes no geometry.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied; delegates directly to `this.push(..., "warning")` with zero duplicated formatting logic.
-- Shape construction: Reviewed and inapplicable; diagnostic helper.
-- Spatial queries: Reviewed and inapplicable; array append only.
-- Coupling: Reviewed and applied over `push`.
-- Numerical decisions: Reviewed and inapplicable; exact severity tag `"warning"` previously verified in `AutoMovieGeometryViolationCollector.test.ts`.
-- Approximation: Reviewed and inapplicable; exact recording.
+- Requested properties: Only one warning-severity canonical violation is produced.
+- Shape construction: No shape is constructed.
+- Spatial queries: No spatial query is performed.
+- Coupling: The operation reuses `push` so warning and error records share fields and ordering.
+- Numerical decisions: The supplied overshoot is passed through without reinterpretation.
+- Approximation: No approximation is used.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Instance-scoped collector method (`AutoMovieGeometryViolationCollector.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+The method reuses the collector's existing insertion storage with no additional allocation or hidden cache; order is preserved in `items`.
 
 - satisfied: true
 
@@ -77,24 +77,24 @@ Instance-scoped collector method (`AutoMovieGeometryViolationCollector.test.ts`)
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns closed-interval `[min, max]` validation (`NaN` always fails) appending formatted `range` findings in `src/validation/AutoMovieGeometryViolationCollector.ts` without caller-specific rules. Earlier checks passed on endpoints, `Infinity`, out-of-range, `NaN`, and `+-Infinity` in `src/validation/AutoMovieGeometryViolationCollector.test.ts`.
+`range` checks one numeric value against a closed `[min, max]` interval, pushing a `"range"` violation with formatted interval and invalid-value text unless the value lies inside; `NaN` always fails. The same comparison serves every numeric field and computes no other geometry.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied; returns immediately on `value >= min && value <= max` with zero string formatting or object allocation on valid inputs.
-- Shape construction: Reviewed and inapplicable; scalar range check.
-- Spatial queries: Reviewed and inapplicable; scalar comparison.
-- Coupling: Reviewed and applied cleanly.
-- Numerical decisions: Reviewed and applied; `value >= min && value <= max` rejects `NaN` and out-of-range values cleanly, previously verified in `AutoMovieGeometryViolationCollector.test.ts`.
-- Approximation: Reviewed and inapplicable; exact closed-interval predicate.
+- Requested properties: Only the closed-interval membership check and its canonical finding are produced.
+- Shape construction: No shape is constructed.
+- Spatial queries: No spatial query is performed.
+- Coupling: Invalid-value formatting is shared with `describeInvalidValue`, and the final record is completed with range reason and fix.
+- Numerical decisions: The comparison `value >= min && value <= max` is exact binary64 inclusive and naturally rejects `NaN`.
+- Approximation: No tolerance or approximation is introduced beyond the stated inclusive interval.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Instance-scoped collector method with zero allocations on valid inputs (`AutoMovieGeometryViolationCollector.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+The check reads its arguments and appends directly without retained state or caches; the shared helpers describe and construct findings.
 
 - satisfied: true
 
@@ -102,24 +102,24 @@ Instance-scoped collector method with zero allocations on valid inputs (`AutoMov
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns non-blank string validation (`value.trim().length === 0`) appending canonical `"type"` findings in `src/validation/AutoMovieGeometryViolationCollector.ts` without caller-specific rules. Earlier checks passed on valid, empty, and whitespace-only strings in `src/validation/AutoMovieGeometryViolationCollector.test.ts`.
+`nonEmpty` checks that a string contains a non-whitespace character and otherwise pushes a `"type"` violation labeled with the caller's field name. It treats every string uniformly and performs no geometric measurement.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied; pushes a finding only when trimmed length is zero, allocating no diagnostic strings on valid inputs.
-- Shape construction: Reviewed and inapplicable; string validator.
-- Spatial queries: Reviewed and inapplicable; constant string trim check.
-- Coupling: Reviewed and applied cleanly.
-- Numerical decisions: Reviewed and inapplicable; previously verified in `AutoMovieGeometryViolationCollector.test.ts`.
-- Approximation: Reviewed and inapplicable; exact non-blank check.
+- Requested properties: Only the non-emptiness verdict and its finding are produced.
+- Shape construction: No shape is constructed.
+- Spatial queries: No spatial query is performed.
+- Coupling: The finding is emitted through `push` so severity, path and value stay canonical.
+- Numerical decisions: Whitespace detection uses JavaScript `trim` on the text length; no tolerance exists.
+- Approximation: No approximation is used.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Instance-scoped collector method (`AutoMovieGeometryViolationCollector.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+The check delegates finding construction to existing collector storage with no cache; each call independently inspects its string.
 
 - satisfied: true
 
@@ -127,24 +127,24 @@ Instance-scoped collector method (`AutoMovieGeometryViolationCollector.test.ts`)
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns normalizable-direction validation (rejecting zero, subnormal, and nonfinite vectors via `directionLength`) in `src/validation/AutoMovieGeometryViolationCollector.ts` without caller-specific rules. Earlier checks passed on axis, `1e100` diagonal, zero, `2^-1050` subnormal, `NaN`, and `Infinity` vectors in `src/validation/AutoMovieGeometryViolationCollector.test.ts`.
+`direction` validates that a provided vector has a length that can be normalized using `src/internal/direction-admission/directionLength.ts#directionLength`, pushing a `"range"` violation otherwise. The test covers every admitted direction of any magnitude and computes no shape property beyond length admissibility.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied; checks `directionLength(value) === null` with zero allocations on valid directions and formats a finding only on refusal.
-- Shape construction: Reviewed and inapplicable; direction admission predicate.
-- Spatial queries: Reviewed and inapplicable; scalar norm check.
-- Coupling: Reviewed and applied via shared `directionLength`.
-- Numerical decisions: Reviewed and applied; admits `1e100` normals while rejecting zero, `2^-1050` subnormal, `NaN`, and `Infinity` (`AutoMovieGeometryViolationCollector.test.ts`).
-- Approximation: Reviewed and inapplicable; exact representability check.
+- Requested properties: Only the direction's normalizability is decided from its length, with no mass or inertia involved.
+- Shape construction: No shape is constructed.
+- Spatial queries: No spatial query is performed.
+- Coupling: The direction-length law is shared through `directionLength` so all direction validators agree on overflow and underflow.
+- Numerical decisions: Admissibility derives from the shared scale-safe length reader returning `null` for unnormalizable directions; no epsilon is invented here.
+- Approximation: No approximation is used; invalid lengths are rejected rather than clamped.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Instance-scoped collector method (`AutoMovieGeometryViolationCollector.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+The method calls the shared length helper per check and appends only on failure; it retains no table or hidden cache.
 
 - satisfied: true
 
@@ -152,24 +152,24 @@ Instance-scoped collector method (`AutoMovieGeometryViolationCollector.test.ts`)
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns strictly-positive finite scalar validation (`value !== undefined && value > 0 && value < Infinity`, reporting missing values as `null`) in `src/validation/AutoMovieGeometryViolationCollector.ts` without caller-specific rules. Earlier checks passed on `2^-1050`, `1`, `Number.MAX_VALUE`, `undefined`, `0`, `-0`, `-1`, `NaN`, and `+-Infinity` in `src/validation/AutoMovieGeometryViolationCollector.test.ts`.
+`positive` accepts a finite number strictly greater than zero and pushes a `"range"` violation for zero, negative, infinite, nonfinite or missing values, reporting missing as `null`. The rule is uniform for every positive field and computes no geometric shape.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied; zero allocations on valid positive finite values, formatting a finding only on refusal.
-- Shape construction: Reviewed and inapplicable; scalar positivity check.
-- Spatial queries: Reviewed and inapplicable; scalar comparison.
-- Coupling: Reviewed and applied cleanly.
-- Numerical decisions: Reviewed and applied; rejects `undefined`, `0`, `-0`, negative, `NaN`, and `+-Infinity` while admitting `2^-1050` and `Number.MAX_VALUE` (`AutoMovieGeometryViolationCollector.test.ts`).
-- Approximation: Reviewed and inapplicable; exact positivity predicate.
+- Requested properties: Only the positivity condition and its canonical finding are produced.
+- Shape construction: No shape is constructed.
+- Spatial queries: No spatial query is performed.
+- Coupling: The finding goes through `push`, keeping field and message conventions shared.
+- Numerical decisions: The test `value !== undefined && value > 0 && value < Infinity` rejects `NaN`, zero, negatives and infinities exactly.
+- Approximation: No approximation or lower tolerance is introduced.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Instance-scoped collector method (`AutoMovieGeometryViolationCollector.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+The check is direct and stateless, allocating only a violation on failure; no cache is held.
 
 - satisfied: true
 
@@ -177,24 +177,24 @@ Instance-scoped collector method (`AutoMovieGeometryViolationCollector.test.ts`)
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns unit-quaternion admission (`|hypotBinary64(x, y, z, w) - 1| <= UNIT_TOLERANCE`, `1e-6`, rejecting nonfinite components) in `src/validation/AutoMovieGeometryViolationCollector.ts` without caller-specific rules. Earlier checks passed across identity, axis rotations, zero, scaled `1.01`, `NaN`, and `Infinity` quaternions in `src/validation/AutoMovieGeometryViolationCollector.test.ts`.
+`unitQuaternion` checks a quaternion's norm against `UNIT_TOLERANCE` using `hypotBinary64` and pushes a `"range"` violation with the measured norm when the norm differs by more than that tolerance. It applies one rule to every rotation and computes no mass or inertia.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied; evaluates `hypotBinary64` in registers with zero allocations on valid unit quaternions and formats a finding only on refusal.
-- Shape construction: Reviewed and inapplicable; quaternion norm validator.
-- Spatial queries: Reviewed and inapplicable; scalar norm check.
-- Coupling: Reviewed and applied via `hypotBinary64` and shared `UNIT_TOLERANCE`.
-- Numerical decisions: Reviewed and applied; `hypotBinary64` prevents intermediate squaring overflow/underflow and `Math.abs(NaN - 1) <= UNIT_TOLERANCE` rejects nonfinite components cleanly (`AutoMovieGeometryViolationCollector.test.ts`).
-- Approximation: Reviewed and applied; enforces canonical `1e-6` unit-norm tolerance across rotation consumers.
+- Requested properties: Only unit-norm quaternion membership and its finding are produced.
+- Shape construction: No shape is constructed; the four components are read once for the norm.
+- Spatial queries: No spatial query is performed.
+- Coupling: The shared `hypotBinary64` and `UNIT_TOLERANCE` own scale-safe norm evaluation and tolerance.
+- Numerical decisions: The accepted band `|norm - 1| <= UNIT_TOLERANCE` matches the engine's binary64 quaternion admission, using scaled hypot to avoid overflow.
+- Approximation: The check uses the project tolerance rather than exact norm equality, as stated by the violation contract.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Instance-scoped collector method (`AutoMovieGeometryViolationCollector.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+The method reuses shared numeric helpers and appends through `push`; no retained state or hidden cache is introduced.
 
 - satisfied: true
 
@@ -202,23 +202,23 @@ Instance-scoped collector method (`AutoMovieGeometryViolationCollector.test.ts`)
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns folding accumulated `items` into separated ordered `errors` and `warnings` (`IAutoMovieConstraintValidation`) in `src/validation/AutoMovieGeometryViolationCollector.ts` without caller-specific rules. Earlier checks verified error/warning partitioning, insertion order, and warning-only `success: true` in `src/validation/AutoMovieGeometryViolationCollector.test.ts`.
+`toValidation` folds the collector's items through `src/internal/validation-shared/toValidation.ts#toValidation`, returning separate ordered errors and warnings while retaining the collector's item order. The same partition applies to every validation producer.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied; partitions `this.items` in one linear pass preserving exact insertion order within errors and warnings.
-- Shape construction: Reviewed and inapplicable; validation summary fold.
-- Spatial queries: Reviewed and inapplicable; linear partition.
-- Coupling: Reviewed and applied via shared `toValidation`.
-- Numerical decisions: Reviewed and inapplicable; exact severity partitioning previously verified in `AutoMovieGeometryViolationCollector.test.ts`.
-- Approximation: Reviewed and inapplicable; exact fold.
+- Requested properties: Only the partitioned validation result is produced; no geometry is evaluated.
+- Shape construction: No shape is constructed.
+- Spatial queries: No spatial query is performed.
+- Coupling: Error/warning separation is owned by the shared `toValidation` helper.
+- Numerical decisions: No numeric decision is made; severity classification follows each finding's recorded severity.
+- Approximation: Findings are preserved exactly without approximation.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Instance-scoped fold over `this.items` (`AutoMovieGeometryViolationCollector.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
+The read forms a fresh validation object from the existing `items` array without mutating or caching across calls; repeated reads of unchanged items agree.
 
 - satisfied: true

@@ -13,7 +13,10 @@ import { outlinePoints } from "../model-form/outlinePoints";
 import type { IPatternFace } from "./IPatternFace";
 
 /** The face an area cuts, of a shape that has one section square to it all through. */
-export function patternFace(shape: IAutoMovieModelShape): IPatternFace {
+export function patternFace(
+  shape: IAutoMovieModelShape,
+  moments: boolean = true,
+): IPatternFace {
   if (shape.type === "box") {
     const x: number = shape.width / 2;
     const y: number = shape.height / 2;
@@ -43,7 +46,9 @@ export function patternFace(shape: IAutoMovieModelShape): IPatternFace {
   }
   if (shape.type === "sheet") return {
     region: { outer: outlinePoints(shape.outline), holes: (shape.holes ?? []).map(outlinePoints) },
-    build: ({ outer, holes }) => [meshForm({ type: "sheet", outline: outer, holes: holes ?? [] })],
+    build: ({ outer, holes }) => [
+      meshForm({ type: "sheet", outline: outer, holes: holes ?? [] }, undefined, undefined, moments),
+    ],
   };
   throw new RangeError(
     `The edge of an area cuts a box, a sheet or an extrusion with a depth. Keep a ${shape.type} whole, or leave it out, by the edge "whole"`,
@@ -61,6 +66,6 @@ export function patternFace(shape: IAutoMovieModelShape): IPatternFace {
       holes: holes ?? [],
       depth,
       ...(edge && { edge }),
-    });
+    }, undefined, moments);
   }
 }

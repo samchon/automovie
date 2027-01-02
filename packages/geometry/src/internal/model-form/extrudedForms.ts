@@ -32,6 +32,7 @@ import { roundedPrism } from "./roundedPrism";
 export function extrudedForms(
   shape: IAutoMovieModelShapeExtrusion,
   tell?: (field: string, reason: string) => void,
+  moments: boolean = true,
 ): IModelForm[] {
   const { depth } = shape;
   if (depth === undefined || depth <= 0)
@@ -114,7 +115,11 @@ export function extrudedForms(
       );
     });
     if (convex) {
-      keep(edge ? roundedPrism(points, depth, edge) : prismCell(points, depth));
+      keep(
+        edge
+          ? roundedPrism(points, depth, edge, moments)
+          : prismCell(points, depth, 0, moments),
+      );
       continue;
     }
     const rimmed: readonly IModelForm[] | null = edge
@@ -122,6 +127,7 @@ export function extrudedForms(
           rings.map(({ start, count }) => points.slice(start, start + count)),
           depth,
           edge,
+          moments,
         )
       : null;
     if (rimmed) cells.push(...rimmed);
@@ -129,7 +135,7 @@ export function extrudedForms(
       if (edge)
         tell?.("edge", "A side of this outline is too short, or two of them are too close, for the radius of its edge. The edges stay sharp.");
       for (const loop of mergeConvexPolygons(points, triangles))
-        keep(prismCell(loop, depth));
+        keep(prismCell(loop, depth, 0, moments));
     }
   }
   if (!cells.length)

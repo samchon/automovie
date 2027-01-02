@@ -1,124 +1,94 @@
 # src/math/algebra/AutoMovieGeometryMatrix3.ts#AutoMovieGeometryMatrix3.determinantOfRows
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns deterministic 3x3 row-major determinant evaluation in `src/internal/matrix/matrix3/determinantOfRows.ts` so Cramer's-rule and Jacobian callers round identically without caller-specific rules. Earlier checks verified `det(A * B) === det(A) * det(B)`, `det(A^T) === det(A)` across `1e-3..1e3`, and IEEE nonfinite propagation in `src/math/algebra/AutoMovieGeometryMatrix3.test.ts`.
-
+`determinantOfRows` forwards three rows to `src/internal/matrix/matrix3.ts#determinantOfRows`, expanding along the first row with exact dyadic minors in extreme/cancelling cases. It owns row-major 3x3 determinant computation in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied in `determinantOfRows.ts`; evaluates the scalar determinant directly in one fixed first-row cofactor expansion with zero allocations.
-- Shape construction: Reviewed and inapplicable; scalar 3x3 determinant.
-- Spatial queries: Reviewed and inapplicable; constant-time algebra.
-- Coupling: Reviewed and applied in closed form (9 muls, 3 subs, 2 add/subs).
-- Numerical decisions: Reviewed and applied in `src/internal/matrix/matrix3/determinantOfRows.ts` and `exactMatrix.ts` (earlier result `58/58`): adds exact bounded dyadic fallback for extreme and uncertain minors so mixed-scale `1e-200`/`1e200` and near-singular 3x3 determinants keep exact sign and representable magnitude (`AutoMovieGeometryMatrix3.test.ts`).
-- Approximation: Reviewed and inapplicable; exact algebraic determinant with bounded dyadic fallback.
-
+- Requested properties: Only the determinant is requested; the ordinary path evaluates three cofactor terms, with exact dyadic minors on extreme or cancelling products.
+- Shape construction: Inapplicable; no geometric shape is constructed.
+- Spatial queries: Inapplicable; no spatial search structure is used.
+- Coupling: Cofactors share the row entries; cancellation handling couples the ordinary expansion to the exact dyadic fallback.
+- Numerical decisions: Binary64 expansion with exact dyadic minor fallback in `matrix3.ts`; conditioning and near-zero refusal stay with the caller.
+- Approximation: Exact determinant sign is preserved; magnitude is binary64-rounded once in the fallback.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless, allocation-free constant-time evaluator reading rows without mutation (`AutoMovieGeometryMatrix3.test.ts`). Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit of `determinantOfRows.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; no cache or retained state exists between calls.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMatrix3.ts#AutoMovieGeometryMatrix3.skew
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns building the row-major 3x3 skew-symmetric cross-product matrix `[u]_x` in `src/internal/matrix/matrix3/skew.ts` without caller-specific rules. Earlier checks verified `skew(u) * v === u x v`, `skew(u)^T === -skew(u)` across `1e-3..1e3`, and malformed-length refusal in `src/math/algebra/AutoMovieGeometryMatrix3.test.ts`.
-
+`skew` forwards a vector to `src/internal/matrix/matrix3.ts#skew`, returning the fresh 3x3 cross-product matrix. It owns skew-matrix construction in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied in `skew.ts`; returns one fresh 9-entry literal array directly after checking `vector.length === 3`.
-- Shape construction: Reviewed and inapplicable; 3x3 matrix construction.
-- Spatial queries: Reviewed and inapplicable; constant-time construction.
-- Coupling: Reviewed and applied in closed form.
-- Numerical decisions: Reviewed and applied; performs only exact sign flips with zero rounding or overflow hazard, previously verified in `AutoMovieGeometryMatrix3.test.ts`.
-- Approximation: Reviewed and inapplicable; exact skew-symmetric operator.
-
+- Requested properties: Only the nine matrix entries are requested; constant-size arrangement and negation.
+- Shape construction: Inapplicable; no geometric shape is constructed.
+- Spatial queries: Inapplicable; no spatial search structure is used.
+- Coupling: All nine entries come from the same three components with antisymmetric structure coupled by construction.
+- Numerical decisions: Exact binary64 component copies/negations; wrong input length throws.
+- Approximation: No approximation beyond exact representation of the supplied components.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across requests; reads `vector` without mutation and returns a fresh 9-element array (`AutoMovieGeometryMatrix3.test.ts`). Direct construction builds no spatial, loft, winding, or skin index, and firsthand source audit of `skew.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; returns a fresh array per call, no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMatrix3.ts#AutoMovieGeometryMatrix3.multiply
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns finite row-major 3x3 matrix multiplication in `src/internal/matrix/matrix3/multiply.ts` without caller-specific rules. Earlier checks verified `(A * B) * v === A * (B * v)`, `(A * B)^T === B^T * A^T`, `det(A * B) === det(A) * det(B)` across `1e-3..1e3`, wrong-length refusal, and overflowing-product refusal in `src/math/algebra/AutoMovieGeometryMatrix3.test.ts`.
-
+`multiply` forwards two row-major 3x3 matrices to `src/internal/matrix/matrix3.ts#multiply`, returning a fresh matrix product. It owns row-major 3x3 multiplication in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied in `multiply.ts`; computes only the 9 row-major product entries into one fresh 9-element array.
-- Shape construction: Reviewed and inapplicable; 3x3 matrix product.
-- Spatial queries: Reviewed and inapplicable; constant-time 27-multiply product.
-- Coupling: Reviewed and applied in direct triple-loop matrix multiplication.
-- Numerical decisions: Reviewed and applied; checks `overflowsBinary64(term) || overflowsBinary64(result[3 * row + column])` and throws `SolverRefusal("nonfinite", ...)` on any overflowing product or partial sum, previously verified on `1e200 * 1e200` in `AutoMovieGeometryMatrix3.test.ts`.
-- Approximation: Reviewed and inapplicable; exact binary64 matrix product.
-
+- Requested properties: One matrix product is requested; 27 products and 18 sums.
+- Shape construction: Inapplicable; no geometric shape is constructed.
+- Spatial queries: Inapplicable; no spatial search structure is used.
+- Coupling: Row-column products couple left and right entries into each output entry; overflowing products or partial sums throw.
+- Numerical decisions: Binary64 multiply/add in `matrix3.ts` with explicit overflow throws; wrong input lengths throw.
+- Approximation: No approximation beyond binary64 arithmetic; failures are explicit.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across requests; reads both operands without mutation and returns one fresh 9-element array (`AutoMovieGeometryMatrix3.test.ts`). Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit of `multiply.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; fresh output array per call, no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMatrix3.ts#AutoMovieGeometryMatrix3.transpose
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns transposing a row-major 3x3 matrix in `src/internal/matrix/matrix3/transpose.ts` without caller-specific rules. Earlier checks verified `(A^T)^T === A` (fresh copy), `(A * B)^T === B^T * A^T`, `skew(u)^T === -skew(u)`, and malformed-length refusal in `src/math/algebra/AutoMovieGeometryMatrix3.test.ts`.
-
+`transpose` forwards a row-major 3x3 matrix to `src/internal/matrix/matrix3.ts#transpose`, returning a fresh transposed array. It owns 3x3 transpose in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied in `transpose.ts`; returns one unrolled 9-element transposed array after validating `matrix.length === 9`.
-- Shape construction: Reviewed and inapplicable; 3x3 matrix permutation.
-- Spatial queries: Reviewed and inapplicable; constant-time index permutation.
-- Coupling: Reviewed and applied in closed form.
-- Numerical decisions: Reviewed and inapplicable; pure entry permutation with zero arithmetic, previously verified in `AutoMovieGeometryMatrix3.test.ts`.
-- Approximation: Reviewed and inapplicable; exact transpose.
-
+- Requested properties: Only the transposed entries are requested; nine copies.
+- Shape construction: Inapplicable; no geometric shape is constructed.
+- Spatial queries: Inapplicable; no spatial search structure is used.
+- Coupling: Off-diagonal entries are swapped symmetrically while diagonal entries remain in place.
+- Numerical decisions: Exact binary64 field copies; wrong input length throws.
+- Approximation: No approximation; exact transpose.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across requests; returns a fresh unaliased 9-element array (`AutoMovieGeometryMatrix3.test.ts`). Direct permutation builds no spatial, loft, winding, or skin index, and firsthand source audit of `transpose.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; fresh array per call, no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryMatrix3.ts#AutoMovieGeometryMatrix3.apply
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns multiplying a row-major 3x3 matrix by a 3-vector in `src/internal/matrix/matrix3/apply.ts` without caller-specific rules. Earlier checks verified associativity `(A * B) * v === A * (B * v)`, `skew(u) * v === u x v` across `1e-3..1e3`, wrong-length refusal, and overflow refusal in `src/math/algebra/AutoMovieGeometryMatrix3.test.ts`.
-
+`apply` forwards a row-major 3x3 matrix and vector to `src/internal/matrix/matrix3.ts#apply`, returning a fresh Cartesian triple. It owns 3x3 matrix-vector application in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied in `apply.ts`; computes only the 3 result components into one fresh tuple.
-- Shape construction: Reviewed and inapplicable; 3x3 matrix-vector product.
-- Spatial queries: Reviewed and inapplicable; constant-time 9-multiply product.
-- Coupling: Reviewed and applied in closed form.
-- Numerical decisions: Reviewed and applied; checks `overflowsBinary64(term) || overflowsBinary64(result[row])` and throws `SolverRefusal("nonfinite", ...)` on overflow, previously verified on `1e200 * 1e200` in `AutoMovieGeometryMatrix3.test.ts`.
-- Approximation: Reviewed and inapplicable; exact binary64 matrix-vector product.
-
+- Requested properties: One transformed vector triple is requested; nine products and six sums.
+- Shape construction: Inapplicable; no geometric shape is constructed.
+- Spatial queries: Inapplicable; no spatial search structure is used.
+- Coupling: Each output component couples three matrix entries with three vector components; overflowing products or sums throw.
+- Numerical decisions: Binary64 multiply/add in `matrix3.ts` with overflow throws; wrong lengths throw.
+- Approximation: No approximation beyond binary64 arithmetic.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across requests; reads inputs without mutation and allocates one fresh 3-tuple (`AutoMovieGeometryMatrix3.test.ts`). Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit of `apply.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; fresh tuple per call, no cache.
 - satisfied: true

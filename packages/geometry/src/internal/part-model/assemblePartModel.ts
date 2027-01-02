@@ -1546,7 +1546,7 @@ export function assemblePartModel(
         } else forms = plain ? [] : buildForms(effectiveShape, shapePath, !drawnOnly);
         // Below its covers the part itself is weighed by its own shape (#8822).
         const baseForms =
-          mirroredEffective !== undefined && resolvedLayers.shape !== boundElement.shape && !drawnOnly
+          !rigOnly && mirroredEffective !== undefined && resolvedLayers.shape !== boundElement.shape && !drawnOnly
             ? buildForms(boundElement.shape, shapePath, true)
             : forms;
         preparedElement = {
@@ -2321,9 +2321,10 @@ export function assemblePartModel(
       function resolveFormResult(
         req: Parameters<typeof modelForms>[0],
       ): ReturnType<typeof modelForms> {
+        const wantsMoments: boolean = req.moments ?? true;
         const relabel = canonicalizeKeyedExtrusion(req.shape);
         if (relabel !== null) {
-          const key: number = identify([req.physical, relabel.canonical]);
+          const key: number = identify([req.physical, wantsMoments, relabel.canonical]);
           const cached: readonly IModelForm[] | undefined = formsCache.get(key);
           if (cached) {
             return {
@@ -2334,6 +2335,7 @@ export function assemblePartModel(
           const built = (input.formsOf ?? modelForms)({
             shape: relabel.canonical,
             physical: req.physical,
+            ...(wantsMoments ? {} : { moments: false }),
           });
           if (built.success && !built.warnings?.length) {
             formsCache.set(key, built.value);
@@ -2345,7 +2347,7 @@ export function assemblePartModel(
           // Preserve exact authored segment keys on rounding, law, or self-intersection faults.
           return (input.formsOf ?? modelForms)(req);
         }
-        const key: number = identify([req.physical, req.shape]);
+        const key: number = identify([req.physical, wantsMoments, req.shape]);
         const cached: readonly IModelForm[] | undefined = formsCache.get(key);
         if (cached) return { success: true, value: cached };
         const { shape, physical } = req;
@@ -2357,8 +2359,21 @@ export function assemblePartModel(
             request = {
               shape,
               physical,
-              ...(within && { withinForms: resolveFormResult({ shape: within.shape, physical: false }) }),
-              ...("element" in shape && { elementForms: resolveFormResult({ shape: shape.element, physical }) }),
+              ...(wantsMoments ? {} : { moments: false }),
+              ...(within && {
+                withinForms: resolveFormResult({
+                  shape: within.shape,
+                  physical: false,
+                  ...(wantsMoments ? {} : { moments: false }),
+                }),
+              }),
+              ...("element" in shape && {
+                elementForms: resolveFormResult({
+                  shape: shape.element,
+                  physical,
+                  ...(wantsMoments ? {} : { moments: false }),
+                }),
+              }),
             };
         }
         const built = input.formsOf ? input.formsOf(request) : modelForms(req, resolveFormResult);
@@ -2370,8 +2385,13 @@ export function assemblePartModel(
         shape: Parameters<typeof modelForms>[0]["shape"],
         path: readonly (string | number)[],
         physical: boolean,
+        moments: boolean = !rigOnly,
       ): readonly IModelForm[] {
-        const result = resolveFormResult({ shape, physical });
+        const result = resolveFormResult({
+          shape,
+          physical,
+          ...(moments ? {} : { moments: false }),
+        });
         return issues.attempt("model.form", path, () => issues.take(result, path)) ?? [];
       }
 
@@ -4890,6 +4910,7 @@ export function assemblePartModel(
                 rootToMount: childPlaced.rootToMount,
                 mountLink: childPlaced.mountLink,
                 allocateId: (preferred) => allocateId(usedNames, preferred),
+                moments: !rigOnly,
               }),
             );
           } else {
@@ -5869,6 +5890,7 @@ export function assemblePartModel(
           getLocalLinkFrames(),
           linePath,
           issues,
+          !rigOnly,
         );
         if (!compiledLine) continue;
         const { tension } = boundLine;
@@ -5914,6 +5936,7 @@ export function assemblePartModel(
         tree.lines.push(compiledLine.spec);
         childParts.set(lineName, [partId]);
         if (
+          !rigOnly &&
           compiledLine.form.volume > 0 &&
           (compiledLine.share !== undefined || compiledLine.density !== undefined)
         ) {

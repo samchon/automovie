@@ -22,6 +22,7 @@ export function stretchForms(
   after: readonly IAutoMovieVector3[],
   faces: readonly (readonly number[])[],
   countOnly: boolean = false,
+  moments: boolean = true,
 ): { readonly forms: IModelForm[]; readonly crossed: boolean } {
   const forms: IModelForm[] = [];
   let [ahead, behind]: [boolean, boolean] = [false, false];
@@ -49,7 +50,7 @@ export function stretchForms(
       }
       continue;
     }
-    const whole: IModelForm | null = convexCell(points);
+    const whole: IModelForm | null = convexCell(points, moments);
     if (whole === null) continue;
     const prisms = stretchPrisms(before, after, face);
     if (!ahead || !behind) {
@@ -79,9 +80,9 @@ export function stretchForms(
     else if (count === 3)
       // A triangular face already built `whole` and tested all three side quads;
       // its stretchForms flatness decision governs at the tolerance without rebuilding the hull.
-      forms.push(...prismForms(prisms[0]!.points, { cell: whole, flat: false }));
+      forms.push(...prismForms(prisms[0]!.points, { cell: whole, flat: false }, moments));
     else for (const { points: prism } of prisms)
-      forms.push(...prismForms(prism));
+      forms.push(...prismForms(prism, undefined, moments));
   }
   return { forms, crossed: ahead && behind };
 }

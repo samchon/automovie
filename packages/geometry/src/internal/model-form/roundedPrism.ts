@@ -22,6 +22,7 @@ export function roundedPrism(
   outline: readonly IAutoMovieVector2[],
   depth: number,
   edge: IAutoMovieModelEdge,
+  moments: boolean = true,
 ): IModelForm | null {
   const points: IAutoMovieVector3[] = [];
   for (const { first: inset, second: down } of edgeRows(edge)) {
@@ -33,7 +34,7 @@ export function roundedPrism(
     for (const { x, y } of row)
       points.push({ x, y, z: depth / 2 - down }, { x, y, z: down - depth / 2 });
   }
-  return convexCell(points);
+  return convexCell(points, moments);
 }
 
 /** What of a convex outline lies at least this far to the left of a side. */

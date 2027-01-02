@@ -1,488 +1,360 @@
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.identity
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns unit-quaternion identity construction in `src/internal/rotation/quaternion/identity.ts` for Kinematics, Physics, Render, and Geometry consumers. `AutoMovieGeometryQuaternion.test.ts` verifies values and fresh-object ownership. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
-
+`identity` forwards to `src/internal/rotation/quaternion.ts#identity`, returning a fresh identity quaternion `(0,0,0,1)`. It owns quaternion value construction in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; allocates only `{ x: 0, y: 0, z: 0, w: 1 }`.
-- Shape construction: Reviewed and inapplicable; scalar record creation.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form with zero arithmetic.
-- Numerical decisions: Reviewed; exact binary64 constants 0 and 1.
-- Approximation: Reviewed and inapplicable; exact constant.
-
+- Requested properties: Only the identity quaternion is requested; constant allocation.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: None beyond the fixed identity field values.
+- Numerical decisions: Exact identity binary64 fields.
+- Approximation: No approximation.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across calls with no shared mutable singleton; returns a fresh record so downstream writes never alias identity. Direct creation needs no preparation. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; fresh record per call, no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.create
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns unchecked quaternion record construction in `src/internal/rotation/quaternion/create.ts` for internal and external rotation builders across all packages. `AutoMovieGeometryQuaternion.test.ts` verifies exact component storage without normalization. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
-
+`create` forwards four components to `src/internal/rotation/quaternion.ts#create`, storing them as given without normalization. It owns quaternion record creation in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; stores the four supplied numbers directly without normalizing.
-- Shape construction: Reviewed and inapplicable; record constructor.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied with zero arithmetic.
-- Numerical decisions: Reviewed; preserves all four binary64 values bitwise.
-- Approximation: Reviewed and inapplicable; exact storage.
-
+- Requested properties: One fresh quaternion is requested; constant field assignment.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Components are stored exactly as supplied; no normalization is coupled.
+- Numerical decisions: Exact binary64 field copies.
+- Approximation: No approximation.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across calls; allocates a fresh record per call with no hidden cache. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; fresh record per call, no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.copy
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns defensive quaternion copying in `src/internal/rotation/quaternion/copy.ts`. The input is any quaternion, and the result is a new record with the same four numbers. Whoever keeps it is safe from later edits of the source. The numbers are not normalized or checked, so nothing about their use is assumed. The public cases have not run on this revision.
-
+`copy` forwards a quaternion to `src/internal/rotation/quaternion.ts#copy`, returning a fresh record holding the four components. It owns quaternion copying in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; copies only `x`, `y`, `z`, `w`, stripping extra properties.
-- Shape construction: Reviewed and inapplicable; record copy only.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied with zero arithmetic.
-- Numerical decisions: Reviewed; exact bitwise copy of all four numbers.
-- Approximation: Reviewed and inapplicable; exact copy.
-
+- Requested properties: One fresh copy is requested; four reads/writes.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Source components are copied independently of extra source members.
+- Numerical decisions: Exact binary64 copies.
+- Approximation: No approximation.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across calls with no caches; allocates one fresh record. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; fresh record per call, no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.dot
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns the 4-component quaternion dot product in `src/internal/rotation/quaternion/dot.ts` for hemisphere alignment, angle checks, and interpolation across packages. `AutoMovieGeometryQuaternion.test.ts` checks identity and 60-degree turn cosines. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
-
+`dot` forwards two quaternions to `src/internal/rotation/quaternion.ts#dot`, returning the four-component dot product. It owns quaternion dot arithmetic in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; computes only the single scalar inner product with zero allocation.
-- Shape construction: Reviewed and inapplicable; scalar algebra.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form (4 muls, 3 adds).
-- Numerical decisions: Reviewed; standard binary64 4-term inner product per contract, previously verified on identity, orthogonal half-turn, and 60-degree cosines in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched).
-- Approximation: Reviewed and inapplicable; exact algebraic formula in binary64.
-
+- Requested properties: Only the scalar dot product is requested; four products and three sums.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Corresponding components couple into one scalar; equals half-angle cosine for unit inputs.
+- Numerical decisions: Binary64 dot arithmetic in `quaternion.ts`.
+- Approximation: No approximation beyond binary64 rounding.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless, allocation-free, direct 7-flop calculation; no prepared structure is warranted. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.multiply
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns the Hamilton product of two quaternions in `src/internal/rotation/quaternion/multiply.ts` for joint chains, rigid frames, and skinning across all packages. `AutoMovieGeometryQuaternion.test.ts` tests basis units `i, j, k`, identity, associativity, and unit preservation across 256 seeded triples. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
-
+`multiply` forwards two quaternions to `src/internal/rotation/quaternion.ts#multiply`, returning the fresh Hamilton product with the right operand acting first. It owns quaternion multiplication in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; computes only the four product components.
-- Shape construction: Reviewed and inapplicable; quaternion algebra.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form (16 muls, 12 adds/subs).
-- Numerical decisions: Reviewed; standard binary64 arithmetic matching glTF `(x, y, z, w)` convention, without renormalizing (callers renormalize long chains as needed).
-- Approximation: Reviewed and inapplicable; exact Hamilton product in binary64.
-
+- Requested properties: One quaternion product is requested; sixteen products combined into four sums.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: All components share the Hamilton formula with right-first action; unit inputs stay unit to rounding.
+- Numerical decisions: Binary64 Hamilton arithmetic in `quaternion.ts`.
+- Approximation: No approximation beyond binary64 rounding.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across requests with no caches; leaves inputs unmodified and returns a fresh quaternion record. Direct evaluation needs no preparation. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; fresh record per call, no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.normalize
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns overflow- and underflow-safe quaternion normalization in `src/internal/rotation/quaternion/normalize.ts` (`readNormalizedQuaternion`) for all rotation consumers across packages. `AutoMovieGeometryQuaternion.test.ts` tests normal inputs, zero-to-identity fallback, and extreme finite scales (`Number.MIN_VALUE`, `2^-600`, `2^600`).
-
-Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier Geometry suite, 6338/6338 passed).
-
+`normalize` forwards a quaternion to `src/internal/rotation/quaternion.ts#normalize`, returning a unit copy or identity for all-zero, scaling extreme magnitudes first. It owns quaternion normalization in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; computes only the normalized four-component unit quaternion.
-- Shape construction: Reviewed and inapplicable; vector normalization.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form via scaled norm division (`readNormalizedQuaternion`), avoiding iterative root finding.
-- Numerical decisions: Reviewed; handles subnormal (`Number.MIN_VALUE`) and huge (`2^600`) finite magnitudes by scaling before squaring so finite nonzero quaternions do not underflow to zero or overflow to `Infinity`, returning identity on exact zero.
-- Approximation: Reviewed and inapplicable; exact normalization formula.
-
-Earlier checks passed on unit, zero-to-identity, `Number.MIN_VALUE`, `2^-600`, and `2^600` inputs in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier Geometry suite, 6338/6338 passed).
-
+- Requested properties: One normalized quaternion is requested; norm/scaling with extreme-magnitude handling.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Zero detection, norm and scaling are coupled; all-zero returns identity while nonfinite components may propagate as documented.
+- Numerical decisions: Binary64 scaled norm in `quaternion.ts`.
+- Approximation: No approximation beyond binary64 rounding.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across calls with no caches; returns a fresh quaternion record. Direct evaluation needs no preparation; note that `AutoMovieGeometryRigidTransform.inverse` redundantly calls `normalize(inverse(q))` even though `AutoMovieGeometryQuaternion.inverse` already normalizes. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; fresh record per call, no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.inverse
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns unit-normalized quaternion inversion (conjugate divided by norm) in `src/internal/rotation/quaternion/inverse.ts` for rigid frames, frame unconjugation, and kinematic chains across packages. `AutoMovieGeometryQuaternion.test.ts` tests general inputs, zero-to-identity fallback, and extreme scales (`Number.MIN_VALUE`, `2^-600`, `2^600`). Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
-
+`inverse` forwards a quaternion to `src/internal/rotation/quaternion.ts#inverse`, returning the normalized conjugate (reverse rotation for unit input, identity for zero). It owns quaternion inversion in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; computes conjugate normalization directly in one pass without creating an unnormalized intermediate conjugate.
-- Shape construction: Reviewed and inapplicable; quaternion inversion.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form via scaled norm division and sign negation on `x, y, z`.
-- Numerical decisions: Reviewed; shares `normalize`'s extreme-magnitude scaling so `Number.MIN_VALUE` and `2^600` invert accurately to unit length, and zero yields identity.
-- Approximation: Reviewed and inapplicable; exact unit inverse.
-
+- Requested properties: One inverse quaternion is requested; conjugate plus normalization.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Conjugation and normalization are coupled; zero yields identity.
+- Numerical decisions: Binary64 conjugate/norm in `quaternion.ts`.
+- Approximation: No approximation beyond binary64 rounding.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across calls with no caches; returns a fresh quaternion. Downstream caller `AutoMovieGeometryRigidTransform.inverse` wraps this result in a redundant second `normalize(...)` call. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; fresh record per call, no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.prepareAxisAngle
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns axis-snapshotted degree-to-quaternion preparation in `src/internal/rotation/quaternion/prepareAxisAngle.ts` for joint hinges, camera sweeps, and model part rotations across all packages. `AutoMovieGeometryQuaternion.test.ts` tests non-unit axis snapshotting, post-prepare mutation isolation, and zero-axis identity fallback across multiple axes. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
-
+`prepareAxisAngle` forwards an axis to `src/internal/rotation/quaternion.ts#prepareAxisAngle`, snapshotting the axis and returning a degree-to-quaternion reader; zero axis yields identity. It owns reusable axis-angle conversion in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; normalizes the axis once during preparation and evaluates only `sin`/`cos` of half-angle per sample.
-- Shape construction: Reviewed and inapplicable; rotation builder.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form using `sinBinary64` and `cosBinary64` on `angleDeg * (DEG2RAD / 2)`.
-- Numerical decisions: Reviewed and previously verified in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched); `quaternionNormalizationDivisor` scales extreme finite axes (`Number.MIN_VALUE`, `1e308`) before length normalization, handles zero axis as identity, and isolates post-prepare mutations.
-- Approximation: Reviewed and inapplicable; exact Rodrigues half-angle quaternion formula.
-
+- Requested properties: One reusable reader is requested; axis snapshotted once and each angle evaluates half-angle trig/scaling.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Snapshot axis and half-angle trig terms couple per sample; later axis edits do not affect the reader.
+- Numerical decisions: Binary64 normalization/trig in `quaternion.ts`; zero axis yields identity.
+- Approximation: No approximation beyond binary64 trig/arithmetic.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across requests with zero global, `WeakMap`, input-attached, or argument-passed caches; firsthand audit of `src/internal/rotation/quaternion/prepareAxisAngle.ts` and getter counting in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched) confirm 1 axis normalization (3 coordinate reads) during preparation and 0 axis reads across 16 subsequent angle probes without rebuilding.
-
+The reader owns the snapshot axis and reuses it across angle calls; no global or input-attached cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.rotateVector
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns active right-handed vector rotation by a unit quaternion in `src/internal/rotation/quaternion/rotateVector.ts`, shared across Geometry, Kinematics, Physics, and Render. `AutoMovieGeometryQuaternion.test.ts` checks standard turns, extreme finite components (`1e308`, `Number.MIN_VALUE`, `Number.MAX_VALUE`), `Infinity` and `NaN` propagation, and round-trips across axes and scales `1e-3..1e3`. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
-
+`rotateVector` forwards a unit quaternion and vector to `src/internal/rotation/quaternion.ts#rotateVector`, returning a fresh rotated vector with the direct path retained and overflow recovery available. It owns quaternion vector rotation in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; computes all three rotated coordinates directly via the cross-product form `v + w * t + q_v x t` (`t = 2 * (q_v x v)`), falling back to scaled overflow recovery only when a component overflows while inputs are finite.
-- Shape construction: Reviewed and inapplicable; vector rotation.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form (no solve).
-- Numerical decisions: Reviewed and previously verified in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched); retains exact direct formula on representable components, recovers overflowing finite intermediates (`{ 1e308, 0, MIN_VALUE }` and `{ MAX_VALUE, 0, 0 }` half-turns), and propagates `NaN` on nonfinite inputs.
-- Approximation: Reviewed and inapplicable; exact quaternion rotation formula.
-
+- Requested properties: One rotated vector is requested; quaternion sandwich evaluation.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Quaternion and vector components are coupled in `q v q^-1`; the recovery path handles overflow separately.
+- Numerical decisions: Binary64 direct formula with recovery in `quaternion.ts`.
+- Approximation: No approximation beyond binary64; direct and recovered paths share arithmetic and IEEE behavior as documented.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across calls with no hidden cache; leaves `q` and `v` unchanged and returns a fresh `IAutoMovieVector3`. Allocation-sensitive hot loops can call `rotateVectorInto` instead. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; fresh vector per call, no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.rotateVectorInto
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns zero-allocation in-place vector rotation into a caller-owned `IAutoMovieVector3` in `src/internal/rotation/quaternion/rotateVectorInto.ts` (`readRotatedVector`), supporting tight kinematics and physics loops with optional `out === v` aliasing. `AutoMovieGeometryQuaternion.test.ts` checks `Object.is`-equivalent results against `rotateVector` for both separate and aliased outputs.
-
-Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier Geometry suite, 6338/6338 passed).
-
+`rotateVectorInto` forwards quaternion, vector and caller record to `src/internal/rotation/quaternion.ts#rotateVectorInto`, writing the rotated result into `out` and returning it, with an allocation-free direct path. It owns targeted quaternion rotation in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; shares `readRotatedVector` with `rotateVector` so the direct path allocates zero objects and writes only `out.x`, `out.y`, `out.z`.
-- Shape construction: Reviewed and inapplicable; vector rotation.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form without solving.
-- Numerical decisions: Reviewed and previously verified in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched); reads all inputs before writing `out`, handles `out === v` aliasing safely, and matches `rotateVector` across extreme `{ 1e308, 0, MIN_VALUE }` and multi-scale inputs.
-- Approximation: Reviewed and inapplicable; exact quaternion rotation.
-
+- Requested properties: Only writing the rotated vector into the caller record is requested; reads all inputs before writing.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Quaternion/vector coupling shares `rotateVector` arithmetic; aliasing `out===v` is supported after reading inputs.
+- Numerical decisions: Binary64 rotation arithmetic in `quaternion.ts`; recovery may use temporaries.
+- Approximation: No approximation beyond binary64; results are `Object.is`-equal to `rotateVector` on the original inputs.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across calls with zero global, `WeakMap`, input-attached, or argument-passed caches; writes directly into caller-owned `out` without building any spatial, loft, winding, or skin index, verified for separate, aliased, and extreme-scale inputs in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched).
-
+Stateless; writes only the caller record, no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.rotateVectorY
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns reading solely the rotated Y coordinate of a vector in `src/internal/rotation/quaternion/rotateVectorY.ts` for ground-clearance, floor-height, and vertical-projection callers that do not need X or Z. `AutoMovieGeometryQuaternion.test.ts` verifies agreement with `rotateVector(q, v).y` including overflow cases across axes and scales.
-
-Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier Geometry suite, 6338/6338 passed).
-
+`rotateVectorY` forwards quaternion and vector to `src/internal/rotation/quaternion.ts#rotateVectorY`, returning only the rotated Y coordinate. It owns Y-only rotation evaluation in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; skips computing the rotated X and Z output components and avoids allocating a vector object when only Y is requested.
-- Shape construction: Reviewed and inapplicable; single scalar coordinate rotation.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form for the second row of the quaternion rotation.
-- Numerical decisions: Reviewed; shares overflow-recovery parity with `rotateVector` on finite inputs and propagates `Infinity`/`NaN` consistently.
-- Approximation: Reviewed and inapplicable; exact Y component of quaternion rotation.
-
-Earlier checks passed against `rotateVector(q, v).y` across four axes (`x`, `y`, `z`, `(2, -3, 6)`) and three scales (`1e-3`, `1`, `1e3`) in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts:187` (earlier Geometry suite, 6338/6338 passed), using a constant-time 9-multiply scalar formula with zero object allocation and overflow fallback (`readRotatedVector`).
-
+- Requested properties: Only one Y scalar is requested; evaluates only terms contributing to Y.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Quaternion and vector terms contributing to Y are coupled in the restricted formula.
+- Numerical decisions: Binary64 arithmetic in `quaternion.ts`.
+- Approximation: No approximation beyond binary64.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless, zero-allocation scalar evaluation with no hidden caches. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.prepareSlerp
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns prepared shorter-arc spherical linear interpolation in `src/internal/rotation/quaternion/prepareSlerp.ts`, serving keyframe animation, camera transitions, and pose blending across packages. `AutoMovieGeometryQuaternion.test.ts` tests hemisphere flipping, post-prepare mutation isolation, extrapolation, near-parallel nlerp fallback, and 256 seeded unit-length checks. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
-
+`prepareSlerp` forwards two unit quaternions to `src/internal/rotation/quaternion.ts#prepareSlerp`, returning a reader using normalized linear interpolation near coincidence and slerp otherwise. It owns reusable slerp preparation in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; precomputes hemisphere sign, `shortestCosine`, and either chord delta (nlerp branch) or `theta` and `sin(theta)` (slerp branch) once during preparation, avoiding per-sample `dot`, `acos`, and `sin(theta)`.
-- Shape construction: Reviewed and inapplicable; rotation interpolation.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form.
-- Numerical decisions: Reviewed; handles antipodal hemisphere alignment (`cosine < 0`), renormalizes both nlerp and slerp outputs via `readNormalizedQuaternionScalars` to suppress `acos` norm drift near `QUATERNION_NLERP_DOT_THRESHOLD`, and avoids `0 / 0` when `shortestCosine > QUATERNION_NLERP_DOT_THRESHOLD`; note that `first` allocates a wrapper object `{ x, y, z, w }` in closure scope whereas `b` is captured as four plain scalars.
-- Approximation: Reviewed and previously verified in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched); replaces constant-speed spherical arc with normalized linear chord above `QUATERNION_NLERP_DOT_THRESHOLD` (previously verified against exact chord formula at 1 degree and 256 seeded unit rotations; callers requiring exact constant angular speed use `prepareArc`).
-
+- Requested properties: One reusable interpolation reader is requested; endpoints snapshotted once, each ratio read interpolates.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Endpoint dot selects direct/slerp and near-coincident normalized lerp; ratios outside `[0,1]` extrapolate while near-coincident ratios stay unit-normalized.
+- Numerical decisions: Binary64 slerp/trig or normalized linear blend in `quaternion.ts`.
+- Approximation: Near-coincident branch replaces slerp by the normalized chord as explicitly documented; output is unit to rounding.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across calls with zero global, `WeakMap`, input-attached, or argument-passed caches; firsthand audit of `src/internal/rotation/quaternion/prepareSlerp.ts` and getter counting in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched) confirm 1 endpoint snapshot (4 coordinate reads on `b`) during preparation and 0 endpoint reads across 16 subsequent ratio probes without rebuilding, with full mutation isolation.
-
+The reader snapshots endpoints once and reuses them across ratio calls; no global or input-attached cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.prepareArc
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns constant-angular-speed shorter-arc interpolation in `src/internal/rotation/quaternion/prepareArc.ts` for callers that cannot substitute nlerp at small angles. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` and `src/internal/rotation/quaternion/prepareArc.test.ts` (earlier result, 42/42 matched) across ordinary 90-degree, hemisphere-flipped, `1e-8` tiny, identical, subnormal, slightly non-unit, and extrapolated ratios.
-
+`prepareArc` forwards two unit quaternions to `src/internal/rotation/quaternion.ts#prepareArc`, returning a reader that stays on the spherical arc at one angular speed for shorter-arc interpolation. It owns shorter-arc spherical interpolation in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied in `src/internal/rotation/quaternion/prepareArc.ts`; precomputes hemisphere-aligned endpoints, chord-based `angle = 2 * asin(min(1, hypot(da) / 2))`, and `sin(angle)` once at preparation time, returning a constant snapshot reader when `angle === 0` or `denominator === 0`.
-- Shape construction: Reviewed and inapplicable; rotation interpolation.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form without iterative solving.
-- Numerical decisions: Reviewed and previously verified in `src/internal/rotation/quaternion/prepareArc.ts` and `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched); clamping `halfChord` to `1` prevents `asin` `NaN` on slightly non-unit inputs, guarding `denominator === 0` prevents `0 / 0` `NaN` on subnormal separations, and `1e-8` tiny-arc midpoint divides the angle in half within `1e-15`.
-- Approximation: Reviewed and inapplicable; evaluates the exact constant-speed arc formula without nlerp substitution.
-
+- Requested properties: One reusable arc reader is requested; endpoints snapshotted and angle evaluated once.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Endpoint orientations/angle and ratio are coupled; identical-orientation endpoints return the first and ratios outside `[0,1]` extrapolate.
+- Numerical decisions: Binary64 trig/normalization in `quaternion.ts`.
+- Approximation: Stays on the spherical arc rather than chord normalization; no additional approximation beyond binary64.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across requests with zero global, `WeakMap`, input-attached, or argument-passed caches; firsthand audit of `src/internal/rotation/quaternion/prepareArc.ts` and getter counting in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched) confirm 1 endpoint snapshot (4 coordinate reads on `b`) during preparation and 0 endpoint reads across 16 subsequent ratio probes without rebuilding, with full post-prepare mutation isolation.
-
+The reader snapshots endpoints and reuses arc parameters across calls; no global cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.angle
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns shortest geodesic angular separation in radians between two unit rotations in `src/internal/rotation/quaternion/angle.ts` (`readQuaternionAngle`), used by Kinematics, Recovery, and tolerance checks across packages. `AutoMovieGeometryQuaternion.test.ts` checks symmetry, quarter/half turns, and identity across four axes. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
-
+`angle` forwards two unit quaternions to `src/internal/rotation/quaternion.ts#angle`, returning the shortest angle in radians in `[0,pi]`. It owns quaternion separation measurement in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; computes only the single scalar angle without allocating objects.
-- Shape construction: Reviewed and inapplicable; scalar angular metric.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form via `readQuaternionAngle`.
-- Numerical decisions: Reviewed and previously verified in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched); invariant under negation of either quaternion and accurate at `1e-8` micro-radian, quarter-turn, and antipodal `pi` boundaries.
-- Approximation: Reviewed and inapplicable; exact geodesic angle formula.
-
+- Requested properties: Only the shortest angle is requested; dot/atan2 evaluation once.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Sign-normalized dot couples hemisphere choice so negating either quaternion leaves the angle unchanged.
+- Numerical decisions: Binary64 atan2 in `quaternion.ts`.
+- Approximation: Uses the atan2/clamped formulation; no approximation beyond binary64.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless, zero-allocation direct computation with no hidden caches. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.angleAfterNormalize
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns measuring shortest rotation angle after normalizing the first quaternion in `src/internal/rotation/quaternion/angleAfterNormalize.ts`, preserving the exact two-step rounding and zero/nonfinite semantics required by callers that hold unnormalized first operands. `AutoMovieGeometryQuaternion.test.ts` checks scaled inputs across axes. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
-
+`angleAfterNormalize` forwards two quaternions to `src/internal/rotation/quaternion.ts#angleAfterNormalize`, normalizing the first then computing the shortest angle. It owns normalized quaternion separation in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; normalizes only the first quaternion as contracted and computes the scalar angle without allocating unnecessary output vectors.
-- Shape construction: Reviewed and inapplicable; scalar metric.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied as direct composition of `normalize` and `angle`.
-- Numerical decisions: Reviewed; retains separate normalization rounding and zero-to-identity behavior by documented contract, though zero/nonfinite first-operand edge cases are not directly tested in `AutoMovieGeometryQuaternion.test.ts`.
-- Approximation: Reviewed and inapplicable; exact angle of the normalized pair.
-
+- Requested properties: One shortest angle is requested; one normalization plus angle calculation.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: First-quaternion normalization is coupled before the angle evaluation, retaining separate rounding and zero/nonfinite behavior as documented.
+- Numerical decisions: Binary64 normalization/atan2 in `quaternion.ts`.
+- Approximation: No additional approximation beyond the declared two-step computation.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across requests with no caches; direct evaluation requires no preparation. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.conjugateAxisAngle
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns Lie-algebra frame conjugation (`Ad_B(r) = B * r`) in `src/internal/rotation/conjugateAxisAngle.ts` without trigonometric conversion.
-
-The inputs are the orientation of a frame and a rotation vector stated in that frame. The result is the same rotation, stated in the parent frame. Changing the frame of a rotation is algebra on two values, and it poses no joint. The function forwards to `rotateVector`, so the package holds this calculation once. Any orientation and any length of the vector are admitted.
-
+`conjugateAxisAngle` forwards a basis quaternion and axis-angle vector to `src/internal/rotation/conjugateAxisAngle.ts#conjugateAxisAngle`, mapping it into world-aligned space (`B r`) without trig. It owns Lie-algebra frame conjugation in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; delegates directly to `rotateVector(basis, axisAngle)` without building a 3x3 rotation matrix or calling `sin`/`cos`.
-- Shape construction: Reviewed and inapplicable; vector rotation.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form via one quaternion-vector rotation.
-- Numerical decisions: Reviewed and previously verified in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched); inherits `rotateVector`'s direct arithmetic and exact overflow recovery on `{ 1e308, 0, MIN_VALUE }` and multi-scale round-trips.
-- Approximation: Reviewed and inapplicable; exact adjoint action on `so(3)`.
-
+- Requested properties: One conjugated vector is requested; quaternion/vector arithmetic without trigonometric calls.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Basis rotation and axis-angle vector are coupled through the adjoint conjugation formula.
+- Numerical decisions: Binary64 quaternion-vector algebra in `conjugateAxisAngle.ts`.
+- Approximation: No approximation beyond binary64 arithmetic.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless thin delegation to `rotateVector` with zero global, `WeakMap`, input-attached, or argument-passed caches; direct evaluation builds no spatial, loft, winding, or skin index, previously verified across scales and extreme finite inputs in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched).
-
+Stateless; fresh vector per call, no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.unconjugateAxisAngle
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns inverse Lie-algebra frame conjugation (`Ad_{B^T}(r) = B^T * r`) in `src/internal/rotation/unconjugateAxisAngle.ts` without trigonometric conversion.
-
-The inputs are the orientation of a frame and a rotation vector stated in the parent frame. The result is the same rotation, stated in the frame itself, so the function undoes `conjugateAxisAngle`. It takes the shared `inverse` and `rotateVector` and holds no formula of its own. Any orientation and any length of the vector are admitted.
-
+`unconjugateAxisAngle` forwards a basis quaternion and vector to `src/internal/rotation/unconjugateAxisAngle.ts#unconjugateAxisAngle`, mapping world-aligned axis-angle into bone-aligned space (`B^T r`) without trig. It owns inverse Lie-algebra conjugation in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed; calls `rotateVector(inverse(basis), axisAngle)`, which allocates an intermediate normalized inverse quaternion object per call even when `basis` is already unit (negating `x, y, z` inline in `rotateVector` would avoid both the allocation and the norm pass when unit, though normalizing defensively handles non-unit `basis`).
-- Shape construction: Reviewed and inapplicable; vector rotation.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form via `inverse` and `rotateVector`.
-- Numerical decisions: Reviewed and previously verified in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched); inherits `inverse`'s extreme-magnitude scaling and `rotateVector`'s overflow recovery on `{ 1e308, 0, MIN_VALUE }` and multi-scale round-trips.
-- Approximation: Reviewed and inapplicable; exact inverse adjoint action on `so(3)`.
-
+- Requested properties: One inverse-conjugated vector is requested; quaternion conjugate/vector arithmetic without trig.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Inverse basis rotation and vector are coupled by the transpose adjoint formula.
+- Numerical decisions: Binary64 quaternion-vector algebra in `unconjugateAxisAngle.ts`.
+- Approximation: No approximation beyond binary64 arithmetic.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless delegation to `inverse` and `rotateVector` with no hidden caches; callers applying the same `basis` to many vectors cannot reuse the inverted basis without calling `inverse` themselves. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; fresh vector per call, no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.fromAxisAngleVector
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns the exponential map from an `so(3)` axis-angle vector in radians to a unit quaternion in `src/internal/rotation/fromAxisAngleVector.ts` (`turnOfVector`), used by Human rigs, Recovery fitters, and Kinematics across arbitrary axes and magnitudes. `AutoMovieGeometryQuaternion.test.ts` tests zero vector and 60-degree turns across four axes. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
-
+`fromAxisAngleVector` forwards axis-angle vector `r` to `src/internal/rotation/fromAxisAngleVector.ts#fromAxisAngleVector`, returning a unit quaternion through the exponential map with a degree-2 even Taylor polynomial near zero. It owns axis-angle exponential mapping in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied in `src/internal/rotation/fromAxisAngleVector.ts`; reuses module-level `TURN: Float64Array(4)` scratch only after reading `{ x, y, z }` and copies directly into `{ x, y, z, w }` with zero per-call typed-array allocation.
-- Shape construction: Reviewed and inapplicable; scalar-to-quaternion exponential map.
-- Spatial queries: Reviewed and inapplicable; no spatial query.
-- Coupling: Reviewed and applied in closed form via `turnOfVector`.
-- Numerical decisions: Reviewed and previously verified in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched); resolves `1e-200`, exact small-angle switch boundary `2 * sqrt(1e-5) * (1 +- EPS)`, `-pi`, and `{ MAX_VALUE, -MAX_VALUE, MAX_VALUE }` to unit precision within `4 * EPS`.
-- Approximation: Reviewed and inapplicable; evaluates exact `sin`/`cos` half-angle quaternion formula across all nonzero inputs.
-
+- Requested properties: One unit quaternion is requested; norm/angle and sin/cos or near-zero polynomial evaluation.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Vector norm couples to sin/cos scaling, switching to the polynomial branch when `0.25*||r||^2 <= 1e-5`.
+- Numerical decisions: Binary64 exponential-map arithmetic in `fromAxisAngleVector.ts`.
+- Approximation: The near-zero polynomial truncation error is bounded (`<= 1.39e-18 < Number.EPSILON`) by the source; no other approximation.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across calls with no hidden caches; delegates core math to `turnOfVector` without duplicating formulas, at the cost of one temporary `Float64Array(4)` per call. Direct evaluation builds no spatial, loft, winding, or skin index, and firsthand source audit confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; fresh record per call, no cache.
 - satisfied: true
 
 # src/math/algebra/AutoMovieGeometryQuaternion.ts#AutoMovieGeometryQuaternion.averageRotationsChordal
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns weighted chordal L2 rotation averaging on `SO(3)` via SVD projection (`nearestRotation`) in `src/internal/rotation/averageRotationsChordal.ts`, serving Recovery pose initialization, multi-view alignment, and Kinematics averaging across arbitrary rotation sets and nonnegative weights. `AutoMovieGeometryQuaternion.test.ts` tests empty input, opposite 180-degree ambiguity (`null`), and 90-degree midpoint averages across four axes. Earlier checks passed in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts`.
-
+`averageRotationsChordal` forwards rotations and optional weights to `src/internal/rotation/averageRotationsChordal.ts#averageRotationsChordal`, returning the weighted chordal L2 mean on SO(3) via 3x3 SVD projection or null. It owns chordal rotation averaging in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied; skips zero-weight inputs, rejects empty, mismatched, negative-weight, or zero-total-weight inputs before allocating buffers, and runs the exact Shewchuk expansion pass only when cancellation reduces `max |M_ij| <= 256 * Number.EPSILON * totalWeight`.
-- Shape construction: Reviewed and inapplicable; 3x3 rotation projection.
-- Spatial queries: Reviewed and inapplicable; no spatial structure.
-- Coupling: Reviewed and applied by accumulating `M = sum(w_i R_i)` in one linear pass and solving only the single 3x3 SVD projection onto `SO(3)` in `nearestRotation`.
-- Numerical decisions: Reviewed and previously verified in `src/internal/rotation/averageRotationsChordal.ts` and `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched); scales finite nonnegative weights by exact powers of two (`wScaleA * wScaleB`), caches `active` normalized rotations once for the exact Shewchuk expansion fallback (`chordReads === singleNormalizeReads` on Klein-group cancellation with weights `[2^48, 2^48, 2^48, 2^48, 32]`), and rejects empty, negative-weight, or ambiguous opposite pairs with `null`.
-- Approximation: Reviewed and inapplicable; computes the exact chordal L2 projection on `SO(3)` to binary64 SVD precision.
-
+- Requested properties: One mean quaternion or null is requested; sums weighted rotation matrices and projects through 3x3 SVD.
+- Shape construction: Inapplicable; no shape is constructed.
+- Spatial queries: Inapplicable; no spatial search is used.
+- Coupling: Weights, rotation matrices and proper-rotation SVD projection are coupled; nonpositive total weight or singular/ambiguous projection returns null.
+- Numerical decisions: Binary64 matrix sums and SVD projection in `averageRotationsChordal.ts`.
+- Approximation: The mean is the defined chordal L2 projection; null reports singular, ambiguous or unusable input rather than fabricating a rotation.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across requests with zero global, `WeakMap`, input-attached, or argument-passed caches; allocates `sum`, `comp`, and `M` per call and `exps` only on cancellation fallback while reusing `active` normalized rotations so each active rotation is normalized once even on the exact-expansion fallback, previously verified in `src/math/algebra/AutoMovieGeometryQuaternion.test.ts` (earlier result, 42/42 matched).
-
+Stateless; fresh quaternion or null per call, no cache.
 - satisfied: true

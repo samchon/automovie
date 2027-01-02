@@ -40,7 +40,7 @@ export function assembleSceneModel(
           ? shape.mesh : undefined;
         let result = mesh && meshes?.get(mesh);
         if (!result) {
-          result = modelForms({ shape, physical });
+          result = modelForms({ shape, physical, moments: false });
           if (mesh) (meshes ??= new Map()).set(mesh, result);
         }
         return issues.take(result, ["parts", index, "shape"]);

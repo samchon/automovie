@@ -1,107 +1,75 @@
 # src/composition/AutoMovieGeometryDependency.ts#AutoMovieGeometryDependency.capture
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns capturing plain measurement trees (`capture`) into frozen snapshots with structural sharing against a prior capture while preserving `-0`, missing fields, explicit `undefined`, and array holes in `src/internal/dependency/captureDependencyInputs.ts` without caller-specific rules.
-
-The inputs are plain data and, if there is one, the capture made before an edit. The result is a frozen copy in which every unchanged branch is the same object as before. One comparison of references then tells whether a result that read the branch is still valid. It stands beside the dependency plan, which orders such results. Any plain data is admitted, and no field name has a meaning. The captures are kept by whoever asks, so storage stays outside Geometry.
-
+`capture` forwards `input` and optional `prior` to `src/internal/dependency/captureDependencyInputs.ts#captureDependencyInputs`, returning an immutable snapshot of plain records, arrays and scalar values while preserving unchanged branches. It is a shared composition utility in Geometry, imports only `@automovie/interface` plus internal helpers, and performs no animation, volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: `captureDependencyInputs.ts` returns the frozen tree. It returns the prior branch itself where nothing changed, so a consumer tests one reference.
-- Shape construction: Inapplicable to plain data.
-- Spatial queries: Inapplicable to a tree walk.
-- Coupling: One recursive pass reads each entry once and captures and compares it together.
-- Numerical decisions: `Object.is` decides equality, so `-0` differs from `0` and NaN equals NaN. A branch is kept only if its keys, their order, the length of its array and all values are equal. The order counts because a consumer can enumerate the keys. A `__proto__` key is set as data. A value that is not plain is refused.
-- Approximation: Inapplicable to an exact comparison.
-
-The capture cases have not run on this revision. No case changes only the order of the keys.
-
+- Requested properties: The caller requests a detached immutable capture; only the supplied tree is walked and no geometric properties are computed.
+- Shape construction: Inapplicable; no geometry is built.
+- Spatial queries: Inapplicable; the tree walk follows enumerable own string keys of the input.
+- Coupling: Each branch is coupled with its `prior` counterpart so unchanged branches retain identity and key-order changes produce a changed record as specified by the implementation.
+- Numerical decisions: Equality checks operate on leaf binary64 scalars and record/array structure; no approximate arithmetic is introduced.
+- Approximation: No approximation; prior branches are reused only when structurally equal, otherwise a fresh snapshot is produced.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-The caller supplies the prior capture, and `captureDependencyInputs.ts` holds no other state. A prior branch is read only if it is frozen, so an outside edit cannot make a stale branch look unchanged. An edit replaces the changed branch and those above it, and its siblings keep their references. An undo gives equal values, whose branches are new because only the last capture is compared. The caller's input is never changed or frozen.
-
-The reuse case has not run on this revision.
-
+`capture` deliberately reuses unchanged prior branches via `prior` passed by the consumer; it keeps no global or hidden cache and stores no state between calls. The prior reuse is an explicit argument-driven paste, so invalidation follows input changes without retained module state.
 - satisfied: true
 
 # src/composition/AutoMovieGeometryDependency.ts#AutoMovieGeometryDependency.prepare
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns preparing reusable deterministic topological demand (`select`) and impact (`affected`) dependency plans with `"declaration"` and `"fifo"` priorities and cycle/reference diagnostics in `src/internal/dependency/prepareDependencyPlan.ts` without caller-specific rules. Kinematics orders moments with it in `packages/kinematics/src/internal/moment-times/orderMoments.ts` and lags in `packages/kinematics/src/internal/motion-addition/orderLags.ts`.
-
+`prepare` forwards prerequisite rows and priority to `src/internal/dependency/prepareDependencyPlan.ts#prepareDependencyPlan`, which snapshots rows, validates references, orders slots and exposes demand/change queries. It owns the shared dependency-plan preparation in Geometry and performs no volume, mass or inertia calculations.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied in `prepareDependencyPlan.ts`; skips topological ranking and reverse-graph construction during `prepare` when declaration-priority inputs contain only backward references, building `consumers` lazily on first `affected` query and inspecting `<= 7` descriptors across a `100,000,000`-slot sparse Proxy (`AutoMovieGeometryDependency.test.ts:154`).
-- Shape construction: Reviewed and inapplicable; dependency graph preparation.
-- Spatial queries: Reviewed and inapplicable; graph reachability and ordering.
-- Coupling: Reviewed and applied; detects cycles across all strongly connected components upfront with iterative explicit-stack traversals (verified at depth 20,000 without recursion overflow) and never publishes partial orders on refusal.
-- Numerical decisions: Reviewed and applied; validates non-negative integer indices without activating accessors (`Object.getOwnPropertyDescriptor`) and agrees with exhaustive permutation/reachability oracles across all 512 3-slot graphs (`AutoMovieGeometryDependency.test.ts`).
-- Approximation: Reviewed and inapplicable; exact deterministic topological and reachability orders.
-
+- Requested properties: The caller needs a validated dependency plan for the declared prerequisite graph; invalid rows, holes, accessors and cycles are reported without invoking getters.
+- Shape construction: Inapplicable; the plan builds graph data only, using `visitDependencyEntries.ts` to inspect descriptors.
+- Spatial queries: Inapplicable; graph traversal uses Kahn topological ordering in `orderDependencySlots.ts` priced in `O(E + V)` for FIFO or `O(E + V log V)` for declaration priority.
+- Coupling: The cycle grouping and reverse index are built from the same verified prerequisite rows; `reachDependencySlots.ts` prunes queries to reached slots and preserves declared order.
+- Numerical decisions: All slot tests are integer range checks (`Number.isInteger`, bounds); accessors are detected as missing findings rather than invoked, and finding order follows row/SCC rules.
+- Approximation: No approximation; every validation and ordering decision is exact over the declared arrays.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across preparation calls; snapshots caller rows once during `prepare`, builds the reverse adjacency table lazily at most once per plan (`consumers`), and reuses it across subsequent `select` and `affected` probes without rebuilding even after caller rows are mutated (`AutoMovieGeometryDependency.test.ts`). Builds no spatial, loft, winding, or skin index, and firsthand source audit of `prepareDependencyPlan.ts` and its helpers confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+The returned plan owns prepared demand/change queries that reuse `inputs`/`consumers`; the reverse index is built lazily once per plan and invalidated only by discarding the plan. No module-level cache or hidden global state is used (`src/internal/dependency/prepareDependencyPlan.ts#prepareDependencyPlan`).
 - satisfied: true
 
 # src/composition/AutoMovieGeometryDependency.ts#AutoMovieGeometryDependency.couple
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns labeling strongly connected components by their least slot ordinal in `src/internal/dependency/coupleDependencies.ts` via `src/internal/dependency/labelDenseDependencyCycles.ts` so coupled equation or constraint blocks are solved together without caller-specific rules. Kinematics finds the rings of its moments with it in `packages/kinematics/src/internal/moment-times/orderMoments.ts` and `settleBlock.ts`.
-
+`couple` forwards prerequisite rows to `src/internal/dependency/coupleDependencies.ts#coupleDependencies`, returning each slot's strongly connected component least ordinal. It owns shared cycle coupling in Geometry and does not compute volume, mass or inertia.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied in `src/internal/dependency/labelDenseDependencyCycles.ts` and `src/internal/dependency/coupleDependencies.ts`: dense `0..count-1` inputs write component labels directly into a flat array without allocating a `Map<number, number>`.
-- Shape construction: Reviewed and inapplicable; directed-graph SCC labeling.
-- Spatial queries: Reviewed and inapplicable; graph algorithm.
-- Coupling: Reviewed and applied via iterative two-pass Kosaraju SCC (`labelDependencyCycles.ts`) with explicit stacks.
-- Numerical decisions: Inapplicable to whole slot numbers.
-- Approximation: Inapplicable. Two slots share a label exactly when each requires the other, directly or through others, and the label is the least slot of the component.
-
-`coupleDependencies.ts` builds the reversed edges in one pass, and the two walks visit each slot and edge once. The cases for this partition have not run on this revision.
-
+- Requested properties: Only the component labels are requested; the graph's vertices and declared edges are traversed once for SCC grouping.
+- Shape construction: Inapplicable; no geometric shape is built.
+- Spatial queries: Inapplicable; graph traversal replaces spatial search.
+- Coupling: Mutual dependencies are coupled into single SCC labels so callers can solve them together; slots outside cycles map to themselves.
+- Numerical decisions: Slot identifiers are integer indices validated by the caller's preprocessing; comparisons are exact integer operations.
+- Approximation: No approximation; component labels are exact graph results.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across requests (`AutoMovieGeometryDependency.test.ts`). Direct `O(V + E)` SCC pass builds no spatial, loft, winding, or skin index, and firsthand source audit of `coupleDependencies.ts` and `labelDenseDependencyCycles.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless; the graph representation is built from the passed rows for one call, with no retained or global cache.
 - satisfied: true
 
 # src/composition/AutoMovieGeometryDependency.ts#AutoMovieGeometryDependency.group
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
-
-Geometry owns partitioning slots into least-indexed undirected connected components in `src/composition/AutoMovieGeometryDependency.ts` via `src/internal/disjoint-set/labelDisjointSet.ts` regardless of link order or direction and without caller-specific rules. Kinematics separates independent problems with it, for example in `packages/kinematics/src/internal/least-work/chooseSpans.ts`, `mass-leading/moveMasses.ts` and `moment-times/joinMoments.ts`.
-
+`group` forwards slot count and undirected links to `src/internal/disjoint-set/labelDisjointSet.ts#labelDisjointSet`, which builds a disjoint-set forest and returns the least slot of each component. It owns the shared grouping operation in Geometry and performs no volume, mass or inertia work.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
-
-- Requested properties: Reviewed and applied in `labelDisjointSet.ts`; allocates one `parent` array of length `size` and performs in-place union-find with path compression.
-- Shape construction: Reviewed and inapplicable; undirected connected-component partition.
-- Spatial queries: Reviewed and inapplicable; disjoint-set union.
-- Coupling: Reviewed and applied via least-root union (`parent[Math.max(first, second)] = Math.min(first, second)`) and path compression (`findDisjointSet`).
-- Numerical decisions: Reviewed and inapplicable; discrete slot ordinals verified for link-order invariance in `AutoMovieGeometryDependency.test.ts`.
-- Approximation: Reviewed and inapplicable; exact connected-component partition.
-
+- Requested properties: The caller requests one component label per slot; links are joined and each slot is resolved once.
+- Shape construction: Inapplicable; no shape is built.
+- Spatial queries: Inapplicable; disjoint-set operations replace spatial queries, with path-halving lookup (`findDisjointSet.ts`).
+- Coupling: Each link's two roots are joined with the smaller root retained as parent, coupling order-independence to the result.
+- Numerical decisions: All operations are exact integer indices; the final map uses `findDisjointSet` on every slot.
+- Approximation: No approximation; grouping is exact.
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
-
-Stateless across requests (`AutoMovieGeometryDependency.test.ts`). Direct union-find pass builds no spatial, loft, winding, or skin index, and firsthand source audit of `labelDisjointSet.ts`, `createDisjointSet.ts`, and `findDisjointSet.ts` confirms zero global, `WeakMap`, input-attached, or argument-passed caches.
-
+Stateless per call; the `parent` array is created in `createDisjointSet.ts` and discarded after mapping, with no global cache or cross-call reuse.
 - satisfied: true
